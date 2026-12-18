@@ -45,13 +45,13 @@ test("sound starts on interaction, pauses when hidden and remembers volume", asy
     }, hidden);
     await expect.poll(signal).toBe(hidden ? "suspended" : "playing");
   }
-  await button("Mute music and nature sounds").click();
+  await button("Mute music, nature and battle sounds").click();
   await expect.poll(signal).toBe("suspended");
   await page.reload();
   await button("New game").click();
   await button("Settings").click();
   expect(await signal()).toBe("silent");
-  const slider = page.getByRole("slider", { name: "Music & nature" });
+  const slider = page.getByRole("slider", { name: "Game volume" });
   await expect(slider).toHaveValue("0");
   await slider.press("End");
   await expect.poll(signal).toBe("playing");
@@ -63,4 +63,37 @@ test("sound starts on interaction, pauses when hidden and remembers volume", asy
   await page.setViewportSize({ width: 390, height: 744 });
   await expect(slider).toBeInViewport();
   await page.screenshot({ path: info.outputPath("settings.png") });
+});
+
+test("battle mixes weapon and armor on impact and stops on pause", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const shots: number[] = [];
+    Object.assign(window, { shots });
+    AudioBufferSourceNode.prototype.start = function (
+      this: AudioBufferSourceNode,
+      ...args: number[]
+    ) {
+      if (this.buffer?.numberOfChannels === 1 && !this.loop)
+        shots.push(this.buffer.length);
+      return Reflect.apply(start, this, args);
+    };
+  });
+  const count = () =>
+    page.evaluate(() => (window as Window & { shots: number[] }).shots.length);
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByText("Begin battle").click();
+  await expect.poll(count, { timeout: 16000 }).toBeGreaterThanOrEqual(3);
+  await page.getByLabel("Pause", { exact: true }).click();
+  const stopped = await count();
+  await page.waitForTimeout(900);
+  expect(await count()).toBe(stopped);
+  await page.getByText("Portraits", { exact: true }).click();
+  await page.getByTitle("Battle speed").click();
+  await page.getByTitle("Battle speed").click();
+  await page.getByLabel("Play", { exact: true }).click();
+  await expect.poll(count).toBeGreaterThan(stopped + 2);
 });

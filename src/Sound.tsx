@@ -5,8 +5,8 @@ import { getVolume, changeVolume } from "./music";
 export function Sound({ compact = false }: { compact?: boolean }) {
   const [level, setLevel] = useState(getVolume);
   const title = level
-    ? "Mute music and nature sounds"
-    : "Play music and nature sounds";
+    ? "Mute music, nature and battle sounds"
+    : "Play music, nature and battle sounds";
   return (
     <div className={compact ? "soundControl compact" : "soundControl"}>
       <button
@@ -18,7 +18,7 @@ export function Sound({ compact = false }: { compact?: boolean }) {
       </button>
       {!compact && (
         <>
-          <label htmlFor="volume">Music &amp; nature</label>
+          <label htmlFor="volume">Game volume</label>
           <input
             id="volume"
             type="range"

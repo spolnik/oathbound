@@ -1,3 +1,6 @@
+import { battleMixer, cues } from "./battleAudio";
+import type { Frame } from "./combat";
+
 // A slow modal air in 6/8. Notes are MIDI pitches, each bar has six
 // quavers. Schedule against the audio clock so rendering can't skew the beat.
 const score = [
@@ -157,6 +160,7 @@ function soundscape(ctx: AudioContext) {
   const timer = window.setInterval(schedule, 420);
   return {
     ctx,
+    effects: battleMixer(ctx, gain, space),
     volume(value: number) {
       gain.gain.setTargetAtTime(value / 100, ctx.currentTime, 0.075);
     },
@@ -170,6 +174,18 @@ function soundscape(ctx: AudioContext) {
 let volume = readVolume(),
   previous = volume || 38;
 let player: ReturnType<typeof soundscape> | undefined;
+export function playBattleAudio(
+  ids: number[],
+  frame: Frame,
+  phase: "release" | "impact",
+) {
+  if (!player || !volume || document.hidden || player.ctx.state !== "running")
+    return;
+  player.effects.play(cues(ids, frame, phase));
+}
+export function stopBattleAudio() {
+  player?.effects.stop();
+}
 export function getVolume() {
   return volume;
 }
@@ -197,6 +213,7 @@ export function changeVolume(value?: number) {
 }
 function sync() {
   if (document.hidden || !volume) {
+    stopBattleAudio();
     if (player) void player.ctx.suspend().catch(() => {});
   } else play();
 }

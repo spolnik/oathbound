@@ -9,7 +9,7 @@ import { court } from "./court";
 import { flamus, malrec } from "../game";
 import type { LiveBattle } from "../combat";
 
-export const impact = 0.53;
+import { impact, release as launch } from "../battleAudio";
 export function battlefield(
   canvas: HTMLCanvasElement,
   fight: LiveBattle,
@@ -531,9 +531,9 @@ export function battlefield(
     pulse.intensity = power * 15;
     pulse.position.copy(multi ? aim : dest).setY(1.9);
     shot.visible = bolt.visible =
-      !frame.burnTick && actor >= 0 && ranged && p > 0.23 && p < impact;
+      !frame.burnTick && actor >= 0 && ranged && p > launch && p < impact;
     if (shot.visible) {
-      const flight = clamp((p - 0.23) / 0.3);
+      const flight = clamp((p - launch) / (impact - launch));
       shot.position
         .copy(origin)
         .lerp(dest, flight)

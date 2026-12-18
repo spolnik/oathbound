@@ -20,6 +20,8 @@ import { SkillIcon } from "./SkillBook";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
+import { release, impact } from "./battleAudio";
+import { playBattleAudio, stopBattleAudio } from "./music";
 import "./battle.css";
 
 const actionKey = "oathbound.actionCamera";
@@ -140,6 +142,10 @@ export function Battle({
       /* Storage may be disabled. */
     }
   }
+  useEffect(() => {
+    if (paused) stopBattleAudio();
+    return stopBattleAudio;
+  }, [paused, fight]);
   const [step, display] = useState(0);
   const [resolved, resolve] = useState(0);
   const scene = useRef<ReturnType<typeof battlefield> | null>(null);
@@ -220,7 +226,12 @@ export function Battle({
             : classic
               ? 0.77
               : 1.55);
-      if (previous < 0.53 && c.p >= 0.53) resolve(c.step);
+      if (previous < release && c.p >= release && c.p < impact)
+        playBattleAudio(ids, frames[c.step], "release");
+      if (previous < impact && c.p >= impact) {
+        playBattleAudio(ids, frames[c.step], "impact");
+        resolve(c.step);
+      }
       if (c.p >= 1) {
         if (c.step === frames.length - 1) {
           if (!fight.turn) {
@@ -247,7 +258,18 @@ export function Battle({
     }
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [classic, ready, paused, speed, frames, finish, auto, waiting, fight]);
+  }, [
+    classic,
+    ready,
+    paused,
+    speed,
+    frames,
+    ids,
+    finish,
+    auto,
+    waiting,
+    fight,
+  ]);
   const actor = turn?.actor ?? (frame.burnTick ? -1 : frame.actor);
   const marked = (i: number) =>
     eligible(i) &&

@@ -1,0 +1,82 @@
+import { test, expect } from "vitest";
+import { cues, synth } from "../src/battleAudio";
+import { kit } from "../src/abilities";
+
+test("weapon and worn material both shape a hit, independent of side", () => {
+  for (const [id, launch, contact] of [
+    [0, "blade", "edge"],
+    [1, "bow", "shaft"],
+    [3, "magic", "spark"],
+    [16, "fire", "boom"],
+  ] as const) {
+    const ids = [0, 12, 13, 16, id, 18];
+    const hit = { actor: 4, change: [-10, -9, -8, -7, 0, -1] };
+    expect(cues(ids, hit, "release").map((c) => c.sound)).toEqual([launch]);
+    const hits = cues(ids, hit, "impact");
+    expect(hits.map((c) => c.sound)).toEqual([
+      contact,
+      "plate",
+      contact,
+      "leather",
+      contact,
+      "mail",
+      contact,
+      "scales",
+      contact,
+      "cloth",
+    ]);
+    expect(hits.every((c) => c.level < 0.5)).toBe(true);
+    expect(hits.at(-1)?.slot).toBe(5);
+  }
+  expect(
+    cues([0, 1], { actor: 0, change: [0, -10] }, "impact").map((c) => c.sound),
+  ).toEqual(["edge", "plate"]);
+});
+
+test("healing, fire arrows and burn ticks have distinct cues", () => {
+  const ids = [17, 18];
+  const hit = { actor: 0, change: [0, -5] };
+  const tick = { ...hit, burnTick: true };
+  const heal = { actor: 1, change: [0, 50], skill: kit(18)[1] };
+  const sounds = (
+    f: Parameters<typeof cues>[1],
+    phase: Parameters<typeof cues>[2],
+  ) => cues(ids, f, phase).map((c) => c.sound);
+  expect(sounds({ ...hit, actor: -1 }, "release")).toEqual([]);
+  expect(sounds(hit, "release")).toEqual(["bow", "fire"]);
+  expect(sounds(tick, "release")).toEqual([]);
+  expect(sounds(tick, "impact")).toEqual(["burn"]);
+  expect(sounds(heal, "release")).toEqual(["heal"]);
+  expect(sounds(heal, "impact")).toEqual(["chime"]);
+});
+test("all synthesized effects are audible, finite and fade to silence", () => {
+  for (const name of [
+    "blade",
+    "bow",
+    "magic",
+    "fire",
+    "heal",
+    "burn",
+    "plate",
+    "mail",
+    "leather",
+    "cloth",
+    "scales",
+    "edge",
+    "shaft",
+    "spark",
+    "boom",
+    "chime",
+  ] as const) {
+    const data = synth(name);
+    expect(
+      data.every((v) => Number.isFinite(v) && Math.abs(v) < 1),
+      name,
+    ).toBe(true);
+    expect(
+      data.some((v) => Math.abs(v) > 0.1),
+      name,
+    ).toBe(true);
+    expect(Math.abs(data.at(-1)!), name).toBeLessThan(0.001);
+  }
+});

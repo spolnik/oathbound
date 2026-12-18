@@ -1,0 +1,283 @@
+import type { Frame } from "./combat";
+import { flamus, roles } from "./game";
+
+// Use the animation clock in both the 3D and portrait views.
+export const release = 0.23;
+export const impact = 0.53;
+type Weapon = "blade" | "bow" | "magic" | "fire" | "heal" | "burn";
+type Surface = "plate" | "leather" | "mail" | "cloth" | "scales";
+type Sample = Weapon | Surface | "edge" | "shaft" | "spark" | "boom" | "chime";
+type Cue = { sound: Sample; slot: number; level: number };
+
+// Use the visible outer layer on the model. Inventory stat rolls do not
+// change the costume. Both parties can include the same knight in the Tower.
+function surface(id: number): Surface {
+  if (id === 16) return "scales";
+  if (id === 4 || id === 12) return "leather";
+  if (id === 13) return "mail";
+  if (id === 18 || id === 6) return "cloth";
+  return "plate";
+}
+type EventFrame = Pick<Frame, "actor" | "skill" | "burnTick" | "change">;
+function weapon(id: number, frame: EventFrame): Weapon {
+  if (frame.burnTick) return "burn";
+  if (frame.skill?.healing) return "heal";
+  switch (roles[id]) {
+    case "Dragon":
+      return "fire";
+    case "Cleric":
+      return "magic";
+    case "Ranger":
+      return "bow";
+    default:
+      return "blade";
+  }
+}
+
+export function cues(
+  ids: number[],
+  frame: EventFrame,
+  phase: "release" | "impact",
+): Cue[] {
+  const { actor, change } = frame;
+  if (actor < 0) return [];
+  const id = ids[actor];
+  const kind = weapon(id, frame);
+  if (phase === "release") {
+    if (kind === "burn") return [];
+    const start: Cue[] = [{ sound: kind, slot: actor, level: 0.66 }];
+    if (id === flamus) start.push({ sound: "fire", slot: actor, level: 0.36 });
+    return start;
+  }
+  const slots = change.flatMap((v, i) => (v ? [i] : []));
+  if (!slots.length) return [];
+  if (kind === "heal" || kind === "burn")
+    return [
+      { sound: kind === "heal" ? "chime" : "burn", slot: slots[0], level: 0.7 },
+    ];
+  const contact = {
+    blade: "edge",
+    bow: "shaft",
+    magic: "spark",
+    fire: "boom",
+  } as const;
+  const hits: Cue[] = [];
+  for (const slot of slots) {
+    const level = (frame.skill?.cooldown ? 1 : 0.82) / slots.length ** 0.65;
+    hits.push({ sound: contact[kind], slot, level: level * 0.78 });
+    hits.push({ sound: surface(ids[slot]), slot, level });
+  }
+  return hits;
+}
+
+// Render short, original mono samples once on demand. Inharmonic partials
+// give struck steel a distinct ring, shorter decays model softer materials.
+const rate = 32000;
+export function synth(sound: Sample) {
+  const pcm = new Float32Array(rate);
+  let length = 0;
+  let seed = 55213;
+  function layer(
+    start: number,
+    duration: number,
+    amp: number,
+    from: number,
+    to = from,
+    attack = 0.001,
+    noise = false,
+  ) {
+    const first = Math.round(start * rate);
+    const count = Math.min(pcm.length - first, Math.floor(duration * rate));
+    length = Math.max(length, first + count);
+    let angle = 0,
+      low = 0,
+      band = 0;
+    for (let i = 0; i < count; i++) {
+      const t = i / rate,
+        u = i / count;
+      const hz = from + (to - from) * u;
+      const env =
+        Math.min(t / attack, 1) *
+        Math.exp((-5.4 * Math.max(0, t - attack)) / (duration - attack)) *
+        (1 - u ** 6);
+      if (noise) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const f = 2 * Math.sin((Math.PI * hz) / rate);
+        low += f * band;
+        band += f * (seed / 2147483648 - 1 - low - 0.62 * band);
+        pcm[first + i] += amp * env * band;
+      } else {
+        angle += (Math.PI * 2 * hz) / rate;
+        pcm[first + i] += amp * env * Math.sin(angle);
+      }
+    }
+  }
+  const air = (
+    t: number,
+    d: number,
+    a: number,
+    f: number,
+    end = f,
+    rise = 0.001,
+  ) => layer(t, d, a, f, end, rise, true);
+  function ring(freqs: number[], d: number, amp: number, t = 0) {
+    freqs.forEach((f, i) =>
+      layer(t, d / (1 + i * 0.26), amp / (1 + i * 0.29), f),
+    );
+  }
+  switch (sound) {
+    case "blade":
+      air(0, 0.29, 0.56, 370, 2400, 0.11);
+      air(0.06, 0.21, 0.22, 2300, 580, 0.056);
+      break;
+    case "bow":
+      air(0, 0.07, 0.55, 3100, 800);
+      // Feed the short release impulse back through a damped delay line.
+      // The changing tension brings the pitch down as the string settles.
+      for (let i = 158; i < rate * 0.22; i++) {
+        const j = i - Math.round(145 + 12 * (1 - Math.exp(-i / 410)));
+        pcm[i] += 0.463 * (pcm[j] + pcm[j - 1]);
+      }
+      layer(0, 0.25, 0.22, 211, 182);
+      ring([409, 609, 812, 1011], 0.32, 0.089);
+      air(0.018, 0.31, 0.19, 4000, 1250, 0.13);
+      break;
+    case "magic":
+      air(0, 0.42, 0.39, 440, 2750, 0.19);
+      air(0.045, 0.31, 0.35, 2300, 460, 0.125);
+      for (const f of [146, 221, 447, 907])
+        layer(0, 0.36, 0.077, f, f * 1.12, 0.12);
+      break;
+    case "heal":
+      layer(0, 0.48, 0.2, 392, 588, 0.14);
+      air(0, 0.44, 0.12, 1350, 3000, 0.14);
+      break;
+    case "chime":
+      [587, 880, 1174].forEach((f, i) =>
+        layer(0.045 * i, 0.79, 0.105, f, f, 0.012),
+      );
+      break;
+    case "burn":
+    case "fire":
+      air(0, 0.52, 0.58, 260, 90, 0.064);
+      air(0, 0.39, 0.24, 900, 450, 0.038);
+      for (let j = 0; j < 7; j++)
+        air(0.022 * j ** 1.25, 0.024, 0.14, 2800 + j * 300);
+      if (sound === "fire") layer(0, 0.58, 0.19, 109, 45, 0.067);
+      break;
+    case "edge":
+      air(0, 0.074, 0.67, 3900, 1500);
+      ring([1791, 2682, 3991, 5234], 0.48, 0.125);
+      air(0.016, 0.32, 0.25, 1200, 5300, 0.034);
+      for (let i = 0; i < 8; i++) {
+        const t = 0.008 * i ** 1.25;
+        air(t, 0.105, 0.16, 1950 + i * 217, 4000);
+        layer(t, 0.195, 0.037, 2293 + i * 155, 2100 + i * 193);
+      }
+      break;
+    case "shaft":
+      air(0, 0.044, 0.53, 2600, 820);
+      layer(0, 0.11, 0.38, 251, 82);
+      ring([578, 1450, 2656], 0.115, 0.17, 0.008);
+      break;
+    case "spark":
+      air(0, 0.22, 0.55, 3200, 320);
+      layer(0, 0.32, 0.32, 202, 48);
+      for (const f of [1705, 2223, 3080])
+        layer(0.017, 0.31, 0.035, f, f * 0.83);
+      air(0.021, 0.43, 0.55, 640, 148);
+      ring([875, 1314, 1747], 0.65, 0.064, 0.074);
+      for (let j = 0; j < 9; j++)
+        air(0.015 * j ** 1.27, 0.031, 0.21, 1320 + 245 * j);
+      break;
+    case "boom":
+      layer(0, 0.47, 0.42, 119, 38);
+      air(0, 0.5, 0.62, 495, 109);
+      air(0.012, 0.23, 0.26, 2100, 630);
+      break;
+    case "plate":
+      air(0, 0.12, 0.44, 1470, 460);
+      air(0.017, 0.19, 0.35, 470, 180);
+      layer(0, 0.17, 0.27, 155, 73);
+      // Plate modes are densely clustered high up. Close pairs beat
+      // against each other while the low knock damps almost immediately.
+      ring([351, 647, 1120], 0.12, 0.082);
+      ring([1343, 2381, 3071, 3933, 4832], 0.75, 0.084);
+      ring([2338, 3382, 4927, 5229], 0.62, 0.079, 0.009);
+      ring([1333, 2811, 3863, 4241], 0.48, 0.064, 0.014);
+      air(0.023, 0.31, 0.19, 2960, 850);
+      break;
+    case "mail":
+      for (let i = 0; i < 6; i++) {
+        const at = i * 0.016;
+        air(at, 0.052, 0.23, 4110 - i * 250);
+        ring([1390 + i * 156, 3121 - i * 78, 4337 + i * 213], 0.105, 0.079, at);
+      }
+      break;
+    case "leather":
+      layer(0, 0.19, 0.39, 172, 78);
+      air(0, 0.115, 0.63, 710, 190);
+      air(0.016, 0.093, 0.2, 2020, 560);
+      break;
+    case "cloth":
+      air(0, 0.17, 0.53, 455, 110);
+      air(0.009, 0.216, 0.31, 1720, 540, 0.017);
+      break;
+    case "scales":
+      layer(0, 0.24, 0.37, 124, 61);
+      air(0, 0.17, 0.49, 350);
+      ring([311, 789, 1802], 0.14, 0.15);
+      air(0.043, 0.1, 0.34, 1700, 800);
+      break;
+  }
+  // Early diffuse courtyard reflections precede the shared stereo reverb.
+  const tail = Math.min(pcm.length, length + 3800);
+  const reflections = [571, 925, 1427, 2323, 3613];
+  for (let i = length - 1; i >= 0; i--) {
+    const direct = pcm[i];
+    for (const echo of reflections) {
+      if (i + echo < tail) pcm[i + echo] += direct * 0.12 * (1 - echo / 5000);
+    }
+  }
+  length = tail;
+  for (let i = 0; i < length; i++) pcm[i] = Math.tanh(pcm[i] * 1.3);
+  return pcm.subarray(0, length);
+}
+
+export function battleMixer(
+  ctx: AudioContext,
+  master: GainNode,
+  room: ConvolverNode,
+) {
+  const samples = new Map<Sample, AudioBuffer>();
+  const playing = new Set<AudioBufferSourceNode>();
+  function play(events: Cue[]) {
+    for (const { sound, slot, level } of events) {
+      let buffer = samples.get(sound);
+      if (!buffer) {
+        const data = synth(sound);
+        buffer = ctx.createBuffer(1, data.length, rate);
+        buffer.getChannelData(0).set(data);
+        samples.set(sound, buffer);
+      }
+      const node = ctx.createBufferSource(),
+        gain = ctx.createGain(),
+        pan = ctx.createStereoPanner();
+      node.buffer = buffer;
+      node.playbackRate.value = 0.94 + Math.random() * 0.12;
+      gain.gain.value = 0.38 * level;
+      pan.pan.value = slot < 4 ? -0.26 : 0.26;
+      node.connect(gain).connect(pan);
+      pan.connect(master);
+      pan.connect(room);
+      playing.add(node);
+      node.onended = () => playing.delete(node);
+      node.start();
+    }
+  }
+  function stop() {
+    for (const node of playing) node.stop();
+    playing.clear();
+  }
+  return { play, stop };
+}
