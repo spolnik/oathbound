@@ -2,6 +2,7 @@ import * as T from "three";
 export { prepareKnights } from "./company";
 import { flamus, isHero, malrec } from "../game";
 import { knight, pose } from "./knight";
+import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
 import { disposeScene, lights } from "./forge";
 
@@ -121,6 +122,7 @@ export function viewer(
     model.arms[darkMagic ? 0 : 1].hand.add(aura);
   }
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
+  const fitLight = galleryLight(scene, camera, id);
   model.root.traverse((part) => {
     if (part instanceof T.Mesh && part.castShadow) part.receiveShadow = true;
   });
@@ -135,6 +137,7 @@ export function viewer(
       h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    fitLight();
     camera.updateProjectionMatrix();
   }
   const observer = new ResizeObserver(resize);
