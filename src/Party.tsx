@@ -1,3 +1,4 @@
+import { kit, describe } from "./abilities";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
@@ -13,7 +14,6 @@ import {
 import {
   names,
   roles,
-  skills,
   ranks,
   rarity,
   attributes,
@@ -132,7 +132,7 @@ export function Party({
               ))}
             </div>
             <p>
-              <b>{skills[roles[selected]][0]}</b> {skills[roles[selected]][1]}
+              <b>{kit(selected)[1].name}</b> {describe(kit(selected)[1])}
             </p>
           </div>
         </section>
@@ -157,7 +157,7 @@ export function Party({
                     <span className="candidateName">
                       <b>{names[id]}</b> {roles[id]}
                     </span>
-                    <span className="ability">{skills[roles[id]][0]}</span>
+                    <span className="ability">{kit(id)[1].name}</span>
                     <span className="statDiff">
                       {measures.map(([key, title]) => {
                         const diff = stats[key] - base[key];

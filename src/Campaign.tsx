@@ -33,7 +33,9 @@ const points = [
   [68, 47],
   [84, 30],
 ];
+import { AutoBattle, type BattleControl } from "./AutoBattle";
 export function Campaign({
+  control,
   save,
   stage,
   mode,
@@ -43,6 +45,7 @@ export function Campaign({
   edit,
 }: {
   save: Save;
+  control: BattleControl;
   stage: number;
   mode: Mode;
   difficulty: (index: number) => void;
@@ -291,6 +294,7 @@ export function Campaign({
         <div className="block">
           <div className="between">
             <h3>Your party</h3>
+            <AutoBattle {...control} />
             <button className="link" onClick={() => edit(0)}>
               <Users size={15} /> Choose party
             </button>

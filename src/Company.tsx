@@ -1,6 +1,9 @@
+import { kit, describe } from "./abilities";
+import { SkillBook } from "./SkillBook";
 import { useState, useRef, useEffect } from "react";
 import {
   Check,
+  BookOpen,
   Plus,
   Shield,
   Users,
@@ -11,7 +14,6 @@ import {
   names,
   ranks,
   roles,
-  skills,
   house,
   houses,
   rarity,
@@ -179,14 +181,16 @@ function KnightInfo({
   update,
 }: Pick<Props, "save" | "knight" | "open" | "update">) {
   const [swap, setSwap] = useState(false);
-  const [skill, info] = skills[roles[knight]];
+  const skill = kit(knight)[1];
   const worn = save.gear.filter((g) => g.owner === knight);
   return (
     <section className="knightInfo">
       <div>
         <small>{roles[knight]} skill</small>
-        <h2>{skill}</h2>
-        <p>{info} Every 3 rounds.</p>
+        <h2>{skill.name}</h2>
+        <p>
+          {describe(skill)} Cooldown · {skill.cooldown} turns.
+        </p>
       </div>
       <Training {...{ save, knight, update }} />
       <div>
@@ -379,6 +383,7 @@ export function Company({
   initial,
   play,
 }: Props) {
+  const [showSkills, setSkills] = useState(false);
   const [filter, filterBy] = useState(-1);
   const [item, select] = useState(initial);
   const content = useRef<HTMLDivElement>(null);
@@ -428,6 +433,7 @@ export function Company({
                 <button
                   className="trainJump"
                   onClick={() => {
+                    setSkills(false);
                     open(false);
                     requestAnimationFrame(() =>
                       tools.current
@@ -485,9 +491,25 @@ export function Company({
         </section>
         <aside className="gearTools" ref={tools}>
           <div className="toolTabs">
-            <button aria-pressed={!inventory} onClick={() => open(false)}>
+            <button
+              aria-pressed={!inventory && !showSkills}
+              onClick={() => {
+                setSkills(false);
+                open(false);
+              }}
+            >
               <Swords size={16} />
               Overview
+            </button>
+            <button
+              aria-pressed={!inventory && showSkills}
+              onClick={() => {
+                setSkills(true);
+                open(false);
+              }}
+            >
+              <BookOpen size={16} />
+              Skills
             </button>
             <button aria-pressed={inventory} onClick={() => open(true)}>
               <Shield size={16} />
@@ -561,6 +583,8 @@ export function Company({
                 />
               )}
             </section>
+          ) : showSkills ? (
+            <SkillBook id={knight} />
           ) : (
             <KnightInfo key={knight} {...{ save, knight, update, open }} />
           )}

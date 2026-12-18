@@ -44,7 +44,8 @@ import { Campaign } from "./Campaign";
 import { Gallery } from "./Gallery";
 import { Company } from "./Company";
 import { Summon } from "./Collection";
-import { simulate } from "./combat";
+import { useAutoBattle } from "./AutoBattle";
+import { createBattle, type LiveBattle, type Fight } from "./combat";
 import { Battle } from "./Battle";
 
 const pages = [
@@ -97,9 +98,10 @@ export function App({
     update((s) => changeDifficulty(s, index));
     select(frontier({ ...save, difficulty: index }, "Campaign"));
   }
-  const [fight, start] = useState<ReturnType<typeof simulate>>();
+  const control = useAutoBattle();
+  const [fight, start] = useState<LiveBattle>();
   const [result, end] = useState<{
-    fight: ReturnType<typeof simulate>;
+    fight: Fight;
     first: boolean;
     earned: number[];
   }>();
@@ -177,8 +179,8 @@ export function App({
         </header>
         {page === "Dragon" && fight ? null : page === mode ? (
           <Campaign
-            {...{ save, stage, select, mode, difficulty }}
-            battle={() => start(simulate(save, stage, Math.random, mode))}
+            {...{ save, stage, select, mode, difficulty, control }}
+            battle={() => start(createBattle(save, stage, Math.random, mode))}
             edit={edit}
           />
         ) : page === "Knights" || page === "Armory" ? (
@@ -215,7 +217,9 @@ export function App({
           }}
         />
       )}
-      {fight && <Battle {...{ fight, stage, finish, mode, title, chapter }} />}
+      {fight && (
+        <Battle {...{ fight, stage, finish, mode, title, chapter, control }} />
+      )}
       {result && (
         <div className="veil">
           <div className="panel detail result">
@@ -287,7 +291,7 @@ export function App({
               className="link"
               onClick={() => {
                 end(undefined);
-                start(simulate(save, stage, Math.random, mode));
+                start(createBattle(save, stage, Math.random, mode));
               }}
             >
               Fight again

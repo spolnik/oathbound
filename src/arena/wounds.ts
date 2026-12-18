@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clamp, smooth, texture } from "./effects";
-import type { Fight } from "../combat";
+import { maxRounds, type Fight } from "../combat";
 
 // Build the stain history from the combat frames, so changing view or
 // pausing cannot duplicate a hit. Everything stays local to this battle.
@@ -45,29 +45,37 @@ export function wounds(
       opacity: 0.86,
       depthWrite: false,
     }),
-    fight.frames.length * 4,
+    maxRounds * fight.ids.length * 4 + fight.ids.length,
   );
   for (const mesh of [drops, patches]) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     scene.add(mesh);
   }
-  const stamps = fight.frames.flatMap((f, step) =>
-    f.change.flatMap((v, i) => {
-      if (v >= 0 || (f.burnTick && f.hp[i])) return [];
-      return [
-        {
+  let processed = 0;
+  const stamps: {
+    i: number;
+    step: number;
+    loss: number;
+    dead: boolean;
+    tick?: boolean;
+  }[] = [];
+  const obj = new T.Object3D();
+  return (step: number, after: number) => {
+    while (processed <= step) {
+      const index = processed++;
+      const f = fight.frames[index];
+      f.change.forEach((v, i) => {
+        if (v >= 0 || (f.burnTick && f.hp[i])) return;
+        stamps.push({
           i,
-          step,
+          step: index,
           loss: -v / fight.frames[0].hp[i],
           dead: !f.hp[i],
           tick: f.burnTick,
-        },
-      ];
-    }),
-  );
-  const obj = new T.Object3D();
-  return (step: number, after: number) => {
+        });
+      });
+    }
     patches.count = drops.count = 0;
     for (const hit of stamps) {
       if (hit.step > step || (hit.step === step && after < 0)) break;

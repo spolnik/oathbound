@@ -1,4 +1,6 @@
 import { Showcase } from "./Showcase";
+import { kit, describe } from "./abilities";
+import { SkillBook } from "./SkillBook";
 import { useState, useRef } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import {
@@ -7,7 +9,6 @@ import {
   rarity,
   houses,
   house,
-  skills,
   roles,
   stages,
   enemies,
@@ -60,7 +61,8 @@ export function Gallery({
   const tone = (k: number) => (hostile ? "enemyRank" : "r" + ranks[k]);
   const label = (k: number) =>
     hostile ? (k >= 15 ? "Boss" : "Enemy") : rarity[ranks[k]];
-  const [skill, info] = skills[roles[id]];
+  const [showSkills, setSkills] = useState(false);
+  const skill = kit(id)[1];
   return (
     <main className="page codex">
       <small>
@@ -164,14 +166,33 @@ export function Gallery({
                 </p>
               </div>
             </div>
-            <p className="story">{histories[id]}</p>
-            <div className="bioSkill">
-              <h3>
-                <RoleBadge id={id} />
-                {skill}
-              </h3>
-              <p>{info} Every 3 rounds.</p>
+            <div className="toolTabs">
+              <button
+                aria-pressed={!showSkills}
+                onClick={() => setSkills(false)}
+              >
+                History
+              </button>
+              <button aria-pressed={showSkills} onClick={() => setSkills(true)}>
+                Skills
+              </button>
             </div>
+            {showSkills ? (
+              <SkillBook id={id} />
+            ) : (
+              <>
+                <p className="story">{histories[id]}</p>
+                <div className="bioSkill">
+                  <h3>
+                    <RoleBadge id={id} />
+                    {skill.name}
+                  </h3>
+                  <p>
+                    {describe(skill)} Cooldown · {skill.cooldown} turns.
+                  </p>
+                </div>
+              </>
+            )}
             {hostile ? (
               <p>
                 First encounter ·{" "}

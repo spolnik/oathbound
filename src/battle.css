@@ -415,3 +415,294 @@
     line-height: 1.2;
   }
 }
+
+/* Manual commands */
+button.autoBattle {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-height: 32px;
+}
+button.autoBattle i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #939aa5;
+}
+button.autoBattle[aria-checked="true"] {
+  color: #8de5c4;
+}
+button.autoBattle[aria-checked="true"] i {
+  background: currentColor;
+  box-shadow: 0 0 7px #58ffc7aa;
+}
+.block .autoBattle {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.orders {
+  width: 100%;
+  padding: 10px 2vw;
+  border-block: 1px solid #6b5639;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vw, 32px);
+  background: linear-gradient(115deg, #161f2b, #10161e 68%, #211d19);
+  flex: none;
+}
+.orderHeader small {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+.orderHeader h2 {
+  color: var(--gold);
+  font-size: 20px;
+}
+.orderSkills {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.orderSkills button {
+  border-radius: 6px;
+  border: 1px solid #605745;
+  background: #222a34;
+  padding: 8px 11px;
+  text-align: left;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 126px;
+}
+.orderSkills button[aria-pressed="true"] {
+  border-color: #ffda8e;
+  background: linear-gradient(125deg, #563e21, #2f271e);
+  box-shadow: 0 0 9px #fbb75125;
+}
+.orderSkills button:disabled {
+  opacity: 0.68;
+}
+.orderSkills em {
+  line-height: 1.2;
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted);
+  font-weight: 400;
+}
+.orderSkills button[aria-pressed="true"] em {
+  color: var(--gold);
+}
+.orderDetail {
+  max-width: 320px;
+  flex: 0 1 320px;
+}
+.orderDetail p {
+  font-size: 13px;
+  color: #f1eee8;
+  line-height: 1.36;
+}
+.aimHint {
+  font-size: 14px;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 170px;
+  font-weight: 600;
+}
+.aimHint svg {
+  flex: none;
+}
+.field.aiming canvas {
+  cursor: crosshair;
+}
+.unitHud.eligible .hpStrip {
+  border-color: #ffdc93;
+  box-shadow:
+    0 0 0 1px #1f120a,
+    0 0 5px #ffd67d66;
+}
+.pickTarget {
+  position: absolute;
+  inset: -4px;
+  z-index: 3;
+  pointer-events: auto;
+  border-radius: 5px;
+  cursor: crosshair;
+}
+.fighter .pickTarget {
+  border: 1px dashed #c3ad8266;
+}
+.fighter.marked .pickTarget,
+.fighter .pickTarget:hover,
+.fighter .pickTarget:focus-visible {
+  outline: 2px solid #ffd47c;
+  background: #ffca5610;
+  border-radius: 5px;
+  box-shadow: 0 0 10px #e6a75944;
+}
+.unitHud.marked .hpStrip {
+  outline: 2px solid #ffdc93;
+  box-shadow: 0 0 10px #ffae33;
+}
+.unitHud.marked:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 7px solid #ffda7c;
+}
+.unitHud.marked:has(.effects):before {
+  top: -34px;
+}
+@media (max-width: 1100px) {
+  .orderSkills button {
+    min-width: 0;
+    padding: 7px;
+    text-align: center;
+  }
+  .orderSkills svg {
+    display: none;
+  }
+  .orders {
+    gap: 10px;
+  }
+  .aimHint {
+    min-width: 120px;
+  }
+}
+@media (max-width: 850px) and (min-height: 611px) {
+  .orders {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 10px;
+    padding: 8px 3vw;
+  }
+  .orderHeader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .orderHeader h2 {
+    font-size: 17px;
+  }
+  .orderSkills {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .orderSkills button {
+    flex: 1;
+    font-size: 13px;
+  }
+  .orderDetail {
+    grid-column: 1/-1;
+    max-width: none;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .orderDetail p {
+    font-size: 12px;
+  }
+  .aimHint {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+    min-width: 0;
+    max-width: 51vw;
+    text-align: right;
+    justify-content: end;
+  }
+}
+@media (max-width: 600px) {
+  .theater .actions .angle svg {
+    display: none;
+  }
+  .theater .actions .angle {
+    min-width: 0;
+  }
+  .theater .actions > button:not(.primary) {
+    padding: 4px 6px;
+    min-width: 38px;
+  }
+  .battleBar small {
+    text-wrap: balance;
+  }
+}
+@media (max-height: 610px) {
+  .theater .field {
+    min-height: 140px;
+  }
+  .theater .orderDetail {
+    max-width: 22vw;
+  }
+  .theater .orderDetail p {
+    font-size: 11px;
+  }
+  .theater .orderSkills button {
+    font-size: 12px;
+  }
+  .theater .fighter span.liveDamage {
+    display: none;
+  }
+  .theater .lineup {
+    gap: 10px;
+    padding: 0;
+  }
+  .theater .orders {
+    padding-block: 5px;
+  }
+}
+
+/* Keep the camera framing steady when the action log replaces the controls. */
+.theater.manual .log,
+.theater.manual .orders {
+  min-height: 84px;
+  flex-shrink: 0;
+}
+@media (max-width: 850px) and (min-height: 611px) {
+  .theater.manual .log,
+  .theater.manual .orders {
+    min-height: 160px;
+  }
+  .theater.manual .log {
+    justify-content: center;
+    gap: 8px;
+  }
+  .theater.manual .orders {
+    grid-template-rows: 30px minmax(52px, auto) minmax(44px, auto);
+  }
+  .orderHeader {
+    flex-wrap: wrap;
+    gap: 0 10px;
+  }
+  .orderHeader h2 {
+    line-height: 1.1;
+  }
+  .orderDetail p {
+    flex: 1;
+  }
+}
+@media (max-width: 365px) {
+  .theater .autoBattle span {
+    display: none;
+  }
+}
+@media (max-height: 610px) {
+  .theater.manual .log,
+  .theater.manual .orders {
+    min-height: 68px;
+  }
+}

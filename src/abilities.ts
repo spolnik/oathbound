@@ -1,0 +1,84 @@
+export type Skill = {
+  name: string;
+  power: number; // percent of ATK, before defense and critical hits
+  cooldown: number;
+  group?: boolean;
+  healing?: boolean;
+  cleanse?: boolean;
+  taunt?: boolean;
+  burn?: number;
+  weakest?: boolean;
+};
+
+function attack(
+  name: string,
+  power = 100,
+  cooldown = 0,
+  effects: Partial<Skill> = {},
+): Skill {
+  return { name, power, cooldown, ...effects };
+}
+
+const strike = attack("Strike");
+const arrow = attack("Quick shot");
+const light = attack("Light bolt");
+const bash = attack("Shield bash", 155, 3, { taunt: true });
+const sweep = (name: string, power = 72, cooldown = 3) =>
+  attack(name, power, cooldown, { group: true });
+const pierce = (name: string, power = 200, cooldown = 3) =>
+  attack(name, power, cooldown, { weakest: true });
+const heal = (name: string, power: number, cooldown: number) =>
+  attack(name, power, cooldown, { healing: true });
+
+// Same stable IDs as the roster. Cooldowns belong to battle slots, never to these shared definitions.
+const abilities: Skill[][] = [
+  [strike, bash], // Aldric
+  [arrow, pierce("Piercing shot")], // Rowan
+  [strike, sweep("Cleave")], // Gareth
+  [light, heal("Sunlit vow", 215, 3)], // Elara
+  [arrow, pierce("Snap shot", 158, 2)], // Finn
+  [strike, attack("Shield bash", 135, 2, { taunt: true })], // Osric
+  [light, heal("Healing rain", 165, 2)], // Imani
+  [strike, sweep("Raven storm", 88)], // Corvin
+  [strike, attack("Iron challenge", 185, 3, { taunt: true })], // Darius
+  [arrow, pierce("Crimson arrow", 245)], // Isolde
+  [strike, sweep("King's sweep", 95), pierce("Execution", 280, 4)], // Edric
+  [
+    light,
+    heal("Sacred oath", 240, 3),
+    attack("Dawn chorus", 120, 4, {
+      group: true,
+      healing: true,
+      cleanse: true,
+    }),
+  ], // Seraph
+  [arrow, pierce("Ambush")], // Outlaw
+  [strike, sweep("Wild swing")], // Raider
+  [strike, bash], // Blackguard
+  [strike, sweep("Grave tide")], // Dread King
+  [
+    attack("Ember bite", 100, 0, { burn: 1 }),
+    attack("Furnace breath", 72, 3, { group: true, burn: 2 }),
+  ], // Ashwing
+];
+
+export const kit = (id: number): readonly Skill[] => abilities[id];
+
+export function describe(s: Skill) {
+  const who = s.healing
+    ? s.group
+      ? "all allies"
+      : "one ally"
+    : s.group
+      ? "all enemies"
+      : "one enemy";
+  let text = s.healing
+    ? `Heals ${who} for ${s.power}% of ATK.`
+    : `Hits ${who} for ${s.power}% of ATK.`;
+  if (s.taunt)
+    text += " Taunts foes until the next round, drawing single attacks.";
+  if (s.cleanse) text += " Removes all Burn stacks.";
+  if (s.burn)
+    text += ` Adds ${s.burn} Burn ${s.burn === 1 ? "stack" : "stacks"} per target.`;
+  return text;
+}

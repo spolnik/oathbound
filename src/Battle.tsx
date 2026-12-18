@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
   Camera,
+  Crosshair,
   ZoomIn,
   ZoomOut,
   Flame,
@@ -12,7 +13,10 @@ import {
 } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
 import { code } from "./game";
-import type { Fight } from "./combat";
+import type { LiveBattle } from "./combat";
+import { describe } from "./abilities";
+import { SkillIcon } from "./SkillBook";
+import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import "./battle.css";
@@ -57,15 +61,44 @@ function Effects({ burn, taunt }: { burn: number; taunt: boolean }) {
 }
 
 type Props = {
-  fight: Fight;
+  fight: LiveBattle;
+  control: BattleControl;
   stage: number;
   mode: string;
   title: string;
   chapter: number;
   finish: () => void;
 };
-export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
+export function Battle({
+  fight,
+  stage,
+  finish,
+  mode,
+  title,
+  chapter,
+  control,
+}: Props) {
   const { frames, ids } = fight;
+  const { auto } = control;
+  const [waiting, wait] = useState(false);
+  const [skillIndex, selectSkill] = useState(0);
+  const [hover, hoverUnit] = useState(-1);
+  const turn = waiting && !auto ? fight.turn : undefined;
+  const option = turn?.options[skillIndex];
+  const eligible = (i: number) => option?.targets.includes(i);
+  function issue(target: number) {
+    if (!turn || turn !== fight.turn || !eligible(target)) return;
+    fight.advance({ skill: skillIndex, target });
+    hoverUnit(-1);
+    const c = clock.current;
+    c.p = 0;
+    display(++c.step);
+    wait(false);
+  }
+  const pointAt = useEffectEvent((slot: number, cast: boolean) => {
+    if (cast) issue(slot);
+    else hoverUnit(eligible(slot) ? slot : -1);
+  });
   const canvas = useRef<HTMLCanvasElement>(null);
   const [classic, switchView] = useState(false);
   const [unavailable, fail] = useState(false);
@@ -140,7 +173,7 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
           prepareKnights(fight.ids),
         ]);
         if (disposed) return;
-        scene.current = battlefield(surface, fight, chapter, maps);
+        scene.current = battlefield(surface, fight, chapter, maps, pointAt);
         const c = clock.current;
         scene.current.draw(c.step, c.p, c.t, lens.current);
         setReady(true);
@@ -155,7 +188,7 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
     };
   }, [classic, fight, chapter]);
   useEffect(() => {
-    if ((!classic && !ready) || paused) return;
+    if ((!classic && !ready) || paused || (waiting && !auto)) return;
     let id = 0,
       last = performance.now();
     const c = clock.current;
@@ -176,8 +209,20 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
       if (previous < 0.53 && c.p >= 0.53) resolve(c.step);
       if (c.p >= 1) {
         if (c.step === frames.length - 1) {
-          finish();
-          return;
+          if (!fight.turn) {
+            finish();
+            return;
+          }
+          if (!auto) {
+            c.p = 1;
+            selectSkill(0);
+            hoverUnit(-1);
+            wait(true);
+            scene.current?.draw(c.step, c.p, c.t, lens.current);
+            return;
+          }
+          fight.advance();
+          wait(false);
         }
         c.step++;
         c.p = 0;
@@ -188,12 +233,33 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
     }
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [classic, ready, paused, speed, frames, finish]);
-  // A new round ends Taunt before the first hit resolves.
+  }, [classic, ready, paused, speed, frames, finish, auto, waiting, fight]);
+  const actor = turn?.actor ?? (frame.burnTick ? -1 : frame.actor);
+  const marked = (i: number) =>
+    eligible(i) &&
+    (option?.skill.group || option?.targets.length === 1 || i === hover);
+  function targetButton(i: number) {
+    if (!eligible(i)) return null;
+    return (
+      <button
+        className="pickTarget"
+        aria-label={"Target " + fighterName(ids, i)}
+        onPointerEnter={() => hoverUnit(i)}
+        onPointerLeave={() => hoverUnit(-1)}
+        onFocus={() => hoverUnit(i)}
+        onBlur={() => hoverUnit(-1)}
+        onClick={() => issue(i)}
+      />
+    );
+  }
   const effects = (i: number) => (
     <Effects
       burn={state.burn[i]}
-      taunt={state.round === frame.round && state.taunting.includes(i)}
+      taunt={
+        turn
+          ? turn.taunting.includes(i)
+          : state.round === frame.round && state.taunting.includes(i)
+      }
     />
   );
   function line(start: number) {
@@ -206,13 +272,11 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
               key={i}
               className={
                 "fighter " +
-                (!frame.burnTick && frame.actor === i
-                  ? "active"
-                  : state.hp[i]
-                    ? ""
-                    : "fallen")
+                (marked(i) ? "marked " : "") +
+                (actor === i ? "active" : state.hp[i] ? "" : "fallen")
               }
             >
+              {targetButton(i)}
               <Face id={id} />
               <b>{fighterName(ids, i)}</b>
               {effects(i)}
@@ -242,7 +306,13 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
     );
   }
   return (
-    <div className={"veil arena " + (classic ? "classic" : "theater")}>
+    <div
+      className={
+        "veil arena " +
+        (auto ? "" : "manual ") +
+        (classic ? "classic" : "theater")
+      }
+    >
       <div className="battleBar">
         <small>
           {mode === "Campaign" ? code(stage) : mode} · {title}
@@ -276,7 +346,7 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
       </div>
       {line(4)}
       {!classic && (
-        <div className="field">
+        <div className={"field" + (eligible(hover) ? " aiming" : "")}>
           <canvas
             ref={canvas}
             aria-label="3D battlefield"
@@ -291,12 +361,15 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
                 "unitHud" +
                 (i < 4 ? " ally" : " hostile") +
                 (id === 16 ? " dragon" : "") +
-                (frame.actor === i && !frame.burnTick ? " acting" : "")
+                (actor === i ? " acting" : "") +
+                (eligible(i) ? " eligible" : "") +
+                (marked(i) ? " marked" : "")
               }
               aria-hidden="true"
               hidden={!state.hp[i]}
             >
               {effects(i)}
+
               <span className="hpStrip">
                 <span
                   className="hpFill"
@@ -321,23 +394,83 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
           ))}
         </div>
       )}
-      <div className="log">
-        <small>Round {frame.round}</small>
-        <h2>{frame.log}</h2>
-        <div className="liveTotals">
-          <span>
-            Your party{" "}
-            <b>{sideTotal(state.totals, 0).toLocaleString("en-US")}</b>
-          </span>{" "}
-          DMG{" "}
-          <span>
-            <b>{sideTotal(state.totals, 4).toLocaleString("en-US")}</b> Enemies
-          </span>
+      {turn && option ? (
+        <section className="orders" aria-label="Battle commands">
+          <div className="orderHeader">
+            <small>Round {turn.round}</small>
+            <h2 aria-live="polite">{fighterName(ids, turn.actor)}</h2>
+          </div>
+          <div className="orderSkills">
+            {turn.options.map(({ skill, remaining, targets }, i) => (
+              <button
+                key={i}
+                title={describe(skill)}
+                aria-pressed={skillIndex === i}
+                disabled={!!remaining || !targets.length}
+                onClick={() => {
+                  hoverUnit(-1);
+                  selectSkill(i);
+                }}
+              >
+                <SkillIcon skill={skill} />
+                <span>
+                  {skill.name}
+                  <em>
+                    {remaining
+                      ? `Ready in ${remaining} ${remaining === 1 ? "turn" : "turns"}`
+                      : !targets.length
+                        ? "No wounded allies"
+                        : i === 0
+                          ? "Basic attack"
+                          : `Ready · ${skill.cooldown}-turn cooldown`}
+                  </em>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="orderDetail">
+            <p>{describe(option.skill)}</p>
+          </div>
+          <div className="aimHint" aria-live="polite">
+            <Crosshair size={17} />
+            {option.skill.group
+              ? option.skill.healing
+                ? "Tap a wounded ally to heal all"
+                : "Tap a foe to hit all"
+              : eligible(hover)
+                ? (option.skill.healing ? "Heal " : "Attack ") +
+                  fighterName(ids, hover)
+                : option.skill.healing
+                  ? "Tap a wounded ally"
+                  : turn.taunting.includes(option.targets[0])
+                    ? "Taunt · Tap " + fighterName(ids, option.targets[0])
+                    : classic
+                      ? "Tap an enemy portrait"
+                      : "Tap an enemy"}
+          </div>
+        </section>
+      ) : (
+        <div className="log">
+          <small>Round {frame.round}</small>
+          <h2>{frame.log}</h2>
+          <div className="liveTotals">
+            <span>
+              Your party{" "}
+              <b>{sideTotal(state.totals, 0).toLocaleString("en-US")}</b>
+            </span>{" "}
+            DMG{" "}
+            <span>
+              <b>{sideTotal(state.totals, 4).toLocaleString("en-US")}</b>{" "}
+              Enemies
+            </span>
+          </div>
         </div>
-      </div>
+      )}
       {line(0)}
       <div className="actions">
+        <AutoBattle {...control} />
         <button
+          disabled={waiting}
           aria-label={paused ? "Play" : "Pause"}
           onClick={() => pause(!paused)}
         >

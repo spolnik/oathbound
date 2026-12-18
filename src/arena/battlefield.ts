@@ -6,14 +6,15 @@ import { haze, glow, burst, ring, smooth, clamp } from "./effects";
 import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
 import { court } from "./court";
-import type { Fight } from "../combat";
+import type { LiveBattle } from "../combat";
 
 export const impact = 0.53;
 export function battlefield(
   canvas: HTMLCanvasElement,
-  fight: Fight,
+  fight: LiveBattle,
   chapter: number,
   maps: T.Texture[],
+  pointAt: (slot: number, cast: boolean) => void,
 ) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
@@ -51,7 +52,7 @@ export function battlefield(
     shadow.position.y = 0.018;
     unit.root.add(shadow);
     const flash = burst(scene, map);
-    return { unit, circle, flash };
+    return { unit, circle, flash, shadow };
   });
   const beacon = glow(scene, map, 0xffcd6e, 2.8);
   const pulse = new T.PointLight(0xff9a55, 0, 6);
@@ -104,19 +105,19 @@ export function battlefield(
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     aspect = w / h;
-    portrait = aspect < 1.12;
+    portrait = aspect < (w <= 500 ? 1.25 : 1.12);
     fieldWidth = w;
     fieldHeight = h;
+    const width = portrait
+      ? Math.max(9.4, aspect * 11.6)
+      : Math.max(14.2, aspect * 8.45);
     hud.forEach((bar, i) => {
       const base = portrait
-        ? Math.max(52, Math.min(72, w * 0.15))
+        ? Math.max(46, Math.min(72, w * 0.15, (1.88 * w) / width - 5))
         : Math.max(58, Math.min(84, w * 0.06));
       bar.width = Math.round(base * (fight.ids[i] === 16 ? 1.6 : 1));
       bar.el.style.width = bar.width + "px";
     });
-    const width = portrait
-      ? Math.max(9.4, aspect * 11.6)
-      : Math.max(14.2, aspect * 8.45);
     camera.left = -width / 2;
     camera.right = width / 2;
     camera.top = width / aspect / 2;
@@ -129,45 +130,147 @@ export function battlefield(
       const side = i < 4 ? 1 : -1;
       const j = i % 4;
       if (portrait) {
-        const span = Math.min(3.9, 3.2 / aspect);
+        const span = Math.min(3.9, Math.max(3.64, 3.2 / aspect));
         v.set(
           (j - 1.5) * 1.94,
           0,
-          side * (span + (j === 0 || j === 3 ? 1.09 : -0.9)),
+          side * (span + (j === 0 || j === 3 ? 0.93 : -0.76)),
         );
       } else
         v.set(-side * (j % 2 ? 4.7 : 2.08), 0, [-2.38, -1.45, 1.29, 2.55][j]);
     });
   }
-  // Pan in camera space. Recenter when the player zooms all the way out.
+  // Match taps to the actual posed models. A small screen-space allowance
+  // around the torso and feet makes narrow silhouettes touch-friendly.
+  const ray = new T.Raycaster();
+  const cursor = new T.Vector2();
+  const projected = new V();
+  let deciding = false;
+  function hitTest(e: PointerEvent, precise: boolean) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+    const living = fight.frames.at(-1)!.hp;
+    const bar = hud.findIndex(
+      (b) =>
+        b.visible &&
+        Math.abs(x - b.x) <= b.width / 2 &&
+        y >= b.y &&
+        y <= b.y + 15,
+    );
+    if (bar >= 0) return bar;
+    if (precise) {
+      cursor.set((2 * x) / rect.width - 1, 1 - (2 * y) / rect.height);
+      ray.setFromCamera(cursor, camera);
+      let nearest = Infinity,
+        slot = -1;
+      rigs.forEach(({ unit, shadow }, i) => {
+        if (!living[i]) return;
+        const hit = ray
+          .intersectObject(unit.root, true)
+          .find((h) => h.object !== shadow && h.object.visible);
+        if (hit && hit.distance < nearest) {
+          nearest = hit.distance;
+          slot = i;
+        }
+      });
+      if (slot >= 0) return slot;
+    }
+    const pixels = (fieldWidth * camera.zoom) / (camera.right - camera.left);
+    let best = Infinity,
+      chosen = -1;
+    rigs.forEach(({ unit }, i) => {
+      if (!living[i]) return;
+      const radius = Math.max(
+        22,
+        pixels * (fight.ids[i] === 16 ? 1.8 : 0.64) * unit.root.scale.x,
+      );
+      for (const h of [0.24, 1, 1.8]) {
+        projected
+          .copy(unit.root.position)
+          .setY(h * unit.root.scale.y)
+          .project(camera);
+        const d = Math.hypot(
+          x - ((1 + projected.x) * fieldWidth) / 2,
+          y - ((1 - projected.y) * fieldHeight) / 2,
+        );
+        if (d <= radius && d < best) {
+          best = d;
+          chosen = i;
+        }
+      }
+    });
+    return chosen;
+  }
+  // Only release a command on a tap. Panning and cancelled gestures never attack.
   let panX = 0,
-    panY = 0,
-    drag: { id: number; x: number; y: number } | undefined;
+    panY = 0;
+  let drag:
+    | {
+        id: number;
+        x: number;
+        y: number;
+        moved: boolean;
+        turn: LiveBattle["turn"];
+      }
+    | undefined;
   const startDrag = (e: PointerEvent) => {
-    if (!Number(canvas.dataset.zoom) || e.button !== 0) return;
+    if (
+      !e.isPrimary ||
+      e.button !== 0 ||
+      (!deciding && !Number(canvas.dataset.zoom))
+    )
+      return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      turn: deciding ? fight.turn : undefined,
+    };
   };
   const dragView = (e: PointerEvent) => {
-    if (drag?.id !== e.pointerId) return;
-    const bound = (a: number) => Math.min(1, Math.max(-1, a));
+    if (!drag) {
+      if (deciding && e.pointerType !== "touch")
+        pointAt(hitTest(e, false), false);
+      return;
+    }
+    if (drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    pointAt(-1, false);
     const scale = (Number(canvas.dataset.zoom) * 0.14) / camera.zoom;
-    panX = bound(
-      panX - (2 * (e.clientX - drag.x)) / canvas.clientWidth / scale,
-    );
-    panY = bound(
-      panY + (2 * (e.clientY - drag.y)) / canvas.clientHeight / scale,
-    );
+    if (!scale) return;
+    const bound = (a: number) => Math.min(1, Math.max(-1, a));
+    panX = bound(panX - (2 * dx) / fieldWidth / scale);
+    panY = bound(panY + (2 * dy) / fieldHeight / scale);
     drag.x = e.clientX;
     drag.y = e.clientY;
     redraw?.();
   };
   const release = (e: PointerEvent) => {
-    if (drag?.id === e.pointerId) drag = undefined;
+    if (drag?.id !== e.pointerId) return;
+    const tap = drag;
+    drag = undefined;
+    if (
+      e.type === "pointerup" &&
+      !tap.moved &&
+      deciding &&
+      tap.turn === fight.turn &&
+      Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6
+    )
+      pointAt(hitTest(e, true), true);
   };
+  const leave = () => pointAt(-1, false);
   canvas.addEventListener("pointerdown", startDrag);
   canvas.addEventListener("pointermove", dragView);
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
+  canvas.addEventListener("pointerleave", leave);
   const observer = new ResizeObserver(() => {
     resize();
     redraw?.();
@@ -187,18 +290,19 @@ export function battlefield(
     time: number,
     lens: { diagonal: boolean; zoom: number; action: boolean },
   ) {
+    deciding = p === 1 && !!fight.turn;
     redraw = () => draw(step, p, time, lens);
     if (!lens.zoom) {
       panX = panY = 0;
       drag = undefined;
     }
     const frame = fight.frames[step],
-      actor = frame.actor;
-    const role = frame.burnTick ? undefined : rigs[actor]?.unit.role;
+      actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;
+    const tick = p < 1 && frame.burnTick;
+    const role = tick ? undefined : rigs[actor]?.unit.role;
     const hit = frame.change.findIndex((v) => v !== 0);
     const target = hit === -1 ? Math.max(0, actor) : hit;
-    const heal =
-      frame.change.some((v) => v > 0) || frame.log.endsWith("Sunlit vow");
+    const heal = frame.skill?.healing === true;
     const dragon = role === "Dragon";
     const ranged =
       frame.burnTick || dragon || role === "Ranger" || role === "Cleric";
@@ -252,7 +356,7 @@ export function battlefield(
     const resolved = after >= 0 ? frame : fight.frames[Math.max(0, step - 1)];
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash } = rigs[i];
-      const active = i === actor && !frame.burnTick;
+      const active = i === actor && !tick;
       const hitNow = frame.change[i] < 0,
         healed = frame.change[i] > 0;
       const dead = frame.hp[i] === 0;
@@ -292,7 +396,7 @@ export function battlefield(
         down,
       );
       if (active && !ranged) {
-        if (unit.role === "Guardian" && frame.log.endsWith("Shield bash")) {
+        if (unit.role === "Guardian" && frame.skill?.taunt) {
           const shield =
             unit.arms["rest" in unit && unit.rest.id === 5 ? 0 : 1];
           shield.arm.rotation.x -= 0.83 * power;
@@ -306,7 +410,7 @@ export function battlefield(
             unit.role === "Reaver" ||
             (unit.role === "Guardian" &&
               unit.rest.id !== 5 &&
-              !frame.log.endsWith("Shield bash"))
+              !frame.skill?.taunt)
           ) {
             for (const grip of unit.rest.id === 10 || unit.rest.id === 15
               ? unit.arms
@@ -327,7 +431,7 @@ export function battlefield(
         beacon.position.copy(pos).setY(0.12);
         beacon.material.opacity = 0.42 + 0.17 * Math.sin(time * 6);
       }
-      beacon.visible = actor >= 0 && !frame.burnTick;
+      beacon.visible = actor >= 0 && !tick;
       circle.material.opacity = active ? 0.99 : 0.34;
       circle.scale.setScalar(active ? 1.1 + 0.09 * Math.sin(time * 8) : 1);
       flash(
@@ -482,6 +586,9 @@ export function battlefield(
       canvas.removeEventListener("pointerdown", startDrag);
       canvas.removeEventListener("pointermove", dragView);
       canvas.removeEventListener("lostpointercapture", release);
+      canvas.removeEventListener("pointerup", release);
+      canvas.removeEventListener("pointercancel", release);
+      canvas.removeEventListener("pointerleave", leave);
       observer.disconnect();
       disposeScene(scene);
       renderer.dispose();
