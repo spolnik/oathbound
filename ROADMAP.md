@@ -31,10 +31,13 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Show the painted Ashwing and the live dragon on the hunt screen and enlarge mobile comparisons ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
 - [x] Add local nature ambience and music with saved sound controls ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
 - [x] Rebuild the right cheek and eye mapping, keep the original neck proportions and verify both three-quarter views ([34f7b66](https://github.com/spolnik/oathbound/commit/34f7b66)).
+- [x] Reshape noses on the seven open faces and compare the gallery renders ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
+- [x] Add overhead battle cameras, zoom and remembered speed, and remove battle skipping ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
+- [x] Build a stone castle courtyard, animate falls and scale blood effects with damage ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
+- [x] Show the tower ascent, floor defenders and boss floors ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
+- [x] Apply stacking dragon Burn with damage ticks and visible counters ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
 
 ## In progress
-
-
 
 ## Next
 
