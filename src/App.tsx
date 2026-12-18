@@ -175,7 +175,7 @@ export function App({
             </button>
           </div>
         </header>
-        {page === mode ? (
+        {page === "Dragon" && fight ? null : page === mode ? (
           <Campaign
             {...{ save, stage, select, mode, difficulty }}
             battle={() => start(simulate(save, stage, Math.random, mode))}

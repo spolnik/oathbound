@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Sound } from "./Sound";
+import { listen } from "./music";
 import {
   ArrowLeft,
   ChevronRight,
@@ -44,6 +46,7 @@ type Library = Awaited<ReturnType<typeof library>>;
 export function Menu({ initial }: { initial: Library }) {
   const [{ saves, current }, setLibrary] = useState(initial);
   const [game, play] = useState<Save>();
+  useEffect(listen, []);
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -68,6 +71,7 @@ export function Menu({ initial }: { initial: Library }) {
   if (gallery)
     return (
       <div className="titleGallery">
+        <Sound compact />
         <button className="link" onClick={() => browse(false)}>
           <ArrowLeft size={17} />
           Main menu
@@ -78,6 +82,7 @@ export function Menu({ initial }: { initial: Library }) {
   if (game) return <App initial={game} home={home} />;
   return (
     <main className="mainMenu">
+      <Sound compact />
       <section className={listing ? "saveLibrary" : "titleMenu"}>
         <div className="titleCrest">
           <img src="/crest.svg" alt="" />

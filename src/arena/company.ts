@@ -56,7 +56,9 @@ async function load(id: number) {
     ) {
       m.map = portrait;
       m.emissiveMap = portrait;
-      m.emissive.setScalar(m.name === "Visage" ? 0.64 : 0.44);
+      m.emissive.setScalar(
+        m.name === "Visage" ? (id < 12 ? 0.85 : 0.64) : 0.44,
+      );
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
     }
@@ -208,7 +210,7 @@ export function animateRecruit(
     0,
   );
   k.head.rotation.set(
-    -0.018 + recoil * 0.35,
+    ([1, 3, 4, 6, 8, 9, 10].includes(id) ? -0.105 : -0.018) + recoil * 0.35,
     -stance * 0.65 - 0.28 * swing + 0.055 * Math.sin(t * 1.45),
     0,
   );

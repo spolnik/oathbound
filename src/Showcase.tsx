@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Columns2, X, Maximize2 } from "lucide-react";
+import { Columns2, X, Maximize2, Box, Image } from "lucide-react";
 import { names } from "./game";
 
 function Illustration({ id }: { id: number }) {
@@ -26,7 +26,7 @@ function Illustration({ id }: { id: number }) {
   );
 }
 
-export function Showcase({ id }: { id: number }) {
+export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
   const [portrait, crop] = useState(false);
@@ -83,6 +83,25 @@ export function Showcase({ id }: { id: number }) {
       )}
     </div>
   );
+  if (hunt) {
+    return (
+      <div className={"huntView" + (mode ? " live" : "")}>
+        {mode ? (
+          model
+        ) : (
+          <img src="/ashwing-gallery.png" alt="Ashwing" className="huntArt" />
+        )}
+        <button
+          className="huntToggle"
+          onClick={() => change(!mode)}
+          disabled={error}
+        >
+          {mode ? <Image size={16} /> : <Box size={16} />}
+          {error ? "3D unavailable" : mode ? "Artwork" : "3D model"}
+        </button>
+      </div>
+    );
+  }
   const hint = <em>Drag to rotate · Double-click to zoom</em>;
   return (
     <div className="showcase">

@@ -268,11 +268,37 @@ def body():
     joint("Hips", "Root", (0, 411, 0))
     joint("Spine", "Hips", (0, 352, 0))
     w = width
-    loft(
-        SKIN if not helm else DARK,
-        [(112, 26, 24, 0, 0), (175, 27, 27, 0, 0), (219, 38, 34, 0, 0)],
-        (nose, chin + 12 if idx in (1, 3, 4, 6, 9) else chin - 6, 17, 9),
-    )
+    if idx in landmarks:
+        # Continue the skin below the jaw, using the shadow under each chin.
+        neckline = {
+            1: (483, 183),
+            3: (1111, 177),
+            4: (167, 489),
+            6: (809, 466),
+            8: (161, 777),
+            9: (482, 777),
+            10: (799, 777),
+        }
+        loft(
+            VISAGE,
+            [
+                (112, 26, 21, 0, -6),
+                (134, 28, 25, 0, -3),
+                (148, 25, 26, 0, 1),
+                (161, 24, 24, 0, 1),
+                (179, 29, 25, 0, 0),
+                (218, 38, 34, 0, 0),
+            ],
+            (*neckline[idx], 21, 12),
+            32,
+        )
+    else:
+        loft(
+            SKIN if not helm else DARK,
+            [(112, 26, 24, 0, 0), (175, 27, 27, 0, 0), (219, 38, 34, 0, 0)],
+            (nose, chin + 12 if idx in (1, 3, 4, 6, 9) else chin - 6, 17, 9),
+        )
+
     # Convex cuirass, fauld, rolled gorget and lining.
     plate = CLOTH if idx == 4 else METAL
     loft(
@@ -1338,8 +1364,77 @@ def blend_rows(points, y):
     return points[-1][1:]
 
 
+# Atlas coordinates at the bridge, nose tip, nostril line, cheek and temple.
+# On turned heads the far eye has fewer pixels than the near one.
+landmarks = {
+    1: (484, 488, 120, 461, 435),
+    3: (1110, 1113, 114, 1089, 1064),
+    4: (164, 165, 414, 142, 116),
+    6: (810, 816, 402, 786, 760),
+    8: (182, 189, 718, 156, 120),
+    9: (490, 496, 713, 466, 440),
+    10: (796, 801, 718, 774, 744),
+}
+
+
+def paint_face(x, y, w, cx, cy, spacing):
+    bridge, tip, nares, pupil, edge = landmarks[idx]
+    u = abs(x)
+    orbit = exp(-(((y - 102) / 10) ** 2))
+    center = mix(mix(cx, bridge, orbit), tip, exp(-(((y - 116) / 6) ** 2)))
+    span = mix(spacing, bridge - pupil, orbit)
+    # Allocate more of the outer cheek to the receding sides, where
+    # a frontal projection would stretch the last few pixels to the ear.
+    if u > 23:
+        u = mix(
+            u,
+            23 + (w - 23) * (1 - sqrt(max(0, 1 - ((u - 23) / (w - 23)) ** 1.5))),
+            0.56,
+        )
+    if u < 15:
+        d = span * u / 15
+    else:
+        d = mix(span, center - edge, (u - 15) / (w - 15))
+    # Turned portraits need a separate outer eye corner and cheek span.
+    # Preserve the scar on Darius's left cheek only.
+    tx = center - d if x < 0 else center + d
+    if x > 0 and idx in (6, 8, 9, 10):
+        far_pupil, canthus, temple = {
+            6: (832, 841, 850),
+            8: (205, 216, 225),
+            9: (511, 521, 529),
+            10: (818, 830, 844),
+        }[idx]
+        orbit = exp(-(((y - 102) / 10) ** 4))
+        # Separate spacing for the dark nostril, lips, eye and outer lid.
+        (offset,) = blend_rows(
+            [(0, 0), (6, 9), (15, 19), (23, 26), (w, temple - center)], u
+        )
+        (far,) = blend_rows(
+            [(0, center), (6, center + 8), (15, far_pupil), (23, canthus), (w, temple)],
+            u,
+        )
+        tx = mix(center + offset, far, orbit)
+    if idx in (6, 8, 9, 10):
+        cy += 1.2 * exp(-(((y - 103) / 14) ** 2)) * x / w
+
+    # Compress the dark underside of the nostrils onto the underside of
+    # the alar wings instead of stretching it across the nasal bridge.
+    eye, base, lip, _ = likeness[idx][2]
+    (ny,) = blend_rows(
+        [(103, eye), (115, nares - 6), (119.5, nares), (122, base + 1), (132, lip)], y
+    )
+    if 103 < y < 132:
+        cy = mix(cy, ny, exp(-((u / 10) ** 4)))
+    return tx, cy
+
+
 def face():
     mid, spacing, (eye, nostril, lip, jaw), w, square, projection = likeness[idx]
+    if idx in landmarks:
+        w *= 1.064
+        square *= 1.035
+        projection *= 0.66
     # Width, front and back depths and side seam of the skull at each height.
     profile = [
         (51, 0.01, -5, -5, -5),
@@ -1399,12 +1494,23 @@ def face():
                 z += 2.8 * feature(3, 130, 8, 1.9) + 3.3 * feature(0, 134, 9, 2.2)
                 z -= 1.4 * feature(0, 138, 8, 2.6)
                 z += 2.6 * feature(0, 145, 11, 5)
+                if idx in landmarks:
+                    z -= 1.4 * feature(14, 96, 12, 4)
+                    z += 1.25 * feature(15, 103, 10, 5)
+                    z += 1.1 * feature(7, 118, 5, 4) - 1.4 * feature(0, 109, 4, 10)
+                    z += (
+                        1.4 * feature(19, 135, 12, 12)
+                        - 0.8 * feature(6, 119, 3, 2.6)
+                        + 1.3 * feature(4, 121, 1.9, 1.4)
+                    )
                 # Keep the pupils aligned with the sculpt. Pull the temples
                 # inward on turned portraits to avoid painting an ear twice.
                 dx = x * spacing / 15 * (1 - 0.15 * abs(u) ** 3)
                 tx = cx + dx - (cx - mid[0]) * abs(u) ** 3
-                if idx in (6, 8, 9, 10, 13):
-                    tx -= max(0, u) ** 2 * (11 if idx == 8 else 7)
+                if idx in landmarks:
+                    tx, cy = paint_face(x, y, w, cx, cy, spacing)
+                if idx == 13:
+                    tx -= max(0, u) ** 2 * 7
                 if idx == 5:
                     # His portrait is turned sharply. Mirror the visible
                     # temple across the bridge to avoid stretching the far eye.
@@ -1412,8 +1518,6 @@ def face():
                     if y < 94:
                         tx += (1 - (y - 51) / 43) * (26 * abs(u) - 12)
 
-                if idx == 8:
-                    tx = min(tx, 215)
             else:
                 z = seam + (seam - back) * v
                 tx, cy2, _, _ = hair[idx]
@@ -1422,7 +1526,22 @@ def face():
             row.append((x, y, z, tx, cy))
             cx, cy = blend_rows(mapping, y)
         rows.append(row)
-    surface(rows, VISAGE)
+    if idx in landmarks:
+        # The back samples a separate hair swatch. Split the UVs at each
+        # ear so no triangle interpolates across the portrait atlas.
+        surface([row[18:55] for row in rows], VISAGE)
+        rear = []
+        hx, hy, _, _ = hair[idx]
+        for row in rows:
+
+            def boundary(j, hx=hx, hy=hy, row=row):
+                x, y, z = row[j][:3]
+                return (x, y, z, hx + 9 * (1 if x > 0 else -1), hy + 5 * sin(y * 0.08))
+
+            rear.append([boundary(54), *row[55:72], *row[:18], boundary(18)])
+        surface(rear, VISAGE)
+    else:
+        surface(rows, VISAGE)
     for s in (-1, 1):
         tx = mid[0] + s * (spacing + 10)
         orb(VISAGE, s * w, 114, 0, 5.5, 11, 7, (tx, eye + 19, 4, 8))
@@ -1517,12 +1636,12 @@ def plait(x, y, z, length, w, tex, slant=0):
 
 def beard():
     tex = beards[idx]
-    length = {2: 29, 5: 62, 8: 21, 10: 38, 13: 47}[idx]
+    length = {2: 29, 5: 62, 8: 20, 10: 28, 13: 47}[idx]
     for j in range(-19, 20):
         u = j / 19
         t = abs(u)
         x = 33 * u
-        h = 137 - 20 * t**2
+        h = (139 if idx in landmarks else 137) - 20 * t**2
         z = 43 - 24 * t**2
         end = 138 + length * (1 - t**2 * 0.63) + rng.uniform(-4, 4)
         brush = (tex[0] + u * tex[2] * 0.74, tex[1], 6, tex[3])
@@ -1541,13 +1660,13 @@ def beard():
         for j in range(5):
             strand(
                 [
-                    (s * 1.6, 124 + j * 0.6, 44),
-                    (s * 10, 127 + j * 0.55, 43),
-                    (s * 17, 136 + j, 40),
+                    (s * (0 if idx in landmarks else 1.6), 124 + j * 0.6, 44),
+                    (s * 10, (126 if idx in landmarks else 127) + j * 0.55, 43),
+                    (s * 17, (132 if idx in landmarks else 136) + j, 40),
                     (s * 21, 142 + j * 1.6, 37),
                 ],
-                2.3,
-                tex,
+                1.65 if idx in landmarks else 2.3,
+                (798, 759, 22, 12) if idx == 10 else tex,
                 5,
             )
     if idx == 5:
@@ -1577,7 +1696,7 @@ def locks(tex):
                 r = sin(length * t)
                 row.append(
                     (
-                        (42 if short else 44) * u * r,
+                        (45 if short else 44) * u * r,
                         100 - 53 * cos(t * length),
                         -5 + 51 * v * r,
                         tex[0] + tex[2] * sin(4 * a),
@@ -1588,13 +1707,13 @@ def locks(tex):
         surface(rows, LOCK, True)
     if short:
         # Close curls stay above Darius's ears.
-        for j in range(106):
+        for j in range(224):
             a = j * 2.4
-            angle = sqrt((j + 0.25) / 106) * (1.71 - 0.78 * cos(a))
-            x = 43 * sin(angle) * sin(a)
+            angle = sqrt((j + 0.25) / 224) * (1.71 - 0.78 * cos(a))
+            x = 45 * sin(angle) * sin(a)
             y = 99 - 52 * cos(angle)
-            z = -7 + 50 * sin(angle) * cos(a)
-            orb(LOCK, x, y, z, 4.3, 4.7, 4.3, tex, 7)
+            z = -5 + 52 * sin(angle) * cos(a)
+            orb(LOCK, x, y, z, 5.2, 5.5, 5.1, tex, 7)
         return
     if idx != 11:
         parting = {1: 5, 3: -2, 4: 15, 6: -16, 9: -8}.get(idx, 0)
@@ -1653,7 +1772,7 @@ def locks(tex):
             )
         strand(path, rng.uniform(5.5, 8.5), tex, 6, 2)
     if idx == 1:
-        plait(-40, 125, 14, 106, 9, tex, -9)
+        plait(-46, 132, 11, 99, 9, tex, -6)
     if idx in (1, 2, 3, 4, 6, 9, 11):
         for s in (-1, 1):
             for i in range(13):
@@ -1666,7 +1785,12 @@ def locks(tex):
                     t = j / 11
                     a = t * (15 if curly else 9) + i * 0.43
                     flow = t * t * (length * 0.33 if long else 5)
-                    x = s * (32 + sin(a) * (4 + t * 4) + i * 0.93 + flow)
+                    x = s * (
+                        (36 if idx in landmarks else 32)
+                        + sin(a) * (4 + t * 4)
+                        + i * 0.93
+                        + flow
+                    )
                     y = start + t * length
                     z = 26 + cos(a) * 4 - i * 2 + t * (26 if long else -3)
                     guide.append((x, y, z))

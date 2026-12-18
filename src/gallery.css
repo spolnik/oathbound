@@ -335,6 +335,21 @@
 .wide .inspectionPair .artViewport {
   height: min(82dvh, 52vw - 20px, 100dvh - 144px);
 }
+@media (max-aspect-ratio: 3/4) {
+  .inspectionPair.tight {
+    justify-content: center;
+    grid-template-columns: min(94vw - 32px, 50dvh - 65px);
+  }
+  .wide .inspectionPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wide .inspectionPair .artViewport {
+    height: min(42dvh - 16px, 98vw);
+  }
+  .wide .inspectionPair .artViewport:last-child {
+    height: min(40dvh - 16px, 82vw);
+  }
+}
 .inspectKnight::backdrop {
   background: #020509e6;
 }
@@ -405,6 +420,7 @@
   background-size: cover;
 }
 .archive .face[title="Ashwing"],
+.dragonMap + .dossier .face[title="Ashwing"],
 .dragonPortrait {
   background-image: url(/ashwing-gallery.png);
   background-position: 48% 1%;

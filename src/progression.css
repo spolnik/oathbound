@@ -91,13 +91,54 @@ header nav button {
 .dragonMap:before {
   background: radial-gradient(at 60% 48%, #e2642499, #300c0ec9 50%, #080611e8);
 }
+.huntView {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #11151e;
+}
 .huntArt {
   position: absolute;
-  height: 90%;
-  width: 94%;
-  object-fit: contain;
-  inset: 0 0 auto auto;
-  filter: drop-shadow(0 10px 16px #250809);
+  right: 0;
+  height: 100%;
+  width: 86%;
+  object-fit: cover;
+  object-position: 50% 5%;
+  mask-image: linear-gradient(90deg, transparent, black 36%);
+}
+.huntView::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #080a119c, transparent 62%),
+    linear-gradient(transparent 62%, #080a11b8);
+}
+.huntView.live {
+  background: radial-gradient(ellipse at 60% 38%, #78261d91, transparent 70%);
+}
+.huntView.live::after {
+  content: none;
+}
+.huntView .artViewport {
+  position: absolute;
+  inset: 1% 0 185px 21%;
+}
+.huntToggle {
+  position: absolute;
+  z-index: 1;
+  right: 4%;
+  top: 5%;
+  background: #0a101adb;
+  border: 1px solid #aa8555a6;
+  padding: 9px 13px;
+  color: var(--gold);
+  border-radius: 5px;
+  font-size: 13px;
+}
+.dragonMap .heading {
+  pointer-events: none;
 }
 .roleBadge.Dragon {
   background: #a63418;
@@ -186,9 +227,15 @@ header nav button {
     font-size: 14px;
   }
   .huntArt {
-    height: 81%;
-    width: 80%;
-    top: 1%;
+    width: 100%;
+    object-position: center top;
+  }
+  .huntView .artViewport {
+    inset: 56px 0 124px 11%;
+  }
+  .huntToggle {
+    padding: 7px 9px;
+    font-size: 12px;
   }
   .dragonMap .heading h1 {
     font-size: 23px;

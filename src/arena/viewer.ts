@@ -31,6 +31,11 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
       scene.add(fill);
     }
   }
+  if (id < 12) {
+    const soft = new T.DirectionalLight(0xfff0de, 1.25);
+    soft.position.set(1, 0.5, 4);
+    scene.add(soft);
+  }
   const model = knight(scene, id);
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
   const stand = new Forge();
@@ -52,7 +57,7 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
   );
   if (id === 16) plinth.scale.set(1.72, 1, 1.72);
-  let angle = id === 16 ? 0.46 : -0.055,
+  let angle = id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.29 : -0.055,
     dragging = false,
     prev = 0,
     zoom = 1;
@@ -121,7 +126,7 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
         1.68,
         Math.max(1.19, 1.11 / camera.aspect) / (zoom === 1 ? 1 : 1.42),
       );
-      camera.lookAt(0, zoom === 1 ? 1.88 : 1.94, 0);
+      camera.lookAt(0, zoom === 1 ? (id < 12 ? 1.865 : 1.88) : 1.94, 0);
     } else {
       camera.position.set(
         0,

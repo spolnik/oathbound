@@ -407,7 +407,7 @@ test("portrait comparison tracks the selected knight", async ({
       await dlg.getByText("Portrait", { exact: true }).click();
     await expect(model).toHaveAttribute("data-framing", "portrait");
     await dlg.screenshot({ path: info.outputPath(name + ".png") });
-    if (name === "Rowan" || name === "Gareth" || name === "Elara") {
+    if (name !== "Seraph" && name !== "Osric") {
       for (let i = 0; i < 6; i++) await model.press("ArrowRight");
       await model.screenshot({ path: info.outputPath(name + "-side.png") });
       for (let i = 0; i < 6; i++) await model.press("ArrowRight");

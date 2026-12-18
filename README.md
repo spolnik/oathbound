@@ -10,6 +10,8 @@ Keep using the same browser profile and address. The game stores your progress i
 
 On startup, Continue resumes the last active campaign. New game always creates another local autosave. Settings → Save game keeps a named checkpoint. Settings → Main menu returns to the title. Load game opens an existing campaign or starts a separate copy of a checkpoint. Export and import apply to the active campaign only.
 
+The first click or key starts the original Web Audio score with wind, flowing water and birdsong. Use the speaker on the title or gallery screen to mute it. Settings → Music & nature adjusts the volume for this browser. Sound pauses when the page is hidden.
+
 ## Progression
 
 | Activity | Rewards |
@@ -27,6 +29,7 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 
 - Choose four knights on the campaign screen. Select a party portrait to compare each reserve with the selected knight. Green and red numbers show gains and losses with current gear. Party totals compare the draft with the saved lineup. Undo rewinds one swap, Cancel discards all swaps and Save party keeps them. Finn and Osric are available from the start. Shields mark Guardians, bows mark Rangers, axes mark Reavers and crosses mark Clerics.
 - Start a battle and watch individual and team damage accumulate. The battle report compares damage dealt, damage taken and healing, including when you skip the replay. Only actual HP lost or restored counts. Pause, accelerate or skip the replay.
+- On the Dragon screen, switch between the gallery illustration and a live 3D preview. Drag to turn Ashwing or double-click to zoom.
 - Open the armory from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Epic or better is guaranteed within ten summons and Legendary within eighty.
 - Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.

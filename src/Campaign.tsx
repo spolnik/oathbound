@@ -23,6 +23,8 @@ import {
 } from "./game";
 import { battleXp, encounter, progress, limit, gems, type Mode } from "./modes";
 import { Currency, Face, Icon } from "./ui";
+import { Showcase } from "./Showcase";
+
 const points = [
   [15, 72],
   [32, 55],
@@ -160,9 +162,7 @@ export function Campaign({
           </>
         ) : (
           <>
-            {tower ? null : (
-              <img src="/ashwing.webp" alt="Ashwing" className="huntArt" />
-            )}
+            {tower ? null : <Showcase id={16} hunt />}
             <div className="heading">
               <small>{tower ? "Gems for summons" : "Equipment hunts"}</small>
               <h1>{tower ? "Tower of Oaths" : "Dragon’s Hoard"}</h1>

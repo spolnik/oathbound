@@ -1,3 +1,4 @@
+import { Sound } from "./Sound";
 import { useState } from "react";
 import { Download, X, Save as SaveIcon, Home } from "lucide-react";
 import { checkpoint } from "./storage";
@@ -56,11 +57,13 @@ export function SettingsPanel({
         aria-label="Settings"
       >
         <div className="between">
-          <h2>Local save</h2>
+          <h2>Settings</h2>
           <button aria-label="Close" onClick={close}>
             <X />
           </button>
         </div>
+        <Sound />
+        <h3>Local save</h3>
         <p>
           Your campaign autosaves after every change. Progress is stored in this
           browser on this device. Clearing site data removes it.

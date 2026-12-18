@@ -130,7 +130,37 @@
 .saveLibrary > .secondary {
   width: 180px;
 }
-.settingsPanel input {
+.soundControl {
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.soundControl span {
+  width: 36px;
+  text-align: right;
+}
+.soundControl input {
+  flex: 1;
+  min-width: 40px;
+  width: 90px;
+  accent-color: var(--gold);
+}
+.soundControl button {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #0c111bd4;
+}
+.soundControl.compact {
+  position: absolute;
+  right: max(4%, 16px);
+  top: 18px;
+  z-index: 1;
+}
+.settingsPanel input:not([type="range"]) {
   width: 100%;
   font: inherit;
   background: #0d131b;

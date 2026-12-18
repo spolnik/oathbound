@@ -44,7 +44,18 @@ for (const width of [1366, 390])
       .locator(".huntArt")
       .evaluate((img: HTMLImageElement) => img.decode());
     await expect(page.locator(".rewards")).toContainText("+10 XP per knight");
+    await expect(page.locator(".huntArt")).toHaveAttribute(
+      "src",
+      "/ashwing-gallery.png",
+    );
     await capture("hunt");
+    await click("3D model");
+    await expect(page.locator(".huntView canvas")).toHaveAttribute(
+      "data-model",
+      "blender",
+    );
+    await capture("huntModel");
+    await click("Artwork");
     await click("Begin battle");
     await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
       timeout: 15000,
