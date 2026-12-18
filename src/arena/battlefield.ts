@@ -82,6 +82,20 @@ export function battlefield(
     : 1;
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
+  const hud = Array.from(
+    canvas.parentElement!.querySelectorAll<HTMLElement>(".unitHud"),
+    (el) => ({
+      el,
+      width: 0,
+      anchor: new V(),
+      x: 0,
+      y: 0,
+      above: 0,
+      visible: false,
+    }),
+  );
+  let fieldWidth = 0,
+    fieldHeight = 0;
   let portrait = false,
     aspect = 1;
   function resize() {
@@ -91,6 +105,15 @@ export function battlefield(
     renderer.setSize(w, h, false);
     aspect = w / h;
     portrait = aspect < 1.12;
+    fieldWidth = w;
+    fieldHeight = h;
+    hud.forEach((bar, i) => {
+      const base = portrait
+        ? Math.max(52, Math.min(72, w * 0.15))
+        : Math.max(58, Math.min(84, w * 0.06));
+      bar.width = Math.round(base * (fight.ids[i] === 16 ? 1.6 : 1));
+      bar.el.style.width = bar.width + "px";
+    });
     const width = portrait
       ? Math.max(9.4, aspect * 11.6)
       : Math.max(14.2, aspect * 8.45);
@@ -162,7 +185,7 @@ export function battlefield(
     step: number,
     p: number,
     time: number,
-    lens: { diagonal: boolean; zoom: number },
+    lens: { diagonal: boolean; zoom: number; action: boolean },
   ) {
     redraw = () => draw(step, p, time, lens);
     if (!lens.zoom) {
@@ -193,7 +216,9 @@ export function battlefield(
     const power = actor < 0 ? 0 : Math.max(0, 1 - Math.abs(p - impact) * 7);
     ambient(time, portrait);
     blood(step, after);
-    const focus = actor < 0 || panX || panY ? 0 : push * scalar;
+    // Manual panning takes priority until the view is recentered.
+    const follow = lens.action && actor >= 0 && !panX && !panY;
+    const focus = follow ? push : 0;
     // A broad overhead view and a lower view looking over the party.
     // Move toward impact when zoomed while keeping multi-target attacks centered.
     point
@@ -208,7 +233,7 @@ export function battlefield(
         : -0.11;
     const elevation = ((lens.diagonal ? 30 : 48) * pi) / 180;
     const distance = 20 * Math.cos(elevation);
-    const shake = 0.022 * power * scalar;
+    const shake = follow ? 0.022 * power : 0;
     const height = portrait ? 1.08 : 1.21;
     camera.position.set(
       point.x + distance * Math.sin(yaw) + shake * Math.sin(p * 103),
@@ -224,6 +249,7 @@ export function battlefield(
     camera.translateY(panY * camera.top * panScale);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    const resolved = after >= 0 ? frame : fight.frames[Math.max(0, step - 1)];
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash } = rigs[i];
       const active = i === actor && !frame.burnTick;
@@ -311,18 +337,81 @@ export function battlefield(
         pos.z,
         healed,
       );
-      const screen = pos.clone().setY(2.47).project(camera);
-      if (labels[i]) {
-        labels[i].style.left = (screen.x + 1) * 50 + "%";
-        labels[i].style.top = (1 - screen.y) * 50 + "%";
-        labels[i].style.opacity =
-          (hitNow || healed) && after >= 0 ? String(1 - after * after) : "0";
-        labels[i].style.transform =
-          "translate(-50%," +
-          -after * 45 +
-          "px) scale(" +
-          (1 + power * 0.33) +
-          ")";
+      const bar = hud[i];
+      const screen = bar.anchor;
+      // Anchor to the moving rig. Ashwing's head lunges well past his
+      // chest, so place his wider bar over the span of his wings.
+      if (fight.ids[i] === 16)
+        screen.copy(pos).setY(lens.diagonal ? 4.45 : 5.42);
+      else {
+        unit.head.getWorldPosition(screen);
+        screen.y += 0.49 * unit.root.scale.y;
+      }
+      screen.project(camera);
+      const x = ((screen.x + 1) * fieldWidth) / 2;
+      const y = ((1 - screen.y) * fieldHeight) / 2;
+      bar.above =
+        resolved.burn[i] ||
+        (resolved.round === frame.round && resolved.taunting.includes(i))
+          ? 22
+          : 0;
+      bar.visible =
+        !!resolved.hp[i] &&
+        x >= 0 &&
+        x <= fieldWidth &&
+        y <= fieldHeight + 15 &&
+        y >= -fieldHeight * 0.24;
+      bar.el.style.visibility = bar.visible ? "visible" : "hidden";
+      const edge = bar.width / 2 + 4;
+      bar.x = Math.max(edge, Math.min(fieldWidth - edge, x));
+      const minY = bar.above + 4;
+      bar.y = Math.max(minY, Math.min(fieldHeight - 21, y - 22));
+      // Separate overlapping bars when a melee attacker closes the gap.
+      if (bar.visible) {
+        for (let j = 0; j < i; j++) {
+          const other = hud[j];
+          if (
+            !other.visible ||
+            Math.abs(bar.x - other.x) > (bar.width + other.width) / 2 + 4
+          )
+            continue;
+          const above = other.y - other.above - 20;
+          const below = other.y + 20 + bar.above;
+          if (bar.y > above && bar.y < below) {
+            bar.y =
+              above >= minY && (bar.y < other.y || below > fieldHeight - 21)
+                ? above
+                : below;
+          }
+        }
+        bar.el.style.transform =
+          "translate3d(" +
+          Math.round(bar.x - bar.width / 2) +
+          "px," +
+          Math.round(bar.y) +
+          "px,0)";
+      }
+      const label = labels[i];
+      if (label) {
+        const show = (hitNow || healed) && after >= 0;
+        label.style.opacity = show ? String(1 - after * after) : "0";
+        if (show) {
+          // Float clear of both the bar and its effect row. Use the
+          // body when there is too little space above the target.
+          const room = bar.y - bar.above;
+          const top =
+            room > 58
+              ? room - 8 - after * Math.min(42, room - 48)
+              : bar.y + 25 + after * 20;
+          label.style.left = bar.x + "px";
+          label.style.top = top + "px";
+          label.style.transform =
+            "translate(-50%," +
+            (room > 58 ? "-100%" : "0") +
+            ") scale(" +
+            (1 + power * 0.23) +
+            ")";
+        }
       }
     }
     pulse.color.setHex(frame.burnTick ? 0xff3806 : heal ? 0x53ffaf : 0xffb450);

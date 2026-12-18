@@ -133,3 +133,26 @@ it("counts effective damage, including multi-target attacks, and healing per slo
     }
   }
 });
+
+it("tracks the current Taunt per side, clears it each round and never marks fallen units", () => {
+  const save = fresh();
+  save.team = [0, 5, 1, 3];
+  const { frames } = simulate(save, 1, () => 0.5);
+  const taunts = frames.filter(
+    (f) => f.round === 1 && f.log.endsWith("Shield bash"),
+  );
+  expect(taunts.map((f) => f.actor)).toEqual([0, 1, 5]);
+  expect(taunts[0].taunting).toEqual([0]);
+  expect(taunts[1].taunting).toEqual([1]);
+  expect(taunts[2].taunting).toEqual(expect.arrayContaining([1, 5]));
+  expect(frames.find((f) => f.round === 2)?.taunting).toEqual([]);
+  for (const frame of frames) {
+    for (const slot of frame.taunting)
+      expect(frame.hp[slot]).toBeGreaterThan(0);
+  }
+  const dragon = simulate(fresh(), 0, () => 0.5, "Dragon");
+  const breath = dragon.frames.find((f) => f.log.endsWith("Furnace breath"))!;
+  expect(breath.taunting).toEqual([0]);
+  expect(breath.burn[0]).toBe(2);
+  expect(dragon.frames.find((f) => f.burnTick)?.taunting).toEqual([]);
+});

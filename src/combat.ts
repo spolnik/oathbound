@@ -11,6 +11,7 @@ export type Frame = {
   hp: number[];
   change: number[];
   burn: number[];
+  taunting: number[];
   burnTick?: boolean;
 };
 export function simulate(
@@ -60,6 +61,7 @@ export function simulate(
       totals: snapshot(),
       hp: [...hp],
       change: [],
+      taunting: [],
       burn: [...burn],
     },
   ];
@@ -70,6 +72,8 @@ export function simulate(
     hp.flatMap((v, i) => (v > 0 && i < 4 === allies ? [i] : []));
   for (let round = 1; round <= 40; round++) {
     const taunts = [-1, -1];
+    const activeTaunts = () =>
+      taunts.filter((slot) => slot >= 0 && hp[slot] > 0);
     for (const actor of order) {
       if (hp[actor] <= 0) continue;
       const allied = actor < 4;
@@ -93,6 +97,7 @@ export function simulate(
           round,
           actor: dragon,
           burnTick: true,
+          taunting: activeTaunts(),
           log: names[ids[actor]] + " · Burn ×" + stacks,
           hp: [...hp],
           change,
@@ -158,6 +163,7 @@ export function simulate(
         round,
         actor,
         log: names[id] + " · " + move,
+        taunting: activeTaunts(),
         burn: [...burn],
         hp: [...hp],
         change,

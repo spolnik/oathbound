@@ -232,12 +232,26 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   await expect(page.getByLabel("3D battlefield")).toBeVisible();
   await page.getByLabel("Pause").click();
   await expect(page.getByText("Skip")).toHaveCount(0);
+  const action = page.getByRole("switch", { name: "Action camera" });
+  await expect(action).not.toBeChecked();
+  const bars = page.locator(".unitHud");
+  await expect(bars).toHaveCount(8);
+  const values = await page
+    .locator(".lineup:not(.enemy) meter, .lineup.enemy meter")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("value")!));
+  await expect(bars.locator(".hpValue")).toHaveText([
+    ...values.slice(4),
+    ...values.slice(0, 4),
+  ]);
   await page.screenshot({ path: info.outputPath("overhead.png") });
   await page.getByLabel("Switch camera angle").click();
   await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
     "data-camera",
     "diagonal",
   );
+  await expect(action).not.toBeChecked();
+  await action.click();
+  await expect(action).toBeChecked();
   await page.screenshot({ path: info.outputPath("diagonal.png") });
   await page.getByLabel("Zoom in", { exact: true }).click();
   await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
@@ -254,6 +268,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   await expect(page.locator(".fighter.fallen").first()).toBeVisible({
     timeout: 50000,
   });
+  await expect(page.locator(".unitHud[hidden]").first()).toBeAttached();
   await page.screenshot({ path: info.outputPath("fallen.png") });
   await expect(page.getByText("Victory")).toBeVisible({ timeout: 70000 });
   await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
@@ -261,6 +276,9 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   await page.getByText("Continue", { exact: true }).click();
   await page.getByText("Begin battle").click();
   await expect(page.getByTitle("Battle speed")).toHaveText("4×");
+  await expect(action).toBeChecked();
+  await action.click();
+  await expect(action).not.toBeChecked();
   expect(errors).toEqual([]);
 });
 test("all knight models load in the gallery", async ({ page }, info) => {

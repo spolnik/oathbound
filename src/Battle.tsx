@@ -4,6 +4,7 @@ import {
   ZoomIn,
   ZoomOut,
   Flame,
+  ShieldCheck,
   Pause,
   Play,
   Box,
@@ -16,6 +17,7 @@ import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import "./battle.css";
 
+const actionKey = "oathbound.actionCamera";
 const speedKey = "oathbound.battleSpeed";
 function rememberedSpeed() {
   try {
@@ -25,6 +27,35 @@ function rememberedSpeed() {
     return 1;
   }
 }
+function Effects({ burn, taunt }: { burn: number; taunt: boolean }) {
+  if (!burn && !taunt) return null;
+  return (
+    <span className="effects">
+      {taunt && (
+        <span
+          className="taunt"
+          role="img"
+          aria-label="Taunt"
+          title="Taunt · Draws attacks until the next round"
+        >
+          <ShieldCheck size={14} strokeWidth={2.5} />
+        </span>
+      )}
+      {burn > 0 && (
+        <span
+          className="burn"
+          role="img"
+          aria-label={"Burn ×" + burn}
+          title="Burn · 3% max HP per stack next turn, then one expires"
+        >
+          <Flame size={13} fill="currentColor" />
+          {burn}
+        </span>
+      )}
+    </span>
+  );
+}
+
 type Props = {
   fight: Fight;
   stage: number;
@@ -43,7 +74,25 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
   const [speed, setSpeed] = useState<number>(rememberedSpeed);
   const [diagonal, setDiagonal] = useState(false);
   const [zoom, setZoom] = useState(0);
-  const lens = useRef({ diagonal, zoom });
+  const [action, setAction] = useState(() => {
+    try {
+      return (
+        localStorage.getItem(actionKey) === "on" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+    } catch {
+      return false;
+    }
+  });
+  function toggleAction() {
+    setAction(!action);
+    try {
+      localStorage.setItem(actionKey, action ? "off" : "on");
+    } catch {
+      /* The switch still works without browser storage. */
+    }
+  }
+  const lens = useRef({ diagonal, zoom, action });
   const zoomBy = (delta: number) =>
     setZoom((z) => Math.max(0, Math.min(5, z + delta)));
   function cycleSpeed() {
@@ -62,10 +111,10 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
   const state = frames[resolved],
     frame = frames[step];
   useEffect(() => {
-    lens.current = { diagonal, zoom };
+    lens.current = { diagonal, zoom, action };
     const c = clock.current;
     scene.current?.draw(c.step, c.p, c.t, lens.current);
-  }, [diagonal, zoom]);
+  }, [diagonal, zoom, action]);
   useEffect(() => {
     if (classic) return;
     let disposed = false;
@@ -140,6 +189,13 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [classic, ready, paused, speed, frames, finish]);
+  // A new round ends Taunt before the first hit resolves.
+  const effects = (i: number) => (
+    <Effects
+      burn={state.burn[i]}
+      taunt={state.round === frame.round && state.taunting.includes(i)}
+    />
+  );
   function line(start: number) {
     return (
       <div className={"lineup " + (start ? "enemy" : "")}>
@@ -159,16 +215,7 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
             >
               <Face id={id} />
               <b>{fighterName(ids, i)}</b>
-              {state.burn[i] > 0 && (
-                <span
-                  className="burn"
-                  title="Burn · 3% max HP per stack next turn, then one expires"
-                  aria-label={"Burn ×" + state.burn[i]}
-                >
-                  <Flame size={13} fill="currentColor" />
-                  {state.burn[i]}
-                </span>
-              )}
+              {effects(i)}
               <meter
                 min={0}
                 max={frames[0].hp[i]}
@@ -200,6 +247,19 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
         <small>
           {mode === "Campaign" ? code(stage) : mode} · {title}
         </small>
+        {!classic && (
+          <button
+            className="actionCam"
+            role="switch"
+            aria-label="Action camera"
+            aria-checked={action}
+            onClick={toggleAction}
+            title="Follow attacks and shake on impact"
+          >
+            <span>Action camera</span>
+            <i aria-hidden="true" />
+          </button>
+        )}
         <button disabled={unavailable} onClick={() => switchView(!classic)}>
           {classic ? (
             <>
@@ -224,6 +284,30 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
             data-zoom={zoom}
           />
           {!ready && <p>Preparing battlefield…</p>}
+          {ids.map((id, i) => (
+            <span
+              key={i}
+              className={
+                "unitHud" +
+                (i < 4 ? " ally" : " hostile") +
+                (id === 16 ? " dragon" : "") +
+                (frame.actor === i && !frame.burnTick ? " acting" : "")
+              }
+              aria-hidden="true"
+              hidden={!state.hp[i]}
+            >
+              {effects(i)}
+              <span className="hpStrip">
+                <span
+                  className="hpFill"
+                  style={{
+                    transform: "scaleX(" + state.hp[i] / frames[0].hp[i] + ")",
+                  }}
+                />
+                <span className="hpValue">{state.hp[i]}</span>
+              </span>
+            </span>
+          ))}
           {ids.map((_, i) => (
             <span
               key={i}

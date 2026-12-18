@@ -73,8 +73,23 @@ for (const width of [1366, 390])
       });
       await expect(page.locator(".liveTotals b").last()).not.toHaveText("0");
       await click("Pause");
-      await expect(page.locator(".burn")).toHaveCount(4);
+      await expect(page.locator(".fighter .burn")).toHaveCount(4);
+      await expect(page.locator(".unitHud .burn")).toHaveText([
+        "2",
+        "2",
+        "2",
+        "2",
+      ]);
+      await expect(page.locator(".unitHud.dragon")).toBeVisible();
+      await expect(page.locator(".unitHud .taunt")).toHaveCount(1);
       await capture("breath");
+      // Resize while paused, with the same four debuffs and Guardian Taunt.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.locator(".unitHud:visible")).toHaveCount(5);
+      await capture("breath-mobile");
+      await click("Switch camera angle");
+      await capture("breath-diagonal-mobile");
+      await page.setViewportSize({ width, height: 768 });
       await expect(page.getByLabel("3D battlefield")).toBeVisible();
     }
     await playOut(page);
