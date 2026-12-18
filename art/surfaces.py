@@ -163,7 +163,7 @@ def steel(index):
     y, x = np.mgrid[:320, :320]
     rng = np.random.default_rng(855 + index)
     color = pigment(
-        {0: "747171", 7: "4c494f", 14: "433d40", 11: "beb6a9", 15: "51474a"}.get(
+        {0: "52494a", 7: "39353c", 14: "332f33", 11: "beb6a9", 15: "51474a"}.get(
             index, "938d86"
         )
     )
@@ -184,6 +184,16 @@ def steel(index):
         )
     pits = rng.random(x.shape) < 0.013
     grain += 0.29 * np.roll(pits, 1, axis=0) - 0.36 * pits
+    if index in (0, 7, 14):
+        # Break up the milled finish with irregular patches of oxidation.
+        rust = np.zeros_like(grain)
+        for scale in (17, 7, 3, 1.5):
+            for phase in rng.uniform(0, 6.28, 4):
+                rust += np.sin((x * np.sin(phase) + y * np.cos(phase)) / scale + phase)
+        patina = np.clip((rust - 1.2) / 7, 0, 1)
+        tint = [0.83, 0.39, 0.19] if index == 0 else [0.44, 0.39, 0.42]
+        color = color * (1 - patina[..., None] * (1 - np.array(tint)))
+        grain += 0.10 * rust / 2.8
     return opaque(grain[..., None] * color)
 
 

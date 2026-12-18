@@ -72,7 +72,9 @@ Run `npm run turntable` before editing the cast. Use `npm run review -- --snapsh
 
 ### Helmets, hoods and pelts
 
-Use visor_plate in knights.py to cut vents into the cheek plates. Keep the inner wall and dark lining separate. The central rib must follow the actual face of the steel. Aldric's plume uses overlapping fibers rooted in the gold socket. The vent tests raycast along the radial axis in each exported head, comparing the plate and the recess. Recheck those rays when changing the spacing or bevel.
+Use visor_plate in knights.py to cut vents into the cheek plates. Keep the inner wall and dark lining separate. The central rib must follow the actual face of the steel. Aldric's plume uses overlapping fibers rooted in the gold socket. The vent tests raycast along the radial axis in each exported head, comparing the plate and the recess. Recheck those rays when changing the spacing or bevel. Bend the sight slit by moving the brow, lip and preceding dome row together. Keep the Blackguard's ember strips inside the slit at both ends. For Seraph, group shorter feathers with the corresponding long ones so the summon fragments separate as a pair. Build the chainmail on Head before the first helmet fragment so the mail stays with her in the Gallery.
+
+Use `pelt_pin` for Gareth, Osric and Edric. Model the return fold behind the clasp, then check whether the fabric covers the metal or cuts across the fur at the shoulders. In `wolf_pelt`, keep the solid core on Mantling and reserve the transparent Pelt material for tufts. Look across the muzzle in profile to catch blue cloth showing through the fur.
 
 The Raider uses a continuous mail texture around the coif with modeled interlocking rings at its edge. Let the lower edge spread to the shoulders. Use surfaces.cowl for woven hoods, with a folded edge and space around the cheek. The Dread King's separate enamel and bone materials share the underlying skull silhouette. Keep his loose veil inside the shoulder spurs. Cover fur pauldrons with a continuous undercoat before adding shorter staggered tufts at the crest and longer guard hairs at the hem. Check the inside edges from behind.
 
