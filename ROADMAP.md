@@ -36,8 +36,15 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Build a stone castle courtyard, animate falls and scale blood effects with damage ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
 - [x] Show the tower ascent, floor defenders and boss floors ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
 - [x] Apply stacking dragon Burn with damage ticks and visible counters ([57e7da4](https://github.com/spolnik/oathbound/commit/57e7da4)).
+- [x] Show health, Guardian Taunt and Burn stacks over each living fighter in 3D ([f863d7b](https://github.com/spolnik/oathbound/commit/f863d7b)).
+- [x] Keep Overhead and Diagonal steady by default and offer an optional Action camera ([f863d7b](https://github.com/spolnik/oathbound/commit/f863d7b)).
+- [x] Give every combatant a basic attack and a skill with a cooldown, plus a second skill for legendary knights ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
+- [x] Add skill details for owned knights, unrecruited knights and enemies ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
+- [x] Let players choose a skill, tap a 3D model to attack or heal and switch Auto on or off mid-battle ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
 
 ## In progress
+
+- [ ] Create the Oathbound Vercel project, deploy the game and verify it online.
 
 ## Next
 
