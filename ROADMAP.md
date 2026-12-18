@@ -62,9 +62,14 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Cut 48 lined vents in three helmets, rebuild the enemy hoods and skull, fit the Raider's coif and fill the fur collars ([4bc077c](https://github.com/spolnik/oathbound/commit/4bc077c)).
 - [x] Adjust eight facial expressions, check the exported facial loops for folds and add model links in the before-and-after review ([1c8ba65](https://github.com/spolnik/oathbound/commit/1c8ba65)).
 
+- [x] Rebuild Ashwing's throat plates, finger joints, wing membranes and glowing jaw. Check his attack and tail clearance ([ea95a9e](https://github.com/spolnik/oathbound/commit/ea95a9e)).
+- [x] Fit cloaks on the full company, pin Flamus's and Malrec's mantles, add feathered arrows and refine freckles, coils and highlights ([fd6fac1](https://github.com/spolnik/oathbound/commit/fd6fac1)).
+- [x] Match Gallery backlighting to each painting. Review all 19 figures and portraits again and verify both comparison pages ([189a565](https://github.com/spolnik/oathbound/commit/189a565)).
+- [x] Tune arrow flight, spell strikes and sliding steel. Verify the armor mix, pause and mute controls in the browser ([d8f27ef](https://github.com/spolnik/oathbound/commit/d8f27ef)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.2/10. Focus on the painted details in Finn's face, hair variation, cloth edges and the underside of Ashwing's scales.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.2/10. Next compare the portraits at the same camera elevation as the paintings. Soften Osric's beard edge and the ends of Elara's locks, then revisit the remaining [individual notes](docs/model-review.md).
 
 ## Next
 
