@@ -1,0 +1,49 @@
+---
+name: oathbound-characters
+description: Create, revise or review an original Oathbound knight, enemy or boss. Use for character artwork, likeness and hair, Blender exports, Gallery presentations, skill kits, recruitment, saves, encounters, and 360-degree model assessment.
+---
+
+# Oathbound character workshop
+
+Work from the Oathbound repo root. Read AGENTS.md, docs/art.md and the current ROADMAP.md. Use Flamus (17) as a recruit example and Malrec (18) as an enemy healer example.
+
+## Keep the identity consistent
+
+1. Decide allegiance, rarity, role, readable silhouette, weapon, colors, expression and signature ability. Record which details must survive at party-icon scale.
+2. Use original artwork. Match public/knights.webp and the company sheets. For new paired sheets, use the prompts in docs/art.md. Keep a separate square portrait source with clearly visible eyes and a full-length painting with normal adult proportions, substantial shoulders, feet, weapon tips and headgear in frame. Compare proportions at equal height. Repaint a cramped composition instead of stretching it.
+3. Put the final assets under public/. Record the exact prompts and source references in docs/art.md. Define full, banner and portrait crops in src/art.ts. Verify the same art in Gallery, Party, Armory, Tower, combat, and summons when applicable. Update the reference crops in scripts/turntable.html.
+
+## Protect saves and combat
+
+- Append an ID to names, roles, ranks and house in src/game.ts. Preserve existing positions including enemy IDs 12–16 and 18. Only add recruits to heroes. Use isHero for allegiance. Rarity and numeric ranges cannot tell you who may be summoned.
+- For recruits, preserve historical XP array sizes (12 and 18) in src/backup.ts when growing xpSlots. Zero-fill xp and optional xpTenths on expansion and give missing optional fields defaults. Round-trip a pre-change backup and a save with the new character in the party and wearing gear.
+- Implement kits in src/abilities.ts. Use an unlimited basic plus a cooldown skill, with a second cooldown skill for Legendary and Mythical units. Reuse describe for UI. Handle new effects in src/combat.ts with manual and Auto targeting, attribution, expiry, damage/healing totals and deterministic tests. Keep simulation independent of graphics. Verify on both sides, including mirror matches.
+- Add a history and encounter or recruitment details in src/Gallery.tsx. Wire campaign enemies in src/game.ts and Tower challengers in src/modes.ts. For a new rarity, reconcile actual probabilities, pity resets, duplicate XP, skill icons, CSS, src/Collection.tsx and src/arena/ritual.ts. Check a ten-pull crossing the guarantee. Enemy-only units must never enter a save roster.
+
+## Build the Blender model
+
+Edit the generators. Changes made only in a packed scene disappear on rebuild. Keep a separate copy of manual work before replacing a scene.
+
+- For humanoids update names, guides, drapery, material swatches, weapon group and rig pose in art/knights.py. Its design coordinates use X right, Y down, Z forward, scaled by 0.00265 m. Preserve the 15 rigJoint names and parent relationships, head pivot at Y 164 and both Grip nodes. Check the sole plane, crest height, elbow bend, hand grip, cloak and rear silhouette.
+- Reuse art/human_head.py for exposed faces, including under hoods. Add an individual SHAPES entry. Measure likeness and landmarks in portrait pixels using eye centers, nasal tip, nostrils, lip line, chin and temple. Fit flesh, hair and beard swatches. Keep a continuous surface through cheeks, chin, throat and nape. Adjust the nose geometry and the complexion bake together. Avoid projecting a second ear, bright rim light or hood onto skin. Fit loose locks after the cap. Test both profiles before changing neck length.
+- For concealed heads model the actual visor opening, lining and rear plates. Seraph’s helmet fragments also form the summon relic. Ashwing (16) uses art/ashwing.py in Y-up metres, with a jaw on GripL. Preserve this hierarchy.
+- Match texture paths and material names in src/arena/company.ts. Check the fallback colors and weapon in src/arena/knight.ts. Verify glow and grip attachment, idle, attack, hit, defeat and summon landings in the game.
+
+Run the appropriate generator from PowerShell. Use the installed Blender executable if its location differs.
+
+```powershell
+$blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
+& $blender --background --factory-startup --python-exit-code 1 --python art/knights.py
+# For the dragon only
+& $blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py
+```
+
+The generators write public/knights/{id}.glb directly and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
+
+## Verify the exported game assets
+
+Run npm run dev on http://localhost:5180. With local Edge available run `npm run turntable -- 17 18` for selected IDs or `npm run turntable` for everyone. The script uses the development Gallery loader and fails if a simplified fallback replaces a Blender model.
+
+Open the actual .cache/turntable/{id}-*.jpg sheets. Check body and head against art every 45°, between for intermediate angles, level for both profiles and the nape, and close for facial landmarks. Portrait views hide held weapons. Check weapon clearance in the full model. Look for intersections, mirrored visors, UV discontinuities, missing geometry and silhouette changes. Fix the source and repeat. For a scored review, rate full model and head separately out of ten, weight them 60/40, and document visible remaining weaknesses in docs/model-review.md.
+
+After visual review, copy only the relevant packed scene from .cache to art (Company.blend or Ashwing.blend). Extend tests/models.test.ts for new faces and add gameplay and browser coverage. Run npm test, npm run build, npm run balance for encounter changes, and npx playwright test. Check desktop, narrow touch layout, reduced motion and fallback. Use isolated browser profiles for seeded tests. Open the working Gallery on the normal localhost origin for the player. Update ROADMAP.md with verified work and commit references. Keep .cache out of Git.

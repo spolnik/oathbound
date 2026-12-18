@@ -2,9 +2,20 @@ import { Showcase } from "./Showcase";
 import { kit, describe } from "./abilities";
 import { SkillBook } from "./SkillBook";
 import { useState, useRef } from "react";
-import { Check, LockKeyhole } from "lucide-react";
+import {
+  Check,
+  LockKeyhole,
+  ChevronLeft,
+  ChevronRight,
+  Swords,
+  Crown,
+} from "lucide-react";
 import {
   names,
+  heroes,
+  isHero,
+  malrec,
+  flamus,
   ranks,
   rarity,
   houses,
@@ -36,6 +47,8 @@ const histories = [
   "A Blackguard surrenders a name in exchange for an iron mask. On stormy nights the watchmen at Stonebridge hear the lost names rattling inside those empty suits of armor.",
   "The Dread King promised to guard the northern pass until his last soldier returned. The last soldier deserted. Centuries later, the king still walks the road with the fires of his ruined hall burning between his ribs.",
   "The last smith of Ironhold bargained with Ashwing for a single coal. When the forge went cold, the dragon came to collect every blade it had tempered.",
+  "Flamus carried a coal from Ironhold’s last forge through seven nights of sleet. At dawn on the eighth day he strung his bow and shot the coal over the walls. Every beacon in the March caught fire at once.",
+  "Malrec the Veilbinder, a warlock of the black arts, once tended the wounded below the northern pass. When the king forbade him to spare the enemy, he stitched the shadows of both armies together. Now a single whispered oath closes a hundred wounds.",
 ];
 
 export function Gallery({
@@ -49,28 +62,44 @@ export function Gallery({
   const [selected, select] = useState(save?.team[0] ?? 0);
   const detail = useRef<HTMLElement>(null);
   const hostile = filter === -2;
-  const opponents = names.flatMap((_, i) => (i >= ranks.length ? [i] : []));
+  const opponents = names.flatMap((_, i) => (!isHero(i) ? [i] : []));
   const ids = hostile
     ? opponents
-    : ranks.flatMap((r, i) => (filter === -1 || filter === r ? [i] : []));
+    : heroes.filter((i) => filter === -1 || filter === ranks[i]);
   const id = ids.includes(selected) ? selected : ids[0];
   const owned = !hostile && save?.roster.includes(id);
   const first = hostile
     ? stages.findIndex((_, stage) => enemies(stage).includes(id))
     : -1;
-  const tone = (k: number) => (hostile ? "enemyRank" : "r" + ranks[k]);
+  const tone = (k: number) =>
+    hostile && k !== malrec ? "enemyRank" : "r" + ranks[k];
   const label = (k: number) =>
-    hostile ? (k >= 15 ? "Boss" : "Enemy") : rarity[ranks[k]];
+    k === malrec
+      ? "Legendary enemy"
+      : hostile
+        ? k >= 15
+          ? "Boss"
+          : "Enemy"
+        : rarity[ranks[k]];
   const [showSkills, setSkills] = useState(false);
   const skill = kit(id)[1];
+  function step(direction: number) {
+    const target = ids[(ids.indexOf(id) + direction + ids.length) % ids.length];
+    select(target);
+    document
+      .getElementById("gallery-" + target)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   return (
     <main className="page codex">
-      <small>
-        {save
-          ? "Recruited · " + save.roster.length + " / " + ranks.length
-          : "Knights of the March"}
-      </small>
-      <h1>Knight gallery</h1>
+      <div className="galleryHeading">
+        <h1>Knight gallery</h1>
+        <small>
+          {save
+            ? "Recruited · " + save.roster.length + " / " + heroes.length
+            : "Knights of the March"}
+        </small>
+      </div>
       <div
         role="group"
         aria-label="Filter knights by rarity or show enemies"
@@ -85,7 +114,9 @@ export function Gallery({
           >
             {r}{" "}
             <span>
-              {i === 0 ? ranks.length : ranks.filter((n) => n === i - 1).length}
+              {i === 0
+                ? heroes.length
+                : heroes.filter((id) => ranks[id] === i - 1).length}
             </span>
           </button>
         ))}
@@ -94,7 +125,7 @@ export function Gallery({
           aria-pressed={hostile}
           onClick={() => setFilter(-2)}
         >
-          Enemies <span>{opponents.length}</span>
+          <Swords size={16} /> Enemies <span>{opponents.length}</span>
         </button>
       </div>
       <div className="archive">
@@ -107,6 +138,7 @@ export function Gallery({
             return (
               <button
                 key={k}
+                id={"gallery-" + k}
                 className={"card " + tone(k) + (id === k ? " selected" : "")}
                 aria-pressed={id === k}
                 aria-label={[
@@ -130,7 +162,7 @@ export function Gallery({
                   <LockKeyhole className="lockedIcon" size={19} />
                 )}
                 <b>{names[k]}</b>
-                <em>{label(k)}</em>
+                <em>{k === malrec ? "Legendary" : label(k)}</em>
               </button>
             );
           })}
@@ -141,11 +173,24 @@ export function Gallery({
           aria-label="Knight history"
         >
           <Showcase id={id} />
+          {ids.length > 1 && (
+            <div className="gallerySteps">
+              <button onClick={() => step(-1)} aria-label="Previous character">
+                <ChevronLeft size={18} />
+              </button>
+              <span>
+                {ids.indexOf(id) + 1} / {ids.length}
+              </span>
+              <button onClick={() => step(1)} aria-label="Next character">
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
           <div className="bioText">
             <div className="bioHeader">
               <div>
                 <small>
-                  {label(id)} ·{" "}
+                  {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
                   {id === 16
                     ? "Dragon hunts"
                     : hostile
@@ -154,6 +199,7 @@ export function Gallery({
                 </small>
                 <h2>{names[id]}</h2>
                 <p>
+                  <RoleBadge id={id} />
                   {roles[id]}
                   {(hostile || save) && " · "}
                   {hostile
@@ -206,7 +252,11 @@ export function Gallery({
               </button>
             ) : (
               <p>
-                {owned ? "In your collection." : "Available through summons."}
+                {owned
+                  ? "In your collection."
+                  : id === flamus
+                    ? "0.01% per summon · Guaranteed within 1,000 draws."
+                    : "Available through summons."}
               </p>
             )}
           </div>

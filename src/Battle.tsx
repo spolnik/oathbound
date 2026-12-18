@@ -1,5 +1,6 @@
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
+  Swords,
   Camera,
   Crosshair,
   ZoomIn,
@@ -12,7 +13,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
-import { code } from "./game";
+import { code, scenery } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { SkillIcon } from "./SkillBook";
@@ -103,6 +104,8 @@ export function Battle({
   const [classic, switchView] = useState(false);
   const [unavailable, fail] = useState(false);
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(0);
+  const assets = [...new Set(ids)];
   const [paused, pause] = useState(false);
   const [speed, setSpeed] = useState<number>(rememberedSpeed);
   const [diagonal, setDiagonal] = useState(false);
@@ -152,6 +155,10 @@ export function Battle({
     if (classic) return;
     let disposed = false;
     setReady(false);
+    setLoaded(0);
+    function loadedAsset() {
+      if (!disposed) setLoaded((n) => n + 1);
+    }
     function fallback() {
       if (!disposed) {
         fail(true);
@@ -169,8 +176,15 @@ export function Battle({
     import("./arena/battlefield")
       .then(async ({ battlefield, prepareKnights, stoneMaps }) => {
         const [maps] = await Promise.all([
-          stoneMaps(),
-          prepareKnights(fight.ids),
+          stoneMaps().then((m) => {
+            loadedAsset();
+            return m;
+          }),
+          Promise.all(
+            [...new Set(fight.ids)].map((id) =>
+              prepareKnights([id]).then(loadedAsset),
+            ),
+          ),
         ]);
         if (disposed) return;
         scene.current = battlefield(surface, fight, chapter, maps, pointAt);
@@ -313,6 +327,47 @@ export function Battle({
         (classic ? "classic" : "theater")
       }
     >
+      {!ready && !classic && (
+        <div
+          className="battleLoading"
+          role="status"
+          style={{
+            backgroundImage:
+              "linear-gradient(#050a12aa,#05091186 25%,#06090ff7),url(/" +
+              (mode === "Tower"
+                ? "tower"
+                : mode === "Dragon"
+                  ? "ashwing-gallery"
+                  : scenery[chapter]) +
+              (mode === "Dragon" ? ".png" : ".webp") +
+              ")",
+          }}
+        >
+          <small>
+            {mode} · {stage + 1}
+          </small>
+          <h1>{title}</h1>
+          <div className="battleMatchup">
+            {[0, 4].map((start) => (
+              <div key={start}>
+                {start === 4 && <Swords size={28} />}{" "}
+                {ids.slice(start, start + 4).map((id, i) => (
+                  <Face key={i} id={id} />
+                ))}
+              </div>
+            ))}
+          </div>
+          <progress
+            aria-label="Loading battlefield"
+            value={loaded}
+            max={assets.length + 2}
+          />
+          <span>Preparing battlefield…</span>
+          <button className="link" onClick={() => switchView(true)}>
+            Use portraits
+          </button>
+        </div>
+      )}
       <div className="battleBar">
         <small>
           {mode === "Campaign" ? code(stage) : mode} · {title}
@@ -330,7 +385,13 @@ export function Battle({
             <i aria-hidden="true" />
           </button>
         )}
-        <button disabled={unavailable} onClick={() => switchView(!classic)}>
+        <button
+          disabled={unavailable}
+          onClick={() => {
+            setReady(false);
+            switchView(!classic);
+          }}
+        >
           {classic ? (
             <>
               <Box size={16} />
@@ -353,7 +414,7 @@ export function Battle({
             data-camera={diagonal ? "diagonal" : "overhead"}
             data-zoom={zoom}
           />
-          {!ready && <p>Preparing battlefield…</p>}
+
           {ids.map((id, i) => (
             <span
               key={i}

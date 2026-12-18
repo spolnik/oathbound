@@ -1,7 +1,15 @@
 import { Helm } from "./Helm";
 import { useCallback, useState } from "react";
 import { Sparkles, FastForward, Play } from "lucide-react";
-import { names, ranks, rarity, duplicateXp, summon, type Save } from "./game";
+import {
+  names,
+  mythicalGuarantee,
+  ranks,
+  rarity,
+  duplicateXp,
+  summon,
+  type Save,
+} from "./game";
 import { Currency, Face, type Update } from "./ui";
 import "./summon.css";
 
@@ -88,8 +96,8 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
         ) : (
           <>
             <h3>
-              Epic or better in {10 - save.epic} · Legendary in{" "}
-              {80 - save.legend}
+              Epic+ in {10 - save.epic} · Legendary in {80 - save.legend} or
+              better
             </h3>
             <div className="actions">
               {[1, 10].map((n) => (
@@ -104,7 +112,16 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
                 </button>
               ))}
             </div>
-            <p>Common 40% · Uncommon 35% · Rare 20% · Epic 4% · Legendary 1%</p>
+            <p className="mythicPity">
+              Mythical · Flamus 0.01% · Guaranteed within{" "}
+              {mythicalGuarantee - (save.mythical ?? 0)}{" "}
+              {(save.mythical ?? 0) === mythicalGuarantee - 1
+                ? "summon"
+                : "summons"}
+            </p>
+            <p>
+              Common 39.99% · Uncommon 35% · Rare 20% · Epic 4% · Legendary 1%
+            </p>
             <p>Duplicates give shared XP. Earn gems in the Tower.</p>
             {showing ? (
               <div className="actions">

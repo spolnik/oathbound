@@ -1,4 +1,11 @@
-import { unlocked, stages, type Save } from "./game";
+import {
+  isHero,
+  mythicalGuarantee,
+  xpSlots,
+  unlocked,
+  stages,
+  type Save,
+} from "./game";
 
 function integer(value: number, max = Number.MAX_SAFE_INTEGER, min = 0) {
   return Number.isSafeInteger(value) && value >= min && value <= max;
@@ -8,7 +15,9 @@ function distinct(values: unknown[]) {
 }
 function knights(list: number[]) {
   return (
-    Array.isArray(list) && distinct(list) && list.every((id) => integer(id, 11))
+    Array.isArray(list) &&
+    distinct(list) &&
+    list.every((id) => integer(id) && isHero(id))
   );
 }
 export function parseBackup(text: string): Save {
@@ -18,6 +27,7 @@ export function parseBackup(text: string): Save {
     !integer(s.gold) ||
     !integer(s.shards) ||
     !integer(s.legend, 79) ||
+    (s.mythical !== undefined && !integer(s.mythical, mythicalGuarantee - 1)) ||
     !integer(s.epic, 9) ||
     !integer(s.cleared, stages.length) ||
     !integer(s.tower ?? 0, 100) ||
@@ -33,7 +43,8 @@ export function parseBackup(text: string): Save {
     s.team.length !== 4 ||
     !s.team.every((id) => s.roster.includes(id)) ||
     !Array.isArray(s.xp) ||
-    s.xp.length !== 12 ||
+    ![12, xpSlots].includes(s.xp.length) ||
+    s.roster.some((id) => id >= s.xp.length) ||
     !s.xp.every((x) => integer(x)) ||
     (s.xpTenths != null &&
       (!Array.isArray(s.xpTenths) ||

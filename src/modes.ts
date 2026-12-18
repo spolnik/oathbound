@@ -1,5 +1,7 @@
 import {
   type Save,
+  malrec,
+  flamus,
   cleared,
   awardPartyXp,
   campaignXp,
@@ -20,6 +22,20 @@ const towerParties = [
   [14, 13, 12, 14],
   [13, 12, 13, 13],
 ];
+// Opponents borrow a knight's model and kit, never the player's equipment.
+const challengers = [4, 5, 1, 2, 0, 3, 6, 7, 8, 9, 10, 11, flamus];
+function towerFoes(s: number) {
+  const band = Math.floor(s / 10);
+  const hero =
+    challengers[(band + (s % 10)) % Math.min(challengers.length, 4 + band)];
+  if (s % 10 === 9) return [14, band >= 2 ? malrec : 13, hero, 15];
+  if (s % 10 === 7 && band >= 2) return [14, hero, 13, malrec];
+  const party = towerParties[s % towerParties.length].slice();
+  party[1] = hero;
+  if (band >= 3 && s % 3 === 0)
+    party[3] = challengers[(challengers.indexOf(hero) + 2) % (band + 4)];
+  return party;
+}
 export const limit = (mode: Mode) => (mode === "Tower" ? 100 : stages.length);
 export function progress(save: Save, mode: Mode) {
   return mode === "Tower"
@@ -46,7 +62,7 @@ export function encounter(save: Save, mode: Mode, s: number) {
     return {
       title: "Floor " + (s + 1),
       chapter: 2,
-      foes: boss ? enemies(4) : towerParties[s % towerParties.length],
+      foes: towerFoes(s),
       lv: 1 + Math.floor((s * 44) / 99),
       boss,
     };

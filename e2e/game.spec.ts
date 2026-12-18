@@ -169,7 +169,7 @@ for (const width of [390, 1366]) {
     await expect(page.getByLabel("Filter slot")).toHaveValue("5");
     await expect(page.getByRole("heading", { name: "Rowan" })).toBeVisible();
     await click(/^Gallery$/);
-    await expect(page.locator(".archive .card")).toHaveCount(12);
+    await expect(page.locator(".archive .card")).toHaveCount(13);
     await click(/^Legendary/);
     await expect(page.locator(".archive .card")).toHaveCount(2);
     await click(/^Seraph Legendary/);
@@ -398,7 +398,7 @@ test("campaign enemies have artwork and animated models", async ({
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByRole("button", { name: /Enemies/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(5);
+  await expect(page.locator(".archive .card")).toHaveCount(6);
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
   for (const name of [
@@ -416,7 +416,7 @@ test("campaign enemies have artwork and animated models", async ({
     await model.screenshot({ path: info.outputPath(name + ".png") });
   }
   await page.getByRole("button", { name: /All knights/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(12);
+  await expect(page.locator(".archive .card")).toHaveCount(13);
 });
 
 test("portrait comparison tracks the selected knight", async ({

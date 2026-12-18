@@ -6,7 +6,7 @@ import { fresh, names, ranks } from "../src/game";
 it("gives every unit an unlimited basic attack and the right number of cooldowns", () => {
   names.forEach((_, id) => {
     const moves = kit(id);
-    expect(moves).toHaveLength(ranks[id] === 4 ? 3 : 2);
+    expect(moves).toHaveLength(ranks[id] >= 4 ? 3 : 2);
     expect(moves[0].cooldown).toBe(0);
     for (const skill of moves.slice(1)) {
       expect(skill.cooldown).toBeGreaterThan(1);

@@ -1,3 +1,4 @@
+import { illustration } from "./art";
 import { kit, describe } from "./abilities";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -99,14 +100,7 @@ export function Party({
                 aria-pressed={i === slot}
                 onClick={() => choose(i)}
               >
-                <span
-                  className="bannerArt"
-                  style={{
-                    backgroundImage:
-                      "url(/company-" + Math.floor(id / 4) + ".webp)",
-                    backgroundPosition: ((id % 4) * 100) / 3 + "% top",
-                  }}
-                >
+                <span className="bannerArt" style={illustration(id, true)}>
                   <span className="levelPin">Lv. {knightLevel(save, id)}</span>
                   {save.team[i] !== id && <Check size={18} />}
                   <RoleBadge id={id} />

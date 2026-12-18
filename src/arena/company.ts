@@ -1,7 +1,15 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
-import { roles, names } from "../game";
+import {
+  roles,
+  names,
+  specialArt,
+  specialAtlas,
+  specialFull,
+  flamus,
+  malrec,
+} from "../game";
 
 const templates = new Map<number, T.Group>();
 const loading = new Map<number, Promise<void>>();
@@ -33,11 +41,15 @@ async function load(id: number) {
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(
-      id === 16
-        ? "/ashwing-gallery.png"
-        : "/company-" + Math.floor(id / 4) + ".webp",
+      specialArt(id)
+        ? specialFull
+        : id === 16
+          ? "/ashwing-gallery.png"
+          : "/company-" + Math.floor(id / 4) + ".webp",
     ),
-    id === 16 ? undefined : sheet("/knights.webp"),
+    id === 16
+      ? undefined
+      : sheet(specialArt(id) ? specialAtlas : "/knights.webp"),
   ]);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
@@ -85,6 +97,10 @@ async function load(id: number) {
         m.color.setScalar(0.52);
         m.emissive.setScalar(0.28);
       }
+    }
+    if (m.name === "Ember" || m.name === "Witchfire") {
+      m.emissive.setHex(m.name === "Ember" ? 0xff5008 : 0x72ff24);
+      m.emissiveIntensity = 1.65;
     }
     if (m.name === "Cinder") {
       m.emissive.setHex(0xf33108);
@@ -152,6 +168,32 @@ export function recruit(parent: T.Object3D, id: number) {
     thigh: bone("Thigh" + s),
     knee: bone("Knee" + s),
   }));
+  if (id === flamus || id === malrec) {
+    const map = haze();
+    const flame = id === flamus;
+    if (!flame) {
+      const spell = glow(arms[0].hand, map, 0x85ff39, 0.41);
+      spell.position.set(0, 0.109, 0.032);
+      spell.material.opacity = 0.88;
+    }
+    for (const [x, y, z] of flame
+      ? [
+          [0.04, 0.28, 0.04],
+          [-0.064, 0.57, -0.06],
+          [0.04, -0.28, 0.04],
+          [-0.064, -0.57, -0.06],
+        ]
+      : [[0, 0.6, 0]]) {
+      const halo = glow(
+        arms[1].hand,
+        map,
+        flame ? 0xff580e : 0x89ff2d,
+        flame ? 0.39 : 0.57,
+      );
+      halo.position.set(x, y, z);
+      halo.material.opacity = 0.8;
+    }
+  }
   if (id === 11 || id === 6) {
     const halo = glow(
       arms[1].hand,

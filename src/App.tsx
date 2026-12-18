@@ -10,6 +10,7 @@ import {
   Sparkles,
   BookOpen,
   Settings,
+  X,
   Castle,
   Flame,
 } from "lucide-react";
@@ -222,7 +223,23 @@ export function App({
       )}
       {result && (
         <div className="veil">
-          <div className="panel detail result">
+          <div
+            className="panel detail result"
+            role="dialog"
+            aria-label="Battle results"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") end(undefined);
+            }}
+          >
+            <button
+              autoFocus
+              className="closeResult"
+              aria-label="Close battle results"
+              title="Return to map"
+              onClick={() => end(undefined)}
+            >
+              <X size={21} />
+            </button>
             <small>
               {mode === "Campaign" ? difficulties[d] : mode} · {title}
             </small>

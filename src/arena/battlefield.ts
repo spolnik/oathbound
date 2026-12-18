@@ -6,6 +6,7 @@ import { haze, glow, burst, ring, smooth, clamp } from "./effects";
 import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
 import { court } from "./court";
+import { flamus, malrec } from "../game";
 import type { LiveBattle } from "../combat";
 
 export const impact = 0.53;
@@ -304,6 +305,12 @@ export function battlefield(
     const target = hit === -1 ? Math.max(0, actor) : hit;
     const heal = frame.skill?.healing === true;
     const dragon = role === "Dragon";
+    const magic =
+      fight.ids[actor] === flamus
+        ? 0xff4b09
+        : fight.ids[actor] === malrec
+          ? 0x91ff30
+          : undefined;
     const ranged =
       frame.burnTick || dragon || role === "Ranger" || role === "Cleric";
     const multi = frame.change.filter((v) => v < 0).length > 1;
@@ -518,7 +525,9 @@ export function battlefield(
         }
       }
     }
-    pulse.color.setHex(frame.burnTick ? 0xff3806 : heal ? 0x53ffaf : 0xffb450);
+    pulse.color.setHex(
+      frame.burnTick ? 0xff3806 : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
+    );
     pulse.intensity = power * 15;
     pulse.position.copy(multi ? aim : dest).setY(1.9);
     shot.visible = bolt.visible =
@@ -529,7 +538,8 @@ export function battlefield(
         .copy(origin)
         .lerp(dest, flight)
         .setY(1.32 + Math.sin(flight * pi) * 0.43);
-      shot.material.color.setHex(heal ? 0x56ffae : 0xffcd6c);
+      shot.material.color.setHex(magic ?? (heal ? 0x56ffae : 0xffcd6c));
+      bolt.material.color.setHex(magic ?? 0xffeb9a);
       bolt.position.copy(shot.position);
       bolt.visible = !heal;
       bolt.quaternion.setFromUnitVectors(up, dir);

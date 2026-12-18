@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "e2e": "playwright test",
     "balance": "node scripts/balance.mjs",
+    "turntable": "node scripts/turntable.mjs",
     "progress": "node scripts/progress.mjs"
   },
   "repository": {

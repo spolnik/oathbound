@@ -38,7 +38,8 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (o.userData.rigJoint) joints.add(o.userData.rigJoint);
       if (
         o instanceof Mesh &&
-        (o.material.name.startsWith("Wyrm") ||
+        (o.material.map ||
+          o.material.name.startsWith("Wyrm") ||
           ["Plate", "Portrait", "Cloth", "Visage", "Hair", "Mantling"].includes(
             o.material.name,
           ))
@@ -53,7 +54,7 @@ test("all combatants have finite rest poses at game scale", async () => {
 });
 
 test("open faces keep the original head height and evenly map both cheeks", async () => {
-  for (const id of [1, 3, 4, 6, 8, 9, 10]) {
+  for (const id of [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 17, 18]) {
     const model = await scene("knights/" + id);
     let head!: Object3D;
     model.traverse((o) => {
@@ -72,9 +73,24 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     // curves away. A pinched far edge used to stretch one eye to the ear.
     const eyeRow = Array.from({ length: position.count }, (_, i) => i)
       .filter(
-        (i) => Math.abs(position.getY(i) / 0.00265 - (164 - 103.5)) < 0.01,
+        // Ears share the embedded map but occupy a separate UV strip.
+        (i) =>
+          uv.getY(i) < 0.95 &&
+          Math.abs(position.getY(i) / 0.00265 - (164 - 103.5)) < 0.01,
       )
-      .sort((a, b) => position.getX(a) - position.getX(b));
+      .sort((a, b) => uv.getX(a) - uv.getX(b));
+    // The full ring now wraps past both ears, meeting at the nape.
+    expect(position.getZ(eyeRow[0])).toBeLessThan(-0.1);
+    expect(position.getZ(eyeRow.at(-1)!)).toBeCloseTo(
+      position.getZ(eyeRow[0]),
+      5,
+    );
+    const front = eyeRow.filter((i) => position.getZ(i) > 0);
+    for (let i = 1; i < front.length; i++)
+      expect(position.getX(front[i])).toBeGreaterThan(
+        position.getX(front[i - 1]),
+      );
+    expect(front.length).toBeGreaterThan(50);
     expect(eyeRow.length).toBeGreaterThan(30);
     for (let i = 1; i < eyeRow.length; i++) {
       const delta = uv.getX(eyeRow[i]) - uv.getX(eyeRow[i - 1]);

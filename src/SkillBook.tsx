@@ -54,7 +54,7 @@ export function SkillBook({ id }: { id: number }) {
           </div>
         </div>
       ))}
-      {id === 16 && (
+      {kit(id).some((s) => s.burn) && (
         <p>
           Each Burn stack deals 3% of max HP at the start of the target’s turn.
           One stack then expires.

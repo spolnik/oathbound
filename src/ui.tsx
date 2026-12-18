@@ -1,3 +1,4 @@
+import { portrait } from "./art";
 import { Axe, Flame, BowArrow, Cross, Shield } from "lucide-react";
 import {
   roles,
@@ -36,18 +37,8 @@ export function Face({ id, save }: { id: number; save?: Save }) {
   return (
     <span
       title={names[id]}
-      className={"face " + (id >= ranks.length ? "enemyRank" : "r" + ranks[id])}
-      style={
-        id === 16
-          ? undefined
-          : {
-              backgroundPosition:
-                ((id % 4) * 100) / 3 +
-                "% " +
-                (Math.floor(id / 4) * 100) / 3 +
-                "%",
-            }
-      }
+      className={"face " + (ranks[id] < 0 ? "enemyRank" : "r" + ranks[id])}
+      style={portrait(id)}
     >
       <RoleBadge id={id} />
       {save && <b>{knightLevel(save, id)}</b>}

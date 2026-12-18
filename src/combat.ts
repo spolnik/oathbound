@@ -60,7 +60,9 @@ export function createBattle(
     };
   });
   const hp = units.map((u) => u.hp);
-  const dragon = ids.indexOf(16);
+  // A party cannot contain the same hero twice. Each side currently
+  // has one caster of Burn, tracked by battle slot rather than unit ID.
+  const burnSource = ids.map(() => -1);
   const burn = hp.map(() => 0);
   // Track slots, since several enemies may share one character ID.
   const totals: Totals[] = ids.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
@@ -95,7 +97,7 @@ export function createBattle(
         const targets = living(!allied);
         const friends = living(allied);
         if (!targets.length) return allied;
-        // Resolve before acting. Burn belongs to the dragon for damage reports.
+        // Resolve before acting. Credit the caster even if they have since fallen.
         if (burn[actor] > 0) {
           const damage = Math.min(
             hp[actor],
@@ -104,13 +106,13 @@ export function createBattle(
           const change = hp.map(() => 0);
           change[actor] = -damage;
           hp[actor] -= damage;
-          totals[dragon].dealt += damage;
+          totals[burnSource[actor]].dealt += damage;
           totals[actor].taken += damage;
           const stacks = burn[actor]--;
           if (!hp[actor]) burn[actor] = 0;
           frames.push({
             round,
-            actor: dragon,
+            actor: burnSource[actor],
             burnTick: true,
             taunting: activeTaunts(),
             log: names[ids[actor]] + " · Burn ×" + stacks,
@@ -120,7 +122,7 @@ export function createBattle(
             totals: snapshot(),
           });
           if (!hp[actor]) {
-            if (!living(true).length) return false;
+            if (!living(allied).length) return !allied;
             continue;
           }
         }
@@ -195,7 +197,10 @@ export function createBattle(
           hp[i] += actual;
           if (actual < 0) {
             if (!hp[i]) burn[i] = 0;
-            else if (skill.burn) burn[i] += skill.burn;
+            else if (skill.burn) {
+              burnSource[i] = actor;
+              burn[i] += skill.burn;
+            }
             totals[actor].dealt -= actual;
             totals[i].taken -= actual;
           } else totals[actor].healing += actual;

@@ -1,17 +1,17 @@
 import * as T from "three";
 import { recruit, animateRecruit } from "./company";
-import { roles } from "../game";
+import { roles, isHero } from "../game";
 import { Forge, pi, joint } from "./forge";
 
 const colors = [
   0xb81b24, 0x208351, 0x275895, 0xf2e5cf, 0x93542b, 0x453747, 0x17a799,
   0x703299, 0x813134, 0x97162c, 0x982e1c, 0xe9dcba, 0x7d3920, 0x9a1d1b,
-  0x611927, 0x7c1024,
+  0x611927, 0x7c1024, 0x821b12, 0xd5350d, 0x44156b,
 ];
 const plates = [
   0x92a0b0, 0x69767a, 0x557191, 0xdedacc, 0x70695c, 0x4c5865, 0xa27b47,
   0x373247, 0xb4bdc9, 0x8c2935, 0xcb9345, 0xddd8cf, 0x50342b, 0x643532,
-  0x303443, 0x463744,
+  0x303443, 0x463744, 0x821b12, 0xce7d2a, 0x352b3c,
 ];
 const leather = 0x39211b,
   dark = 0x171a25,
@@ -24,7 +24,7 @@ export function knight(parent: T.Object3D, id: number) {
   const detailed = recruit(parent, id);
   if (detailed) return detailed;
   const role = roles[id],
-    enemy = id >= 12,
+    enemy = !isHero(id),
     hood = role === "Ranger",
     priest = role === "Cleric";
   const cloth = colors[id],

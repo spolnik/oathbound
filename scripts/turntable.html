@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <title>Oathbound · Gallery inspection</title>
+  <body style="background: #11151b; color: white">
+    <script type="module">
+      import { viewer, prepareKnights } from "/src/arena/viewer.ts";
+      import {
+        names,
+        specialArt,
+        specialAtlas,
+        specialFull,
+        flamus,
+      } from "/src/game.ts";
+      const img = async (path) => {
+        const el = new Image();
+        el.src = path;
+        await el.decode();
+        return el;
+      };
+      const full = await img(specialFull);
+      const face = await img("/knights.webp");
+      window.roster = names;
+      window.review = async (id) => {
+        const dragon = id === 16,
+          ref = await img(
+            specialArt(id)
+              ? specialAtlas
+              : dragon
+                ? "/ashwing-gallery.png"
+                : "/company-" + Math.floor(id / 4) + ".webp",
+          );
+        await prepareKnights([id]);
+        const src = document.createElement("canvas");
+        document.body.appendChild(src);
+        let turn;
+        const dispose = viewer(src, id, (capture) => (turn = capture));
+        if (src.dataset.model !== "blender") throw new Error("fallback " + id);
+        const shots = [];
+        function sheet(mode, angles, w, h, cols) {
+          const c = document.createElement("canvas");
+          c.width = cols * w;
+          c.height = (h + 20) * Math.ceil(angles.length / cols);
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#10151b";
+          ctx.fillRect(0, 0, c.width, c.height);
+          src.style.width = w + "px";
+          src.style.height = h + "px";
+          angles.forEach((angle, i) => {
+            const x = (i % cols) * w,
+              y = Math.floor(i / cols) * (h + 20);
+            ctx.fillStyle = i % 2 ? "#191f29" : "#141a22";
+            ctx.fillRect(x, y, w, h);
+            if (angle === "Art") {
+              if (dragon) {
+                ctx.drawImage(
+                  ref,
+                  x + (w - (h * ref.width) / ref.height) / 2,
+                  y,
+                  (h * ref.width) / ref.height,
+                  h,
+                );
+              } else if (specialArt(id)) {
+                if (mode === "body")
+                  ctx.drawImage(
+                    full,
+                    id === flamus ? 0 : 627,
+                    0,
+                    627,
+                    1254,
+                    x + (w - h / 2) / 2,
+                    y,
+                    h / 2,
+                    h,
+                  );
+                else
+                  ctx.drawImage(
+                    ref,
+                    694,
+                    id === flamus ? 21 : 662,
+                    550,
+                    550,
+                    x,
+                    y,
+                    w,
+                    h,
+                  );
+              } else if (mode === "body") {
+                ctx.drawImage(
+                  ref,
+                  ((id % 4) * ref.width) / 4,
+                  0,
+                  ref.width / 4,
+                  ref.height,
+                  x + (w - h / 2) / 2,
+                  y,
+                  h / 2,
+                  h,
+                );
+              } else {
+                ctx.drawImage(
+                  face,
+                  ((id % 4) * face.width) / 4,
+                  (Math.floor(id / 4) * face.height) / 4,
+                  face.width / 4,
+                  face.height / 4,
+                  x,
+                  y,
+                  w,
+                  h,
+                );
+              }
+            } else {
+              turn(angle, mode);
+              ctx.drawImage(src, x, y, w, h);
+            }
+            ctx.fillStyle = "#f0d7a1";
+            ctx.font = "13px Segoe UI";
+            ctx.textAlign = "center";
+            ctx.fillText(
+              angle === "Art" ? names[id] + " · Art" : angle + "°",
+              x + w / 2,
+              y + h + 14,
+            );
+          });
+          shots.push([mode, c.toDataURL("image/jpeg", 0.955).split(",")[1]]);
+        }
+        const angles = ["Art", 0, 45, 90, 135, 180, 225, 270, 315];
+        sheet(
+          "body",
+          angles,
+          dragon ? 348 : 180,
+          dragon ? 300 : 315,
+          dragon ? 3 : 9,
+        );
+        sheet(
+          "head",
+          angles,
+          dragon ? 342 : 202,
+          dragon ? 342 : 202,
+          dragon ? 3 : 9,
+        );
+        sheet(
+          "close",
+          ["Art", -60, -30, 0, 30, 60],
+          dragon ? 360 : 276,
+          dragon ? 360 : 276,
+          dragon ? 3 : 6,
+        );
+        sheet(
+          "between",
+          Array.from({ length: 8 }, (_, k) => k * 45 + 22.5),
+          dragon ? 312 : 164,
+          dragon ? 245 : 288,
+          dragon ? 4 : 8,
+        );
+        sheet(
+          "level",
+          [-90, -65, -35, 0, 35, 65, 90, 180],
+          dragon ? 304 : 216,
+          dragon ? 304 : 216,
+          dragon ? 4 : 8,
+        );
+        turn(360, "body");
+        dispose();
+        src.remove();
+        return { name: names[id], shots };
+      };
+    </script>
+  </body>
+</html>

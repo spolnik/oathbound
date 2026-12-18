@@ -20,7 +20,7 @@ import { ranks } from "../game";
 export async function loadHelm() {
   return (await new GLTFLoader().loadAsync("/helm.glb")).scene;
 }
-const colors = [0xe9dbc0, 0x68ffad, 0x5caaff, 0xd584ff, 0xffac37];
+const colors = [0xe9dbc0, 0x68ffad, 0x5caaff, 0xd584ff, 0xffac37, 0xff4618];
 export function ritual(
   canvas: HTMLCanvasElement,
   model: T.Group,

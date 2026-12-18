@@ -706,3 +706,66 @@ button.autoBattle[aria-checked="true"] i {
     min-height: 68px;
   }
 }
+
+.battleLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #0b0e13 center/cover;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  text-align: center;
+  text-shadow: 0 2px 12px #000;
+  padding: 20px;
+}
+.battleLoading h1 {
+  font-size: clamp(30px, 5vw, 70px);
+}
+.battleLoading progress {
+  width: min(380px, 80vw);
+  height: 5px;
+  accent-color: var(--gold);
+}
+.battleLoading span {
+  font-size: 14px;
+  color: #efe0ca;
+}
+.battleMatchup,
+.battleMatchup > div {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.6vw, 10px);
+}
+.battleMatchup .face {
+  width: clamp(29px, 8.7vw, 86px);
+}
+.battleMatchup svg {
+  color: var(--gold);
+  max-width: 7vw;
+}
+.battleMatchup {
+  margin: 10px 0 22px;
+}
+.result {
+  position: relative;
+}
+.result > .closeResult {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  height: 38px;
+  width: 38px;
+  color: var(--gold);
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #12171c;
+}
+.result > small {
+  max-width: calc(100% - 74px);
+}
+.result > .closeResult:hover {
+  background: #362a1d;
+}

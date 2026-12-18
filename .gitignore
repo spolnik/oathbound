@@ -6,3 +6,4 @@ test-results/
 *.local
 *.log
 .cache/
+__pycache__/

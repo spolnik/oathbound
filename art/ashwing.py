@@ -48,7 +48,8 @@ skull = material("WyrmFace", 0.19, 0.47)
 fire = material("Furnace", 0, 0.5, (1, 0.061, 0.002), 2.2)
 eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 3.8)
 black = material("Obsidian", 0.05, 0.48, (0.008, 0.002, 0.001))
-teeth = material("Enamel", 0.08, 0.34, (0.39, 0.137, 0.027), 0.36)
+teeth = material("Enamel", 0.08, 0.34, (0.35, 0.205, 0.104), 0.04)
+palate = material("Palate", 0, 0.72, (0.054, 0.005, 0.003), 0.25)
 patches = {
     hide: [(265, 740, 382, 873), (296, 795, 382, 948), (362, 919, 415, 995)],
     scale: [
@@ -385,7 +386,7 @@ tube(
 )
 tube(
     jaw,
-    fire,
+    palate,
     (0, 1.774, 0.68, 0.145, 0.028),
     (0, 1.712, 0.855, 0.132, 0.033),
     (0, 1.653, 1.027, 0.084, 0.032),
@@ -513,25 +514,44 @@ for s in (-1, 1):
         x = s * (0.164 - 0.078 * f)
         y = 1.755 - 0.097 * f
         z = 0.752 + 0.312 * f
-        length = 0.031 + 0.018 * (j in [2, 8, 10])
+        # Separate hooked canines from the small rear teeth. Keep the
+        # lower row staggered so the tips interlock in the rest pose.
+        length = (
+            0.021,
+            0.029,
+            0.047,
+            0.018,
+            0.024,
+            0.032,
+            0.023,
+            0.019,
+            0.053,
+            0.022,
+            0.036,
+            0.021,
+        )[j]
+        radius = min(0.014, 0.006 + length * 0.17)
         tube(
             head,
             teeth,
-            (x, y + 0.013, z, 0.015),
-            (x, y - 0.009, z, 0.009),
-            (x * 0.95, y - length, z - 0.009, 0),
-            n=7,
+            (x, y + 0.011, z, radius),
+            (x * 1.01, y - length * 0.47, z + 0.001, radius * 0.68),
+            (x * 0.97, y - length, z - length * 0.28, 0),
+            n=8,
+            steps=3,
         )
         tube(
             jaw,
             teeth,
-            (x, y - 0.068, z + 0.013, 0.012),
-            (x * 0.94, y - 0.039, z + 0.004, 0),
+            (x, y - 0.068, z + 0.013, 0.009),
+            (x * 0.94, y - 0.05 + (j % 4) * 0.004, z + 0.006, 0),
             n=7,
         )
     for j in range(3):
         x = s * (0.067 - j * 0.022)
-        tube(head, teeth, (x, 1.681, 1.092, 0.014), (x, 1.641, 1.089, 0), n=7)
+        tube(
+            head, teeth, (x, 1.681, 1.092, 0.01), (x, 1.637 + 0.009 * j, 1.085, 0), n=7
+        )
 
     # Shoulders and staggered stance. Forefeet stay planted while breathing.
     leg = joint("Thigh" + ("L" if s > 0 else "R"), (s * 0.32, 0.71, -0.43), hips)

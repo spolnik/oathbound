@@ -428,6 +428,9 @@ nav .current:after {
 .r3 {
   --rank: #c993ff;
 }
+.r5 {
+  --rank: #ff7651;
+}
 .r4 {
   --rank: #f6b55e;
 }

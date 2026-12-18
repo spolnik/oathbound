@@ -17,9 +17,25 @@ export const names = [
   "Blackguard",
   "Dread King",
   "Ashwing",
+  "Flamus",
+  "Malrec",
 ];
-export const ranks = [2, 1, 1, 2, 0, 0, 2, 3, 3, 3, 4, 4];
-export const house = [0, 1, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2];
+// IDs are persisted. Enemy-only slots 12–16 stay in place.
+export const flamus = 17,
+  malrec = 18;
+export const mythicalGuarantee = 1000;
+export const ranks = [
+  2, 1, 1, 2, 0, 0, 2, 3, 3, 3, 4, 4, -1, -1, -1, -1, -1, 5, 4,
+];
+export const heroes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, flamus];
+export const xpSlots = Math.max(...heroes) + 1;
+export const isHero = (id: number) => heroes.includes(id);
+export const specialArt = (id: number) => id === flamus || id === malrec;
+export const specialAtlas = "/flame-and-shadow.webp";
+export const specialFull = "/flame-and-shadow-full.webp";
+export const house = [
+  0, 1, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2, -1, -1, -1, -1, -1, 0,
+];
 export const roles = [
   "Guardian",
   "Ranger",
@@ -38,6 +54,8 @@ export const roles = [
   "Guardian",
   "Reaver",
   "Dragon",
+  "Ranger",
+  "Cleric",
 ];
 export const skills = {
   Dragon: [
@@ -52,7 +70,14 @@ export const skills = {
   Reaver: ["Cleave", "Damages the entire enemy line."],
   Cleric: ["Sunlit vow", "Restores health to the most wounded ally."],
 } as Record<string, string[]>;
-export const rarity = ["Common", "Uncommon", "Rare", "Epic", "Legendary"];
+export const rarity = [
+  "Common",
+  "Uncommon",
+  "Rare",
+  "Epic",
+  "Legendary",
+  "Mythical",
+];
 export const slots = [
   "Helm",
   "Pauldrons",
@@ -124,7 +149,13 @@ export function changeDifficulty(save: Save, d: number) {
 }
 export const gearTier = (s: number) => 1 + Math.floor(s / 3);
 export const enemies = (s: number) =>
-  s % 5 === 4 ? [14, 13, 12, 15] : s % 2 ? [12, 14, 13, 12] : [12, 13, 13, 12];
+  s === 13
+    ? [12, 14, 13, malrec]
+    : s % 5 === 4
+      ? [14, 13, 12, 15]
+      : s % 2
+        ? [12, 14, 13, 12]
+        : [12, 13, 13, 12];
 export const campaignXp = (enemyLevel: number, first: boolean) =>
   first
     ? 100 + 25 * Math.floor((enemyLevel - 1) / stages.length)
@@ -165,6 +196,7 @@ export type Save = {
   gear: Gear[];
   epic: number;
   legend: number;
+  mythical?: number;
 };
 // Older saves can have four starters and no reserve to pick from.
 export function withReserves(save: Save): Save {
@@ -190,7 +222,8 @@ export function fresh(): Save {
     trainingXp: 0,
     team: [0, 1, 2, 3],
     roster: [0, 1, 2, 3, 4, 5],
-    xp: Array(12).fill(0),
+    xp: Array(xpSlots).fill(0),
+    mythical: 0,
     gear: [],
     epic: 0,
     legend: 0,
@@ -229,23 +262,33 @@ export function summon(save: Save, count: number) {
   for (let i = 0; i < count; i++) {
     save.shards -= 100;
     const roll = Math.random();
+    save.mythical = (save.mythical ?? 0) + 1;
+    save.legend++;
     const rank =
-      ++save.legend >= 80 || roll < 0.01
-        ? 4
-        : save.epic >= 9 || roll < 0.05
-          ? 3
-          : roll < 0.25
-            ? 2
-            : roll < 0.6
-              ? 1
-              : 0;
-    if (rank === 4) save.legend = 0;
+      save.mythical >= mythicalGuarantee || roll < 0.0001
+        ? 5
+        : save.legend >= 80 || roll < 0.0101
+          ? 4
+          : save.epic >= 9 || roll < 0.0501
+            ? 3
+            : roll < 0.2501
+              ? 2
+              : roll < 0.6001
+                ? 1
+                : 0;
+    if (rank === 5) save.mythical = 0;
+    if (rank >= 4) save.legend = 0;
     save.epic = rank >= 3 ? 0 : save.epic + 1;
-    const id = pick(ranks.flatMap((r, j) => (r === rank ? [j] : [])));
+    const id = pick(heroes.filter((id) => ranks[id] === rank));
     const duplicate = save.roster.includes(id);
     if (duplicate) {
       save.trainingXp = (save.trainingXp ?? 0) + duplicateXp(id);
     } else {
+      // Older local slots have only twelve XP columns. Fill the intervening
+      // slots so JSON round trips never introduce nulls into either array.
+      while (save.xp.length <= id) save.xp.push(0);
+      if (save.xpTenths)
+        while (save.xpTenths.length <= id) save.xpTenths.push(0);
       save.roster.push(id);
       save.xp[id] = Math.min(maxLevel - 1, totalCleared(save)) * xpPerLevel;
     }

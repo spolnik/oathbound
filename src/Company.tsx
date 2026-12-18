@@ -1,3 +1,4 @@
+import { illustration } from "./art";
 import { kit, describe } from "./abilities";
 import { SkillBook } from "./SkillBook";
 import { useState, useRef, useEffect } from "react";
@@ -13,6 +14,7 @@ import {
 import {
   names,
   ranks,
+  heroes,
   roles,
   house,
   houses,
@@ -63,7 +65,7 @@ function Roster({
       <div className="rosterTitle">
         <h3>My knights</h3>
         <span>
-          {save.roster.length} / {ranks.length}
+          {save.roster.length} / {heroes.length}
         </span>
       </div>
       <div className="rosterList">
@@ -453,11 +455,7 @@ export function Company({
               className="fullKnight"
               role="img"
               aria-label={names[knight] + " in armor"}
-              style={{
-                backgroundImage:
-                  "url(/company-" + Math.floor(knight / 4) + ".webp)",
-                backgroundPosition: ((knight % 4) * 100) / 3 + "% center",
-              }}
+              style={illustration(knight)}
             />
             {slots.map((label, i) => {
               const g = worn.find((t) => t.slot === i);

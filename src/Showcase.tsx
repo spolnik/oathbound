@@ -1,3 +1,4 @@
+import { illustration, portrait as portraitStyle } from "./art";
 import { useEffect, useRef, useState } from "react";
 import { Columns2, X, Maximize2, Box, Image } from "lucide-react";
 import { names } from "./game";
@@ -10,18 +11,7 @@ function Illustration({ id }: { id: number }) {
       aria-label={
         id === 16 ? "Ashwing the red dragon" : names[id] + " in armor"
       }
-      style={{
-        aspectRatio: id === 16 ? "2 / 3" : undefined,
-        maskImage: id === 16 ? "none" : undefined,
-        backgroundSize: id === 16 ? "contain" : undefined,
-        backgroundRepeat: "no-repeat",
-        backgroundImage:
-          id === 16
-            ? "url(/ashwing-gallery.png)"
-            : "url(/company-" + Math.floor(id / 4) + ".webp)",
-        backgroundPosition:
-          id === 16 ? "center" : ((id % 4) * 100) / 3 + "% center",
-      }}
+      style={illustration(id)}
     />
   );
 }
@@ -107,14 +97,14 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
     <div className="showcase">
       <div className="artModes">
         <button aria-pressed={!mode} onClick={() => change(false)}>
-          Artwork
+          <Image size={15} /> Artwork
         </button>
         <button
           aria-pressed={mode}
           disabled={error}
           onClick={() => change(true)}
         >
-          3D model
+          <Box size={15} /> 3D model
         </button>
         {!mode && (
           <button
@@ -202,17 +192,7 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
                   }
                   role="img"
                   aria-label={names[id] + " portrait"}
-                  style={
-                    id === 16
-                      ? undefined
-                      : {
-                          backgroundPosition:
-                            ((id % 4) * 100) / 3 +
-                            "% " +
-                            (Math.floor(id / 4) * 100) / 3 +
-                            "%",
-                        }
-                  }
+                  style={portraitStyle(id)}
                 />
               ) : (
                 <Illustration id={id} />

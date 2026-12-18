@@ -1,9 +1,17 @@
 import * as T from "three";
 export { prepareKnights } from "./company";
+import { flamus, isHero, malrec } from "../game";
 import { knight, pose } from "./knight";
 import { disposeScene, lights, Forge } from "./forge";
 
-export function viewer(canvas: HTMLCanvasElement, id: number) {
+type Capture = (degrees: number, mode: string) => void;
+
+export function viewer(
+  canvas: HTMLCanvasElement,
+  id: number,
+  inspect?: (capture: Capture) => void,
+) {
+  let eyeLevel = false;
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -31,12 +39,22 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
       scene.add(fill);
     }
   }
-  if (id < 12) {
+  if (isHero(id)) {
     const soft = new T.DirectionalLight(0xfff0de, 1.25);
     soft.position.set(1, 0.5, 4);
     scene.add(soft);
   }
   const model = knight(scene, id);
+  if (id === malrec || id === flamus) {
+    const darkMagic = id === malrec;
+    const aura = new T.PointLight(
+      darkMagic ? 0xa9ff47 : 0xff6a24,
+      darkMagic ? 0.072 : 0.33,
+      darkMagic ? 0.59 : 0.88,
+    );
+    aura.position.set(0, darkMagic ? 0.109 : 0.19, darkMagic ? 0.066 : 0.035);
+    model.arms[darkMagic ? 0 : 1].hand.add(aura);
+  }
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
   const stand = new Forge();
   stand.plate(0x3c4047, 0, -0.116, 0, 0.81, 0.9, 0.16, 1, 0, 0, 48);
@@ -106,6 +124,13 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
     pose(model, t);
     const portrait = canvas.dataset.framing === "portrait";
+    // Keep the grip-mounted weapons outside portrait comparisons.
+    // The dragon uses its grip joints for the jaw and wing rig.
+    if (id !== 16)
+      for (const { arm, hand } of model.arms) {
+        arm.visible = !eyeLevel;
+        hand.visible = !portrait;
+      }
     if (id === 16) {
       const close = portrait || zoom > 1;
       camera.position.set(
@@ -123,10 +148,10 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     } else if (portrait) {
       camera.position.set(
         0,
-        1.68,
+        1.96,
         Math.max(1.19, 1.11 / camera.aspect) / (zoom === 1 ? 1 : 1.42),
       );
-      camera.lookAt(0, zoom === 1 ? (id < 12 ? 1.865 : 1.88) : 1.94, 0);
+      camera.lookAt(0, zoom === 1 ? (isHero(id) ? 1.865 : 1.88) : 1.94, 0);
     } else {
       camera.position.set(
         0,
@@ -135,11 +160,25 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
       );
       camera.lookAt(0, zoom === 1 ? 1.09 : 1.69, 0);
     }
+    if (import.meta.env.DEV && eyeLevel && id !== 16) {
+      camera.position.set(0, 1.98, 0.93);
+      camera.lookAt(0, 1.946, 0);
+    }
     renderer.render(scene, camera);
   }
   draw(0);
   canvas.dataset.model = "rest" in model ? "blender" : "fallback";
-  renderer.setAnimationLoop(draw);
+  if (import.meta.env.DEV && inspect) {
+    // Deterministic contact sheets use the real gallery lights, pose and loader.
+    inspect((degrees, mode) => {
+      angle = (degrees * Math.PI) / 180;
+      canvas.dataset.framing = mode === "body" ? "full" : "portrait";
+      zoom = mode === "close" ? 1.82 : 1;
+      eyeLevel = mode === "level" || mode === "between";
+      resize();
+      draw(last + 100);
+    });
+  } else renderer.setAnimationLoop(draw);
   return () => {
     renderer.setAnimationLoop(null);
     canvas.removeEventListener("pointerdown", down);
@@ -150,5 +189,6 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     observer.disconnect();
     disposeScene(scene);
     renderer.dispose();
+    if (import.meta.env.DEV && inspect) renderer.forceContextLoss();
   };
 }

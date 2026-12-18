@@ -60,6 +60,20 @@ const abilities: Skill[][] = [
     attack("Ember bite", 100, 0, { burn: 1 }),
     attack("Furnace breath", 72, 3, { group: true, burn: 2 }),
   ], // Ashwing
+  [
+    attack("Kindled arrow", 105, 0, { burn: 1 }),
+    attack("Phoenix volley", 92, 3, { group: true, burn: 1 }),
+    attack("Heart of the forge", 255, 4, { burn: 2, weakest: true }),
+  ], // Flamus
+  [
+    attack("Grave spark", 95),
+    heal("Siphoned life", 185, 3),
+    attack("Midnight covenant", 95, 4, {
+      healing: true,
+      group: true,
+      cleanse: true,
+    }),
+  ], // Malrec
 ];
 
 export const kit = (id: number): readonly Skill[] => abilities[id];

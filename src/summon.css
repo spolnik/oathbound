@@ -102,6 +102,10 @@
   padding: 16px 10px 24px;
   text-shadow: 0 1px 5px #000;
 }
+.altar .mythicPity {
+  color: #ffae72;
+  font-weight: 600;
+}
 .altar .actions {
   margin: 4px 0;
 }
