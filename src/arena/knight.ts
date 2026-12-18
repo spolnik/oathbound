@@ -299,8 +299,27 @@ export function knight(parent: T.Object3D, id: number) {
     f.rod(leather, [0, 0, -0.235], [0, 0, 0.17], 0.038);
     f.orb(edge, 0, 0, -0.245, 0.06, 0.06, 0.06);
     f.box(edge, 0, 0, 0.144, 0.082, 0.39, 0.066);
-    f.rod(silver, [0, 0, 0.17], [0, 0, 1.04], 0.083, 0.042);
-    f.rod(silver, [0, 0, 1.04], [0, 0, 1.22], 0.043, 0.001);
+    // A diamond-section blade with a tapered point and central ridge.
+    for (const side of [-1, 1]) {
+      const blade = new T.BufferGeometry();
+      const half = [
+        0, 0, 0.165, 0, 0.086, 0.165, 0, 0.048, 1.05, 0, 0, 0.165, 0, 0.048,
+        1.05, 0, 0, 1.22,
+      ];
+      for (let i = 0; i < half.length; i += 3) {
+        if (half[i + 1] === 0 && half[i + 2] < 1.2) half[i] = 0.023;
+        half[i + 1] *= side;
+      }
+      const both = [...half, ...half.map((v, i) => (i % 3 === 0 ? -v : v))];
+      blade.setAttribute("position", new T.Float32BufferAttribute(both, 3));
+      blade.setIndex(
+        side === 1
+          ? [0, 1, 2, 3, 4, 5, 8, 7, 6, 11, 10, 9]
+          : [2, 1, 0, 5, 4, 3, 6, 7, 8, 9, 10, 11],
+      );
+      blade.computeVertexNormals();
+      f.add(blade, silver, 0, 0, 0);
+    }
   } else if (hood) {
     for (const s of [-1, 1]) {
       f.rod(edge, [0, 0, 0], [0, s * 0.4, 0.031], 0.034, 0.029);

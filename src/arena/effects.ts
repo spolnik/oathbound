@@ -150,7 +150,7 @@ export function flame(parent: T.Object3D, w: number, h: number) {
  float n=noise(p)*.65+noise(p*2.6)*.25+noise(p*6.)*.1;
  float x=abs(uv.x*2.-1.+(noise(p*.7)-.5)*y*.8);
  float a=clamp(1.05-x*1.25-y*1.55+(n-.38)*1.25,0.,1.);
- a*=smoothstep(0.,.16,y)*(1.-smoothstep(.72,1.,y));
+ a*=smoothstep(0.,.13,y)*smoothstep(0.,.15,uv.x)*(1.-smoothstep(.85,1.,uv.x))*(1.-smoothstep(.72,1.,y));
  gl_FragColor=vec4(1.,a*a*.94+.09,pow(a,5.)*.6,a);
  }`,
   });

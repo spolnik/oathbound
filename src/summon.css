@@ -1,0 +1,150 @@
+.chapel {
+  min-height: calc(100dvh - var(--bar));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background:
+    linear-gradient(#05091255, transparent 58%, #070b13ed 94%),
+    url(/chapel.webp) center center/cover;
+  position: relative;
+  overflow: hidden;
+}
+.chapelHeading {
+  padding-top: clamp(14px, 3.8vh, 44px);
+  z-index: 1;
+  pointer-events: none;
+  text-shadow: 0 2px 10px black;
+}
+.chapelHeading h1 {
+  font-size: clamp(26px, 4.7vh, 54px);
+  margin-top: 5px;
+}
+.ritualStage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 320px;
+}
+.ritual {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ritual canvas {
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.ritual canvas[hidden] {
+  display: none;
+}
+.ritual .icon {
+  width: 200px;
+}
+.arrivalNames {
+  position: absolute;
+  bottom: 1%;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: var(--group-width, 100%);
+  display: flex;
+  justify-content: space-evenly;
+  text-shadow: 0 2px 5px #000;
+  animation: appear 0.38s both;
+}
+.arrivalNames > div {
+  flex: 1;
+}
+.arrivalNames h2 {
+  font-size: clamp(16px, 2.4vw, 27px);
+  color: var(--rank);
+}
+.arrivalNames small {
+  font-size: 10px;
+}
+.revealed .ritualStage {
+  display: none;
+}
+.rewardsGrid {
+  grid-template-columns: repeat(5, 1fr);
+  margin: auto;
+  gap: 12px;
+  padding: 24px 12px;
+  max-width: 780px;
+  width: 100%;
+}
+.rewardsGrid:has(:only-child.card) {
+  display: flex;
+  justify-content: center;
+}
+.rewardsGrid:has(:only-child.card) .card {
+  width: 240px;
+}
+.rewardsGrid .card {
+  border-color: var(--rank);
+}
+.altar {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 126px;
+  padding: 16px 10px 24px;
+  text-shadow: 0 1px 5px #000;
+}
+.altar .actions {
+  margin: 4px 0;
+}
+.altar .primary {
+  padding: 10px 24px;
+}
+.altar .primary .money {
+  font-size: 14px;
+}
+.altar p {
+  color: #d0d1d6;
+}
+@media (max-width: 600px) {
+  .chapelHeading h1 {
+    font-size: clamp(22px, 7vw, 34px);
+  }
+  .altar h3 {
+    font-size: 14px;
+  }
+  .altar p {
+    font-size: 11px;
+  }
+  .altar .actions {
+    gap: 7px;
+  }
+  .altar .primary {
+    font-size: 13px;
+    padding: 10px 9px;
+    gap: 6px;
+    min-height: 48px;
+  }
+  .altar .primary svg {
+    display: none;
+  }
+  .altar .primary .money {
+    font-size: 12px;
+  }
+  .rewardsGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .arrivalNames h2 {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rewardsGrid .reveal {
+    animation: none;
+  }
+}

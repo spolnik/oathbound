@@ -155,7 +155,11 @@ export function battlefield(
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
-      if (recoil > 0) pos.addScaledVector(dir, 0.23 * recoil);
+      if (recoil > 0)
+        pos.addScaledVector(
+          multi ? homes[i].clone().normalize() : dir,
+          0.23 * recoil,
+        );
       const facing = portrait
         ? (side === 1 ? pi : 0) + homes[i].x * 0.095 * side
         : side * pi * 0.5 + homes[i].z * 0.062 * side - 0.17 * side;
@@ -176,6 +180,10 @@ export function battlefield(
         down,
       );
       if (active && !ranged) {
+        if (unit.role === "Guardian" && frame.log.endsWith("Shield bash")) {
+          unit.arms[1].arm.rotation.x -= 0.83 * power;
+          unit.arms[1].hand.rotation.x += 0.83 * power;
+        }
         unit.body.rotation.y -= power * 0.81;
         unit.arms[0].arm.rotation.x -= 0.62 * power;
         unit.arms[0].hand.rotation.x += 0.66 * power;

@@ -543,34 +543,6 @@ select {
 .item .icon {
   width: 54px;
 }
-.shrine {
-  text-align: center;
-}
-.shrine .gallery {
-  grid-template-columns: repeat(5, 1fr);
-  max-width: 760px;
-  margin: auto;
-}
-.shrine .detail {
-  max-width: 640px;
-  margin: 3vh auto;
-}
-.helm {
-  grid-column: 1/-1;
-  margin: auto;
-  display: grid;
-  place-items: center;
-  width: min(34vh, 68vw);
-  aspect-ratio: 1;
-  background: radial-gradient(#edba6244, transparent 71%);
-}
-.helm canvas {
-  width: 100%;
-  height: auto;
-}
-.helm .icon {
-  width: 72%;
-}
 .actions {
   justify-content: center;
   flex-wrap: wrap;
@@ -859,8 +831,7 @@ meter::-webkit-meter-optimum-value {
   .block p {
     margin-top: 3px;
   }
-  .gallery,
-  .shrine .gallery {
+  .gallery {
     grid-template-columns: repeat(3, 1fr);
   }
   .detail {

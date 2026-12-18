@@ -34,12 +34,15 @@ for (const [width, height] of [
       await expect(page.getByText("Unequip · Aldric")).toBeVisible();
       await click(/^Summon$/);
       await expect(page.getByText(/Legendary in 80/)).toBeVisible();
-      await expect(page.locator("canvas")).toBeVisible();
+      await expect(page.getByText("Free preview")).toBeVisible({
+        timeout: 15000,
+      });
       await page.screenshot({
         path: info.outputPath("summon.png"),
         fullPage: true,
       });
       await click(/Summon ×10/);
+      await click(/Skip/);
       await expect(page.locator(".reveal")).toHaveCount(10);
       await click(/^Knights$/);
       await page.locator(".rosterKnight").last().click();
@@ -220,4 +223,76 @@ test("all knight models load in the gallery", async ({ page }) => {
       page.getByLabel(name + " in 3D", { exact: false }),
     ).toHaveAttribute("width", /^[1-9]/);
   }
+});
+
+test("summoning ceremony, replay and reload charge only for draws", async ({
+  page,
+}, info) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByText("Summon", { exact: true }).click();
+  const balance = page.locator("header").getByTitle("Oath shards");
+  await expect(page.getByText("Free preview")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: /Summon ×1 100/ }).click();
+  await expect(page.locator(".arrivalNames h2")).toBeVisible({
+    timeout: 15000,
+  });
+  const summoned = await page.locator(".arrivalNames h2").innerText();
+  await expect(page.locator(".reveal b")).toHaveText(summoned, {
+    timeout: 15000,
+  });
+  await expect(balance).toHaveText("1,100");
+  await page.getByText("Replay").click();
+  await page.getByText("Skip").click();
+  await expect(balance).toHaveText("1,100");
+  await page.getByRole("button", { name: /Summon ×10/ }).click();
+  await expect(page.locator(".arrivalNames h2").first()).toBeVisible({
+    timeout: 15000,
+  });
+  await page.screenshot({ path: info.outputPath("landing.png") });
+  await expect(page.locator(".reveal")).toHaveCount(10, { timeout: 35000 });
+  await expect(balance).toHaveText("100");
+  await page.getByRole("button", { name: /Summon ×1 100/ }).click();
+  await page.reload();
+  await expect(balance).toHaveText("0");
+  expect(errors).toEqual([]);
+});
+test("reduced motion goes straight to the results", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByText("Summon", { exact: true }).click();
+  await page.getByRole("button", { name: /Summon ×10/ }).click();
+  await expect(page.locator(".reveal")).toHaveCount(10);
+  await expect(page.locator("header").getByTitle("Oath shards")).toHaveText(
+    "200",
+  );
+});
+test("portrait combat and immediate summons work without WebGL", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (type, ...args) {
+        return type === "webgl2"
+          ? null
+          : Reflect.apply(original, this, [type, ...args]);
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByText("Begin battle").click();
+  await expect(page.getByText("3D unavailable")).toBeVisible({
+    timeout: 15000,
+  });
+  await page.getByText("Skip").click();
+  await page.getByText("Next stage").click();
+  await page.getByText("Summon", { exact: true }).click();
+  await expect(page.getByText(/Summons reveal instantly/)).toBeVisible({
+    timeout: 15000,
+  });
+  await page.getByRole("button", { name: /Summon ×10/ }).click();
+  await expect(page.locator(".reveal")).toHaveCount(10);
 });
