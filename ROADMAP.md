@@ -16,14 +16,18 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Create four campaign enemy paintings, articulated Blender models and gallery histories ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
 - [x] Redesign the party picker for desktop and mobile with direct stat comparisons and undo ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
 - [x] Connect the articulated models to the gallery, summons and battle animations. Verify rotation, close-ups, effects and fallback ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
+- [x] Sculpt facial profiles and map the higher-resolution portraits to the Blender heads ([6d07775](https://github.com/spolnik/oathbound/commit/6d07775)).
+- [x] Shape curls, braids, beards, fur and mantle folds from the illustrations ([6d07775](https://github.com/spolnik/oathbound/commit/6d07775)).
+- [x] Check the models at portrait scale and in profile, in battle and in summons. Refresh the packed Blender scene ([6d07775](https://github.com/spolnik/oathbound/commit/6d07775)).
+- [x] Balance enemy scaling and campaign XP. Add single-level and maximum leveling controls on owned knights ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
+- [x] Add a main menu, local save slots, continue, load and new campaigns. Verify old saves and isolation between slots ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
+- [x] Unlock Hard after Normal and Nightmare after Hard. Keep separate first clears and check win rates for all 45 encounters ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
+- [x] Separate rewards. Build a 100-floor gem tower and repeatable dragon gear hunts with an animated Blender boss ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
 
 ## In progress
 
-No active work.
 
 ## Next
-
-No outstanding requests for this release.
 
 ## Proposed follow-ups
 
