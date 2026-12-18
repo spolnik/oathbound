@@ -59,10 +59,12 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Sculpt long waves for Isolde and Elara, gather Imani's curls away from her eyes and repeat the turntable checks ([f91e16f](https://github.com/spolnik/oathbound/commit/f91e16f)).
 - [x] Give axes, shields and dark magic their own attack and contact sounds ([923ecd7](https://github.com/spolnik/oathbound/commit/923ecd7)).
 - [x] Verify that both grips stay on the shaft in 24 battle frames across Edric and the Dread King ([5642e31](https://github.com/spolnik/oathbound/commit/5642e31)).
+- [x] Cut 48 lined vents in three helmets, rebuild the enemy hoods and skull, fit the Raider's coif and fill the fur collars ([4bc077c](https://github.com/spolnik/oathbound/commit/4bc077c)).
+- [x] Adjust eight facial expressions, check the exported facial loops for folds and add model links in the before-and-after review ([1c8ba65](https://github.com/spolnik/oathbound/commit/1c8ba65)).
 
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.0/10. Focus on the facial expressions, the Raider's mail, the Outlaw's wrap and the transition between fur and cloth.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.2/10. Focus on the painted details in Finn's face, hair variation, cloth edges and the underside of Ashwing's scales.
 
 ## Next
 
