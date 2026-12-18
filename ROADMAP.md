@@ -69,10 +69,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Refine face textures, curls, beards, fur and the Outlaw's mask on the packed Blender models ([ff23890](https://github.com/spolnik/oathbound/commit/ff23890)).
 - [x] Match the Gallery portrait angle to the artwork and support tilt and reset with touch, mouse and keyboard ([8a0039f](https://github.com/spolnik/oathbound/commit/8a0039f)).
 - [x] Sculpt Gareth's wolf pelt, fit three mantle clasps, weather the closed helmets and layer feathers on Seraph's helmet and summon relic ([bd79efc](https://github.com/spolnik/oathbound/commit/bd79efc)).
+- [x] Fit the armor to the full paintings, reshape Seraph's silhouette, seat Edric's circlet and reserve glowing eyes for magic. Verify the packed scene, battle controls and summons ([d68b87f](https://github.com/spolnik/oathbound/commit/d68b87f)).
 
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.3/10. Next compare eye brightness and hairlines against the painted close-ups, especially Gareth and Edric. Refine the cloak folds, worn leather and hood silhouettes in the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 9.3/10. Inspect the new armor under the Gallery lights, refine the joins at the waist and compare Seraph with the painting again. Refresh the [individual notes](docs/model-review.md).
 
 ## Next
 
