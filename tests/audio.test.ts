@@ -36,6 +36,16 @@ test("weapon and worn material both shape a hit, independent of side", () => {
   ).toEqual(["edge", "plate"]);
 });
 
+test("plate rings more strongly under steel than arrows and spells", () => {
+  const ring = (id: number) => {
+    const events = cues([id, 14], { actor: 0, change: [0, -10] }, "impact");
+    return events.find((event) => event.sound === "plate")!.level;
+  };
+  expect(ring(0)).toBeGreaterThan(ring(1));
+  expect(ring(1)).toBeGreaterThan(ring(3));
+  expect(ring(3)).toBeGreaterThan(0);
+});
+
 test("a guardian can strike with a sword or bash with a shield", () => {
   const hit = { actor: 0, change: [0, -10] };
   expect(cues([0, 13], hit, "impact").map((c) => c.sound)).toEqual([

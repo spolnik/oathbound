@@ -87,11 +87,21 @@ export function cues(
     magic: "spark",
     fire: "boom",
   } as const;
+  // Let the character of each hit carry over the target's armor ring.
+  const resonance = {
+    blade: 1,
+    axe: 1,
+    shield: 1,
+    bow: 0.62,
+    magic: 0.46,
+    hex: 0.46,
+    fire: 0.46,
+  }[kind];
   const hits: Cue[] = [];
   for (const slot of slots) {
     const level = (frame.skill?.cooldown ? 1 : 0.82) / slots.length ** 0.65;
     hits.push({ sound: contact[kind], slot, level: level * 0.78 });
-    hits.push({ sound: surface(ids[slot]), slot, level });
+    hits.push({ sound: surface(ids[slot]), slot, level: level * resonance });
   }
   return hits;
 }
@@ -196,16 +206,22 @@ export function synth(sound: Sample) {
       air(0.06, 0.21, 0.22, 2300, 580, 0.056);
       break;
     case "bow":
-      air(0, 0.07, 0.55, 3100, 800);
+      air(0, 0.048, 0.61, 3360, 1150);
+      air(0.007, 0.078, 0.46, 1090, 305);
       // Feed the short release impulse back through a damped delay line.
       // The changing tension brings the pitch down as the string settles.
       for (let i = 158; i < rate * 0.22; i++) {
         const j = i - Math.round(145 + 12 * (1 - Math.exp(-i / 410)));
-        pcm[i] += 0.463 * (pcm[j] + pcm[j - 1]);
+        pcm[i] += 0.405 * (pcm[j] + pcm[j - 1]);
       }
-      layer(0, 0.25, 0.22, 211, 182);
-      ring([409, 609, 812, 1011], 0.32, 0.089);
-      air(0.018, 0.31, 0.19, 4000, 1250, 0.13);
+      layer(0, 0.14, 0.27, 245, 121);
+      ring([409, 609, 812, 1011], 0.19, 0.051);
+      // A quick brush of feathers leaves the bow, followed by the air
+      // rushing past the listener as the arrow arrives.
+      air(0.013, 0.127, 0.27, 4230, 2740, 0.015);
+      air(0.044, 0.295, 0.32, 3220, 620, 0.149);
+      air(0.076, 0.248, 0.46, 1850, 340, 0.115);
+      layer(0.085, 0.215, 0.036, 1240, 660, 0.11);
       break;
     case "magic":
       air(0, 0.42, 0.39, 440, 2750, 0.19);
@@ -236,7 +252,10 @@ export function synth(sound: Sample) {
     case "edge":
       air(0, 0.074, 0.67, 3900, 1500);
       ring([1791, 2682, 3991, 5234], 0.48, 0.125);
-      air(0.016, 0.32, 0.25, 1200, 5300, 0.034);
+      // The sliding edge excites a second, higher group of blade modes.
+      ring([1620, 3209, 3815, 4571, 6516], 0.75, 0.09, 0.018);
+      air(0.014, 0.26, 0.27, 2580, 5140, 0.036);
+      air(0.016, 0.32, 0.28, 1200, 5300, 0.034);
       for (let i = 0; i < 8; i++) {
         const t = 0.008 * i ** 1.25;
         air(t, 0.105, 0.16, 1950 + i * 217, 4000);
@@ -247,6 +266,10 @@ export function synth(sound: Sample) {
       air(0, 0.044, 0.53, 2600, 820);
       layer(0, 0.11, 0.38, 251, 82);
       ring([578, 1450, 2656], 0.115, 0.17, 0.008);
+      // Flex of the shaft and a second dry knock as the wood settles.
+      air(0.013, 0.093, 0.45, 4160, 2270);
+      air(0.042, 0.092, 0.42, 820, 162);
+      ring([409, 991, 1533], 0.126, 0.092, 0.044);
       break;
     case "spark":
       air(0, 0.22, 0.55, 3200, 320);
@@ -254,7 +277,12 @@ export function synth(sound: Sample) {
       for (const f of [1705, 2223, 3080])
         layer(0.017, 0.31, 0.035, f, f * 0.83);
       air(0.021, 0.43, 0.55, 640, 148);
-      ring([875, 1314, 1747], 0.65, 0.064, 0.074);
+      air(0.014, 0.54, 0.36, 4190, 130, 0.088);
+      ring([875, 1314, 1747], 0.79, 0.096, 0.074);
+      for (let j = 0; j < 5; j++) {
+        const f = [2636, 3520, 2217, 4435, 3951][j];
+        layer(0.041 * j, 0.44, 0.052, f, f * 1.002, 0.012);
+      }
       for (let j = 0; j < 9; j++)
         air(0.015 * j ** 1.27, 0.031, 0.21, 1320 + 245 * j);
       break;
