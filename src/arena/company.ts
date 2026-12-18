@@ -74,7 +74,10 @@ async function load(id: number) {
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
     }
-    if (m.map && /^(Tresses|Pelt|Gorget|Honed|Spaulder|Cuirass)/.test(m.name)) {
+    if (
+      m.map &&
+      /^(Tresses|Pelt|Gorget|Honed|Spaulder|Cuirass|Harness)/.test(m.name)
+    ) {
       m.map.anisotropy = 4;
       m.emissiveMap = m.map;
       if (/^(Tresses|Pelt)/.test(m.name)) {
@@ -90,7 +93,7 @@ async function load(id: number) {
         m.emissive.setScalar(0.21);
       } else {
         const leather =
-          m.name.startsWith("Cuirass") && [4, 12, 13].includes(id);
+          /^(Harness|Cuirass)/.test(m.name) && [4, 12, 13].includes(id);
         m.roughness = leather ? 0.75 : 0.41;
         m.metalness = leather ? 0 : 0.48;
         m.emissive.setScalar(0.23);
@@ -297,7 +300,8 @@ export function animateRecruit(
     hip - move * 0.074 - (hip - 0.205) * down - buckle * 0.084;
   k.hips.rotation.set(-fall, 0, down * (id % 2 ? 0.18 : -0.19));
   k.body.position.y = spine + breath * 0.004;
-  const stance = id === 10 || id === 15 ? 0 : id === 7 ? -0.09 : 0.12;
+  const axe = id === 10 || id === 15;
+  const stance = axe ? 0 : id === 7 ? -0.09 : 0.12;
   k.body.rotation.set(
     move * 0.18 - recoil * 0.31 + 0.007 * breath,
     stance * (1 - down) + swing * 0.54,
@@ -335,6 +339,12 @@ export function animateRecruit(
       arm.rotation.x -= down * 0.05;
       elbow.rotation.x = -down * (i ? 0.31 : 0.16);
       hand.rotation.y = down * s * 0.65;
+    } else if (axe) {
+      // The blade starts near the floor. Lift the shoulders together
+      // and roll the haft forward, keeping both wrists on its axis.
+      arm.rotation.set(-1.32 * swing, 0, 0);
+      elbow.rotation.x = 0.45 * swing;
+      hand.rotation.x = -0.57 * swing;
     } else if (k.role === "Ranger") {
       arm.rotation.x = -(i ? 0.92 : 1.04) * swing;
       arm.rotation.y = (i ? -0.46 : 0.9) * swing;
@@ -345,7 +355,7 @@ export function animateRecruit(
         arm.rotation.x = -0.76 * swing;
         hand.rotation.x = 0.93 * swing;
       }
-    } else if ((id === 5 ? i === 0 : i === 1) && id !== 10 && id !== 15) {
+    } else if (id === 5 ? i === 0 : i === 1) {
       arm.rotation.x = -0.23 * swing;
       hand.rotation.x = 0.23 * swing;
     } else {
@@ -354,4 +364,12 @@ export function animateRecruit(
       hand.rotation.x = -0.66 * swing;
     }
   });
+  if (axe) {
+    const upper = k.arms[0].hand;
+    const lower = k.arms[1].hand;
+    const gap = 53 * 0.00265;
+    const turn = down > 0 ? 0 : upper.rotation.x;
+    lower.position.y = upper.position.y - gap * Math.cos(turn);
+    lower.position.z = upper.position.z - gap * Math.sin(turn);
+  }
 }

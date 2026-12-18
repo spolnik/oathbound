@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { names } from "../src/game";
+import { animateRecruit } from "../src/arena/company";
+import { names, roles } from "../src/game";
 
 async function scene(path: string) {
   const bytes = await readFile(
@@ -19,7 +20,9 @@ async function scene(path: string) {
         await parser.getDependency("bufferView", image.bufferView),
       );
       expect(data.getUint32(0)).toBe(0x89504e47);
-      expect([data.getUint32(16), data.getUint32(20)]).toEqual([320, 320]);
+      expect([data.getUint32(16), data.getUint32(20)]).toEqual(
+        image.name?.startsWith("Brocade") ? [512, 768] : [320, 320],
+      );
       return new Texture();
     },
   }));
@@ -64,6 +67,7 @@ test("all combatants have finite rest poses at game scale", async () => {
       const expected = [
         "Gorget",
         "Brocade",
+        "Harness",
         "Cuirass",
         id === 4 ? "Chainmail" : "Spaulder",
       ];
@@ -135,6 +139,47 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       const delta = uv.getX(eyeRow[i]) - uv.getX(eyeRow[i - 1]);
       expect(delta).toBeCloseTo(1 / (eyeRow.length - 1), 3);
     }
+  }
+});
+
+test.each([10, 15])("both hands stay on the axe for fighter %i", async (id) => {
+  const root = await scene("knights/" + id);
+  const joints = new Map<string, Object3D>();
+  root.traverse((o) => joints.set(o.userData.rigJoint, o));
+  const joint = (name: string) => joints.get(name)!;
+  const hips = joint("Hips"),
+    body = joint("Spine");
+  const arms = ["R", "L"].map((s) => ({
+    arm: joint("Arm" + s),
+    elbow: joint("Elbow" + s),
+    hand: joint("Grip" + s),
+  }));
+  const rig = {
+    root,
+    hips,
+    body,
+    arms,
+    legs: [],
+    role: roles[id],
+    head: joint("Head"),
+    cape: joint("Mantle"),
+    rest: { id, hip: hips.position.y, spine: body.position.y },
+  };
+  const [upper, lower] = arms.map((a) => a.hand);
+  const offset = () =>
+    upper.worldToLocal(lower.getWorldPosition(lower.position.clone()));
+  const initial = offset();
+  expect(Math.hypot(initial.x, initial.z)).toBeLessThan(1e-6);
+  for (const [move, swing, recoil] of [
+    [0, 0, 0],
+    [1, 0, 0],
+    [1, 0.5, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+    [0, 0, 0],
+  ]) {
+    animateRecruit(rig, 1, move, swing, recoil, 0);
+    expect(offset().distanceTo(initial)).toBeLessThan(1e-6);
   }
 });
 

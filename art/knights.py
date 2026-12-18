@@ -512,13 +512,13 @@ def body():
                     6,
                 )
     if idx == 18:
-        jewel(0, 217, 72, 19, "Witchfire")
+        jewel(0, 206, 84, 19, "Witchfire")
         for sign in (-1, 1):
             for j in range(3):
                 cord(
                     GOLD,
                     [
-                        (sign * 17, 214, 77),
+                        (sign * 17, 206, 89),
                         (sign * (31 + 9 * j), 202 - j * 4, 63),
                         (sign * (55 + j * 6), 196 - j * 6, 39),
                     ],
@@ -555,7 +555,7 @@ def cape_material():
         "891c0d",
         "351842",
     ]
-    y, x = np.mgrid[0:320, 0:320] / 319
+    y, x = np.mgrid[0:1:768j, 0:1:512j]
     color = np.array(list(bytes.fromhex(hues[idx]))) / 255
     silk = np.ones((*x.shape, 4), dtype=np.float32)
     detail = np.random.default_rng(idx).normal(0, 0.034, x.shape)
@@ -571,30 +571,40 @@ def cape_material():
         | (np.abs(edge - 0.061) < 0.002)
         | (np.abs(edge - stitch) < 0.003)
     )
-    dx = x - 0.5
-    dy = (y - 0.36) * 1.5
-    radius = np.hypot(dx, dy)
-    # Embroider heraldry by role, with the individual knight’s own rays.
-    theta = np.arctan2(dx, -dy)
-    rays = [8, 3, 6, 8, 4, 5, 12, 6, 4, 5, 7, 12, 3, 5, 6, 9, 0, 11, 8][idx]
-    star = (1 + np.cos(rays * theta)) * 0.5
-    rim = 0.087 + 0.073 * star ** (2 if idx in CLERICS else 0.55)
-    if idx in RANGERS:
-        # The arrow and fletching are separated from the curved bow.
-        bow = (np.abs(dy - (5 * dx**2 - 0.075)) < 0.006) & (np.abs(dx) < 0.15)
-        arrow = (np.abs(dx) < 0.005) & (np.abs(dy) < 0.155)
-        arrow |= (np.abs(dy + 0.15 - 1.8 * np.abs(dx)) < 0.009) & (np.abs(dx) < 0.044)
-        arrow |= (np.abs(dy - 0.085 - 1.3 * np.abs(dx)) < 0.008) & (np.abs(dx) < 0.04)
-        thread |= bow | arrow | ((np.abs(dy - 0.038) < 0.005) & (np.abs(dx) < 0.15))
-    else:
-        thread |= (np.abs(radius - rim) < 0.005) | (np.abs(radius - 0.04) < 0.004)
-        thread |= (star > 0.96) & (radius > 0.04) & (radius < 0.076)
-    thread |= (np.abs(radius - 0.18) < 0.004) | (
-        (np.abs(radius - 0.197) < 0.005) & (np.sin(24 * theta) > 0.1)
+    embroidery = surfaces.standard(idx)
+    # A quiet, tone-on-tone damask under the raised gold thread.
+    damask = np.sin(28 * pi * x + 2 * np.sin(29 * y)) * np.sin(
+        39 * pi * y + np.cos(21 * x)
     )
+    shade += 0.068 * np.maximum(0, damask)
+    if idx in (4, 12, 13, 15):
+        # Worn linen or charred silk. Break the border and the charge
+        # where the fabric has thinned away.
+        wear = (
+            np.sin(199 * x + 67 * y)
+            + np.cos(99 * y + 87 * x)
+            + np.sin(51 * y + idx + 75 * x)
+        )
+        worn = wear + 16 * detail > (1.45 if idx == 12 else 2.13)
+        thread &= ~worn
+        embroidery *= np.where(worn, 0.22, 1.0)
     silk[:, :, :3] = color * (shade + weave)[..., None]
     gold = np.array([0.78, 0.53, 0.26]) if idx != 15 else np.array([0.89, 0.23, 0.06])
+    if idx in (3, 11):
+        gold = np.array([0.58, 0.36, 0.15])
+    if idx in (2, 4, 5, 7, 12, 13, 14):
+        gold = (
+            np.array([0.66, 0.57, 0.45]) if idx != 12 else np.array([0.46, 0.32, 0.19])
+        )
     silk[thread, :3] = gold * (shade[thread, None] + 0.24)
+    stitch = 0.085 * np.sin(x * 802 + y * 783)
+    gilt = (
+        gold
+        * (shade + 0.18 + stitch + 0.3 * (np.roll(embroidery, 1, axis=0) - embroidery))[
+            ..., None
+        ]
+    )
+    silk[:, :, :3] = mix(silk[:, :, :3], gilt, embroidery[..., None])
     return painted_material("Brocade" + names[idx], CLOTH, np.clip(silk, 0, 1))
 
 
@@ -650,8 +660,13 @@ def cloak():
             + sin(16 * u) * 8
             + 8 * cos(7 * u + idx)
         )
-        if idx == 4 or 12 <= idx <= 15:
-            hem += sin(u * 52) * 21
+        if idx in (4, 12, 13, 14, 15):
+            # Distressed hems have short irregular tears and occasional
+            # deeper notches. Keep the two sides from repeating.
+            hem += 10 * sin(15 * u + idx) + 4 * sin(45 * u - idx)
+            hem -= 26 * max(0, sin(26 * u + 3 * sin(7 * u))) ** 8
+            hem -= 37 * exp(-(((u + 0.38) / 0.047) ** 2))
+            hem -= 28 * exp(-(((u - 0.71) / 0.05) ** 2))
         # Compress only the longest folds as they approach the sole
         # plane. Keep the ragged outline and its embroidered border.
         excess = max(0, 189 + hem + abs(u) * 15 - 811)
@@ -660,6 +675,8 @@ def cloak():
             -77
             - 61 * t**1.5
             + 15 * sin(8 * t + 3 * u) * t
+            + 9 * sin(idx + 5 * t + 1.8 * u) * sin(11 * u - 2 * t) * t
+            + 7 * sin(3 * u + idx) * sin(14 * t + 4 * u) * t**2
             - 17 * t**2
             + (45 + 137 * t) * abs(u) ** 3
             + (7 + 12 * t)
@@ -703,8 +720,8 @@ def cloak():
         )
 
     rows = [[yoke(j / 64 - 1, i / 14) for j in range(129)] for i in range(14, 0, -1)]
-    for i in range(25):
-        t = i / 24
+    for i in range(41):
+        t = i / 40
         rows.append(
             [fold(j / 64 - 1, t)[:4] + (887 * (0.15 + 0.85 * t),) for j in range(129)]
         )
@@ -730,7 +747,7 @@ def cloak():
     for t in (0.969, 0.992):
         cord(trim, [fold(j / 64 - 1, t)[:3] for j in range(129)], 1.15, 4)
     for s in (-1, 1):
-        cord(trim, [fold(s, i / 24)[:3] for i in range(25)], 1.25, 4)
+        cord(trim, [fold(s, i / 40)[:3] for i in range(41)], 1.25, 4)
     brooch = {
         0: -39,
         1: 43,
@@ -742,13 +759,14 @@ def cloak():
         9: 62,
         11: 24,
         12: 53,
+        18: 0,
     }.get(idx, 43)
     # Folds of cloth gathering around the clasp.
     for s in (-1, 1):
         if idx in (2, 5, 10, 13):
             fur(s)
         else:
-            shawl(s, brocade, brooch)
+            shawl(s, brocade, brooch, fold)
     if idx not in (2, 5, 10, 13):
         if idx in (4, 12, 14):
             # A pierced leather strap buckles through the gathered cloth.
@@ -788,7 +806,7 @@ def clasp(x, y, z):
     )
 
 
-def shawl(s, brocade, anchor):
+def shawl(s, brocade, anchor, back):
     # A bias-cut panel passes over the shoulder and rolls back into the
     # cloak. The lower edge follows a longer arc, giving it a natural sag.
     long = s * anchor < 0
@@ -812,40 +830,93 @@ def shawl(s, brocade, anchor):
         fall = 133
 
     def point(u, v):
-        curve = sin(u * pi * 0.64)
-        drape = u * u * (3 - 2 * u)
-        x = mix(anchor, s * (width + 67), curve) + s * 9 * sin(u * pi) * (1 - v)
-        y = (
-            200
-            - (22 if idx not in (6, 12) else 6) * sin(pi * u)
-            + u**3 * 101
-            + (12 + fall * drape + 18 * sin(pi * u)) * v
-        )
-        # The inside fold recedes into the clasp. Outer folds gather in
-        # a deep cowl above the elbow without cutting through the cuirass.
-        fold = sin(v * 14 + u * 3) + 0.24 * sin(v * 25 - u * 3)
-        z = 70 + fold * (4 + 6 * drape) + 4 * sin(pi * u) - 140 * u**5
-        if idx in (4, 8, 9) and long:
-            z -= 8 * sin(pi * u)
-        if idx == 1:
-            z -= 15 * exp(-(((x + 44) / 26) ** 2))
-        if idx == 11:
-            x += s * (14 * sin(pi * u) ** 2 + 19 * sin(0.55 * pi * u) ** 6)
+        # Run from the brooch to the near lip, roll over the shoulder and
+        # gather into the back. The lower edge spans a wider, deeper curve.
+        twist = sin(14 * v + 3 * u) + 0.23 * sin(25 * v - 2 * u)
+        raised = idx in (14, 17, 18)
+        if raised:
+            # The spiked shoulder guards pin the cloak to the chest.
+            x = mix(anchor, s * (width + 6), u)
+            y = (
+                mix(200, 190 if idx == 14 else 202, u)
+                + (12 + 0.21 * fall * u**2) * v
+                - 7 * sin(pi * u)
+            )
+            z = mix(74, 38, u**4) + 4 * twist + 5 * sin(pi * u)
+        else:
+            broad = idx in (0, 7, 8, 11)
+            extent = 70 if broad else 61 if slender else 66
+            depth = 67 if not slender else 58
+            # At the neckline the inner hem follows the slope of the
+            # pauldrons. Lower folds spread outside the flared rims.
+            arc = min(1, v * 3.1)
+            arc = 1 - (1 - arc) ** 3
+            sep = 0.48 + 0.52 * arc
+            high = 168 if long else 171
+            if u <= 0.52:
+                t = u / 0.52
+                x = mix(anchor, s * (width + 6), t)
+                y = (
+                    mix(200, high, t**1.65)
+                    + v * (12 + 0.67 * fall * t * t)
+                    + 4 * sin(t * pi)
+                )
+                z = mix(75, depth * sep, t**4) + twist * (3 + 3 * t) + 6 * sin(pi * t)
+                if idx == 1:
+                    z -= 15 * exp(-(((x + 44) / 26) ** 2))
+            else:
+                t = (u - 0.52) / 0.48
+                phi = t * pi
+                lift = sin(phi)
+                x = s * (width + 6 + ((extent + 7 * v) * sep + 3 * twist) * lift)
+                y = high + v * (12 + 0.67 * fall) + lift * (9 + v * 0.26 * fall)
+                z = (depth * sep + 6 * twist) * cos(phi)
+                if t > 0.71:
+                    wrap = (t - 0.71) / 0.29
+                    q = wrap * wrap * (3 - 2 * wrap)
+                    bx, by, bz, *_ = back(s * (0.78 + 0.16 * v), v * (12 + fall) / 565)
+                    x = mix(x, bx, q)
+                    y = mix(y, by, q)
+                    z = mix(z, bz, q)
+            if idx in (6, 12):
+                y += 5 * sin(pi * u)
         tx = 1774 * (0.12 + 0.76 * u)
         ty = 887 * (0.71 + 0.29 * v)
         return x, y, z, tx, ty
 
-    rows = [[point(j / 36, i / 22) for j in range(37)] for i in range(23)]
+    rows = [[point(j / 56, i / 22) for j in range(57)] for i in range(23)]
     surface(rows[::s], brocade)
+    if idx not in (14, 17, 18):
+        # Close the roll over the shoulder, tapering into the lining at
+        # the neck. Use the same border vertices as the outer panel.
+        yoke = []
+        for i in range(13):
+            q = i / 12
+            row = []
+            for j in range(57):
+                x, y, z, tx, ty = rows[0][j]
+                start = 16 if long else 0
+                f = q * min(1, max(0, (j - start) / 6))
+                row.append(
+                    (
+                        mix(x, s * 36, f),
+                        mix(y, 175, f) - sin(pi * f) * (8 + 3 * sin(0.5 * j)),
+                        mix(z, -3, f),
+                        tx,
+                        ty - 53 * f,
+                    )
+                )
+            yoke.append(row)
+        surface(yoke[::-s], brocade)
     for v in (0.04, 0.94, 0.995):
-        edge = [point(j / 36, v)[:3] for j in range(37)]
+        edge = [point(j / 56, v)[:3] for j in range(57)]
         if idx in (4, 12):
             cord(WOOD, edge, 1.6, 6)
         else:
             cord(trim, edge, 1.3 if v > 0.95 else 0.65, 5)
     if long and idx in (1, 3, 9, 11):
         for j in range(15):
-            u = 0.051 + 0.05 * j
+            u = 0.033 + 0.039 * j
             px, py, pz = point(u, 0.87)[:3]
             qx, qy, qz = point(u + 0.054, 0.69)[:3]
             cord(
@@ -871,7 +942,9 @@ def fur(s):
     def p(a, t):
         x = s * (39 + (98 + 27 * t) * sin(a) + 19 * t)
         z = (57 + 23 * t) * cos(a)
-        y = 184 + 39 * sin(a) ** 3 - 29 * sin(pi * t) + 73 * t**2
+        y = 186 + 25 * sin(a) ** 3 - 27 * sin(pi * t) + 77 * t**2
+        y += 3 * sin(16 * a + 2 * t) + 5 * sin(7 * a - 4 * t)
+        x += s * 4 * sin(11 * a + t)
         return x, y, z
 
     rows = []
@@ -888,6 +961,10 @@ def fur(s):
             ]
         )
     surface(rows[::s], WEAVE)
+    # Return the cut edge under the roll so it reads as a backed hide.
+    for edge in (rows[0], rows[-1]):
+        inner = [(x * 0.78, y + 18, z * 0.59, tx, ty) for x, y, z, tx, ty in edge]
+        surface([edge, inner], WEAVE)
     for i in range(124):
         a = rng.uniform(0, pi)
         t = rng.uniform(0.08, 0.98)
@@ -895,7 +972,7 @@ def fur(s):
         length = rng.uniform(11, 33)
         dx = s * (16 + 7 * sin(a))
         dz = cos(a) * 15
-        h = length * (t - 0.32) * 2
+        h = length * (t - 0.21) * 1.61
         tuft = [
             (x, y, z),
             (x + dx * 0.61, y + h * 0.32 - 5, z + dz * 0.7),
@@ -903,11 +980,26 @@ def fur(s):
         ]
         # Small overlapping guard hairs break the angular base of each tuft.
         # Keep the random stream for the rest of the costume unchanged.
-        fiber = Random(197 * idx + i)
+        fiber = Random(197 * idx + i + 18 * s)
+        # Underfur lies close to the skin. Stagger the longer guard hairs
+        # on top of it in the local direction of the pelt.
+        for sign in (-1, 1):
+            guide = []
+            for j in range(5):
+                f = j / 4
+                q = sign * (2.5 + f * 3.1)
+                guide.append(
+                    (
+                        x + dx * f + q * cos(a),
+                        y + 9 * f + f * f * h * 0.46 - 4 * sin(f * pi),
+                        z + dz * f + q * sin(a),
+                    )
+                )
+            groom(pelt, guide, [3.6, 4.8, 4, 2.4, 0.12], 6)
         for k in range(8):
             q = fiber.uniform(-4, 4)
             bend = fiber.uniform(-6, 6)
-            tip = fiber.uniform(0.6, 1.44)
+            tip = fiber.uniform(0.63, 1.31)
             guide = [
                 (x + q, y + bend, z + q),
                 (x + 0.43 * dx + q, y + 0.21 * h - 5 + bend, z + dz * 0.46 + q),
@@ -1004,7 +1096,9 @@ def tabard():
     def pleat(u, t):
         tip = abs(u) * (-28 if idx in (1, 5, 6, 9, 11) else 7)
         if idx == 4 or 12 <= idx <= 15:
-            tip += sin(u * 24) * 12
+            tip += (
+                sin(u * 11 + idx) * 6 - 20 * max(0, sin(11 * u + 1.6 * sin(8 * u))) ** 8
+            )
         return (
             u * span * (0.68 + 0.38 * t),
             366 + t * (end - 366 + tip),
@@ -1036,7 +1130,7 @@ def tabard():
 
 
 def leg(s):
-    ax, ay, bx, by, *_ = armor[idx]
+    ax, ay, *_ = armor[idx]
     k = width * 0.49
     q = width * 0.8
     size = 0.89 if slender else 1
@@ -1077,21 +1171,21 @@ def leg(s):
     if idx != 4:
         for j in (1, 0):
             loft(
-                METAL,
+                harness,
                 [
                     (538 + j * 38, 28, 21, px, 29),
                     (564 + j * 38, 41 * size, 36, px, 29),
                     (593 + j * 38, 34 * size, 33, px, 29),
                     (613 + j * 38, 30 * size, 22, px, 29),
                 ],
-                (ax + 9, knee, 24, 33),
+                (887, 443, 886, 442),
                 16,
                 0.018,
                 14,
             )
             ring(trim, px, 613 + j * 38, 29, 30 * size, 22, 1.55, 14)
     loft(
-        METAL,
+        harness,
         [
             (599, 30 * size, 36, px, 9),
             (646, 38 * size, 44, mix(px, ankle, 0.25), 0),
@@ -1099,7 +1193,7 @@ def leg(s):
             (759, 24 * size, 27, ankle, -5),
             (798, 29 * size, 30, ankle, 0),
         ],
-        (ax, ay, 20, 62),
+        (887, 443, 886, 442),
         20,
         0.023,
         6,
@@ -1131,14 +1225,14 @@ def leg(s):
         h = 768 + 12 * i
         z = 4 + i * 21
         loft(
-            METAL,
+            harness,
             [
                 (h, 21, 20, x, z),
                 (h + 12, 29, 32, x, z),
                 (824, 33, 37, x, z),
                 (830, 31, 35, x, z),
             ],
-            (bx, by, 21, 23),
+            (887, 500, 630, 360),
             16,
         )
         ring(trim, x, h + 11, z, 29, 32, 1.3)
@@ -1189,10 +1283,10 @@ def arm(s):
         8: (-73, 395, 118),
         2: (-129, 459, 86),
         7: (-135, 443, 92),
-        10: (-23, 372, 136),
+        10: (0, 372, 136),
         13: (-130, 446, 91),
         14: (-89, 390, 125),
-        15: (-14, 282, 146),
+        15: (0, 282, 146),
         18: (-145, 333, 121),
     }.get(idx, (a - 15, 473, 48))
     if s > 0:
@@ -1204,9 +1298,9 @@ def arm(s):
         if idx in (0, 8, 14):
             hand = (127, 399, 114)
         if idx == 15:
-            hand = (14, 321, 146)
+            hand = (0, 335, 146)
         if idx == 10:
-            hand = (24, 379, 137)
+            hand = (0, 425, 136)
     x, y, z = hand
     joint("Arm" + side, "Spine", (a, 228, 0))
     loft(
@@ -1298,22 +1392,48 @@ def arm(s):
     elbow_y = 304 if idx == 15 else 336
 
     joint("Elbow" + side, "Arm" + side, (b, elbow_y, 16))
-    orb(METAL, b, elbow_y, 16, 34, 37, 35, (fx, fy, 21, 23))
-    path = [
-        tuple(mix(u, v, t) for u, v in zip((b, elbow_y, 16), hand))
-        for t in (0, 0.21, 0.53, 0.83, 1)
-    ]
-    cord(METAL, path, [28, 34, 27, 20, 19], 16, (fx, fy, 17, 38))
-    for t, r in ((0.19, 35), (0.78, 23), (0.86, 23)):
-        cord(
-            trim,
+    # Round couter with a flared lip. Fit the vambrace around the forearm
+    # axis, keeping the engraved face on the outside as the elbow bends.
+    orb(harness, b, elbow_y, 16, 34, 37, 35, (887, 443, 880, 440), 24)
+
+    def wrist(t):
+        return tuple(mix(u, v, t) for u, v in zip((b, elbow_y, 16), hand))
+
+    axis = (Vector(hand) - Vector((b, elbow_y, 16))).normalized()
+    outward = Vector((s, 0, 1))
+    outside = (outward - axis * axis.dot(outward)).normalized()
+    cross = outside.cross(axis)
+
+    def shell(t, r, a):
+        flute = 1 + 0.038 * cos(6 * a)
+        return tuple(Vector(wrist(t)) + r * flute * (cos(a) * outside + sin(a) * cross))
+
+    rows = []
+    for t, r in [
+        (0.01, 24),
+        (0.14, 31),
+        (0.19, 36),
+        (0.24, 35),
+        (0.39, 32),
+        (0.67, 25),
+        (0.79, 22),
+        (0.83, 24),
+        (0.86, 23),
+        (0.96, 18),
+        (1, 15),
+    ]:
+        rows.append(
             [
-                tuple(mix(u, v, j) for u, v in zip((b, elbow_y, 16), hand))
-                for j in (t, t + 0.025)
-            ],
-            r,
-            16,
+                shell(t, r, tau * (j / 32 - 0.5)) + (1774 * j / 32, 887 * t)
+                for j in range(33)
+            ]
         )
+    surface(rows, harness)
+    for t, r in [(0.19, 36), (0.24, 35), (0.80, 23), (0.84, 24)]:
+        cord(trim, [shell(t, r, tau * j / 32) for j in range(33)], 1.26, 6)
+    for a in (-0.75, 0.75):
+        for t, r in ((0.29, 34), (0.72, 24)):
+            orb(trim, *shell(t, r, a), 2.4, 2.4, 2.4, n=7)
     if idx == 15:
         for i in range(6):
             t = 0.23 + i * 0.1
@@ -1375,64 +1495,9 @@ def arm(s):
                 5,
             )
         return
+    gauntlet(x, y, z, s, open_hand)
     if open_hand:
-        orb(WOOD, x, y, z, 18, 23, 16)
-        for i in range(4):
-            q = x + s * (i - 1.5) * 8
-            length = 40 - abs(i - 1) * 4
-            cord(
-                METAL,
-                [
-                    (q, y, z + 8),
-                    (q, y + 20, z + 12),
-                    (q - s * 3, y + length, z + 8),
-                    (q - s * 6, y + length + 3, z + 1),
-                ],
-                [5.3, 5, 4.6, 2.4],
-                7,
-                (fx, fy, 9, 16),
-            )
-        cord(
-            METAL,
-            [
-                (x - s * 14, y - 7, z + 5),
-                (x - s * 20, y + 4, z + 12),
-                (x - s * 17, y + 18, z + 16),
-            ],
-            [7, 6, 3],
-            8,
-            (fx, fy, 6, 9),
-        )
         return
-    if idx == 15:
-        fx, fy = 1543, 277
-    orb(WOOD, x, y, z, 22, 25, 22)
-    for i in range(4):
-        h = y - 15 + i * 10
-        cord(
-            METAL,
-            [
-                (x + s * 18, h, z),
-                (x + s * 14, h - 3, z + 15),
-                (x + s * 5, h - 2, z + 21),
-                (x - s * 10, h + 2, z + 18),
-                (x - s * (16 - i), h + 4, z + 8),
-            ],
-            [6, 7, 5.8, 5.5, 4],
-            7,
-            (fx, fy, 12, 17),
-        )
-    cord(
-        METAL,
-        [
-            (x - s * 17, y - 13, z + 9),
-            (x - s * 13, y - 17, z + 21),
-            (x + s * 3, y - 9, z + 25),
-        ],
-        [8, 8, 5],
-        9,
-        (fx, fy, 10, 14),
-    )
     if s < 0:
         if idx in (0, 8, 14):
             sword(*hand)
@@ -1447,6 +1512,78 @@ def arm(s):
             bow(*hand)
         if idx in CLERICS:
             staff(*hand)
+
+
+def gauntlet(x, y, z, s, open_hand):
+    # A supple palm below separate lames across the back of the hand.
+    # An open hand hangs thumb forward with a slight inward curl.
+    leather = idx in (4, 12, 13)
+
+    def finger(path, size):
+        cord(WOOD, path, size, 9)
+        for j, (p, q) in enumerate(itertools.pairwise(path)):
+            a = tuple(mix(u, v, 0.07) for u, v in zip(p, q))
+            b = tuple(mix(u, v, 0.91) for u, v in zip(p, q))
+            r = size[j]
+            cord(
+                harness, [a, b], [r + 0.6, size[j + 1] + 0.62], 9, (887, 437, 456, 308)
+            )
+            orb(harness, *p, r + 0.6, r + 0.6, r + 0.6, (887, 462, 589, 339), 9)
+        tip = size[-1]
+        orb(WOOD, *path[-1], tip, tip, tip, n=9)
+
+    if open_hand:
+        orb(WOOD, x, y + 9, z, 15, 24, 21, n=16)
+        orb(harness, x + s * 6, y + 9, z, 12, 21, 21, (887, 443, 855, 441), 18)
+        for i in range(4):
+            q = z + 14.4 - 9.6 * i
+            reach = (29, 33, 30, 24)[i]
+            h = y + 20 - abs(i - 1) * 1.3
+            fx = x + s * (6 - i)
+            finger(
+                [
+                    (fx, h, q),
+                    (fx - s * 1.5, h + reach * 0.44, q + 1),
+                    (fx - s * (6 + i), h + reach * 0.78, q + 1),
+                    (fx - s * (13 + i), h + reach * 0.91, q + 0.5),
+                ],
+                [5.4, 4.7, 4.2, 3.8],
+            )
+        finger(
+            [
+                (x - s * 2, y + 2, z + 16),
+                (x - s * 7, y + 11, z + 23),
+                (x - s * 13, y + 20, z + 23),
+                (x - s * 15, y + 25, z + 19),
+            ],
+            [8, 7.3, 5.9, 4.5],
+        )
+        return
+    orb(WOOD, x + s * 9, y, z - 4, 17, 25, 20, n=16)
+    orb(harness, x + s * 17, y, z - 2, 11, 24, 19, (887, 443, 855, 442), 16)
+    for i in range(4):
+        h = y - 14.9 + i * 10
+        finger(
+            [
+                (x + s * 18, h, z + 6),
+                (x + s * 13, h - 2, z + 16),
+                (x - s * 3, h, z + 18),
+                (x - s * 13, h + 2, z + 12),
+                (x - s * 16, h + 2, z + 5),
+            ],
+            [6.3, 5.8, 5.2, 4.6, 4.1],
+        )
+        if not leather:
+            orb(trim, x + s * 20, h - 1, z + 12, 1.56, 1.65, 1.65, n=7)
+    finger(
+        [
+            (x - s * 9, y - 12, z - 7),
+            (x - s * 19, y - 15, z + 7),
+            (x - s * 13, y - 17, z + 20),
+            (x + s * 1, y - 8, z + 23),
+        ],
+        [9, 8, 7.5, 5.2],
+    )
 
 
 def fragment(label):
@@ -3557,7 +3694,8 @@ def chain_mail():
 
 def painted_material(name, base, pixels):
     masked = name.startswith(("Tresses", "Pelt"))
-    image = bpy.data.images.new(name, width=320, height=320, alpha=masked)
+    h, w = pixels.shape[:2]
+    image = bpy.data.images.new(name, width=w, height=h, alpha=masked)
     if masked:
         image.alpha_mode = "STRAIGHT"
     image.pixels.foreach_set(pixels[::-1].copy().ravel())
@@ -4027,8 +4165,6 @@ def axe(x, y, z):
     if idx == 15:
         dread_axe(z)
         return
-    if idx == 10:
-        x = 0
     length = {2: 220, 7: 372, 10: 452, 13: 242}[idx]
 
     def p(u, v, d=0):
@@ -4345,6 +4481,7 @@ for idx, title in enumerate(names):
         mail_sleeve = chain_mail()
     else:
         pauldron = painted_material("Spaulder" + title, METAL, surfaces.pauldron(idx))
+    harness = painted_material("Harness" + title, METAL, surfaces.harness(idx))
     if idx in surfaces.HAIR:
         fiber_mat = painted_material("Tresses" + title, LOCK, surfaces.fibres(idx))
     if idx in surfaces.FUR:

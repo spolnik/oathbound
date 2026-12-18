@@ -2,7 +2,45 @@ import * as T from "three";
 export { prepareKnights } from "./company";
 import { flamus, isHero, malrec } from "../game";
 import { knight, pose } from "./knight";
-import { disposeScene, lights, Forge } from "./forge";
+import { plinth } from "./plinth";
+import { disposeScene, lights } from "./forge";
+
+// Long window reflections describe the curve of polished armor as it turns.
+// Keep the background transparent so the Gallery backdrop stays visible.
+function hallWindows() {
+  const width = 256,
+    height = 128;
+  const pixels = new Float32Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const col = (x + 16) % 64;
+      const pane = col % 10;
+      const sky =
+        col < 30 &&
+        pane > 1 &&
+        y > 54 &&
+        y < 99 - Math.abs(pane - 5) * 2 &&
+        y !== 71;
+      const warm = x < 128;
+      const light = sky ? (warm ? 4 : 6) : y < 64 ? 0.035 : 0.14;
+      const i = 4 * (y * width + x);
+      pixels[i] = light * (warm ? 1 : 0.78);
+      pixels[i + 1] = light * (warm ? 0.64 : 0.89);
+      pixels[i + 2] = light * (warm ? 0.36 : 1);
+      pixels[i + 3] = 1;
+    }
+  }
+  const map = new T.DataTexture(
+    pixels,
+    width,
+    height,
+    T.RGBAFormat,
+    T.FloatType,
+  );
+  map.mapping = T.EquirectangularReflectionMapping;
+  map.needsUpdate = true;
+  return map;
+}
 
 type Capture = (degrees: number, mode: string) => void;
 
@@ -23,6 +61,14 @@ export function viewer(
   renderer.shadowMap.enabled = true;
   renderer.toneMappingExposure = 0.78;
   const key = lights(scene);
+  if (renderer.extensions.has("EXT_color_buffer_float")) {
+    scene.environment = hallWindows();
+    scene.environmentIntensity = 0.26;
+    for (const light of scene.children) {
+      if (light instanceof T.HemisphereLight) light.intensity = 0.58;
+      else if (light instanceof T.DirectionalLight) light.intensity *= 0.85;
+    }
+  }
   // Place the key over the viewer's left shoulder. A narrow, cool
   // back light picks out loose strands, weapon edges and the far shoulder.
   key.position.set(-3.2, 4.4, 3.9);
@@ -68,29 +114,11 @@ export function viewer(
     model.arms[darkMagic ? 0 : 1].hand.add(aura);
   }
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
-  const stand = new Forge();
-  stand.plate(0x3c4047, 0, -0.071, 0, 0.85, 0.87, 0.042, 1, 0, 0, 48);
-  stand.plate(0xc69b59, 0, -0.056, 0, 0.84, 0.84, 0.026, 1, 0, 0, 48);
-  stand.plate(0x242630, 0, -0.021, 0, 0.79, 0.82, 0.042, 1, 0, 0, 48);
-  for (const r of [0.62, 0.67, 0.78]) {
-    stand.add(
-      new T.TorusGeometry(r, 0.004, 5, 72),
-      0x99713d,
-      0,
-      0.001,
-      0,
-      Math.PI / 2,
-    );
-  }
-  const plinth = stand.mesh(
-    scene,
-    new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
-  );
   model.root.traverse((part) => {
     if (part instanceof T.Mesh && part.castShadow) part.receiveShadow = true;
   });
-  plinth.receiveShadow = true;
-  if (id === 16) plinth.scale.set(1.72, 1, 1.72);
+  pose(model, 0);
+  plinth(scene, model.root, id === 16);
   let angle = id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.29 : -0.055,
     dragging = false,
     prev = 0,
@@ -180,7 +208,7 @@ export function viewer(
       camera.position.set(
         0,
         zoom === 1 ? 1.04 : 1.75,
-        Math.max(id === 0 ? 4.58 : 4.46, 2.76 / camera.aspect) / zoom,
+        Math.max(id === 0 ? 4.58 : 4.46, 3.15 / camera.aspect) / zoom,
       );
       camera.lookAt(0, zoom === 1 ? 0.985 : 1.69, 0);
     }
@@ -211,6 +239,7 @@ export function viewer(
     canvas.removeEventListener("keydown", keydown);
     canvas.removeEventListener("dblclick", closeUp);
     observer.disconnect();
+    scene.environment?.dispose();
     disposeScene(scene);
     renderer.dispose();
     if (import.meta.env.DEV && inspect) renderer.forceContextLoss();

@@ -384,3 +384,301 @@ def iris(index):
     glint = np.exp(-((dx + 0.89) ** 2 + (dy + 0.82) ** 2) / 0.19)
     glint += 0.44 * np.exp(-((dx - 1.18) ** 2 + (dy - 0.55) ** 2) / 0.093)
     return opaque(rgb * shade[..., None] + glint[..., None] * pigment("fff9e6"))
+
+
+def harness(index):
+    """Distressed metal or hide. U follows a curved plate, V runs down a limb."""
+    ground = pigment(
+        [
+            "75685a",
+            "6e6561",
+            "545459",
+            "bc9c69",
+            "643a24",
+            "5c504a",
+            "9f7441",
+            "454150",
+            "7f6d5e",
+            "722529",
+            "af793e",
+            "bdb4a6",
+            "472e24",
+            "603f2c",
+            "39343b",
+            "3e3439",
+            None,
+            "7c3921",
+            "6c4838",
+        ][index]
+    )
+    border = pigment("998878" if index in (2, 7, 12, 13, 14, 15) else "e3af67")
+    noise = steel(index)[:, :, 0]
+    y, x = np.mgrid[:320, :320] / 319
+    u = 2 * x - 1
+    shade = 0.95 + 1.65 * (noise - noise.mean()) + 0.062 * np.sin(u * 19 + 1.4 * y)
+    # Burnished central flute and small opposed chevrons at the cuff.
+    shade += 0.12 * np.cos(5.2 * u) - 0.14 * np.sin(7.5 * y + u)
+    shade += 0.15 * np.exp(-((u / 0.078) ** 2))
+    if index in (4, 12, 13):
+        shade += 0.074 * np.sin(y * 106 + np.cos(u * 6)) + 0.06 * np.sin(x * 531)
+    crease = np.minimum(abs(y - 0.113), abs(y - 0.895))
+    lines = np.minimum(abs(crease - 0.035) - 0.011, crease - 0.006)
+    bevel = abs(abs(u) - 0.63 + 0.18 * np.sin(y * np.pi))
+    lines = np.minimum(lines, bevel - 0.006)
+    decor = 0.16 + 0.25 * np.maximum(0, 0.44 - abs(u))
+    lines = np.minimum(lines, abs(y - decor) - 0.011)
+    lines = np.minimum(lines, np.hypot(u * 1.1, y - 0.207) - 0.032)
+    lines = np.minimum(lines, np.hypot(bevel, y - 0.813) - 0.024)
+    relief = np.clip(0.5 - 130 * lines, 0, 1)
+    shade += 0.68 * (np.roll(relief, 2, axis=0) - relief)
+    shade -= 0.34 * np.exp(-(((lines - 0.012) / 0.01) ** 2))
+    return opaque((ground + (border - ground) * relief[..., None]) * shade[..., None])
+
+
+def standard(index):
+    """Stitched charges in cloak space. Points use the centre of the back
+    as the origin and positive Y toward the hem. Reflect each half at X=0.
+    """
+    y, x = np.mgrid[0:1:768j, 0:1:512j]
+    result = np.zeros_like(x)
+    u = abs(x - 0.5) * 500
+    v = (y - 0.395) * 775
+
+    def line(*points, w=2):
+        # Rasterize short segments only within their local bounding box.
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            den = max(1e-6, dx * dx + dy * dy)
+            top = max(0, int((min(y0, y1) - w) * 0.99 + 300))
+            bottom = min(768, int((max(y0, y1) + w) * 0.99 + 311))
+            left = max(0, int((min(x0, x1) - w) * 1.024) - 3)
+            right = min(256, int((max(x0, x1) + w) * 1.024) + 4)
+            sl = np.s_[top:bottom, 256 + left : 256 + right]
+            a, b = u[sl] - x0, v[sl] - y0
+            t = np.clip((a * dx + b * dy) / den, 0, 1)
+            dist = np.hypot(a - t * dx, b - t * dy)
+            result[sl] = np.maximum(result[sl], np.clip(w + 0.5 - dist, 0, 1))
+
+    def diamond(cx, cy, w, h, stroke=2):
+        line(
+            (cx, cy - h),
+            (cx + w, cy),
+            (cx, cy + h),
+            (cx - w, cy),
+            (cx, cy - h),
+            w=stroke,
+        )
+
+    def circle(cx, cy, r, stroke=1.6):
+        line(
+            *[
+                (cx + r * np.cos(a), cy + r * np.sin(a))
+                for a in np.linspace(0, 2 * np.pi, 57)
+            ],
+            w=stroke
+        )
+
+    def wings(n, spread):
+        # Long primary feathers and shorter, swept coverts.
+        for j in range(n):
+            start = 11 + j * 6
+            h = -32 + j * 9
+            tip = spread - 6 * j
+            line(
+                (start, h),
+                (tip * 0.68, h - 23 + j),
+                (tip, h - 58 + j * 4),
+                (tip - 8, h - 31 + j * 4),
+                (tip * 0.7, h - 14 + j),
+                (start + 6, h + 9),
+                w=2.2,
+            )
+            line((start + 2, h + 4), (tip * 0.65, h - 17 + j), w=1)
+
+    def arrow(h):
+        line((0, -h), (18, -h + 38), (0, -h + 27), (0, h), w=2.8)
+        line((0, -h + 7), (8, -h + 28), (0, -h + 20), w=2)
+        for j in range(4):
+            q = h - 11 * j
+            line((0, q), (17, q - 13), (17, q - 20), w=2.3)
+
+    def crown(top):
+        line(
+            (0, top - 13),
+            (13, top + 14),
+            (32, top - 2),
+            (33, top + 21),
+            (60, top + 3),
+            (48, top + 40),
+            (0, top + 40),
+            w=3,
+        )
+        line((0, top + 49), (46, top + 49), w=1.7)
+        diamond(16, top + 30, 4, 6, 2.1)
+        diamond(0, top - 14, 6, 10, 2.7)
+        diamond(61, top + 2, 4, 6)
+
+    if index in (1, 4, 9, 12, 17):
+        arrow(99 if index != 12 else 76)
+        if index == 17:
+            wings(6, 119)
+            for i in range(3):
+                x0 = 22 + i * 14
+                line(
+                    (x0, 63 + i * 9),
+                    (x0 + 16, 27 + i * 8),
+                    (x0 + 8, 45 + i * 7),
+                    (x0, 28 + i * 7),
+                    (x0, 63 + i * 9),
+                )
+        elif index == 1:
+            # Rowan's branching antlers.
+            line((7, 49), (39, 25), (77, 2), (96, -42), (89, -80), w=3)
+            for j in range(3):
+                line(
+                    (42 + j * 18, 24 - j * 13),
+                    (36 + 17 * j, -12 - j * 14),
+                    (41 + 18 * j, -36 - j * 15),
+                    w=2.4,
+                )
+            line((92, -36), (113, -59), (111, -85), w=2)
+        else:
+            line((0, 48), (42, 39), (69, 7), (99, -25), (116, -24), w=3)
+            line((0, -8), (83, -8), (115, -24), w=1.4)
+            if index == 9:
+                for j in range(5):
+                    a = j * np.pi / 2.5
+                    circle(51 + 14 * np.cos(a), -42 + 14 * np.sin(a), 10)
+                circle(51, -42, 6, 2.8)
+            elif index == 4:
+                line(
+                    (22, -27),
+                    (22, -57),
+                    (34, -56),
+                    (34, -68),
+                    (47, -68),
+                    (47, -56),
+                    (60, -56),
+                    (60, -27),
+                    (22, -27),
+                )
+            else:
+                for j in range(4):
+                    line((31 + j * 9, 13), (37 + j * 9, 24), w=1.4)
+    elif index in (0, 5, 8, 10):
+        if index == 10:
+            crown(-76)
+        else:
+            line((0, -60), (35, -49), (64, -59), (55, 12), (37, 46), (0, 70), w=3)
+            line((0, -50), (34, -40), (54, -48), (46, 12), (31, 39), (0, 59), w=1.2)
+        if index == 5:
+            circle(0, 0, 30, 3)
+            diamond(0, 0, 16, 24)
+            circle(0, 0, 6, 3)
+        elif index == 8:
+            line((0, -32), (22, -36), (39, -27), (30, 2), (33, 19), (0, 42), w=2.4)
+            line((0, -20), (26, -14), (9, -9), (6, 2), (0, 6))
+            line((0, 12), (15, 4), (22, 12), (13, 19), (0, 16))
+        else:
+            line((0, 86), (8, 58), (8, -6), (0, -6), w=2.8)
+            line((0, -8), (22, -8), (35, -14), (30, 0), (10, 0), w=2.6)
+            if index == 0:
+                line((0, -37), (0, -12), w=4)
+                circle(0, -32, 7)
+            else:
+                for j in range(5):
+                    line((30, 72 - j * 11), (50, 56 - j * 11), (55, 35 - j * 11), w=2)
+    elif index in (3, 6, 11, 18):
+        if index == 11:
+            wings(6, 112)
+        if index == 18:
+            # An open eye within the Veilbinder's interlaced diamonds.
+            line((0, -24), (28, -17), (60, 0), (35, 18), (0, 25), w=3)
+            circle(0, 0, 17, 3)
+            diamond(0, 0, 4, 14)
+            diamond(0, 0, 98, 93)
+            diamond(0, 0, 59, 101)
+        else:
+            n = {3: 8, 6: 12, 11: 4}[index]
+            circle(0, 0, 19, 3)
+            diamond(0, 0, 9, 15)
+            for j in range(n // 2 + 1):
+                a = j * 2 * np.pi / n
+                length = 96 if j % 2 == 0 else 69
+                if index == 11 and j == 1:
+                    length = 51
+
+                def ray(r, d=0):
+                    return (
+                        r * np.sin(a) + d * np.cos(a),
+                        r * np.cos(a) - d * np.sin(a),
+                    )
+
+                line(ray(24), ray(36, 9), ray(length), ray(36, -9), ray(24), w=2.4)
+                line(ray(27), ray(length * 0.7), w=1.4)
+            if index == 6:
+                circle(0, 0, 55)
+                circle(0, 0, 61)
+    elif index in (2, 7, 13):
+        if index == 7:
+            wings(6, 114)
+            line((0, -44), (14, -22), (5, 30), (0, 59), w=3)
+            line((4, 4), (38, 37), (31, 72), (10, 31), w=2)
+        if index == 2:
+            line(
+                (0, -62),
+                (40, -51),
+                (79, -80),
+                (66, -16),
+                (83, 27),
+                (57, 20),
+                (46, 53),
+                (26, 41),
+                (0, 80),
+                w=3,
+            )
+            line(
+                (0, 47),
+                (22, 50),
+                (20, 19),
+                (34, -8),
+                (48, -13),
+                (33, -23),
+                (14, -5),
+                (9, 18),
+                (0, 21),
+                w=2.4,
+            )
+            line((0, 33), (15, 29), (0, 41), w=3)
+            line((20, -7), (58, -36), (43, -8), (29, -5), w=2.8)
+        if index == 13:
+            line((0, -79), (0, 29), (79, 22), (55, -46), (0, -61), w=3)
+            line((0, 45), (66, 41), (101, 21), (81, 61), (0, 74), w=3.5)
+            for j in range(3):
+                circle(16 + j * 22, 58 - j * 2, 5)
+    else:
+        crown(-88)
+        line((0, -25), (29, -20), (47, 7), (41, 43), (26, 49), (21, 68), (0, 75), w=3)
+        line((6, 12), (37, 1), (32, 25), (11, 28), (6, 12), w=3)
+        line((0, 30), (7, 45), (0, 41))
+        for j in (5, 13):
+            line((j, 54), (j, 69), w=2)
+    # Heraldic field, lower point, leaf sprays, and stitched borders.
+    if index not in (4, 12, 15):
+        for j in range(9):
+            a = 0.25 + j * 0.117
+            px, py = 124 * np.cos(a), 122 * np.sin(a)
+
+            def leaf(r, d):
+                return px - r * np.sin(a) + d * np.cos(a), py + r * np.cos(
+                    a
+                ) + d * np.sin(a)
+
+            line(leaf(-9, 0), leaf(6, 0), leaf(15, 9), leaf(5, 6), leaf(1, 0), w=1.6)
+            line(leaf(-5, 0), leaf(2, -8), leaf(9, -9), w=1.6)
+        diamond(0, 126, 7, 12, 2.2)
+        line((0, 140), (0, 214), w=1)
+        diamond(0, 169, 6, 16)
+        diamond(0, 219, 3, 7, 1.5)
+    result[:, :256] = result[:, :255:-1]
+    return result
