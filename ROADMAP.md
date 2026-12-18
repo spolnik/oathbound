@@ -42,9 +42,15 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Add skill details for owned knights, unrecruited knights and enemies ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
 - [x] Let players choose a skill, tap a 3D model to attack or heal and switch Auto on or off mid-battle ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
 - [x] Connect the private GitHub repository to Vercel and verify the [live game](https://oathbound-inky.vercel.app/) ([753fcf4](https://github.com/spolnik/oathbound/commit/753fcf4)).
+- [x] Show both teams during battle loading, add X and Escape to results and mix enemy and hero defenders on all 100 Tower floors ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
+- [x] Rebuild the desktop and phone Gallery with larger artwork, rarity filters, history, skills and portrait comparisons ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
+- [x] Add Flamus with a 0.01% base chance and a 1,000-draw guarantee. Add Malrec as a Legendary enemy healer and verify save compatibility ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
+- [x] Rebuild the Blender cast with a shared head for 13 exposed faces. Review all 19 figures and heads through 360° and record [individual scores](docs/model-review.md) ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
+- [x] Commit the [character workshop](.agents/skills/oathbound-characters/SKILL.md) and an automated turntable capture tool ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
 
 ## In progress
 
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.2/10. Prioritize hair, fur, fabric and likeness in profile.
 
 ## Next
 
