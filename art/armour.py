@@ -67,9 +67,9 @@ BODICES = {
         (665, 726, 741, 291),
     ],
     10: [
-        (1097, 1128, 1145, 185),
-        (1089, 1133, 1164, 204),
-        (1080, 1135, 1170, 242),
+        (1092, 1128, 1158, 181),
+        (1090, 1127, 1164, 204),
+        (1093, 1128, 1162, 242),
         (1088, 1136, 1169, 281),
     ],
     11: [
@@ -127,7 +127,8 @@ def breastplate(index, sheet, ground):
         np.interp(v, [0.17, 0.31, 0.55, 0.89], values) for values in zip(*cuts)
     ]
     # Allow for foreshortening. Preserve round marks at the breastbone.
-    scale = np.minimum(0.98, abs(u) * (1.14 if index in (4, 9, 10, 11) else 1.04))
+    span = {10: 0.46, 4: 0.99, 9: 0.96, 17: 0.98, 18: 0.95}.get(index, 0.87)
+    scale = np.minimum(0.995, abs(u) / span)
     x = center + scale * np.where(u < 0, left - center, right - center)
     paint = rgb(sheet, x, y)
     # Retain brush detail while letting the real moving light take over
@@ -145,7 +146,7 @@ def breastplate(index, sheet, ground):
         paint * 1.17 + flecks * 0.055 + relief[..., None] * 0.26, 0.002, 0.93
     )
     alpha = np.minimum(
-        np.clip((0.975 - abs(u)) * 7, 0, 1), np.clip((v - 0.09) * 12, 0, 1)
+        np.clip((span - abs(u)) * 8, 0, 1), np.clip((v - 0.09) * 12, 0, 1)
     )
     alpha *= np.clip((1 - v) * 10, 0, 1)
     # Preserve the legibility of the painted emblem between the modelled
@@ -153,8 +154,23 @@ def breastplate(index, sheet, ground):
     rng = np.random.default_rng(3492 + index)
     patina = rng.normal(0.0, 0.085, u.shape) + rng.normal(0.0, 0.037, (320, 1))
     pattern = np.clip(0.98 - 0.21 * (abs(u) ** 3) + patina, 0.46, 1.3)
-    if index in (3, 11):
-        paint = paint * 0.74 + np.array([0.11, 0.095, 0.076])
+    # Lift shadows toward the surrounding steel without bleaching the
+    # colored cloth, etched gold or the dark leather under the buckles.
+    lift = {4: 0.21, 9: 0.18, 10: 0.14, 17: 0.09, 18: 0.12}.get(index, 0.44)
+    paint += lift * (np.sqrt(paint) - paint)
+    if index == 10:
+        paint = np.clip(paint + 0.76 * relief[..., None], 0.015, 0.95)
+    blend = {
+        3: 0.72,
+        11: 0.74,
+        4: 0.06,
+        9: 0.25,
+        10: 0.12,
+        17: 0.07,
+        8: 0.22,
+        18: 0.15,
+    }.get(index, 0.27)
+    paint = grain * blend + paint * (1 - blend)
     if index in (4, 12, 13):
         pattern += 0.064 * np.cos(353 * u) * np.cos(240 * v)
     ground[:, :, :3] = (

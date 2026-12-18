@@ -78,7 +78,7 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (id === 15) expected.push("BoneDread", "EnamelDread");
       if (![7, 14, 15, 18].includes(id)) expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
-      if ([0, 7, 13, 14].includes(id)) expected.push("Chainmail");
+      if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
       for (const prefix of expected)
         expect(
@@ -250,6 +250,13 @@ test.each([10, 15])("both hands stay on the axe for fighter %i", async (id) => {
   const offset = () =>
     upper.worldToLocal(lower.getWorldPosition(lower.position.clone()));
   const initial = offset();
+  if (id === 10) {
+    // Edric's blade hangs below his hands. A displaced blade can still
+    // pass the grip test if only the hand pivots are checked.
+    const axe = new Box3().setFromObject(upper);
+    expect(axe.max.y).toBeLessThan(upper.getWorldPosition(new Vector3()).y + 0.24);
+    expect(axe.min.y).toBeLessThan(0.16);
+  }
   expect(Math.hypot(initial.x, initial.z)).toBeLessThan(1e-6);
   for (const [move, swing, recoil] of [
     [0, 0, 0],
@@ -331,6 +338,7 @@ test("Seraph's split skirts follow the hips and the locks follow her head", asyn
   expect(skirt.min.y).toBeLessThan(0.23);
   expect(skirt.max.y).toBeGreaterThan(1.2);
   expect(hair.max.z).toBeGreaterThan(0.18);
+  expect(hair.min.z).toBeLessThan(-0.22);
   expect(hair.min.y).toBeLessThan(1.46);
 });
 

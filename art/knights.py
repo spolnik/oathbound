@@ -431,6 +431,25 @@ def breastplate():
         [point(j * tau / 96, 177 + i * 188 / 56) for j in range(96)] for i in range(57)
     ]
     surface(rows, plate, True)
+    if idx == 2:
+        # The painting shows only a sliver of mail below the blue sash.
+        # Wrap interlinked rows at the same scale as the shoulder coifs.
+        bib = []
+        for j in range(25):
+            t = j / 24
+            line = []
+            for i in range(33):
+                u = i / 16 - 1
+                a = u * (1.01 - 0.24 * t)
+                x, y, z, *_ = point(a, 197 + 110 * t)
+                line.append((x * 1.024, y, z + 2.7, 887 + 723 * u, 887 * t))
+            bib.append(line)
+        surface(bib, chain_mail())
+        for edge in (0, -1):
+            guide = [p[edge][:3] for p in bib]
+            cord(WOOD, guide, 3.2, 7)
+            for x, y, z in guide[3:-1:4]:
+                orb(BRASS, x, y, z + 2, 1.7, 1.7, 1.7, n=7)
     if idx in (3, 11):
         # Fold each ray along a raised centreline. Project the base onto
         # the breastplate so no points float when seen in profile.
@@ -460,6 +479,37 @@ def breastplate():
             )
         orb(BRASS, 0, 245, 80, 7.6, 7.6, 4.1, n=14)
         orb(GOLD, 0, 245, 82, 6, 6, 3.6, n=12)
+    if idx == 9:
+        # Gilded rose, with overlapping petals worked into the plate.
+        def rose(x, y, h):
+            a = asin(x / blend_rows(sections, y)[0])
+            px, py, pz, *_ = point(a, y)
+            return px, py, pz + h
+
+        cord(BRASS, [rose(3 * sin(t / 10), 248 + t, 1.3) for t in range(35)], 1.35)
+        for sign in (-1, 1):
+            for start in (256, 269):
+                cord(
+                    GOLD,
+                    [rose(sign * t, start - t * 0.68, 1.5) for t in (0, 5, 10, 16)],
+                    [0.8, 3.8, 2.4, 0.2],
+                )
+        for k, r in enumerate((22, 15, 8)):
+            for leaf in range(5):
+                arc = []
+                for i in range(11):
+                    t = i / 10
+                    a = tau * (leaf + t * 1.25) / 5 + k * 0.64
+                    d = r * (0.62 + 0.38 * sin(pi * t))
+                    arc.append(
+                        rose(
+                            d * cos(a),
+                            231 + d * sin(a),
+                            1.6 + k * 1.3 + 1.5 * sin(pi * t),
+                        )
+                    )
+                cord(GOLD, arc, [0.37 + 2.25 * sin(pi * i / 10) for i in range(11)])
+        orb(GOLD, *rose(0, 231, 5), 4, 4, 3, n=9)
     if idx == 4:
         for sign in (-1, 1):
             for a in (1.097, 1.17):
@@ -483,7 +533,7 @@ def breastplate():
                         orb(trim, *p, 1.9, 1.9, 1.9, n=7)
 
 
-def fauld():
+def fauld(engraving):
     """Two overlapping belly plates fitted to the waist. The upper
     edge rises into a point on the breastbone and rolls over the sides."""
     for k in (1, 0):
@@ -501,13 +551,25 @@ def fauld():
                     + 32 * t
                     + 7 * peak * t
                 )
-                d = 65 - 6 * k - 4.5 * t + 2 * sin(t * pi)
+                # The high point must clear the keel under the rolled lip.
+                d = (
+                    60.5
+                    + (10.4 if k == 0 else -1.0) * (1 - t) ** 1.45
+                    - 2 * k * t
+                    + 1.5 * sin(t * pi)
+                )
                 w = width * (0.90 - 0.087 * k - 0.066 * t)
                 row.append(
-                    (w * sin(a), y, d * cos(a), 1774 * i / 64, 887 * (0.08 + 0.8 * t))
+                    (
+                        w * sin(a),
+                        y,
+                        d * cos(a),
+                        1774 * (1 if k else 4) * i / 64,
+                        887 * (0.08 + 0.8 * t),
+                    )
                 )
             rows.append(row)
-        surface(rows, harness)
+        surface(rows, harness if k else engraving)
         for j, r in [(0, 1.42), (1, 0.5), (9, 1.03)]:
             cord(trim, [pt[:3] for pt in rows[j]], r, 6)
         for i in range(18, 47, 4):
@@ -600,9 +662,9 @@ def body():
 
     # Convex cuirass, fauld, rolled gorget and lining.
     breastplate()
-    if idx not in (4, 12, 13, 15):
-        fauld()
     gorget = painted_material("Gorget" + title, METAL, surfaces.damascene(idx))
+    if idx not in (4, 12, 13, 15):
+        fauld(gorget)
     rows = []
     for y, r, d, t in [
         (159, 36, 33, 0),
@@ -1633,6 +1695,24 @@ def wolf_pelt(pelt):
         orb("Onyx", -51 + s * 4.5, 229, 114, 2.1, 1.3, 0.9, n=8)
 
 
+def dawn_sash():
+    # The second belt slopes from her right hip, below the star clasp.
+    def strap(t, v):
+        a = -1.65 + 3.3 * t
+        return (84 * sin(a), 351 + 64 * t + 16 * t * t + v * 8, 81 * cos(a) + 6)
+
+    rows = [[strap(i / 48, v) for i in range(49)] for v in (-1, 0, 1)]
+    surface(rows, WOOD)
+    for row in (rows[0], rows[-1]):
+        cord(BRASS, row, 1.5)
+    for i in range(7, 44, 3):
+        orb(GOLD, *rows[1][i], 1.9, 1.9, 1.9, n=7)
+    x, y, z = strap(0.39, 0)
+    orb(BRASS, x, y, z, 16, 16, 6, n=18)
+    orb(GOLD, x, y, z + 3, 13, 13, 5, n=18)
+    star(x, y, z + 9, 11)
+
+
 def dawn_skirts():
     # Open, trailing side panels begin below the belt. The long back
     # edge follows the cloak and the split front clears the greaves.
@@ -1643,15 +1723,18 @@ def dawn_skirts():
             row = []
             for j in range(37):
                 u = j / 36
-                a = 0.36 + u * 2.15 + 0.42 * t
+                a = 0.34 + u * 2.15 + 0.19 * t
                 r = (
                     1
                     + (0.046 + 0.067 * t) * sin(21 * u + 2 * t)
                     + 0.029 * cos(44 * u - 4 * t)
                 )
-                radius = (57 + 52 * sin(min(t * 2, 1) * pi / 2) + 32 * t**2) * r
-                y = 357 + t * (283 + 143 * u + 16 * sin(19 * u + 2 * sign) + 16 * t)
-                z = (58 + 28 * sin(t * pi) + 23 * t) * cos(a) * r - 23 * t
+                r = 1 + (r - 1) * min(1, 10 * t)
+                radius = (51 + 66 * sin(min(t * 2, 1) * pi / 2) + 36 * t**2) * r
+                y = 357 + t * (307 + 119 * u + 16 * sin(19 * u + 2 * sign) + 16 * t)
+                z = (53 + 24 * sin(t * pi) + 28 * t + 10 * min(1, 9 * t)) * cos(
+                    a
+                ) * r - 19 * t
                 row.append(
                     (
                         sign * radius * sin(a),
@@ -1717,6 +1800,7 @@ def tabard():
 
     if idx == 11:
         dawn_skirts()
+        dawn_sash()
     if idx == 18:
         loft(
             CLOTH,
@@ -1743,6 +1827,7 @@ def tabard():
             u * span * (0.68 + 0.38 * t),
             366 + t * (end - 366 + tip),
             65
+            - (11 * max(0, 1 - 18 * t) if idx == 11 else 0)
             + (49 if idx == 18 else 23) * t
             - 12 * u * u
             + (4 + 5 * t) * cos(10 * u + 1.6 * t + 0.6 * sin(5 * u))
@@ -1785,7 +1870,7 @@ def leg(s):
         ],
         (ax, ay, 23, 61),
     )
-    if idx != 4:
+    if idx not in (4, 11):
         for j in range(4):
             h = 370 + 35 * j
             px = s * (k + j * 5 + 10)
@@ -4098,7 +4183,7 @@ def locks(tex):
                 f = j / 27
                 wave = waves_rng.uniform(-4, 4)
                 pin = 7 if sign > 0 else 0
-                end = waves_rng.uniform(250, 313) - 21 * f
+                end = waves_rng.uniform(267, 315) - 21 * f
                 strand(
                     [
                         (sign * 33, 126, 6 + f * 10),
@@ -4107,13 +4192,53 @@ def locks(tex):
                         (sign * (48 + 8 * f), 166 + wave, 51 + f * 14),
                         (sign * (57 + f * 11 + pin + wave), 180 + wave, 64 + f * 9),
                         (sign * (62 + f * 12 + pin - wave), 201 + wave, 73 + f * 8),
-                        (sign * (58 + f * 15 + pin + wave), 229 + wave, 79 - 6 * f),
-                        (sign * (68 + f * 11 + pin - wave), end, 68 - 13 * f),
+                        (sign * (54 + f * 18 + pin + wave), 220 + wave, 79 - 6 * f),
+                        (
+                            sign * (53 + f * 16 + pin + 7 * cos(5 * f)),
+                            219 + 0.46 * (end - 219),
+                            84 - 7 * f + wave,
+                        ),
+                        (
+                            sign * (62 + f * 12 + pin + wave),
+                            219 + 0.76 * (end - 219),
+                            72 - 10 * f,
+                        ),
+                        (sign * (56 + f * 19 + pin - 2 * wave), end, 65 - 13 * f),
                     ],
                     waves_rng.uniform(0.5, 3.8),
                     6,
                     3,
                 )
+        # Vary the length and phase of the locks at the nape, fanning
+        # them out from under the helmet onto the pleated mantle.
+        for j in range(57):
+            u = j / 28 - 1
+            q = waves_rng.uniform(-4, 4)
+            end = 292 - 44 * abs(u) + waves_rng.uniform(-18, 20)
+            p = 9 * u + q * 0.17
+            strand(
+                [
+                    (30 * u, 124, -32 + 10 * u * u),
+                    (36 * u + q, 149, -47 + 11 * u * u),
+                    (46 * u, 166 + q, -67 + 14 * u * u),
+                    (53 * u + q, 187 + q, -88 + 10 * u * u),
+                    (54 * u + 7 * cos(p), 207 + q, -90 + 9 * u * u + q),
+                    (
+                        55 * u + 8 * sin(p),
+                        212 + 0.33 * (end - 212),
+                        -91 + 6 * u * u - 4 * cos(p),
+                    ),
+                    (
+                        53 * u - 7 * cos(p),
+                        212 + 0.71 * (end - 212),
+                        -94 + 5 * u * u + q,
+                    ),
+                    (65 * u + 9 * cos(p + 1), end, -92 + 4 * u * u + q),
+                ],
+                waves_rng.uniform(1.3, 5.6),
+                6,
+                3,
+            )
     if idx == 10:
         royal_waves()
         return
@@ -5699,6 +5824,21 @@ def axe(x, y, z):
         return (x + u, y + v, z + d)
 
     cord(WOOD, [p(0, -68), p(0, length)], 10, 10)
+    if idx == 10:
+        # A capped and twisted gilt ferrule above Edric's gauntlets.
+        orb(BRASS, *p(0, -68), 13, 6, 13, n=16)
+        for i in range(6):
+            a = tau * i / 6
+            cord(
+                GOLD,
+                [
+                    p(10 * cos(a + t / 16), -67 + t, 10 * sin(a + t / 16))
+                    for t in range(0, 55, 3)
+                ],
+                1.45,
+            )
+        for offset in (-64, -59, -20):
+            cord(GOLD, [p(0, offset), p(0, offset + 3)], 12, 16)
     for j in range(7):
         a = j * length / 7
         cord(BRASS, [p(0, a), p(0, a + 5)], 12, 10)

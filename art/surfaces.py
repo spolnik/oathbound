@@ -351,21 +351,24 @@ def cuirass(index):
         marks = np.minimum(
             marks, np.hypot(abs(stop + 0.10), 0.065 * np.sin(29 * v)) - 0.013
         )
-    else:
-        # Chased central relief. Change the outline and inner rays by house.
-        n = [6, 3, 4, 8, 0, 4, 7, 3, 5, 5, 6, 8, 0, 0, 3, 4, 0, 7, 4][index]
+    elif index == 15:
+        # Only the Dread King's open plate has no painted emblem.
         angle = np.arctan2(u, v)
         r = np.hypot(u, v)
-        ray = (0.5 + 0.5 * np.cos(n * angle)) ** (1.7 if index in (1, 9, 10) else 4)
-        scale = np.minimum(0.42, 0.28 + 0.083 * np.cos(angle * 2))
-        petal = 0.085 + scale * ray
+        ray = (0.5 + 0.5 * np.cos(4 * angle)) ** 4
+        petal = 0.085 + (0.28 + 0.083 * np.cos(angle * 2)) * ray
         marks = np.minimum(marks, abs(r - petal) - 0.013)
         marks = np.minimum(marks, abs(r - 0.71 * petal) - 0.006)
         marks = np.minimum(marks, abs(r - 0.11) - 0.013)
         marks = np.minimum(marks, abs(r - 0.058) - 0.027)
         marks = np.minimum(marks, abs(r - 0.38) - 0.008)
-        marks = np.minimum(marks, np.hypot(r - 0.424, 0.12 * np.sin(angle * n)) - 0.021)
+        marks = np.minimum(marks, np.hypot(r - 0.424, 0.12 * np.sin(angle * 4)) - 0.021)
         shade += 0.076 * np.cos(16 * angle) * np.maximum(0, 1.0 - 1.6 * r)
+    else:
+        # Narrow chased leaf border between the rolled edges.
+        vine = stop + 0.116 + 0.035 * np.sin(28 * v)
+        marks = np.minimum(marks, abs(vine) - 0.005)
+        marks = np.minimum(marks, np.hypot(vine + 0.04, 0.08 * np.cos(28 * v)) - 0.015)
     relief = np.clip(0.5 - 139 * marks, 0, 1)
     shade += 0.61 * (np.roll(relief, 2, axis=0) - relief) - 0.23 * np.exp(
         -(((marks - 0.021) / 0.011) ** 2)
