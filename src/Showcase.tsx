@@ -19,6 +19,7 @@ function Illustration({ id }: { id: number }) {
 export function Showcase({ id }: { id: number }) {
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
+  const [portrait, crop] = useState(false);
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -54,6 +55,7 @@ export function Showcase({ id }: { id: number }) {
   const model = (
     <div className="artViewport">
       <canvas
+        data-framing={compare && portrait ? "portrait" : "full"}
         key={id}
         ref={canvas}
         tabIndex={0}
@@ -110,15 +112,37 @@ export function Showcase({ id }: { id: number }) {
           <div className="inspectionHeader">
             <h2>{names[id]}</h2>
             <button
+              className="frameToggle"
+              aria-pressed={portrait}
+              onClick={() => crop(!portrait)}
+            >
+              {portrait ? "Full length" : "Portrait"}
+            </button>
+            <button
               aria-label="Close comparison"
               onClick={() => dialog.current?.close()}
             >
               <X />
             </button>
           </div>
-          <div className="inspectionPair">
+          <div className={"inspectionPair" + (portrait ? " tight" : "")}>
             <div className="artViewport">
-              <Illustration id={id} />
+              {portrait ? (
+                <div
+                  className="compareFace"
+                  role="img"
+                  aria-label={names[id] + " portrait"}
+                  style={{
+                    backgroundPosition:
+                      ((id % 4) * 100) / 3 +
+                      "% " +
+                      (Math.floor(id / 4) * 100) / 3 +
+                      "%",
+                  }}
+                />
+              ) : (
+                <Illustration id={id} />
+              )}
             </div>
             {model}
           </div>

@@ -366,3 +366,27 @@
   font-size: clamp(12px, 1vw, 16px);
   overflow-wrap: anywhere;
 }
+
+.inspectionHeader .frameToggle {
+  color: var(--gold);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.inspectionPair.tight .artViewport {
+  height: auto;
+  aspect-ratio: 1;
+}
+.compareFace {
+  background: url(/knights.webp) no-repeat;
+  background-size: 400%;
+  width: 100%;
+  height: 100%;
+}
+.inspectionPair.tight canvas {
+  position: absolute;
+  inset: 0;
+}

@@ -15,7 +15,7 @@ Keep using the same browser profile and address. The game stores your progress i
 - Open the armory from a victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Spend 100 shards per summon. Epic or better is guaranteed within ten summons and Legendary within eighty. Duplicate knights become gold.
 - Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
-- Gallery includes all 12 recruits and a separate Enemies filter with four campaign opponents. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size.
+- Gallery includes all 12 recruits and a separate Enemies filter with four campaign opponents. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
 - Try Free preview in Summon to see Seraph’s helmet break apart and Seraph land without spending shards. You can skip or replay a reveal. Reduced motion skips the ceremony for actual draws.
 
 ## Development

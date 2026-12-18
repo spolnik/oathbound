@@ -11,7 +11,7 @@ function sheet(index: number) {
   let map = sheets.get(index);
   if (!map) {
     map = new T.TextureLoader()
-      .loadAsync("/company-" + index + ".webp")
+      .loadAsync(index === -1 ? "/knights.webp" : "/company-" + index + ".webp")
       .then((texture) => {
         texture.flipY = false;
         texture.colorSpace = T.SRGBColorSpace;
@@ -30,9 +30,10 @@ function sheet(index: number) {
 // One template per recruit. Clones have their own transforms but share immutable
 // geometry and materials, including when a ten-pull contains duplicates.
 async function load(id: number) {
-  const [{ scene }, texture] = await Promise.all([
+  const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(Math.floor(id / 4)),
+    sheet(-1),
   ]);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
@@ -44,6 +45,13 @@ async function load(id: number) {
       m.emissiveMap = texture;
       m.emissive.setScalar(m.name === "Portrait" ? 0.44 : 0.31);
       m.color.setScalar(m.name === "Plate" ? 1.08 : 0.88);
+    }
+    if (m.name === "Visage" || m.name === "Hair" || m.name === "Mantling") {
+      m.map = portrait;
+      m.emissiveMap = portrait;
+      m.emissive.setScalar(m.name === "Visage" ? 0.64 : 0.44);
+      m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
+      m.roughness = 0.9;
     }
     if (m.name === "Cinder") {
       m.emissive.setHex(0xf33108);

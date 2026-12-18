@@ -24,7 +24,9 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (o.userData.rigJoint) joints.add(o.userData.rigJoint);
       if (
         o instanceof Mesh &&
-        ["Plate", "Portrait", "Cloth"].includes(o.material.name)
+        ["Plate", "Portrait", "Cloth", "Visage", "Hair", "Mantling"].includes(
+          o.material.name,
+        )
       ) {
         expect(o.geometry.attributes.uv.count).toBe(
           o.geometry.attributes.position.count,

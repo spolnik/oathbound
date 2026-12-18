@@ -86,12 +86,22 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     const t = still ? 0 : ms * 0.001;
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
     pose(model, t);
-    camera.position.set(
-      0,
-      zoom === 1 ? 1.21 : 1.75,
-      Math.max(id === 0 ? 4.25 : 4.11, 2.28 / camera.aspect) / zoom,
-    );
-    camera.lookAt(0, zoom === 1 ? 1.09 : 1.69, 0);
+    const portrait = canvas.dataset.framing === "portrait";
+    if (portrait) {
+      camera.position.set(
+        0,
+        1.68,
+        Math.max(1.19, 1.11 / camera.aspect) / (zoom === 1 ? 1 : 1.42),
+      );
+      camera.lookAt(0, zoom === 1 ? 1.88 : 1.94, 0);
+    } else {
+      camera.position.set(
+        0,
+        zoom === 1 ? 1.21 : 1.75,
+        Math.max(id === 0 ? 4.25 : 4.11, 2.28 / camera.aspect) / zoom,
+      );
+      camera.lookAt(0, zoom === 1 ? 1.09 : 1.69, 0);
+    }
     renderer.render(scene, camera);
   }
   draw(0);

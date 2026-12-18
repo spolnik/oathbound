@@ -352,3 +352,42 @@ test("campaign enemies have artwork and animated models", async ({
   await page.getByRole("button", { name: /All knights/ }).click();
   await expect(page.locator(".archive .card")).toHaveCount(12);
 });
+
+test("portrait comparison tracks the selected knight", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1400, height: 940 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByText("Gallery", { exact: true }).click();
+  await page.getByText("3D model").click();
+  for (const name of [
+    "Rowan",
+    "Elara",
+    "Imani",
+    "Isolde",
+    "Finn",
+    "Gareth",
+    "Osric",
+    "Darius",
+    "Edric",
+    "Seraph",
+  ]) {
+    await page.locator(".archive .card").filter({ hasText: name }).click();
+    await page.getByLabel("Compare artwork and 3D model").click();
+    const dlg = page.getByRole("dialog");
+    const model = dlg.locator("canvas");
+    await expect(model).toHaveAttribute("data-model", "blender");
+    if (name === "Rowan")
+      await dlg.getByText("Portrait", { exact: true }).click();
+    await expect(model).toHaveAttribute("data-framing", "portrait");
+    await dlg.screenshot({ path: info.outputPath(name + ".png") });
+    if (name === "Rowan" || name === "Gareth" || name === "Elara") {
+      for (let i = 0; i < 6; i++) await model.press("ArrowRight");
+      await model.screenshot({ path: info.outputPath(name + "-side.png") });
+      for (let i = 0; i < 6; i++) await model.press("ArrowRight");
+      await model.screenshot({ path: info.outputPath(name + "-back.png") });
+    }
+    await dlg.getByLabel("Close comparison").click();
+  }
+});

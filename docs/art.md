@@ -34,7 +34,7 @@ Use case: stylized-concept. The reference is our original knight roster. Create 
 
 ## Blender models
 
-Open [Company.blend](../art/Company.blend) in Blender 5.3. The four texture sheets are packed inside. Each combatant has a named collection, with rigid meshes parented to 15 joint objects. Switch to Material Preview to see the paint. The gallery, battle and summoning scenes in Three.js animate the joints. The painting supplies texture coordinates for the faces, cloth and armor, while shield curvature, helmets, weapon profiles, folds and limbs are modeled as geometry. The hidden sides and backs are interpreted from the front views.
+Open [Company.blend](../art/Company.blend) in Blender 5.3. The five texture sheets are packed inside. Each combatant has a named collection, with rigid meshes parented to 15 joint objects. Switch to Material Preview to see the paint. The gallery, battle and summoning scenes in Three.js animate the joints. The painting supplies texture coordinates for the faces, cloth and armor, while shield curvature, helmets, weapon profiles, folds and limbs are modeled as geometry. The hidden sides and backs are interpreted from the front views.
 
 Rebuild from the repository root with Blender 5.3 on your path.
 
@@ -42,6 +42,6 @@ Rebuild from the repository root with Blender 5.3 on your path.
 blender --background --factory-startup --python-exit-code 1 --python art/knights.py
 ```
 
-This regenerates public/knights/0.glb through public/knights/15.glb and public/helm.glb. The script exports the same helmet fragments from Seraph's head a second time with a centered origin for summoning. The material names Plate, Cloth and Portrait tell the browser to bind the corresponding company sheet, keeping each shared image out of the GLBs. The game expects the rigJoint property and the existing numeric IDs.
+This regenerates public/knights/0.glb through public/knights/15.glb and public/helm.glb. The script exports the same helmet fragments from Seraph's head a second time with a centered origin for summoning. The material names Plate, Cloth and Portrait tell the browser to bind the corresponding company sheet, keeping each shared image out of the GLBs. Visage, Hair and Mantling sample public/knights.webp. Landmark positions for each face guide the UV mapping over the jaw, eyelids, nose and lips. Braids, curls, beards, fur and mantle folds have their own geometry. The game expects the rigJoint property and the existing numeric IDs.
 
 The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
