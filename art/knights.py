@@ -2802,12 +2802,155 @@ def rowan_hair():
     plait(-40, 120, -11, 126, 9.1, 2)
 
 
+def waves():
+    """Part-to-tip guides so long hair flows in one direction over the nape."""
+    rand = Random(1073 + idx)
+    light = idx == 3
+    part = -3 if light else -9
+    for side in (-1, 1):
+        for i in range(56):
+            # Two staggered layers fan out over the back of the skull.
+            u = (i + rand.uniform(-0.45, 0.45)) / 55
+            a = u * 2.03
+            phase = sin(a * 5) * 1.7 + 4 * side + rand.uniform(-0.88, 0.88)
+            depth = rand.uniform(-2, 3) + 2.4 * (i % 2)
+            guide = []
+            for j in range(8):
+                t = j / 7
+                b = pi * (t * 0.53 - 0.03)
+                az = a + 0.085 * sin(5 * t + phase) * (1 - t)
+                r = 44 + depth + 1.5 * cos(4 * t + phase) * (1 - t)
+                guide.append(
+                    (
+                        part * (1 - t) + side * r * sin(az) * sin(b),
+                        100 - (r + 8) * cos(b),
+                        -6
+                        - (r + 8) * cos(az) * sin(b)
+                        + 32 * (1 - t) ** 2 * (u - 0.27),
+                    )
+                )
+            # Allow the tips to fan over the collar and mantle.
+            length = rand.uniform(104, 158) if light else rand.uniform(78, 123)
+            for j in range(1, 13):
+                t = j / 12
+                angle = t * (9 if light else 14) + phase
+                curve = (5.7 if light else 6.8) * sin(min(1, t * 3.1) * pi / 2) ** 2
+                r = 44 + depth + 22 * t * t + curve * sin(angle)
+                guide.append(
+                    (
+                        side * (r * sin(a) + 5 * t * cos(angle * 0.65 + phase)),
+                        100 + t * length,
+                        -6 - (r + 8) * cos(a) - 25 * t + curve * sin(angle + 0.7),
+                    )
+                )
+            strand(guide, rand.uniform(3.1, 5.7), 6, 2)
+            if i % 2:
+                strand(
+                    [
+                        (x + side * 3 * sin(j * 0.68 + phase), y - 2, z - 5)
+                        for j, (x, y, z) in enumerate(guide)
+                    ],
+                    rand.uniform(0.42, 1.22),
+                    4,
+                    2,
+                )
+        # Sweep from the forehead, then behind the ear, keeping the cheek clear.
+        for i in range(33):
+            u = i / 32
+            q = rand.uniform(-2.2, 2.2)
+            peak = 54 + q - 6 * u
+            guide = [
+                (part + q, 74 - 21 * u, 40 - 31 * u),
+                (part + side * 9, peak + 7, 45 - 30 * u),
+                (side * 24, peak + 11, 42 - 27 * u),
+                (side * (34 + 7 * u + q), 74 - 9 * u, 33 - 21 * u),
+                (side * (39 + 6 * u + q), 91 - 8 * u, 24 - 24 * u),
+                (side * (43 + 6 * u), 105, 15 - 27 * u),
+                (side * (41 + 5 * u + q), 121, -4 - 23 * u),
+                (side * (46 + 4 * u), 140 + q, -8 - 29 * u),
+                (side * 48, 163 + q, -21 - 30 * u),
+            ]
+            strand(guide, rand.uniform(2.4, 4.7) if i % 3 else 0.75, 6, 3)
+        for i in range(22):
+            strand(
+                [
+                    (
+                        part + rand.uniform(-4, 4),
+                        74 + rand.uniform(-3, 2),
+                        35 + rand.uniform(-4, 7),
+                    ),
+                    (
+                        part + side * 9,
+                        67 + rand.uniform(-5, 5),
+                        47 + rand.uniform(-5, 2),
+                    ),
+                    (side * 24, 69 + rand.uniform(-5, 6), 40 + rand.uniform(-4, 4)),
+                    (side * 34, 78 + rand.uniform(-3, 6), 37 + rand.uniform(-3, 4)),
+                    (side * 38, 96 + rand.uniform(-3, 8), 29 + rand.uniform(-5, 5)),
+                    (side * (44 + 4 * sin(i)), 124 + 10 * cos(i), 19 + 8 * sin(i)),
+                ],
+                rand.uniform(0.38, 2.1),
+                5,
+                3,
+            )
+        # Cover the part with a soft sweep, breaking up the hairline.
+        for i in range(22):
+            p = i / 21
+            jitter = rand.uniform(-2.8, 2.8)
+            strand(
+                [
+                    (part - 6 * side, 55 + 12 * p, 10 + 28 * p),
+                    (part + 5 * side, 45 + 14 * p + jitter, 14 + 27 * p),
+                    (part + 16 * side, 48 + 18 * p + jitter, 14 + 28 * p),
+                    (26 * side, 55 + 14 * p + jitter, 14 + 27 * p),
+                    (38 * side, 71 + 11 * p + jitter, 8 + 24 * p),
+                    (44 * side, 95 + 12 * p, 4 + 20 * p),
+                ],
+                rand.uniform(1, 3),
+                5,
+                4,
+            )
+        # A few fine tendrils emerge at the temple on the side of the part.
+        if side < 0:
+            for i in range(4):
+                offset = i * 0.83
+                strand(
+                    [
+                        (part, 66, 34),
+                        (side * 20, 64 + offset, 44),
+                        (side * 32, 77 + offset, 39),
+                        (side * (30 + offset), 91, 38),
+                        (side * (34 + offset), 100, 39),
+                        (side * (32 + offset), 111 + i, 39),
+                        (side * (25 + offset), 124 + i * 1.6, 39 - 0.8 * i),
+                    ],
+                    0.4 + i * 0.06,
+                    5,
+                    4,
+                )
+        # Loose waves at the temple frame the face and catch the rim light.
+        for i in range(14):
+            phase = i / 14 * 2.9 - 0.8 + sin(i) * 0.38
+            path = [(side * 26, 68, 31), (side * 34, 77, 32)]
+            for j in range(18):
+                t = j / 17
+                a = (11 if light else 15) * t + phase + side * 0.7
+                path.append(
+                    (
+                        side * (35 + i * 0.65 + 6 * sin(a) + 31 * t**2),
+                        82 + t * ((129 if light else 76) + 10 * cos(i)),
+                        30 + 5 * cos(a) - 0.82 * i + 8 * t,
+                    )
+                )
+            strand(path, rand.uniform(0.4, 2.5), 5, 2)
+
+
 def locks(tex):
     # A fitted cap supports arcs from the parting, loose side locks,
     # braids and flyaways. Seraph's hair begins under her helmet.
     short = idx == 8
     curly = idx in (2, 4, 6)
-    long = idx in (1, 3, 9, 11)
+    long = idx == 11
     if idx != 11:
         rows = []
         for i in range(16):
@@ -2819,6 +2962,8 @@ def locks(tex):
                 length = 1.75 - 0.62 * v - 0.12 * max(v, 0) ** 3
                 if short:
                     length -= 0.14 - 0.045 * sin(11 * a)
+                if idx in (3, 9):
+                    length -= 0.15 * max(v, 0) ** 2
                 if idx == 1:
                     length -= 0.072 + 0.035 * sin(8 * a)
                 r = sin(length * t)
@@ -2835,6 +2980,9 @@ def locks(tex):
         surface(rows, LOCK, True)
     if idx == 1:
         rowan_hair()
+        return
+    if idx in (3, 9):
+        waves()
         return
     if short:
         # Close curls stay above Darius's ears.
@@ -2911,7 +3059,7 @@ def locks(tex):
                 )
             strand(path, curls.uniform(0.6, 2.1), 5, 2)
     if idx not in (4, 11):
-        parting = {1: 5, 3: -2, 4: 15, 6: -16, 9: -8}.get(idx, 0)
+        parting = -16 if idx == 6 else 0
         # Combed sections sweep from the part over the temples. Finn's
         # shorter fringe breaks across his forehead instead.
         for s in (-1, 1):
@@ -2952,9 +3100,9 @@ def locks(tex):
     for i in range(39):
         a = (i / 38 - 0.5) * 3.94
         s = -1 if a < 0 else 1
-        length = {1: 105, 2: 92, 3: 168, 4: 57, 6: 77, 9: 136, 10: 75, 11: 85, 17: 69}[
-            idx
-        ] * rng.uniform(0.8, 1.2)
+        length = {2: 92, 4: 57, 6: 77, 10: 75, 11: 85, 17: 69}[idx] * rng.uniform(
+            0.8, 1.2
+        )
         start = 140 if idx == 11 else 54 + 8 * abs(a)
         path = []
         for j in range(12):
@@ -3049,7 +3197,7 @@ def locks(tex):
                 z = -5 - (55 + 3 * cos(j)) * cos(b) * sin(a)
                 path.append((x, y, z))
             strand(path, crown.uniform(2.4, 4.7), 6, 2)
-    if idx in (1, 2, 3, 6, 9, 17):
+    if idx in (2, 6, 17):
         # Break the straight cap edge with offset roots and wisps that
         # sweep away from the brows. Follow each character's parting.
         stray = Random(892 + idx)
@@ -3113,12 +3261,10 @@ def locks(tex):
                 (sign * (43 + wave), 40 + wave + 23 * q, z - 24),
             ]
             strand(path, flame.uniform(0.58, 2.94), 5, 4)
-    if idx in (2, 3, 4, 6, 9, 11):
+    if idx in (2, 4, 6, 11):
         for s in (-1, 1):
             for i in range(13):
-                length = {2: 80, 3: 137, 4: 33, 6: 98, 9: 103, 11: 90}[
-                    idx
-                ] * rng.uniform(0.67, 1.17)
+                length = {2: 80, 4: 33, 6: 98, 11: 90}[idx] * rng.uniform(0.67, 1.17)
                 start = 148 if idx == 11 else 72
                 guide = []
                 for j in range(12):
@@ -3135,12 +3281,12 @@ def locks(tex):
                     5,
                     4 if curly else 2,
                 )
-    if idx in (2, 6, 9):
+    if idx in (2, 6):
         # Spring curls interrupt the swept-back profile.
         wave = Random(184 + idx)
         for i in range(36):
             sign = 1 if i % 2 else -1
-            a = wave.uniform(-1.04, 1.19)
+            a = wave.uniform(-1.04, 0.85 if idx == 6 else 1.19)
             length = wave.uniform(41, 81)
             path = []
             for j in range(25):
@@ -3163,9 +3309,11 @@ def locks(tex):
             strand(
                 [
                     (-24, 98, -42),
-                    (-21 + 30 * sin(a), 114, -46 + 32 * cos(a)),
-                    (-22 + 28 * sin(a + 0.5), 134, -46 + 31 * cos(a + 0.5)),
-                    (-22, 152, -44),
+                    (-21 + 34 * sin(a), 114, -46 + 34 * cos(a)),
+                    (-22 + 35 * sin(a + 0.5), 134, -46 + 34 * cos(a + 0.5)),
+                    (-22 + 24 * sin(a + 0.9), 149, -46 + 26 * cos(a + 0.9)),
+                    (-22 + 13 * sin(a + 1.3), 157, -46 + 14 * cos(a + 1.3)),
+                    (-22, 158, -44),
                 ],
                 6,
                 6,
