@@ -52,9 +52,12 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Rebuild the armor, fitted cloaks, hair and dragon textures. Inspect all 19 models through a full turn and verify both review pages ([75af71a](https://github.com/spolnik/oathbound/commit/75af71a)).
 
+- [x] Fit separate corneas and iris textures to all 13 exposed faces and verify the eye geometry in profile ([2bc6a3f](https://github.com/spolnik/oathbound/commit/2bc6a3f)).
+- [x] Sound attacks and impacts according to the weapon and the modeled armor, with separate Burn and healing cues. Verify pause, volume and accelerated playback ([ab197ed](https://github.com/spolnik/oathbound/commit/ab197ed)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.8/10. Improve gaze and eyelids in close-up, the hair silhouettes and the transition between fur and cloth.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.9/10. Refine the hair silhouettes, natural expressions, cloth folds and the transition between fur and cloth.
 
 ## Next
 
