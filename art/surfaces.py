@@ -19,7 +19,7 @@ HAIR = {
     2: "392824",
     3: "976e45",
     4: "452c1d",
-    5: "92867b",
+    5: "776c61",
     6: "24191c",
     8: "2a1d1b",
     9: "2e1d20",
@@ -63,6 +63,18 @@ def fibres(index, pelt=False):
     )
     coverage *= np.clip((1 - np.abs(lane)) * 8, 0, 1)
     rgb *= (0.91 + 0.14 * np.sin(x // 80 * 2.7))[..., None]
+    if pelt:
+        # Split the ends of the broad undercoat so the shorter layer
+        # blends with the scattered fine hairs at the collar.
+        coverage *= np.clip(
+            (1.05 - t + 0.12 * np.cos(u * 0.71) + strand * 0.24) * 5, 0, 1
+        )
+        rgb *= (0.84 + 0.13 * np.cos(0.071 * u + t * 4) + 0.12 * t)[..., None]
+    if not pelt and index == 5:
+        # Salt and pepper strands emerge from a shaded grey root.
+        frost = np.clip(0.5 + 0.41 * np.cos(0.35 * u) + strand, 0, 1)
+        rgb *= (0.53 + 0.38 * np.clip(3 * t, 0, 1))[..., None]
+        rgb += (frost * np.clip(3 * t, 0, 1))[..., None] * pigment("302e2a")
     if not pelt and index in (3, 9, 17):
         # Four independently coloured locks. Keep dark roots on the
         # blonde waves and let warm strands catch fire at Flamus's temples.
@@ -390,7 +402,7 @@ def iris(index):
     disk = dark + (pigment_ring - dark) * edge[..., None]
     if index in (17, 18):
         disk = field + np.exp(-((r / 1.53) ** 2))[..., None] * pigment("ffe375")
-    sclera = (0.69 - 0.34 * (dx / 7) ** 2)[..., None] * pigment("d8c3b4")
+    sclera = (0.56 - 0.24 * (dx / 7) ** 2)[..., None] * pigment("d8c3b4")
     rgb = sclera + (disk - sclera) * np.clip((2.94 - r) * 6, 0, 1)[..., None]
     # Cast shadow under upper lid. Narrow dark rim and the lower tear line.
     upper = 2.45 * (1 - (dx / 7) ** 2)

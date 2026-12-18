@@ -159,10 +159,15 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       );
     expect(front.length).toBeGreaterThan(50);
     expect(eyeRow.length).toBeGreaterThan(30);
-    for (let i = 1; i < eyeRow.length; i++) {
-      const delta = uv.getX(eyeRow[i]) - uv.getX(eyeRow[i - 1]);
-      expect(delta).toBeCloseTo(1 / (eyeRow.length - 1), 3);
-    }
+    // Both cheeks get equal texel density. The middle of the face
+    // receives more horizontal samples than the back of the head.
+    const spacing = eyeRow
+      .slice(1)
+      .map((vertex, i) => uv.getX(vertex) - uv.getX(eyeRow[i]));
+    expect(Math.min(...spacing)).toBeGreaterThan(0);
+    expect(spacing[spacing.length / 2]).toBeGreaterThan(2 * spacing[0]);
+    for (let i = 0; i < spacing.length / 2; i++)
+      expect(spacing[i]).toBeCloseTo(spacing[spacing.length - 1 - i], 6);
   }
 });
 

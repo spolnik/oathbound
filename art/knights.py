@@ -20,7 +20,7 @@ from mathutils import Vector
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "art"))
 import surfaces
-from human_head import SHAPES, EXPRESSIONS, head_grid, eye_grid
+from human_head import FRONT, SHAPES, EXPRESSIONS, head_grid, eye_grid
 
 OUT = BASE / "public" / "knights"
 OUT.mkdir(exist_ok=True)
@@ -1150,6 +1150,35 @@ def fur(s):
             base + forward * 23 + Vector((s * 9, -lift * 0.56, 0)),
         ]
         groom(pelt, guide, [2.8, 5.3, 4.7, 3.8, 0.45], 4)
+    # A softer guard coat extends just beyond the coarse underfur.
+    # Rotate direction gradually over the shoulder, breaking up the
+    # flat ledge of aligned tips at the base of the neck.
+    guard = Random(idx * 633 + s)
+    for i in range(148):
+        a = guard.uniform(0, pi)
+        t = guard.uniform(0, 0.36)
+        base = Vector(p(a, t))
+        sweep = Vector((s * (0.62 + sin(a)), 0, cos(a))).normalized()
+        cross = Vector((s * cos(a), 0, -sin(a)))
+        shift = guard.uniform(-10, 10)
+        rise = guard.uniform(11, 28) * (1 - t)
+        reach = guard.uniform(12, 37)
+        phase = guard.uniform(0, tau)
+        for j in range(2):
+            guide = []
+            for k in range(7):
+                f = k / 6
+                lift = rise * sin(2.42 * f) - f**2 * (10 + 25 * t)
+                guide.append(
+                    base
+                    + sweep * (reach * f - 4 + j * 2)
+                    + cross * (shift * f + 1.6 * sin(f * 6 + phase + j))
+                    + Vector((0, -lift - j * 2, 0))
+                )
+            r = guard.uniform(0.52, 1.67)
+            groom(
+                pelt, guide, [r * k for k in (0.25, 0.88, 1, 0.82, 0.53, 0.26, 0.03)], 4
+            )
     for i in range(124):
         a = rng.uniform(0, pi)
         t = rng.uniform(0.08, 0.98)
@@ -2423,8 +2452,14 @@ def face_material(rows):
     height, width = len(rows), len(rows[0])
     gy, gx = np.mgrid[0:size, 0:size] / (size - 1)
     gy = np.minimum(1, gy * (size - 1) / (size - 13))
+    # Spend more texels on the central third of the head, especially
+    # the tiny highlight and two shadow pockets under the nose.
+    column = np.arange(width)
+    f = column / (width - 1)
+    uv = f - 0.077 * np.sin(tau * f)
+    grid_x = np.interp(gx, uv, column)
     x, _, _, u, v, angle, y = bilinear(
-        np.array(rows), gx * (width - 1), gy * (height - 1)
+        np.array(rows), grid_x, gy * (height - 1)
     ).transpose(2, 0, 1)
     center = bilinear(
         np.array(rows), np.full_like(gx, (width - 1) / 2), gy * (height - 1)
@@ -2507,7 +2542,9 @@ def face_material(rows):
         - 0.16 * oval(5.5, 112, 2.8, 5.4)
         - 0.24 * oval(8.3, 119, 1.55, 3.2)
         - 0.29 * oval(0, 120.9, 8.2, 2.05)
-        - 0.34 * oval(4.05, 120.5 - 0.36 * (nx - 4), 2.02, 0.92)
+        - 0.51 * oval(4.12, 120.45 - 0.33 * (nx - 4), 1.94, 0.94)
+        + 0.09 * oval(6.25, 118.1, 1.35, 0.67)
+        + 0.13 * oval(0.65, 115.15, 1.45, 0.91)
         + 0.11 * oval(0, 121, 1.5, 2)
     )
     base[..., :3] *= light[..., None]
@@ -2642,6 +2679,22 @@ def face_material(rows):
         stubble = sample(
             bx + 11 * np.sin(angle * 2.7), by + 5 * np.sin(0.37 * y + 0.17 * x)
         )
+        if idx == 5:
+            # Thin, greying sideburns. Start the transition in the skin
+            # itself so that short whiskers have a softer silhouette.
+            flow = abs(angle) + 0.002 * (y - 116) + 0.01 * np.sin(y * 0.37 + x)
+            line = 128 - 14 * np.sin(angle) ** 2 + 1.6 * np.cos(0.7 * x)
+            coverage = (
+                smooth((y - line + 7) / 16)
+                * smooth((abs(angle) - 0.3) / 0.28)
+                * smooth((1.49 - abs(angle)) / 0.42)
+                * smooth((153 - y) / 9)
+            )
+            grey = np.full_like(skin, [0.35, 0.28, 0.22, 1])
+            grey[..., :3] *= (
+                0.95 + 0.18 * np.sin(flow * 106) + 0.16 * np.cos(flow * 163) + noise * 3
+            )[..., None]
+            skin = mix(skin, grey, coverage * 0.76)
         skin = mix(skin, stubble, mask * 0.73)
     # Reserve the final strip for auricular cartilage, from concha to helix.
     ear = np.interp(
@@ -2672,7 +2725,7 @@ def face_material(rows):
             [
                 (
                     *p[:3],
-                    1774 * (0.5 + (size - 1) * j / (width - 1)) / size,
+                    1774 * (0.5 + (size - 1) * uv[j]) / size,
                     887 * (0.5 + (size - 13) * i / (height - 1)) / size,
                 )
                 for j, p in enumerate(row)
@@ -2759,7 +2812,7 @@ def face():
             jewel((w + 2) * s, 134, 7, 5.5)
             orb(gem if idx == 6 else "Ruby", (w + 2) * s, 140, 11, 3.8, 6, 3)
     if idx in beards:
-        beard()
+        beard(rows)
     if idx not in (5, 12, 13, 18):
         locks(hair[idx])
     if idx == 10:
@@ -2898,7 +2951,40 @@ def plait(x, y, z, length, w, slant=0):
         )
 
 
-def beard():
+def jaw_hair(rows, length):
+    # Follow the cheek to the sideburn with short, irregular roots.
+    # Sample the finished head so the same stroke fits different jaws.
+    brush = Random(8390 + idx)
+    mid = len(rows[0]) // 2
+    for side in (-1, 1):
+        for j in range(89):
+            a = brush.uniform(0.37, 1.30)
+            h = 138 - 25 * sin(a) ** 2 + brush.uniform(-8, 5)
+            col = mid + side * a * FRONT / (pi / 2)
+            k = int(col)
+
+            def on_skin(row):
+                return Vector(row[k][:3]).lerp(Vector(row[k + 1][:3]), col - k)
+
+            b = next(i for i, row in enumerate(rows) if row[k][1] > h)
+            low, high = on_skin(rows[b - 1]), on_skin(rows[b])
+            root = low.lerp(high, (h - low.y) / (high.y - low.y))
+            normal = Vector((side * sin(a), 0, cos(a)))
+            along = Vector((side * cos(a), 0, -sin(a)))
+            phase = brush.uniform(0, tau)
+            span = brush.uniform(8, 24) + (0.51 * length if j % 3 == 0 else 0)
+            curve = []
+            for n in range(8):
+                t = n / 7
+                lift = -0.38 + 2.8 * sin(t * pi / 2) + 1.4 * t * sin(phase + 6 * t)
+                offset = 1.55 * sin(phase + 7 * t) * t - 0.18 * t * span
+                curve.append(
+                    root + normal * lift + along * offset + Vector((0, t * span, 0))
+                )
+            strand(curve, brush.uniform(0.2, 0.65), 4, 1)
+
+
+def beard(rows):
     length = {2: 23, 5: 49, 8: 13, 10: 25, 13: 44}[idx]
     for j in range(-19, 20):
         u = j / 19
@@ -2931,7 +3017,7 @@ def beard():
                 0.78 + 0.36 * phase,
                 5,
             )
-    if idx in (2, 8, 10):
+    if idx in (2, 5, 8, 10, 13):
         # Break up the straight lower edge on short moustaches. Keep the
         # centre of the lip visible between the two outward sweeps.
         flyaways = Random(idx + 1209)
@@ -3024,10 +3110,34 @@ def beard():
                 )
             )
         strand(path, whiskers.uniform(0.44, 1.14), 4, 1)
+    jaw_hair(rows, length)
     if idx == 5:
-        plait(0, 164, 45, 68, 8, 5)
+        # Comb loose waves over the chin and gather the three uneven
+        # sections into shorter braids beneath the jaw.
+        for j in range(122):
+            u = whiskers.uniform(-1, 1)
+            phase = whiskers.uniform(0, tau)
+            y0 = 136 - 15 * u**2 + whiskers.uniform(-1, 7)
+            y1 = whiskers.uniform(174, 199) - 14 * u**2
+            guide = []
+            for k in range(15):
+                t = k / 14
+                wave = 12 * t + phase
+                guide.append(
+                    (
+                        u * (32 + 5 * sin(pi * t) - 13 * t * t) + sin(wave) * 2.8 * t,
+                        mix(y0, y1, t),
+                        41
+                        - 20 * u * u
+                        + (11 + 7 * t) * sin(pi * t)
+                        + t * 15
+                        + cos(wave) * 2.6,
+                    )
+                )
+            strand(guide, whiskers.uniform(0.42, 1.86), 4, 1)
+        plait(0, 169, 47, 49, 7.4, 3)
         for s in (-1, 1):
-            plait(s * 19, 150, 37, 44, 4, s * 9)
+            plait(s * 20, 154, 37, 39, 3.75, s * 8)
     if idx == 13:
         for s in (-1, 1):
             plait(s * 15, 151, 43, 64, 5.7, s * 23)
@@ -3119,6 +3229,26 @@ def rowan_hair():
                 (sign * 51, 131 + q, 22 - 23 * a),
             ]
             strand(path, waved.uniform(0.31, 1.22), 5, 3)
+    # Spiral loose curls around the temple, then tuck them beneath
+    # the plait. Keep the opposite side lighter above the quiver.
+    curl = Random(72)
+    for side in (-1, 1):
+        for j in range(32 if side == -1 else 21):
+            phase = side * 0.52 + (j // 8) * 1.5 + curl.uniform(-0.49, 0.49)
+            guide = [(side * 9, 61, 32), (side * 27, 68, 34)]
+            drift = curl.uniform(-2.2, 2.2)
+            drop = curl.uniform(54, 81)
+            for k in range(22):
+                t = k / 21
+                a = phase + t * 12
+                guide.append(
+                    (
+                        side * (34 + 12 * t + drift + 5.8 * sin(a) * min(1, t * 3)),
+                        76 + t * drop,
+                        35 - 21 * t + 6 * cos(a) + drift,
+                    )
+                )
+            strand(guide, curl.uniform(0.65, 2.2), 5, 1)
     plait(-40, 120, -11, 126, 9.1, 2)
 
 
@@ -3244,10 +3374,71 @@ def waves():
                         (side * (32 + offset), 111 + i, 39),
                         (side * (25 + offset), 124 + i * 1.6, 39 - 0.8 * i),
                     ],
-                    0.4 + i * 0.06,
+                    0.23 + i * 0.055,
                     5,
                     4,
                 )
+        # Break up the apex of the part with a few off-centre flyaways.
+        ruffle = Random(311 * idx + side)
+        for k in range(24):
+            phase = ruffle.uniform(0, tau)
+            height = ruffle.uniform(-2, 4)
+            depth = ruffle.uniform(1, 9)
+            tendril = []
+            for j in range(19):
+                t = j / 18
+                tendril.append(
+                    (
+                        part * (1 - t)
+                        + side * (3 + 39 * sin(t * 1.8) + 2.3 * sin(8 * t + phase)),
+                        69
+                        - 18 * sin(pi * t)
+                        + t**2 * 43
+                        + height
+                        + sin(t * 12 + phase),
+                        33 + depth + 2 * sin(6 * t + phase) - 22 * t**2,
+                    )
+                )
+            strand(tendril, ruffle.uniform(0.25, 1.08), 4, 1)
+        # Fine locks comb back over the ear. Offset the root and tip
+        # of each wave to avoid a straight cut against the mantle.
+        winds = Random(9337 + side + idx)
+        for group in range(5):
+            phase = side * 0.52 + group * 1.41
+            length = ([102, 68, 82, 107, 94] if light else [59, 54, 69, 64, 78])[
+                group
+            ] + 5 * side
+            for lock in range(9):
+                f = lock / 8
+                radius = winds.uniform(0.45, 1.95) if lock < 6 else 0.39
+                drift = winds.uniform(-2.2, 2.2)
+                start = winds.uniform(-1, 1)
+                guide = [(part + side * 7, 60 + group, 38), (side * 22, 61 + f * 7, 42)]
+                for j in range(26):
+                    t = j / 25
+                    q = phase + t * (11 if light else 14) + 0.63 * f
+                    reach = t * (length + drift * 4)
+                    x = (
+                        30
+                        + 12 * sin(min(1, t * 3.1) * pi / 2)
+                        + group * 1.1
+                        + (4.6 * sin(q) + drift + f * 4) * min(1, t * 7)
+                        + (4 + group * 1.5) * t**2
+                    )
+                    z = (
+                        38
+                        - (8 + group * 3.3) * sin(pi * t / 2)
+                        + 4.7 * cos(q) * min(1, t * 7)
+                        + f * 3
+                    )
+                    guide.append(
+                        (
+                            side * (x + start * sin(20 * t)),
+                            72 + reach,
+                            z + drift + 2 * sin(12 * t + f),
+                        )
+                    )
+                strand(guide, radius, 5, 1)
         # Loose waves at the temple frame the face and catch the rim light.
         for i in range(14):
             phase = i / 14 * 2.9 - 0.8 + sin(i) * 0.38
@@ -3257,9 +3448,10 @@ def waves():
                 a = (11 if light else 15) * t + phase + side * 0.7
                 path.append(
                     (
-                        side * (35 + i * 0.65 + 6 * sin(a) + 31 * t**2),
-                        82 + t * ((129 if light else 76) + 10 * cos(i)),
-                        30 + 5 * cos(a) - 0.82 * i + 8 * t,
+                        side
+                        * (35 + i * 0.65 + 6 * sin(a) + (19 if light else 12) * t**2),
+                        82 + t * ((81 if light else 68) + 20 * cos(i)),
+                        30 + 5 * cos(a) - 0.82 * i - 16 * t**3,
                     )
                 )
             strand(path, rand.uniform(0.4, 2.5), 5, 2)
@@ -4410,6 +4602,20 @@ def neckerchief():
             rows.append(row)
         surface(rows, linen)
         lip = [p[:3] for p in rows[0]]
+        # Snagged threads at the folded edge of the Outlaw's wrap.
+        fray = Random(935 + band)
+        for i in range(9, 47):
+            start = Vector(lip[i]).lerp(Vector(lip[i + 1]), fray.random())
+            out = Vector(((i - 28) / 21, 0, 1)).normalized()
+            direction = fray.uniform(-1, 1)
+            sag = fray.uniform(0.15, 0.7) if band == 0 else fray.uniform(0.2, 1.3)
+            path = [
+                start + out * 0.3,
+                start + out * 1.7 + Vector((direction, -sag, 0)),
+                start + out * 3.1 + Vector((direction * 2, sag, 0)),
+                start + out * 4.4 + Vector((3 * direction, sag * 5, 0)),
+            ]
+            cord(WEAVE, path, [0.25, 0.31, 0.15, 0.025], 4, (170, 1078, 15, 5))
         cord(WEAVE, lip, 1.08, 6, (169, 1079, 12, 4))
         for p, q in itertools.pairwise(lip[::2]):
             a, b = Vector(p), Vector(q)
