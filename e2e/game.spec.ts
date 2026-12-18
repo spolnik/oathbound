@@ -534,3 +534,78 @@ test("boss portraits and profiles", async ({ page }, info) => {
     await dlg.getByLabel("Close comparison").click();
   }
 });
+
+test.describe("Portrait camera", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  test("tilting a portrait leaves the plinth level and reset restores both frames", async ({
+    page,
+  }, info) => {
+    await page.goto("/");
+    const button = (name: string | RegExp) =>
+      page.getByRole("button", { name, exact: typeof name === "string" });
+    await button("Gallery").tap();
+    await button(/Elara/).tap();
+    await button("3D model").tap();
+    const canvas = page.locator(".artViewport canvas");
+    await expect(canvas).toHaveAttribute("data-model", "blender");
+    // Crop the browser's keyboard focus ring and keep the figure.
+    await canvas.scrollIntoViewIfNeeded();
+    const rect = (await canvas.boundingBox())!;
+    const clip = {
+      x: rect.x + 6,
+      y: rect.y + 6,
+      width: rect.width - 12,
+      height: rect.height - 12,
+    };
+    const still = () => page.screenshot({ clip });
+    const body = await still();
+    await button("Portrait").tap();
+    await expect(canvas).toHaveAttribute("data-framing", "portrait");
+    const initial = await still();
+    const touch = await page.context().newCDPSession(page);
+    const point = {
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height * 0.25,
+    };
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [point],
+    });
+    // Ease to a stop before lifting the finger. A single 112px jump
+    // produces a fling in Chromium that consumes the next tap.
+    for (const dy of [10, 32, 63, 88, 103, 109, 111, 112]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ ...point, y: point.y + dy }],
+      });
+      await page.evaluate(
+        () => new Promise<void>((done) => requestAnimationFrame(() => done())),
+      );
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await touch.detach();
+    await expect.poll(async () => (await still()).equals(initial)).toBe(false);
+    const raised = await page.screenshot({
+      clip,
+      path: info.outputPath("raised.png"),
+    });
+    await button("Full length").tap();
+    await expect(canvas).toHaveAttribute("data-framing", "full");
+    await expect.poll(async () => (await still()).equals(body)).toBe(true);
+    await button("Portrait").tap();
+    await expect.poll(async () => (await still()).equals(raised)).toBe(true);
+    await button("Reset view").tap();
+    await expect.poll(async () => (await still()).equals(initial)).toBe(true);
+    await canvas.press("ArrowDown");
+    await expect.poll(async () => (await still()).equals(initial)).toBe(false);
+    await canvas.press("Home");
+    await expect.poll(async () => (await still()).equals(initial)).toBe(true);
+  });
+});

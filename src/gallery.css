@@ -719,6 +719,21 @@
     500 12px Inter,
     sans-serif;
 }
+.turntableControls .resetView,
+.inspectionHeader .resetView {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+}
+@media (max-width: 390px) {
+  .turntableControls button {
+    min-width: 0;
+    padding: 7px;
+  }
+  .inspectionHeader h2 {
+    font-size: 17px;
+  }
+}
 .turntableControls button:hover,
 .turntableControls [aria-pressed="true"] {
   border-color: var(--gold);

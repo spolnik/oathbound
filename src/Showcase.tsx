@@ -2,6 +2,7 @@ import { illustration, portrait as portraitStyle } from "./art";
 import { useEffect, useRef, useState } from "react";
 import {
   Rotate3D,
+  RotateCcw,
   ScanFace,
   Columns2,
   X,
@@ -73,12 +74,15 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
         data-rotating={rotating}
         onPointerDown={() => rotate(false)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowLeft" || e.key === "ArrowRight") rotate(false);
+          if (e.key.startsWith("Arrow") || e.key === "Home") rotate(false);
         }}
         key={id}
         ref={canvas}
         tabIndex={0}
-        aria-label={names[id] + " in 3D. Drag or use arrow keys to rotate."}
+        aria-label={
+          names[id] +
+          " in 3D. Drag or use arrow keys to rotate and tilt. Home resets the view."
+        }
       />
       {pending && (
         <small className="loadingModel" role="status">
@@ -106,7 +110,21 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
       </div>
     );
   }
-  const hint = <em>Drag to rotate · Double-click to zoom</em>;
+  const reset = (
+    <button
+      type="button"
+      className="resetView"
+      title="Reset view"
+      aria-label="Reset view"
+      onClick={() => {
+        rotate(false);
+        canvas.current?.dispatchEvent(new Event("resetview"));
+      }}
+    >
+      <RotateCcw size={16} />
+    </button>
+  );
+  const hint = <em>Drag to rotate and tilt · Double-click to zoom</em>;
   return (
     <div className="showcase">
       <div className="artModes">
@@ -197,6 +215,7 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
             <Rotate3D size={16} />
             {rotating ? "Stop rotation" : "Rotate 360°"}
           </button>
+          {reset}
         </div>
       )}
       {error && <em>3D requires WebGL 2.</em>}
@@ -218,6 +237,7 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
             >
               {portrait ? "Full length" : "Portrait"}
             </button>
+            {reset}
             <button
               aria-label="Close comparison"
               onClick={() => dialog.current?.close()}

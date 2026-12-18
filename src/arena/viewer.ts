@@ -128,7 +128,28 @@ export function viewer(
   });
   pose(model, 0);
   plinth(scene, model.root, id === 16);
-  let angle = id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.29 : -0.055,
+  // The original portraits were painted from below the chin. Keep a
+  // separate offset for each framing so inspecting a face doesn't tip
+  // the base when returning to the full figure.
+  const elevation = [
+    -7, -13, -11, -14, -13, -12, -14, -7, -13, -15, -10, -9, -4, -13, -8, -9, 0,
+    -2, -2,
+  ];
+  const initialAngle =
+    id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.16 : -0.055;
+  const pitch = { portrait: 0, full: 0 };
+  const framing = () =>
+    canvas.dataset.framing === "portrait" ? "portrait" : "full";
+  function tilt(delta: number) {
+    const mode = framing();
+    pitch[mode] = T.MathUtils.clamp(
+      pitch[mode] + delta,
+      mode === "full" ? -0.14 : -0.22,
+      mode === "full" ? 0.42 : 0.65,
+    );
+  }
+  let angle = initialAngle,
+    prevY = 0,
     dragging = false,
     prev = 0,
     zoom = 1;
@@ -147,17 +168,29 @@ export function viewer(
     canvas.setPointerCapture(e.pointerId);
     dragging = true;
     prev = e.clientX;
+    prevY = e.clientY;
   }
   function move(e: PointerEvent) {
     if (dragging) {
       angle += (e.clientX - prev) * 0.015;
+      tilt((e.clientY - prevY) * 0.004);
+      prevY = e.clientY;
       prev = e.clientX;
     }
   }
   function release() {
     dragging = false;
   }
+  function reset() {
+    angle = initialAngle;
+    pitch.full = pitch.portrait = 0;
+    zoom = 1;
+  }
   function keydown(e: KeyboardEvent) {
+    if (e.key.startsWith("Arrow") || e.key === "Home") e.preventDefault();
+    if (e.key === "ArrowUp") tilt(0.08);
+    if (e.key === "ArrowDown") tilt(-0.08);
+    if (e.key === "Home") reset();
     if (e.key === "ArrowRight") angle += 0.25;
     if (e.key === "ArrowLeft") angle -= 0.25;
   }
@@ -169,9 +202,25 @@ export function viewer(
   canvas.addEventListener("lostpointercapture", release);
   canvas.addEventListener("keydown", keydown);
   canvas.addEventListener("dblclick", closeUp);
+  canvas.addEventListener("resetview", reset);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last = -100;
   let previousFrame = canvas.dataset.framing;
+  const target = new T.Vector3(),
+    right = new T.Vector3();
+  function frame(x: number, y: number, z: number, portrait: boolean) {
+    target.set(x, y, z);
+    if (!eyeLevel) {
+      const offset = portrait ? pitch.portrait : pitch.full;
+      const arm = camera.position.sub(target);
+      arm.applyAxisAngle(
+        right.crossVectors(camera.up, arm).normalize(),
+        -offset,
+      );
+      arm.add(target);
+    }
+    camera.lookAt(target);
+  }
   function draw(ms: number) {
     if (ms - last < 32) return;
     // A turn is opt-in. Time deltas avoid jumping after a background tab.
@@ -202,25 +251,33 @@ export function viewer(
           ? Math.max(portrait && zoom > 1 ? 2.04 : 2.62, 1.8 / camera.aspect)
           : Math.max(5.2, 6.05 / camera.aspect),
       );
-      camera.lookAt(
+      frame(
         close ? 0.655 * Math.sin(angle) : -0.08 * Math.sin(angle),
         close ? 1.864 : 1.02,
         close ? 0.655 * Math.cos(angle) : 0,
+        portrait,
       );
     } else if (portrait) {
+      const distance =
+        Math.max(
+          [0, 10, 11, 14, 15].includes(id) ? 1.19 : 1.04,
+          0.97 / camera.aspect,
+        ) / (zoom === 1 ? 1 : 1.33);
+      const y = zoom === 1 ? (isHero(id) ? 1.864 : 1.885) : 1.927;
+      const a = T.MathUtils.degToRad(elevation[id] ?? 0);
       camera.position.set(
         0,
-        1.96,
-        Math.max(1.19, 1.11 / camera.aspect) / (zoom === 1 ? 1 : 1.42),
+        y + distance * Math.sin(a),
+        distance * Math.cos(a),
       );
-      camera.lookAt(0, zoom === 1 ? (isHero(id) ? 1.865 : 1.88) : 1.94, 0);
+      frame(0, y, 0, true);
     } else {
       camera.position.set(
         0,
         zoom === 1 ? 1.04 : 1.75,
         Math.max(id === 0 ? 4.58 : 4.46, 3.15 / camera.aspect) / zoom,
       );
-      camera.lookAt(0, zoom === 1 ? 0.985 : 1.69, 0);
+      frame(0, zoom === 1 ? 0.985 : 1.69, 0, false);
     }
     if (import.meta.env.DEV && eyeLevel && id !== 16) {
       camera.position.set(0, 1.98, 0.93);
@@ -248,6 +305,7 @@ export function viewer(
     canvas.removeEventListener("lostpointercapture", release);
     canvas.removeEventListener("keydown", keydown);
     canvas.removeEventListener("dblclick", closeUp);
+    canvas.removeEventListener("resetview", reset);
     observer.disconnect();
     scene.environment?.dispose();
     disposeScene(scene);
