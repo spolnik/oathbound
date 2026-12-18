@@ -55,9 +55,14 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Fit separate corneas and iris textures to all 13 exposed faces and verify the eye geometry in profile ([2bc6a3f](https://github.com/spolnik/oathbound/commit/2bc6a3f)).
 - [x] Sound attacks and impacts according to the weapon and the modeled armor, with separate Burn and healing cues. Verify pause, volume and accelerated playback ([ab197ed](https://github.com/spolnik/oathbound/commit/ab197ed)).
 
+- [x] Fit cloaks with individual heraldry, engrave the arm and leg plates and light a slate Gallery base with model-specific contact shadows ([224c9ce](https://github.com/spolnik/oathbound/commit/224c9ce)).
+- [x] Sculpt long waves for Isolde and Elara, gather Imani's curls away from her eyes and repeat the turntable checks ([f91e16f](https://github.com/spolnik/oathbound/commit/f91e16f)).
+- [x] Give axes, shields and dark magic their own attack and contact sounds ([923ecd7](https://github.com/spolnik/oathbound/commit/923ecd7)).
+- [x] Verify that both grips stay on the shaft in 24 battle frames across Edric and the Dread King ([5642e31](https://github.com/spolnik/oathbound/commit/5642e31)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.9/10. Refine the hair silhouettes, natural expressions, cloth folds and the transition between fur and cloth.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.0/10. Focus on the facial expressions, the Raider's mail, the Outlaw's wrap and the transition between fur and cloth.
 
 ## Next
 
