@@ -14,7 +14,8 @@ Keep using the same browser profile and address. The game stores your progress i
 - Start a battle and watch individual and team damage accumulate. The battle report compares damage dealt, damage taken and healing, including when you skip the replay. Only actual HP lost or restored counts. Pause, accelerate or skip the replay. Your party earns experience and a piece of gear on victory. Replaying a cleared stage gives smaller shard and XP rewards.
 - Open the armory from a victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Spend 100 shards per summon. Epic or better is guaranteed within ten summons and Legendary within eighty. Duplicate knights become gold.
-- Under Knights, select a reserve knight and replace a party member. Gear stays with its wearer.
+- Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
+- Gallery includes all 12 knights. Filter by rarity to read their stories and inspect their skills.
 
 ## Development
 

@@ -1,0 +1,163 @@
+.codex {
+  max-width: 1450px;
+}
+.rarityFilters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.rarityFilters button {
+  border: 1px solid var(--border);
+  background: #101720cc;
+  padding: 10px 16px;
+  color: var(--rank, var(--gold));
+  border-radius: 4px;
+  font-size: 14px;
+}
+.rarityFilters button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: #353032;
+}
+.rarityFilters span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.archive {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: clamp(18px, 3vw, 48px);
+  align-items: start;
+}
+.archive .gallery {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.archive .card {
+  padding: 7px 7px 12px;
+}
+.archive .card .lockedIcon {
+  background: #161b22;
+  padding: 2px;
+  color: #c7c9c9;
+}
+.biography {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  position: sticky;
+  top: 24px;
+}
+.bioHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.bioHeader .face {
+  width: 26%;
+  max-width: 114px;
+  flex-shrink: 0;
+}
+.bioHeader small {
+  color: var(--rank);
+  letter-spacing: 0.1em;
+}
+.bioHeader h2 {
+  margin: 4px 0;
+}
+.story {
+  font:
+    18px/1.6 Georgia,
+    serif;
+  color: #e3ddcf;
+}
+.bioSkill {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.bioSkill h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.bioSkill .roleBadge {
+  position: static;
+  width: 23px;
+}
+@media (min-width: 921px) and (max-width: 1150px) {
+  nav {
+    gap: 3px;
+  }
+  nav button {
+    padding: 0 6px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 920px) {
+  .archive .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .archive {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .biography {
+    padding: 17px;
+  }
+  .rarityFilters button {
+    padding: 9px 10px;
+  }
+}
+@media (max-width: 700px) {
+  .archive {
+    grid-template-columns: 1fr;
+  }
+  .biography {
+    position: static;
+    grid-row: 1;
+    gap: 12px;
+    scroll-margin: 12px;
+  }
+  .bioHeader .face {
+    width: 64px;
+  }
+  .archive .card {
+    font-size: 13px;
+  }
+  .story {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .rarityFilters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .rarityFilters button {
+    padding: 9px 0;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .codex h1 {
+    margin-bottom: 14px;
+    font-size: 28px;
+  }
+  .codex {
+    padding-top: 20px;
+  }
+}
+@media (max-width: 380px) {
+  nav button {
+    font-size: 10px;
+  }
+  .brand {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .resources {
+    gap: 5px;
+    font-size: 11px;
+  }
+}

@@ -131,8 +131,7 @@ nav,
 .actions,
 .faces,
 .progress,
-.rewards,
-.gearRow {
+.rewards {
   display: flex;
   align-items: center;
 }
@@ -358,7 +357,6 @@ nav .current:after {
 }
 .between,
 .faces,
-.gearRow,
 .rewards {
   justify-content: space-between;
 }
@@ -380,8 +378,7 @@ nav .current:after {
   margin-bottom: 6px;
 }
 .faces,
-.rewards,
-.gearRow {
+.rewards {
   margin-top: clamp(8px, 1.6vh, 20px);
   width: 100%;
   gap: 8px;
@@ -484,12 +481,6 @@ select {
 .page h1 {
   margin: 6px 0 3vh;
 }
-.split {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 30px;
-  align-items: start;
-}
 .gallery {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -530,44 +521,6 @@ select {
   padding: 26px;
   max-width: 100%;
 }
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 24px;
-  padding: 16px 0;
-  border-block: 1px solid var(--border);
-}
-.gearRow {
-  margin: 0;
-}
-.gearRow button {
-  flex: 1;
-  aspect-ratio: 1;
-  background: #0c1118;
-  border: 1px solid var(--rank, #574f46);
-  color: #706754;
-  border-radius: 3px;
-}
-.gearRow .icon {
-  width: 100%;
-}
-.empty {
-  margin: auto;
-  align-items: center;
-  text-align: center;
-}
-.empty .icon {
-  width: 130px;
-}
-.inventory {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  margin-top: 12px;
-  max-height: 60dvh;
-  overflow: auto;
-}
-.inventory button,
 .prize {
   border: 1px solid var(--border);
   background: #121920;
@@ -749,10 +702,6 @@ meter::-webkit-meter-optimum-value {
   .gallery {
     gap: 8px;
   }
-  .split {
-    grid-template-columns: 1fr 360px;
-    gap: 16px;
-  }
   .gallery {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -830,14 +779,8 @@ meter::-webkit-meter-optimum-value {
   .rewards {
     flex-wrap: wrap;
   }
-  .split {
-    grid-template-columns: 1fr;
-  }
   .gallery {
     grid-template-columns: repeat(4, 1fr);
-  }
-  .inventory {
-    max-height: 28vh;
   }
   .card em {
     font-size: 11px;
@@ -923,12 +866,7 @@ meter::-webkit-meter-optimum-value {
   .detail {
     padding: 16px;
   }
-  .stats {
-    gap: 10px;
-  }
-  .split > * {
-    min-width: 0;
-  }
+
   .fighter {
     font-size: 10px;
   }

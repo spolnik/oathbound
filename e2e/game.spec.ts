@@ -42,7 +42,7 @@ for (const [width, height] of [
       await click(/Summon ×10/);
       await expect(page.locator(".reveal")).toHaveCount(10);
       await click(/^Knights$/);
-      await page.locator(".card:enabled").last().click();
+      await page.locator(".rosterKnight").last().click();
       await click(/Add to party/);
       await click(/Replace Aldric/);
       await page.reload();
@@ -123,5 +123,45 @@ for (const [width, height] of [
     await click(/Fight again/);
     await expect(page.locator(".liveDamage")).toHaveCount(8);
     await expect(page.locator(".liveDamage").first()).toHaveText("0 DMG");
+  });
+}
+
+for (const width of [390, 1366]) {
+  test("loadout and gallery at " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+    await page.goto("/");
+    const click = (name: RegExp) => page.getByRole("button", { name }).click();
+    await click(/^Knights$/);
+    await expect(page.locator(".rosterKnight")).toHaveCount(6);
+    await expect(page.locator(".slot")).toHaveCount(6);
+    await click(/^Rowan Ranger/);
+    await click(/^Boots · Empty/);
+    await expect(page.getByLabel("Filter slot")).toHaveValue("5");
+    await expect(page.getByRole("heading", { name: "Rowan" })).toBeVisible();
+    await click(/^Gallery$/);
+    await expect(page.locator(".archive .card")).toHaveCount(12);
+    await click(/^Legendary/);
+    await expect(page.locator(".archive .card")).toHaveCount(2);
+    await click(/^Seraph Legendary/);
+    await expect(page.locator(".story")).toContainText("winged helm");
+    await click(/^Rare /);
+    await click(/^Elara Rare/);
+    await click(/^View in Knights/);
+    await expect(page.getByRole("heading", { name: "Elara" })).toBeVisible();
+    await click(/^Campaign$/);
+    await click(/Begin battle/i);
+    await click(/Skip/);
+    await click(/View in armory/);
+    await click(/^Equip · Elara/);
+    await expect(page.locator(".slot .gearTile:not(.vacant)")).toHaveCount(1);
+    await page.screenshot({
+      path: info.outputPath("loadout.png"),
+      animations: "disabled",
+    });
+    await click(/^Aldric Guardian/);
+    await click(/^Transfer · Aldric/);
+    await click(/^Elara Cleric/);
+    await expect(page.locator(".slot .gearTile:not(.vacant)")).toHaveCount(0);
+    await expect(page.locator(".rosterKnight").first()).toBeInViewport();
   });
 }

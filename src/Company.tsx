@@ -1,0 +1,494 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  Check,
+  Plus,
+  Shield,
+  Users,
+  Swords,
+  ArrowLeftRight,
+} from "lucide-react";
+import {
+  names,
+  ranks,
+  roles,
+  skills,
+  house,
+  houses,
+  rarity,
+  attributes,
+  stats,
+  sets,
+  slots,
+  knightLevel,
+  cost,
+  enhance,
+  equip,
+  mainValue,
+  setBonus,
+  type Gear,
+  type Save,
+} from "./game";
+import { Currency, Face, Icon, Item, RoleBadge, type Update } from "./ui";
+import "./company.css";
+
+type Props = {
+  save: Save;
+  update: Update;
+  knight: number;
+  choose: (id: number) => void;
+  inventory: boolean;
+  open: (inventory: boolean) => void;
+  initial: string;
+  play: () => void;
+};
+
+function Roster({
+  save,
+  knight,
+  choose,
+}: Pick<Props, "save" | "knight" | "choose">) {
+  const ids = save.roster;
+  const selected = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: "nearest" });
+  }, [knight]);
+  return (
+    <aside className="roster" aria-label="Knight roster">
+      <div className="rosterTitle">
+        <h3>My knights</h3>
+        <span>
+          {save.roster.length} / {ranks.length}
+        </span>
+      </div>
+      <div className="rosterList">
+        {ids.map((id) => {
+          const active = save.team.includes(id);
+          return (
+            <button
+              key={id}
+              className={"rosterKnight r" + ranks[id]}
+              aria-pressed={id === knight}
+              ref={id === knight ? selected : null}
+              aria-label={[
+                names[id],
+                roles[id],
+                "level " + knightLevel(save, id),
+                active ? "in party" : "",
+              ]
+                .join(" ")
+                .trim()}
+              onClick={() => choose(id)}
+            >
+              <Face id={id} save={save} />
+              <span className="rosterName">
+                {names[id]}
+                <em>{roles[id]}</em>
+              </span>
+              {active ? (
+                <Check className="inParty" size={16} aria-label="In party" />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
+function GearTile({ gear, slot }: { gear?: Gear; slot: number }) {
+  return (
+    <span className={"gearTile " + (gear ? "r" + gear.rank : "vacant")}>
+      <Icon id={slot} />
+      {gear ? (
+        <>
+          <span className="starCount">★{gear.tier}</span>
+          <b>+{gear.plus}</b>
+        </>
+      ) : (
+        <Plus size={14} />
+      )}
+    </span>
+  );
+}
+
+function KnightInfo({
+  save,
+  knight,
+  open,
+  update,
+}: Pick<Props, "save" | "knight" | "open" | "update">) {
+  const [swap, setSwap] = useState(false);
+  const [skill, info] = skills[roles[knight]];
+  const worn = save.gear.filter((g) => g.owner === knight);
+  return (
+    <section className="knightInfo">
+      <div>
+        <small>{roles[knight]} skill</small>
+        <h2>{skill}</h2>
+        <p>{info} Every 3 rounds.</p>
+      </div>
+      <div>
+        <div className="between">
+          <h3>Equipment</h3>
+          {worn.length} / 6
+        </div>
+        {worn.length === 0 ? (
+          <p>Choose an empty slot to see matching gear.</p>
+        ) : (
+          sets.map((set, i) => {
+            const n = worn.filter((g) => g.set === i).length;
+            return (
+              n > 0 && (
+                <div className="between setRow" key={set}>
+                  <span>
+                    {set} · {n} pcs
+                  </span>
+                  {n > 1 ? (
+                    <strong>
+                      +{Math.floor(n / 2) * setBonus[i]}% {stats[i]}
+                    </strong>
+                  ) : (
+                    <em>
+                      1 more for +{setBonus[i]}% {stats[i]}
+                    </em>
+                  )}
+                </div>
+              )
+            );
+          })
+        )}
+        <button className="primary" onClick={() => open(true)}>
+          <Shield size={17} />
+          Manage gear
+        </button>
+      </div>
+      <div>
+        <h3>Party</h3>
+        {save.team.includes(knight) ? (
+          <p>
+            <Check size={15} /> {names[knight]} is in your party.
+          </p>
+        ) : swap ? (
+          <p>Choose a knight to replace.</p>
+        ) : (
+          <p>{names[knight]} is in reserve.</p>
+        )}
+        <div className="faces">
+          {save.team.map((id, i) =>
+            swap ? (
+              <button
+                key={id}
+                aria-label={"Replace " + names[id]}
+                onClick={() => {
+                  update((s) => {
+                    s.team[i] = knight;
+                  });
+                  setSwap(false);
+                }}
+              >
+                <Face id={id} save={save} />
+              </button>
+            ) : (
+              <Face key={id} id={id} save={save} />
+            ),
+          )}
+        </div>
+        {!save.team.includes(knight) && (
+          <button className="secondary" onClick={() => setSwap(!swap)}>
+            <Users size={16} />
+            {swap ? "Cancel" : "Add to party"}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function EquipmentDetails({
+  save,
+  knight,
+  update,
+  g,
+}: Pick<Props, "save" | "knight" | "update"> & { g: Gear }) {
+  const wearing = g.owner === knight;
+  const old = save.gear.find(
+    (t) => t.owner === knight && t.slot === g.slot && t.id !== g.id,
+  );
+  const count = save.gear.filter(
+    (t) => t.owner === knight && t.set === g.set && t.slot !== g.slot,
+  ).length;
+  const [selling, sell] = useState(false);
+  return (
+    <div className="equipmentDetails">
+      <Item g={g} />
+      <div className="mainBonus">
+        <span>{stats[g.main]}</span>
+        <strong>+{mainValue(g)}%</strong>
+      </div>
+      <div className="subBonuses">
+        {g.subs.map(([k, v]) => (
+          <span key={k}>
+            {stats[k]} +{v}%
+          </span>
+        ))}
+      </div>
+      <p>
+        {sets[g.set]} · +{setBonus[g.set]}% {stats[g.set]} per pair{" "}
+        {count % 2 === 1 && (
+          <strong>{wearing ? " · Active" : " · Completes a pair"}</strong>
+        )}
+      </p>
+      {old && (
+        <p className="replaces">
+          <ArrowLeftRight size={14} /> Replaces {sets[old.set]} +{old.plus} (
+          {stats[old.main]} +{mainValue(old)}%).
+        </p>
+      )}
+      <button
+        className="primary"
+        onClick={() => {
+          sell(false);
+          update((s) =>
+            equip(
+              s,
+              s.gear.find((t) => t.id === g.id)!,
+              wearing ? null : knight,
+            ),
+          );
+        }}
+      >
+        {wearing ? "Unequip" : g.owner === null ? "Equip" : "Transfer"} ·{" "}
+        {names[knight]}
+      </button>
+      <button
+        className="secondary"
+        disabled={g.plus === 16 || save.gold < cost(g)}
+        onClick={() => {
+          sell(false);
+          update((s) =>
+            enhance(
+              s,
+              s.gear.find((t) => t.id === g.id)!,
+            ),
+          );
+        }}
+      >
+        {g.plus === 16 ? (
+          "Max level"
+        ) : (
+          <>
+            Enhance <Currency id={6} n={cost(g)} />
+          </>
+        )}
+      </button>
+      <p>Every 4 levels, gain or improve a substat.</p>
+      {g.owner === null && (
+        <div className="actions">
+          {selling && <button onClick={() => sell(false)}>Cancel</button>}
+          <button
+            className="link"
+            onClick={() => {
+              if (!selling) {
+                sell(true);
+                return;
+              }
+              update((s) => {
+                s.gear = s.gear.filter((t) => t.id !== g.id);
+                s.gold += g.tier * 50;
+              });
+            }}
+          >
+            {selling ? "Confirm sale · " : "Sell for "}
+            {g.tier * 50} gold
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Company({
+  save,
+  knight,
+  choose,
+  inventory,
+  open,
+  update,
+  initial,
+  play,
+}: Props) {
+  const [filter, filterBy] = useState(-1);
+  const [item, select] = useState(initial);
+  const content = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLElement>(null);
+  const worn = save.gear.filter((g) => g.owner === knight);
+  const items =
+    filter === -1 ? save.gear : save.gear.filter((g) => g.slot === filter);
+  const current =
+    items.find((g) => g.id === item) ??
+    items.find((g) => g.owner === knight) ??
+    items.find((g) => g.owner === null) ??
+    items[0];
+  const values = attributes(save, knight);
+  function showGear(slot: number) {
+    filterBy(slot);
+    select(worn.find((g) => g.slot === slot)?.id ?? "");
+    open(true);
+    requestAnimationFrame(() =>
+      tools.current?.scrollIntoView({ block: "nearest" }),
+    );
+  }
+  return (
+    <main className="company">
+      <Roster
+        save={save}
+        knight={knight}
+        choose={(id) => {
+          choose(id);
+          content.current?.scrollTo(0, 0);
+          tools.current?.scrollTo(0, 0);
+        }}
+      />
+      <div className="workbench" ref={content}>
+        <section
+          className={"loadout r" + ranks[knight]}
+          aria-label="Knight equipment"
+        >
+          <div className="identity">
+            <small>
+              {rarity[ranks[knight]]} · {houses[house[knight]]}
+            </small>
+            <h1>{names[knight]}</h1>
+            <div>
+              <RoleBadge id={knight} />
+              {roles[knight]} <span>·</span> Lv. {knightLevel(save, knight)}
+            </div>
+          </div>
+          <div className="dressing">
+            <div
+              key={knight}
+              className="fullKnight"
+              role="img"
+              aria-label={names[knight] + " in armor"}
+              style={{
+                backgroundImage:
+                  "url(/company-" + Math.floor(knight / 4) + ".webp)",
+                backgroundPosition: ((knight % 4) * 100) / 3 + "% center",
+              }}
+            />
+            {slots.map((label, i) => {
+              const g = worn.find((t) => t.slot === i);
+              const description = g ? sets[g.set] + " +" + g.plus : "Empty";
+              return (
+                <button
+                  key={label}
+                  className="slot"
+                  aria-label={label + " · " + description}
+                  title={label + " · " + description}
+                  aria-pressed={inventory && i === filter}
+                  onClick={() => showGear(i)}
+                >
+                  <GearTile gear={g} slot={i} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="attributes">
+            {Object.values(values).map((v, i) => (
+              <div key={i}>
+                <span>{stats[i]}</span>
+                <strong>
+                  {v}
+                  {i >= 4 ? "%" : ""}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </section>
+        <aside className="gearTools" ref={tools}>
+          <div className="toolTabs">
+            <button aria-pressed={!inventory} onClick={() => open(false)}>
+              <Swords size={16} />
+              Overview
+            </button>
+            <button aria-pressed={inventory} onClick={() => open(true)}>
+              <Shield size={16} />
+              Gear
+            </button>
+          </div>
+          {inventory ? (
+            <section className="bag" aria-label="Equipment inventory">
+              <div className="between">
+                <h3>Armory · {items.length}</h3>
+                <select
+                  aria-label="Filter slot"
+                  value={filter}
+                  onChange={(e) => showGear(+e.target.value)}
+                >
+                  <option value={-1}>All slots</option>
+                  {slots.map((slot, i) => (
+                    <option key={i} value={i}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {items.length ? (
+                <div className="stash">
+                  {items.map((g) => (
+                    <button
+                      key={g.id}
+                      aria-pressed={g === current}
+                      title={sets[g.set] + " " + slots[g.slot]}
+                      aria-label={[
+                        rarity[g.rank],
+                        sets[g.set],
+                        slots[g.slot],
+                        "+" + g.plus,
+                        g.owner === null ? "Unequipped" : names[g.owner],
+                      ].join(" ")}
+                      onClick={() => select(g.id)}
+                    >
+                      <GearTile gear={g} slot={g.slot} />
+                      {g.owner !== null && (
+                        <span className="wearer">{names[g.owner]}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="noGear">
+                  <Icon id={8} />
+                  <h3>
+                    {save.gear.length
+                      ? "No matching gear"
+                      : "Your armory is empty"}
+                  </h3>
+                  <p>Win a campaign battle to earn equipment.</p>
+                  {filter !== -1 && save.gear.length > 0 && (
+                    <button className="secondary" onClick={() => showGear(-1)}>
+                      Show all gear
+                    </button>
+                  )}
+                  <button className="primary" onClick={play}>
+                    Campaign
+                  </button>
+                </div>
+              )}
+              {current && (
+                <EquipmentDetails
+                  key={current.id + "-" + knight}
+                  {...{ save, knight, update }}
+                  g={current}
+                />
+              )}
+            </section>
+          ) : (
+            <KnightInfo key={knight} {...{ save, knight, update, open }} />
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}

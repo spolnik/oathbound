@@ -1,0 +1,558 @@
+.company {
+  height: calc(100dvh - var(--bar));
+  display: grid;
+  grid-template-columns: clamp(195px, 18vw, 290px) minmax(0, 1fr);
+  background: #0b0e13aa;
+}
+.roster,
+.gearTools {
+  background: linear-gradient(120deg, #1b222bef, #0d1219fa);
+  min-height: 0;
+}
+.roster {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.rosterTitle,
+.toolTabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  min-height: 60px;
+  padding: 0 20px;
+}
+.rosterTitle span {
+  color: var(--gold);
+  font-size: 13px;
+}
+.rosterList,
+.workbench,
+.gearTools,
+.stash {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #786449 transparent;
+}
+.rosterList {
+  padding: 10px;
+}
+.rosterKnight {
+  display: flex;
+  justify-content: start;
+  gap: 14px;
+  position: relative;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.rosterKnight:hover:enabled {
+  background: #ffffff07;
+}
+.rosterKnight[aria-pressed="true"] {
+  border-color: #c49b58;
+  background: linear-gradient(100deg, #9173485e, #48372355);
+  box-shadow: inset 3px 0 var(--gold);
+}
+.rosterKnight:disabled {
+  filter: grayscale(0.85);
+}
+.rosterName {
+  color: var(--rank);
+  font-weight: 600;
+}
+.rosterName em {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.rosterKnight .face {
+  width: clamp(48px, 4.2vw, 70px);
+  flex-shrink: 0;
+}
+.rosterKnight .roleBadge {
+  width: 20px;
+}
+.rosterKnight > svg {
+  margin-left: auto;
+  color: var(--gold);
+}
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(335px, 29vw, 485px);
+  min-height: 0;
+}
+.loadout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 512px;
+  padding: clamp(12px, 2.4vh, 30px) 2vw;
+  position: relative;
+  background: radial-gradient(ellipse at center, #14131666, #0b0f15cc 80%);
+}
+.identity {
+  text-align: center;
+}
+.identity small {
+  color: var(--rank);
+}
+.identity h1 {
+  font-size: clamp(30px, 4.4vh, 52px);
+  line-height: 1.35;
+}
+.identity > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #ddd5c5;
+}
+.identity .roleBadge {
+  position: static;
+  width: 21px;
+}
+.dressing {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  isolation: isolate;
+  container-type: size;
+  margin: 10px auto;
+  width: 100%;
+  max-width: 680px;
+}
+.fullKnight {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 1/2;
+  width: min(50cqh, 65cqw);
+  background-size: 400% 100%;
+  z-index: -1;
+  mask-image:
+    linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
+  animation: appear 0.24s both;
+}
+.slot {
+  flex-direction: column;
+  justify-self: start;
+  gap: 7px;
+  width: clamp(74px, 18cqw, 120px);
+  font-size: 13px;
+  color: #ddd5c5;
+  text-shadow: 0 1px 3px black;
+}
+.slot:nth-of-type(even) {
+  justify-self: end;
+}
+.gearTile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 1px solid var(--rank);
+  border-radius: 5px;
+  background: radial-gradient(
+    color-mix(in srgb, var(--rank) 22%, #16191d),
+    #0b0e14
+  );
+  box-shadow:
+    inset 0 0 0 3px #0e1016,
+    0 2px 6px #0006;
+}
+.slot .gearTile {
+  width: min(17cqw, 22cqh, 96px);
+}
+.gearTile .icon {
+  width: 86%;
+}
+.gearTile.vacant {
+  background: linear-gradient(135deg, #24282ccc, #101318);
+  border-color: #897658;
+}
+.vacant .icon {
+  filter: grayscale(1);
+  opacity: 0.43;
+  width: 75%;
+}
+.vacant svg {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  background: #282722;
+  border: 1px solid #96815a;
+  color: var(--gold);
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  padding: 2px;
+}
+.slot[aria-pressed="true"],
+.slot:hover {
+  color: var(--gold);
+}
+.slot[aria-pressed="true"] .gearTile,
+.stash button[aria-pressed="true"] .gearTile {
+  outline: 2px solid #efc67d;
+  outline-offset: 3px;
+  box-shadow: 0 0 20px #fbc96944;
+}
+.starCount,
+.gearTile b {
+  position: absolute;
+  background: #0a0c10da;
+  color: #ffda8b;
+  font-size: 11px;
+  line-height: 1.45;
+  border-radius: 2px;
+  padding: 0 3px;
+}
+.starCount {
+  top: 0;
+  left: 0;
+}
+.gearTile b {
+  bottom: 0;
+  right: 0;
+  color: white;
+}
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 24px;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--border);
+  max-width: 680px;
+  margin: auto;
+  width: 100%;
+}
+.attributes > div,
+.mainBonus {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #c5c6c8;
+  font-size: 13px;
+}
+.attributes strong {
+  font-size: 15px;
+}
+.gearTools {
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+.toolTabs {
+  padding: 0;
+  align-items: stretch;
+}
+.toolTabs button {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.toolTabs button[aria-pressed="true"] {
+  color: var(--gold);
+  background: linear-gradient(transparent, #a6733530);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.knightInfo,
+.bag {
+  padding: clamp(16px, 1.8vw, 32px);
+}
+.knightInfo > div + div {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.knightInfo h2 {
+  margin: 8px 0;
+}
+.knightInfo p,
+.setRow {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.knightInfo p svg {
+  vertical-align: middle;
+  color: var(--gold);
+}
+.knightInfo .primary,
+.knightInfo .secondary {
+  margin-top: 20px;
+  width: 100%;
+}
+.knightInfo .faces button .face {
+  width: 100%;
+  max-width: none;
+}
+.bag select {
+  padding: 6px 8px;
+  min-height: 34px;
+  background: #10151b;
+}
+.stash {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 13px;
+  max-height: 28dvh;
+  margin: 12px -6px;
+  padding: 6px;
+}
+.stash button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.wearer {
+  font-size: 11px;
+  color: var(--gold);
+}
+.equipmentDetails {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: grid;
+  gap: 12px;
+}
+.equipmentDetails .item {
+  font-size: 16px;
+}
+.equipmentDetails .item small {
+  margin-bottom: 4px;
+}
+.mainBonus {
+  border-block: 1px solid #ffffff18;
+  padding: 10px 0;
+  color: #e5dfd3;
+  font-size: 16px;
+}
+.subBonuses {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  color: #eee6db;
+  font-size: 13px;
+}
+.subBonuses:empty {
+  display: none;
+}
+.replaces {
+  color: #efd5ad;
+}
+.replaces svg {
+  vertical-align: middle;
+}
+.equipmentDetails .icon {
+  width: 26px;
+}
+.equipmentDetails .item .icon {
+  width: 55px;
+}
+.equipmentDetails .secondary {
+  padding: 5px 12px;
+}
+.noGear {
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.noGear .icon {
+  width: 106px;
+}
+@media (min-width: 861px) and (max-width: 1150px) {
+  .company {
+    grid-template-columns: 176px 1fr;
+  }
+  .rosterKnight {
+    gap: 10px;
+    padding: 9px 6px;
+  }
+  .rosterList {
+    padding: 6px;
+  }
+  .workbench {
+    grid-template-columns: minmax(0, 1fr) 315px;
+  }
+  .attributes {
+    gap: 6px;
+  }
+  .attributes > div {
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+@media (max-width: 860px) {
+  .company {
+    grid-template-columns: 172px minmax(0, 1fr);
+  }
+  .rosterList {
+    padding: 5px;
+  }
+  .rosterKnight {
+    gap: 10px;
+    padding: 8px;
+  }
+  .workbench {
+    display: block;
+  }
+  .loadout {
+    height: clamp(400px, 66dvh, 670px);
+    min-height: 0;
+    padding: 14px;
+  }
+  .gearTools {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+  .toolTabs {
+    min-height: 44px;
+  }
+  .knightInfo,
+  .bag {
+    padding: 16px;
+  }
+  .attributes {
+    gap: 6px 8px;
+    padding: 10px 0 0;
+  }
+  .identity h1 {
+    font-size: 28px;
+  }
+  .slot {
+    font-size: 12px;
+  }
+  .stash {
+    max-height: 24dvh;
+  }
+}
+@media (max-width: 620px) {
+  .company {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+  .rosterTitle {
+    min-height: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+  .rosterTitle h3,
+  .rosterName em {
+    display: none;
+  }
+  .rosterKnight {
+    flex-direction: column;
+    gap: 7px;
+    text-align: center;
+    font-size: 11px;
+    padding: 7px 3px;
+  }
+  .rosterKnight > svg {
+    position: absolute;
+    right: 4px;
+    top: 3px;
+    background: #161c23;
+    border-radius: 50%;
+    padding: 1px;
+  }
+  .rosterKnight .inParty {
+    background: #214839;
+    color: #a6f2c5;
+  }
+  .rosterKnight .face {
+    width: 46px;
+  }
+  .rosterKnight .roleBadge {
+    width: 17px;
+  }
+  .identity small {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  .identity h1 {
+    font-size: 24px;
+  }
+  .identity > div {
+    font-size: 12px;
+  }
+  .identity .roleBadge {
+    width: 17px;
+  }
+  .loadout {
+    height: clamp(385px, 121vw, 540px);
+    padding: 12px 8px;
+  }
+  .dressing {
+    margin: 6px auto;
+  }
+  .slot {
+    font-size: 10px;
+    width: 62px;
+    gap: 6px;
+  }
+  .slot .gearTile {
+    width: min(17cqw, 21cqh, 66px);
+  }
+  .fullKnight {
+    width: min(50cqh, 59cqw);
+  }
+  .attributes > div {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .attributes strong {
+    font-size: 13px;
+  }
+  .vacant svg {
+    width: 15px;
+    height: 15px;
+    padding: 1px;
+  }
+  .knightInfo,
+  .bag {
+    padding: 12px;
+  }
+  .stash {
+    grid-template-columns: repeat(auto-fill, minmax(49px, 1fr));
+    gap: 11px;
+  }
+  .bag h3 {
+    font-size: 14px;
+  }
+  .bag select {
+    max-width: 50%;
+  }
+  .subBonuses {
+    grid-template-columns: 1fr;
+  }
+  .knightInfo .faces > .face {
+    max-width: 22%;
+  }
+  .gearTools .item {
+    font-size: 14px;
+  }
+  .gearTools .item small {
+    font-size: 10px;
+  }
+  .equipmentDetails .item .icon {
+    width: 42px;
+  }
+}

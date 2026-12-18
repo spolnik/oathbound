@@ -3,7 +3,7 @@ import { Report } from "./Report";
 import { SettingsPanel } from "./Settings";
 import { useState, useRef, useEffect } from "react";
 
-import { Map, Users, Shield, Sparkles, Settings } from "lucide-react";
+import { Map, Users, Shield, Sparkles, BookOpen, Settings } from "lucide-react";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
@@ -19,15 +19,18 @@ import {
 import { persist } from "./storage";
 import { Currency, Item, type Update } from "./ui";
 import { Campaign } from "./Campaign";
-import { Armory, Knights, Summon } from "./Collection";
+import { Gallery } from "./Gallery";
+import { Company } from "./Company";
+import { Summon } from "./Collection";
 import { simulate } from "./combat";
 import { Battle } from "./Battle";
 
-const pages = ["Campaign", "Knights", "Armory", "Summon"];
-const icons = [Map, Users, Shield, Sparkles];
+const pages = ["Campaign", "Knights", "Armory", "Summon", "Gallery"];
+const icons = [Map, Users, Shield, Sparkles, BookOpen];
 export function App({ initial }: { initial: Save }) {
   const screen = useRef<HTMLDivElement>(null);
   const [save, set] = useState(() => withReserves(initial));
+  const [knight, choose] = useState(initial.team[0]);
   const [slot, edit] = useState<number>();
   const [error, warn] = useState("");
   const [page, go] = useState(0);
@@ -112,12 +115,24 @@ export function App({ initial }: { initial: Save }) {
             battle={() => start(simulate(save, stage))}
             edit={edit}
           />
-        ) : page === 1 ? (
-          <Knights {...{ save, update }} armory={openItem} />
-        ) : page === 2 ? (
-          <Armory {...{ save, update }} initial={item} play={() => go(0)} />
-        ) : (
+        ) : page === 1 || page === 2 ? (
+          <Company
+            {...{ save, update, knight, choose }}
+            inventory={page === 2}
+            open={(gear) => go(gear ? 2 : 1)}
+            initial={item}
+            play={() => go(0)}
+          />
+        ) : page === 3 ? (
           <Summon {...{ save, update }} />
+        ) : (
+          <Gallery
+            save={save}
+            inspect={(id) => {
+              choose(id);
+              go(1);
+            }}
+          />
         )}
       </div>
       {slot !== undefined && (
@@ -192,6 +207,7 @@ export function App({ initial }: { initial: Save }) {
           close={() => show(false)}
           restore={(data) => {
             update((s) => Object.assign(s, withReserves(data)));
+            choose(data.team[0]);
             go(0);
             select(Math.min(data.cleared, stages.length - 1));
             show(false);
