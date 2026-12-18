@@ -5,3 +5,4 @@
 - Preserve saved identifiers and migrate older saves when changing the schema.
 - Keep combat independent of rendering. Run npm test and npm run build before pushing.
 - Use original characters and assets.
+- Track completed, in-progress and next work in ROADMAP.md. Run npm run progress to inspect it. Mark features done after verification and link their commits.
