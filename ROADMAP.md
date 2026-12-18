@@ -48,9 +48,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Rebuild the Blender cast with a shared head for 13 exposed faces. Review all 19 figures and heads through 360° and record [individual scores](docs/model-review.md) ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
 - [x] Commit the [character workshop](.agents/skills/oathbound-characters/SKILL.md) and an automated turntable capture tool ([a590090](https://github.com/spolnik/oathbound/commit/a590090)).
 
+- [x] Rebuild all 19 models with updated materials and silhouette details, add live portrait and rotation controls to the Gallery, and verify the [360-degree review](docs/model-review.md) in both local and offline modes ([e0a6e79](https://github.com/spolnik/oathbound/commit/e0a6e79)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.2/10. Prioritize hair, fur, fabric and likeness in profile.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.5/10. Focus on the Outlaw's hood, Finn's fringe, Rowan's braid, the transition from fur to cloth and the mirrored stripe on Ashwing's muzzle.
 
 ## Next
 
