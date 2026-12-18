@@ -5,6 +5,9 @@ import { kit } from "../src/abilities";
 test("weapon and worn material both shape a hit, independent of side", () => {
   for (const [id, launch, contact] of [
     [0, "blade", "edge"],
+    [10, "axe", "cleave"],
+    [5, "shield", "bash"],
+    [18, "hex", "curse"],
     [1, "bow", "shaft"],
     [3, "magic", "spark"],
     [16, "fire", "boom"],
@@ -33,6 +36,17 @@ test("weapon and worn material both shape a hit, independent of side", () => {
   ).toEqual(["edge", "plate"]);
 });
 
+test("a guardian can strike with a sword or bash with a shield", () => {
+  const hit = { actor: 0, change: [0, -10] };
+  expect(cues([0, 13], hit, "impact").map((c) => c.sound)).toEqual([
+    "edge",
+    "mail",
+  ]);
+  expect(
+    cues([0, 13], { ...hit, skill: kit(0)[1] }, "impact").map((c) => c.sound),
+  ).toEqual(["bash", "mail"]);
+});
+
 test("healing, fire arrows and burn ticks have distinct cues", () => {
   const ids = [17, 18];
   const hit = { actor: 0, change: [0, -5] };
@@ -52,6 +66,12 @@ test("healing, fire arrows and burn ticks have distinct cues", () => {
 test("all synthesized effects are audible, finite and fade to silence", () => {
   for (const name of [
     "blade",
+    "axe",
+    "shield",
+    "hex",
+    "cleave",
+    "bash",
+    "curse",
     "bow",
     "magic",
     "fire",

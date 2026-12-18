@@ -1,12 +1,31 @@
 import type { Frame } from "./combat";
-import { flamus, roles } from "./game";
+import { flamus, malrec, roles } from "./game";
 
 // Use the animation clock in both the 3D and portrait views.
 export const release = 0.23;
 export const impact = 0.53;
-type Weapon = "blade" | "bow" | "magic" | "fire" | "heal" | "burn";
+type Weapon =
+  | "axe"
+  | "shield"
+  | "hex"
+  | "blade"
+  | "bow"
+  | "magic"
+  | "fire"
+  | "heal"
+  | "burn";
 type Surface = "plate" | "leather" | "mail" | "cloth" | "scales";
-type Sample = Weapon | Surface | "edge" | "shaft" | "spark" | "boom" | "chime";
+type Sample =
+  | Weapon
+  | Surface
+  | "cleave"
+  | "bash"
+  | "curse"
+  | "edge"
+  | "shaft"
+  | "spark"
+  | "boom"
+  | "chime";
 type Cue = { sound: Sample; slot: number; level: number };
 
 // Use the visible outer layer on the model. Inventory stat rolls do not
@@ -26,7 +45,11 @@ function weapon(id: number, frame: EventFrame): Weapon {
     case "Dragon":
       return "fire";
     case "Cleric":
-      return "magic";
+      return id === malrec ? "hex" : "magic";
+    case "Reaver":
+      return "axe";
+    case "Guardian":
+      return id === 5 || frame.skill?.taunt ? "shield" : "blade";
     case "Ranger":
       return "bow";
     default:
@@ -57,6 +80,9 @@ export function cues(
     ];
   const contact = {
     blade: "edge",
+    axe: "cleave",
+    shield: "bash",
+    hex: "curse",
     bow: "shaft",
     magic: "spark",
     fire: "boom",
@@ -126,6 +152,45 @@ export function synth(sound: Sample) {
     );
   }
   switch (sound) {
+    case "axe":
+      air(0, 0.36, 0.58, 160, 1190, 0.15);
+      air(0.082, 0.28, 0.27, 670, 2440, 0.098);
+      layer(0.06, 0.25, 0.13, 119, 74, 0.085);
+      break;
+    case "cleave":
+      // A heavy edge and a short vibration through the wooden haft.
+      air(0, 0.092, 0.82, 2720, 460);
+      layer(0, 0.24, 0.49, 168, 43);
+      ring([510, 1323, 2165, 3793], 0.27, 0.118);
+      air(0.02, 0.21, 0.46, 630, 167);
+      ring([334, 719, 1012], 0.16, 0.079, 0.028);
+      break;
+    case "shield":
+      air(0, 0.24, 0.49, 204, 950, 0.068);
+      for (let j = 0; j < 3; j++)
+        ring([1271 + 123 * j, 2643 + 137 * j], 0.1, 0.058, 0.046 * j);
+      break;
+    case "bash":
+      air(0, 0.14, 0.55, 1260, 207);
+      layer(0, 0.14, 0.47, 187, 86);
+      ring([215, 316, 642, 1034], 0.22, 0.137);
+      ring([213, 318, 1145], 0.22, 0.082, 0.025);
+      air(0.035, 0.23, 0.29, 680, 130);
+      break;
+    case "hex":
+      // Detuned falling voices separate Malrec from the rising light bolt.
+      for (const f of [172, 256, 263, 513, 752])
+        layer(0, 0.42, 0.09, f * 1.6, f * 0.52, 0.15);
+      air(0, 0.37, 0.51, 2320, 173, 0.183);
+      break;
+    case "curse":
+      air(0, 0.12, 0.45, 3280, 805);
+      layer(0, 0.47, 0.38, 154, 42);
+      for (const f of [229, 314, 489])
+        layer(0.02, 0.57, 0.076, f, f * 0.45, 0.04);
+      for (let j = 0; j < 8; j++)
+        air(0.022 * j ** 1.25, 0.053, 0.29, 1840 - j * 116, 450);
+      break;
     case "blade":
       air(0, 0.29, 0.56, 370, 2400, 0.11);
       air(0.06, 0.21, 0.22, 2300, 580, 0.056);
@@ -146,7 +211,10 @@ export function synth(sound: Sample) {
       air(0, 0.42, 0.39, 440, 2750, 0.19);
       air(0.045, 0.31, 0.35, 2300, 460, 0.125);
       for (const f of [146, 221, 447, 907])
-        layer(0, 0.36, 0.077, f, f * 1.12, 0.12);
+        layer(0, 0.36, 0.096, f, f * 1.42, 0.12);
+      [880, 1320, 1760].forEach((f, i) =>
+        layer(0.04 * i, 0.3, 0.068, f, f * 1.04, 0.058),
+      );
       break;
     case "heal":
       layer(0, 0.48, 0.2, 392, 588, 0.14);
