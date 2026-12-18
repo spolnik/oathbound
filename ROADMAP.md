@@ -11,6 +11,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Animated 3D battlefields with skill effects, lighting, playback controls and fallback ([e415b37](https://github.com/spolnik/oathbound/commit/e415b37)).
 - [x] Blender Templar helmet, fire and explosion followed by 3D landings for single and ten-pulls ([512d716](https://github.com/spolnik/oathbound/commit/512d716)).
 - [x] Verified desktop and phone layouts, reduced motion, WebGL fallback, combat reporting and summon persistence. Pushed the tested 3D update to the private repository ([512d716](https://github.com/spolnik/oathbound/commit/512d716)).
+- [x] Model all 12 illustrated knights in Blender with individual faces, armor, mantles and weapons ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
+- [x] Replace the original summon helm with Seraph’s winged helmet and keep the shattering reveal ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
+- [x] Create four campaign enemy paintings, articulated Blender models and gallery histories ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
+- [x] Redesign the party picker for desktop and mobile with direct stat comparisons and undo ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
+- [x] Connect the articulated models to the gallery, summons and battle animations. Verify rotation, close-ups, effects and fallback ([e26bbbb](https://github.com/spolnik/oathbound/commit/e26bbbb)).
 
 ## In progress
 
@@ -24,6 +29,5 @@ No outstanding requests for this release.
 
 These ideas are excluded from the milestone count. Move an idea to Next with an unchecked box when planned.
 
-- Give each knight distinctive armor and helmet details that match the gallery illustration more closely.
 - Show equipped weapons and armor on the 3D models in the armory, gallery and battles.
 - Measure frame times on a physical phone and tune shadows and particles for slower devices.
