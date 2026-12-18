@@ -98,6 +98,14 @@ async function load(id: number) {
         m.bumpScale = 0.00052;
       }
     }
+    if (m.map && m.name.startsWith("Iris")) {
+      m.map.anisotropy = 4;
+      m.roughness = 0.67;
+      m.metalness = 0;
+      m.emissiveMap = m.map;
+      m.emissive.setScalar(id === flamus || id === malrec ? 0.88 : 0.34);
+      m.color.setScalar(0.61);
+    }
     if (m.name.startsWith("Complexion")) {
       if (!m.map) throw new Error("Missing face material for " + names[id]);
       m.map.anisotropy = 4;

@@ -94,6 +94,18 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
         o instanceof Mesh && o.material.name.startsWith("Complexion"),
     );
     expect(face?.material.map).toBeInstanceOf(Texture);
+    const eyes = head.children.find(
+      (o): o is Mesh => o instanceof Mesh && o.material.name.startsWith("Iris"),
+    );
+    expect(eyes?.material.map).toBeInstanceOf(Texture);
+    // Both corneas must be on the front hemisphere. Interpolating the
+    // negative X eye from the rear UV seam puts it behind the skull.
+    const sockets = new Box3().setFromBufferAttribute(
+      eyes!.geometry.attributes.position,
+    );
+    expect(sockets.min.z).toBeGreaterThan(0.06);
+    expect(sockets.min.x).toBeLessThan(-0.04);
+    expect(sockets.max.x).toBeCloseTo(-sockets.min.x, 5);
     const { position, uv } = face!.geometry.attributes;
     expect(uv.count).toBe(position.count);
     // Outer cheek columns must continue to advance even where the skull

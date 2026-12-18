@@ -197,3 +197,40 @@ def head_grid(shape):
                 z = side + (side - back) * c
             row.append((x, y, z, a, t))
         yield row
+
+
+def eye_grid(shape, sign):
+    """Fit the exposed arc of each cornea to the sculpted orbital rim."""
+    # Interpolate the actual rings so different head widths share the same lids.
+    sockets = [row for row in head_grid(shape) if 99 <= row[0][-1] <= 107]
+
+    def depth(row, x):
+        i = next(i for i, p in enumerate(row) if p[0] >= x and p[2] > 0)
+        a, b = row[i - 1], row[i]
+        return a[2] + (b[2] - a[2]) * (x - a[0]) / (b[0] - a[0])
+
+    rows = []
+    for i in range(13):
+        v = i / 12
+        row = []
+        for j in range(29):
+            u = j / 14 - 1
+            arc = 1 - u * u
+            x = sign * 15 + 7 * u
+            y = 103 - sign * 0.49 * u + arc * (-2.45 + 4.49 * v)
+            k = next(k for k, r in enumerate(sockets) if r[0][-1] >= y)
+            a, b = sockets[k - 1], sockets[k]
+            t = (y - a[0][-1]) / (b[0][-1] - a[0][-1])
+            z = depth(a, x) * (1 - t) + depth(b, x) * t
+            z += 0.14 + 0.31 * arc * sin(pi * v)
+            row.append(
+                (
+                    x,
+                    y,
+                    z,
+                    1774 * ((0.25 if sign < 0 else 0.75) + u * 0.248),
+                    887 * (0.5 + (y - 103) / 28),
+                )
+            )
+        rows.append(row)
+    return rows

@@ -20,7 +20,7 @@ from mathutils import Vector
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "art"))
 import surfaces
-from human_head import SHAPES, head_grid
+from human_head import SHAPES, head_grid, eye_grid
 
 OUT = BASE / "public" / "knights"
 OUT.mkdir(exist_ok=True)
@@ -2108,31 +2108,11 @@ def face_material(rows):
     base[..., :3] *= light[..., None]
     skin = mix(skin, base, nose * (0.2 if idx in (17, 18) else 1))
 
-    # Tint the irises under the upper lid and restore a small catchlight
-    # at gallery scale. The glints face the same light on both sides.
-    eye_y = {4: 102.5, 6: 102, 9: 102.5, 10: 102.5}.get(idx, 103)
-    dx = abs(x) - 15
-    dy = y - eye_y + 0.075 * dx
-    iris = np.hypot(dx, dy)
-    opening = smooth((1.95 - abs(dy) - 0.048 * dx * dx) / 0.67)
-    color = (
-        np.array([0.32, 0.23, 0.17, 1.0])
-        if idx in (6, 8, 9, 10)
-        else np.array([0.25, 0.31, 0.29, 1.0])
-    )
-    skin = mix(skin, np.array([0.57, 0.49, 0.42, 1]), opening * 0.34)
-    skin = mix(skin, color, opening * smooth((2.55 - iris) / 0.6))
-    skin = mix(
-        skin, np.array([0.055, 0.035, 0.032, 1]), opening * smooth((1.58 - iris) / 0.63)
-    )
-    glint = np.exp(-((dx + np.sign(x) * 0.68) ** 2 + (dy + 0.52) ** 2) / 0.26)[
-        ..., None
-    ]
-    skin = mix(skin, np.array([1, 0.96, 0.87, 1]), glint * 0.72)
-
-    if idx in (17, 18):
-        fire = [1, 0.55, 0.06, 1] if idx == 17 else [0.61, 1, 0.095, 1]
-        skin = mix(skin, np.array(fire), opening * smooth((2.5 - iris) / 1.1))
+    # Neutralize the illustrated pupil under the separate corneal surface.
+    orbit = (abs(x) - 15) / 7
+    rim = y - 103 + 0.49 * orbit
+    socket = smooth((2.9 * (1 - orbit**2) - abs(rim)) / 0.94)
+    skin = mix(skin, np.array([0.113, 0.061, 0.042, 1]), socket)
     # Fade atlas lighting out before it reaches the temples or the jaw.
     # Wrap one skin tone all the way around, using continuous 3D variation.
     temple = smooth((abs(angle) - 0.76) / 0.59)
@@ -2331,6 +2311,9 @@ def face():
             row.append((x, y, z, u, v, a, t))
         rows.append(row)
     mat = face_material(rows)
+    eyes_material = painted_material("Iris" + title, VISAGE, surfaces.iris(idx))
+    for sign in (-1, 1):
+        surface(eye_grid(shape, sign), eyes_material)
     for s in (-1, 1):
         if idx not in (12, 13, 18):
             ear(s, w, mat)

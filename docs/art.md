@@ -52,6 +52,10 @@ Use the [character workshop](../.agents/skills/oathbound-characters/SKILL.md) an
 
 The Dread King lives in the Dread King collection of [Company.blend](../art/Company.blend). His skull and drapery use the close portrait. Both sides of the axe use the engraving on the full-length painting. The axe follows GripR.
 
+### Eyes
+
+Each face uses two small curved surfaces fitted to the front of the eyelid loops. The left and right irises share a packed map with separate highlights. When adding a head choose its eye color in art/surfaces.py. Keep the UV scale equal on both axes to preserve the pupil when the renderer filters the texture. Check the actual gallery at normal size and at both three-quarter angles. The Iris material has a separate brightness for the magical gaze of Flamus and Malrec.
+
 ### Hair, metal and cloth
 
 [Surface recipes](../art/surfaces.py) generate small packed maps in Blender. Add a hair or fur pigment by numeric ID. Tresses and Pelt use curved strips with four lanes of hair per texture. Run the UVs along the guide from root to tip. Keep the alpha channel on export. In the game the shader clips transparent strands and writes depth so the back of the head cannot show through. The cap still samples the portrait.

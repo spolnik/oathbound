@@ -333,3 +333,54 @@ def cuirass(index):
     )
     shade += rng.normal(0, 0.044, x.shape)
     return opaque((base + (trim - base) * relief[..., None]) * shade[..., None])
+
+
+def iris(index):
+    """Both eyes in one map. The same light reflects in each cornea."""
+    y, x = np.mgrid[:320, :320]
+    dx = (x % 160 - 79.5) * 14 / 159
+    dy = (y - 159.5) * 28 / 319
+    side = np.where(x < 160, -1, 1)
+    r = np.hypot(dx + 0.12 * side, dy + 0.33)
+    a = np.arctan2(dy + 0.33, dx + 0.12 * side)
+    field = pigment(
+        {
+            1: "6e876a",
+            2: "8894a0",
+            3: "749297",
+            4: "6b8c80",
+            5: "7f9ca8",
+            6: "a7653c",
+            8: "9e6235",
+            9: "84502f",
+            10: "987350",
+            12: "827961",
+            13: "a66c3e",
+            17: "ff9a19",
+            18: "99f722",
+        }[index]
+    )
+    spoke = (
+        0.12 * np.sin(46 * a + r)
+        + 0.085 * np.sin(67 * a - 2 * r)
+        + 0.067 * np.cos(112 * a)
+    )
+    shade = 0.76 + spoke + 0.23 * np.sin(5.3 * r)
+    pigment_ring = shade[..., None] * field
+    pigment_ring += np.exp(-(((r - 1.42) / 0.38) ** 2))[..., None] * pigment("4c2b0f")
+    edge = np.clip((2.61 - r) * 3.8, 0, 1) * np.clip((r - 1.21) * 5, 0, 1)
+    dark = pigment("160e0b")
+    disk = dark + (pigment_ring - dark) * edge[..., None]
+    if index in (17, 18):
+        disk = field + np.exp(-((r / 1.53) ** 2))[..., None] * pigment("ffe375")
+    sclera = (0.69 - 0.34 * (dx / 7) ** 2)[..., None] * pigment("d8c3b4")
+    rgb = sclera + (disk - sclera) * np.clip((2.94 - r) * 6, 0, 1)[..., None]
+    # Cast shadow under upper lid. Narrow dark rim and the lower tear line.
+    upper = 2.45 * (1 - (dx / 7) ** 2)
+    height = dy + 0.07 * side * dx
+    shade = 0.46 + 0.54 * np.clip((height + upper) / 2.5, 0, 1)
+    shade *= np.clip((height + upper - 0.18) * 1.6, 0.12, 1)
+    shade *= np.clip((upper * 0.83 - height) * 2, 0.19, 1)
+    glint = np.exp(-((dx + 0.89) ** 2 + (dy + 0.82) ** 2) / 0.19)
+    glint += 0.44 * np.exp(-((dx - 1.18) ** 2 + (dy - 0.55) ** 2) / 0.093)
+    return opaque(rgb * shade[..., None] + glint[..., None] * pigment("fff9e6"))
