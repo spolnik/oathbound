@@ -71,9 +71,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Sculpt Gareth's wolf pelt, fit three mantle clasps, weather the closed helmets and layer feathers on Seraph's helmet and summon relic ([bd79efc](https://github.com/spolnik/oathbound/commit/bd79efc)).
 - [x] Fit the armor to the full paintings, reshape Seraph's silhouette, seat Edric's circlet and reserve glowing eyes for magic. Verify the packed scene, battle controls and summons ([d68b87f](https://github.com/spolnik/oathbound/commit/d68b87f)).
 
+- [x] Repair the waist joins, fit Gareth's mail and Edric's lion, sculpt Isolde's rose and drape Seraph's hair, skirts and second belt. Review all 19 turns and check Edric's blade position ([8963d51](https://github.com/spolnik/oathbound/commit/8963d51)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 9.3/10. Inspect the new armor under the Gallery lights, refine the joins at the waist and compare Seraph with the painting again. Refresh the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 9.3/10. Next, match the embroidery and visor inlay on Seraph, Darius's dark shoulder relief and the loose hair around Elara's temples. See the [individual notes](docs/model-review.md).
 
 ## Next
 
