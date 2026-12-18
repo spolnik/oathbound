@@ -88,6 +88,19 @@ for (const [width, height] of [
     await expect(
       page.getByRole("button", { name: "Select Rowan" }),
     ).toHaveAttribute("aria-pressed", "true");
+    const art = page.locator(".bannerArt");
+    const positions = await art.evaluateAll((elements) =>
+      elements.map((el) => getComputedStyle(el).backgroundPositionX),
+    );
+    expect(new Set(positions).size).toBe(4);
+    await click(/Finn/);
+    await expect(
+      page.getByRole("button", { name: "Select Finn" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await click(/Undo/);
+    await expect(
+      page.getByRole("button", { name: "Select Rowan" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await click(/Finn/);
     await page.getByText("Cancel", { exact: true }).click();
     await expect(
@@ -176,7 +189,7 @@ test("interactive models and illustrations", async ({ page }, info) => {
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
   const canvas = page.locator(".artViewport canvas");
-  await expect(canvas).toHaveAttribute("width", /^[1-9][0-9]{2,}$/);
+  await expect(canvas).toHaveAttribute("data-model", "blender");
   await canvas.screenshot({ path: info.outputPath("model.png") });
   await page.getByRole("button", { name: /Rowan Uncommon/ }).click();
   await expect(canvas).toHaveAccessibleName(/Rowan in 3D/);
@@ -212,7 +225,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
   expect(errors).toEqual([]);
 });
-test("all knight models load in the gallery", async ({ page }) => {
+test("all knight models load in the gallery", async ({ page }, info) => {
   await page.goto("/");
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByText("3D model").click();
@@ -221,7 +234,22 @@ test("all knight models load in the gallery", async ({ page }) => {
     const name = await btn.locator("b").innerText();
     await expect(
       page.getByLabel(name + " in 3D", { exact: false }),
-    ).toHaveAttribute("width", /^[1-9]/);
+    ).toHaveAttribute("data-model", "blender");
+    await page
+      .locator(".artViewport canvas")
+      .screenshot({ path: info.outputPath(name + ".png") });
+    if (name === "Seraph" || name === "Rowan") {
+      await page.getByLabel("Compare artwork and 3D model").click();
+      const dialog = page.getByRole("dialog");
+      const model = dialog.locator("canvas");
+      await expect(model).toHaveAttribute("data-model", "blender");
+      await dialog.screenshot({ path: info.outputPath(name + "-compare.png") });
+      await model.dblclick();
+      await model.press("ArrowRight");
+      await model.screenshot({ path: info.outputPath(name + "-detail.png") });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
   }
 });
 
@@ -235,6 +263,13 @@ test("summoning ceremony, replay and reload charge only for draws", async ({
   await page.getByText("Summon", { exact: true }).click();
   const balance = page.locator("header").getByTitle("Oath shards");
   await expect(page.getByText("Free preview")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel("Seraph’s winged helm")).toBeVisible();
+  await page.getByText("Free preview").click();
+  await expect(page.locator(".arrivalNames h2")).toHaveText("Seraph", {
+    timeout: 15000,
+  });
+  await page.getByText("Skip").click();
+  await expect(balance).toHaveText("1,200");
   await page.getByRole("button", { name: /Summon ×1 100/ }).click();
   await expect(page.locator(".arrivalNames h2")).toBeVisible({
     timeout: 15000,
@@ -295,4 +330,25 @@ test("portrait combat and immediate summons work without WebGL", async ({
   });
   await page.getByRole("button", { name: /Summon ×10/ }).click();
   await expect(page.locator(".reveal")).toHaveCount(10);
+});
+
+test("campaign enemies have artwork and animated models", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByText("Gallery", { exact: true }).click();
+  await page.getByRole("button", { name: /Enemies/ }).click();
+  await expect(page.locator(".archive .card")).toHaveCount(4);
+  await expect(page.locator(".fullKnight")).toBeVisible();
+  await page.getByText("3D model").click();
+  for (const name of ["Outlaw", "Raider", "Blackguard", "Dread King"]) {
+    await page.locator(".archive .card").filter({ hasText: name }).click();
+    const model = page.getByLabel(name + " in 3D", { exact: false });
+    await expect(model).toHaveAttribute("data-model", "blender");
+    await expect(page.getByText(/First encounter/)).toBeVisible();
+    await expect(page.getByText("Available through summons.")).toHaveCount(0);
+    await model.screenshot({ path: info.outputPath(name + ".png") });
+  }
+  await page.getByRole("button", { name: /All knights/ }).click();
+  await expect(page.locator(".archive .card")).toHaveCount(12);
 });

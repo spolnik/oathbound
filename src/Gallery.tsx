@@ -9,6 +9,9 @@ import {
   house,
   skills,
   roles,
+  stages,
+  enemies,
+  code,
   type Save,
 } from "./game";
 import { Face, RoleBadge } from "./ui";
@@ -27,6 +30,10 @@ const histories = [
   "Isolde won the archery contest at Briar Hold wearing a stablehand’s coat. Her father recognized her by the way she tied her bowstring. He handed her the prize and the keys to the eastern watchtower.",
   "Edric was crowned in a roadside chapel after his elder brothers fell at Icefall. His first decree opened the royal granaries. His second put him at the head of the convoy bound for the pass.",
   "The name Seraph appears in the rolls of Dawnwatch a century before the present knight took the oath. At every succession, the old bearer passes on the winged helm and a book of promises still to keep.",
+  "The Outlaw once carried dispatches through the March. He still knows every place a rider must slow down, and he keeps a tally of his ambushes on the inside of his bow.",
+  "When the river froze, the Raider hauled his longboat ashore and turned its sail into a banner. His crew followed him inland, swinging the same axes they used to cut the ice.",
+  "A Blackguard surrenders a name in exchange for an iron mask. On stormy nights the watchmen at Stonebridge hear the lost names rattling inside those empty suits of armor.",
+  "The Dread King promised to guard the northern pass until his last soldier returned. The last soldier deserted. Centuries later, the king still walks the road with the fires of his ruined hall burning between his ribs.",
 ];
 
 export function Gallery({
@@ -39,11 +46,19 @@ export function Gallery({
   const [filter, setFilter] = useState(-1);
   const [selected, select] = useState(save.team[0]);
   const detail = useRef<HTMLElement>(null);
-  const ids = ranks.flatMap((r, i) =>
-    filter === -1 || filter === r ? [i] : [],
-  );
+  const hostile = filter === -2;
+  const opponents = names.flatMap((_, i) => (i >= ranks.length ? [i] : []));
+  const ids = hostile
+    ? opponents
+    : ranks.flatMap((r, i) => (filter === -1 || filter === r ? [i] : []));
   const id = ids.includes(selected) ? selected : ids[0];
-  const owned = save.roster.includes(id);
+  const owned = !hostile && save.roster.includes(id);
+  const first = hostile
+    ? stages.findIndex((_, stage) => enemies(stage).includes(id))
+    : -1;
+  const tone = (k: number) => (hostile ? "enemyRank" : "r" + ranks[k]);
+  const label = (k: number) =>
+    hostile ? (k === 15 ? "Boss" : "Enemy") : rarity[ranks[k]];
   const [skill, info] = skills[roles[id]];
   return (
     <main className="page codex">
@@ -51,8 +66,12 @@ export function Gallery({
         Recruited · {save.roster.length} / {ranks.length}
       </small>
       <h1>Knight gallery</h1>
-      <div role="group" aria-label="Filter by rarity" className="rarityFilters">
-        {["All", ...rarity].map((r, i) => (
+      <div
+        role="group"
+        aria-label="Filter knights by rarity or show enemies"
+        className="rarityFilters"
+      >
+        {["All knights", ...rarity].map((r, i) => (
           <button
             key={r}
             className={"r" + (i - 1)}
@@ -65,20 +84,30 @@ export function Gallery({
             </span>
           </button>
         ))}
+        <button
+          className="enemyRank"
+          aria-pressed={hostile}
+          onClick={() => setFilter(-2)}
+        >
+          Enemies <span>{opponents.length}</span>
+        </button>
       </div>
       <div className="archive">
-        <div className="gallery" aria-label="All knights">
+        <div
+          className="gallery"
+          aria-label={hostile ? "Campaign enemies" : "Knights"}
+        >
           {ids.map((k) => {
             const recruited = save.roster.includes(k);
             return (
               <button
                 key={k}
-                className={"card r" + ranks[k] + (id === k ? " selected" : "")}
+                className={"card " + tone(k) + (id === k ? " selected" : "")}
                 aria-pressed={id === k}
                 aria-label={[
                   names[k],
-                  rarity[ranks[k]],
-                  recruited ? "Owned" : "Unrecruited",
+                  label(k),
+                  hostile ? roles[k] : recruited ? "Owned" : "Unrecruited",
                 ].join(" ")}
                 onClick={() => {
                   select(k);
@@ -86,20 +115,20 @@ export function Gallery({
                 }}
               >
                 <Face id={k} />
-                {recruited ? (
+                {hostile ? null : recruited ? (
                   <Check size={19} />
                 ) : (
                   <LockKeyhole className="lockedIcon" size={19} />
                 )}
                 <b>{names[k]}</b>
-                <em>{rarity[ranks[k]]}</em>
+                <em>{label(k)}</em>
               </button>
             );
           })}
         </div>
         <article
           ref={detail}
-          className={"panel biography r" + ranks[id]}
+          className={"panel biography " + tone(id)}
           aria-label="Knight history"
         >
           <Showcase id={id} />
@@ -107,11 +136,12 @@ export function Gallery({
             <div className="bioHeader">
               <div>
                 <small>
-                  {rarity[ranks[id]]} · {houses[house[id]]}
+                  {label(id)} · {hostile ? "Campaign" : houses[house[id]]}
                 </small>
                 <h2>{names[id]}</h2>
                 <p>
-                  {roles[id]} · {owned ? "Owned" : "Unrecruited"}
+                  {roles[id]} ·{" "}
+                  {hostile ? "Enemy only" : owned ? "Owned" : "Unrecruited"}
                 </p>
               </div>
             </div>
@@ -123,7 +153,11 @@ export function Gallery({
               </h3>
               <p>{info} Every 3 rounds.</p>
             </div>
-            {owned ? (
+            {hostile ? (
+              <p>
+                First encounter · {code(first)} {stages[first]}
+              </p>
+            ) : owned ? (
               <button className="primary" onClick={() => inspect(id)}>
                 View in Knights
               </button>

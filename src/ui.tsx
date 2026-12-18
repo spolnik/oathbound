@@ -35,7 +35,7 @@ export function Face({ id, save }: { id: number; save?: Save }) {
   return (
     <span
       title={names[id]}
-      className={"face r" + ranks[id]}
+      className={"face " + (id >= ranks.length ? "enemyRank" : "r" + ranks[id])}
       style={{
         backgroundPosition:
           ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",

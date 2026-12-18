@@ -906,69 +906,6 @@ meter::-webkit-meter-optimum-value {
 .partyFaces button:hover .face {
   box-shadow: 0 0 12px #ebb45488;
 }
-.veil > .picker {
-  width: 630px;
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
-}
-.formation {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.formation .card {
-  padding: 7px;
-  gap: 2px;
-}
-.formation .card > b {
-  margin-top: 6px;
-}
-.formation .card.selected {
-  background: #463521;
-  border-color: var(--gold);
-}
-.picker h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--gold);
-}
-.reserves {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  overflow: auto;
-  min-height: 84px;
-}
-.reserve {
-  background: #0d1219;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 10px;
-  text-align: left;
-  justify-content: start;
-  gap: 14px;
-  font-size: 13px;
-}
-.reserve .face {
-  width: 60px;
-  flex-shrink: 0;
-}
-.reserve em {
-  display: block;
-  font-size: 12px;
-}
-.reserve b {
-  color: var(--rank);
-}
-.reserve:hover {
-  border-color: var(--gold);
-}
-.pickerActions {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 12px;
-}
 .liveDamage {
   font-weight: 600;
   color: #89e1cb;
@@ -1109,20 +1046,6 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 600px) {
-  .formation {
-    gap: 5px;
-  }
-  .formation .card {
-    padding: 4px;
-    font-size: 12px;
-  }
-  .formation em {
-    font-size: 10px;
-  }
-  .reserves {
-    grid-template-columns: 1fr;
-  }
-  .veil > .picker,
   .veil > .result {
     padding: 14px;
     gap: 10px;
@@ -1192,18 +1115,5 @@ meter::-webkit-meter-optimum-value {
   .arena {
     justify-content: start;
     gap: 12px;
-  }
-  .formation .face {
-    max-width: 48px;
-  }
-  .picker > p {
-    display: none;
-  }
-  .veil > .picker {
-    gap: 6px;
-    padding: 10px;
-  }
-  .reserves {
-    overflow: visible;
   }
 }

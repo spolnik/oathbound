@@ -35,7 +35,8 @@ export function Battle({ fight, stage, finish }: Props) {
     const surface = canvas.current!;
     surface.addEventListener("webglcontextlost", fallback);
     import("./arena/battlefield")
-      .then(({ battlefield }) => {
+      .then(async ({ battlefield, prepareKnights }) => {
+        await prepareKnights(fight.ids);
         if (disposed) return;
         scene.current = battlefield(surface, fight, Math.floor(stage / 5));
         const c = clock.current;

@@ -1,0 +1,448 @@
+.warCouncil {
+  --gutter: clamp(16px, 2vw, 28px);
+  width: min(1050px, 96vw);
+  max-width: none;
+  padding: 0;
+  max-height: 94dvh;
+  margin: auto;
+  color: #f6eee0;
+  background: linear-gradient(115deg, #212731, #0c1017 67%);
+  border: 1px solid #977749;
+  box-shadow:
+    0 20px 70px #000b,
+    inset 0 1px #ffdf9926;
+  border-radius: 9px;
+  overscroll-behavior: contain;
+}
+.warCouncil::backdrop {
+  background: #02060de0;
+  backdrop-filter: blur(7px);
+}
+body:has(.warCouncil[open]) {
+  overflow: hidden;
+}
+.councilHeading,
+.councilActions,
+.musterTitle,
+.chosenHeading,
+.candidateName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.councilHeading,
+.musterTitle {
+  justify-content: space-between;
+}
+.councilHeading,
+.councilActions {
+  padding: 14px var(--gutter);
+  background: #10141b;
+  border-color: var(--border);
+}
+.councilHeading {
+  border-bottom: 1px solid var(--border);
+}
+.councilHeading h2 {
+  font-size: clamp(23px, 2.1vw, 32px);
+  color: var(--gold);
+}
+.councilHeading button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff20;
+  border-radius: 50%;
+}
+.muster {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(350px, 1fr);
+  gap: var(--gutter);
+  padding: 22px var(--gutter);
+}
+.musterTitle {
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #c5c6c7;
+}
+.musterTitle span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.musterTitle small {
+  letter-spacing: 0.13em;
+}
+.activeFour {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.bannerSlot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #0b0f15;
+  padding-bottom: 12px;
+  color: #c6c6c5;
+  font-size: 12px;
+  border: 1px solid #ffffff29;
+  border-radius: 5px;
+}
+.bannerSlot[aria-pressed="true"] {
+  color: #ffe3ae;
+  background: linear-gradient(0deg, #4c361f, #120f0a);
+  border-color: #ffce78;
+  box-shadow:
+    0 0 0 1px #ffce78,
+    0 0 20px #f7a93230;
+}
+.bannerSlot[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: #ffce78;
+}
+.bannerArt {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1/1.82;
+  max-height: 30dvh;
+  border-radius: 4px 4px 0 0;
+  background-size: 400% auto;
+  border-bottom: 2px solid var(--rank);
+}
+.bannerArt .roleBadge {
+  bottom: 5px;
+  left: 6px;
+}
+.levelPin,
+.bannerArt > svg {
+  background: #070a0dd9;
+  position: absolute;
+  top: 5px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.levelPin {
+  left: 4px;
+  font-size: 11px;
+  color: #fff4e1;
+}
+.bannerArt > svg {
+  right: 4px;
+  padding: 2px;
+  color: #86e6ae;
+}
+.bannerSlot b {
+  color: var(--rank);
+  margin-top: 5px;
+  font-size: 15px;
+}
+.chosen {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: #090e1599;
+  border: 1px solid #ffffff12;
+  border-radius: 5px;
+}
+.chosenHeading strong {
+  color: var(--rank);
+  font:
+    600 19px Cinzel,
+    serif;
+}
+.chosenHeading span,
+.ability {
+  font-size: 12px;
+  color: var(--muted);
+}
+.baseStats,
+.statDiff {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.baseStats {
+  margin: 10px 0 12px;
+}
+.baseStats span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #c2c6cb;
+}
+.baseStats svg {
+  color: var(--gold);
+}
+.baseStats b {
+  font-size: 14px;
+  color: #fff;
+}
+.chosen p {
+  font-size: 13px;
+  line-height: 1.55;
+  border-top: 1px solid #ffffff15;
+  padding-top: 10px;
+}
+.chosen p b {
+  color: var(--gold);
+  margin-right: 5px;
+}
+.bench {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.benchList {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  gap: 10px;
+  padding: 2px 4px 2px 2px;
+  scrollbar-color: #856943 #090d13;
+}
+.warCouncil .candidate {
+  width: 100%;
+  display: grid;
+  grid-template-columns: clamp(56px, 5vw, 75px) 1fr 16px;
+  flex-shrink: 0;
+  text-align: left;
+  padding: 14px 10px 14px 14px;
+  gap: 14px;
+  background: linear-gradient(110deg, #242d38, #141921);
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+}
+.candidate:hover,
+.candidate:focus-visible {
+  border-color: var(--gold);
+}
+.candidateName {
+  font-size: 12px;
+  color: #c2c7cb;
+}
+.candidateName b {
+  font-size: 16px;
+  color: var(--rank);
+}
+.ability {
+  display: block;
+  margin: 3px 0 10px;
+}
+.statDiff {
+  gap: 4px;
+}
+.statDiff span {
+  font: 500 10px Inter;
+  color: #adb3bc;
+}
+.statDiff b {
+  display: block;
+  margin-top: 3px;
+  white-space: nowrap;
+  color: #f8f2e9;
+  font-size: 12px;
+}
+.statDiff i {
+  font-size: 11px;
+  font-style: normal;
+  color: #a6aeb8;
+}
+.statDiff .gain i {
+  color: #8de9b2;
+}
+.statDiff .loss i {
+  color: #ff998b;
+}
+.swapIcon {
+  color: var(--gold);
+}
+.councilActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+}
+.councilActions span {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.councilActions button {
+  min-height: 44px;
+}
+.undoSwap {
+  color: var(--gold);
+  font-size: 14px;
+  padding-right: 6px;
+}
+.councilActions .primary {
+  min-width: 170px;
+}
+@media (max-width: 890px) {
+  .muster {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+  }
+  .bannerSlot b {
+    font-size: 12px;
+  }
+  .baseStats svg,
+  .swapIcon {
+    display: none;
+  }
+  .warCouncil .candidate {
+    grid-template-columns: 54px 1fr;
+    gap: 12px;
+  }
+  .chosen {
+    padding: 10px;
+  }
+  .activeFour {
+    gap: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .warCouncil {
+    width: min(96vw, 520px);
+    --gutter: 13px;
+    max-height: 97dvh;
+  }
+  .muster {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-block: 14px;
+  }
+  .councilHeading,
+  .councilActions {
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .councilActions span {
+    font-size: 0;
+  }
+  .councilActions .primary,
+  .councilActions .secondary {
+    padding: 8px 13px;
+    font-size: 14px;
+    min-width: 0;
+  }
+  .musterTitle {
+    font-size: 11px;
+    margin-bottom: 9px;
+  }
+  .musterTitle small {
+    font-size: 10px;
+  }
+  .bannerArt {
+    max-height: 16dvh;
+  }
+  .bannerSlot {
+    font-size: 10px;
+    gap: 2px;
+    padding-bottom: 7px;
+  }
+  .chosen {
+    margin-top: 12px;
+  }
+  .chosenHeading strong {
+    font-size: 15px;
+  }
+  .baseStats {
+    margin: 6px 0;
+  }
+  .baseStats b {
+    font-size: 12px;
+  }
+  .chosen p {
+    font-size: 12px;
+    padding-top: 6px;
+    line-height: 1.45;
+  }
+  .benchList {
+    flex: 0 1 auto;
+    max-height: clamp(157px, 100dvh - 535px, 325px);
+    gap: 7px;
+  }
+  .warCouncil .candidate {
+    padding: 9px 10px;
+  }
+  .levelPin {
+    font-size: 10px;
+    padding: 2px 4px;
+    top: 3px;
+  }
+  .ability {
+    font-size: 11px;
+    margin: 2px 0 5px;
+  }
+  .candidateName b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .warCouncil {
+    --gutter: 9px;
+  }
+  .councilActions .secondary,
+  .councilActions .primary {
+    font-size: 12px;
+  }
+  .statDiff b,
+  .statDiff i,
+  .baseStats span,
+  .bannerSlot b {
+    font-size: 10px;
+  }
+}
+
+.teamTotals {
+  margin-top: 14px;
+  padding: 15px;
+  background: #090e1599;
+  border-radius: 5px;
+  border: 1px solid #ffffff12;
+}
+.teamTotals .statDiff {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 12px;
+}
+.teamTotals svg {
+  vertical-align: middle;
+  color: var(--gold);
+  margin-right: 3px;
+}
+.teamTotals .statDiff b {
+  font-size: 17px;
+}
+@media (max-width: 740px) {
+  .teamTotals {
+    margin: 0;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .teamTotals small {
+    font-size: 10px;
+    max-width: 54px;
+  }
+  .teamTotals .statDiff {
+    flex: 1;
+    margin: 0;
+  }
+  .teamTotals .statDiff b {
+    font-size: 12px;
+  }
+  .benchList {
+    max-height: clamp(157px, 100dvh - 602px, 310px);
+  }
+}

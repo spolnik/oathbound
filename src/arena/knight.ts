@@ -1,4 +1,5 @@
 import * as T from "three";
+import { recruit, animateRecruit } from "./company";
 import { roles } from "../game";
 import { Forge, pi, joint } from "./forge";
 
@@ -20,6 +21,8 @@ export type Knight = ReturnType<typeof knight>;
 
 // The local forward direction is +Z. All hinge offsets are in model units.
 export function knight(parent: T.Object3D, id: number) {
+  const detailed = recruit(parent, id);
+  if (detailed) return detailed;
   const role = roles[id],
     enemy = id >= 12,
     hood = role === "Ranger",
@@ -365,6 +368,7 @@ export function pose(
   recoil = 0,
   down = 0,
 ) {
+  if ("rest" in k) return animateRecruit(k, t, move, swing, recoil, down);
   const breath = Math.sin(t * 2.7) * 0.016;
   k.body.position.y = breath;
   k.body.rotation.set(

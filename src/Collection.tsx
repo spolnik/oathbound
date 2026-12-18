@@ -121,7 +121,7 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
                 )}
               </div>
             ) : status === "ready" ? (
-              <button className="link" onClick={() => run([0])}>
+              <button className="link" onClick={() => run([11])}>
                 <Play size={14} /> Free preview
               </button>
             ) : status === "fallback" ? (

@@ -1,4 +1,5 @@
 import * as T from "three";
+export { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
@@ -30,6 +31,7 @@ export function battlefield(
   const homes = fight.ids.map(() => new V());
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
+    if (id === 15) unit.root.scale.setScalar(1.25);
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
     const shadow = new T.Mesh(
@@ -181,12 +183,33 @@ export function battlefield(
       );
       if (active && !ranged) {
         if (unit.role === "Guardian" && frame.log.endsWith("Shield bash")) {
-          unit.arms[1].arm.rotation.x -= 0.83 * power;
-          unit.arms[1].hand.rotation.x += 0.83 * power;
+          const shield =
+            unit.arms["rest" in unit && unit.rest.id === 5 ? 0 : 1];
+          shield.arm.rotation.x -= 0.83 * power;
+          shield.hand.rotation.x += 0.83 * power;
         }
         unit.body.rotation.y -= power * 0.81;
-        unit.arms[0].arm.rotation.x -= 0.62 * power;
-        unit.arms[0].hand.rotation.x += 0.66 * power;
+        // Blender weapons hang point down at rest. Bring the blade
+        // forward at contact, keeping both hands on Edric's long axe.
+        if ("rest" in unit) {
+          if (
+            unit.role === "Reaver" ||
+            (unit.role === "Guardian" &&
+              unit.rest.id !== 5 &&
+              !frame.log.endsWith("Shield bash"))
+          ) {
+            for (const grip of unit.rest.id === 10 || unit.rest.id === 15
+              ? unit.arms
+              : [unit.arms[0]]) {
+              grip.arm.rotation.x -= 0.67 * power;
+              grip.hand.rotation.x -=
+                (unit.rest.id === 2 ? 0.18 : 0.82) * power;
+            }
+          }
+        } else {
+          unit.arms[0].arm.rotation.x -= 0.62 * power;
+          unit.arms[0].hand.rotation.x += 0.66 * power;
+        }
         if (multi) unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
       circle.visible = !dead || (after < 0 && hitNow);

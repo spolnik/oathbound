@@ -1,4 +1,5 @@
 import * as T from "three";
+export { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
 import { disposeScene, lights, Forge } from "./forge";
 
@@ -12,7 +13,9 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
+  renderer.toneMappingExposure = 0.85;
   const key = lights(scene);
+  key.intensity = 2.2;
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
   key.shadow.camera.updateProjectionMatrix();
   const model = knight(scene, id);
@@ -20,12 +23,22 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
   const stand = new Forge();
   stand.plate(0x3c4047, 0, -0.116, 0, 0.81, 0.9, 0.16, 1, 0, 0, 48);
   stand.plate(0xc69b59, 0, -0.056, 0, 0.84, 0.84, 0.026, 1, 0, 0, 48);
-  stand.plate(0x545664, 0, -0.021, 0, 0.79, 0.82, 0.042, 1, 0, 0, 48);
+  stand.plate(0x242630, 0, -0.021, 0, 0.79, 0.82, 0.042, 1, 0, 0, 48);
+  for (const r of [0.62, 0.67, 0.78]) {
+    stand.add(
+      new T.TorusGeometry(r, 0.004, 5, 72),
+      0x99713d,
+      0,
+      0.001,
+      0,
+      Math.PI / 2,
+    );
+  }
   stand.mesh(
     scene,
     new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
   );
-  let angle = -0.19,
+  let angle = -0.055,
     dragging = false,
     prev = 0,
     zoom = 1;
@@ -58,7 +71,7 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     if (e.key === "ArrowLeft") angle -= 0.25;
   }
   function closeUp() {
-    zoom = zoom === 1 ? 1.55 : 1;
+    zoom = zoom === 1 ? 1.82 : 1;
   }
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
@@ -73,11 +86,16 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     const t = still ? 0 : ms * 0.001;
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
     pose(model, t);
-    camera.position.set(0, 1.56, Math.max(4.94, 4.02 / camera.aspect) / zoom);
-    camera.lookAt(0, zoom === 1 ? 1.13 : 1.55, 0);
+    camera.position.set(
+      0,
+      zoom === 1 ? 1.21 : 1.75,
+      Math.max(id === 0 ? 4.25 : 4.11, 2.28 / camera.aspect) / zoom,
+    );
+    camera.lookAt(0, zoom === 1 ? 1.09 : 1.69, 0);
     renderer.render(scene, camera);
   }
   draw(0);
+  canvas.dataset.model = "rest" in model ? "blender" : "fallback";
   renderer.setAnimationLoop(draw);
   return () => {
     renderer.setAnimationLoop(null);

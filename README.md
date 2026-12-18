@@ -10,13 +10,13 @@ Keep using the same browser profile and address. The game stores your progress i
 
 ## Play
 
-- Choose four knights on the campaign screen. Select a party portrait, pick a reserve and save the lineup. Finn and Osric are available from the start. Shields mark Guardians, bows mark Rangers, axes mark Reavers and crosses mark Clerics.
+- Choose four knights on the campaign screen. Select a party portrait to compare each reserve with the selected knight. Green and red numbers show gains and losses with current gear. Party totals compare the draft with the saved lineup. Undo rewinds one swap, Cancel discards all swaps and Save party keeps them. Finn and Osric are available from the start. Shields mark Guardians, bows mark Rangers, axes mark Reavers and crosses mark Clerics.
 - Start a battle and watch individual and team damage accumulate. The battle report compares damage dealt, damage taken and healing, including when you skip the replay. Only actual HP lost or restored counts. Pause, accelerate or skip the replay. Your party earns experience and a piece of gear on victory. Replaying a cleared stage gives smaller shard and XP rewards.
 - Open the armory from a victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Spend 100 shards per summon. Epic or better is guaranteed within ten summons and Legendary within eighty. Duplicate knights become gold.
 - Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
-- Gallery includes all 12 knights. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model.
-- Try Free preview in Summon to see the helmet break apart and a knight land without spending shards. You can skip or replay a reveal. Reduced motion skips the ceremony for actual draws.
+- Gallery includes all 12 recruits and a separate Enemies filter with four campaign opponents. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size.
+- Try Free preview in Summon to see Seraph’s helmet break apart and Seraph land without spending shards. You can skip or replay a reveal. Reduced motion skips the ceremony for actual draws.
 
 ## Development
 
@@ -24,6 +24,6 @@ Keep using the same browser profile and address. The game stores your progress i
 - `npm test` runs the game and save validation tests.
 - `npm run build` type-checks and builds static files in `dist`.
 - `npm run e2e` exercises the game in isolated Microsoft Edge profiles using Playwright.
-- [Game data and rules](src/game.ts) feed the [battle simulator](src/combat.ts), which produces frames for the UI. The [3D battlefield](src/arena/battlefield.ts) and portrait mode share the same simulation. Portraits work when WebGL is unavailable. The [Three.js knights](src/arena/knight.ts) share articulated models across combat, gallery and summons. Each has a fixed appearance. Equipment affects stats. Balance is provisional.
+- [Game data and rules](src/game.ts) feed the [battle simulator](src/combat.ts), which produces frames for the UI. The [3D battlefield](src/arena/battlefield.ts) and portrait mode share the same simulation. Portraits work when WebGL is unavailable. The [Blender knights](art/knights.py) share articulated models across combat, gallery and summons. Three.js animates the joints at runtime and uses [simplified models](src/arena/knight.ts) if a model cannot be loaded. Each has a fixed appearance. Equipment affects stats. Balance is provisional.
 - The [art prompts](docs/art.md) document original generated backgrounds, portraits and loot. Assets and fonts are bundled locally.
-- [Blender source](art/helm.py) builds the great helm. Rebuild with `blender --background --factory-startup --python-exit-code 1 --python art/helm.py`. Blender is optional for development. The browser loads the exported [model](public/helm.glb) on the Summon screen via Three.js with an illustrated fallback.
+- Open [the packed scene](art/Company.blend) in Blender 5.3 to inspect the models. The [Blender script](art/knights.py) builds all 16 combatants and exports Seraph’s winged helm as a separate breakable [model](public/helm.glb). See the [art notes](docs/art.md) to rebuild the meshes. No Blender installation is needed to play.

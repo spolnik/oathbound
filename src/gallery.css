@@ -299,3 +299,70 @@
     height: 340px;
   }
 }
+
+.artModes .compareButton {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+}
+.loadingModel {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+}
+.inspectKnight {
+  padding: 14px;
+  color: var(--gold);
+  border: 1px solid #927343;
+  border-radius: 6px;
+  margin: auto;
+  background: radial-gradient(
+    ellipse at 75% 40%,
+    #323238,
+    #10151d 49%,
+    #080b10
+  );
+  width: min(94vw, 82dvh + 36px);
+  max-width: 98vw;
+}
+.inspectKnight::backdrop {
+  background: #020509e6;
+}
+.inspectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.inspectionHeader h2 {
+  font-size: 23px;
+  margin: 0;
+}
+.inspectionHeader button {
+  padding: 5px;
+  color: var(--gold);
+}
+.inspectionPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.inspectionPair .artViewport {
+  height: min(82dvh, 94vw - 36px, 100dvh - 144px);
+}
+.inspectKnight em {
+  display: block;
+  margin-top: 10px;
+}
+
+.enemyRank {
+  --rank: #e89883;
+}
+.rarityFilters button.enemyRank {
+  margin-left: auto;
+}
+.archive .card.enemyRank b {
+  font-size: clamp(12px, 1vw, 16px);
+  overflow-wrap: anywhere;
+}

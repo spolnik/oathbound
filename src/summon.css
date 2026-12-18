@@ -43,8 +43,12 @@
 .ritual canvas[hidden] {
   display: none;
 }
-.ritual .icon {
-  width: 200px;
+.seraphPortrait {
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 1 / 2;
+  background: url(/company-2.webp) right center / 400% 100%;
+  mask-image: radial-gradient(ellipse 52% 64%, black 73%, transparent);
 }
 .arrivalNames {
   position: absolute;

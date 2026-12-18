@@ -1,0 +1,198 @@
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { glow, haze } from "./effects";
+import { roles, names } from "../game";
+
+const templates = new Map<number, T.Group>();
+const loading = new Map<number, Promise<void>>();
+const sheets = new Map<number, Promise<T.Texture>>();
+
+function sheet(index: number) {
+  let map = sheets.get(index);
+  if (!map) {
+    map = new T.TextureLoader()
+      .loadAsync("/company-" + index + ".webp")
+      .then((texture) => {
+        texture.flipY = false;
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.anisotropy = 4;
+        return texture;
+      })
+      .catch((error) => {
+        sheets.delete(index);
+        throw error;
+      });
+    sheets.set(index, map);
+  }
+  return map;
+}
+
+// One template per recruit. Clones have their own transforms but share immutable
+// geometry and materials, including when a ten-pull contains duplicates.
+async function load(id: number) {
+  const [{ scene }, texture] = await Promise.all([
+    new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
+    sheet(Math.floor(id / 4)),
+  ]);
+  scene.traverse((node) => {
+    if (node.userData.rigJoint) node.name = node.userData.rigJoint;
+    if (!(node instanceof T.Mesh)) return;
+    node.castShadow = true;
+    const m: T.MeshStandardMaterial = node.material;
+    if (["Plate", "Cloth", "Portrait"].includes(m.name)) {
+      m.map = texture;
+      m.emissiveMap = texture;
+      m.emissive.setScalar(m.name === "Portrait" ? 0.44 : 0.31);
+      m.color.setScalar(m.name === "Plate" ? 1.08 : 0.88);
+    }
+    if (m.name === "Cinder") {
+      m.emissive.setHex(0xf33108);
+      m.emissiveIntensity = 1.28;
+    }
+    if (m.name === "Sun") {
+      m.emissive.setHex(0xffbb39);
+      m.emissiveIntensity = 2;
+    }
+  });
+  for (const name of [
+    "Root",
+    "Hips",
+    "Spine",
+    "Head",
+    "Mantle",
+    "GripL",
+    "GripR",
+    "ArmL",
+    "ArmR",
+    "ElbowL",
+    "ElbowR",
+    "ThighL",
+    "ThighR",
+    "KneeL",
+    "KneeR",
+  ]) {
+    if (!scene.getObjectByName(name)) throw new Error("Missing joint: " + name);
+  }
+  templates.set(id, scene);
+}
+
+export async function prepareKnights(ids: number[]) {
+  await Promise.all(
+    [...new Set(ids)].map((id) => {
+      if (id >= names.length || templates.has(id)) return;
+      if (!loading.has(id)) {
+        loading.set(
+          id,
+          load(id)
+            .catch((e) => {
+              console.warn("Using the lightweight knight for", id, e);
+            })
+            .finally(() => loading.delete(id)),
+        );
+      }
+      return loading.get(id);
+    }),
+  );
+}
+
+export function recruit(parent: T.Object3D, id: number) {
+  const model = templates.get(id)?.clone();
+  if (!model) return;
+  const root = model.getObjectByName("Root")!;
+  const bone = (name: string) => root.getObjectByName(name)!;
+  parent.add(root);
+  const arms = ["R", "L"].map((s) => ({
+    arm: bone("Arm" + s),
+    elbow: bone("Elbow" + s),
+    hand: bone("Grip" + s),
+  }));
+  const legs = ["R", "L"].map((s) => ({
+    thigh: bone("Thigh" + s),
+    knee: bone("Knee" + s),
+  }));
+  if (id === 11 || id === 6) {
+    const halo = glow(
+      arms[1].hand,
+      haze(),
+      id === 11 ? 0xffbe53 : 0x42dacc,
+      0.31,
+    );
+    halo.position.set(0, 0.599, 0.055);
+    halo.material.opacity = id === 11 ? 0.94 : 0.43;
+  }
+  const hips = bone("Hips"),
+    body = bone("Spine");
+  return {
+    root,
+    body,
+    hips,
+    arms,
+    legs,
+    role: roles[id],
+    head: bone("Head"),
+    cape: bone("Mantle"),
+    rest: { id, hip: hips.position.y, spine: body.position.y },
+  };
+}
+
+type Rig = NonNullable<ReturnType<typeof recruit>>;
+
+export function animateRecruit(
+  k: Rig,
+  t: number,
+  move: number,
+  swing: number,
+  recoil: number,
+  down: number,
+) {
+  const breath = Math.sin(t * 2.35);
+  const { id, hip, spine } = k.rest;
+  k.hips.position.y = hip - move * 0.074 - down * 0.49;
+  k.hips.rotation.x = down * 1.25;
+  k.body.position.y = spine + breath * 0.004;
+  const stance = id === 10 || id === 15 ? 0 : id === 7 ? -0.09 : 0.12;
+  k.body.rotation.set(
+    move * 0.18 - recoil * 0.31 + 0.007 * breath,
+    stance + swing * 0.54,
+    0,
+  );
+  k.head.rotation.set(
+    -0.018 + recoil * 0.35,
+    -stance * 0.65 - 0.28 * swing + 0.055 * Math.sin(t * 1.45),
+    0,
+  );
+  k.cape.rotation.x = 0.015 + 0.028 * Math.sin(t * 2.5) + move * 0.43;
+  k.legs.forEach(({ thigh, knee }, i) => {
+    const gait = move * Math.sin(t * 21) * (i ? 1 : -1);
+    thigh.rotation.set(
+      gait * 0.64 - down * 0.95 + (i ? 0.045 : -0.045),
+      i ? 0.18 : -0.09,
+      0,
+    );
+    knee.rotation.x = Math.max(0, -gait) * 0.68 + down * 1.14;
+  });
+  k.arms.forEach(({ arm, elbow, hand }, i) => {
+    const s = i ? 1 : -1;
+    arm.rotation.set(-0.035 * move, 0, s * (recoil * 0.45 + move * 0.12));
+    elbow.rotation.set(0, 0, 0);
+    hand.rotation.set(0, 0, 0);
+    if (k.role === "Ranger") {
+      arm.rotation.x = -(i ? 0.92 : 1.04) * swing;
+      arm.rotation.y = (i ? -0.46 : 0.9) * swing;
+      elbow.rotation.x = i ? 0 : -0.92 * swing;
+      hand.rotation.x = -arm.rotation.x - elbow.rotation.x;
+    } else if (k.role === "Cleric") {
+      if (i) {
+        arm.rotation.x = -0.76 * swing;
+        hand.rotation.x = 0.93 * swing;
+      }
+    } else if ((id === 5 ? i === 0 : i === 1) && id !== 10 && id !== 15) {
+      arm.rotation.x = -0.23 * swing;
+      hand.rotation.x = 0.23 * swing;
+    } else {
+      arm.rotation.x = -1.24 * swing;
+      elbow.rotation.x = -0.38 * swing;
+      hand.rotation.x = -0.66 * swing;
+    }
+  });
+}

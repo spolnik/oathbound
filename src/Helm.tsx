@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import type { ritual } from "./arena/ritual";
-import { Icon } from "./ui";
 
 type Props = {
   sequence: number[] | null;
@@ -48,11 +47,15 @@ export function Helm({ sequence, show, done, status, setStatus }: Props) {
     <div className="ritual">
       <canvas
         ref={target}
-        aria-label="Templar great helm"
+        aria-label="Seraph’s winged helm"
         hidden={status === "fallback"}
       />
       {status === "fallback" ? (
-        <Icon id={0} />
+        <div
+          className="seraphPortrait"
+          role="img"
+          aria-label="Seraph in her winged helm"
+        />
       ) : status === "loading" ? (
         <span>Lighting the braziers…</span>
       ) : null}

@@ -2,6 +2,8 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Forge, lights, pi, V, disposeScene } from "./forge";
+import { patina } from "./patina";
+import { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
 import {
   haze,
@@ -34,7 +36,7 @@ export function ritual(
   });
   renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMappingExposure = 0.82;
   const env = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer);
   const reflections = pmrem.fromScene(env);
@@ -42,11 +44,18 @@ export function ritual(
   scene.environmentIntensity = 0.38;
   env.dispose();
   pmrem.dispose();
-  lights(scene);
+  const key = lights(scene);
+  key.position.set(-5, 6, 3);
+  key.intensity = 2.4;
   const camera = new T.PerspectiveCamera(33, 1, 0.1, 45);
   const map = haze();
   const helmet = new T.Group();
   scene.add(helmet);
+  // Scale each fragment to the dais so its burst travels in world units.
+  for (const piece of model.children) {
+    piece.scale.multiplyScalar(7.0);
+    piece.position.multiplyScalar(7.0);
+  }
   helmet.add(model);
   const shards: {
     mesh: T.Mesh;
@@ -66,9 +75,11 @@ export function ritual(
     v.x += 0.37 * Math.sin(i * 9);
     v.y += 0.36 * Math.cos(i * 13);
     v.z *= 0.4;
-    if (o.material.name === "Embers") {
+    if (o.material.name === "Ivory" || o.material.name === "Gold")
+      patina(o.material);
+    if (o.material.name === "Shadow") {
       o.material.emissive.setHex(0xff4205);
-      o.material.emissiveIntensity = 2.6;
+      o.material.emissiveIntensity = 0.012;
     }
     shards.push({
       mesh: o,
@@ -93,8 +104,8 @@ export function ritual(
     return jet;
   });
   const eyes = [-1, 1].map((s) => {
-    const e = glow(helmet, map, 0xff6413, 1);
-    e.position.set(s * 0.41, 0.26, 0.938);
+    const e = glow(helmet, map, 0xffa43d, 0.62);
+    e.position.set(s * 0.29, 0.08, 0.89);
     return e;
   });
   const ash = sparks(scene, 160, 0xffbb60, 2.4);
@@ -145,9 +156,13 @@ export function ritual(
     characters.length = 0;
     show([]);
   }
-  function play(ids: number[]) {
+  let ticket = 0;
+  async function play(ids: number[]) {
+    const request = ++ticket;
     reset();
     if (!ids.length) return;
+    await prepareKnights(ids);
+    if (request !== ticket) return;
     resize();
     batch = ids.length === 1 ? 1 : camera.aspect > 1.92 ? 5 : 2;
     for (const id of ids) {
@@ -192,9 +207,14 @@ export function ritual(
       Math.sin(t * 0.62) * 0.51 * (1 - charge),
       0.022 * Math.sin(t * 2) + charge * 0.013 * Math.cos(t * 42),
     );
-    helmet.position.set(0, 1.46 + Math.sin(t * 1.6) * 0.064 + 0.12 * charge, 0);
+    helmet.position.set(0, 1.37 + Math.sin(t * 1.6) * 0.064 + 0.12 * charge, 0);
     const scatter = Math.max(0, explosion);
     for (const [i, s] of shards.entries()) {
+      if (
+        s.mesh.material instanceof T.MeshStandardMaterial &&
+        s.mesh.material.name === "Shadow"
+      )
+        s.mesh.material.emissiveIntensity = 0.012 + charge * 2.7;
       s.mesh.position.copy(s.start).addScaledVector(s.velocity, scatter);
       s.mesh.position.y -= scatter * scatter * 5;
       s.mesh.rotation.copy(s.rotation);
@@ -211,15 +231,18 @@ export function ritual(
         h,
         1,
       );
-      if (i < 2) jet.position.y = 0.23 + 0.37 * h;
-      else if (i >= 5) jet.position.y = -0.19 + 0.39 * h;
+      if (i < 2) {
+        jet.position.y = 0.08 + 0.37 * h;
+        jet.position.z = 0.38 + charge * 0.54;
+      } else if (i >= 5) jet.position.y = -0.19 + 0.39 * h;
     });
     eyes.forEach((e) => {
-      e.scale.set(1.36, 0.41 + charge, 1);
+      e.scale.set(0.58 + charge, 0.14 + charge, 1);
+      e.material.opacity = 0.24 + 0.76 * charge;
       e.visible = explosion < 0;
     });
     fireLight.intensity =
-      (1.75 + charge * 10 + 0.56 * Math.sin(t * 13)) * (1 - reveal);
+      (0.55 + charge * 10 + 0.26 * Math.sin(t * 13)) * (1 - reveal);
     aura.material.opacity = (0.56 + 0.25 * charge) * (1 - reveal);
     blaze.material.opacity = clamp(1 - Math.abs(explosion) * 3.9) * 0.95;
     boom(explosion / 0.98, 0, 1.37, 0, false, 2.7);
@@ -295,6 +318,7 @@ export function ritual(
       play(ids);
     },
     dispose() {
+      ticket++;
       observer.disconnect();
       renderer.setAnimationLoop(null);
       reflections.dispose();

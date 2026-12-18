@@ -25,3 +25,23 @@ Use case: stylized-concept. The reference is our original knight roster. Create 
 Built-in imagegen, public/chapel.webp
 
 Use case: stylized-concept. A wide 16:9 cinematic, highly realistic dark fantasy environment painting for an original medieval RPG summoning screen. Empty ruined gothic Templar chapel at night, symmetrical, straight-on framing. Massive carved gothic pointed arches recede to a dark shadowy center in the midground. Narrow tall crimson and faded gold heraldic cloth banners with ivory crosses hang near the stone pillars on the far left and right edges. Orange braziers and many tiny votive candles on both outer sides provide dramatic warm flickering light with realistic reflections on a floor of old wet dark stone. Faint cold blue moonbeams descend from a high oculus through volumetric haze. Deep midnight blue and black shadows, atmospheric contrast, small areas of bright ember orange. Spacious center is mostly dark atmospheric blue smoke for a foreground game model. No foreground object. No central altar. No human, no armor, no helmet, no people. No text, interface, lettering, heraldic lettering, watermarks or border.
+
+## Campaign enemy lineup
+
+Built-in imagegen with public/knights.webp as the reference. The output is stored as public/company-3.webp at 1774 × 887.
+
+Use case: stylized-concept. The reference is our original knight roster. Create one WIDE landscape 2:1 sprite sheet with exactly FOUR full-length standing characters, evenly spaced in ONE horizontal row of four equally wide vertical panels. Use the reference's BOTTOM (FOURTH) row only. From left to right: 1. outlaw archer man with torn brown hood and brown cloth mask, dusty brown cloak, worn leather cuirass and steel shoulder plates, quiver, tall wooden longbow held at viewer right. 2. fierce burly raider, iron chainmail coif, thick red beard with braids, fur mantle and dark iron armor, one-handed bearded battle axe in hand on viewer left. 3. imposing blackguard enclosed in blackened spiked steel plate, sharp black closed helm with red glowing eye slits, ragged crimson cloak, long straight steel sword pointing down on viewer left and black kite shield with a red sigil on viewer right. 4. skeletal undead Dread King with a skull face, black pointed iron crown with red ruby, charred black plate armor with narrow fiery orange cracks, towering spiked pauldrons and tattered black robes, wielding giant double-bladed battle axe standing upright with blade on the ground between feet. Preserve their exact appearances, colors and painterly realistic medieval fantasy style. Camera zoomed out so each character is entirely visible, from headgear to boots with 5% padding above head and below feet. Proud grounded stance, near frontal view, dramatic rim lighting, intricate engraved armor and detailed fabric. Each character must be perfectly centered in its own quarter of the image with room on each side, all four the same scale, no overlap, no cropping. Feet on shadowy stone ground, near-black charcoal background with faintly illuminated smoky haze behind each figure, dark vignetted edges. No text or labels, no border lines, no interface, no additional people.
+
+## Blender models
+
+Open [Company.blend](../art/Company.blend) in Blender 5.3. The four texture sheets are packed inside. Each combatant has a named collection, with rigid meshes parented to 15 joint objects. Switch to Material Preview to see the paint. The gallery, battle and summoning scenes in Three.js animate the joints. The painting supplies texture coordinates for the faces, cloth and armor, while shield curvature, helmets, weapon profiles, folds and limbs are modeled as geometry. The hidden sides and backs are interpreted from the front views.
+
+Rebuild from the repository root with Blender 5.3 on your path.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/knights.py
+```
+
+This regenerates public/knights/0.glb through public/knights/15.glb and public/helm.glb. The script exports the same helmet fragments from Seraph's head a second time with a centered origin for summoning. The material names Plate, Cloth and Portrait tell the browser to bind the corresponding company sheet, keeping each shared image out of the GLBs. The game expects the rigJoint property and the existing numeric IDs.
+
+The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
