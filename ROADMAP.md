@@ -73,9 +73,15 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Repair the waist joins, fit Gareth's mail and Edric's lion, sculpt Isolde's rose and drape Seraph's hair, skirts and second belt. Review all 19 turns and check Edric's blade position ([8963d51](https://github.com/spolnik/oathbound/commit/8963d51)).
 
+- [x] Fit the other 22 women to Seraph’s stance and inspect the resulting silhouettes and grips ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
+- [x] Paint 41 new characters and three castle landscapes. Match all portraits to the gallery and battle icons ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
+- [x] Build reusable elf, dwarf, goblin and hobgoblin rigs, export 41 Blender models and inspect their turns ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
+- [x] Add 30 summons and 11 opponents, including three kings, with histories, skill kits and tower encounters ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
+- [x] Extend the campaign through chapters IV–VI and verify balance, old saves, difficulty unlocks and the browser UI ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 9.3/10. Next, match the embroidery and visor inlay on Seraph, Darius's dark shoulder relief and the loose hair around Elara's temples. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 60 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
 
