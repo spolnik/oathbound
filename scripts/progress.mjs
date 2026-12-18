@@ -8,7 +8,7 @@ console.log(
 for (const section of plan.split(/^## /m).slice(1)) {
   const [name, ...lines] = section.trim().split("\n");
   console.log("\n" + name);
-  const entries = lines.filter((line) => line.startsWith("- ["));
+  const entries = lines.filter((line) => line.startsWith("- "));
   if (!entries.length) console.log("  —");
   for (const entry of entries)
     console.log(entry.replace(/\[([^\]]+)\]\(https:[^)]+\)/g, "$1"));
