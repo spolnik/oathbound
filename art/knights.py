@@ -136,6 +136,7 @@ for key, rgb, metallic, rough in [
     ("Aqua", 0x1CAEAE, 0.33, 0.2),
     ("Ivory", 0xBDB6A9, 0.58, 0.38),
     ("Onyx", 0x393441, 0.69, 0.36),
+    ("Goose", 0xD3C4A7, 0.02, 0.84),
     ("Crimson", 0x89141D, 0.12, 0.64),
     ("Cinder", 0xF8420B, 0.3, 0.28),
     ("Ember", 0xFF7210, 0.21, 0.38),
@@ -562,8 +563,12 @@ def cape_material():
     shade = (
         0.78 + 0.17 * np.sin(10 * x + 6 * y) + 0.13 * np.cos(22 * x - 3 * y) + detail
     )
-    wave = np.cos(17 * pi * x) * np.sin(15 * pi * y)
-    weave = 0.07 * np.cos(28 * wave) + 0.045 * np.sin(94 * x + 29 * y)
+    # Fine warp and weft below the main damask. Keep the pattern
+    # directional so pale cloth does not show concentric moire rings.
+    weave = 0.022 * np.cos(722 * x + 4 * np.sin(y * 28)) + 0.027 * np.sin(
+        994 * y + 1.6 * np.cos(60 * x)
+    )
+    weave += 0.015 * np.cos(316 * x + 211 * y)
     edge = np.minimum(np.minimum(x, 1 - x), 1 - y)
     stitch = np.abs(np.sin(68 * (x + y))) * 0.016 + 0.032
     thread = (
@@ -576,7 +581,17 @@ def cape_material():
     damask = np.sin(28 * pi * x + 2 * np.sin(29 * y)) * np.sin(
         39 * pi * y + np.cos(21 * x)
     )
-    shade += 0.068 * np.maximum(0, damask)
+    shade += 0.055 * np.maximum(0, damask)
+    if idx not in (4, 12, 13, 15):
+        # A small quatrefoil runs between the two stitched borders.
+        along = np.where(1 - y < np.minimum(x, 1 - x), x * 19, y * 28)
+        a = along % 1 - 0.5
+        b = (edge - 0.037) * 22
+        rosette = 0.222 + 0.07 * np.cos(4 * np.arctan2(b, a))
+        motif = np.abs(np.hypot(a, b) - rosette) < 0.047
+        thread |= motif | (np.hypot(a, b) < 0.048)
+        thread &= edge > 0.007
+
     if idx in (4, 12, 13, 15):
         # Worn linen or charred silk. Break the border and the charge
         # where the fabric has thinned away.
@@ -761,6 +776,24 @@ def cloak():
         12: 53,
         18: 0,
     }.get(idx, 43)
+    if idx in (17, 18):
+        for side in (-1, 1):
+            pinned_mantle(side, brocade, fold)
+        if idx == 17:
+            clasp(-46, 204, 82)
+            jewel(46, 205, 79, 9, "Ruby")
+            cord(
+                GOLD,
+                [
+                    (-46, 204, 79),
+                    (-15, 216, 73),
+                    (0, 217, 72),
+                    (15, 216, 73),
+                    (46, 205, 79),
+                ],
+                1.8,
+            )
+        return
     # Folds of cloth gathering around the clasp.
     for s in (-1, 1):
         if idx in (2, 5, 10, 13):
@@ -806,6 +839,60 @@ def clasp(x, y, z):
     )
 
 
+def pinned_mantle(s, brocade, back):
+    # Gather the cloak into a pair of pins either side of Flamus's
+    # breastplate, or one emerald on Malrec. Pass the silk over the
+    # inner shoulder flange and behind the joint's spiked outer edge.
+    archer = idx == 17
+    anchor = 46 if archer else 4
+
+    def point(u, v):
+        b = back(s * (0.39 + 0.58 * v), 0.012 + 0.182 * v)
+        fan = sin(pi * u) ** 0.56
+        fold = fan * (5 * sin(18 * v + 4 * u) + 2.4 * sin(29 * v - 5 * u))
+        profile = [
+            (anchor + 3 * v, 197 + 13 * v, 76 + 2 * v),
+            (43 + 36 * v, 174 + 61 * v, 52 + 28 * v),
+            (50 + 54 * v, 164 + 76 * v, 26 + 55 * v),
+            (54 + 73 * v, 161 + 63 * v, 2 + 61 * v),
+            (56 + 75 * v, 164 + 56 * v, -19 + 29 * v),
+            (56 + 69 * v, 175 + 78 * v, -41 - 22 * v),
+            (abs(b[0]), b[1], b[2]),
+        ]
+        # Catmull-Rom interpolation through the measured contact points.
+        i = min(5, int(6 * u))
+        t = 6 * u - i
+        a, p, q, d = [
+            Vector(profile[k]) for k in (max(0, i - 1), i, i + 1, min(6, i + 2))
+        ]
+        x, y, z = p + 0.5 * t * (
+            q - a + t * (2 * a - 5 * p + 4 * q - d + t * (3 * (p - q) + d - a))
+        )
+        x += fold * v
+        y -= fold * (1 - v)
+        z += 1.42 * fold * cos(pi * u)
+        return (s * x, y, z, 1774 * (0.21 + 0.56 * u), 887 * (0.72 + 0.28 * v))
+
+    rows = [[point(i / 60, j / 36) for i in range(61)] for j in range(37)]
+    surface(rows[::s], brocade)
+    for v in (0.01, 0.94, 1):
+        cord(
+            trim, [point(i / 60, v)[:3] for i in range(61)], 1.1 if v == 1 else 0.62, 6
+        )
+    # Return the cut edge into the shoulder and collar lining.
+    for j in (0, 36):
+        hem = rows[j]
+        under = [
+            (
+                (s * 30, 194, z * 0.46, tx, ty - 20)
+                if j == 0
+                else (0.92 * x, y + 8, z * 0.68, tx, ty - 8)
+            )
+            for x, y, z, tx, ty in hem
+        ]
+        surface([hem, under], brocade)
+
+
 def shawl(s, brocade, anchor, back):
     # A bias-cut panel passes over the shoulder and rolls back into the
     # cloak. The lower edge follows a longer arc, giving it a natural sag.
@@ -833,16 +920,16 @@ def shawl(s, brocade, anchor, back):
         # Run from the brooch to the near lip, roll over the shoulder and
         # gather into the back. The lower edge spans a wider, deeper curve.
         twist = sin(14 * v + 3 * u) + 0.23 * sin(25 * v - 2 * u)
-        raised = idx in (14, 17, 18)
+        raised = idx == 14
         if raised:
             # The spiked shoulder guards pin the cloak to the chest.
             x = mix(anchor, s * (width + 6), u)
-            y = (
-                mix(200, 190 if idx == 14 else 202, u)
-                + (12 + 0.21 * fall * u**2) * v
-                - 7 * sin(pi * u)
-            )
-            z = mix(74, 38, u**4) + 4 * twist + 5 * sin(pi * u)
+            y = mix(200, 190, u) + (12 + 0.21 * fall * u**2) * v - 7 * sin(pi * u)
+            # Seat each end inside its pauldron. The lower hem rests
+            # farther forward so the copper rim does not cut through it.
+            z = mix(75, 43 + 17 * v, u**6) + 3.1 * twist + 6 * sin(pi * u)
+            x -= s * 6 * u**5
+            y += u**3 * 3 * sin(pi * v)
         else:
             broad = idx in (0, 7, 8, 11)
             extent = 70 if broad else 61 if slender else 66
@@ -886,7 +973,44 @@ def shawl(s, brocade, anchor, back):
 
     rows = [[point(j / 56, i / 22) for j in range(57)] for i in range(23)]
     surface(rows[::s], brocade)
-    if idx not in (14, 17, 18):
+    if idx == 14:
+        # Fold the upper edge back against the flared neck plate,
+        # covering the exposed space between mantle and breastplate.
+        lining = []
+        for i in range(13):
+            q = i / 12
+            row = []
+            for j, (x, y, z, tx, ty) in enumerate(rows[0]):
+                u = j / 56
+                under = 0.68 + 0.32 * abs(sin(pi * u))
+                row.append(
+                    (
+                        mix(x, x * 0.88, q),
+                        mix(y, 198 + 6 * u, q)
+                        - (13 * under + 3 * sin(7 * u)) * sin(pi * q),
+                        mix(z, 19, q),
+                        tx,
+                        ty - 95 * q,
+                    )
+                )
+            lining.append(row)
+        surface(lining[::-s], brocade)
+        # Roll the cut end away from the viewer and pin it with a stud.
+        end = []
+        for row in rows:
+            x, y, z, tx, ty = row[-1]
+            end.append(
+                [
+                    (x, y, z, tx, ty),
+                    (x + s * 3, y + 1, z - 6, tx + 7, ty),
+                    (x + s * 4, y + 2, 0, tx + 13, ty),
+                ]
+            )
+        surface(end[::s], brocade)
+        x, y, z, *_ = point(0.93, 0.54)
+        orb(trim, x, y, z + 1, 3.8, 3.8, 3.5, n=10)
+        orb("Onyx", x, y, z + 3.1, 2.1, 2.1, 2.6, n=8)
+    else:
         # Close the roll over the shoulder, tapering into the lining at
         # the neck. Use the same border vertices as the outer panel.
         yoke = []
@@ -2474,6 +2598,26 @@ def face_material(rows):
         contrast = np.clip(detail - surround, -0.085, 0.085)
         detail += contrast * 0.28 * limit
 
+    if idx == 4:
+        # The source freckles disappear with mipmapping. Give Finn a
+        # scattering of small umber freckles, denser on the upper cheeks.
+        dots = np.random.default_rng(411)
+        stain = np.zeros_like(y)
+        for side in (-1, 1):
+            for j in range(68):
+                px = dots.uniform(1, 26) * side
+                py = dots.normal(112 + 0.006 * (abs(px) - 8) ** 2, 3.64)
+                if py < 108 or py > 121:
+                    continue
+                r = dots.uniform(0.35, 0.84)
+                stain += dots.uniform(0.17, 0.38) * np.exp(
+                    -(((x - px) / r) ** 2) - ((y - py) / (0.8 * r)) ** 2
+                )
+        stain *= np.maximum(0, np.cos(angle)) ** 2
+        skin[..., :3] *= 1 - np.minimum(stain, 0.6)[..., None] * np.array(
+            [0.78, 1, 1.05]
+        )
+
     if idx == 18:
         # Occlusion cast by the deep cowl.
         skin[..., :3] *= 0.25 + 0.75 * smooth((y - 73 - 9 * abs(np.sin(angle))) / 24)
@@ -3166,7 +3310,7 @@ def locks(tex):
         small = Random(91)
         for j in range(725):
             a = j * 2.4 + small.uniform(-0.13, 0.13)
-            angle = sqrt((j + 0.25) / 725) * (
+            angle = min(1.0, sqrt((j + 0.25) / 725) + small.uniform(-0.027, 0.027)) * (
                 1.64 - 0.72 * cos(a) + 0.045 * sin(17 * a)
             )
             x = 44 * sin(angle) * sin(a)
@@ -3176,7 +3320,7 @@ def locks(tex):
             orb(LOCK, x, y, z, size, size * 0.89, size, tex, 5)
         for j in range(450):
             a = j * 2.4 + rng.uniform(-0.045, 0.045)
-            angle = sqrt((j + 0.25) / 450) * (
+            angle = min(1.0, sqrt((j + 0.25) / 450) + small.uniform(-0.038, 0.038)) * (
                 1.62 - 0.72 * cos(a) + 0.071 * sin(14 * a)
             )
             x = 44 * sin(angle) * sin(a)
@@ -3184,20 +3328,25 @@ def locks(tex):
             z = -5 + 52 * sin(angle) * cos(a)
             size = rng.uniform(2.95, 5.5)
             orb(LOCK, x, y, z, size, size * 0.84, size * 0.95, tex, 6)
-            # Tiny irregular arcs break the regular rows of larger curls.
+            # Wind the coils around the local scalp normal. Vary pitch,
+            # diameter and elevation to break up parallel rows at the nape.
+            center = Vector((x, y, z))
+            axis = Vector((x / 44**2, (y - 99) / 55**2, (z + 5) / 52**2)).normalized()
+            tangent = Vector((cos(a), 0, -sin(a)))
+            other = axis.cross(tangent).normalized()
             twist = small.uniform(0, tau)
+            pitch = small.uniform(0.74, 1.14)
             arc = []
-            for k in range(9):
-                phi = twist + k * 0.63
-                radius = size * (1 + 0.23 * sin(2 * phi))
-                arc.append(
-                    (
-                        x + radius * sin(phi),
-                        y - radius * cos(phi),
-                        z + sin(2 * phi) * 2.2,
-                    )
+            for k in range(13):
+                phi = twist + k * pitch
+                radius = size * (0.78 + 0.25 * sin(2 * phi + twist))
+                pt = (
+                    center
+                    + axis * (0.6 + 0.94 * size * sin(k * pi / 12))
+                    + radius * (sin(phi) * tangent + cos(phi) * other)
                 )
-            strand(arc, small.uniform(0.7, 1.3), 4, 1)
+                arc.append(tuple(pt))
+            strand(arc, small.uniform(0.6, 1.4), 4, 1)
         return
     if idx == 4:
         # Short irregular corkscrews grow forward from the crown and curl back.
@@ -3481,7 +3630,7 @@ def locks(tex):
         # Imani's gathered curls cover a low, off-centre chignon.
         orb(LOCK, -21, 124, -45, 35, 34, 32, tex, 20)
         for i in range(26):
-            a = i * tau / 26
+            a = i * tau / 26 + 0.054 * sin(i * 3.1)
             strand(
                 [
                     (-24, 98, -42),
@@ -3494,6 +3643,30 @@ def locks(tex):
                 6,
                 6,
             )
+
+        # Shorter twists turn back into the knot instead of following
+        # the same broad curve all the way around it.
+        twist = Random(6008)
+        for i in range(56):
+            a = tau * i / 56
+            start = twist.uniform(-0.45, 0.38)
+            span = twist.uniform(1.33, 2.01)
+            phase = twist.uniform(0, tau)
+            path = []
+            for j in range(20):
+                f = j / 19
+                loop = phase + 12 * f
+                lat = start + span * f
+                lon = a + 0.53 * f + 0.126 * sin(loop)
+                r = 31 + 12 * sin(pi * f) + 4.7 * cos(loop)
+                path.append(
+                    (
+                        -21 + r * cos(lat) * sin(lon),
+                        122 + 0.9 * r * sin(lat) + 2 * sin(loop),
+                        -46 + r * cos(lat) * cos(lon),
+                    )
+                )
+            strand(path, twist.uniform(0.45, 2.6), 5, 1)
 
 
 def dread_head():
@@ -4766,22 +4939,43 @@ def bow(x, y, z):
     global part
     part = "Spine"
     q, r, d = (-110, 219, -67) if idx in (1, 17) else (-147, 432, -3)
-    cord(WOOD, [(q, r, d), (q + 61, r + 147, d)], [30, 20], 12)
-    cord(BRASS, [(q, r, d), (q + 2, r + 6, d)], 31, 12)
+    # A recessed quiver mouth, fitted brass bands and two rows of flights.
+    lip = Vector((q, r, d))
+    axis = Vector((61, 147, 0)).normalized()
+    side = Vector((axis.y, -axis.x, 0))
+    depth = Vector((0, 0, 1))
+    cord(WOOD, [lip, lip + 158 * axis], [30, 20], 20)
+    cord(DARK, [lip, lip + axis * 6, lip + axis * 7], [28, 27, 0.1], 20)
+    for along, radius, length in [(0, 31, 5), (11, 30, 2), (135, 23, 3), (152, 22, 7)]:
+        cord(BRASS, [lip + along * axis, lip + (along + length) * axis], radius, 20)
     for j in range(9):
-        x1 = q + rng.uniform(-18, 20)
-        tip = (
-            x1 + rng.uniform(-46, -17),
-            r - rng.uniform(58, 91),
-            d + rng.uniform(-17, 16),
-        )
-        cord(BRASS, [(x1, r + 6, d), tip], 2)
-        cord(
-            "Ivory",
-            [(mix(x1, tip[0], 0.67), mix(r, tip[1], 0.67), tip[2]), tip],
-            [4, 0.3],
-            4,
-        )
+        a = tau * j / 7
+        offset = (side * cos(a) + depth * sin(a)) * (19 if j < 7 else 6)
+        start = lip + offset + axis * 9
+        tip = lip + offset * 1.52 - axis * rng.uniform(62, 90)
+        shaft = (tip - start).normalized()
+        cord(WOOD, [start, tip], 1.65, 7)
+        for t in (4, 38):
+            cord(trim, [tip - shaft * t, tip - shaft * (t + 2)], 1.9, 6)
+        # Each vane stands off the shaft and curves into the binding.
+        normal = depth.cross(shaft).normalized()
+        across = shaft.cross(normal)
+        for k in range(3):
+            angle = a + tau * k / 3
+            vane = normal * cos(angle) + across * sin(angle)
+            rows = []
+            for t, w in [
+                (6, 1.3),
+                (10, 6),
+                (15, 6.6),
+                (16, 5.1),
+                (17, 6.3),
+                (25, 5.1),
+                (36, 1.3),
+            ]:
+                base = tip - shaft * t
+                rows.append([base + vane, base + vane * w - shaft * (w - 1) * 0.46])
+            surface(rows, "Crimson" if not k and idx in (9, 17) else "Goose")
 
 
 def staff(x, y, z):
@@ -4938,7 +5132,27 @@ def export(path, objects):
         if "FINISHED" not in result or not staged.is_file():
             raise RuntimeError(f"GLB export failed for {path.name}")
         if not path.exists() or not cmp(staged, path, shallow=False):
-            staged.replace(path)
+            try:
+                staged.replace(path)
+            except PermissionError:
+                # A Windows dev server may permit writing but deny renames
+                # for a file it still has open. Retain the old bytes for
+                # recovery and truncate only after writing the complete GLB.
+                if sys.platform != "win32" or not path.is_file():
+                    raise
+                payload = staged.read_bytes()
+                with path.open("r+b") as output:
+                    old = output.read()
+                    try:
+                        output.seek(0)
+                        output.write(payload)
+                        output.truncate()
+                        output.flush()
+                    except OSError:
+                        output.seek(0)
+                        output.write(old)
+                        output.truncate()
+                        raise
 
 
 for idx, title in enumerate(names):

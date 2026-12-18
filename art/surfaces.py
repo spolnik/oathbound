@@ -63,6 +63,22 @@ def fibres(index, pelt=False):
     )
     coverage *= np.clip((1 - np.abs(lane)) * 8, 0, 1)
     rgb *= (0.91 + 0.14 * np.sin(x // 80 * 2.7))[..., None]
+    if not pelt and index in (3, 9, 17):
+        # Four independently coloured locks. Keep dark roots on the
+        # blonde waves and let warm strands catch fire at Flamus's temples.
+        bands = x // 80
+        if index == 17:
+            tint = np.array([0.87, 1.38, 1.03, 1.26])[bands]
+            flare = np.clip((t - 0.44) * 2.1, 0, 1) ** 2 * np.clip(0.47 + grain, 0, 1)
+            rgb = rgb * tint[..., None] + flare[..., None] * pigment("e15d15")
+        else:
+            strength = 1.0 if index == 3 else 0.7
+            tint = np.array([0.73, 1.06, 1.17, 0.81])[bands]
+            taper = 0.76 + 0.28 * np.clip((t + 0.02) * 3, 0, 1)
+            rgb *= (1 + strength * (taper * tint - 1))[..., None]
+            rgb += (glint * np.maximum(0, 0.67 + grain))[..., None] * pigment(
+                "211d15" if index == 3 else "0e0706"
+            )
     rgba = opaque(rgb)
     rgba[..., 3] = coverage
     return rgba
@@ -92,8 +108,8 @@ def damascene(index):
         "353440",
         "3b3436",
         None,
-        "6b3422",
-        "432340",
+        "392629",
+        "372038",
     ][index]
     metal = pigment(enamel)
     gold = pigment("b1a69a" if index in (0, 2, 4, 5, 7, 12, 13, 14, 15) else "ecb968")
@@ -214,8 +230,8 @@ def pauldron(index):
         "37323b",
         "443b41",
         None,
-        "6b331c",
-        "563931",
+        "35292c",
+        "302738",
     ]
     base = pigment(grounds[index])
     metal = pigment("b8a99a" if index in (0, 2, 5, 7, 12, 13, 14, 15) else "e5b266")
@@ -288,8 +304,8 @@ def cuirass(index):
             "39333a",
             "40343d",
             None,
-            "6e291c",
-            "45233f",
+            "422826",
+            "322236",
         ][index]
     )
     trim = pigment("bba99e" if index in (2, 5, 7, 12, 13, 14) else "deab62")
