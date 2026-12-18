@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ChevronRight,
   BookOpen,
+  Images,
   Plus,
   Play,
   HardDrive,
 } from "lucide-react";
+import { Gallery } from "./Gallery";
 import { App } from "./App";
 import { type Save, totalCleared, difficulties, cleared } from "./game";
 import { enter, library, type Slot } from "./storage";
@@ -42,6 +44,7 @@ type Library = Awaited<ReturnType<typeof library>>;
 export function Menu({ initial }: { initial: Library }) {
   const [{ saves, current }, setLibrary] = useState(initial);
   const [game, play] = useState<Save>();
+  const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
@@ -62,6 +65,16 @@ export function Menu({ initial }: { initial: Library }) {
     setLibrary(await library());
     play(undefined);
   }
+  if (gallery)
+    return (
+      <div className="titleGallery">
+        <button className="link" onClick={() => browse(false)}>
+          <ArrowLeft size={17} />
+          Main menu
+        </button>
+        <Gallery save={current?.data} />
+      </div>
+    );
   if (game) return <App initial={game} home={home} />;
   return (
     <main className="mainMenu">
@@ -135,6 +148,14 @@ export function Menu({ initial }: { initial: Library }) {
               >
                 <Plus size={18} />
                 New game
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => browse(true)}
+              >
+                <Images size={18} />
+                Gallery
               </button>
             </div>
             <p>

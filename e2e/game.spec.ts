@@ -416,3 +416,30 @@ test("portrait comparison tracks the selected knight", async ({
     await dlg.getByLabel("Close comparison").click();
   }
 });
+
+test("inspect Ashwing without creating a save", async ({ page }, info) => {
+  await page.goto("/");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("Gallery").click();
+  await button(/Enemies/).click();
+  await button(/Ashwing Boss/).click();
+  await page.evaluate(async () => {
+    const img = new Image();
+    img.src = "/ashwing-gallery.png";
+    await img.decode();
+  });
+  await page.screenshot({
+    path: info.outputPath("gallery.png"),
+    animations: "disabled",
+  });
+  await button("Enlarge artwork").click();
+  const image = page.getByRole("dialog").locator("img");
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute("src", "/ashwing-gallery.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(image).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Escape");
+  await button("Main menu").click();
+  await expect(button("Continue")).toHaveCount(0);
+  await expect(button("New game")).toBeVisible();
+});

@@ -39,10 +39,7 @@ export function Face({ id, save }: { id: number; save?: Save }) {
       className={"face " + (id >= ranks.length ? "enemyRank" : "r" + ranks[id])}
       style={
         id === 16
-          ? {
-              backgroundImage: "url(/ashwing-face.webp)",
-              backgroundSize: "cover",
-            }
+          ? undefined
           : {
               backgroundPosition:
                 ((id % 4) * 100) / 3 +

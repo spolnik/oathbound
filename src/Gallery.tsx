@@ -41,11 +41,11 @@ export function Gallery({
   save,
   inspect,
 }: {
-  save: Save;
-  inspect: (id: number) => void;
+  save?: Save;
+  inspect?: (id: number) => void;
 }) {
   const [filter, setFilter] = useState(-1);
-  const [selected, select] = useState(save.team[0]);
+  const [selected, select] = useState(save?.team[0] ?? 0);
   const detail = useRef<HTMLElement>(null);
   const hostile = filter === -2;
   const opponents = names.flatMap((_, i) => (i >= ranks.length ? [i] : []));
@@ -53,7 +53,7 @@ export function Gallery({
     ? opponents
     : ranks.flatMap((r, i) => (filter === -1 || filter === r ? [i] : []));
   const id = ids.includes(selected) ? selected : ids[0];
-  const owned = !hostile && save.roster.includes(id);
+  const owned = !hostile && save?.roster.includes(id);
   const first = hostile
     ? stages.findIndex((_, stage) => enemies(stage).includes(id))
     : -1;
@@ -64,7 +64,9 @@ export function Gallery({
   return (
     <main className="page codex">
       <small>
-        Recruited · {save.roster.length} / {ranks.length}
+        {save
+          ? "Recruited · " + save.roster.length + " / " + ranks.length
+          : "Knights of the March"}
       </small>
       <h1>Knight gallery</h1>
       <div
@@ -99,7 +101,7 @@ export function Gallery({
           aria-label={hostile ? "Campaign enemies" : "Knights"}
         >
           {ids.map((k) => {
-            const recruited = save.roster.includes(k);
+            const recruited = save?.roster.includes(k);
             return (
               <button
                 key={k}
@@ -108,7 +110,11 @@ export function Gallery({
                 aria-label={[
                   names[k],
                   label(k),
-                  hostile ? roles[k] : recruited ? "Owned" : "Unrecruited",
+                  hostile || !save
+                    ? roles[k]
+                    : recruited
+                      ? "Owned"
+                      : "Unrecruited",
                 ].join(" ")}
                 onClick={() => {
                   select(k);
@@ -116,7 +122,7 @@ export function Gallery({
                 }}
               >
                 <Face id={k} />
-                {hostile ? null : recruited ? (
+                {hostile || !save ? null : recruited ? (
                   <Check size={19} />
                 ) : (
                   <LockKeyhole className="lockedIcon" size={19} />
@@ -146,8 +152,15 @@ export function Gallery({
                 </small>
                 <h2>{names[id]}</h2>
                 <p>
-                  {roles[id]} ·{" "}
-                  {hostile ? "Enemy only" : owned ? "Owned" : "Unrecruited"}
+                  {roles[id]}
+                  {(hostile || save) && " · "}
+                  {hostile
+                    ? "Enemy only"
+                    : !save
+                      ? ""
+                      : owned
+                        ? "Owned"
+                        : "Unrecruited"}
                 </p>
               </div>
             </div>
@@ -166,12 +179,14 @@ export function Gallery({
                   ? "Dragon hunt 1"
                   : code(first) + " " + stages[first]}
               </p>
-            ) : owned ? (
+            ) : owned && inspect ? (
               <button className="primary" onClick={() => inspect(id)}>
                 View in Knights
               </button>
             ) : (
-              <p>Available through summons.</p>
+              <p>
+                {owned ? "In your collection." : "Available through summons."}
+              </p>
             )}
           </div>
         </article>

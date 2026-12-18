@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Columns2, X } from "lucide-react";
+import { Columns2, X, Maximize2 } from "lucide-react";
 import { names } from "./game";
 
 function Illustration({ id }: { id: number }) {
@@ -7,13 +7,17 @@ function Illustration({ id }: { id: number }) {
     <div
       className="fullKnight"
       role="img"
-      aria-label={names[id] + " in armor"}
+      aria-label={
+        id === 16 ? "Ashwing the red dragon" : names[id] + " in armor"
+      }
       style={{
+        aspectRatio: id === 16 ? "2 / 3" : undefined,
+        maskImage: id === 16 ? "none" : undefined,
         backgroundSize: id === 16 ? "contain" : undefined,
         backgroundRepeat: "no-repeat",
         backgroundImage:
           id === 16
-            ? "url(/ashwing.webp)"
+            ? "url(/ashwing-gallery.png)"
             : "url(/company-" + Math.floor(id / 4) + ".webp)",
         backgroundPosition:
           id === 16 ? "center" : ((id % 4) * 100) / 3 + "% center",
@@ -29,6 +33,11 @@ export function Showcase({ id }: { id: number }) {
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [zoomed, zoom] = useState(false);
+  useEffect(() => {
+    if (zoomed) artwork.current?.showModal();
+  }, [zoomed]);
+  const artwork = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!mode) return;
@@ -88,6 +97,16 @@ export function Showcase({ id }: { id: number }) {
         >
           3D model
         </button>
+        {!mode && (
+          <button
+            className="compareButton"
+            onClick={() => zoom(true)}
+            aria-label="Enlarge artwork"
+            title="Enlarge artwork"
+          >
+            <Maximize2 size={17} />
+          </button>
+        )}
         {mode && (
           <button
             className="compareButton"
@@ -102,9 +121,31 @@ export function Showcase({ id }: { id: number }) {
       {mode && !compare ? (
         model
       ) : (
-        <div className="artViewport">
+        <button
+          className="artViewport artPreview"
+          aria-label={"View " + names[id] + " artwork"}
+          onClick={() => zoom(true)}
+        >
           <Illustration id={id} />
-        </div>
+        </button>
+      )}
+      {zoomed && (
+        <dialog
+          onClose={() => zoom(false)}
+          className="artZoom"
+          ref={artwork}
+          aria-label={names[id] + " artwork"}
+          onClick={() => artwork.current?.close()}
+        >
+          {id === 16 ? (
+            <img src="/ashwing-gallery.png" alt="Ashwing the red dragon" />
+          ) : (
+            <Illustration id={id} />
+          )}
+          <button aria-label="Close artwork">
+            <X size={20} />
+          </button>
+        </dialog>
       )}
       {mode && hint}
       {error && <em>3D requires WebGL 2.</em>}
@@ -135,15 +176,14 @@ export function Showcase({ id }: { id: number }) {
             <div className="artViewport">
               {portrait ? (
                 <div
-                  className="compareFace"
+                  className={
+                    id === 16 ? "compareFace dragonPortrait" : "compareFace"
+                  }
                   role="img"
                   aria-label={names[id] + " portrait"}
                   style={
                     id === 16
-                      ? {
-                          backgroundImage: "url(/ashwing-face.webp)",
-                          backgroundSize: "cover",
-                        }
+                      ? undefined
                       : {
                           backgroundPosition:
                             ((id % 4) * 100) / 3 +

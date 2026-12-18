@@ -390,3 +390,69 @@
   position: absolute;
   inset: 0;
 }
+
+.face[title="Ashwing"] {
+  background-image: url(/ashwing-face.webp);
+  background-size: cover;
+}
+.archive .face[title="Ashwing"],
+.dragonPortrait {
+  background-image: url(/ashwing-gallery.png);
+  background-position: 48% 1%;
+  background-size: 230%;
+}
+.titleGallery {
+  min-height: 100dvh;
+  background:
+    linear-gradient(#060a12ba, #060a12f2),
+    url(/road.webp) center/cover fixed;
+}
+.titleGallery > .link {
+  margin: 24px 4vw 0;
+}
+.titleGallery .codex {
+  padding-top: 18px;
+}
+.showcase button.artPreview {
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+  filter: none;
+}
+.artZoom {
+  padding: 0;
+  border: none;
+  margin: auto;
+  max-height: 100dvh;
+  max-width: 100vw;
+  background: transparent;
+  overflow: visible;
+  isolation: isolate;
+  cursor: zoom-out;
+}
+.artZoom::backdrop {
+  background: #02060bf5;
+}
+.artZoom img {
+  display: block;
+  width: min(66.66dvh, 100vw);
+  height: auto;
+}
+.artZoom .fullKnight {
+  position: relative;
+  display: block;
+  width: min(50dvh, 100vw);
+  height: auto;
+  aspect-ratio: 1/2;
+}
+.artZoom button {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--gold);
+  background: #080b10cc;
+}
