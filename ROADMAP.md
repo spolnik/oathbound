@@ -66,10 +66,13 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Fit cloaks on the full company, pin Flamus's and Malrec's mantles, add feathered arrows and refine freckles, coils and highlights ([fd6fac1](https://github.com/spolnik/oathbound/commit/fd6fac1)).
 - [x] Match Gallery backlighting to each painting. Review all 19 figures and portraits again and verify both comparison pages ([189a565](https://github.com/spolnik/oathbound/commit/189a565)).
 - [x] Tune arrow flight, spell strikes and sliding steel. Verify the armor mix, pause and mute controls in the browser ([d8f27ef](https://github.com/spolnik/oathbound/commit/d8f27ef)).
+- [x] Refine face textures, curls, beards, fur and the Outlaw's mask on the packed Blender models ([ff23890](https://github.com/spolnik/oathbound/commit/ff23890)).
+- [x] Match the Gallery portrait angle to the artwork and support tilt and reset with touch, mouse and keyboard ([8a0039f](https://github.com/spolnik/oathbound/commit/8a0039f)).
+- [x] Sculpt Gareth's wolf pelt, fit three mantle clasps, weather the closed helmets and layer feathers on Seraph's helmet and summon relic ([bd79efc](https://github.com/spolnik/oathbound/commit/bd79efc)).
 
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.2/10. Next compare the portraits at the same camera elevation as the paintings. Soften Osric's beard edge and the ends of Elara's locks, then revisit the remaining [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 9.3/10. Next compare eye brightness and hairlines against the painted close-ups, especially Gareth and Edric. Refine the cloak folds, worn leather and hood silhouettes in the [individual notes](docs/model-review.md).
 
 ## Next
 
