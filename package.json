@@ -10,6 +10,7 @@
     "e2e": "playwright test",
     "balance": "node scripts/balance.mjs",
     "turntable": "node scripts/turntable.mjs",
+    "review": "node scripts/review.mjs",
     "progress": "node scripts/progress.mjs"
   },
   "repository": {

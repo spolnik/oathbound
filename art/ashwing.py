@@ -41,7 +41,7 @@ def material(name, metal=0.12, rough=0.52, color=(1, 1, 1), glow=0):
 hide = material("WyrmHide")
 scale = material("WyrmScale", 0.22, 0.44)
 crest = material("WyrmCrest", 0.25, 0.51)
-brass = material("WyrmBronze", 0.36, 0.41)
+brass = material("WyrmBronze", 0.28, 0.54)
 bone = material("WyrmHorn", 0.18, 0.51)
 wing = material("WyrmWing", 0, 0.71)
 skull = material("WyrmFace", 0.19, 0.47)
@@ -220,15 +220,28 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
             surface(b, scale, rows, False)
         if belly:
             rows = []
-            for t, h in [(0, -0.013), (0.4, 0.014), (1, 0.026), (1.17, 0.007)]:
+            # Paired flutes and a raised lip break the reflection across
+            # each scute as the breast rises during the idle animation.
+            for t, h in [
+                (0, -0.013),
+                (0.32, 0.009),
+                (0.64, 0.016),
+                (0.88, 0.02),
+                (1, 0.024),
+                (1.05, 0.019),
+                (1.16, 0.004),
+            ]:
                 row = []
-                for k in range(13):
-                    f = k / 6 - 1
+                for k in range(33):
+                    f = k / 16 - 1
+                    ridge = 0.005 * cos(6 * pi * f + 0.22 * sin(i)) + 0.0015 * sin(
+                        5 * i + 13 * f + 4 * t
+                    )
                     row.append(
                         point(
                             (i + t - 0.34 * abs(f)) / bands,
                             pi / 2 + f * 0.81,
-                            h + 0.025 * (1 - abs(f)),
+                            h + 0.022 * (1 - abs(f)) + ridge * min(t * 2, 1),
                         )
                     )
                 rows.append(row)
@@ -362,11 +375,11 @@ uv = []
 for z, y, w, h, tx, ty, by in smooth(sections, 3):
     row = []
     tex = []
-    for j in range(33):
-        a = j * pi / 16
+    for j in range(49):
+        a = j * pi / 24
         u, q = cos(a), sin(a)
         # A squared palate and a raised central ridge along the muzzle.
-        width = w * (abs(u) ** 0.82) * (1 if u >= 0 else -1)
+        width = w * (abs(u) ** 0.92) * (1 if u >= 0 else -1)
         high = h * (q if q >= 0 else -(abs(q) ** 0.54))
         row.append(V((width, y + high + 0.011 * max(0, q) ** 12, z)))
         tex.append((tx - 6 * q, ty + (by - ty) * (0.5 - 0.5 * q)))
@@ -416,7 +429,10 @@ def horn(b, *path, rings=11):
         radius = trace[i][3] * (1 + 0.074 * sin(f * 2 * pi * rings))
         rows.append(
             [
-                p + radius * (1 + 0.064 * cos(a * 7)) * (right * cos(a) + up * sin(a))
+                p
+                + radius
+                * (1 + 0.041 * cos(a * 7) + 0.018 * sin(19 * a + 0.46 * i))
+                * (right * cos(a) + up * sin(a))
                 for a in (2 * pi * k / 21 for k in range(21))
             ]
         )
@@ -508,7 +524,43 @@ for s in (-1, 1):
         steps=4,
     )
     barb(head, (s * 0.061, 1.741, 1.087), (s * 0.094, 1.809, 1.111), 0.023)
-    orb(head, black, s * 0.079, 1.757, 1.063, 0.012, 0.013, 0.028)
+    # Raised nostril rims curl up into the dorsal ridge.
+    tube(
+        head,
+        scale,
+        (s * 0.052, 1.759, 1.105, 0.004),
+        (s * 0.074, 1.781, 1.079, 0.012),
+        (s * 0.09, 1.778, 1.05, 0.013),
+        (s * 0.094, 1.766, 1.021, 0.001),
+        steps=4,
+        box=patches[scale][1],
+    )
+    orb(head, black, s * 0.079, 1.757, 1.063, 0.014, 0.014, 0.032)
+    # Tuck small overlapping scales under the brow. Follow the
+    # actual skull cross-section so no plate floats off the muzzle.
+    for j in range(8):
+        for k in range(3):
+            strip = []
+            for dz, span, h in [
+                (0.014, 0.54, -0.003),
+                (0.0, 1, 0.004),
+                (-0.014, 0.72, 0.006),
+                (-0.027, 0.1, 0.001),
+            ]:
+                z = 0.852 + j * 0.029 + dz + 0.007 * k
+                left, right = next(
+                    (a, b) for a, b in zip(sections, sections[1:]) if a[0] <= z <= b[0]
+                )
+                t = (z - left[0]) / (right[0] - left[0])
+                y, w, r = [a + t * (b - a) for a, b in zip(left[1:4], right[1:4])]
+                line = []
+                for l in (-1, 0, 1):
+                    q = 0.18 - k * 0.32 + l * 0.21 * span
+                    x = w * (1 - q * q) ** 0.46 + h - abs(l) * 0.002
+                    high = r * (q if q >= 0 else -abs(q) ** 0.54)
+                    line.append(V((s * x, y + high, z)))
+                strip.append(line[::s])
+            surface(head, scale, strip, False, box=patches[scale][(j + k) % 4])
     for j in range(12):
         f = j / 11
         x = s * (0.164 - 0.078 * f)

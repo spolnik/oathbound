@@ -74,12 +74,24 @@ async function load(id: number) {
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
     }
+    if (m.map && /^(Tresses|Pelt|Gorget|Honed)/.test(m.name)) {
+      const collar = /^(Gorget|Honed)/.test(m.name);
+      m.map.anisotropy = 4;
+      m.roughness = collar ? 0.41 : 0.74;
+      m.metalness = collar ? 0.48 : 0;
+      m.emissiveMap = m.map;
+      m.emissive.setScalar(collar ? 0.23 : 0.09);
+      if (collar) {
+        m.bumpMap = m.map;
+        m.bumpScale = 0.00052;
+      }
+    }
     if (m.name.startsWith("Complexion")) {
       if (!m.map) throw new Error("Missing face material for " + names[id]);
       m.map.anisotropy = 4;
       m.emissiveMap = m.map;
-      m.emissive.setScalar(0.85);
-      m.color.setScalar(0.59);
+      m.emissive.setScalar(0.61);
+      m.color.setScalar(0.69);
       m.roughness = 0.9;
     }
     if (m.name.startsWith("Wyrm")) {

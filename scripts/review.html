@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Oathbound · Model review</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #f4efe6;
+        background: #0b0e13;
+        font:
+          15px/1.5 "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 1280px;
+        margin: auto;
+        padding: 20px 3vw 30px;
+      }
+      header,
+      .bar,
+      .nav,
+      .ratings,
+      .angles {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      .bar {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid #554632;
+        padding-bottom: 15px;
+        margin-bottom: 16px;
+      }
+      h1,
+      h2 {
+        font:
+          normal 30px Georgia,
+          serif;
+        margin: 0;
+      }
+      h2 {
+        font-size: 34px;
+      }
+      .eyebrow,
+      figcaption,
+      .label {
+        letter-spacing: 1.75px;
+        color: #dab67a;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 4px 0 10px;
+        color: #d4d7da;
+      }
+      b {
+        color: #f3cb86;
+      }
+      small {
+        color: #afb6bf;
+      }
+      button,
+      select {
+        background: #171d25;
+        color: #efe9dd;
+        border: 1px solid #41464c;
+        border-radius: 4px;
+        padding: 8px 11px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: #b5975e;
+      }
+      button[aria-pressed="true"] {
+        border-color: #dfa95e;
+        background: #34291f;
+        color: #ffdca5;
+      }
+      select {
+        max-width: 100%;
+        font-size: 15px;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #ffe0ad;
+      }
+      .nav {
+        flex-wrap: wrap;
+        margin: 15px 0 8px;
+        gap: 6px;
+      }
+      .nav button {
+        font-size: 13px;
+      }
+      .ratings {
+        gap: 20px;
+      }
+      .ratings div {
+        display: grid;
+      }
+      .ratings strong {
+        font: 26px Georgia;
+        color: #eec88c;
+      }
+      .ratings .label {
+        font-size: 10px;
+        color: #aab5c1;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      figure {
+        margin: 0;
+        background: #141a22;
+        border: 1px solid #2b3239;
+        min-width: 0;
+      }
+      figcaption {
+        text-align: center;
+        padding: 7px 3px;
+        color: #bbbfc8;
+        font-size: 10px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: clamp(280px, 41vh, 460px);
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      .angles {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 12px auto;
+        gap: 6px;
+      }
+      .angles button {
+        min-width: 64px;
+        font-size: 14px;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        padding-top: 12px;
+        border-top: 1px solid #554632;
+      }
+      footer {
+        color: #949da8;
+        font-size: 12px;
+        margin: 6px 0 20px;
+      }
+      summary {
+        cursor: pointer;
+        color: #dabc86;
+        padding: 9px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        padding: 4px;
+        text-align: right;
+        border-bottom: 1px solid #303439;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td button {
+        font-size: 14px;
+        padding: 4px 9px;
+        width: 100%;
+        text-align: left;
+      }
+      @media (max-width: 820px) {
+        main {
+          padding: 10px 12px;
+        }
+        .board {
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        header,
+        .bar {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        header {
+          padding-bottom: 8px;
+          margin-bottom: 8px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        h2 {
+          font-size: 24px;
+        }
+        .ratings {
+          gap: 14px;
+        }
+        .ratings strong {
+          font-size: 20px;
+        }
+        canvas {
+          height: clamp(168px, 26vh, 290px);
+        }
+        figcaption {
+          font-size: 9px;
+          padding: 4px 0;
+          letter-spacing: 1px;
+        }
+        .nav {
+          margin: 8px 0;
+        }
+        .nav button,
+        .angles button {
+          font-size: 12px;
+          padding: 6px;
+          min-width: 0;
+        }
+        .notes {
+          display: block;
+        }
+        .angles {
+          gap: 4px;
+        }
+        .angles button {
+          flex: 1;
+        }
+        body {
+          font-size: 14px;
+        }
+        .bar {
+          align-items: flex-end;
+        }
+        .nav small {
+          display: none;
+        }
+        .eyebrow {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">
+            Oathbound &nbsp; / &nbsp; <span id="count"></span> models &nbsp; /
+            &nbsp; Character workshop
+          </div>
+          <h1>360° model review</h1>
+        </div>
+        <div>
+          <button id="prev" aria-label="Previous model">‹</button>
+          <select id="who" aria-label="Model"></select>
+          <button id="next" aria-label="Next model">›</button>
+        </div>
+      </header>
+      <div class="bar">
+        <h2 id="name"></h2>
+        <div class="ratings" id="scores"></div>
+      </div>
+      <div class="nav" id="tabs">
+        <button>Gallery 360°</button><button>Before / after</button
+        ><button>Close-up</button><button>Extra angles</button
+        ><select id="baseline" aria-label="Compare against">
+          <option value="prior">Previous pass</option>
+          <option value="original">Original</option></select
+        ><small>Drag a panel or use ← → to change angles.</small>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="angles" id="angles"></div>
+      <div class="notes">
+        <div>
+          <div class="label">What works</div>
+          <p id="good"></p>
+        </div>
+        <div>
+          <div class="label">What I’d fix</div>
+          <p id="fix"></p>
+        </div>
+      </div>
+      <footer id="method"></footer>
+      <details id="all">
+        <summary>
+          All scores · roster average <span id="mean"></span> / 10
+        </summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Full</th>
+              <th>Head</th>
+              <th>Overall</th>
+            </tr>
+          </thead>
+          <tbody id="matrix"></tbody>
+        </table>
+      </details>
+      <footer>
+        Full model 60% · Face or helmet 40%. Scores reflect my visual assessment
+        of the Gallery models against their illustrations. The full model score
+        covers shape, costume, equipment and materials from all sides. Moving
+        battle poses are outside this review.
+      </footer>
+    </main>
+    <script type="application/json" id="manifest">
+      {}
+    </script>
+    <script>
+      const { data, images, previous, original } = JSON.parse(
+        document.getElementById("manifest").textContent,
+      );
+      const $ = (id) => document.getElementById(id);
+      const overall = (r) => (r[1] * 0.6 + r[2] * 0.4).toFixed(1);
+      const angles = [
+        [0, 45, 90, 135, 180, 225, 270, 315],
+        [-90, -65, -35, 0, 35, 65, 90, 180],
+        [-60, -30, 0, 30, 60],
+        [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5],
+      ];
+      let mode = previous[0] ? 1 : 0,
+        index = mode ? 4 : 0,
+        id = 0,
+        generation = 0;
+      const formats = {
+        body: [180, 315, 9],
+        head: [202, 202, 9],
+        level: [216, 216, 8],
+        close: [276, 276, 6],
+        between: [164, 288, 8],
+      };
+      const dragon = {
+        body: [348, 300, 3],
+        head: [342, 342, 3],
+        level: [304, 304, 4],
+        close: [360, 360, 3],
+        between: [312, 245, 4],
+      };
+      const cache = new Map();
+      async function frame(c, key, n, g, old) {
+        const [w, h, cols] = (id === 16 ? dragon : formats)[key];
+        const filename =
+          (old
+            ? $("baseline").value === "original" && original[id]
+              ? "old-"
+              : "prior-"
+            : "") +
+          id +
+          "-" +
+          key +
+          ".jpg";
+        if (!cache.has(filename)) {
+          const img = new Image();
+          img.src = images[filename] || filename;
+          cache.set(filename, img);
+        }
+        const img = cache.get(filename);
+        await img.decode();
+        if (g !== generation) return;
+        const W = (c.width = Math.round(c.clientWidth * 2)),
+          H = (c.height = Math.round(c.clientHeight * 2)),
+          sc = Math.min(W / w, H / h);
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(
+          img,
+          (n % cols) * w,
+          Math.floor(n / cols) * (h + 20),
+          w,
+          h,
+          (W - w * sc) / 2,
+          (H - h * sc) / 2,
+          w * sc,
+          h * sc,
+        );
+      }
+      function display() {
+        const g = ++generation;
+        $("baseline").hidden = mode !== 1 || !original[id];
+        $("tabs").querySelectorAll("button")[1].hidden = !previous[id];
+        const a = angles[mode][index],
+          full = Math.round((a + 360) / 45) % 8;
+        const f =
+          mode === 1
+            ? [
+                ["Before · " + a + "°", "level", index, true],
+                ["After · " + a + "°", "level", index],
+                ["Before · " + full * 45 + "°", "body", full + 1, true],
+                ["After · " + full * 45 + "°", "body", full + 1],
+              ]
+            : mode === 0
+              ? [
+                  ["Illustration", "body", 0],
+                  ["Full model", "body", index + 1],
+                  ["Portrait art", "head", 0],
+                  ["Gallery head", "head", index + 1],
+                ]
+              : [
+                  ["Portrait art", "head", 0],
+                  ["Gallery · " + full * 45 + "°", "head", full + 1],
+                  [
+                    "Inspection · " + a + "°",
+                    ["", "level", "close", "between"][mode],
+                    index + (mode === 2 ? 1 : 0),
+                  ],
+                  ["Full model · " + full * 45 + "°", "body", full + 1],
+                ];
+        $("board").innerHTML = f
+          .map(
+            ([title]) =>
+              "<figure><figcaption>" +
+              title +
+              '</figcaption><canvas aria-label="' +
+              data[id][0] +
+              " " +
+              title +
+              '"></canvas></figure>',
+          )
+          .join("");
+        $("method").textContent =
+          mode === 1
+            ? "Left shows the " +
+              ($("baseline").value === "original" && original[id]
+                ? "original model"
+                : "previous pass") +
+              ". Right shows the current pass." +
+              " Use the arrow keys to turn."
+            : mode === 0
+              ? "Gallery lighting and idle pose at eight stops around the model. The first column shows the original illustration."
+              : (mode === 2
+                  ? "Portrait zoom hides held weapons to keep faces clear."
+                  : id === 16
+                    ? "Ashwing uses the Gallery head camera at these angles."
+                    : "Eye-level camera with arms and weapons hidden for inspection.") +
+                " The Gallery and full model show the nearest 45° view.";
+        Array.from($("board").querySelectorAll("canvas")).forEach((c, i) =>
+          frame(c, f[i][1], f[i][2], g, f[i][3]),
+        );
+        Array.from($("tabs").querySelectorAll("button")).forEach((el, i) =>
+          el.setAttribute("aria-pressed", mode === i),
+        );
+        $("angles").innerHTML = angles[mode]
+          .map(
+            (deg, i) =>
+              '<button aria-pressed="' +
+              (i === index) +
+              '" onclick="turn(' +
+              i +
+              ')">' +
+              deg +
+              "°</button>",
+          )
+          .join("");
+      }
+      function turn(i) {
+        const len = angles[mode].length;
+        index = (i + len) % len;
+        display();
+      }
+      function pick(i) {
+        id = (i + data.length) % data.length;
+        if (mode === 1 && !previous[id]) {
+          mode = 0;
+          index = 0;
+        }
+        cache.clear();
+        $("who").value = id;
+        const r = data[id];
+        $("name").textContent = r[0];
+        $("scores").innerHTML = ["Full model", "Head", "Overall"]
+          .map(
+            (k, j) =>
+              '<div><span class="label">' +
+              k +
+              "</span><strong>" +
+              (j === 2 ? overall(r) : r[j + 1].toFixed(1)) +
+              "</strong></div>",
+          )
+          .join("");
+        $("good").textContent = r[3];
+        $("fix").textContent = r[4];
+        display();
+      }
+      $("who").innerHTML = data
+        .map(
+          (r, i) =>
+            '<option value="' +
+            i +
+            '">' +
+            r[0] +
+            " · " +
+            overall(r) +
+            "</option>",
+        )
+        .join("");
+      $("matrix").innerHTML = data
+        .map(
+          (r, i) =>
+            '<tr><td><button onclick="pick(' +
+            i +
+            ');window.scrollTo(0,0)">' +
+            r[0] +
+            "</button></td><td>" +
+            r[1].toFixed(1) +
+            "</td><td>" +
+            r[2].toFixed(1) +
+            "</td><td><b>" +
+            overall(r) +
+            "</b></td></tr>",
+        )
+        .join("");
+      $("who").onchange = (e) => pick(+e.target.value);
+      $("next").onclick = () => pick(id + 1);
+      $("prev").onclick = () => pick(id - 1);
+      Array.from($("tabs").querySelectorAll("button")).forEach(
+        (el, i) =>
+          (el.onclick = () => {
+            mode = i;
+            turn([0, 3, 2, 0][mode]);
+          }),
+      );
+      let x = 0;
+      const board = $("board");
+      board.onpointerdown = (e) => {
+        board.setPointerCapture(e.pointerId);
+        x = e.clientX;
+      };
+      board.onpointermove = (e) => {
+        if (
+          board.hasPointerCapture(e.pointerId) &&
+          Math.abs(e.clientX - x) > 34
+        ) {
+          turn(index + Math.sign(e.clientX - x));
+          x = e.clientX;
+        }
+      };
+      document.onkeydown = (e) => {
+        if (
+          e.target.tagName !== "SELECT" &&
+          ["ArrowLeft", "ArrowRight"].includes(e.key)
+        ) {
+          e.preventDefault();
+          turn(index + (e.key === "ArrowRight" ? 1 : -1));
+        }
+      };
+      $("baseline").onchange = display;
+      window.onresize = display;
+      $("count").textContent = data.length;
+      $("mean").textContent = (
+        data.reduce((sum, r) => sum + r[1] * 0.6 + r[2] * 0.4, 0) / data.length
+      ).toFixed(1);
+      pick(0);
+    </script>
+  </body>
+</html>

@@ -34,7 +34,9 @@ test("all combatants have finite rest poses at game scale", async () => {
     expect(box.max.y).toBeGreaterThan(1.95);
     expect(box.max.y).toBeLessThan(2.4);
     const joints = new Set<string>();
+    const embedded = new Set<string>();
     model.traverse((o) => {
+      if (o instanceof Mesh && o.material.map) embedded.add(o.material.name);
       if (o.userData.rigJoint) joints.add(o.userData.rigJoint);
       if (
         o instanceof Mesh &&
@@ -50,6 +52,17 @@ test("all combatants have finite rest poses at game scale", async () => {
       }
     });
     expect(joints.size).toBe(15);
+    if (id !== 16) {
+      const expected = ["Gorget"];
+      if (![0, 7, 12, 14, 15, 18].includes(id)) expected.push("Tresses");
+      if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
+      if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
+      for (const prefix of expected)
+        expect(
+          [...embedded].some((name) => name.startsWith(prefix)),
+          names[id] + " " + prefix,
+        ).toBe(true);
+    }
   }
 });
 

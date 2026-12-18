@@ -208,8 +208,15 @@ test("interactive models and illustrations", async ({ page }, info) => {
   await canvas.screenshot({ path: info.outputPath("model.png") });
   await page.getByRole("button", { name: /Rowan Uncommon/ }).click();
   await expect(canvas).toHaveAccessibleName(/Rowan in 3D/);
+  await page.getByRole("button", { name: "Portrait", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-framing", "portrait");
+  await page.getByRole("button", { name: "Rotate 360°" }).click();
+  await expect(canvas).toHaveAttribute("data-rotating", "true");
   await canvas.press("ArrowRight");
+  await expect(canvas).toHaveAttribute("data-rotating", "false");
   await canvas.screenshot({ path: info.outputPath("ranger.png") });
+  await page.getByRole("button", { name: "Full length" }).click();
+  await expect(canvas).toHaveAttribute("data-framing", "full");
   await page.getByText("Artwork").click();
   await page.screenshot({
     path: info.outputPath("art.png"),

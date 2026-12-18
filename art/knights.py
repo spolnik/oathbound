@@ -19,6 +19,7 @@ from mathutils import Vector
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "art"))
+import surfaces
 from human_head import SHAPES, head_grid
 
 OUT = BASE / "public" / "knights"
@@ -138,6 +139,7 @@ for key, rgb, metallic, rough in [
     ("Crimson", 0x89141D, 0.12, 0.64),
     ("Cinder", 0xF8420B, 0.3, 0.28),
     ("Ember", 0xFF7210, 0.21, 0.38),
+    ("Jade", 0x378D30, 0.23, 0.18),
     ("Witchfire", 0x91FF37, 0.22, 0.29),
     ("Sun", 0xFFCD6A, 0.1, 0.23),
     (METAL, 0xFFFFFF, 0.29, 0.43),
@@ -237,6 +239,13 @@ def orb(m, x, y, z, w, h, d, tex=None, n=12):
 
 def cord(m, points, r, n=6, tex=None):
     """Tapered tubes with parallel-transported cross sections."""
+    if m == LOCK:
+        m = fiber_mat
+    textured = m.startswith(("Tresses", "Pelt"))
+    if textured:
+        # Distinct swatches follow each lock, without perturbing the rig seed.
+        offset = 0.5 + 0.38 * sin(13.71 * points[0][0] + 2.36 * points[-1][1])
+        span = min(0.1, 0.015 * max(r) if isinstance(r, list) else 0.07)
     path = list(map(Vector, points))
     axis = Vector((0, 0, 1))
     rows = []
@@ -251,7 +260,9 @@ def cord(m, points, r, n=6, tex=None):
         for j in range(n):
             a = tau * j / n
             p = tuple(pt + radius * (axis * cos(a) + side * sin(a)))
-            if tex:
+            if textured:
+                p += (1774 * (offset + span * sin(a)), 887 * i / (len(path) - 1))
+            elif tex:
                 x, y, w, h = tex
                 p += (x + w * sin(a), y + h * (2 * i / (len(path) - 1) - 1))
             row.append(p)
@@ -274,7 +285,29 @@ def ring(m, x, y, z, w, d, r, peak=0):
 def jewel(x, y, z, r, stone=None):
     orb(BRASS, x, y, z, r, r, r * 0.44)
     orb(GOLD, x, y, z + 2, r * 0.86, r * 0.86, r * 0.46)
-    orb(stone or gem, x, y, z + 4, r * 0.61, r * 0.61, r * 0.54, n=8)
+    if (stone or gem) == "Witchfire":
+        # A faceted emerald surrounds a small luminous inclusion.
+        def facet(a, scale, depth):
+            return (
+                x + sin(a) * scale * r * 0.64,
+                y + cos(a) * scale * r * 0.82,
+                z + depth * r,
+            )
+
+        surface(
+            [
+                [facet(tau * j / 8, q, d) for j in range(8)]
+                for q, d in [(1, 0.31), (0.82, 0.56), (0.43, 0.79), (0.03, 0.81)]
+            ],
+            "Jade",
+            True,
+        )
+        orb("Witchfire", x, y, z + r * 0.79, r * 0.18, r * 0.27, r * 0.12, n=7)
+        for j in range(4):
+            px, py, pz = facet(tau * j / 4, 0.92, 0.44)
+            orb(GOLD, px, py, pz, r * 0.11, r * 0.11, r * 0.13, n=6)
+    else:
+        orb(stone or gem, x, y, z + 4, r * 0.61, r * 0.61, r * 0.54, n=8)
 
 
 def star(x, y, z, r):
@@ -357,14 +390,45 @@ def body():
                 )
     if idx == 3:
         star(0, 245, 78, 32)
-    loft(
-        METAL,
-        [(159, 36, 33, 0, 0), (186, 40, 40, 0, 0), (209, 63, 51, 0, 0)],
-        (ch, belt - 159, 34, 15),
-        24,
-        0,
-        8,
-    )
+    gorget = painted_material("Gorget" + title, METAL, surfaces.damascene(idx))
+    rows = []
+    for y, r, d, t in [
+        (159, 36, 33, 0),
+        (172, 38, 36, 0.48),
+        (185, 40, 40, 1),
+        (186, 41, 40, 1),
+        (187, 42, 41, 1.01),
+        (199, 51, 46, 1.48),
+        (209, 63, 51, 2),
+    ]:
+        row = []
+        for j in range(97):
+            a = tau * (j / 96 - 0.5)
+            row.append(
+                (
+                    r * sin(a),
+                    y + 8 * max(0, cos(a)) ** 5,
+                    d * cos(a),
+                    1774 * 4 * j / 96,
+                    887 * t,
+                )
+            )
+        rows.append(row)
+    surface(rows, gorget)
+    # Line the opening so the viewer can't see through the armour.
+    loft(DARK, [(159, 36, 33, 0, 0), (161, 23, 21, 0, 0)], n=48)
+    for j in range(16):
+        a = tau * j / 16
+        orb(
+            trim,
+            39 * sin(a),
+            173 + 8 * max(0, cos(a)) ** 5,
+            37 * cos(a),
+            1.52,
+            1.52,
+            1.52,
+            n=7,
+        )
     for h, r, d in [(160, 36, 33), (186, 41, 40), (208, 63, 51)]:
         ring(trim, 0, h, 0, r, d, 1.7, 8)
     loft(
@@ -540,22 +604,39 @@ def cloak():
 
     def fold(u, t):
         w = mix(width * 1.17, span, t**0.64)
-        hem = min(633, length + 18) - abs(u) ** 3 * 64 + sin(16 * u) * 8
+        hem = (
+            min(633, length + 18)
+            - abs(u) ** 3 * 64
+            + sin(16 * u) * 8
+            + 8 * cos(7 * u + idx)
+        )
         if idx == 4 or 12 <= idx <= 15:
             hem += sin(u * 52) * 21
-        y = 189 + t * hem + abs(u) * 15
+        # Compress only the longest folds as they approach the sole
+        # plane. Keep the ragged outline and its embroidered border.
+        excess = max(0, 189 + hem + abs(u) * 15 - 811)
+        y = 189 + t * hem + abs(u) * 15 - excess**2 / (excess + 21) * t**3
         z = (
             -77
             - 61 * t**1.5
+            + 15 * sin(8 * t + 3 * u) * t
+            - 17 * t**2
             + (45 + 137 * t) * abs(u) ** 3
             + (7 + 12 * t)
             * (
-                cos(24 * u + 1.55 * t + 0.52 * sin(7 * u))
+                cos(
+                    24 * u
+                    + 2.7 * t
+                    + 0.74 * sin(7 * u + 4 * t)
+                    + 0.43 * sin(5 * t + idx)
+                )
                 + 0.31 * sin(47 * u - 1.6 * t)
             )
         )
         return (
-            u * w + sin(t * 3) * 11 * t,
+            u * w
+            + sin(t * 3) * 11 * t
+            + (19 + idx % 5 * 5) * t**2 * sin(idx * 2.1 + t * 4 + u * 1.9),
             y,
             z,
             1774 * (u + 1) / 2,
@@ -563,14 +644,14 @@ def cloak():
         )
 
     surface(
-        [[fold(j / 36 - 1, i / 24) for j in range(73)] for i in range(25)],
+        [[fold(j / 64 - 1, i / 24) for j in range(129)] for i in range(25)],
         cape_material(),
     )
     if idx == 15:
         dread_mantle()
         return
     for t in (0.969, 0.992):
-        cord(trim, [fold(j / 36 - 1, t)[:3] for j in range(73)], 1.15, 4)
+        cord(trim, [fold(j / 64 - 1, t)[:3] for j in range(129)], 1.15, 4)
     for s in (-1, 1):
         cord(trim, [fold(s, i / 24)[:3] for i in range(25)], 1.25, 4)
     # Folds of cloth gathering around the clasp.
@@ -774,7 +855,7 @@ def fur(s):
         # Small overlapping guard hairs break the angular base of each tuft.
         # Keep the random stream for the rest of the costume unchanged.
         fiber = Random(197 * idx + i)
-        for k in range(4):
+        for k in range(6):
             q = fiber.uniform(-5, 5)
             bend = fiber.uniform(-6, 6)
             tip = fiber.uniform(0.7, 1.34)
@@ -785,9 +866,9 @@ def fur(s):
                 (x + dx * tip + bend, y + h * tip + bend, z + dz * tip + q),
             ]
             cord(
-                WEAVE,
+                pelt,
                 guide,
-                [4.7, 4.2, 2.1, 0.05] if k == 0 else [1.9, 1.6, 1, 0.04],
+                [3.8, 3.1, 1.6, 0.05] if k == 0 else [1.23, 1.12, 0.68, 0.04],
                 4,
                 (swatch[0] + bend, swatch[1] + q, swatch[2] * 0.43, swatch[3] * 0.63),
             )
@@ -1315,9 +1396,14 @@ def seraph_helm():
 
     fragment("Crown")
     surface(
-        [[dome(j * tau / 56, i / 16) for j in range(56)] for i in range(17)],
-        "Ivory",
-        True,
+        [
+            [
+                dome(j * tau / 56, i / 16) + (1774 * j / 56, 887 * i / 16)
+                for j in range(57)
+            ]
+            for i in range(17)
+        ],
+        steel,
     )
     for t, r in [(1, 2), (0.932, 0.68), (0.71, 1.35), (0.65, 0.46)]:
         cord(GOLD, [dome(j * tau / 56, t) for j in range(57)], r, 8)
@@ -1335,8 +1421,11 @@ def seraph_helm():
             z = (w + 1) * cos(a) + ridge * (11 + 5 * t)
             return (s * x, y, z)
 
-        rows = [[visor(j / 44, i / 12) for j in range(45)] for i in range(13)]
-        surface([row[::s] for row in rows], "Ivory")
+        rows = [
+            [visor(j / 44, i / 12) + (1774 * j / 44, 887 * i / 12) for j in range(45)]
+            for i in range(13)
+        ]
+        surface([row[::s] for row in rows], steel)
         for t, r in [(0, 1.55), (0.084, 0.59), (0.935, 0.57), (1, 1.54)]:
             cord(GOLD, [visor(i / 44, t) for i in range(45)], r, 7)
         cord(GOLD, [visor(0, i / 16) for i in range(17)], 1.48, 7)
@@ -1465,26 +1554,49 @@ def seraph_helm():
 def closed_helm():
     black = idx in (7, 14)
     fragment("Shell")
-    if black:
-        tex = (1116, 90, 36, 47) if idx == 14 else (1552, 88, 36, 49)
-    else:
-        tex = (232, 137, 33, 45)
-    loft(
-        METAL,
-        [
-            (50, 2, 3, 0, -1),
-            (63, 29, 31, 0, 0),
-            (78, 39, 41, 0, 0),
-            (96, 43, 48, 0, 0),
-            (130, 37, 43, 0, 0),
-            (149, 42, 47, 0, 0),
-        ],
-        tex,
-        32,
-        0.012,
-        6,
-        rear=(1116, 121, 24, 11) if idx == 14 else None,
-    )
+    # Divide the shell at the back for cylindrical UVs. Scuffs run
+    # continuously around both temples, outside the dark eye slits.
+    rows = []
+    for y, w, d in [
+        (50, 2, 3),
+        (56, 21, 23),
+        (63, 29, 31),
+        (70, 35, 37),
+        (78, 39, 41),
+        (90, 42, 46),
+        (96, 43, 48),
+        (108, 41, 46),
+        (130, 37, 43),
+        (149, 42, 47),
+    ]:
+        row = []
+        for j in range(65):
+            a = tau * (j / 64 - 0.5)
+            f = 1 + 0.009 * cos(a * 8)
+            row.append(
+                (
+                    w * sin(a) * f,
+                    y + 6 * max(0, cos(a)) ** 5,
+                    d * cos(a) * f,
+                    1774 * j / 64,
+                    887 * (y - 50) / 99,
+                )
+            )
+        rows.append(row)
+    surface(rows, steel)
+    for j in range(24):
+        a = tau * j / 24
+        for y, w, d in [(74, 38, 40), (144, 41, 46)]:
+            orb(
+                trim,
+                w * sin(a),
+                y + 6 * max(0, cos(a)) ** 5,
+                d * cos(a),
+                1.25,
+                1.25,
+                1.25,
+                n=7,
+            )
     for h, w, d in ((77, 39, 41), (94, 43, 48), (148, 42, 47)):
         ring(trim, 0, h, 0, w, d, 1.6, 6)
     cord(
@@ -1547,13 +1659,13 @@ def closed_helm():
                             w * sign * t,
                             y - 5 * t,
                             mix(depth, base, t),
-                            1552 + sign * 20 * t,
-                            92 + (y - 110) * 0.7,
+                            887 + sign * 435 * t,
+                            887 * (y - 99) / 56,
                         )
                         for t in (0, 0.18, 0.65, 1)
                     ]
                 )
-            surface(rows[::sign], METAL)
+            surface(rows[::sign], steel)
             cord(
                 trim,
                 [
@@ -1945,6 +2057,17 @@ def face_material(rows):
             - 0.19 * np.exp(-(((y - 100) / 13) ** 2))
             + 0.11 * np.exp(-(((y - 60) / 17) ** 2))
         )[..., None]
+    # Break up the flat band from the zygoma to the ear. Skin gets
+    # warmer below the cheekbone and darker inside the temple.
+    malar = np.exp(-(((y - 112) / 8) ** 2) - ((abs(angle) - 0.91) / 0.39) ** 2)
+    hollow = np.exp(-(((y - 124) / 8) ** 2) - ((abs(angle) - 1.12) / 0.36) ** 2)
+    side = np.exp(-(((y - 119) / 25) ** 2) - ((abs(angle) - 1.05) / 0.56) ** 2)
+    pores = (
+        0.035 * np.sin(1.35 * y + 2 * np.sin(x)) * np.cos(0.74 * x + angle)
+        + noise * 1.6
+    )
+    diffuse[..., :3] *= (1 + 0.115 * malar - 0.095 * hollow + pores * side)[..., None]
+    diffuse[..., 0] += 0.025 * side
     skin = mix(diffuse, skin, limit)
     if idx == 18:
         # Occlusion cast by the deep cowl.
@@ -2145,7 +2268,7 @@ def strand(points, size, swatch, n=6, samples=3):
             )
     path.append(guide[-1])
     widths = [
-        size * (0.62 + 0.38 * sin(pi * t)) * (1 - t**3) + 0.06
+        size * min(1, 0.06 + t * 6) * (0.62 + 0.38 * sin(pi * t)) * (1 - t**3) + 0.06
         for t in (i / (len(path) - 1) for i in range(len(path)))
     ]
     cord(LOCK, path, widths, n, swatch)
@@ -2188,16 +2311,16 @@ def beard():
         u = j / 19
         t = abs(u)
         x = 33 * u
-        h = 139 - 20 * t**2
-        z = 43 - 24 * t**2
+        h = 136 - 24 * t**2
+        z = 43 - 28 * t**2
         end = 138 + length * (1 - t**2 * 0.63) + rng.uniform(-4, 4)
         brush = (tex[0] + u * tex[2] * 0.74, tex[1], 6, tex[3])
         strand(
             [
-                (x, h, z - 4),
+                (x * 0.88, h, z - 8),
                 (x * 0.98, h + 6, z + 1),
                 (x * 0.92, mix(h, end, 0.63), z + 4),
-                (x * 0.83 + rng.uniform(-2, 2), end, z + 3),
+                (x * 0.81 + rng.uniform(-3, 3), end, z + 1),
             ],
             rng.uniform(3.2, 5.4),
             brush,
@@ -2212,9 +2335,9 @@ def beard():
                     (s * (0.7 + 1.25 * phase), 124 + t * 4, 43),
                     (s * (8 + phase), 124 + t * 5, 43.8 + phase),
                     (s * (15 + phase), 129 + t * 7, 41 + phase),
-                    (s * (22 + phase * 2), 139 + t * 10, 37 + phase),
+                    (s * (22 + phase * 2), 135 + t * 13 + phase * 4, 37 + phase),
                 ],
-                0.9 + 0.3 * phase,
+                0.78 + 0.36 * phase,
                 (tex[0] + phase * 9, tex[1] + t * 4, 7, tex[3] * 0.75),
                 5,
             )
@@ -2233,7 +2356,7 @@ def beard():
             )
             strand(
                 [
-                    (x, 108 + t * 16, z - 3),
+                    (x * 0.92, 102 + t * 16, z - 4),
                     (x, 121 + t * 10 + whiskers.uniform(-5, 5), z),
                     (x * 0.92, 136 + t * 6, z + 3),
                     (
@@ -2245,6 +2368,41 @@ def beard():
                 2.3 + 1.4 * t,
                 swatch,
                 6,
+            )
+    # A layer of uneven whiskers fills the gap under the jaw and
+    # softens the transition between the cheeks and the central beard.
+    for j in range(102):
+        u = whiskers.uniform(-1, 1)
+        t = abs(u)
+        x = 34 * u
+        h = 137 - 24 * t**2 + whiskers.uniform(-3, 4)
+        z = 44 - 28 * t**2 + whiskers.uniform(-2, 3)
+        end = 140 + length * (1 - t * t * 0.64) + whiskers.uniform(-6, 7)
+        drift = whiskers.uniform(-3, 3)
+        strand(
+            [
+                (x * 0.87, h, z - 9),
+                (x + drift, h + 7, z + 1),
+                (x * 0.95, mix(h, end, 0.68), z + 6),
+                (x * 0.87 - drift, end, z + 2),
+            ],
+            whiskers.uniform(0.63, 1.57),
+            tex,
+            4,
+            2,
+        )
+        if j % 2 == 0:
+            strand(
+                [
+                    (x, h, z - 10),
+                    (x, h + 7, z - 7),
+                    (x * 0.9, mix(h, end, 0.66), z - 6),
+                    (x * 0.79, end, z + 2),
+                ],
+                3.5,
+                tex,
+                5,
+                2,
             )
     if idx == 5:
         plait(0, 164, 45, 68, 8, tex, 5)
@@ -2300,8 +2458,22 @@ def locks(tex):
             x = 46.5 * sin(angle) * sin(a)
             y = 99 - 55 * cos(angle)
             z = -5 + 55 * sin(angle) * cos(a)
-            size = rng.uniform(3.5, 6.1)
+            size = rng.uniform(2.95, 5.5)
             orb(LOCK, x, y, z, size, size * 0.84, size * 0.95, tex, 6)
+            # Tiny irregular arcs break the regular rows of larger curls.
+            twist = small.uniform(0, tau)
+            arc = []
+            for k in range(9):
+                phi = twist + k * 0.63
+                radius = size * (1 + 0.23 * sin(2 * phi))
+                arc.append(
+                    (
+                        x + radius * sin(phi),
+                        y - radius * cos(phi),
+                        z + sin(2 * phi) * 2.2,
+                    )
+                )
+            strand(arc, small.uniform(0.7, 1.3), tex, 4, 1)
         return
     if idx == 4:
         # Short irregular corkscrews grow forward from the crown and curl back.
@@ -2444,6 +2616,88 @@ def locks(tex):
                     rng.uniform(2.4, 4.2),
                     tex,
                 )
+    if idx not in (10, 11):
+        # Overlap the cap all the way from forehead to nape.
+        crown = Random(625 + idx)
+        for j in range(47):
+            q = j / 46
+            side = (-1) ** j
+            angle = q * 2.85 - 1.11
+            start = parting if idx != 4 else 12
+            path = []
+            for k in range(11):
+                t = k / 10
+                a = angle + t * 0.39 + 0.06 * sin(t * 7 + j)
+                b = t * 1.72
+                x = start * (1 - t) + side * 46 * sin(b)
+                y = 100 - (56 + 3 * sin(j)) * cos(b) * cos(a)
+                z = -5 - (55 + 3 * cos(j)) * cos(b) * sin(a)
+                path.append((x, y, z))
+            strand(path, crown.uniform(2.4, 4.7), tex, 6, 2)
+    if idx in (1, 2, 3, 6, 9, 17):
+        # Break the straight cap edge with offset roots and wisps that
+        # sweep away from the brows. Follow each character's parting.
+        stray = Random(892 + idx)
+        for side in (-1, 1):
+            for i in range(21):
+                u = i / 21
+                d = side
+                q = stray.uniform(-3, 3)
+                bias = parting + q * 2
+                fall = 9 if idx == 17 else 25 if idx in (2, 6) else 42
+                guide = [
+                    (bias, 71 + q, 32 - 9 * u),
+                    (bias + d * 10, 58 + q + u * 7, 38 - 11 * u),
+                    (d * 24, 61 + q + u * 12, 36 - 7 * u),
+                    (d * 34, 74 + q + u * 5, 32 - 6 * u),
+                    (d * (41 + q), 84 + u * 12, 20 + q),
+                    (d * (43 + 6 * u + q), 92 + fall * u, 16 + q - 16 * u),
+                ]
+                if idx in (2, 6):
+                    guide[2:] = [
+                        (x + 5 * sin(q + j * 2.7), y, z + 6 * cos(q + j * 2.7))
+                        for j, (x, y, z) in enumerate(guide[2:])
+                    ]
+                strand(guide, stray.uniform(0.38, 1.42), tex, 5, 4)
+    if idx in (4, 17):
+        # Taper the crop over the occipital bone and cover the exposed
+        # dark band on the nape, staying clear of the collar.
+        crop = Random(170 + idx)
+        for j in range(49):
+            a = (j / 48 - 0.5) * 2.19
+            length = 76 - 19 * abs(a) + crop.uniform(-8, 7)
+            path = []
+            for k in range(15):
+                t = k / 14
+                sway = j * 2.39 + t * (11 if idx == 4 else 6)
+                radius = 43 + 12 * sin(pi * t) + 3.6 * sin(sway)
+                path.append(
+                    (
+                        radius * sin(a) + 3 * cos(sway),
+                        65 + length * t,
+                        -6 - radius * cos(a) + 6 * t**3,
+                    )
+                )
+            strand(path, crop.uniform(2.4, 4.35), tex, 5, 1)
+    if idx == 17:
+        # Loose, flame-shaped waves lift from a broken part. Their tips
+        # face away from the head, clear of the circlet and quiver.
+        flame = Random(1706)
+        for j in range(52):
+            sign = 1 if j % 2 else -1
+            q = j / 52
+            wave = flame.uniform(-7, 7)
+            z = 36 - q * 63
+            path = [
+                (-7 + wave, 68 + wave, z - 4),
+                (sign * 5 + wave, 54 + wave, z + 5),
+                (sign * 19 + wave, 47 + wave, z + 4),
+                (sign * (33 + wave), 51 - wave, z - 6),
+                (sign * (41 + wave), 55 + wave, z - 9),
+                (sign * (46 + wave), 48 + wave + 14 * q, z - 16),
+                (sign * (43 + wave), 40 + wave + 23 * q, z - 24),
+            ]
+            strand(path, flame.uniform(0.58, 2.94), tex, 5, 4)
     if idx == 1:
         plait(-46, 132, 11, 99, 9, tex, -6)
     if idx in (1, 2, 3, 4, 6, 9, 11):
@@ -2469,6 +2723,26 @@ def locks(tex):
                     5,
                     4 if curly else 2,
                 )
+    if idx in (2, 6, 9):
+        # Spring curls interrupt the swept-back profile.
+        wave = Random(184 + idx)
+        for i in range(36):
+            sign = 1 if i % 2 else -1
+            a = wave.uniform(-1.04, 1.19)
+            length = wave.uniform(41, 81)
+            path = []
+            for j in range(25):
+                t = j / 24
+                angle = tau * t * (1.9 + i % 3 * 0.57) + i
+                width = 38 + 13 * sin(pi * t * 0.8) + 5 * cos(angle)
+                path.append(
+                    (
+                        sign * width * cos(a),
+                        61 + t * length + 3 * sin(angle),
+                        width * sin(a) - 6 + 5 * sin(angle),
+                    )
+                )
+            strand(path, wave.uniform(0.55, 2.17), tex, 5, 1)
     if idx == 6:
         # Imani's gathered curls cover a low, off-centre chignon.
         orb(LOCK, -21, 124, -45, 35, 34, 32, tex, 20)
@@ -2672,7 +2946,11 @@ def dread_crown():
                     ]
                 ]
             )
-        surface(rows, "Onyx", True)
+        inlaid = [
+            [pt + (1774 * k / 8, 887 * j / 12) for k, pt in enumerate(line)]
+            for j, line in enumerate(rows)
+        ]
+        surface(inlaid, steel, True)
         for k in [0, 4]:
             cord(IRON, [row[k] for row in rows], 0.85)
         y = 7 + 13 * (i % 2) + 3 * sin(3 * a)
@@ -2933,6 +3211,19 @@ def enemy_head():
                 [(s * 4, 100, 54), (s * 18, 97, 49), (s * 33, 95, 36)],
                 [1, 2.4, 0.4],
             )
+        # A scalloped iron brow forms the roots of the ten spines.
+        rows = []
+        for t in (0, 0.12, 0.26, 0.7, 0.86, 1):
+            row = []
+            for j in range(121):
+                a = tau * j / 120
+                notch = 0.5 + 0.5 * cos(a * 10)
+                y = 94 - 6 * abs(sin(a)) - t * (19 + notch * (29 + 9 * cos(5 * a)))
+                r = 44 - 4 * t + t**3 * (8 * notch - 5) + 0.6 * sin(t * pi)
+                row.append((r * sin(a), y, (r + 5) * cos(a), 1774 * j / 120, 887 * t))
+            rows.append(row)
+        surface(rows[::-1], steel)
+        cord("Onyx", [p[:3] for p in rows[-1]], 1.3, 6)
         for i in range(10):
             a = tau * i / 10
             cord(
@@ -3016,13 +3307,13 @@ def head_covering(mail):
         import numpy as np
 
         y, x = np.mgrid[0:320, 0:320]
-        rough = np.random.default_rng(77).normal(0, 0.116, x.shape)
+        rough = np.random.default_rng(77).normal(0, 0.19, x.shape)
         burlap = (
-            0.81
+            0.87
             + rough
             + 0.09 * np.sin(x * 2.07) * np.cos(y * 1.52)
-            + 0.18 * np.cos(0.24 * x + np.sin(0.08 * y))
-            + 0.09 * np.sin(0.07 * x + 0.025 * y)
+            + 0.065 * np.cos(0.24 * x + np.sin(0.08 * y))
+            + 0.065 * np.sin(0.07 * x + 0.025 * y)
         )
         pixels = np.ones((*x.shape, 4), dtype=np.float32)
         pixels[:, :, :3] = np.clip(
@@ -3072,14 +3363,19 @@ def head_covering(mail):
                 uv = (1774 * i / 64, 887 * t)
                 height += abs(u) ** 4 * min(1, t * 5) * (15 + 14 * gap + 1.4 * sin(y))
                 z -= abs(u) ** 4 * min(1, t * 5) * 13
-                x *= 1 + (0.56 * t - 0.32) * abs(u) ** 3
+                x *= 1 + (0.92 * t - 0.39) * abs(u) ** 3
+                x += sin(17 * a + 5 * t) * 3.3 * t
+                height += 2.6 * sin(14 * a - 3 * t) * t
+                z += 6 * sin(13 * a + 5 * t) * t
+
             if idx == 18:
                 uv = (862 + 15 * sin(6 * a + t * 3), 890 + 75 * t)
                 # The cowl peaks over the brow, then sweeps away from the jaw.
                 front = abs(u) ** 3 * min(1, t * 5)
                 height += (8 + 14 * sin(min(1, gap / 0.91) * pi * 0.55)) * front
                 z -= 14 * front
-                x *= 1 + (0.5 * t - 0.22) * front
+                x *= 1 + (1.05 * t - 0.38) * front
+                z += 4 * sin(11 * a + 6 * t) * t
             row.append((x, height, z, *uv))
         rows.append(row)
     surface(rows, fabric)
@@ -3645,7 +3941,7 @@ def build_meshes():
                 "uv", [v for loop in data.loops for v in uv[loop.vertex_index]]
             )
 
-        if key.startswith("Complexion"):
+        if key.startswith(("Complexion", "Gorget", "Honed")):
             # Weld the pole and back seam after assigning loop UVs so
             # Blender shades the skull continuously across the UV cut.
             bm = bmesh.new()
@@ -3718,6 +4014,12 @@ for idx, title in enumerate(names):
         gem = "Ruby"
     if idx == 18:
         gem = "Witchfire"
+    if idx in (0, 7, 11, 14, 15):
+        steel = painted_material("Honed" + title, METAL, surfaces.steel(idx))
+    if idx in surfaces.HAIR:
+        fiber_mat = painted_material("Tresses" + title, LOCK, surfaces.fibres(idx))
+    if idx in surfaces.FUR:
+        pelt = painted_material("Pelt" + title, WEAVE, surfaces.fibres(idx, True))
     groups = defaultdict(lambda: ([], [], []))
     bones = {}
     joint("Root", None, (0, 840, 0))

@@ -21,9 +21,21 @@ export function viewer(
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.toneMappingExposure = 0.85;
+  renderer.toneMappingExposure = 0.78;
   const key = lights(scene);
-  key.intensity = 2.2;
+  // Place the key over the viewer's left shoulder. A narrow, cool
+  // back light picks out loose strands, weapon edges and the far shoulder.
+  key.position.set(-3.2, 4.4, 3.9);
+  key.target.position.y = 1.16;
+  scene.add(key.target);
+  key.intensity = 2.85;
+  key.shadow.normalBias = 0.002;
+  key.shadow.bias = -0.000075;
+  key.shadow.radius = 2;
+  key.shadow.camera.far = 12;
+  const edge = new T.DirectionalLight(0xb9dbff, 2.25);
+  edge.position.set(-2, 1, -3.2);
+  scene.add(edge);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
   key.shadow.camera.updateProjectionMatrix();
   if (id === 16 || id === 15) {
@@ -40,7 +52,7 @@ export function viewer(
     }
   }
   if (isHero(id)) {
-    const soft = new T.DirectionalLight(0xfff0de, 1.25);
+    const soft = new T.DirectionalLight(0xfff0de, 0.55);
     soft.position.set(1, 0.5, 4);
     scene.add(soft);
   }
@@ -57,7 +69,7 @@ export function viewer(
   }
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
   const stand = new Forge();
-  stand.plate(0x3c4047, 0, -0.116, 0, 0.81, 0.9, 0.16, 1, 0, 0, 48);
+  stand.plate(0x3c4047, 0, -0.071, 0, 0.85, 0.87, 0.042, 1, 0, 0, 48);
   stand.plate(0xc69b59, 0, -0.056, 0, 0.84, 0.84, 0.026, 1, 0, 0, 48);
   stand.plate(0x242630, 0, -0.021, 0, 0.79, 0.82, 0.042, 1, 0, 0, 48);
   for (const r of [0.62, 0.67, 0.78]) {
@@ -74,6 +86,10 @@ export function viewer(
     scene,
     new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
   );
+  model.root.traverse((part) => {
+    if (part instanceof T.Mesh && part.castShadow) part.receiveShadow = true;
+  });
+  plinth.receiveShadow = true;
   if (id === 16) plinth.scale.set(1.72, 1, 1.72);
   let angle = id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.29 : -0.055,
     dragging = false,
@@ -117,9 +133,17 @@ export function viewer(
   canvas.addEventListener("dblclick", closeUp);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last = -100;
+  let previousFrame = canvas.dataset.framing;
   function draw(ms: number) {
     if (ms - last < 32) return;
+    // A turn is opt-in. Time deltas avoid jumping after a background tab.
+    if (!dragging && canvas.dataset.rotating === "true")
+      angle += (Math.min(80, ms - last) * Math.PI) / 7200;
     last = ms;
+    if (!inspect && canvas.dataset.framing !== previousFrame) {
+      zoom = 1;
+      previousFrame = canvas.dataset.framing;
+    }
     const t = still ? 0 : ms * 0.001;
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
     pose(model, t);
@@ -155,10 +179,10 @@ export function viewer(
     } else {
       camera.position.set(
         0,
-        zoom === 1 ? 1.21 : 1.75,
-        Math.max(id === 0 ? 4.25 : 4.11, 2.28 / camera.aspect) / zoom,
+        zoom === 1 ? 1.04 : 1.75,
+        Math.max(id === 0 ? 4.58 : 4.46, 2.76 / camera.aspect) / zoom,
       );
-      camera.lookAt(0, zoom === 1 ? 1.09 : 1.69, 0);
+      camera.lookAt(0, zoom === 1 ? 0.985 : 1.69, 0);
     }
     if (import.meta.env.DEV && eyeLevel && id !== 16) {
       camera.position.set(0, 1.98, 0.93);

@@ -1,6 +1,14 @@
 import { illustration, portrait as portraitStyle } from "./art";
 import { useEffect, useRef, useState } from "react";
-import { Columns2, X, Maximize2, Box, Image } from "lucide-react";
+import {
+  Rotate3D,
+  ScanFace,
+  Columns2,
+  X,
+  Maximize2,
+  Box,
+  Image,
+} from "lucide-react";
 import { names } from "./game";
 
 function Illustration({ id }: { id: number }) {
@@ -20,6 +28,7 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
   const [portrait, crop] = useState(false);
+  const [rotating, rotate] = useState(false);
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -60,7 +69,12 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
   const model = (
     <div className="artViewport">
       <canvas
-        data-framing={compare && portrait ? "portrait" : "full"}
+        data-framing={portrait ? "portrait" : "full"}
+        data-rotating={rotating}
+        onPointerDown={() => rotate(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") rotate(false);
+        }}
         key={id}
         ref={canvas}
         tabIndex={0}
@@ -96,7 +110,13 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
   return (
     <div className="showcase">
       <div className="artModes">
-        <button aria-pressed={!mode} onClick={() => change(false)}>
+        <button
+          aria-pressed={!mode}
+          onClick={() => {
+            change(false);
+            rotate(false);
+          }}
+        >
           <Image size={15} /> Artwork
         </button>
         <button
@@ -119,7 +139,10 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
         {mode && (
           <button
             className="compareButton"
-            onClick={() => expand(true)}
+            onClick={() => {
+              rotate(false);
+              expand(true);
+            }}
             title="Compare artwork and 3D model"
             aria-label="Compare artwork and 3D model"
           >
@@ -156,7 +179,26 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
           </button>
         </dialog>
       )}
-      {mode && hint}
+      {mode && !compare && (
+        <div className="turntableControls">
+          <button
+            type="button"
+            aria-pressed={portrait}
+            onClick={() => crop(!portrait)}
+          >
+            <ScanFace size={15} />
+            {portrait ? "Full length" : "Portrait"}
+          </button>
+          <button
+            type="button"
+            aria-pressed={rotating}
+            onClick={() => rotate(!rotating)}
+          >
+            <Rotate3D size={16} />
+            {rotating ? "Stop rotation" : "Rotate 360°"}
+          </button>
+        </div>
+      )}
       {error && <em>3D requires WebGL 2.</em>}
       {compare && (
         <dialog

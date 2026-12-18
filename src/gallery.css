@@ -698,3 +698,33 @@
     margin-left: 0;
   }
 }
+
+.turntableControls {
+  display: flex;
+  align-self: center;
+  gap: 6px;
+}
+.turntableControls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  min-width: 118px;
+  border: 1px solid #d5b0784f;
+  border-radius: 4px;
+  background: #080d14bd;
+  color: #e7d5b9;
+  font:
+    500 12px Inter,
+    sans-serif;
+}
+.turntableControls button:hover,
+.turntableControls [aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #352a20;
+}
+.showcase > .artViewport:has(canvas[data-framing="portrait"]) {
+  mask-image: linear-gradient(black 88%, transparent);
+}
