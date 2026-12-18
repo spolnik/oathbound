@@ -94,3 +94,40 @@ it("restores a populated save and rejects corrupt equipment and missing members"
     parseBackup(JSON.stringify({ ...s, gear: [...s.gear, ...s.gear] })),
   ).toThrow();
 });
+
+import { withReserves } from "../src/game";
+it("gives existing starter rosters a choice without changing their party", () => {
+  const s = fresh();
+  s.roster = s.team.slice();
+  s.cleared = 4;
+  const updated = withReserves(s);
+  expect(updated.roster).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(updated.team).toEqual(s.team);
+  expect(updated.xp[4]).toBe(400);
+  expect(withReserves(updated)).toEqual(updated);
+});
+it("counts effective damage, including multi-target attacks, and healing per slot", () => {
+  for (const stage of [0, 14]) {
+    const { frames, won } = simulate(fresh(), stage, () => 0.5);
+    expect(won).toBe(stage === 0);
+    const totals = frames[0].hp.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
+    expect(frames[0].totals).toEqual(totals);
+    frames.slice(1).forEach((frame, k) => {
+      frame.hp.forEach((hp, i) => {
+        const delta = hp - frames[k].hp[i];
+        expect(frame.change[i]).toBe(delta);
+        if (delta < 0) {
+          totals[i].taken -= delta;
+          totals[frame.actor].dealt -= delta;
+        } else totals[frame.actor].healing += delta;
+      });
+      expect(frame.totals).toEqual(totals);
+    });
+    if (stage === 0) {
+      expect(totals[3].healing).toBeGreaterThan(0);
+      expect(totals.slice(0, 4).reduce((sum, t) => sum + t.dealt, 0)).toEqual(
+        1020,
+      );
+    }
+  }
+});

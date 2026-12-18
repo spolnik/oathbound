@@ -134,6 +134,16 @@ export type Save = {
   epic: number;
   legend: number;
 };
+// Older saves can have four starters and no reserve to pick from.
+export function withReserves(save: Save): Save {
+  if (save.roster.length > 4) return save;
+  const reserves = [4, 5, 0, 1, 2, 3]
+    .filter((id) => !save.roster.includes(id))
+    .slice(0, 2);
+  const xp = save.xp.slice();
+  for (const id of reserves) xp[id] = Math.max(xp[id], save.cleared * 100);
+  return { ...save, roster: [...save.roster, ...reserves], xp };
+}
 export function fresh(): Save {
   return {
     version: 1,
@@ -141,7 +151,7 @@ export function fresh(): Save {
     shards: 1200,
     cleared: 0,
     team: [0, 1, 2, 3],
-    roster: [0, 1, 2, 3],
+    roster: [0, 1, 2, 3, 4, 5],
     xp: Array(12).fill(0),
     gear: [],
     epic: 0,

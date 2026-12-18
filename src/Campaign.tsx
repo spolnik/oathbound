@@ -5,7 +5,7 @@ import {
   LockKeyhole,
   Skull,
   Check,
-  Pencil,
+  Users,
   Flag,
 } from "lucide-react";
 import {
@@ -14,6 +14,7 @@ import {
   code,
   enemies,
   level,
+  names,
   pool,
   sets,
   stages,
@@ -38,7 +39,7 @@ export function Campaign({
   stage: number;
   select: (i: number) => void;
   battle: () => void;
-  edit: () => void;
+  edit: (slot: number) => void;
 }) {
   const chapter = Math.floor(stage / 5);
   const base = chapter * 5;
@@ -160,15 +161,22 @@ export function Campaign({
         <div className="block">
           <div className="between">
             <h3>Your party</h3>
-            <button className="link" onClick={edit}>
-              <Pencil size={14} /> Edit
+            <button className="link" onClick={() => edit(0)}>
+              <Users size={15} /> Choose party
             </button>
           </div>
-          <button aria-label="Edit party" onClick={edit} className="faces">
-            {save.team.map((id) => (
-              <Face key={id} id={id} save={save} />
+          <div className="faces partyFaces">
+            {save.team.map((id, i) => (
+              <button
+                key={id}
+                aria-label={"Change " + names[id]}
+                onClick={() => edit(i)}
+              >
+                <Face id={id} save={save} />
+                <span>{names[id]}</span>
+              </button>
             ))}
-          </button>
+          </div>
         </div>
         <button className="primary big" disabled={locked} onClick={battle}>
           {locked ? (

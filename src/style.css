@@ -507,10 +507,10 @@ select {
   gap: 5px;
   position: relative;
 }
-.card b {
+.card > b {
   color: var(--rank);
 }
-.card svg {
+.card > svg {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -954,5 +954,347 @@ meter::-webkit-meter-optimum-value {
   }
   .block .foes .face {
     max-width: 52px;
+  }
+}
+
+.roleBadge {
+  position: absolute;
+  bottom: -3px;
+  left: -3px;
+  width: clamp(21px, 1.8vw, 28px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  box-shadow: 0 2px 6px #000b;
+}
+.roleBadge svg {
+  width: 63%;
+  height: 63%;
+}
+.Guardian {
+  color: #99dbff;
+  background: #142e4b;
+}
+.Ranger {
+  color: #f4d18c;
+  background: #453218;
+}
+.Reaver {
+  color: #ffafa1;
+  background: #531f20;
+}
+.Cleric {
+  color: #91f5c2;
+  background: #12392f;
+}
+.partyFaces button {
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+.partyFaces button:hover .face {
+  box-shadow: 0 0 12px #ebb45488;
+}
+.veil > .picker {
+  width: 630px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.formation {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.formation .card {
+  padding: 7px;
+  gap: 2px;
+}
+.formation .card > b {
+  margin-top: 6px;
+}
+.formation .card.selected {
+  background: #463521;
+  border-color: var(--gold);
+}
+.picker h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+}
+.reserves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: auto;
+  min-height: 84px;
+}
+.reserve {
+  background: #0d1219;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+  text-align: left;
+  justify-content: start;
+  gap: 14px;
+  font-size: 13px;
+}
+.reserve .face {
+  width: 60px;
+  flex-shrink: 0;
+}
+.reserve em {
+  display: block;
+  font-size: 12px;
+}
+.reserve b {
+  color: var(--rank);
+}
+.reserve:hover {
+  border-color: var(--gold);
+}
+.pickerActions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+}
+.liveDamage {
+  font-weight: 600;
+  color: #89e1cb;
+  font-variant-numeric: tabular-nums;
+}
+.enemy .liveDamage {
+  color: #ffa092;
+}
+.fallen {
+  opacity: 0.85;
+  filter: none;
+}
+.fallen .face {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.liveTotals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+  margin-top: 8px;
+  color: #c8c8c8;
+}
+.liveTotals b {
+  font-size: 17px;
+  color: #89e1cb;
+  margin-left: 4px;
+}
+.liveTotals span + span b {
+  color: #ffa092;
+  margin: 0 4px 0 0;
+}
+.veil > .result {
+  width: 660px;
+  gap: 12px;
+  padding: 22px;
+}
+.result h1 {
+  font-size: 34px;
+}
+.result .prize {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+}
+.result .actions {
+  gap: 20px;
+}
+.result .item .icon {
+  width: 44px;
+}
+.report {
+  text-align: left;
+  border-block: 1px solid var(--border);
+  padding: 14px 0;
+}
+.metrics,
+.teams {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr 1fr;
+}
+.metrics {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  background: #0b0f16;
+  border-radius: 4px;
+  margin: 12px 0;
+}
+.metrics button {
+  font-size: 13px;
+  padding: 9px 0;
+  color: var(--muted);
+  border-radius: 3px;
+}
+.metrics [aria-pressed="true"] {
+  background: #393129;
+  color: #ffdd9c;
+  box-shadow: inset 0 0 0 1px #be9e5e80;
+}
+.teams {
+  font-variant-numeric: tabular-nums;
+  gap: 26px;
+}
+.allies {
+  --side: #75d7be;
+}
+.opposition {
+  --side: #f19281;
+}
+.sideTotal,
+.scoreLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.sideTotal {
+  color: var(--side);
+  font-weight: 600;
+}
+.sideTotal b {
+  font-size: 19px;
+}
+.score {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 36px 1fr;
+  gap: 11px;
+  margin: 10px 0 4px;
+}
+.score .roleBadge {
+  width: 17px;
+}
+.track {
+  background: #ffffff14;
+  height: 5px;
+  border-radius: 3px;
+  margin-top: 5px;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--side);
+}
+@media (max-height: 760px) and (min-width: 921px) {
+  .dossier {
+    padding-block: 12px;
+  }
+  .dossier .block {
+    padding-block: 12px;
+  }
+  .dossier .partyFaces button {
+    max-width: 8vh;
+  }
+}
+@media (max-width: 600px) {
+  .formation {
+    gap: 5px;
+  }
+  .formation .card {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .formation em {
+    font-size: 10px;
+  }
+  .reserves {
+    grid-template-columns: 1fr;
+  }
+  .veil > .picker,
+  .veil > .result {
+    padding: 14px;
+    gap: 10px;
+  }
+  .result h1 {
+    font-size: 28px;
+  }
+  .result h3 {
+    font-size: 14px;
+  }
+  .result .prize {
+    flex-direction: column;
+    padding: 8px;
+  }
+  .metrics button {
+    font-size: 11px;
+  }
+  .teams {
+    gap: 14px;
+  }
+  .sideTotal {
+    font-size: 12px;
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+  }
+  .sideTotal b {
+    font-size: 17px;
+  }
+  .score {
+    grid-template-columns: 32px 1fr;
+    gap: 8px;
+  }
+  .scoreLabel {
+    flex-direction: column;
+    align-items: start;
+    font-size: 11px;
+  }
+  .scoreLabel b {
+    font-size: 13px;
+  }
+  .track {
+    margin-top: 3px;
+    height: 4px;
+  }
+  .fighter b {
+    white-space: nowrap;
+    letter-spacing: -0.3px;
+  }
+  .liveTotals {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .liveTotals b {
+    font-size: 15px;
+  }
+  .block .partyFaces,
+  .block .foes {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .partyFaces button {
+    max-width: 60px;
+  }
+}
+@media (max-height: 580px) {
+  .arena {
+    justify-content: start;
+    gap: 12px;
+  }
+  .formation .face {
+    max-width: 48px;
+  }
+  .picker > p {
+    display: none;
+  }
+  .veil > .picker {
+    gap: 6px;
+    padding: 10px;
+  }
+  .reserves {
+    overflow: visible;
   }
 }

@@ -71,3 +71,57 @@ test("backup round trip", async ({ page }) => {
   await expect(page.getByText("Outrider Camp")).toBeVisible();
   await expect(page.getByText("0 / 5 stages cleared")).toBeVisible();
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [1366, 768],
+]) {
+  test("party picker and damage at " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const click = (name: RegExp) => page.getByRole("button", { name }).click();
+    await expect(page.locator(".dossier .roleBadge")).toHaveCount(8);
+    await click(/Change Rowan/);
+    await expect(
+      page.getByRole("button", { name: "Select Rowan" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await click(/Finn/);
+    await page.getByText("Cancel", { exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Change Rowan" }),
+    ).toBeVisible();
+    await click(/Choose party/);
+    await click(/Select Rowan/);
+    await page.screenshot({
+      path: info.outputPath("party.png"),
+      animations: "disabled",
+    });
+    await click(/Finn/);
+    await click(/Save party/);
+    await page.reload();
+    await click(/Begin battle/i);
+    await expect(
+      page.locator(".liveDamage").filter({ hasText: /[1-9]/ }).first(),
+    ).toBeVisible();
+    await click(/Pause/);
+    await expect(page.locator(".fighter .roleBadge")).toHaveCount(8);
+    await page.screenshot({ path: info.outputPath("live.png") });
+    await click(/Skip/);
+    await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
+    await expect(page.locator(".score")).toHaveCount(8);
+    await expect(page.locator(".allies")).toContainText("Finn");
+    await expect(page.locator(".opposition")).toContainText("Raider 2");
+    await page.screenshot({
+      path: info.outputPath("report.png"),
+      animations: "disabled",
+    });
+    const incoming = await page.locator(".opposition .sideTotal b").innerText();
+    await click(/Damage taken/);
+    await expect(page.locator(".allies .sideTotal b")).toHaveText(incoming);
+    await click(/Healing/);
+    await expect(page.locator(".opposition .sideTotal b")).toHaveText("0");
+    await click(/Fight again/);
+    await expect(page.locator(".liveDamage")).toHaveCount(8);
+    await expect(page.locator(".liveDamage").first()).toHaveText("0 DMG");
+  });
+}

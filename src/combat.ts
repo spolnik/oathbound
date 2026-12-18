@@ -1,6 +1,9 @@
 import { attributes, enemies, names, roles, skills, type Save } from "./game";
 
+export type Totals = { dealt: number; taken: number; healing: number };
+export type Fight = ReturnType<typeof simulate>;
 export type Frame = {
+  totals: Totals[];
   round: number;
   actor: number;
   log: string;
@@ -24,8 +27,18 @@ export function simulate(save: Save, stage: number, random = Math.random) {
     };
   });
   const hp = units.map((u) => u.hp);
+  // Track slots, since several enemies may share one character ID.
+  const totals: Totals[] = ids.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
+  const snapshot = () => totals.map((t) => ({ ...t }));
   const frames: Frame[] = [
-    { round: 1, actor: -1, log: "The lines advance", hp: [...hp], change: [] },
+    {
+      round: 1,
+      actor: -1,
+      log: "The lines advance",
+      totals: snapshot(),
+      hp: [...hp],
+      change: [],
+    },
   ];
   const order = ids
     .map((_, i) => i)
@@ -78,8 +91,17 @@ export function simulate(save: Save, stage: number, random = Math.random) {
           );
         }
       }
-      change.forEach((value, i) => (hp[i] = Math.max(0, hp[i] + value)));
+      change.forEach((value, i) => {
+        const actual = Math.max(-hp[i], value);
+        change[i] = actual;
+        hp[i] += actual;
+        if (actual < 0) {
+          totals[actor].dealt -= actual;
+          totals[i].taken -= actual;
+        } else totals[actor].healing += actual;
+      });
       frames.push({
+        totals: snapshot(),
         round,
         actor,
         log: names[id] + " · " + move,

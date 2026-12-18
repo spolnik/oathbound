@@ -1,4 +1,6 @@
+import { Axe, BowArrow, Cross, Shield } from "lucide-react";
 import {
+  roles,
   type Save,
   type Gear,
   names,
@@ -9,6 +11,26 @@ import {
   sets,
 } from "./game";
 export type Update = (fn: (next: Save) => void) => void;
+const symbols = {
+  Guardian: Shield,
+  Ranger: BowArrow,
+  Reaver: Axe,
+  Cleric: Cross,
+};
+export function RoleBadge({ id }: { id: number }) {
+  const role = roles[id] as keyof typeof symbols;
+  const Symbol = symbols[role];
+  return (
+    <span
+      className={"roleBadge " + role}
+      title={role}
+      role="img"
+      aria-label={role}
+    >
+      <Symbol strokeWidth={2.5} />
+    </span>
+  );
+}
 export function Face({ id, save }: { id: number; save?: Save }) {
   return (
     <span
@@ -19,6 +41,7 @@ export function Face({ id, save }: { id: number; save?: Save }) {
           ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",
       }}
     >
+      <RoleBadge id={id} />
       {save && <b>{knightLevel(save, id)}</b>}
     </span>
   );

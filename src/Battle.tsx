@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FastForward, Pause, Play } from "lucide-react";
-import { names, stages, code } from "./game";
+import { fighterName, sideTotal } from "./Report";
+import { stages, code } from "./game";
 import { simulate } from "./combat";
 import { Face } from "./ui";
 export function Battle({
@@ -39,9 +40,12 @@ export function Battle({
               key={i}
             >
               <Face id={id} />
-              <b>{names[id]}</b>
+              <b>{fighterName(ids, i)}</b>
               <meter min={0} max={frames[0].hp[i]} value={frame.hp[i]} />
               {frame.hp[i]} HP
+              <span className="liveDamage">
+                {frame.totals[i].dealt.toLocaleString("en-US")} DMG
+              </span>
               {!!frame.change[i] && (
                 <strong
                   key={step}
@@ -66,6 +70,16 @@ export function Battle({
       <div className="log">
         <small>Round {frame.round}</small>
         <h2>{frame.log}</h2>
+        <div className="liveTotals">
+          <span>
+            Your party{" "}
+            <b>{sideTotal(frame.totals, 0).toLocaleString("en-US")}</b>
+          </span>{" "}
+          DMG{" "}
+          <span>
+            <b>{sideTotal(frame.totals, 4).toLocaleString("en-US")}</b> Enemies
+          </span>
+        </div>
       </div>
       {line(0)}
       <div className="actions">
