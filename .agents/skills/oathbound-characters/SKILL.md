@@ -38,13 +38,15 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 & $blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py
 ```
 
-The generators write public/knights/{id}.glb directly and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
+The generators write public/knights/{id}.glb and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
 
 ## Verify the exported game assets
 
 Run npm run dev on http://localhost:5180. With local Edge available run `npm run turntable -- 17 18` for selected IDs or `npm run turntable` for everyone. The script uses the development Gallery loader and fails if a simplified fallback replaces a Blender model.
 
 For new hair, pelt or chased metal, follow art/surfaces.py and the material rules in docs/art.md. Set a Cuirass palette and motif, Spaulder or Chainmail, a Gorget and Harness. Draw a personal emblem in surfaces.standard for the 512 x 768 Brocade texture. Fit the yoke around the shoulder plates and check the gauntlet against its weapon while striking. Two-handed axes need both grip pivots on the shaft and 53 portrait units apart. Inspect the joins between collar, cape and shoulders from above and behind. Check that the hair and fur masks survive GLB export. Before changing existing models, save the current full set of sheets with `npm run review -- --snapshot` if you want to replace the previous comparison. After rebuilding, rerun the turntable, update docs/model-review.md in game ID order and use `npm run review -- --offline` to refresh both the local and portable review pages.
+
+For an exposed face, check the expression at eye level against the painted camera angle. Use EXPRESSIONS in art/human_head.py to tune the inner brows and corners of the mouth. Keep the nose, eye sockets and head pivot fixed. Check that the vertical loops stay ordered in tests/models.test.ts.
 
 For covered heads, check the visor lining, eye slit, inner cowl, coif and rear seams at eye level. Use the helmet, hood and pelt notes in docs/art.md. Keep the vent probes in tests/models.test.ts aligned with the actual apertures and verify the recesses on the exported GLBs. Inspect fur at the crest of both shoulders and behind the neck.
 

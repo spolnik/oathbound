@@ -20,7 +20,7 @@ from mathutils import Vector
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "art"))
 import surfaces
-from human_head import SHAPES, head_grid, eye_grid
+from human_head import SHAPES, EXPRESSIONS, head_grid, eye_grid
 
 OUT = BASE / "public" / "knights"
 OUT.mkdir(exist_ok=True)
@@ -2360,6 +2360,12 @@ def face_material(rows):
     nose = smooth((12 - nx) / 5) * smooth((y - 106) / 6) * smooth((125 - y) / 3)
     mid, _, nares, _, _ = landmarks[idx]
     cheek = sample(np.full_like(v, mid - 18), np.clip(v, nares - 9, nares + 2))
+    if idx in EXPRESSIONS:
+        # Sampling a single column of the low-angle painting projects a
+        # horizontal stripe across the tip. Use the local cheek midtone,
+        # then let the actual nasal surface receive the directional light.
+        patch = colors[nares - 8 : nares + 1, mid - 21 : mid - 15]
+        cheek = np.median(patch, axis=(0, 1))
     bridge = sample(np.full_like(v, mid), np.full_like(v, nares - 12))
     tone = np.array([*flesh[idx], 255]) / 255
     base = mix(mix(cheek, bridge, 0.24), tone, 0.42)
@@ -2455,6 +2461,18 @@ def face_material(rows):
         clean = diffuse.copy()
         clean[..., :3] *= np.array([1.13, 1.02, 1.05])
         skin = mix(skin, clean, 0.49 * cheeks[..., None] * limit)
+
+    if idx in (1, 3, 4, 6, 9):
+        # The upward angle of the art pushes neck shadows and rim light
+        # across the jaw line. Transition to the side plane before the ear.
+        jaw_mask = smooth((abs(x) - 13) / 12) * smooth((y - 115) / 16)
+        lip_end = np.exp(-(((abs(x) - 13.7) / 3.6) ** 2) - ((y - 133) / 3.5) ** 2)
+        skin = mix(skin, diffuse, jaw_mask * 0.8 + 0.35 * lip_end[..., None])
+        # Keep the brow and lip edges crisp at portrait magnification.
+        detail = skin[..., :3]
+        surround = sum(np.roll(detail, s, a) for s in (-2, 2) for a in (0, 1)) * 0.25
+        contrast = np.clip(detail - surround, -0.085, 0.085)
+        detail += contrast * 0.28 * limit
 
     if idx == 18:
         # Occlusion cast by the deep cowl.
@@ -2578,7 +2596,7 @@ def face():
         mapping[0] = (51, mid[0], eye - 149)
         mapping[1] = (79, mid[0], eye - 82)
     rows = []
-    for loop in head_grid(shape):
+    for loop in head_grid(shape, EXPRESSIONS.get(idx)):
         row = []
         for x, y, z, a, t in loop:
             cx, cy = blend_rows(mapping, t)
@@ -2742,7 +2760,7 @@ def beard():
         u = j / 19
         t = abs(u)
         x = 33 * u
-        h = 136 - 24 * t**2 + (3.4 * sin(j * 2.35) if idx in (5, 8, 13) else 0)
+        h = 136 - 24 * t**2 + (3.4 * sin(j * 2.35))
         z = 43 - 28 * t**2
         end = 138 + length * (1 - t**2 * 0.63) + rng.uniform(-4, 4)
         strand(
@@ -2769,6 +2787,26 @@ def beard():
                 0.78 + 0.36 * phase,
                 5,
             )
+    if idx in (2, 8, 10):
+        # Break up the straight lower edge on short moustaches. Keep the
+        # centre of the lip visible between the two outward sweeps.
+        flyaways = Random(idx + 1209)
+        for s in (-1, 1):
+            for _ in range(24):
+                t = flyaways.random()
+                turn = flyaways.uniform(-2, 2)
+                strand(
+                    [
+                        (s * flyaways.uniform(0, 4), 123 + 3 * t, 42),
+                        (s * (5 + turn), 124 + 4.5 * t, 45.4 + turn * 0.6),
+                        (s * (12 + turn), 126 + 5 * t, 44.1),
+                        (s * (17 + turn), 132 + 5 * t, 42 + turn),
+                        (s * (22 + turn * 2), 136 + 5 * t + turn, 37),
+                    ],
+                    flyaways.uniform(0.28, 0.67),
+                    4,
+                    1,
+                )
     # Taper the whiskers around the mandibular angle into the sideburns.
     whiskers = Random(311 + idx)
     for sign in (-1, 1):
@@ -4881,15 +4919,26 @@ def export(path, objects):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(path),
-        use_selection=True,
-        export_format="GLB",
-        export_extras=True,
-        export_texcoords=True,
-        export_yup=True,
-        export_apply=False,
-    )
+    # Keep the running game on a complete asset while Blender writes.
+    # Avoid touching unchanged files that Vite or a viewer may have open.
+    from tempfile import TemporaryDirectory
+    from filecmp import cmp
+
+    with TemporaryDirectory(dir=WORK) as tmp:
+        staged = Path(tmp) / path.name
+        result = bpy.ops.export_scene.gltf(
+            filepath=str(staged),
+            use_selection=True,
+            export_format="GLB",
+            export_extras=True,
+            export_texcoords=True,
+            export_yup=True,
+            export_apply=False,
+        )
+        if "FINISHED" not in result or not staged.is_file():
+            raise RuntimeError(f"GLB export failed for {path.name}")
+        if not path.exists() or not cmp(staged, path, shallow=False):
+            staged.replace(path)
 
 
 for idx, title in enumerate(names):

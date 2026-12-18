@@ -115,6 +115,25 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     expect(sockets.max.x).toBeCloseTo(-sockets.min.x, 5);
     const { position, uv } = face!.geometry.attributes;
     expect(uv.count).toBe(position.count);
+    // Eyebrow and lip adjustments must not fold the skin over itself.
+    // Follow every front-facing column from the forehead into the chin.
+    const columns = new Map<number, number[]>();
+    for (let i = 0; i < position.count; i++) {
+      const t = 164 - position.getY(i) / 0.00265;
+      if (t < 72 || t > 149 || position.getZ(i) <= 0 || uv.getY(i) >= 0.95)
+        continue;
+      const u = uv.getX(i);
+      if (!columns.has(u)) columns.set(u, []);
+      columns.get(u)!.push(i);
+    }
+    expect(columns.size).toBeGreaterThan(50);
+    for (const column of columns.values()) {
+      column.sort((a, b) => uv.getY(a) - uv.getY(b));
+      const ordered = column.every(
+        (i, j) => !j || position.getY(i) < position.getY(column[j - 1]),
+      );
+      expect(ordered, names[id] + " folded face").toBe(true);
+    }
     // Outer cheek columns must continue to advance even where the skull
     // curves away. A pinched far edge used to stretch one eye to the ear.
     const eyeRow = Array.from({ length: position.count }, (_, i) => i)

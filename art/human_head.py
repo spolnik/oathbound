@@ -133,7 +133,46 @@ def relief(shape, x, y, bridge, radius):
     return z
 
 
-def head_grid(shape):
+class Expression(NamedTuple):
+    inner_brow: float = 0
+    arch: float = 0
+    corner: float = 0
+    smirk: float = 0
+
+
+# Compensate for the upward viewing angle in the original paintings.
+# Move the sculpt and its paint together. Positive brow values lower the
+# inner brow, positive arch and corner values lift the outer ends.
+EXPRESSIONS = {
+    1: Expression(2, 0.6, 1.95, 0.29),  # Rowan
+    2: Expression(1.7, 0.65, 1.5),
+    3: Expression(1.95, 0.6, 1.55, -0.22),
+    4: Expression(0.85, 0.52, 2.25, -0.38),
+    6: Expression(1.3, 0.5, 1.1, 0.3),
+    8: Expression(1.6, 0.55, 1.3),
+    9: Expression(1.95, 0.87, 2, 0.4),
+    10: Expression(2.85, 1.1, 1.75),
+}
+
+
+def expression_offset(pose, x, t):
+    # Fade out completely before the corneal loops or nasal wings.
+    u = abs(x)
+    if 73 < t < 100:
+        inner = pose.inner_brow * exp(-(((u - 7) / 8.9) ** 2))
+        tail = pose.arch * exp(-(((u - 22) / 7.2) ** 2))
+        weight = sin(pi / 2 * min((t - 73) / 16, (100 - t) / 11)) ** 2
+        return weight * (inner - tail)
+    if 122 < t < 148:
+        pull = pose.corner + pose.smirk * (1 if x > 0 else -1)
+        weight = sin(pi * (t - 122) / 26) ** 2
+        return (
+            -weight * pull * exp(-(((u - 14) / 8.2) ** 2)) * (1 - exp(-((u / 7) ** 2)))
+        )
+    return 0
+
+
+def head_grid(shape, pose=None):
     w, j, n = shape.width, shape.width * shape.jaw, shape.neck
     # station, radius, front, back, plane at temples, jaw lift
     sections = [
@@ -187,6 +226,8 @@ def head_grid(shape):
             x = width * s
             y = t - lift * (1 - max(c, 0) ** 3)
             if c >= 0:
+                if pose:
+                    y += expression_offset(pose, x, t) * min(1, c * 3)
                 # The chin rounds underneath, then flows back into the throat.
                 chin = exp(-(((t - 150) / 6.7) ** 2))
                 z = side + (front - side) * c ** (0.84 + 0.8 * chin)

@@ -338,9 +338,14 @@
         [-60, -30, 0, 30, 60],
         [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5],
       ];
-      let mode = previous[0] ? 1 : 0,
-        index = mode ? 4 : 0,
-        id = 0,
+      const slugs = data.map(([name]) =>
+        name.toLowerCase().replaceAll(" ", "-"),
+      );
+      const linkedModel = () =>
+        Math.max(0, slugs.indexOf(location.hash.slice(1)));
+      let id = linkedModel(),
+        mode = previous[id] || original[id] ? 1 : 0,
+        index = mode ? 3 : 0,
         generation = 0;
       const formats = {
         body: [180, 315, 9],
@@ -396,8 +401,11 @@
       }
       function display() {
         const g = ++generation;
-        $("baseline").hidden = mode !== 1 || !original[id];
-        $("tabs").querySelectorAll("button")[1].hidden = !previous[id];
+        $("baseline").hidden = mode !== 1 || !original[id] || !previous[id];
+        $("tabs").querySelectorAll("button")[1].hidden =
+          !previous[id] && !original[id];
+        if (!previous[id]) $("baseline").value = "original";
+        if (!original[id]) $("baseline").value = "prior";
         const a = angles[mode][index],
           full = Math.round((a + 360) / 45) % 8;
         const f =
@@ -479,12 +487,14 @@
       }
       function pick(i) {
         id = (i + data.length) % data.length;
-        if (mode === 1 && !previous[id]) {
+        if (mode === 1 && !previous[id] && !original[id]) {
           mode = 0;
           index = 0;
         }
         cache.clear();
         $("who").value = id;
+        if (location.hash !== "#" + slugs[id])
+          history.replaceState(null, "", "#" + slugs[id]);
         const r = data[id];
         $("name").textContent = r[0];
         $("scores").innerHTML = ["Full model", "Head", "Overall"]
@@ -569,7 +579,11 @@
       $("mean").textContent = (
         data.reduce((sum, r) => sum + r[1] * 0.6 + r[2] * 0.4, 0) / data.length
       ).toFixed(1);
-      pick(0);
+      // Compare against the original by default, even for models that
+      // have identical renders in the two most recent passes.
+      $("baseline").value = original[id] ? "original" : "prior";
+      window.onhashchange = () => pick(linkedModel());
+      pick(id);
     </script>
   </body>
 </html>

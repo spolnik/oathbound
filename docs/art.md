@@ -44,13 +44,17 @@ blender --background --factory-startup --python-exit-code 1 --python art/knights
 
 This regenerates public/knights/0.glb through public/knights/15.glb, public/knights/17.glb, public/knights/18.glb and public/helm.glb. The script exports the same helmet fragments from Seraph's head a second time with a centered origin for summoning. The material names Plate, Cloth and Portrait tell the browser to bind the corresponding company sheet, keeping each shared image out of the GLBs. Visage, Hair and Mantling sample public/knights.webp or the Flamus and Malrec atlas. Landmark positions for each face guide the UV mapping over the jaw, eyelids, nose and lips. Braids, curls, beards, fur and mantle folds have their own geometry. The game expects the rigJoint property and the existing numeric IDs.
 
-The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
+The humanoid exporter stages each GLB under .cache and replaces the public file only when its contents have changed. The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
 
 [The shared head](../art/human_head.py) defines continuous loops from the crown through the jaw and into the collar. Thirteen individual shapes cover exposed human faces, including the Outlaw, Raider, Flamus and Malrec. They share the original head pivot. Each GLB embeds a 320 × 320 complexion map. Portrait landmarks anchor the eyes, nose, lips and chin. The UV seam runs behind the head. Compare Isolde from both sides when editing the nose or lower face. The low-angle portrait shows more of the nostrils than a level camera should.
 
 Use the [character workshop](../.agents/skills/oathbound-characters/SKILL.md) and [model review](model-review.md) for reproduction and visual checks. Run `npm run turntable` with the dev server on port 5180 and Microsoft Edge installed. Pass numeric IDs after `--` to capture a subset.
 
-The Dread King lives in the Dread King collection of [Company.blend](../art/Company.blend). His skull and drapery use the close portrait. Both sides of the axe use the engraving on the full-length painting. The axe follows GripR.
+The Dread King lives in the Dread King collection of [Company.blend](../art/Company.blend). His skull and drapery follow the close portrait, with separate materials for woven cloth, bone and teeth. Both sides of the axe use the engraving on the full-length painting. The axe follows GripR.
+
+### Facial expressions
+
+Low camera angles in the illustrations make the mouth corners look lower and the inner brows higher than they would at eye level. Set an optional Expression in art/human_head.py per character. The four offsets control inner brow drop, arch lift, mouth corner lift and asymmetry in painting pixels. The offsets move the sculpt with the painted features while preserving the original head pivot, corneal fit and underside of the nose. Keep each vertical column ordered through the chin. For these faces the nose takes its midtone from a cheek patch to keep highlights from stretching across the tip. Compare both front and side views with the prior export.
 
 ### Eyes
 
