@@ -52,6 +52,16 @@ for (const width of [1366, 390])
     await expect(page.getByLabel("3D battlefield")).toBeVisible();
     await click("Pause");
     await capture("battle");
+    if (width === 1366) {
+      await click("Play");
+      await expect(page.locator(".log h2")).toContainText("Furnace breath", {
+        timeout: 15000,
+      });
+      await expect(page.locator(".liveTotals b").last()).not.toHaveText("0");
+      await click("Pause");
+      await capture("breath");
+      await expect(page.getByLabel("3D battlefield")).toBeVisible();
+    }
     await click("Skip");
     await expect(page.locator(".xpReport strong")).toHaveText(
       Array(4).fill("+10 XP"),
@@ -129,6 +139,12 @@ test("original profile, difficulty unlock and shared XP survive reload", async (
   await click("Continue");
   await expect(page.getByText("Winter Throne")).toBeVisible();
   await click("Begin battle");
+  await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
+    timeout: 15000,
+  });
+  await expect(page.getByLabel("3D battlefield")).toBeVisible();
+  await click("Pause");
+  await page.screenshot({ path: info.outputPath("dread-king.png") });
   await click("Skip");
   await click("Begin Hard");
   await expect(page.getByText("Outrider Camp")).toBeVisible();

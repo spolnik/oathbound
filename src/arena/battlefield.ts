@@ -70,9 +70,10 @@ export function battlefield(
     }),
   );
   scene.add(slash);
-  const embers = Array.from({ length: 36 }, () =>
+  const embers = Array.from({ length: fight.ids.includes(16) ? 72 : 0 }, () =>
     glow(scene, map, 0xff5414, 1.05),
   );
+  const mouth = new V();
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
     : 1;
@@ -175,7 +176,9 @@ export function battlefield(
         );
       const facing = portrait
         ? (side === 1 ? pi : 0) + homes[i].x * 0.095 * side
-        : side * pi * 0.5 + homes[i].z * 0.062 * side - 0.17 * side;
+        : side * pi * 0.5 +
+          homes[i].z * 0.062 * side -
+          (fight.ids[i] === 15 ? 0.64 : 0.17) * side;
       const turn = Math.atan2(dir.x, dir.z) - facing;
       unit.root.rotation.y =
         facing +
@@ -201,7 +204,7 @@ export function battlefield(
         }
         unit.body.rotation.y -= power * 0.81;
         // Blender weapons hang point down at rest. Bring the blade
-        // forward at contact, keeping both hands on Edric's long axe.
+        // forward at contact, keeping both hands on the long axes.
         if ("rest" in unit) {
           if (
             unit.role === "Reaver" ||
@@ -268,24 +271,39 @@ export function battlefield(
       bolt.visible = !heal;
       bolt.quaternion.setFromUnitVectors(up, dir);
     }
+    if (dragon) {
+      rigs[actor].unit.arms[0].hand.getWorldPosition(mouth);
+      bolt.visible = shot.visible = false;
+      pulse.position.copy(mouth);
+      pulse.color.setHex(0xff6317);
+      pulse.intensity =
+        4 * smooth((p - 0.1) / 0.13) * smooth((0.69 - p) / 0.16);
+    }
+    // A continuous jet reaches every struck knight at the damage frame.
+    // Sample along each path so the flame stays attached to the moving jaw.
     for (let i = 0; i < embers.length; i++) {
       const ember = embers[i];
-      const flight = (p - 0.22 - (i % 9) * 0.018) / 0.31;
       const victim = multi ? i % 4 : target;
+      const flight = (Math.floor(i / 4) + ((time * 13) % 1)) / 18;
+      const age = p - flight * 0.31;
       ember.visible =
-        dragon && flight >= 0 && flight <= 1.05 && frame.change[victim] < 0;
+        dragon && age > 0.22 && age < 0.62 && frame.change[victim] < 0;
       if (!ember.visible) continue;
+      const spread = 0.04 + flight * 0.28;
       ember.position
-        .copy(origin)
-        .addScaledVector(dir, 1.85)
-        .setY(2.44)
+        .copy(mouth)
         .lerp(point.copy(homes[victim]).setY(1.03), flight);
-      ember.position.y += Math.sin(i * 157 + time * 9) * 0.24;
-      ember.position.x += Math.cos(i * 13) * 0.17;
-      ember.material.opacity = 0.87;
-      ember.material.color.setHex(i % 3 === 0 ? 0xffcd38 : 0xff3610);
+      ember.position.y += Math.sin(i * 157 + time * 9) * spread;
+      ember.position.x += Math.cos(i * 13) * spread;
+      ember.scale.setScalar(
+        0.82 + 1.17 * flight + 0.15 * Math.sin(i + time * 15),
+      );
+      ember.material.opacity =
+        (multi ? 0.85 : 0.3) *
+        smooth((age - 0.22) / 0.04) *
+        smooth((0.62 - age) / 0.12);
+      ember.material.color.setHex(i % 3 === 0 ? 0xffc539 : 0xff3608);
     }
-    if (dragon) bolt.visible = shot.visible = false;
     slash.visible = actor >= 0 && !ranged && p > 0.37 && p < 0.72;
     if (slash.visible) {
       slash.position.copy(rigs[actor].unit.root.position).setY(1.23);

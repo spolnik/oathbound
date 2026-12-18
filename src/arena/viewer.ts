@@ -18,6 +18,19 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
   key.intensity = 2.2;
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
   key.shadow.camera.updateProjectionMatrix();
+  if (id === 16 || id === 15) {
+    const forge = new T.PointLight(0xff631e, id === 16 ? 2.4 : 0.95, 4);
+    forge.position.set(-0.6, 0.32, 1.52);
+    scene.add(forge);
+    const moon = new T.DirectionalLight(0xb2d1ff, 3);
+    moon.position.set(-2, 4, -3);
+    scene.add(moon);
+    if (id === 15) {
+      const fill = new T.DirectionalLight(0xffe6ce, 1.65);
+      fill.position.set(-1, 2, 4);
+      scene.add(fill);
+    }
+  }
   const model = knight(scene, id);
   const camera = new T.PerspectiveCamera(32, 1, 0.1, 30);
   const stand = new Forge();
@@ -34,11 +47,12 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
       Math.PI / 2,
     );
   }
-  stand.mesh(
+  const plinth = stand.mesh(
     scene,
     new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
   );
-  let angle = id === 16 ? -0.56 : -0.055,
+  if (id === 16) plinth.scale.set(1.72, 1, 1.72);
+  let angle = id === 16 ? 0.46 : -0.055,
     dragging = false,
     prev = 0,
     zoom = 1;
@@ -91,13 +105,15 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
       const close = portrait || zoom > 1;
       camera.position.set(
         0,
-        close ? 1.86 : 2.1,
-        close ? 3.9 : Math.max(6, 6.65 / camera.aspect),
+        close ? 1.94 : 1.19,
+        close
+          ? Math.max(portrait && zoom > 1 ? 2.04 : 2.62, 1.8 / camera.aspect)
+          : Math.max(5.2, 6.05 / camera.aspect),
       );
       camera.lookAt(
-        close ? 0.72 * Math.sin(angle) : 0,
-        close ? 1.48 : 1.04,
-        close ? 0.72 * Math.cos(angle) : 0,
+        close ? 0.655 * Math.sin(angle) : -0.08 * Math.sin(angle),
+        close ? 1.864 : 1.02,
+        close ? 0.655 * Math.cos(angle) : 0,
       );
     } else if (portrait) {
       camera.position.set(

@@ -326,6 +326,15 @@
   width: min(94vw, 82dvh + 36px);
   max-width: 98vw;
 }
+.inspectKnight.wide {
+  width: min(94vw, 147dvh);
+}
+.wide .inspectionPair {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3.4fr);
+}
+.wide .inspectionPair .artViewport {
+  height: min(82dvh, 52vw - 20px, 100dvh - 144px);
+}
 .inspectKnight::backdrop {
   background: #020509e6;
 }

@@ -152,7 +152,9 @@ export function Showcase({ id }: { id: number }) {
       {compare && (
         <dialog
           ref={dialog}
-          className="inspectKnight"
+          className={
+            id === 16 && !portrait ? "inspectKnight wide" : "inspectKnight"
+          }
           aria-label={names[id] + " comparison"}
           onClose={() => expand(false)}
         >

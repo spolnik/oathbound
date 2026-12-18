@@ -443,3 +443,36 @@ test("inspect Ashwing without creating a save", async ({ page }, info) => {
   await expect(button("Continue")).toHaveCount(0);
   await expect(button("New game")).toBeVisible();
 });
+
+test("boss portraits and profiles", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1500, height: 1024 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByText("Gallery", { exact: true }).click();
+  await page.getByRole("button", { name: /Enemies/ }).click();
+  await page.getByText("3D model").click();
+  for (const name of ["Dread King", "Ashwing"]) {
+    await page.locator(".archive .card").filter({ hasText: name }).click();
+    await page.getByLabel("Compare artwork and 3D model").click();
+    const dlg = page.getByRole("dialog"),
+      canvas = dlg.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-model", "blender");
+    await dlg.screenshot({ path: info.outputPath(name + ".png") });
+    await dlg.getByText("Portrait", { exact: true }).click();
+    await dlg.screenshot({ path: info.outputPath(name + "-face.png") });
+    await dlg.getByText("Full length", { exact: true }).click();
+    if (name === "Ashwing") {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(canvas).toBeInViewport({ ratio: 0.99 });
+      await dlg.screenshot({ path: info.outputPath("ashwing-mobile.png") });
+      await page.setViewportSize({ width: 1500, height: 1024 });
+    }
+    for (const suffix of ["-side", "-back"]) {
+      for (let i = 0; i < 6; i++) await canvas.press("ArrowRight");
+      await canvas.screenshot({
+        path: info.outputPath(name + suffix + ".png"),
+      });
+    }
+    await dlg.getByLabel("Close comparison").click();
+  }
+});

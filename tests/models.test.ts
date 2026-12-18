@@ -24,9 +24,10 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (o.userData.rigJoint) joints.add(o.userData.rigJoint);
       if (
         o instanceof Mesh &&
-        ["Plate", "Portrait", "Cloth", "Visage", "Hair", "Mantling"].includes(
-          o.material.name,
-        )
+        (o.material.name.startsWith("Wyrm") ||
+          ["Plate", "Portrait", "Cloth", "Visage", "Hair", "Mantling"].includes(
+            o.material.name,
+          ))
       ) {
         expect(o.geometry.attributes.uv.count).toBe(
           o.geometry.attributes.position.count,
@@ -35,6 +36,16 @@ test("all combatants have finite rest poses at game scale", async () => {
     });
     expect(joints.size).toBe(15);
   }
+});
+
+test("Ashwing's breath follows the articulated lower jaw", async () => {
+  const dragon = await scene("knights/16");
+  const mouth = dragon.getObjectByName("GripR")!;
+  expect(mouth.parent?.userData.rigJoint).toBe("GripL");
+  expect(mouth.parent?.parent?.userData.rigJoint).toBe("Head");
+  const start = mouth.getWorldPosition(mouth.position.clone());
+  mouth.parent!.rotation.x = 0.26;
+  expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(start.y - 0.08);
 });
 
 function parts(root: Object3D) {

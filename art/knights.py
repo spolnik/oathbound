@@ -94,7 +94,7 @@ armor = [
     (133, 707, 119, 792, 111, 366, 147, 187),
     (569, 722, 543, 788, 516, 364, 569, 274),
     (1042, 705, 1032, 790, 982, 323, 1033, 192),
-    (1428, 695, 1420, 788, 1491, 300, 1461, 182),
+    (1428, 695, 1420, 788, 1470, 291, 1461, 182),
 ]
 RANGERS = (1, 4, 9, 12)
 CLERICS = (3, 6, 11)
@@ -363,6 +363,8 @@ def body():
                 2,
                 n=6,
             )
+    if idx == 15:
+        dread_armor()
     joint("Mantle", "Spine", (0, 190, -34))
     cloak()
 
@@ -431,6 +433,9 @@ def cloak():
         )
 
     surface([[fold(j / 36 - 1, i / 24) for j in range(73)] for i in range(25)], CLOTH)
+    if idx == 15:
+        dread_mantle()
+        return
     for t in (0.969, 0.992):
         cord(trim, [fold(j / 36 - 1, t)[:3] for j in range(73)], 1.15, 4)
     for s in (-1, 1):
@@ -832,7 +837,7 @@ def arm(s):
         10: (-23, 372, 136),
         13: (-130, 446, 91),
         14: (-89, 390, 125),
-        15: (-18, 346, 146),
+        15: (-14, 282, 146),
     }.get(idx, (a - 15, 473, 48))
     if s > 0:
         hand = (b + 4, 470, 55)
@@ -843,14 +848,18 @@ def arm(s):
         if idx in (0, 8, 14):
             hand = (127, 399, 114)
         if idx == 15:
-            hand = (17, 382, 146)
+            hand = (14, 321, 146)
         if idx == 10:
             hand = (24, 379, 137)
     x, y, z = hand
     joint("Arm" + side, "Spine", (a, 228, 0))
     loft(
         CLOTH,
-        [(206, 31, 39, a, 0), (273, 36, 41, a + s * 16, 0), (344, 28, 30, b, 16)],
+        [
+            (206, 31, 39, a, 0),
+            (273, 36, 41, a + s * 16, 0),
+            (311 if idx == 15 else 344, 28, 30, b, 16),
+        ],
         (sx, sy, 19, 30),
     )
     if idx != 4:
@@ -884,7 +893,7 @@ def arm(s):
                     2,
                     n=6,
                 )
-    if idx in (14, 15):
+    if idx == 14:
         for i in range(4):
             q = a + s * (12 * i)
             cord(
@@ -893,16 +902,14 @@ def arm(s):
                 [17, 0.3],
                 7,
             )
-            if idx == 15:
-                cord(
-                    "Cinder",
-                    [(q, 212, 41), (q + s * (15 + 4 * i), 156 + i * 19, 35)],
-                    [1.7, 0.1],
-                )
-    joint("Elbow" + side, "Arm" + side, (b, 336, 16))
-    orb(METAL, b, 336, 16, 34, 37, 35, (fx, fy, 21, 23))
+    if idx == 15:
+        dread_pauldron(s)
+    elbow_y = 304 if idx == 15 else 336
+
+    joint("Elbow" + side, "Arm" + side, (b, elbow_y, 16))
+    orb(METAL, b, elbow_y, 16, 34, 37, 35, (fx, fy, 21, 23))
     path = [
-        tuple(mix(u, v, t) for u, v in zip((b, 336, 16), hand))
+        tuple(mix(u, v, t) for u, v in zip((b, elbow_y, 16), hand))
         for t in (0, 0.21, 0.53, 0.83, 1)
     ]
     cord(METAL, path, [28, 34, 27, 20, 19], 16, (fx, fy, 17, 38))
@@ -910,12 +917,26 @@ def arm(s):
         cord(
             trim,
             [
-                tuple(mix(u, v, j) for u, v in zip((b, 336, 16), hand))
+                tuple(mix(u, v, j) for u, v in zip((b, elbow_y, 16), hand))
                 for j in (t, t + 0.025)
             ],
             r,
             16,
         )
+    if idx == 15:
+        for i in range(6):
+            t = 0.23 + i * 0.1
+            r = 35 - 17 * (t - 0.2)
+            cord(
+                METAL,
+                [
+                    tuple(mix(u, v, h) for u, v in zip((b, elbow_y, 16), hand))
+                    for h in (t - 0.04, t, t + 0.016, t + 0.09)
+                ],
+                [r - 3, r + 1, r + 1, r - 3],
+                14,
+                (1472, 295, 23, 11),
+            )
     joint("Grip" + side, "Elbow" + side, hand)
     # Thumb and individual knuckles wrap the haft. Unoccupied hands
     # hang at the hip with the fingers naturally curled.
@@ -949,6 +970,8 @@ def arm(s):
             (fx, fy, 6, 9),
         )
         return
+    if idx == 15:
+        fx, fy = 1543, 277
     orb(WOOD, x, y, z, 22, 25, 22)
     for i in range(4):
         h = y - 15 + i * 10
@@ -1666,6 +1689,443 @@ def locks(tex):
             )
 
 
+def dread_head():
+    """Weathered cheekbones and broken jaws. Sample bone from the portrait,
+    keeping the sockets recessed behind the ridges around them."""
+    bone = (1110, 1004, 6, 4)
+    loft(
+        VISAGE,
+        [
+            (48, 19, 24, 0, -1),
+            (62, 36, 39, 0, 0),
+            (78, 39, 44, 0, 2),
+            (88, 38, 43, 0, 2),
+            (96, 35, 36, 0, -1),
+            (104, 34, 32, 0, -1),
+            (111, 33, 37, 0, 0),
+            (118, 26, 34, 0, 2),
+            (124, 20, 37, 0, 6),
+            (129, 18, 29, 0, 6),
+            (137, 18, 28, 0, 3),
+            (145, 22, 34, 0, 5),
+            (154, 19, 31, 0, 3),
+            (156, 9, 23, 0, 2),
+        ],
+        (1113, 1032, 46, 65),
+        40,
+    )
+    orb(DARK, 0, 131, 32, 21, 10, 12)
+    loft(
+        VISAGE,
+        [
+            (133, 15, 12, 0, 31),
+            (141, 21, 13, 0, 34),
+            (148, 24, 13, 0, 37),
+            (153, 19, 10, 0, 37),
+            (155, 10, 9, 0, 32),
+        ],
+        (1113, 1081, 30, 12),
+    )
+    for s in (-1, 1):
+
+        def ridge(path, r, tex=bone, s=s):
+            cord(VISAGE, [(x * s, y, z) for x, y, z in path], r, 9, tex)
+
+        # Angled hollow orbit, malar arch and descending ramus.
+        orbit = [
+            (4, 96, 46),
+            (11, 93, 46),
+            (22, 88, 41),
+            (29, 89, 34),
+            (33, 97, 28),
+            (31, 104, 30),
+            (25, 108, 36),
+            (16, 106, 41),
+            (9, 104, 45),
+            (4, 99, 47),
+        ]
+        rows = []
+        for t in (0, 0.25, 0.65, 1):
+            rows.append(
+                [
+                    (s * mix(x, 17, t), mix(y, 99, t), mix(z, 39, t) - 2 * sin(pi * t))
+                    for x, y, z in orbit
+                ]
+            )
+        surface(rows, DARK, True)
+        ridge(
+            [
+                (0, 87, 46),
+                (5, 90, 45),
+                (15, 86, 44),
+                (25, 84, 38),
+                (33, 89, 27),
+                (35, 99, 21),
+            ],
+            [2, 6, 6, 5.5, 4, 1],
+            (1096, 1007, 8, 4),
+        )
+        ridge(orbit[4:] + [orbit[0]], [1, 3, 3, 2, 2, 1.3, 1])
+        ridge(
+            [
+                (11, 106, 42),
+                (22, 111, 39),
+                (31, 108, 33),
+                (35, 111, 24),
+                (30, 115, 16),
+                (26, 120, 12),
+            ],
+            [1, 3, 5, 4, 3, 1],
+            (1143, 1038, 6, 4),
+        )
+        ridge(
+            [(31, 110, 33), (26, 117, 34), (24, 124, 32), (20, 128, 34)], [3, 4, 2, 1]
+        )
+        ridge(
+            [
+                (29, 113, 13),
+                (27, 131, 18),
+                (26, 148, 19),
+                (20, 151, 35),
+                (10, 149, 44),
+                (0, 146, 47),
+            ],
+            [1, 4, 4, 5, 4, 1],
+            (1126, 1082, 8, 6),
+        )
+        ridge(
+            [(3, 92, 46), (3, 101, 49), (8, 111, 47), (8, 116, 46), (3, 119, 45)],
+            [2, 2, 2.4, 2, 1],
+        )
+        cord(
+            DARK,
+            [(s * 1, 99, 48), (s * 3, 111, 46), (s * 4, 115, 46), (s * 3, 117, 46)],
+            [0.6, 3.8, 4, 0.2],
+            8,
+        )
+        ridge(
+            [(0, 119, 45), (8, 120, 45), (15, 122, 41), (20, 126, 37)],
+            [3.7, 4.2, 4, 2],
+            (1112, 1053, 10, 3),
+        )
+        for i in range(5):
+            x = s * (2.25 + i * 4.15)
+            z = 47 - 0.027 * x * x
+            h = 129 + i * 0.72 + (i == 2) * 2
+            for y0, y1 in [(121 + i, h), (140 + i * 0.1, h + 1.6)]:
+                loft(
+                    VISAGE,
+                    [
+                        (y0, 2.2, 2.9, x, z - 2),
+                        (mix(y0, y1, 0.5), 2, 2.7, x, z),
+                        (y1, 1.5 if i != 2 else 0.6, 1.5, x + s * 0.35, z + 0.6),
+                        (y1 + 0.1, 0.1, 0.1, x, z + 0.6),
+                    ],
+                    (1110, 1057, 2, 3),
+                    8,
+                )
+        # Torn inner hood. Separate tapered folds drape over the jaw hinges.
+        for k in range(6):
+            w = 36 + 3.1 * k
+            d = 35 - 7 * k
+            cord(
+                WEAVE,
+                [
+                    (s * 28, 68, 31),
+                    (s * w, 91, d),
+                    (s * (w + 6), 125, d + 1),
+                    (s * (w + 8), 158, d + 6),
+                    (s * (w + 16), 194, d + 18),
+                    (s * (w + 18), 232 + 10 * sin(k), d + 25),
+                ],
+                [6, 7, 6, 8, 7, 0.2],
+                9,
+                (1054, 1083, 7, 46),
+            )
+    dread_crown()
+
+
+def dread_crown():
+    # The band scallops between the spires. Keep the diadem solid when
+    # looking down into the crown from the battle camera.
+    count = 14
+
+    def band(a, y, r):
+        return (r * sin(a), y + 12 * (1 - cos(a) ** 3), (r + 3) * cos(a))
+
+    for i in range(count):
+        a = tau * i / count
+        rows = []
+        for j in range(13):
+            t = j / 12
+            arc = sin(pi * t) ** 0.52
+            rows.append(
+                [
+                    band(a + t * tau / count, y, r)
+                    for y, r in [
+                        (34 + 18 * arc, 56),
+                        (37 + 18 * arc, 57),
+                        (40 + 18 * arc, 54),
+                        (61 + 5 * arc, 53),
+                        (64 + 5 * arc, 55),
+                        (68 + 5 * arc, 54),
+                        (70 + 5 * arc, 48),
+                        (35 + 18 * arc, 50),
+                    ]
+                ]
+            )
+        surface(rows, "Onyx", True)
+        for k in [0, 4]:
+            cord(IRON, [row[k] for row in rows], 0.85)
+        y = 7 + 13 * (i % 2) + 3 * sin(3 * a)
+        path = [
+            band(a + da, h, r)
+            for da, h, r in [
+                (0, 67, 52),
+                (0, 51, 54),
+                (0.018, 40, 55),
+                (0.024, 33, 57),
+                (0.015, 30, 58),
+                (0, y + 7, 59),
+                (-0.012, y, 60),
+            ]
+        ]
+        cord("Onyx", path, [4, 7, 5, 6, 4, 1.7, 0.1], 6)
+        cord(
+            IRON,
+            [band(a, h, r) for h, r in [(67, 56), (50, 61), (35, 62), (y, 60)]],
+            [0.25, 1.2, 0.9, 0.1],
+        )
+        if i:
+            orb(BRASS, *band(a + pi / count, 61, 54), 2, 2, 2, n=7)
+            orb("Ruby", *band(a + pi / count, 61, 55), 1.6, 1.6, 1.6, n=7)
+    for mat, w, h, z, d in [
+        ("Onyx", 15, 23, 57, 6),
+        (IRON, 12, 20, 62, 2),
+        ("Onyx", 10, 17, 64, 2),
+        ("Ruby", 8, 14, 66, 5),
+    ]:
+        surface(
+            [
+                [
+                    (x * w * t, 52 + y * h * t, z + dz)
+                    for x, y in [(0, -1), (1, 0), (0, 1), (-1, 0)]
+                ]
+                for t, dz in [(1, 0), (0.7, d), (0.001, d + 2)]
+            ],
+            mat,
+            True,
+        )
+
+
+def dread_armor():
+    # Black cowl closes the space between the shoulder plates and hood.
+    loft(
+        WEAVE,
+        [
+            (103, 36, 33, 0, -12),
+            (137, 59, 44, 0, -24),
+            (171, 99, 51, 0, -25),
+            (206, 134, 57, 0, -23),
+            (248, 128, 63, 0, -16),
+            (304, 94, 58, 0, -17),
+        ],
+        (1059, 1111, 12, 52),
+        40,
+        0.062,
+    )
+    # Cracked volcanic throat rising from the breastplate.
+    loft(
+        WEAVE,
+        [
+            (140, 29, 30, 0, 1),
+            (161, 35, 36, 0, 2),
+            (189, 46, 44, 0, 3),
+            (211, 69, 55, 0, 4),
+            (244, 91, 72, 0, 4),
+            (271, 86, 67, 0, 5),
+            (313, 74, 60, 0, 3),
+            (364, 69, 59, 0, 1),
+        ],
+        (1118, 1170, 45, 79),
+        40,
+        0.02,
+    )
+
+    def fracture(x, y):
+        # Trace the curved front of the gorget.
+        w, d = next(
+            (mix(w1, w2, (y - y1) / (y2 - y1)), mix(d1, d2, (y - y1) / (y2 - y1)))
+            for (y1, w1, d1), (y2, w2, d2) in itertools.pairwise(
+                [
+                    (140, 29, 31),
+                    (161, 35, 38),
+                    (189, 46, 47),
+                    (211, 69, 59),
+                    (244, 91, 76),
+                    (271, 86, 72),
+                    (313, 74, 63),
+                    (364, 69, 60),
+                ]
+            )
+            if y1 <= y <= y2
+        )
+        return (x, y, 1 + d * sqrt(max(0.1, 1 - (x / w) ** 2)))
+
+    for s in (-1, 1):
+        for x, y in [(2, 149), (13, 175), (30, 214), (51, 234), (37, 272)]:
+            p = [fracture(s * x, y)]
+            for j in range(6):
+                x += rng.uniform(-7, 8)
+                y += rng.uniform(4, 9)
+                p.append(fracture(s * x, y))
+            cord("Cinder", p, [0.08, 0.56, 0.91, 0.56, 0.7, 0.41, 0.05])
+            x, y, z = p[2]
+            cord(
+                "Cinder",
+                [p[2], fracture(x + 8 * s, y + 4), fracture(x + 14 * s, y)],
+                [0.74, 0.4, 0.05],
+            )
+
+    rows = []
+    for i in range(25):
+        t = i / 24
+        x = -90 + 183 * t
+        y = 164 + 119 * t
+        z = 62 + 31 * sin(t * pi) - 21 * t
+        rows.append(
+            [
+                (x + u * 7, y - u * 12, z + d, 1459 + t * 170, 145 + t * 115 - 10 * u)
+                for u, d in [
+                    (-1, 0),
+                    (-0.95, 4),
+                    (-0.65, 5),
+                    (0.1, 10),
+                    (0.82, 6),
+                    (1, 5),
+                    (1, 0),
+                ]
+            ]
+        )
+    surface(rows, METAL)
+    for k in (1, 5):
+        cord("Onyx", [r[k][:3] for r in rows], 2)
+        cord(IRON, [(r[k][0], r[k][1], r[k][2] + 2) for r in rows], 0.62)
+    for r in rows[2::4]:
+        orb("Onyx", *r[3][:3], 2, 2, 2, n=7)
+
+
+def dread_pauldron(s):
+    # Overlapping angular plates with long hooked points.
+    orb(WEAVE, s * 105, 207, 0, 56, 58, 56, (1057, 1101, 13, 38), 20)
+    for i in range(3):
+        h = 149 + 30 * i
+        rows = []
+        for j in range(31):
+            a = tau * j / 30
+            q = sin(a)
+            rows.append(
+                [
+                    (
+                        s * (99 + i * 10 + q * r),
+                        h + v - abs(q) ** 5 * lift,
+                        d * cos(a),
+                        1458 - q * 47,
+                        157 + v * 0.78 + i * 17,
+                    )
+                    for r, v, d, lift in [
+                        (2, -3, 3, 0),
+                        (44, 12, 53, 15),
+                        (60, 44, 69, 27),
+                        (65, 50, 73, 32),
+                        (62, 54, 71, 31),
+                        (49, 54, 54, 26),
+                    ]
+                ]
+            )
+        surface(rows[::-1] if s < 0 else rows, METAL)
+        cord("Onyx", [row[3][:3] for row in rows], 2)
+        cord(IRON, [row[4][:3] for row in rows], 0.8)
+    for x, y, z, dx, dy in [
+        (83, 176, 29, 2, -76),
+        (113, 181, -4, 45, -84),
+        (132, 201, 23, 51, -58),
+        (145, 235, 21, 55, -32),
+        (93, 193, 51, -13, -60),
+        (135, 181, -26, 33, -87),
+    ]:
+        path = [
+            (s * x, y, z),
+            (s * (x + 0.17 * dx), y + 0.26 * dy, z + 7),
+            (s * (x + 0.57 * dx), y + 0.65 * dy, z + 9),
+            (s * (x + dx), y + dy, z + 12),
+        ]
+        cord(METAL, path, [22, 15, 7, 0.2], 7, (1452, 167, 16, 31))
+        cord(
+            IRON,
+            [(u, v, w + d) for (u, v, w), d in zip(path, [22, 15, 7, 0])],
+            [1.3, 1, 0.6, 0.1],
+        )
+
+
+def dread_mantle():
+    # Slashed strips and a ragged front skirt fall at different lengths.
+    for s in (-1, 1):
+        for k in range(18):
+            skirt = k >= 10
+            a = k % 10
+            start = 305 if skirt else 168 + 7 * a
+            span = rng.uniform(285, 446) if skirt else rng.uniform(295, 560)
+            w = rng.uniform(11, 24)
+            rows = []
+            for j in range(29):
+                t = j / 28
+                x = (
+                    14 + a * 9 + t * (14 + 6 * a)
+                    if skirt
+                    else 73 + 7 * a + 64 * sin(t * 1.5) ** 0.5 + 3 * a * t
+                )
+                x += 8 * sin(k + 6 * t)
+                z = (
+                    74 + 20 * t - 2 * a if skirt else 49 - 7 * a + 23 * sin(5 * t)
+                ) + 7 * sin(13 * t + k)
+                row = []
+                for l in range(7):
+                    u = l / 3 - 1
+                    edge = (1 - 0.92 * t**3) * (
+                        1 + (0.32 * rng.uniform(-1, 1) if abs(u) == 1 else 0)
+                    )
+                    y = start + span * t + abs(u) * t**6 * rng.uniform(-48, 0)
+                    row.append(
+                        (
+                            s * (x + w * u * edge),
+                            y,
+                            z + 6 * cos(4 * u + 6 * t),
+                            1060 + 8 * u + 4 * sin(k),
+                            1047 + 108 * t,
+                        )
+                    )
+                rows.append(row)
+            surface(rows, WEAVE)
+            if k % 3 == 0:
+                cord(WEAVE, [row[-1][:3] for row in rows], 1.3, 5, (1056, 1124, 6, 47))
+        for i in range(5):
+            cord(
+                WEAVE,
+                [
+                    (s * 32, 93 + i * 9, 22),
+                    (s * 50, 142 + i * 7, 40),
+                    (s * 81, 175 + i * 12, 61),
+                    (s * 137, 202 + i * 18, 62),
+                    (s * 164, 251 + i * 32, 26),
+                    (s * 188, 353 + i * 43, 22),
+                ],
+                [7, 13, 16, 15, 8, 0.1],
+                9,
+                (1059, 1092, 8, 48),
+            )
+
+
 def enemy_head():
     if idx == 14:
         closed_helm()
@@ -1718,49 +2178,8 @@ def enemy_head():
     for k in (0, -1):
         cord(fabric, [row[k][:3] for row in rows], 4, 7, tex)
     if idx == 15:
-        loft(
-            SKIN,
-            [
-                (61, 27, 34, 0, 0),
-                (86, 38, 43, 0, 0),
-                (108, 34, 44, 0, 0),
-                (126, 25, 36, 0, 2),
-                (148, 21, 35, 0, 5),
-                (153, 14, 24, 0, 6),
-            ],
-            (1535, 102, 25, 30),
-            32,
-        )
-        for s in (-1, 1):
-            orb(DARK, s * 16, 99, 39, 12, 10, 6)
-            orb("Cinder", s * 16, 99, 45, 2, 1.3, 1)
-            orb(SKIN, s * 23, 115, 31, 9, 8, 8, (1549, 103, 7, 6))
-            cord(DARK, [(s * 4, 117, 43), (0, 105, 43)], [4, 0.3])
-        for i in range(-4, 5):
-            orb(
-                SKIN,
-                i * 4.5,
-                131,
-                43 - 0.04 * (i * 4.5) ** 2,
-                2,
-                5,
-                4,
-                (1536, 111, 3, 3),
-                7,
-            )
-        ring(IRON, 0, 72, 0, 51, 53, 4)
-        ring("Onyx", 0, 61, 0, 52, 54, 6)
-        for i in range(13):
-            a = tau * i / 13
-            cord(
-                "Onyx",
-                [
-                    (50 * sin(a), 73, 53 * cos(a)),
-                    (59 * sin(a), 13 + 19 * (i % 2), 63 * cos(a)),
-                ],
-                [9, 0.25],
-            )
-        jewel(0, 61, 55, 11, "Ruby")
+        dread_head()
+
     else:
         face()
         if mail:
@@ -1857,10 +2276,163 @@ def shield(x, y, z):
         orb(GOLD, *point(j * tau / 24, 0.963)[:3], 2, 2, 2, n=6)
 
 
+def dread_axe(z):
+    """Both faces of each crescent share the engraving on the painted blade."""
+    loft(
+        METAL,
+        [
+            (250, 8, 8, 0, z),
+            (277, 12, 12, 0, z),
+            (347, 11, 11, 0, z),
+            (373, 14, 14, 0, z),
+            (395, 11, 11, 0, z),
+            (577, 11, 11, 0, z),
+            (621, 16, 16, 0, z),
+            (660, 12, 12, 0, z),
+            (733, 12, 12, 0, z),
+            (772, 8, 8, 0, z),
+            (783, 13, 13, 0, z),
+            (836, 0.2, 0.2, 0, z),
+        ],
+        (1557, 556, 11, 277),
+        16,
+        0.07,
+    )
+    for y, r in [
+        (357, 13),
+        (370, 15),
+        (382, 14),
+        (576, 12),
+        (610, 16),
+        (623, 15),
+        (778, 12),
+    ]:
+        ring("Onyx", 0, y, z, r, r, 2.4)
+        ring(BRASS, 0, y + 3, z, r, r, 0.85)
+    for i in range(9):
+        h = 388 + 21 * i
+        for s in (-1, 1):
+            cord(
+                "Onyx",
+                [
+                    (11 * sin(a), h + s * 7 * sin(a), z + 11 * cos(a))
+                    for a in [tau * j / 16 for j in range(17)]
+                ],
+                1.2,
+            )
+    for s in (-1, 1):
+        for face in (-1, 1):
+            rows = []
+            for j in range(49):
+                # Inner hooks fall away to the haft, swept outside edge.
+                v = j / 24 - 1
+                end = 108 - 57 * v * v
+                tip = 51 - 5 * v
+                row = []
+                for u, d in [
+                    (0, 3),
+                    (0.08, 8),
+                    (0.36, 11),
+                    (0.65, 10),
+                    (0.78, 8),
+                    (0.8, 8),
+                    (0.99, 0.4),
+                    (1, 0),
+                ]:
+                    x = s * mix(6 + (tip - 6) * abs(v) ** 2.4, end, u)
+                    y = (
+                        691
+                        + v * (29 + u * 87)
+                        + 11 * v * v
+                        - 26 * v * sin(pi * u) * abs(v) ** 3
+                    )
+                    row.append((x, y, z + face * d, 1557 + x, y))
+                rows.append(row)
+            surface(rows[:: face * s], METAL)
+            for k in (0, 4, 7):
+                cord(
+                    "Onyx" if k == 0 else IRON,
+                    [row[k][:3] for row in rows],
+                    1.5 if k == 0 else 0.7,
+                )
+            for row in rows[::48]:
+                cord(IRON, [p[:3] for p in row], 1.15)
+            for sign in (-1, 1):
+
+                def engrave(points, d=12, mat=BRASS, r=1, s=s, sign=sign, face=face):
+                    cord(
+                        mat,
+                        [(x * s, 691 + sign * y, z + face * d) for x, y in points],
+                        r,
+                    )
+
+                engrave(
+                    [
+                        (0, 0),
+                        (26, 16),
+                        (47, 18),
+                        (65, 29),
+                        (73, 49),
+                        (67, 59),
+                        (58, 55),
+                        (59, 48),
+                        (64, 47),
+                    ],
+                    r=0.9,
+                )
+                engrave(
+                    [(18, 0), (41, 7), (55, 0), (71, 9), (78, 23), (73, 31), (67, 25)],
+                    r=0.85,
+                )
+                engrave([(0, 66), (9, 35), (30, 14), (45, 0)], 17, "Onyx", 3)
+                engrave([(0, 66), (9, 35), (30, 14), (45, 0)], 20, BRASS, 1)
+                engrave(
+                    [(76, 60), (81, 44), (79, 41), (86, 32)],
+                    8,
+                    "Cinder",
+                    [0.2, 0.95, 0.6, 0.1],
+                )
+                engrave([(0, 84), (0, 40), (23, 0)], 14, IRON, 1.3)
+            cord(
+                "Onyx",
+                [
+                    (0, 691, z + face * 19),
+                    (36 * s, 691, z + face * 17),
+                    (87 * s, 691, z + face * 9),
+                ],
+                [5, 3, 0.2],
+            )
+        for sign in (-1, 1):
+            edge = rows[0 if sign < 0 else -1]
+            surface([edge, [(x, y, 2 * z - d, u, v) for x, y, d, u, v in edge]], METAL)
+    for face in (-1, 1):
+        for mat, w, d in [("Onyx", 24, 18), (BRASS, 20, 20), (METAL, 18, 22)]:
+            surface(
+                [
+                    [
+                        (
+                            w * x * t,
+                            691 + 1.65 * w * y * t,
+                            z + face * (d + dz),
+                            1557 + x * w * t,
+                            691 + y * w * t * 1.65,
+                        )
+                        for x, y in [(0, -1), (1, 0), (0, 1), (-1, 0)]
+                    ]
+                    for t, dz in [(1, 0), (0.7, 3), (0.001, 9)]
+                ],
+                mat,
+                True,
+            )
+
+
 def axe(x, y, z):
-    if idx in (10, 15):
+    if idx == 15:
+        dread_axe(z)
+        return
+    if idx == 10:
         x = 0
-    length = {2: 220, 7: 372, 10: 452, 13: 242, 15: 477}[idx]
+    length = {2: 220, 7: 372, 10: 452, 13: 242}[idx]
 
     def p(u, v, d=0):
         if idx == 2:
@@ -1889,11 +2461,7 @@ def axe(x, y, z):
                 v = base + r * (39 + u * 50)
                 row.append(
                     p(mix(start, end, u) * s, v, 9 * sin(pi * u))
-                    + (
-                        (1556 + s * u * 90, 694 + r * 96)
-                        if idx == 15
-                        else (ch + (u - 0.5) * 53, belt - 66 + r * 40)
-                    )
+                    + ((ch + (u - 0.5) * 53, belt - 66 + r * 40))
                 )
             rows.append(row)
         surface(rows[::s], METAL)

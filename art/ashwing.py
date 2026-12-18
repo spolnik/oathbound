@@ -1,67 +1,101 @@
-"""Ashwing, articulated dragon boss. Run with Blender in background mode."""
+"""Rebuild Ashwing from the gallery painting with Blender 5.3 in background mode.
+
+Design coordinates are Y up, +Z forward. Keep image data out of the web mesh:
+Three and Blender both bind the same illustration to the named materials.
+"""
 
 from collections import defaultdict
 from math import cos, pi, sin
 from pathlib import Path
+from random import Random
 
 import bpy
-from mathutils import Vector
+from mathutils import Vector as V
 
 root = Path(__file__).resolve().parents[1]
+(root / ".cache").mkdir(exist_ok=True)
+(root / "public/knights").mkdir(exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+random = Random(311)
 
 
-def v(p):
-    x, y, z = p
-    return Vector((x, -z, y))
+def blender(p):
+    return V((p[0], -p[2], p[1]))
 
 
-def material(name, rgb, metal=0.16, fire=0):
+def material(name, metal=0.12, rough=0.52, color=(1, 1, 1), glow=0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     shader = m.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = (*rgb, 1)
+    shader.inputs["Base Color"].default_value = (*color, 1)
     shader.inputs["Metallic"].default_value = metal
-    shader.inputs["Roughness"].default_value = 0.43
-    if fire:
-        shader.inputs["Emission Color"].default_value = (*rgb, 1)
-        shader.inputs["Emission Strength"].default_value = fire
+    shader.inputs["Roughness"].default_value = rough
+    if glow:
+        shader.inputs["Emission Color"].default_value = (*color, 1)
+        shader.inputs["Emission Strength"].default_value = glow
     return m
 
 
-hide = material("Basalt", (0.052, 0.026, 0.036))
-scale = material("Garnet", (0.24, 0.027, 0.019), 0.41)
-red = material("Bloodstone", (0.49, 0.062, 0.015), 0.3)
-horn = material("Horn", (0.5, 0.27, 0.12), 0.37)
-teeth = material("Fangs", (0.8, 0.62, 0.35))
-wing = material("Wing", (0.245, 0.014, 0.006), 0.07)
-fire = material("Flame", (1, 0.17, 0.002), 0, 3.8)
-eye = material("Eye", (1, 0.68, 0.04), 0, 7)
-black = material("Obsidian", (0.01, 0.004, 0.01))
+# Pixel rectangles within the painted scales, throat, horns and right wing.
+hide = material("WyrmHide")
+scale = material("WyrmScale", 0.22, 0.44)
+crest = material("WyrmCrest", 0.25, 0.51)
+brass = material("WyrmBronze", 0.36, 0.41)
+bone = material("WyrmHorn", 0.18, 0.51)
+wing = material("WyrmWing", 0, 0.71)
+skull = material("WyrmFace", 0.19, 0.47)
+fire = material("Furnace", 0, 0.5, (1, 0.061, 0.002), 2.2)
+eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 3.8)
+black = material("Obsidian", 0.05, 0.48, (0.008, 0.002, 0.001))
+teeth = material("Enamel", 0.08, 0.34, (0.39, 0.137, 0.027), 0.36)
+patches = {
+    hide: [(265, 740, 382, 873), (296, 795, 382, 948), (362, 919, 415, 995)],
+    scale: [
+        (353, 527, 452, 604),
+        (322, 835, 391, 900),
+        (419, 418, 494, 476),
+        (245, 740, 324, 801),
+    ],
+    crest: [(293, 174, 372, 206), (371, 151, 430, 185), (419, 159, 462, 191)],
+    bone: [(393, 83, 446, 127), (359, 90, 405, 123)],
+    brass: [(534, 485, 599, 547), (522, 436, 568, 476), (550, 560, 610, 599)],
+    wing: [(834, 314, 963, 641)],
+    skull: [(494, 193, 534, 271)],
+}
+origins = {}
+parts = defaultdict(lambda: ([], [], []))
 
 
 def joint(name, p, parent=None):
     ob = bpy.data.objects.new(name, None)
     scene.collection.objects.link(ob)
     ob["rigJoint"] = name
-    ob.empty_display_size = 0.065
+    ob.empty_display_size = 0.035
     ob.parent = parent
-    ob.location = v(p) - (origins[parent] if parent else Vector((0, 0, 0)))
-    origins[ob] = v(p)
+    origins[ob] = V(p)
+    ob.location = blender(origins[ob] - origins[parent] if parent else p)
     return ob
 
 
-origins = {}
-parts = defaultdict(lambda: ([], []))
-
-
-def surface(b, m, rows, wrap=True):
-    verts, faces = parts[b, m]
+def surface(b, m, rows, wrap=True, box=None, uv=None):
+    verts, faces, coords = parts[b, m]
     start = len(verts)
+    if box is None and m in patches:
+        box = random.choice(patches[m])
     n = len(rows[0])
     for i, row in enumerate(rows):
-        verts.extend(pt - origins[b] for pt in row)
+        verts.extend(blender(pt - origins[b]) for pt in row)
+        for j in range(n):
+            if uv:
+                x, y = uv[i][j]
+            elif box:
+                u = (1 - cos(2 * pi * j / n)) * 0.5 if wrap else j / (n - 1)
+                x = box[0] + u * (box[2] - box[0])
+                y = box[1] + i * (box[3] - box[1]) / (len(rows) - 1)
+            else:
+                continue
+            coords.append((x / 1024, 1 - y / 1536))
         if i:
             a = start + (i - 1) * n
             for j in range(n if wrap else n - 1):
@@ -69,227 +103,682 @@ def surface(b, m, rows, wrap=True):
                 faces.append((a + j, a + k, a + n + k, a + n + j))
 
 
-def tube(b, m, *path, n=12):
-    pts = [v(p[:3]) for p in path]
-    rows = []
+# Interpolate section radius and position with the same cubic curve.
+def smooth(path, steps):
+    for i in range(len(path) - 1):
+        p, q = path[i : i + 2]
+        before, after = path[max(i - 1, 0)], path[min(i + 2, len(path) - 1)]
+        for j in range(steps):
+            t = j / steps
+            yield tuple(
+                b
+                + 0.5
+                * t
+                * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+                for a, b, c, d in zip(before, p, q, after)
+            )
+    yield path[-1]
+
+
+def frames(path):
+    pts = [V(p[:3]) for p in path]
     for i, p in enumerate(pts):
         tangent = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         if i == 0:
-            right = Vector((1, 0, 0)) if abs(tangent.x) < 0.9 else Vector((0, 1, 0))
+            right = V((1, 0, 0)) if abs(tangent.x) < 0.92 else V((0, 1, 0))
         up = tangent.cross(right).normalized()
         right = up.cross(tangent).normalized()
-        rx = path[i][3]
-        ry = path[i][4] if len(path[i]) > 4 else rx
+        yield p, right, up, tangent
+
+
+def tube(b, m, *path, n=9, steps=1, box=None, flute=0):
+    path = list(smooth(path, steps)) if steps > 1 else path
+    rows = []
+    for section, (p, right, up, _) in zip(path, frames(path)):
+        rx = section[3]
+        ry = section[-1]
         rows.append(
             [
-                p + right * rx * cos(j * 2 * pi / n) + up * ry * sin(j * 2 * pi / n)
-                for j in range(n)
+                p
+                + (right * (rx * cos(a)) + up * (ry * sin(a)))
+                * (1 + flute * cos(6 * a))
+                for a in (2 * pi * j / n for j in range(n))
             ]
         )
-    surface(b, m, rows)
+    surface(b, m, rows, box=box)
 
 
-def orb(b, m, x, y, z, w, h, d):
+def orb(b, m, x, y, z, w, h, d, n=12):
     tube(
         b,
         m,
         *[
-            (x, y, z - d * cos(i * pi / 10), w * sin(i * pi / 10), h * sin(i * pi / 10))
-            for i in range(11)
+            (x, y, z - d * cos(a), w * sin(a), h * sin(a))
+            for a in (i * pi / 8 for i in range(9))
         ],
-        n=16,
+        n=n,
     )
+
+
+def barb(b, start, tip, r, m=crest, bend=(0, 0.015, 0)):
+    end = V(tip)
+    mid = V(start).lerp(end, 0.51) + V(bend)
+    tube(b, m, (*start, r), (*mid, r * 0.57), (*end, 0.0004), steps=3, n=8)
+
+
+# Curved, pointed plates. The root tucks under the preceding row, while
+# the central keel lifts out at the tip. Use the same parametrization along
+# the tail, shoulders and neck so the pattern follows the underlying muscle.
+def plated(b, path, bands, count, depth=0.016, belly=False):
+    sections = list(smooth(path, 3))
+    axes = list(frames(sections))
+
+    def point(t, a, lift=0):
+        k = max(0, min(t, 1)) * (len(axes) - 1)
+        i = min(int(k), len(axes) - 2)
+
+        def radial(j):
+            p, r, u, _ = axes[j]
+            return (
+                p
+                + cos(a) * (sections[j][3] + lift) * r
+                + sin(a) * (sections[j][-1] + lift) * u
+            )
+
+        return radial(i).lerp(radial(i + 1), k - i)
+
+    tube(b, hide, *sections, n=18)
+    step = 2 * pi / count
+    # The underside of a +Z tube faces down. On the upward neck this
+    # same frame turns toward +Z, on the downward limbs it turns away.
+    for i in range(bands):
+        for j in range(count):
+            if belly and abs(j - count // 4) <= 1:
+                continue
+            angle = (j + (0.35 if i % 2 else 0) + random.uniform(-0.06, 0.06)) * step
+            if belly and j in [count // 4 - 2, count // 4 + 2]:
+                angle = j * step
+            height = depth * random.uniform(0.75, 1.3)
+            rows = []
+            for t, span, h in [
+                (0, 0.36, -0.45),
+                (0.45, 0.62, 0.48),
+                (0.94, 0.48, 0.87),
+                (1.38, 0.03, 1.12),
+            ]:
+                rows.append(
+                    [
+                        point(
+                            (i + t - 0.28) / bands,
+                            angle + f * span * step,
+                            height * (h - 0.55 * abs(f)),
+                        )
+                        for f in [-1, -0.38, 0, 0.38, 1]
+                    ]
+                )
+            surface(b, scale, rows, False)
+        if belly:
+            rows = []
+            for t, h in [(0, -0.013), (0.4, 0.014), (1, 0.026), (1.17, 0.007)]:
+                row = []
+                for k in range(13):
+                    f = k / 6 - 1
+                    row.append(
+                        point(
+                            (i + t - 0.34 * abs(f)) / bands,
+                            pi / 2 + f * 0.81,
+                            h + 0.025 * (1 - abs(f)),
+                        )
+                    )
+                rows.append(row)
+            surface(b, brass, rows, False)
+    return point
 
 
 base = joint("Root", (0, 0, 0))
 hips = joint("Hips", (0, 0.69, 0), base)
-body = joint("Spine", (0, 0.78, 0.08), hips)
-head = joint("Head", (0, 1.43, 0.69), body)
-tail = joint("Mantle", (0, 0.63, -0.57), hips)
-orb(hips, hide, 0, 0.68, -0.25, 0.43, 0.42, 0.67)
-orb(body, scale, 0, 0.86, 0.12, 0.445, 0.495, 0.59)
-tube(
-    body,
-    hide,
-    (0, 0.73, 0.11, 0.44),
-    (0, 1.08, 0.32, 0.35),
-    (0, 1.35, 0.43, 0.25),
-    (0, 1.54, 0.56, 0.235),
-    (0, 1.51, 0.79, 0.19),
+body = joint("Spine", (0, 0.85, 0.12), hips)
+head = joint("Head", (0, 1.825, 0.515), body)
+tail = joint("Mantle", (0, 0.625, -0.57), hips)
+jaw = joint("GripL", (0, 1.77, 0.676), head)
+# The skull and jaw are separate. GripR is the moving breath origin.
+joint("GripR", (0, 1.656, 1.112), jaw)
+# Chest and abdomen run from rear to front. The neck plates run from
+# the nape down the breast, following the reverse curve of the throat.
+plated(
+    hips,
+    [
+        (0, 0.62, -0.91, 0.121, 0.113),
+        (0, 0.67, -0.64, 0.315, 0.312),
+        (0, 0.74, -0.31, 0.38, 0.378),
+        (0, 0.83, 0.03, 0.399, 0.421),
+        (0, 0.905, 0.271, 0.345, 0.33),
+        (0, 0.92, 0.445, 0.13, 0.177),
+    ],
+    11,
+    16,
+    0.014,
 )
-for i in range(8):
-    f = i / 8
-    orb(body, horn, 0, 0.6 + 0.91 * f, 0.52 + 0.20 * f, 0.245 - f * 0.11, 0.111, 0.113)
-    for s in (-1, 1):
-        tube(
+neck = plated(
+    body,
+    [
+        (0, 1.81, 0.59, 0.137, 0.127),
+        (0, 1.805, 0.404, 0.18, 0.17),
+        (0, 1.687, 0.31, 0.217, 0.202),
+        (0, 1.5, 0.394, 0.225, 0.203),
+        (0, 1.27, 0.493, 0.287, 0.241),
+        (0, 1.04, 0.446, 0.379, 0.313),
+        (0, 0.856, 0.331, 0.392, 0.324),
+        (0, 0.655, 0.19, 0.319, 0.27),
+        (0, 0.49, -0.048, 0.207, 0.139),
+        (0, 0.45, -0.29, 0.102, 0.069),
+    ],
+    18,
+    16,
+    0.021,
+    True,
+)
+for i in range(14):
+    t = 0.07 + i * 0.041
+    for side in (-1, 0, 1):
+        p = neck(t, -pi / 2 + side * 0.78)
+        reach = (1.1 - 0.55 * t) * (0.93 if side else 1.15)
+        barb(
             body,
-            red if i % 2 else scale,
-            (s * (0.22 - 0.08 * f), 0.66 + f * 0.92, 0.53 + f * 0.15, 0.065),
-            (s * (0.39 - 0.17 * f), 0.76 + f * 0.86, 0.31 + f * 0.2, 0.125),
-            (s * (0.45 - 0.18 * f), 0.83 + f * 0.88, 0.04 + f * 0.36, 0),
-            n=7,
+            p,
+            p + reach * V((side * 0.074, 0.124 - 0.14 * t, -0.193)),
+            0.065 if side else 0.074,
+            crest,
+            (0, 0.032, 0),
         )
 for i in range(11):
-    f = i / 10
-    y = 1.02 + 0.56 * f
-    z = -0.71 + 1.12 * f
-    tube(
-        body,
-        scale,
-        (0, y - 0.11, z, 0.108),
-        (0, y + 0.14, z - 0.087, 0.058),
-        (0, y + 0.23, z - 0.2, 0),
-        n=6,
-    )
-tube(
+    z = -0.82 + i * 0.103
+    y = 0.901 + 0.42 * (z + 0.82)
+    barb(hips, (0, y - 0.06, z), (0, y + 0.151, z - 0.135), 0.079)
+
+# Curl behind the far hindleg and return across the foreground.
+sweep = plated(
     tail,
-    scale,
-    (0, 0.68, -0.52, 0.305),
-    (0.03, 0.54, -0.95, 0.238),
-    (0.24, 0.29, -1.34, 0.154),
-    (0.64, 0.19, -1.57, 0.097),
-    (1.02, 0.24, -1.46, 0.06),
-    (1.18, 0.39, -1.2, 0.03),
-    (1.14, 0.55, -1.07, 0),
+    [
+        (0, 0.66, -0.59, 0.257),
+        (0.03, 0.524, -0.919, 0.213),
+        (0.337, 0.292, -1.16, 0.172),
+        (0.797, 0.151, -0.91, 0.141),
+        (0.914, 0.122, -0.313, 0.113),
+        (0.92, 0.107, 0.345, 0.098),
+        (0.79, 0.095, 0.863, 0.086),
+        (0.43, 0.079, 1.118, 0.077),
+        (-0.012, 0.07, 1.169, 0.059),
+        (-0.38, 0.099, 1.25, 0.052),
+        (-0.57, 0.114, 1.362, 0.022),
+    ],
+    39,
+    9,
+    0.012,
 )
-orb(head, hide, 0, 1.53, 0.825, 0.283, 0.245, 0.35)
-tube(
-    head,
-    scale,
-    (0, 1.54, 0.83, 0.26, 0.2),
-    (0, 1.5, 1.09, 0.205, 0.135),
-    (0, 1.46, 1.3, 0.16, 0.098),
-    (0, 1.46, 1.37, 0.12, 0.08),
-    (0, 1.46, 1.39, 0),
-)
-jaw = joint("GripL", (0, 1.36, 0.94), head)
+for i in range(35):
+    t = 0.053 + i * 0.026
+    a = sweep(t, 0).lerp(sweep(t, pi), 0.5)
+    nxt = sweep(t + 0.015, 0).lerp(sweep(t + 0.015, pi), 0.5)
+    tangent = (nxt - a).normalized()
+    r = (sweep(t, 0) - a).length
+    p = a + V((0, 0.85 * r, 0))
+    barb(
+        tail,
+        p,
+        p - tangent * (0.127 - i * 0.001) + V((0, 0.141 - i * 0.0024, 0)),
+        min(0.053, r * 0.49),
+    )
+
+# Central tail lancet flanked by two smaller hooked barbs.
+for i in (-1, 0, 1):
+    tube(
+        tail,
+        crest,
+        (-0.465, 0.104, 1.291, 0.035),
+        (-0.548, 0.118, 0.049 * i + 1.336, 0.052 if not i else 0.031),
+        (-0.65, 0.134, 0.093 * i + 1.378, 0.031 if not i else 0.018),
+        (-0.83 + 0.125 * abs(i), 0.068, 0.126 * i + 1.405, 0.001),
+        steps=4,
+    )
+
+# Cross sections of the head. The last three fields are landmarks on
+# the side profile in the illustration, from the crown to the lip.
+sections = [
+    (0.38, 1.836, 0.068, 0.07, 424, 181, 259),
+    (0.504, 1.868, 0.185, 0.16, 458, 160, 262),
+    (0.636, 1.874, 0.206, 0.161, 489, 162, 260),
+    (0.767, 1.856, 0.185, 0.132, 530, 171, 251),
+    (0.819, 1.842, 0.171, 0.112, 551, 188, 261),
+    (0.88, 1.806, 0.14, 0.088, 571, 209, 272),
+    (0.994, 1.765, 0.107, 0.079, 606, 234, 292),
+    (1.065, 1.735, 0.095, 0.075, 627, 251, 303),
+    (1.107, 1.723, 0.063, 0.06, 632, 253, 305),
+    (1.123, 1.71, 0.001, 0.012, 634, 269, 302),
+]
+rows = []
+uv = []
+for z, y, w, h, tx, ty, by in smooth(sections, 3):
+    row = []
+    tex = []
+    for j in range(33):
+        a = j * pi / 16
+        u, q = cos(a), sin(a)
+        # A squared palate and a raised central ridge along the muzzle.
+        width = w * (abs(u) ** 0.82) * (1 if u >= 0 else -1)
+        high = h * (q if q >= 0 else -(abs(q) ** 0.54))
+        row.append(V((width, y + high + 0.011 * max(0, q) ** 12, z)))
+        tex.append((tx - 6 * q, ty + (by - ty) * (0.5 - 0.5 * q)))
+    rows.append(row)
+    uv.append(tex)
+surface(head, skull, rows, False, uv=uv)
 tube(
     jaw,
-    hide,
-    (0, 1.37, 0.88, 0.22, 0.11),
-    (0, 1.285, 1.14, 0.16, 0.055),
-    (0, 1.274, 1.32, 0.128, 0.045),
-    (0, 1.29, 1.36, 0),
+    scale,
+    (0, 1.802, 0.511, 0.123, 0.082),
+    (0, 1.735, 0.705, 0.177, 0.088),
+    (0, 1.662, 0.865, 0.141, 0.064),
+    (0, 1.594, 1.054, 0.085, 0.043),
+    (0, 1.603, 1.103, 0.004, 0.009),
+    n=20,
+    steps=4,
 )
-orb(jaw, fire, 0, 1.34, 1.129, 0.117, 0.034, 0.19)
-for s in (-1, 1):
-    side = "L" if s == 1 else "R"
-    arm = joint("Arm" + side, (s * 0.28, 1.09, 0.06), body)
-    wrist = joint("Elbow" + side, (s * 1.06, 2.025, -0.03), arm)
-    if s < 0:
-        joint("GripR", (s * 1.06, 2.025, -0.03), wrist)
-    leg = joint("Thigh" + side, (s * 0.32, 0.71, -0.43), hips)
-    foot = joint("Knee" + side, (s * 0.59, 0.37, -0.43), leg)
-    orb(leg, scale, s * 0.4, 0.54, -0.41, 0.295, 0.355, 0.343)
-    tube(
-        foot,
-        hide,
-        (s * 0.55, 0.6, -0.38, 0.166),
-        (s * 0.62, 0.305, -0.68, 0.125),
-        (s * 0.65, 0.1, -0.44, 0.104),
+tube(
+    jaw,
+    fire,
+    (0, 1.774, 0.68, 0.145, 0.028),
+    (0, 1.712, 0.855, 0.132, 0.033),
+    (0, 1.653, 1.027, 0.084, 0.032),
+    (0, 1.633, 1.1, 0.033, 0.021),
+    steps=3,
+)
+barb(jaw, (0, 1.599, 1.042), (0, 1.487, 1.081), 0.049, crest, (0, -0.011, 0.012))
+for j in range(6):
+    z = 0.65 + j * 0.066
+    y = 2.027 - 0.58 * (z - 0.65)
+    barb(
+        head,
+        (0, y - 0.024, z),
+        (0, y + 0.112 - j * 0.012, z - 0.092 + j * 0.007),
+        0.048,
+        crest,
+        (0, 0.022, 0),
     )
-    tube(
-        body,
-        scale,
-        (s * 0.27, 0.98, 0.18, 0.186),
-        (s * 0.52, 0.67, 0.29, 0.145),
-        (s * 0.49, 0.54, 0.18, 0.118),
-        (s * 0.49, 0.177, 0.56, 0.086),
-        (s * 0.51, 0.093, 0.65, 0.1),
-    )
-    for b, x, z in [(body, 0.51, 0.68), (foot, 0.65, -0.4)]:
-        orb(b, hide, s * x, 0.094, z, 0.175, 0.094, 0.21)
-        for t in [-1, 0, 1]:
-            tube(
-                b,
-                teeth,
-                (s * x + t * 0.079, 0.093, z + 0.093, 0.058),
-                (s * x + t * 0.112, 0.08, z + 0.184, 0.044),
-                (s * x + t * 0.146, 0.018, z + 0.264, 0),
-                n=7,
-            )
-    for i in range(3):
-        tube(
-            head,
-            horn if i == 0 else scale,
-            (s * 0.17, 1.65 - i * 0.122, 0.83, 0.103),
-            (s * 0.33, 1.79 - i * 0.155, 0.6, 0.073),
-            (s * 0.385, 1.9 - i * 0.185, 0.45, 0.041),
-            (s * 0.41, 2.014 - i * 0.195, 0.24, 0),
+
+
+def horn(b, *path, rings=11):
+    trace = list(smooth(path, 9))
+    axes = list(frames(trace))
+    rows = []
+    for i, (p, right, up, _) in enumerate(axes):
+        f = i / (len(axes) - 1)
+        radius = trace[i][3] * (1 + 0.074 * sin(f * 2 * pi * rings))
+        rows.append(
+            [
+                p + radius * (1 + 0.064 * cos(a * 7)) * (right * cos(a) + up * sin(a))
+                for a in (2 * pi * k / 21 for k in range(21))
+            ]
         )
-    orb(head, fire, s * 0.204, 1.571, 1.013, 0.064, 0.039, 0.061)
-    orb(head, eye, s * 0.218, 1.575, 1.05, 0.029, 0.026, 0.029)
-    orb(head, black, s * 0.105, 1.536, 1.3, 0.03, 0.019, 0.052)
+    surface(b, bone, rows, box=(384, 86, 433, 125))
+    for j in range(2, rings - 1):
+        i = int(j / rings * (len(axes) - 1))
+        p, _, _, t = axes[i]
+        r = trace[i][3]
+        tube(
+            b,
+            crest,
+            (*(p - t * 0.005), r * 0.992),
+            (*p, r * 1.065),
+            (*(p + t * 0.005), r * 0.97),
+            n=14,
+        )
+
+
+for s in (-1, 1):
+    horn(
+        head,
+        (s * 0.123, 1.963, 0.641, 0.101),
+        (s * 0.187, 2.079, 0.535, 0.083),
+        (s * 0.26, 2.136, 0.336, 0.064),
+        (s * 0.314, 2.167, 0.215, 0.047),
+        (s * 0.316, 2.245, 0.205, 0.026),
+        (s * 0.282, 2.319, 0.276, 0.001),
+    )
+    for i in range(3):
+        x = s * (0.084 + i * 0.062)
+        barb(
+            head,
+            (x, 1.932, 0.7),
+            (x + s * 0.083, 2.117 - i * 0.028, 0.443 - i * 0.018),
+            0.059,
+            crest,
+            (s * 0.015, 0.02, 0),
+        )
+    # Layered fan of temple spurs and a serrated lower jaw.
+    for i in range(5):
+        h = 1.925 - 0.051 * i
+        z = 0.642 + i * 0.019
+        p = V((s * 0.134, h, z))
+        tip = p + V((s * (0.203 - i * 0.016), 0.135 - 0.051 * i, -0.309 + 0.022 * i))
+        barb(head, p, tip, 0.077, crest, (s * 0.031, -0.018, 0.02))
+        barb(
+            head,
+            p + V((s * 0.034, 0.005, 0.046)),
+            tip + V((s * 0.028, 0.031, 0.098)),
+            0.047,
+            bone if i == 2 else scale,
+        )
+    for i in range(5):
+        z = 0.697 + i * 0.065
+        y = 1.723 - 0.386 * (z - 0.697)
+        x = s * (0.139 - 0.013 * i)
+        barb(jaw, (x, y, z), (x + s * 0.043, y - 0.084, z - 0.081), 0.039, crest)
+    # Almond-shaped sockets, slit pupils, overhanging ridged brows.
+    orb(head, black, s * 0.17, 1.849, 0.821, 0.036, 0.029, 0.061)
+    orb(head, fire, s * 0.186, 1.849, 0.823, 0.027, 0.016, 0.041)
+    orb(head, eye, s * 0.193, 1.849, 0.829, 0.023, 0.013, 0.023)
+    orb(head, black, s * 0.215, 1.849, 0.831, 0.004, 0.013, 0.005)
     tube(
         head,
-        red,
-        (s * 0.083, 1.574, 1.137, 0.029),
-        (s * 0.207, 1.63, 1.018, 0.066),
-        (s * 0.306, 1.729, 0.748, 0),
-        n=7,
+        scale,
+        (s * 0.104, 1.85, 0.94, 0.03),
+        (s * 0.174, 1.889, 0.835, 0.036),
+        (s * 0.215, 1.956, 0.726, 0.044),
+        (s * 0.284, 2.018, 0.478, 0.001),
+        steps=5,
+        box=(451, 153, 512, 186),
     )
-    for j in range(6):
-        x = s * (0.166 - 0.009 * j)
-        z = 1.06 + 0.05 * j
+    tube(
+        head,
+        crest,
+        (s * 0.105, 1.825, 0.918, 0.012),
+        (s * 0.185, 1.815, 0.813, 0.012),
+        (s * 0.196, 1.843, 0.728, 0.024),
+        (s * 0.233, 1.85, 0.61, 0.001),
+        steps=3,
+    )
+    tube(
+        head,
+        scale,
+        (s * 0.036, 1.783, 1.094, 0.018),
+        (s * 0.059, 1.846, 0.959, 0.029),
+        (s * 0.08, 1.93, 0.817, 0.032),
+        (s * 0.109, 2.059, 0.658, 0.001),
+        steps=4,
+    )
+    barb(head, (s * 0.061, 1.741, 1.087), (s * 0.094, 1.809, 1.111), 0.023)
+    orb(head, black, s * 0.079, 1.757, 1.063, 0.012, 0.013, 0.028)
+    for j in range(12):
+        f = j / 11
+        x = s * (0.164 - 0.078 * f)
+        y = 1.755 - 0.097 * f
+        z = 0.752 + 0.312 * f
+        length = 0.031 + 0.018 * (j in [2, 8, 10])
         tube(
             head,
             teeth,
-            (x, 1.399, z, 0.024),
-            (x, 1.29 if j == 3 else 1.323, z - 0.01, 0),
-            n=6,
+            (x, y + 0.013, z, 0.015),
+            (x, y - 0.009, z, 0.009),
+            (x * 0.95, y - length, z - 0.009, 0),
+            n=7,
         )
-    # Wing fingers radiate from the carpal joint. Each panel bows between them.
-    tube(
-        arm,
-        hide,
-        (s * 0.26, 1.06, 0.07, 0.155),
-        (s * 0.665, 1.41, -0.43, 0.087),
-        (s * 1.06, 2.025, -0.03, 0.071),
-        (s * 1.14, 2.22, 0.04, 0),
+        tube(
+            jaw,
+            teeth,
+            (x, y - 0.068, z + 0.013, 0.012),
+            (x * 0.94, y - 0.039, z + 0.004, 0),
+            n=7,
+        )
+    for j in range(3):
+        x = s * (0.067 - j * 0.022)
+        tube(head, teeth, (x, 1.681, 1.092, 0.014), (x, 1.641, 1.089, 0), n=7)
+
+    # Shoulders and staggered stance. Forefeet stay planted while breathing.
+    leg = joint("Thigh" + ("L" if s > 0 else "R"), (s * 0.32, 0.71, -0.43), hips)
+    foot = joint("Knee" + ("L" if s > 0 else "R"), (s * 0.49, 0.32, -0.565), leg)
+    plated(
+        leg,
+        [
+            (s * 0.275, 0.771, -0.45, 0.16),
+            (s * 0.365, 0.597, -0.51, 0.252),
+            (s * 0.458, 0.426, -0.348, 0.175),
+            (s * 0.455, 0.355, -0.292, 0.101),
+        ],
+        6,
+        10,
+        0.019,
     )
-    ends = [
-        (1.86, 1.81, -0.49),
-        (1.75, 1.16, -0.95),
-        (1.36, 0.82, -1.16),
-        (0.88, 0.7, -1.25),
-        (0.44, 0.67, -0.82),
-        (0.32, 1.02, 0.05),
+    plated(
+        foot,
+        [
+            (s * 0.433, 0.42, -0.334, 0.149),
+            (s * 0.492, 0.312, -0.581, 0.119),
+            (s * 0.536, 0.21, -0.701, 0.081),
+            (s * 0.53, 0.072, -0.54, 0.064),
+        ],
+        6,
+        9,
+        0.012,
+    )
+    forward = 0.099 if s < 0 else -0.074
+    plated(
+        hips,
+        [
+            (s * 0.206, 1.137, 0.234, 0.099),
+            (s * 0.317, 1.007, 0.275, 0.205),
+            (s * 0.405, 0.894, 0.272, 0.18),
+            (s * 0.461, 0.712, 0.154, 0.139),
+            (s * 0.473, 0.623, 0.117, 0.127),
+        ],
+        7,
+        12,
+        0.022,
+    )
+    plated(
+        hips,
+        [
+            (s * 0.474, 0.699, 0.125, 0.109),
+            (s * 0.473, 0.593, 0.189, 0.137),
+            (s * 0.475, 0.468, 0.316 + forward, 0.132),
+            (s * 0.458, 0.258, 0.481 + forward, 0.091),
+            (s * 0.473, 0.107, 0.558 + forward, 0.079),
+        ],
+        8,
+        11,
+        0.015,
+    )
+    for j in range(4):
+        barb(
+            hips,
+            (s * 0.44, 1.055 - 0.067 * j, 0.245),
+            (s * (0.55 + 0.02 * j), 1.23 - 0.095 * j, 0.022 - j * 0.031),
+            0.059,
+        )
+        barb(
+            hips,
+            (s * 0.558, 0.641 - 0.081 * j, 0.166 + forward + 0.066 * j),
+            (s * 0.646, 0.736 - 0.081 * j, 0.022 + forward + 0.077 * j),
+            0.043,
+        )
+        barb(
+            leg,
+            (s * 0.485, 0.712 - j * 0.081, -0.522),
+            (s * 0.591, 0.851 - j * 0.097, -0.72),
+            0.051,
+        )
+    for b, x, z in [(hips, 0.475, 0.598 + forward), (foot, 0.526, -0.501)]:
+        orb(b, hide, s * x, 0.094, z, 0.14, 0.093, 0.162)
+        for t in [-1.5, -0.5, 0.5, 1.5]:
+            px = s * x + 0.079 * t
+            pz = z + 0.116 - 0.03 * abs(t)
+            tube(
+                b,
+                scale,
+                (s * x + 0.048 * t, 0.115, z - 0.016, 0.057),
+                (px, 0.104, pz, 0.056),
+                (px + 0.015 * t, 0.076, pz + 0.066, 0.033),
+                steps=3,
+            )
+            for k in range(2):
+                tube(
+                    b,
+                    crest,
+                    (px, 0.145, pz - 0.032 * k, 0.021),
+                    (px + 0.011 * t, 0.138, pz + 0.031 - 0.031 * k, 0.018),
+                    n=7,
+                )
+            tube(
+                b,
+                bone,
+                (px, 0.092, pz + 0.03, 0.034),
+                (px + 0.015 * t, 0.1, pz + 0.074, 0.038),
+                (px + 0.026 * t, 0.071, pz + 0.128, 0.027),
+                (px + 0.034 * t, 0.009, pz + 0.164, 0),
+                steps=3,
+                n=12,
+            )
+
+    # A bent leading edge carries the thumb hook. Each pair of fingers
+    # shares the curved boundaries of its membrane, even at the scallops.
+    side = "L" if s > 0 else "R"
+    hub = V((s * 0.966, 2.127, 0.059))
+    arm = joint("Arm" + side, (s * 0.221, 1.022, 0.0), body)
+    wrist = joint("Elbow" + side, hub, arm)
+    plated(
+        arm,
+        [
+            (s * 0.185, 1.014, 0.133, 0.123),
+            (s * 0.408, 1.13, -0.111, 0.123),
+            (s * 0.659, 1.29, -0.327, 0.09),
+            (s * 0.823, 1.541, -0.236, 0.059),
+            (s * 0.875, 1.873, -0.163, 0.057),
+            (*hub, 0.075),
+        ],
+        13,
+        8,
+        0.009,
+    )
+    orb(wrist, crest, *hub, 0.096, 0.092, 0.091)
+    horn(
+        wrist,
+        (*hub, 0.071),
+        (s * 0.87, 2.174, 0.031, 0.062),
+        (s * 0.78, 2.191, 0.098, 0.046),
+        (s * 0.701, 2.153, 0.143, 0.029),
+        (s * 0.663, 2.081, 0.167, 0.001),
+        rings=6,
+    )
+    for i in range(3):
+        barb(
+            wrist,
+            hub,
+            hub + V((s * (0.154 + i * 0.052), 0.097 - i * 0.034, -0.047)),
+            0.05,
+        )
+    tips = [
+        (1.464, 1.59, -0.17),
+        (1.446, 0.917, -0.371),
+        (1.28, 0.571, -0.87),
+        (1.068, 0.514, -1.152),
+        (0.665, 0.653, -1.096),
+        (0.355, 0.824, -0.734),
+        (0.235, 1.029, 0.026),
     ]
-    hub = Vector((s * 1.06, 2.025, -0.03))
-    for j, (x, y, z) in enumerate(ends):
-        tip = Vector((s * x, y, z))
-        mid = hub.lerp(tip, 0.52) + Vector((0.075 * s, 0.127, -0.025))
-        tube(wrist, scale, (*hub, 0.057), (*mid, 0.04), (*tip, 0), n=8)
+
+    def rib(j, f, tips=tips, s=s, hub=hub):
+        x, y, z = tips[j]
+        bow = V((s * (0.12 - 0.021 * j), 0.135 - 0.05 * j, -0.079))
+        return hub.lerp(V((s * x, y, z)), f) + bow * sin(f * pi)
+
+    for j in range(len(tips)):
+        major = j == 0 or j == len(tips) - 1
+        tube(
+            wrist,
+            crest,
+            *[
+                (*rib(j, i / 14), (0.067 if major else 0.037) * (1 - 0.96 * i / 14))
+                for i in range(15)
+            ],
+            n=10,
+        )
         if not j:
             continue
-        x0, y0, z0 = ends[j - 1]
-        prev = Vector((s * x0, y0, z0))
-        rows = []
-        for i in range(13):
-            f = i / 12
-            row = []
-            for k in range(10):
-                u = k / 9
-                p = hub.lerp(prev.lerp(tip, u), f)
-                p += Vector((0.075 * s, 0.127, -0.025)) * (1 - abs(2 * f - 1))
-                p += sin(pi * u) * Vector((0, 0.12 * f * f, -0.12 * sin(pi * f)))
-                row.append(v(p))
-            rows.append(row)
-        surface(wrist, wing, rows, False)
 
-for (b, m), (vertices, faces) in parts.items():
+        def web(f, u, j=j, rib=rib):
+            p = rib(j - 1, f).lerp(rib(j, f), u)
+            p.z -= 0.077 * sin(pi * f) * sin(pi * u)
+            p.y += sin(pi * u) * (0.231 * f**4 - 0.007 * sin(15 * pi * u) * f**7)
+            return p
+
+        rows = []
+        for i in range(21):
+            rows.append([web(i / 20, k / 16) for k in range(17)])
+        surface(
+            wrist,
+            wing,
+            rows,
+            False,
+            box=(833 + 4 * j, 302, 936 + 6 * j, 608 if j < 6 else 536),
+        )
+        for k in range(1, 4):
+            path = []
+            for h in range(9):
+                f = 0.24 + h * 0.092
+                p = web(f, k * 0.25 + 0.061 * sin(7 * f + j + k))
+                p.z += 0.002
+                path.append((*p, 0.0034 * (1 - 0.82 * f)))
+            tube(wrist, hide, *path, n=4)
+        if j < 6:
+            p = rib(j, 1)
+            barb(
+                wrist,
+                rib(j, 0.94),
+                p + V((-s * 0.045, -0.1, -0.052)),
+                0.014,
+                crest,
+                (s * 0.018, 0, 0),
+            )
+
+triangles = 0
+for (b, m), (vertices, faces, coords) in parts.items():
     data = bpy.data.meshes.new(b.name + m.name)
     data.from_pydata(vertices, [], faces)
+    triangles += len(faces) * 2
     data.materials.append(m)
     data.polygons.foreach_set("use_smooth", [True] * len(faces))
+    if coords:
+        assert len(coords) == len(vertices)
+        uv = data.uv_layers.new()
+        uv.data.foreach_set(
+            "uv", [x for loop in data.loops for x in coords[loop.vertex_index]]
+        )
     ob = bpy.data.objects.new(data.name, data)
     scene.collection.objects.link(ob)
     ob.parent = b
+print("Ashwing", triangles, "triangles")
 bpy.ops.export_scene.gltf(
     filepath=str(root / "public/knights/16.glb"),
     export_format="GLB",
     export_extras=True,
 )
+painting = bpy.data.images.load(str(root / "public/ashwing-gallery.png"))
+painting.pack()
+for mat in patches:
+    tree = mat.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = painting
+    tex.location = (-640, 245)
+    shader = tree.nodes.get("Principled BSDF")
+    tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
+    tree.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = 0.85 if mat == wing else 0.19
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.location = (-415, -166)
+    bump.inputs["Strength"].default_value = 0.27
+    bump.inputs["Distance"].default_value = 0.006
+    tree.links.new(tex.outputs["Color"], bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 6
 scene.render.film_transparent = True
@@ -301,15 +790,15 @@ scene.world.color = (0.23, 0.15, 0.14)
 
 
 def aim(ob, at):
-    ob.rotation_euler = (v(at) - ob.location).to_track_quat("-Z", "Y").to_euler()
+    ob.rotation_euler = (blender(at) - ob.location).to_track_quat("-Z", "Y").to_euler()
 
 
 for pos, color, w in [
-    ((-3, 5, 4), (1, 0.74, 0.5), 650),
-    ((2, 3, -3), (1, 0.155, 0.023), 1200),
+    ((-3, 5, 4), (1, 0.7, 0.48), 410),
+    ((2, 3, -3), (1, 0.155, 0.023), 890),
     ((4, 2, 2), (0.46, 0.61, 1), 280),
 ]:
-    bpy.ops.object.light_add(type="AREA", location=v(pos))
+    bpy.ops.object.light_add(type="AREA", location=blender(pos))
     light = bpy.context.object
     light.data.energy = w
     light.data.color = color
@@ -320,13 +809,17 @@ cam = bpy.context.object
 scene.camera = cam
 cam.data.type = "ORTHO"
 for name, size, pos, target, span in [
-    ("ashwing", 1000, (-5, 2.4, 6), (0, 1, 0), 3.7),
-    ("ashwing-face", 384, (-3, 2.4, 5), (0, 1.52, 0.88), 1.08),
+    ("ashwing", 1000, (-4.5, 2.35, 6), (0, 1.115, -0.134), 3.35),
+    ("ashwing-face", 384, (-5, 2.32, 4), (0, 1.85, 0.604), 1.258),
 ]:
-    cam.location = v(pos)
+    cam.location = blender(pos)
     aim(cam, target)
     cam.data.ortho_scale = span
     scene.render.resolution_x = scene.render.resolution_y = size
     scene.render.filepath = str(root / "public" / (name + ".webp"))
     bpy.ops.render.render(write_still=True)
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = str(root / ".cache" / (name + ".png"))
+    bpy.data.images["Render Result"].save_render(scene.render.filepath)
+    scene.render.image_settings.file_format = "WEBP"
 bpy.ops.wm.save_as_mainfile(filepath=str(root / ".cache/Ashwing.blend"), compress=True)

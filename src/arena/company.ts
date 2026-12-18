@@ -5,13 +5,13 @@ import { roles, names } from "../game";
 
 const templates = new Map<number, T.Group>();
 const loading = new Map<number, Promise<void>>();
-const sheets = new Map<number, Promise<T.Texture>>();
+const sheets = new Map<string, Promise<T.Texture>>();
 
-function sheet(index: number) {
-  let map = sheets.get(index);
+function sheet(path: string) {
+  let map = sheets.get(path);
   if (!map) {
     map = new T.TextureLoader()
-      .loadAsync(index === -1 ? "/knights.webp" : "/company-" + index + ".webp")
+      .loadAsync(path)
       .then((texture) => {
         texture.flipY = false;
         texture.colorSpace = T.SRGBColorSpace;
@@ -19,10 +19,10 @@ function sheet(index: number) {
         return texture;
       })
       .catch((error) => {
-        sheets.delete(index);
+        sheets.delete(path);
         throw error;
       });
-    sheets.set(index, map);
+    sheets.set(path, map);
   }
   return map;
 }
@@ -32,8 +32,12 @@ function sheet(index: number) {
 async function load(id: number) {
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
-    sheet(id === 16 ? -1 : Math.floor(id / 4)),
-    sheet(-1),
+    sheet(
+      id === 16
+        ? "/ashwing-gallery.png"
+        : "/company-" + Math.floor(id / 4) + ".webp",
+    ),
+    id === 16 ? undefined : sheet("/knights.webp"),
   ]);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
@@ -46,12 +50,31 @@ async function load(id: number) {
       m.emissive.setScalar(m.name === "Portrait" ? 0.44 : 0.31);
       m.color.setScalar(m.name === "Plate" ? 1.08 : 0.88);
     }
-    if (m.name === "Visage" || m.name === "Hair" || m.name === "Mantling") {
+    if (
+      portrait &&
+      (m.name === "Visage" || m.name === "Hair" || m.name === "Mantling")
+    ) {
       m.map = portrait;
       m.emissiveMap = portrait;
       m.emissive.setScalar(m.name === "Visage" ? 0.64 : 0.44);
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
+    }
+    if (m.name.startsWith("Wyrm")) {
+      m.map = texture;
+      m.emissiveMap = texture;
+      m.emissive.setScalar(m.name === "WyrmWing" ? 0.61 : 0.26);
+      m.color.setScalar(m.name === "WyrmHorn" ? 0.48 : 0.76);
+      m.bumpMap = texture;
+      m.bumpScale = 0.003;
+    }
+    if (id === 15 && m.map) {
+      m.bumpMap = m.map;
+      m.bumpScale = 0.0016;
+      if (m.name === "Mantling") {
+        m.color.setScalar(0.52);
+        m.emissive.setScalar(0.28);
+      }
     }
     if (m.name === "Cinder") {
       m.emissive.setHex(0xf33108);
@@ -161,15 +184,15 @@ export function animateRecruit(
     k.body.rotation.x =
       0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing;
     k.head.rotation.set(
-      -0.04 * breath + 0.22 * swing,
-      0.11 * Math.sin(t * 1.6),
+      0.085 - 0.04 * breath + 0.22 * swing,
+      0.16 + 0.065 * Math.sin(t * 1.6) - 0.16 * swing,
       0,
     );
-    k.cape.rotation.y = 0.27 * Math.sin(t * 1.9);
+    k.cape.rotation.y = 0.021 * Math.sin(t * 1.9);
     k.arms[1].hand.rotation.x = 0.26 * swing;
     k.arms.forEach(({ arm, elbow }, i) => {
       arm.rotation.z =
-        (i ? 1 : -1) * (0.08 * breath + 0.27 * swing - 0.6 * down);
+        (i ? 1 : -1) * (0.044 * breath + 0.2 * swing - 0.6 * down);
       elbow.rotation.y =
         (i ? 1 : -1) * (0.08 * Math.sin(t * 2.35 - 0.8) - 0.16 * swing);
     });
