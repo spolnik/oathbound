@@ -294,6 +294,46 @@ test("Ashwing's breath follows the articulated lower jaw", async () => {
   expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(start.y - 0.08);
 });
 
+test("Edric's loose hair stays inside the rolled edge of the crown", async () => {
+  const root = await scene("knights/10");
+  let samples = 0;
+  let worst = 0;
+  root.traverse((part) => {
+    if (!(part instanceof Mesh) || !part.material.name.startsWith("Tresses"))
+      return;
+    if (part.parent?.userData.rigJoint !== "Head") return;
+    const p = part.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const height = 164 - p.getY(i) / 0.00265;
+      if (height < 63 || height > 83) continue;
+      const r = Math.hypot(p.getX(i) / 48, p.getZ(i) / 52) / 0.00265;
+      worst = Math.max(worst, r);
+      samples++;
+    }
+  });
+  expect(samples).toBeGreaterThan(50);
+  expect(worst).toBeLessThan(0.94);
+});
+
+test("Seraph's split skirts follow the hips and the locks follow her head", async () => {
+  const root = await scene("knights/11");
+  const skirt = new Box3(), hair = new Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const joint = part.parent?.userData.rigJoint;
+    if (joint === "Hips" && part.material.name.startsWith("Brocade"))
+      skirt.expandByObject(part);
+    if (joint === "Head" && part.material.name.startsWith("Tresses"))
+      hair.expandByObject(part);
+  });
+  expect(skirt.min.y).toBeGreaterThan(0);
+  expect(skirt.min.y).toBeLessThan(0.23);
+  expect(skirt.max.y).toBeGreaterThan(1.2);
+  expect(hair.max.z).toBeGreaterThan(0.18);
+  expect(hair.min.y).toBeLessThan(1.46);
+});
+
 function parts(root: Object3D) {
   const meshes = new Map<string, Mesh>();
   root.traverse((o) => {

@@ -70,9 +70,15 @@ Edric and the Dread King hold their axes with the head down. Their lower grip pi
 
 Run `npm run turntable` before editing the cast. Use `npm run review -- --snapshot` once to save these full figures and eye-level sheets as the previous pass. This replaces any previous snapshot in .cache. After export run `npm run turntable` again, update the scorecard in numeric ID order, and run `npm run review -- --offline`. The [interactive review](http://localhost:5180/.cache/turntable/index.html) loads local sheets. The generated .cache/turntable/Oathbound-review.html works offline. Before and after appears for characters with saved sheets.
 
+### Matching the armor to the illustration
+
+Use the full-length painting for the landmarks in [armour.py](../art/armour.py). Each row gives the painted left seam, central ridge, right seam and height, in pixels. Measure across the upper chest, emblem, lower ribs and waist. Keep the samples clear of the cloak, hands, weapons and neighboring characters. The Blender generator fits those rows to the front of the breastplate, transfers shallow relief and adds curved edge strips and rivets. Check the lower edge against the fauld at the front and sides. The Dread King has a separate open, glowing chest.
+
+For a circlet, constrain the hair strip vertices at the rolled rim, including flyaways. Check the back of the head and both temples. Save the luminous iris material for Flamus and Malrec.
+
 ### Helmets, hoods and pelts
 
-Use visor_plate in knights.py to cut vents into the cheek plates. Keep the inner wall and dark lining separate. The central rib must follow the actual face of the steel. Aldric's plume uses overlapping fibers rooted in the gold socket. The vent tests raycast along the radial axis in each exported head, comparing the plate and the recess. Recheck those rays when changing the spacing or bevel. Bend the sight slit by moving the brow, lip and preceding dome row together. Keep the Blackguard's ember strips inside the slit at both ends. For Seraph, group shorter feathers with the corresponding long ones so the summon fragments separate as a pair. Build the chainmail on Head before the first helmet fragment so the mail stays with her in the Gallery.
+Use visor_plate in knights.py to cut vents into the cheek plates. Keep the inner wall and dark lining separate. The central rib must follow the actual face of the steel. Aldric's plume uses overlapping fibers rooted in the gold socket. The vent tests raycast along the radial axis in each exported head, comparing the plate and the recess. Recheck those rays when changing the spacing or bevel. Bend the sight slit by moving the brow, lip and preceding dome row together. Keep the Blackguard's ember strips inside the slit at both ends. For Seraph, group shorter feathers with the corresponding long ones so the summon fragments separate as a pair. Keep Seraph's throat on the body, hair on Head and skirt panels on Hips. Only helmet fragments belong in the summoned relic.
 
 Use `pelt_pin` for Gareth, Osric and Edric. Model the return fold behind the clasp, then check whether the fabric covers the metal or cuts across the fur at the shoulders. In `wolf_pelt`, keep the solid core on Mantling and reserve the transparent Pelt material for tufts. Look across the muzzle in profile to catch blue cloth showing through the fur.
 

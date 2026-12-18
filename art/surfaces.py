@@ -24,7 +24,7 @@ HAIR = {
     8: "2a1d1b",
     9: "2e1d20",
     10: "503526",
-    11: "f1d89e",
+    11: "c79656",
     12: "442d20",
     13: "68361f",
     17: "4c211a",
@@ -407,7 +407,9 @@ def iris(index):
     shade = 0.76 + spoke + 0.23 * np.sin(5.3 * r)
     pigment_ring = shade[..., None] * field
     pigment_ring += np.exp(-(((r - 1.42) / 0.38) ** 2))[..., None] * pigment("4c2b0f")
-    edge = np.clip((2.61 - r) * 3.8, 0, 1) * np.clip((r - 1.21) * 5, 0, 1)
+    # Dilated pupils in the dim hall. Preserve a narrow limbal ring
+    # and keep the upper third of the globe in the brow's shadow.
+    edge = np.clip((2.73 - r) * 3.8, 0, 1) * np.clip((r - 1.48) * 5, 0, 1)
     dark = pigment("160e0b")
     disk = dark + (pigment_ring - dark) * edge[..., None]
     if index in (17, 18):
@@ -420,6 +422,12 @@ def iris(index):
     shade = 0.46 + 0.54 * np.clip((height + upper) / 2.5, 0, 1)
     shade *= np.clip((height + upper - 0.18) * 1.6, 0.12, 1)
     shade *= np.clip((upper * 0.83 - height) * 2, 0.19, 1)
+    if index not in (17, 18):
+        # The iris and sclera share the same socket occlusion. A glint
+        # on the surface of the cornea stays bright even on dark eyes.
+        shade *= 0.57 + 0.36 * np.clip((height + 0.72) / 2.5, 0, 1)
+        if index in (2, 5, 10, 12, 13):
+            shade *= 0.78
     glint = np.exp(-((dx + 0.89) ** 2 + (dy + 0.82) ** 2) / 0.19)
     glint += 0.44 * np.exp(-((dx - 1.18) ** 2 + (dy - 0.55) ** 2) / 0.093)
     return opaque(rgb * shade[..., None] + glint[..., None] * pigment("fff9e6"))
@@ -433,24 +441,26 @@ def harness(index):
             "6e6561",
             "545459",
             "bc9c69",
-            "643a24",
+            "432c20",
             "5c504a",
             "9f7441",
             "454150",
             "7f6d5e",
             "722529",
-            "af793e",
-            "bdb4a6",
+            "65411e",
+            "91877a",
             "472e24",
             "603f2c",
             "39343b",
             "3e3439",
             None,
-            "7c3921",
+            "382523",
             "6c4838",
         ][index]
     )
     border = pigment("998878" if index in (2, 7, 12, 13, 14, 15) else "e3af67")
+    if index in (4, 12, 13):
+        border = pigment("896142")
     noise = steel(index)[:, :, 0]
     y, x = np.mgrid[:320, :320] / 319
     u = 2 * x - 1
@@ -460,6 +470,14 @@ def harness(index):
     shade += 0.15 * np.exp(-((u / 0.078) ** 2))
     if index in (4, 12, 13):
         shade += 0.074 * np.sin(y * 106 + np.cos(u * 6)) + 0.06 * np.sin(x * 531)
+        # Scraped edges and irregular ankle creases in old hide.
+        rng = np.random.default_rng(index + 662)
+        for k in range(13):
+            turn = rng.uniform(-0.15, 0.15)
+            scratch = y - rng.uniform(0.13, 0.91) - turn * u - 0.013 * np.sin(7 * u + k)
+            shade += np.exp(-(((scratch + 0.009) / 0.006) ** 2)) * 0.19
+            shade -= np.exp(-((scratch / 0.009) ** 2)) * 0.33
+        shade += rng.normal(0, 0.092, shade.shape)
     crease = np.minimum(abs(y - 0.113), abs(y - 0.895))
     lines = np.minimum(abs(crease - 0.035) - 0.011, crease - 0.006)
     bevel = abs(abs(u) - 0.63 + 0.18 * np.sin(y * np.pi))

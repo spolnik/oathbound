@@ -106,7 +106,9 @@ async function load(id: number) {
       m.roughness = 0.67;
       m.metalness = 0;
       m.emissiveMap = m.map;
-      m.emissive.setScalar(id === flamus || id === malrec ? 0.88 : 0.34);
+      // Only Flamus and Malrec have luminous irises. Other eyes take
+      // their highlights from the room and their corneal texture.
+      m.emissive.setScalar(id === flamus || id === malrec ? 0.88 : 0);
       m.color.setScalar(0.61);
     }
     if (m.name.startsWith("Complexion")) {
