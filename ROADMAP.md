@@ -50,9 +50,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Rebuild all 19 models with updated materials and silhouette details, add live portrait and rotation controls to the Gallery, and verify the [360-degree review](docs/model-review.md) in both local and offline modes ([e0a6e79](https://github.com/spolnik/oathbound/commit/e0a6e79)).
 
+- [x] Rebuild the armor, fitted cloaks, hair and dragon textures. Inspect all 19 models through a full turn and verify both review pages ([75af71a](https://github.com/spolnik/oathbound/commit/75af71a)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.5/10. Focus on the Outlaw's hood, Finn's fringe, Rowan's braid, the transition from fur to cloth and the mirrored stripe on Ashwing's muzzle.
+- [ ] Bring every model up to the 10/10 art target. The latest visual review averages 8.8/10. Improve gaze and eyelids in close-up, the hair silhouettes and the transition between fur and cloth.
 
 ## Next
 
