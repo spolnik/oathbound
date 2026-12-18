@@ -39,7 +39,7 @@ def fibres(index, pelt=False):
     u = x + 2.7 * np.sin(t * 7 + x * 0.033) + 1.2 * np.sin(t * 16 + x * 0.08)
     u += 0.45 * np.cos(23 * t + x * 0.17)
     strand = np.interp(u, np.arange(-8, 328), rng.normal(0, 0.27, 336))
-    grain = 0.18 * np.cos(u * 0.35) + 0.12 * np.sin(u * 0.114 + 2 * t) + strand
+    grain = 0.12 * np.cos(u * 0.35) + 0.085 * np.sin(u * 0.114 + 2 * t) + strand
     glint = np.exp(-(((t - 0.37 - 0.09 * np.sin(0.052 * x)) / 0.17) ** 2))
     if pelt:
         grain += 0.17 * np.sin(0.076 * u + 8 * t)
@@ -48,7 +48,23 @@ def fibres(index, pelt=False):
     tone = (0.89 + grain + 0.17 * glint) * (0.56 + 0.48 * np.sin(t * 2.15) ** 0.6)
     rgb = tone[..., None] * pigment((FUR if pelt else HAIR)[index])
     rgb += np.maximum(grain + 0.47 * glint - 0.24, 0)[..., None] * pigment("38271f")
-    return opaque(rgb)
+    # Four combs share one image. Preserve fine stray hairs with a
+    # coverage channel rather than baking black onto transparent edges.
+    lane = (x % 80 - 39.5) / 39.5
+    thread = (u - x) / 40
+    edge = np.abs(lane + thread)
+    tip = np.clip((t - 0.58) * 2.4, 0, 1)
+    density = 1.1 - 0.55 * tip - 0.34 * edge**2
+    coverage = np.clip(
+        (density - edge + 0.22 * np.sin(u * 1.41 + 4 * t) + 0.18 * strand) * 6 + 0.5,
+        0,
+        1,
+    )
+    coverage *= np.clip((1 - np.abs(lane)) * 8, 0, 1)
+    rgb *= (0.91 + 0.14 * np.sin(x // 80 * 2.7))[..., None]
+    rgba = opaque(rgb)
+    rgba[..., 3] = coverage
+    return rgba
 
 
 def damascene(index):
@@ -140,3 +156,180 @@ def steel(index):
     pits = rng.random(x.shape) < 0.013
     grain += 0.29 * np.roll(pits, 1, axis=0) - 0.36 * pits
     return opaque(grain[..., None] * color)
+
+
+def flax():
+    """A patched hood made from two panels of waxed flax."""
+    rng = np.random.default_rng(1288)
+    y, x = np.mgrid[:320, :320]
+    warp = x + 0.86 * np.sin(0.07 * y + 0.04 * x)
+    weft = y + 0.74 * np.sin(0.056 * x + 0.02 * y)
+    weave = 0.109 * np.cos(warp * 2.7) * np.sin(weft * 2.36)
+    worn = (
+        np.sin(x * 0.071 + y * 0.18)
+        + np.sin(y * 0.037 + x * 0.16)
+        + np.sin(x * 0.59 + y * 0.31)
+    ) / 3
+    grain = weave + rng.normal(0, 0.134, x.shape) + 0.12 * worn
+    edge = np.minimum(x, 319 - x)
+    # Pin holes and irregular stains fade toward the original leather.
+    for j in range(72):
+        px = rng.uniform(0, 320)
+        py = rng.uniform(0, 320)
+        r = rng.uniform(1, 21)
+        grain += rng.uniform(-0.24, 0.15) * np.exp(
+            -(((warp - px) / r) ** 2 + ((weft - py) / r) ** 2)
+        )
+    grain += 0.18 * np.exp(-(((edge - 4) / 3) ** 2)) - 0.14 * np.exp(
+        -(((edge - 8) / 1.8) ** 2)
+    )
+    grain -= 0.16 * np.exp(-(((x - 160) / 5) ** 2))
+    # Offset twill patch near the left temple.
+    a = warp + 0.27 * y - 125
+    b = weft - 0.27 * x - 145
+    seam = np.maximum(abs(a) - 18, abs(b) - 26)
+    grain -= 0.19 * (seam < 0) + 0.33 * (np.abs(seam) < 1.2)
+    grain += 0.42 * (np.abs(seam + 2) < 1.28) * (np.sin((x + y) * 1.41) > 0)
+    return opaque((0.91 + grain)[..., None] * pigment("684838"))
+
+
+def pauldron(index):
+    """Etch the house motif in one continuous field across a shoulder."""
+    grounds = [
+        "757071",
+        "747374",
+        "495061",
+        "bfb7a8",
+        None,
+        "61544c",
+        "806047",
+        "444047",
+        "827874",
+        "812229",
+        "926a37",
+        "c0b9a6",
+        "635855",
+        "554436",
+        "37323b",
+        "443b41",
+        None,
+        "6b331c",
+        "563931",
+    ]
+    base = pigment(grounds[index])
+    metal = pigment("b8a99a" if index in (0, 2, 5, 7, 12, 13, 14, 15) else "e5b266")
+    pits = steel(index)[:, :, :3].mean(axis=2)
+    pits = pits - pits.mean()
+    y, x = np.mgrid[:320, :320] / 319
+    u = 2 * x - 1
+    v = 2 * y - 1
+    # The radial flutes and feathered points meet a double rolled border.
+    rays = {
+        0: 6,
+        1: 3,
+        2: 4,
+        3: 8,
+        5: 4,
+        6: 7,
+        7: 3,
+        8: 5,
+        9: 5,
+        10: 6,
+        11: 8,
+        12: 3,
+        13: 4,
+        14: 3,
+        15: 3,
+        17: 7,
+        18: 4,
+    }
+    angle = np.arctan2(u, v) * rays[index]
+    radius = np.hypot(u, v)
+    petal = 0.21 + 0.28 * (0.5 + 0.5 * np.cos(angle)) ** 2.5
+    lines = np.minimum(np.abs(radius - 0.21) - 0.014, np.abs(radius - 0.54) - 0.012)
+    lines = np.minimum(lines, np.abs(radius - petal) - 0.015)
+    if index in (12, 13, 14, 15):
+        lines = np.abs(radius - 0.28) - 0.014
+    scallops = np.cos(6 * np.pi * x)
+    border = np.minimum(np.abs(y - 0.951) - 0.009, np.abs(y - 0.906) - 0.004)
+    border = np.minimum(border, abs(y - 0.902 + 0.07 * scallops**2) - 0.009)
+    lines = np.minimum(lines, border)
+    vine = np.clip((0.006 - lines) * 74, 0, 1)
+    shade = 0.92 + 0.13 * np.sin(7 * x + 1.3 * y) + 0.09 * np.cos(17 * x + 1.6 * y)
+    shade += 0.24 * np.clip((y - 0.24) * 2, 0, 1) - 0.37 * np.exp(
+        -(((y - 0.815) / 0.083) ** 2)
+    )
+    shade += pits * 1.35 + 0.042 * np.cos(14 * np.pi * x) * np.sin(2 * np.pi * y)
+    shade += 0.47 * (np.roll(vine, 2, axis=0) - vine) + 0.29 * (
+        np.roll(vine, 2, axis=1) - vine
+    )
+    return opaque((base + (metal - base) * vine[..., None]) * shade[..., None])
+
+
+def cuirass(index):
+    """Raised filigree on a ridged breastplate, or quilted hide for scouts."""
+    base = pigment(
+        [
+            "81787a",
+            "626668",
+            "3c404b",
+            "b49862",
+            "70452b",
+            "605550",
+            "825733",
+            "383543",
+            "7b716b",
+            "872129",
+            "9c682e",
+            "c0b89f",
+            "4b3328",
+            "593c2d",
+            "39333a",
+            "40343d",
+            None,
+            "6e291c",
+            "45233f",
+        ][index]
+    )
+    trim = pigment("bba99e" if index in (2, 5, 7, 12, 13, 14) else "deab62")
+    if index in (15, 17):
+        trim = pigment("e16a2a")
+    rng = np.random.default_rng(index + 310)
+    y, x = np.mgrid[:320, :320] / 319
+    u, v = 2 * x - 1, 2 * y - 0.84
+    d = abs(u)
+    # Curved stops frame the armpits and the flared waist.
+    stop = d - 0.79 + 0.13 * np.cos(4 * v)
+    edge = v - 0.34 + 0.38 * d**1.6
+    marks = np.minimum(abs(stop) - 0.015, abs(stop + 0.052) - 0.005)
+    marks = np.minimum(marks, abs(edge) - 0.012)
+    wear = steel(index)[:, :, 0]
+    shade = 0.92 + 1.43 * (wear - wear.mean()) + 0.16 * np.cos(4 * u)
+    shade += 0.08 * np.cos(15 * u + v) - 0.27 * np.exp(-(((edge - 0.05) / 0.07) ** 2))
+    if index in (4, 12, 13):
+        quilt = abs(np.cos((v + u) * 10) * np.cos((v - u) * 10))
+        shade += 0.24 * quilt - 0.23 * np.exp(-((quilt * 10) ** 2))
+        marks = np.minimum(
+            marks, np.hypot(abs(stop + 0.10), 0.065 * np.sin(29 * v)) - 0.013
+        )
+    else:
+        # Chased central relief. Change the outline and inner rays by house.
+        n = [6, 3, 4, 8, 0, 4, 7, 3, 5, 5, 6, 8, 0, 0, 3, 4, 0, 7, 4][index]
+        angle = np.arctan2(u, v)
+        r = np.hypot(u, v)
+        ray = (0.5 + 0.5 * np.cos(n * angle)) ** (1.7 if index in (1, 9, 10) else 4)
+        scale = np.minimum(0.42, 0.28 + 0.083 * np.cos(angle * 2))
+        petal = 0.085 + scale * ray
+        marks = np.minimum(marks, abs(r - petal) - 0.013)
+        marks = np.minimum(marks, abs(r - 0.71 * petal) - 0.006)
+        marks = np.minimum(marks, abs(r - 0.11) - 0.013)
+        marks = np.minimum(marks, abs(r - 0.058) - 0.027)
+        marks = np.minimum(marks, abs(r - 0.38) - 0.008)
+        marks = np.minimum(marks, np.hypot(r - 0.424, 0.12 * np.sin(angle * n)) - 0.021)
+        shade += 0.076 * np.cos(16 * angle) * np.maximum(0, 1.0 - 1.6 * r)
+    relief = np.clip(0.5 - 139 * marks, 0, 1)
+    shade += 0.61 * (np.roll(relief, 2, axis=0) - relief) - 0.23 * np.exp(
+        -(((marks - 0.021) / 0.011) ** 2)
+    )
+    shade += rng.normal(0, 0.044, x.shape)
+    return opaque((base + (trim - base) * relief[..., None]) * shade[..., None])

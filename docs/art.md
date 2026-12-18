@@ -54,13 +54,17 @@ The Dread King lives in the Dread King collection of [Company.blend](../art/Comp
 
 ### Hair, metal and cloth
 
-[Surface recipes](../art/surfaces.py) generate small packed maps in Blender. Add a hair or fur pigment by numeric ID. Tresses and Pelt follow the guide from root to tip. Preserve the longitudinal UVs and vary the guide paths. The cap still samples the portrait. Gorget wraps the engraved neck plates, and Honed wraps scuffed steel on the closed helms and the Dread King's crown. The game recognizes these prefixes in [the loader](../src/arena/company.ts). Check the Blender scene and exported GLB separately. The Gallery adds shadows, rim lighting and relief.
+[Surface recipes](../art/surfaces.py) generate small packed maps in Blender. Add a hair or fur pigment by numeric ID. Tresses and Pelt use curved strips with four lanes of hair per texture. Run the UVs along the guide from root to tip. Keep the alpha channel on export. In the game the shader clips transparent strands and writes depth so the back of the head cannot show through. The cap still samples the portrait.
+
+Gorget wraps the engraved neck plates, Spaulder the shoulder plates and Cuirass the chest. Keep the palette, number of rays and leather or metal finish consistent with the unit. Honed supplies the closed helms and the Dread King's crown, strap and spikes. Check visor slits against the recessed lining with the head tilted. Chainmail closes the gap to the gorget. Brocade connects the yoke to the back folds and the panels gathered at the clasp. The game recognizes these prefixes in [the loader](../src/arena/company.ts). Check the Blender scene and exported GLB separately. The Gallery adds shadows, rim lighting and relief.
 
 Run `npm run turntable` before editing the cast. Use `npm run review -- --snapshot` once to save these full figures and eye-level sheets as the previous pass. This replaces any previous snapshot in .cache. After export run `npm run turntable` again, update the scorecard in numeric ID order, and run `npm run review -- --offline`. The [interactive review](http://localhost:5180/.cache/turntable/index.html) loads local sheets. The generated .cache/turntable/Oathbound-review.html works offline. Before and after appears for characters with saved sheets.
 
 ## Ashwing
 
 Run `blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py` from the repository root. This builds the dragon boss in Blender, exports public/knights/16.glb and renders public/ashwing.webp and public/ashwing-face.webp in Cycles. The packed scene is written to .cache/Ashwing.blend. Copy it to art/Ashwing.blend after checking the results.
+
+The embedded DrakeFace map follows the muzzle, with the seam under the palate. DrakeIvory runs along each horn. Check the nose from the front for reflected markings and inspect the jaws in profile before accepting a new bake.
 
 The dragon uses the same joint keys as the knights. The mantle controls the tail, arm and elbow joints drive the wings and the left grip controls the jaw. GripR sits at the mouth, parented to the jaw so the fire follows the moving muzzle as Ashwing attacks. The browser sends the flames toward the affected knights.
 

@@ -36,7 +36,12 @@ test("all combatants have finite rest poses at game scale", async () => {
     const joints = new Set<string>();
     const embedded = new Set<string>();
     model.traverse((o) => {
-      if (o instanceof Mesh && o.material.map) embedded.add(o.material.name);
+      if (o instanceof Mesh && o.material.map) {
+        embedded.add(o.material.name);
+        if (/^(Tresses|Pelt)/.test(o.material.name)) {
+          expect(o.material.transparent, o.material.name).toBe(true);
+        }
+      }
       if (o.userData.rigJoint) joints.add(o.userData.rigJoint);
       if (
         o instanceof Mesh &&
@@ -52,10 +57,19 @@ test("all combatants have finite rest poses at game scale", async () => {
       }
     });
     expect(joints.size).toBe(15);
-    if (id !== 16) {
-      const expected = ["Gorget"];
-      if (![0, 7, 12, 14, 15, 18].includes(id)) expected.push("Tresses");
+    if (id === 16) {
+      expect(embedded.has("DrakeFace")).toBe(true);
+      expect(embedded.has("DrakeIvory")).toBe(true);
+    } else {
+      const expected = [
+        "Gorget",
+        "Brocade",
+        "Cuirass",
+        id === 4 ? "Chainmail" : "Spaulder",
+      ];
+      if (![0, 7, 14, 15, 18].includes(id)) expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
+      if ([0, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
       for (const prefix of expected)
         expect(

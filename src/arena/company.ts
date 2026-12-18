@@ -74,14 +74,26 @@ async function load(id: number) {
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
     }
-    if (m.map && /^(Tresses|Pelt|Gorget|Honed)/.test(m.name)) {
-      const collar = /^(Gorget|Honed)/.test(m.name);
+    if (m.map && /^(Tresses|Pelt|Gorget|Honed|Spaulder|Cuirass)/.test(m.name)) {
       m.map.anisotropy = 4;
-      m.roughness = collar ? 0.41 : 0.74;
-      m.metalness = collar ? 0.48 : 0;
       m.emissiveMap = m.map;
-      m.emissive.setScalar(collar ? 0.23 : 0.09);
-      if (collar) {
+      if (/^(Tresses|Pelt)/.test(m.name)) {
+        // Hair cards use cutout coverage. Keep the depth buffer active
+        // through a full turn, including mirrored parties and shadows.
+        m.transparent = false;
+        m.depthWrite = true;
+        m.alphaTest = 0.41;
+        m.alphaToCoverage = true;
+        m.side = T.DoubleSide;
+        m.roughness = 0.86;
+        m.metalness = 0;
+        m.emissive.setScalar(0.21);
+      } else {
+        const leather =
+          m.name.startsWith("Cuirass") && [4, 12, 13].includes(id);
+        m.roughness = leather ? 0.75 : 0.41;
+        m.metalness = leather ? 0 : 0.48;
+        m.emissive.setScalar(0.23);
         m.bumpMap = m.map;
         m.bumpScale = 0.00052;
       }
@@ -93,6 +105,13 @@ async function load(id: number) {
       m.emissive.setScalar(0.61);
       m.color.setScalar(0.69);
       m.roughness = 0.9;
+    }
+    if (m.map && m.name.startsWith("Drake")) {
+      m.map.anisotropy = 4;
+      m.bumpMap = m.map;
+      m.bumpScale = m.name === "DrakeFace" ? 0.0025 : 0.001;
+      m.emissiveMap = m.map;
+      m.emissive.setScalar(0.16);
     }
     if (m.name.startsWith("Wyrm")) {
       m.map = texture;

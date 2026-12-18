@@ -1,7 +1,7 @@
 """Rebuild Ashwing from the gallery painting with Blender 5.3 in background mode.
 
-Design coordinates are Y up, +Z forward. Keep image data out of the web mesh:
-Three and Blender both bind the same illustration to the named materials.
+Design coordinates are Y up, +Z forward. Embed local muzzle and horn bakes.
+Three and Blender share the illustration for the remaining painted materials.
 """
 
 from collections import defaultdict
@@ -9,6 +9,7 @@ from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 
+import numpy as np
 import bpy
 from mathutils import Vector as V
 
@@ -44,7 +45,67 @@ crest = material("WyrmCrest", 0.25, 0.51)
 brass = material("WyrmBronze", 0.28, 0.54)
 bone = material("WyrmHorn", 0.18, 0.51)
 wing = material("WyrmWing", 0, 0.71)
-skull = material("WyrmFace", 0.19, 0.47)
+skull = material("DrakeFace", 0.14, 0.55)
+keratin = material("DrakeIvory", 0.14, 0.49)
+
+
+def scale_field(u, v):
+    # Stagger the roots, and cup the outer edge of each scale.
+    x = 27 * u + 0.22 * np.sin(21 * v + 11 * u) + 0.07 * np.cos(87 * u - 9 * v)
+    y = 22 * v + 0.15 * np.sin(14 * u + 9 * v) + 0.07 * np.cos(47 * u)
+    # Use distance to the nearest shared border rather than stamped dots.
+    s = x + 0.18 * np.sin(2 * y)
+    x0 = s % 1 - 0.5
+    x1 = (s + 0.5) % 1 - 0.5
+    d0 = np.hypot(x0, (y % 2 - 1) * 0.84)
+    d1 = np.hypot(x1, ((y + 1) % 2 - 1) * 0.84)
+    border = np.minimum(
+        np.abs(d1 - d0), np.where(d0 < d1, 1 - 2 * np.abs(x0), 1 - 2 * np.abs(x1))
+    )
+    depth = np.clip(border * 2.35, 0, 1)
+    return 1 - depth, depth**0.66
+
+
+def bake(mat):
+    y, x = np.mgrid[:320, :320] / 319
+    noise = np.random.default_rng(216).normal(0, 0.044, x.shape)
+    if mat == skull:
+        d, h = scale_field(x, y)
+        lip = np.exp(-(((d - 0.77) / 0.09) ** 2))
+        color = (
+            0.61 + 0.42 * h + 0.33 * lip - 0.28 * np.clip((d - 0.78) * 7, 0, 1) + noise
+        )
+        warm = 0.05 * np.sin(45 * y + 6 * x) + 0.07 * np.cos(57 * x + 14 * y)
+        pigment = np.stack(
+            (0.469 + warm, 0.14 + 0.025 * h, 0.106 + 0.032 * lip), axis=2
+        )
+    else:
+        u = x + 0.009 * np.sin(14 * y + 9 * x) + 0.007 * np.cos(27 * y - 5 * x)
+        grain = np.interp(
+            u,
+            np.arange(-10, 330) / 319,
+            np.random.default_rng(436).normal(0, 0.108, 340),
+        )
+        color = 0.77 + 0.13 * np.sin(66 * y) + 0.07 * np.sin(225 * u) + grain + noise
+        pigment = np.array([0.486, 0.361, 0.32]) * (1 - 0.38 * y[..., None])
+    pixels = np.ones((*x.shape, 4), dtype=np.float32)
+    pixels[:, :, :3] = np.clip(color[..., None] * pigment, 0, 1)
+    image = bpy.data.images.new(mat.name, width=320, height=320, alpha=False)
+    image.pixels.foreach_set(pixels[::-1].copy().ravel())
+    image.update()
+    image.pack()
+    tree = mat.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.location = (-640, 245)
+    tree.links.new(
+        tex.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
+    )
+
+
+bake(skull)
+bake(keratin)
+
 fire = material("Furnace", 0, 0.5, (1, 0.061, 0.002), 2.2)
 eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 3.8)
 black = material("Obsidian", 0.05, 0.48, (0.008, 0.002, 0.001))
@@ -62,7 +123,6 @@ patches = {
     bone: [(393, 83, 446, 127), (359, 90, 405, 123)],
     brass: [(534, 485, 599, 547), (522, 436, 568, 476), (550, 560, 610, 599)],
     wing: [(834, 314, 963, 641)],
-    skull: [(494, 193, 534, 271)],
 }
 origins = {}
 parts = defaultdict(lambda: ([], [], []))
@@ -356,33 +416,40 @@ for i in (-1, 0, 1):
         steps=4,
     )
 
-# Cross sections of the head. The last three fields are landmarks on
-# the side profile in the illustration, from the crown to the lip.
+# Wrap one continuous island around the snout, with its seam along the
+# palate. The tessellated ridges break up the surface even in silhouette.
 sections = [
-    (0.38, 1.836, 0.068, 0.07, 424, 181, 259),
-    (0.504, 1.868, 0.185, 0.16, 458, 160, 262),
-    (0.636, 1.874, 0.206, 0.161, 489, 162, 260),
-    (0.767, 1.856, 0.185, 0.132, 530, 171, 251),
-    (0.819, 1.842, 0.171, 0.112, 551, 188, 261),
-    (0.88, 1.806, 0.14, 0.088, 571, 209, 272),
-    (0.994, 1.765, 0.107, 0.079, 606, 234, 292),
-    (1.065, 1.735, 0.095, 0.075, 627, 251, 303),
-    (1.107, 1.723, 0.063, 0.06, 632, 253, 305),
-    (1.123, 1.71, 0.001, 0.012, 634, 269, 302),
+    (0.38, 1.836, 0.068, 0.07),
+    (0.504, 1.868, 0.185, 0.16),
+    (0.636, 1.874, 0.206, 0.161),
+    (0.767, 1.856, 0.185, 0.132),
+    (0.819, 1.842, 0.171, 0.112),
+    (0.88, 1.806, 0.14, 0.088),
+    (0.994, 1.765, 0.107, 0.079),
+    (1.065, 1.735, 0.095, 0.075),
+    (1.102, 1.724, 0.071, 0.061),
+    (1.121, 1.718, 0.042, 0.044),
+    (1.128, 1.712, 0.003, 0.006),
 ]
 rows = []
 uv = []
-for z, y, w, h, tx, ty, by in smooth(sections, 3):
+for z, y, w, h in smooth(sections, 6):
     row = []
     tex = []
-    for j in range(49):
-        a = j * pi / 24
-        u, q = cos(a), sin(a)
-        # A squared palate and a raised central ridge along the muzzle.
+    for j in range(97):
+        a = (0.5 - j / 96) * 2 * pi
+        u, q = sin(a), cos(a)
         width = w * (abs(u) ** 0.92) * (1 if u >= 0 else -1)
         high = h * (q if q >= 0 else -(abs(q) ** 0.54))
-        row.append(V((width, y + high + 0.011 * max(0, q) ** 12, z)))
-        tex.append((tx - 6 * q, ty + (by - ty) * (0.5 - 0.5 * q)))
+        # Narrower rings at the very tip share a patch of scale texture.
+        tx = 0.5 + a / (2 * pi) * min(1, (w / 0.119) ** 0.55)
+        ty = 0.03 + (z - 0.38) * 1.13 + 0.078 * (1 - min(1, w / 0.078))
+        _, relief = scale_field(tx, ty)
+        lift = 0.005 * relief * min(1, w / 0.038)
+        row.append(
+            V((width + lift * u, y + high + 0.011 * max(0, q) ** 12 + lift * q, z))
+        )
+        tex.append((tx * 1024, ty * 1536))
     rows.append(row)
     uv.append(tex)
 surface(head, skull, rows, False, uv=uv)
@@ -436,7 +503,16 @@ def horn(b, *path, rings=11):
                 for a in (2 * pi * k / 21 for k in range(21))
             ]
         )
-    surface(b, bone, rows, box=(384, 86, 433, 125))
+    surface(
+        b,
+        keratin,
+        [row + [row[0]] for row in rows],
+        False,
+        uv=[
+            [(1024 * j / 21, 1536 * i / (len(rows) - 1)) for j in range(22)]
+            for i in range(len(rows))
+        ],
+    )
     for j in range(2, rings - 1):
         i = int(j / rings * (len(axes) - 1))
         p, _, _, t = axes[i]
@@ -543,9 +619,9 @@ for s in (-1, 1):
             strip = []
             for dz, span, h in [
                 (0.014, 0.54, -0.003),
-                (0.0, 1, 0.004),
-                (-0.014, 0.72, 0.006),
-                (-0.027, 0.1, 0.001),
+                (0.0, 1, 0.008),
+                (-0.014, 0.72, 0.011),
+                (-0.027, 0.1, 0.007),
             ]:
                 z = 0.852 + j * 0.029 + dz + 0.007 * k
                 left, right = next(
@@ -555,7 +631,7 @@ for s in (-1, 1):
                 y, w, r = [a + t * (b - a) for a, b in zip(left[1:4], right[1:4])]
                 line = []
                 for l in (-1, 0, 1):
-                    q = 0.18 - k * 0.32 + l * 0.21 * span
+                    q = 0.21 - k * 0.29 + l * 0.21 * span
                     x = w * (1 - q * q) ** 0.46 + h - abs(l) * 0.002
                     high = r * (q if q >= 0 else -abs(q) ** 0.54)
                     line.append(V((s * x, y + high, z)))
