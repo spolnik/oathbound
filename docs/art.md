@@ -64,6 +64,12 @@ Gorget wraps the engraved neck plates, Spaulder the shoulder plates and Cuirass 
 
 Run `npm run turntable` before editing the cast. Use `npm run review -- --snapshot` once to save these full figures and eye-level sheets as the previous pass. This replaces any previous snapshot in .cache. After export run `npm run turntable` again, update the scorecard in numeric ID order, and run `npm run review -- --offline`. The [interactive review](http://localhost:5180/.cache/turntable/index.html) loads local sheets. The generated .cache/turntable/Oathbound-review.html works offline. Before and after appears for characters with saved sheets.
 
+### Helmets, hoods and pelts
+
+Use visor_plate in knights.py to cut vents into the cheek plates. Keep the inner wall and dark lining separate. The central rib must follow the actual face of the steel. Aldric's plume uses overlapping fibers rooted in the gold socket. The vent tests raycast along the radial axis in each exported head, comparing the plate and the recess. Recheck those rays when changing the spacing or bevel.
+
+The Raider uses a continuous mail texture around the coif with modeled interlocking rings at its edge. Let the lower edge spread to the shoulders. Use surfaces.cowl for woven hoods, with a folded edge and space around the cheek. The Dread King's separate enamel and bone materials share the underlying skull silhouette. Keep his loose veil inside the shoulder spurs. Cover fur pauldrons with a continuous undercoat before adding shorter staggered tufts at the crest and longer guard hairs at the hem. Check the inside edges from behind.
+
 ## Ashwing
 
 Run `blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py` from the repository root. This builds the dragon boss in Blender, exports public/knights/16.glb and renders public/ashwing.webp and public/ashwing-face.webp in Cycles. The packed scene is written to .cache/Ashwing.blend. Copy it to art/Ashwing.blend after checking the results.

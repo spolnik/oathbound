@@ -14,6 +14,7 @@ def opaque(rgb):
 
 
 HAIR = {
+    0: "941327",
     1: "68381f",
     2: "392824",
     3: "976e45",
@@ -682,3 +683,88 @@ def standard(index):
         diamond(0, 219, 3, 7, 1.5)
     result[:, :256] = result[:, :255:-1]
     return result
+
+
+def cowl(index):
+    """Velvet and thread for Malrec, weathered black linen for the King."""
+    rng = np.random.default_rng(744 + index)
+    y, x = np.mgrid[:320, :320]
+    t = y / 320
+    u = (x - 159.5) / 160
+    d = abs(u)
+    nap = rng.normal(0, 0.102, x.shape) + 0.089 * np.sin(1.71 * y + 0.24 * x) * np.sin(
+        2.2 * x
+    )
+    grain = (
+        0.89 + nap + 0.114 * np.sin(45 * u + 3 * t) + 0.088 * np.sin(12 * t - 18 * u)
+    )
+    if index == 15:
+        # Fraying, faded crease lines and scattered embers near the torn edge.
+        grain += 0.19 * np.sin(74 * u + 5 * t) * t
+        rgb = grain[..., None] * pigment("322828")
+        for _ in range(75):
+            a, b = rng.uniform(-1, 1), rng.uniform(0.22, 1)
+            crease = u - a + 0.036 * np.sin(10 * (t - b))
+            scuff = np.exp(-((crease / 0.006) ** 2) - ((t - b) / 0.059) ** 2)
+            rgb += scuff[..., None] * pigment("1f1712")
+        soot = np.maximum(t - 0.52, 0) * rng.uniform(0, 1, x.shape) ** 45
+        rgb += soot[..., None] * pigment("bc3d10")
+        return opaque(rgb)
+    rgb = grain[..., None] * pigment("421f4b")
+    # A pointed trellis frames the back seam. The smaller diamonds are
+    # carved out of the gold line to leave isolated lozenges at the joins.
+    ox = d * 160
+    h = np.abs((y + 6) % 54 - 27)
+    border = np.abs(ox - 139)
+    motif = np.abs(border - 9 * h / 27)
+    rear = np.abs(ox - 14 * h / 27)
+    seam = np.minimum.reduce(
+        [abs(border - 11), abs(border - 13.6), abs(ox - 18), abs(ox - 21)]
+    )
+    stitch = np.minimum(motif, np.minimum(rear, seam))
+    thread = np.clip(1.41 - stitch, 0, 1) * np.clip((t - 0.05) * 6, 0, 1)
+    thread *= np.clip(0.77 + nap + 0.15 * np.sin(y * 2.7), 0, 1)
+    rgb += thread[..., None] * pigment("bb8940")
+    damask = (
+        np.cos(61 * u + 4 * np.sin(y * 0.15)) * np.cos(y * 0.137 - 1.6 * np.cos(41 * u))
+    ) ** 4
+    rgb += damask[..., None] * pigment("200f14")
+    return opaque(rgb)
+
+
+def bone(teeth=False):
+    """Weathered ivory with fine pores, stains and short hairline fractures."""
+    rng = np.random.default_rng(411)
+    y, x = np.mgrid[:320, :320]
+    stain = rng.normal(0.74, 0.102, x.shape)
+    for size, amount in [(2.1, 0.017), (7, 0.043), (16, 0.047), (36, 0.06)]:
+        for i in range(5):
+            phi = rng.uniform(-np.pi, np.pi)
+            stain += amount * np.sin((x * np.cos(phi) + y * np.sin(phi)) / size + phi)
+    if teeth:
+        stain -= 0.44 * np.exp(-y / 55)
+        stain -= 0.14 * np.abs(np.sin(x * np.pi / 320)) ** 9
+        return opaque(stain[..., None] * pigment("b79b83"))
+    for i in range(48):
+        start = rng.uniform(-8, 318)
+        v = rng.uniform(-15, 300)
+        end = v + rng.uniform(14, 86)
+        path = (
+            x
+            - start
+            - (y - v) * rng.uniform(-1.3, 1.3)
+            + 2.8 * np.sin(0.29 * y + i)
+            + 0.98 * np.sin(0.67 * y + i)
+        )
+        stain -= (
+            np.maximum(0, (1 - abs(path) * 0.89))
+            * np.maximum(0, 1 - abs(y - (v + end) / 2) * 2 / (end - v))
+            * 0.51
+        )
+    # Porous patches remain visible even after mip filtering.
+    pits = np.sin(0.23 * x + 0.81 * np.sin(0.39 * y)) + np.sin(
+        0.26 * y + 0.7 * np.cos(0.27 * x)
+    )
+    stain -= 0.42 * np.maximum(0, pits - 1.2)
+    stain -= 0.3 * np.exp(-((np.minimum(x, 319 - x) / 43) ** 2))
+    return opaque(stain[..., None] * pigment("917866"))

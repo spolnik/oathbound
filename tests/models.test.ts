@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { Box3, Mesh, Texture, type Object3D } from "three";
+import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { animateRecruit } from "../src/arena/company";
 import { names, roles } from "../src/game";
@@ -71,7 +71,10 @@ test("all combatants have finite rest poses at game scale", async () => {
         "Cuirass",
         id === 4 ? "Chainmail" : "Spaulder",
       ];
-      if (![0, 7, 14, 15, 18].includes(id)) expected.push("Tresses");
+      if (id === 12) expected.push("Homespun", "Neckerchief");
+      if (id === 15 || id === 18) expected.push("Cowl");
+      if (id === 15) expected.push("BoneDread", "EnamelDread");
+      if (![7, 14, 15, 18].includes(id)) expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
       if ([0, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
@@ -141,6 +144,58 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     }
   }
 });
+
+test.each([0, 7, 14])(
+  "the vents in helmet %i open onto a recessed lining",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const visor: Mesh[] = [];
+    root.traverse((o) => {
+      if (o instanceof Mesh && /^HelmShell(Honed|Shadow)/.test(o.name))
+        visor.push(o);
+    });
+    const head = visor[0].parent!;
+    root.updateMatrixWorld(true);
+    for (const sign of [-1, 1]) {
+      const probe = (column: number, y: number) => {
+        // Take a ray through the elliptical shell at the cheek. The dark
+        // lining must be visibly deeper than the adjacent uncut metal.
+        const angle = (sign * column * Math.PI) / 32;
+        const axis = new Vector3(
+          0.885 * Math.sin(angle),
+          0,
+          Math.cos(angle),
+        ).normalize();
+        const p = new Vector3(
+          0,
+          (164 - y - 6 * Math.cos(angle) ** 5) * 0.00265,
+          0,
+        );
+        const origin = head.localToWorld(p.addScaledVector(axis, 0.23));
+        const [hit] = new Raycaster(origin, axis.negate()).intersectObjects(
+          visor,
+          false,
+        );
+        expect(hit, [column, y].join(",")).toBeDefined();
+        return hit;
+      };
+      for (const column of [1.75, 4.75, 7.75, 10.75]) {
+        for (const y of id === 0
+          ? [104, 113.5, 124.5, 135.5]
+          : [109, 120, 131]) {
+          const vent = probe(column, y);
+          const plate = probe(column - 1.25, y);
+          expect(
+            vent.object.name,
+            JSON.stringify({ sign, column, y, id }),
+          ).toMatch(/^HelmShellShadow/);
+          expect(plate.object.name).toMatch(/^HelmShellHoned/);
+          expect(vent.distance - plate.distance).toBeGreaterThan(0.003);
+        }
+      }
+    }
+  },
+);
 
 test.each([10, 15])("both hands stay on the axe for fighter %i", async (id) => {
   const root = await scene("knights/" + id);
