@@ -1,3 +1,4 @@
+import { realmUnits } from "./game";
 export type Skill = {
   name: string;
   power: number; // percent of ATK, before defense and critical hits
@@ -74,6 +75,40 @@ const abilities: Skill[][] = [
       cleanse: true,
     }),
   ], // Malrec
+  ...realmUnits.map(({ role, rank, skill, ultimate, id }) => {
+    const heavy = id % 2 === 0;
+    const basic =
+      role === "Ranger" ? arrow : role === "Cleric" ? light : strike;
+    const power = heavy ? 12 : 0;
+    const cd = heavy ? 3 : 2;
+    const special =
+      role === "Guardian"
+        ? attack(skill, 131 + rank * 8 + power, cd, { taunt: true })
+        : role === "Reaver"
+          ? sweep(skill, 60 + rank * 4 + power, cd)
+          : role === "Ranger"
+            ? pierce(skill, 154 + rank * 13 + power, cd)
+            : heal(skill, 158 + rank * 11 + power, cd);
+    const moves = [basic, special];
+    if (ultimate) {
+      const fire = id === 59 || id === 54;
+      moves.push(
+        role === "Cleric" || id === 37
+          ? attack(ultimate, 96, 4, {
+              healing: true,
+              group: true,
+              cleanse: true,
+            })
+          : role === "Reaver" && id !== 55 && !fire
+            ? pierce(ultimate, 262, 4)
+            : attack(ultimate, rank === 5 ? 105 : 94, 4, {
+                group: true,
+                ...(fire ? { burn: 1 } : {}),
+              }),
+      );
+    }
+    return moves;
+  }),
 ];
 
 export const kit = (id: number): readonly Skill[] => abilities[id];

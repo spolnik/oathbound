@@ -1,8 +1,8 @@
 # Oathbound model review
 
-I compared all 19 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **9.3/10**, unchanged to one decimal place from the previous review. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 60 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
-I checked the figures, heads, helmets and skulls through a full turn. I also examined all 18 suits from the front under the Gallery lights, checked both profiles and the nape at eye level, and compared the shoulder lines, belts and silhouettes with the paintings.
+I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
 Run `npm run turntable` with the local game on port 5180 to reproduce the inspection sheets. Full figures and portraits turn in 45° steps. The eye-level inspection includes both profiles, both 35° and 65° views, front and back. On humanoids it hides the arms so equipment cannot mask defects. The dragon keeps its jaw and wings. The [workshop](../.agents/skills/oathbound-characters/SKILL.md) explains how to rebuild and compare models.
 
@@ -27,3 +27,44 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Ashwing | 9.5 | 9.4 | 9.5 | Overlapping bronze plates turn with the throat. The veins fan out from armored wing joints, and the mouth glows between the teeth as the jaw opens. | The wings stand more upright and the tail curls more tightly than in the painting. |
 | Flamus | 9.5 | 9.3 | 9.4 | The flame crest comes to a clean point above the engraved waist. The golden eyes and ember tips stay bright in profile. | His boots are more copper than the black and gold in the illustration. |
 | Malrec | 9.4 | 9.3 | 9.4 | Gold piping follows the higher peak on the purple hood. His green eyes stay distinct beneath the rim. | The gem is rounder than in the illustration and the dark chest embroidery looks soft at close range. |
+| Lethiel | 8.4 | 8.4 | 8.4 | The copper plait, green cloak and quiver make her easy to pick out. | The side locks could blend more gradually into the braid. |
+| Oryn | 8.2 | 8.1 | 8.2 | His dark shield and short hair frame a sharp jawline. | The painted leaf scales need more depth around the collar. |
+| Nimue | 8.6 | 8.6 | 8.6 | The lilac robe and silver bob read clearly from either side. | There is a dark band between layers of hair at the back. |
+| Talan | 8.4 | 8.3 | 8.4 | The tall knot breaks up the line of his navy cloak. | The knot is too round in profile. |
+| Eirwen | 8.6 | 8.4 | 8.5 | The silver temple band and blue shield carry the painted colors well. | Her shoulder folds look stiff next to the much softer plait. |
+| Faelar | 8.2 | 8.2 | 8.2 | His dark locks stand out against the ochre mantle. | The front strands follow very similar arcs. |
+| Sylra | 8.5 | 8.4 | 8.5 | The low axe and ruby cloak leave a clear waist and shoulder line. | The hair is redder and straighter than in the illustration. |
+| Ithil | 8.5 | 8.1 | 8.3 | The emerald staff balances the long white beard. | The beard covers more chest than the painted one. |
+| Vaelis | 8.8 | 8.7 | 8.8 | The bow, silver diadem and moon-white hair hold up in profile. | The front strands could part more naturally at the gorget. |
+| Caladren | 8.6 | 8.5 | 8.6 | The fan of gold around the green stone gives a strong brow line. | Gold hair and brass trim blend together from behind. |
+| Borin | 8.1 | 8.1 | 8.1 | His broad bronze shield and red beard make a compact silhouette. | The painted fur collar is fuller and rougher. |
+| Svala | 8.2 | 8.3 | 8.2 | The swept braids sit above the purple bow arm. | Hair detail is hard to read from the dark side. |
+| Durgan | 8.2 | 8.0 | 8.1 | The bare head contrasts well with the dense black beard. | His beard needs a softer curve under the ear. |
+| Helvi | 8.4 | 8.2 | 8.3 | The bright blue staff and white braids frame the face cleanly. | The robe could drape more freely around her leading boot. |
+| Runa | 8.2 | 8.3 | 8.2 | The low axe clears the red braid in both profiles. | The painted breastplate has more irregular dark metal plates. |
+| Keld | 8.0 | 7.9 | 8.0 | The ochre beard and green cloak are recognizable from a distance. | The brightest hair strands look too yellow under the rim light. |
+| Magna | 8.2 | 8.2 | 8.2 | The blue shield and steel circlet echo the portrait. | The shoulder mantle lacks the fluffy edge in the painting. |
+| Ormund | 8.4 | 8.4 | 8.4 | Forehead marks and the gray beard distinguish his profile. | The beard needs more of the painted metal clasps. |
+| Brynja | 8.6 | 8.5 | 8.6 | The red crown stone sits neatly over her brows and the shield clears her stance. | The hanging braids could use more individual gold ties. |
+| Thorek | 8.8 | 8.5 | 8.7 | A broad fur mantle, swept crown and double grip give him weight. | The white beard merges into the fur around the jaw. |
+| Pik | 8.1 | 8.3 | 8.2 | The long ears and angular green nose read even at small size. | The back of the skull needs more skin variation. |
+| Rakka | 8.3 | 8.4 | 8.3 | The dark knot, shoulder points and short tusks work together. | The tied hair has too smooth a core at the back. |
+| Mizzi | 8.4 | 8.5 | 8.4 | The pale braids and large ears frame a distinct green face. | The robe is simpler below the belt than in the painting. |
+| Korr | 8.2 | 8.3 | 8.2 | His orange cape, tusks and high crest give a strong side view. | The hair at the nape is very evenly rounded. |
+| Nix | 8.4 | 8.6 | 8.5 | A flame-red crest and teal mantle make a distinct silhouette. | The crest needs more loose strands around the roots. |
+| Ghor | 8.1 | 8.3 | 8.2 | A bald scarred head stands out above the gray fur. | The brightest tufts on the pelt distract from the jaw. |
+| Zetha | 8.4 | 8.2 | 8.3 | The blue shield and silver ponytail stay distinct at a distance. | The ponytail tie looks too smooth from behind. |
+| Grib | 8.2 | 8.0 | 8.1 | His white beard stays clear of the staff and pointed ears. | The beard hides some of the mouth and chest ornaments. |
+| Veska | 8.6 | 8.6 | 8.6 | The gold crown and sweeping locks follow the wide ear line. | The cape motif is simpler than the painted embroidery. |
+| Rhaz | 8.5 | 8.4 | 8.5 | Dark hair and gold spikes frame a vivid red axe fighter. | The cheek strands and tusks compete in profile. |
+| Naeris | 8.5 | 8.5 | 8.5 | The black thorn circlet, teal cloth and crystal staff make a strong color match. | The twin plaits could fall closer to the neck. |
+| Aelthorn | 8.4 | 8.2 | 8.3 | The copper armor and silver hair stand apart against the red cloak. | The headband is more ornate than the painted brow. |
+| King Aurelion | 8.8 | 8.7 | 8.8 | The branching gold crown, white mantle and emerald meet the king’s silhouette. | The shield and mantle still need finer leaf patterns. |
+| Rune Warden | 7.9 | 7.8 | 7.9 | The nasal bar shadows the eyes and leaves the red beard visible. | The helmet dome is too smooth for the worn steel in the reference. |
+| Haldra | 8.3 | 8.3 | 8.3 | Purple cloth and a jeweled circlet pick up the staff light. | Her white hair needs the wild volume of the illustration. |
+| Vorn | 8.6 | 8.5 | 8.6 | Black horns, heavy fur and the red beard give the axe fighter a strong profile. | The fur is too light at the back. |
+| King Durgrim | 8.6 | 8.4 | 8.5 | The broad stance, scarlet cape and heavy gold crown read well together. | The white beard needs more distinct bronze rings against the breastplate. |
+| Bog Skulker | 8.0 | 8.2 | 8.1 | The sharp ears and narrow nose are legible above the dark scarf. | The leather needs more weathering along the edges. |
+| Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
+| Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
+| King Mardok | 8.7 | 8.6 | 8.7 | The black crown and red jewel sit high above the tusks. The orange cloak is unmistakable. | The armor needs more chipped edges and soot around the raised spikes. |

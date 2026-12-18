@@ -1,4 +1,28 @@
-export const houses = ["Ironhold", "Blackthorn", "Dawnwatch"];
+import recruits from "./realms.json" with { type: "json" };
+export const realmUnits = recruits;
+export const realmUnit = (id: number) =>
+  realmUnits.find((unit) => unit.id === id);
+// Matches the baked proportions in art/realms.py, measured from the sole.
+export const proportions = (id: number) => {
+  const race = realmUnit(id)?.race;
+  const [body, head] =
+    race === "Goblin"
+      ? [0.68, 1.02]
+      : race === "Dwarf"
+        ? [0.72, 1.15]
+        : race === "Hobgoblin"
+          ? [1.035, 1.05]
+          : [1, 1];
+  return { body, head, eye: (676 * body + 61 * head) * 0.00265 };
+};
+export const houses = [
+  "Ironhold",
+  "Blackthorn",
+  "Dawnwatch",
+  "Lethwyn",
+  "Karth Deep",
+  "Cinderclan",
+];
 export const names = [
   "Aldric",
   "Rowan",
@@ -19,22 +43,76 @@ export const names = [
   "Ashwing",
   "Flamus",
   "Malrec",
+  ...realmUnits.map((u) => u.name),
 ];
 // IDs are persisted. Enemy-only slots 12–16 stay in place.
 export const flamus = 17,
   malrec = 18;
 export const mythicalGuarantee = 1000;
 export const ranks = [
-  2, 1, 1, 2, 0, 0, 2, 3, 3, 3, 4, 4, -1, -1, -1, -1, -1, 5, 4,
+  2,
+  1,
+  1,
+  2,
+  0,
+  0,
+  2,
+  3,
+  3,
+  3,
+  4,
+  4,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  5,
+  4,
+  ...realmUnits.map((u) => u.rank),
 ];
-export const heroes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, flamus];
+export const heroes = [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  flamus,
+  ...realmUnits.filter((u) => u.hero).map((u) => u.id),
+];
 export const xpSlots = Math.max(...heroes) + 1;
 export const isHero = (id: number) => heroes.includes(id);
 export const specialArt = (id: number) => id === flamus || id === malrec;
 export const specialAtlas = "/flame-and-shadow.webp";
 export const specialFull = "/flame-and-shadow-full.webp";
 export const house = [
-  0, 1, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2, -1, -1, -1, -1, -1, 0,
+  0,
+  1,
+  1,
+  2,
+  0,
+  1,
+  2,
+  0,
+  0,
+  1,
+  2,
+  2,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  0,
+  -1,
+  ...realmUnits.map((u) => (u.race === "Elf" ? 3 : u.race === "Dwarf" ? 4 : 5)),
 ];
 export const roles = [
   "Guardian",
@@ -56,6 +134,7 @@ export const roles = [
   "Dragon",
   "Ranger",
   "Cleric",
+  ...realmUnits.map((u) => u.role),
 ];
 export const skills = {
   Dragon: [
@@ -111,8 +190,16 @@ const mains = [
   [2, 0, 1],
   [3, 2, 1],
 ];
-export const chapters = ["The King's Road", "Blackwood", "The Frozen Pass"];
-export const scenery = ["road", "wood", "keep"];
+export const chapters = [
+  "The King's Road",
+  "Blackwood",
+  "The Frozen Pass",
+  "The Emerald Court",
+  "Karth Deep",
+  "The Cinder Throne",
+];
+export const numerals = ["I", "II", "III", "IV", "V", "VI"];
+export const scenery = ["road", "wood", "keep", "lethwyn", "karth", "cinder"];
 export const stages = [
   "Outrider Camp",
   "Watch Hill",
@@ -129,6 +216,21 @@ export const stages = [
   "Icefall",
   "Last Ascent",
   "Winter Throne",
+  "Orchard of Glass",
+  "Silver Crossing",
+  "Hawkspire",
+  "The Thorn Garden",
+  "Lethwyn Palace",
+  "Slate Descent",
+  "The Green Vault",
+  "Anvil Bridge",
+  "The Bell Foundry",
+  "Durgrim’s Keep",
+  "Reedwater",
+  "The Chain Pits",
+  "Rust Rampart",
+  "The Black Gate",
+  "Basalt Citadel",
 ];
 export const code = (i: number) => Math.floor(i / 5) + 1 + "–" + ((i % 5) + 1);
 export const difficulties = ["Normal", "Hard", "Nightmare"];
@@ -143,22 +245,45 @@ export const totalCleared = (save: Save) =>
 export const unlocked = (save: Save, d: number) =>
   Number.isInteger(d) &&
   !!difficulties[d] &&
-  (d === 0 || cleared(save, d - 1) === stages.length);
+  (d === 0 ||
+    cleared(save, d - 1) === stages.length ||
+    (save.legacyUnlock ?? 0) >= d);
 export function changeDifficulty(save: Save, d: number) {
   if (unlocked(save, d)) save.difficulty = d;
 }
 export const gearTier = (s: number) => 1 + Math.floor(s / 3);
+// The outer patrols include local recruits. The royal guard and kings
+// are enemy-only. Each castle holds its king until the fifth stage.
+export const royalRoad = [
+  [19, 20, 22, 23],
+  [20, 24, 50, 21],
+  [25, 23, 50, 22],
+  [26, 20, 24, 49],
+  [50, 22, 49, 51],
+  [30, 52, 29, 31],
+  [52, 34, 32, 31],
+  [54, 33, 52, 30],
+  [53, 52, 35, 34],
+  [52, 53, 54, 55],
+  [56, 40, 39, 42],
+  [44, 56, 41, 43],
+  [58, 42, 44, 56],
+  [57, 46, 58, 43],
+  [56, 58, 57, 59],
+];
 export const enemies = (s: number) =>
-  s === 13
-    ? [12, 14, 13, malrec]
-    : s % 5 === 4
-      ? [14, 13, 12, 15]
-      : s % 2
-        ? [12, 14, 13, 12]
-        : [12, 13, 13, 12];
+  s >= 15
+    ? royalRoad[s - 15].slice()
+    : s === 13
+      ? [12, 14, 13, malrec]
+      : s % 5 === 4
+        ? [14, 13, 12, 15]
+        : s % 2
+          ? [12, 14, 13, 12]
+          : [12, 13, 13, 12];
 export const campaignXp = (enemyLevel: number, first: boolean) =>
   first
-    ? 100 + 25 * Math.floor((enemyLevel - 1) / stages.length)
+    ? 100 + 25 * Math.floor((enemyLevel - 1) / 15)
     : 35 + 2 * (enemyLevel - 1);
 export const bounty = (s: number, first: boolean, d = 0) => ({
   gold: 150 + (level(s, d) - 1) * 40,
@@ -183,6 +308,8 @@ export type Save = {
   shards: number;
   cleared: number; // The original field always tracks Normal.
   difficulty?: number;
+  // Preserve difficulty gates already earned before chapters IV to VI.
+  legacyUnlock?: number;
   tower?: number;
   dragon?: number;
   hardCleared?: number;
@@ -207,6 +334,17 @@ export function withReserves(save: Save): Save {
   const xp = save.xp.slice();
   for (const id of reserves) xp[id] = Math.max(xp[id], save.cleared * 100);
   return { ...save, roster: [...save.roster, ...reserves], xp };
+}
+export function expandSave(s: Save): Save {
+  if (s.xp.length !== 12 && s.xp.length !== 18) return s;
+  const legacyUnlock = s.cleared === 15 ? (s.hardCleared === 15 ? 2 : 1) : 0;
+  const pad = (xs: number[]) => [...xs, ...Array(xpSlots - xs.length).fill(0)];
+  return {
+    ...s,
+    legacyUnlock,
+    xp: pad(s.xp),
+    xpTenths: s.xpTenths && pad(s.xpTenths),
+  };
 }
 export function fresh(): Save {
   return {

@@ -12,6 +12,7 @@ import {
 import {
   bounty,
   chapters,
+  numerals,
   code,
   difficulties,
   unlocked,
@@ -89,7 +90,7 @@ export function Campaign({
                   </button>
                 ))}
               </div>
-              <small>Chapter {["I", "II", "III"][chapter]}</small>
+              <small>Chapter {numerals[chapter]}</small>
               <h1>{chapters[chapter]}</h1>
               <div className="progress">
                 <Flag size={16} /> {Math.max(0, Math.min(5, completed - base))}{" "}
@@ -152,12 +153,12 @@ export function Campaign({
                     select(Math.min(i * 5 + 4, Math.max(completed, i * 5)))
                   }
                 >
-                  {["I", "II", "III"][i]}
+                  {numerals[i]}
                 </button>
               ))}
               <button
                 aria-label="Next chapter"
-                disabled={chapter === 2}
+                disabled={chapter === chapters.length - 1}
                 onClick={() => select(base + 5)}
               >
                 <ChevronRight />
@@ -277,7 +278,7 @@ export function Campaign({
               ? completed === stages.length
                 ? difficulties[d] +
                   " complete. Replay any stage for gold and XP."
-                : d < 2
+                : d < 2 && !unlocked(save, d + 1)
                   ? "Finish " +
                     difficulties[d] +
                     " to unlock " +

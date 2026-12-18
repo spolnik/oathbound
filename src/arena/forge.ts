@@ -118,7 +118,10 @@ export class Forge {
 export function lights(scene: T.Scene, stage = 0) {
   const ambient = new T.HemisphereLight(0xf1f6ff, 0x697598, 1.2);
   scene.add(ambient);
-  const key = new T.DirectionalLight([0xffedcd, 0xffcf96, 0xe5edff][stage], 3);
+  const key = new T.DirectionalLight(
+    [0xffedcd, 0xffcf96, 0xe5edff, 0xffedb5, 0xd7e9ff, 0xffd5aa][stage],
+    3,
+  );
   key.position.set(-5, 9, 4);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -134,7 +137,10 @@ export function lights(scene: T.Scene, stage = 0) {
   key.shadow.normalBias = 0.018;
   key.shadow.bias = -0.00035;
   scene.add(key);
-  const rim = new T.DirectionalLight([0xffb565, 0x79f8cb, 0xff8046][stage], 4);
+  const rim = new T.DirectionalLight(
+    [0xffb565, 0x79f8cb, 0xff8046, 0x78ffc2, 0xffa154, 0xff4626][stage],
+    4,
+  );
   rim.position.set(3, 4, -6);
   scene.add(rim);
   const fill = new T.DirectionalLight(0x9cc8ff, 1.4);

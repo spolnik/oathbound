@@ -1,3 +1,4 @@
+import { names, isHero } from "../src/game";
 import { playOut } from "./battle";
 import { test, expect } from "@playwright/test";
 test.setTimeout(90000);
@@ -169,9 +170,9 @@ for (const width of [390, 1366]) {
     await expect(page.getByLabel("Filter slot")).toHaveValue("5");
     await expect(page.getByRole("heading", { name: "Rowan" })).toBeVisible();
     await click(/^Gallery$/);
-    await expect(page.locator(".archive .card")).toHaveCount(13);
+    await expect(page.locator(".archive .card")).toHaveCount(43);
     await click(/^Legendary/);
-    await expect(page.locator(".archive .card")).toHaveCount(2);
+    await expect(page.locator(".archive .card")).toHaveCount(8);
     await click(/^Seraph Legendary/);
     await expect(page.locator(".story")).toContainText("winged helm");
     await click(/^Rare /);
@@ -289,6 +290,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   expect(errors).toEqual([]);
 });
 test("all knight models load in the gallery", async ({ page }, info) => {
+  test.setTimeout(180000);
   await page.goto("/");
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
@@ -405,16 +407,10 @@ test("campaign enemies have artwork and animated models", async ({
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByRole("button", { name: /Enemies/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(6);
+  await expect(page.locator(".archive .card")).toHaveCount(17);
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
-  for (const name of [
-    "Outlaw",
-    "Raider",
-    "Blackguard",
-    "Dread King",
-    "Ashwing",
-  ]) {
+  for (const name of names.filter((_, id) => !isHero(id))) {
     await page.locator(".archive .card").filter({ hasText: name }).click();
     const model = page.getByLabel(name + " in 3D", { exact: false });
     await expect(model).toHaveAttribute("data-model", "blender");
@@ -423,7 +419,7 @@ test("campaign enemies have artwork and animated models", async ({
     await model.screenshot({ path: info.outputPath(name + ".png") });
   }
   await page.getByRole("button", { name: /All knights/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(13);
+  await expect(page.locator(".archive .card")).toHaveCount(43);
 });
 
 test("portrait comparison tracks the selected knight", async ({

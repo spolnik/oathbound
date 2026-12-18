@@ -1,5 +1,5 @@
 import { openDB } from "idb";
-import { fresh, type Save } from "./game";
+import { expandSave, fresh, type Save } from "./game";
 
 const db = openDB("oathbound", 1, {
   upgrade(database) {
@@ -134,7 +134,7 @@ export async function enter(key?: string) {
   slot = target;
   name = next.name ?? "First campaign";
   revision = nextRevision = next.revision;
-  return next.data;
+  return expandSave(next.data);
 }
 export async function checkpoint(data: Save, label: string) {
   await queue;

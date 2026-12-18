@@ -1,6 +1,6 @@
 import * as T from "three";
 import { recruit, animateRecruit } from "./company";
-import { roles, isHero } from "../game";
+import { realmUnit, roles, isHero } from "../game";
 import { Forge, pi, joint } from "./forge";
 
 const colors = [
@@ -27,8 +27,13 @@ export function knight(parent: T.Object3D, id: number) {
     enemy = !isHero(id),
     hood = role === "Ranger",
     priest = role === "Cleric";
-  const cloth = colors[id],
-    steel = plates[id],
+  const race = realmUnit(id)?.race;
+  const cloth =
+      colors[id] ??
+      (race === "Elf" ? 0x225d4b : race === "Dwarf" ? 0x84292c : 0x5b3432),
+    steel =
+      plates[id] ??
+      (race === "Elf" ? 0xd4c597 : race === "Dwarf" ? 0xab8152 : 0x6a5752),
     edge = enemy ? 0x9b7361 : id === 4 ? 0xbb9774 : 0xe9b257;
   const silver = enemy ? 0x8a8180 : 0xc2d7e5;
   const light = enemy ? 0xff4422 : priest ? 0x79ffeb : 0xffe49c;

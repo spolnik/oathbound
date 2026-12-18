@@ -1,4 +1,5 @@
 import {
+  expandSave,
   isHero,
   mythicalGuarantee,
   xpSlots,
@@ -21,9 +22,26 @@ function knights(list: number[]) {
   );
 }
 export function parseBackup(text: string): Save {
-  const s: Save = JSON.parse(text);
+  const raw: Save = JSON.parse(text);
+  if (
+    !Array.isArray(raw?.xp) ||
+    ![12, 18, xpSlots].includes(raw.xp.length) ||
+    (raw.xp.length !== xpSlots &&
+      [raw.cleared, raw.hardCleared, raw.nightmareCleared].some(
+        (x) => (x ?? 0) > 15,
+      )) ||
+    !Array.isArray(raw.roster) ||
+    raw.roster.some((id) => id >= raw.xp.length) ||
+    (raw.xpTenths != null &&
+      (!Array.isArray(raw.xpTenths) || raw.xpTenths.length !== raw.xp.length))
+  )
+    throw Error("Invalid save");
+  const s = expandSave(raw);
   if (
     s?.version !== 1 ||
+    !integer(s.legacyUnlock ?? 0, 2) ||
+    ((s.legacyUnlock ?? 0) >= 1 && s.cleared < 15) ||
+    (s.legacyUnlock === 2 && (s.hardCleared ?? 0) < 15) ||
     !integer(s.gold) ||
     !integer(s.shards) ||
     !integer(s.legend, 79) ||
@@ -42,9 +60,6 @@ export function parseBackup(text: string): Save {
     !knights(s.team) ||
     s.team.length !== 4 ||
     !s.team.every((id) => s.roster.includes(id)) ||
-    !Array.isArray(s.xp) ||
-    ![12, xpSlots].includes(s.xp.length) ||
-    s.roster.some((id) => id >= s.xp.length) ||
     !s.xp.every((x) => integer(x)) ||
     (s.xpTenths != null &&
       (!Array.isArray(s.xpTenths) ||

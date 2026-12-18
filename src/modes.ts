@@ -1,5 +1,7 @@
 import {
   type Save,
+  realmUnits,
+  house,
   malrec,
   flamus,
   cleared,
@@ -24,8 +26,16 @@ const towerParties = [
 ];
 // Opponents borrow a knight's model and kit, never the player's equipment.
 const challengers = [4, 5, 1, 2, 0, 3, 6, 7, 8, 9, 10, 11, flamus];
+const visitors = realmUnits.filter((u) => u.hero);
+const guards = realmUnits.filter((u) => !u.hero && u.rank < 5);
 function towerFoes(s: number) {
   const band = Math.floor(s / 10);
+  if (s >= 20 && s < 80 && s % 2 === 0) {
+    const index = (s - 20) / 2;
+    const visitor = visitors[index];
+    const allies = guards.filter((u) => house[u.id] === house[visitor.id]);
+    return [14, visitor.id, 13, allies[index % allies.length].id];
+  }
   const hero =
     challengers[(band + (s % 10)) % Math.min(challengers.length, 4 + band)];
   if (s % 10 === 9) return [14, band >= 2 ? malrec : 13, hero, 15];
@@ -36,7 +46,8 @@ function towerFoes(s: number) {
     party[3] = challengers[(challengers.indexOf(hero) + 2) % (band + 4)];
   return party;
 }
-export const limit = (mode: Mode) => (mode === "Tower" ? 100 : stages.length);
+export const limit = (mode: Mode) =>
+  mode === "Tower" ? 100 : mode === "Dragon" ? 15 : stages.length;
 export function progress(save: Save, mode: Mode) {
   return mode === "Tower"
     ? (save.tower ?? 0)

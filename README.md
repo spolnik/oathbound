@@ -20,11 +20,23 @@ On startup, Continue resumes the last active campaign. New game always creates a
 
 The first click or key starts the original Web Audio score with wind, flowing water and birdsong. Use the speaker on the title or gallery screen to mute it. Settings → Music & nature adjusts the volume for this browser. Sound pauses when the page is hidden.
 
+## The three castles
+
+Each new faction adds ten recruits, including two Legendaries. Two Legendary defenders and a Mythical king in each realm are exclusive to enemy parties. The Rune Warden and Bog Skulker also fight for their castles.
+
+| Chapter | Castle | King |
+| --- | --- | --- |
+| IV · The Emerald Court | Lethwyn Palace | Aurelion |
+| V · Karth Deep | Durgrim’s Keep | Durgrim |
+| VI · The Cinder Throne | Basalt Citadel | Mardok |
+
+Older saves keep the difficulties unlocked at Winter Throne. The additional stages start at 4–1 in each difficulty. Each new chapter has five stages.
+
 ## Progression
 
 | Activity | Rewards |
 | --- | --- |
-| Campaign | Gold for enhancements and XP for the four deployed knights. Clear all 15 stages on Normal to unlock Hard, then Hard to unlock Nightmare. Each difficulty keeps its own progress. First clears grant 100, 125 or 150 XP respectively. Replays grant less XP. |
+| Campaign | Gold for enhancements and XP for the four deployed knights. Clear all 30 stages on Normal to unlock Hard, then Hard to unlock Nightmare. Each difficulty keeps its own progress. First clears grant 100 XP at enemy level 1 and another 25 XP for each 15 levels after that. Replays grant less XP. |
 | Tower | 100 gems for a new floor, 300 at each tenth-floor boss. Replays pay 10 and 20 respectively. All 100 first clears grant 12,000 gems in total. |
 | Dragon | One random gear drop per victory, including replays. Every three hunts cover all six sets. Hunts 1–3 drop 1–2 stars and hunts 13–15 drop 5–6 stars. |
 | Summon | Spend 100 gems per draw. New campaigns start with 1,200 gems. New recruits start at a level based on campaign progress. Duplicates grant 100 to 600 shared XP by rarity. |
@@ -45,7 +57,7 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 - Open the armory from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Epic or better is guaranteed within ten summons, Legendary or better within eighty, and Mythical Flamus within 1,000. Each draw has a 0.01% base chance for Flamus. Drawing him resets all three counters. Older saves start the new counter at zero.
 - Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
-- Gallery includes all 13 recruits and a separate Enemies filter with five campaign opponents and Ashwing. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
+- Gallery includes all 43 recruits and a separate Enemies filter for 16 campaign opponents and Ashwing. Choose Elves, Dwarves or Goblins & hobgoblins to narrow either list. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
 - Try Free preview in Summon to see Seraph’s helmet break apart and Seraph land without spending gems. You can skip or replay a reveal. Reduced motion skips the ceremony for actual draws.
 
 ## Development

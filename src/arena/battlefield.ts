@@ -7,7 +7,7 @@ import { haze, glow, burst, ring, smooth, clamp } from "./effects";
 import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
 import { court } from "./court";
-import { flamus, malrec } from "../game";
+import { realmUnit, flamus, malrec } from "../game";
 import type { LiveBattle } from "../combat";
 
 import { impact, release as launch } from "../battleAudio";
@@ -30,7 +30,11 @@ export function battlefield(
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   lights(scene, chapter);
-  scene.fog = new T.Fog([0xb8a293, 0x709a98, 0xafacbc][chapter], 23, 36);
+  scene.fog = new T.Fog(
+    [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
+    23,
+    36,
+  );
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
   const ambient = court(scene, map, chapter, maps);
@@ -38,7 +42,7 @@ export function battlefield(
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
     if (id === 16) unit.root.scale.setScalar(1.65);
-    if (id === 15) unit.root.scale.setScalar(1.25);
+    if (id === 15 || realmUnit(id)?.rank === 5) unit.root.scale.setScalar(1.25);
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
     const shadow = new T.Mesh(

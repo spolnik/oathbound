@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Gallery } from "./Gallery";
 import { App } from "./App";
-import { type Save, totalCleared, difficulties, cleared } from "./game";
+import { type Save, stages, totalCleared, difficulties, cleared } from "./game";
 import { enter, library, type Slot } from "./storage";
 import { Face } from "./ui";
 import "./menu.css";
@@ -33,7 +33,8 @@ function Summary({ slot }: { slot: Slot }) {
       </small>
       <b>{slot.name}</b>
       <span>
-        {difficulties[s.difficulty ?? 0]} {cleared(s)}/15 · Tower {s.tower ?? 0}
+        {difficulties[s.difficulty ?? 0]} {cleared(s)}/{stages.length} · Tower{" "}
+        {s.tower ?? 0}
         /100 · Dragon {s.dragon ?? 0}/15
       </span>
       <span>

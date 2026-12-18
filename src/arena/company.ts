@@ -3,6 +3,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
 import {
   roles,
+  realmUnit,
+  proportions,
   names,
   specialArt,
   specialAtlas,
@@ -38,16 +40,19 @@ function sheet(path: string) {
 // One template per recruit. Clones have their own transforms but share immutable
 // geometry and materials, including when a ten-pull contains duplicates.
 async function load(id: number) {
+  const unit = realmUnit(id);
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(
-      specialArt(id)
-        ? specialFull
-        : id === 16
-          ? "/ashwing-gallery.png"
-          : "/company-" + Math.floor(id / 4) + ".webp",
+      unit
+        ? "/realms/company-" + unit.full[0] + ".webp"
+        : specialArt(id)
+          ? specialFull
+          : id === 16
+            ? "/ashwing-gallery.png"
+            : "/company-" + Math.floor(id / 4) + ".webp",
     ),
-    id === 16
+    id === 16 || unit
       ? undefined
       : sheet(specialArt(id) ? specialAtlas : "/knights.webp"),
   ]);
@@ -268,7 +273,7 @@ export function recruit(parent: T.Object3D, id: number) {
 
 type Rig = NonNullable<ReturnType<typeof recruit>>;
 
-export const twoHandedAxe = (id: number) => id === 10 || id === 15;
+export const twoHandedAxe = (id: number) => [10, 15, 38, 54].includes(id);
 
 export function animateRecruit(
   k: Rig,
@@ -374,7 +379,7 @@ export function animateRecruit(
   if (axe) {
     const upper = k.arms[0].hand;
     const lower = k.arms[1].hand;
-    const gap = 53 * 0.00265;
+    const gap = 53 * 0.00265 * proportions(id).body;
     const turn = down > 0 ? 0 : upper.rotation.x;
     lower.position.y = upper.position.y - gap * Math.cos(turn);
     lower.position.z = upper.position.z - gap * Math.sin(turn);

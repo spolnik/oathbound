@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { animateRecruit } from "../src/arena/company";
-import { names, roles } from "../src/game";
+import { names, roles, proportions, realmUnit, realmUnits } from "../src/game";
 
 async function scene(path: string) {
   const bytes = await readFile(
@@ -34,7 +34,7 @@ test("all combatants have finite rest poses at game scale", async () => {
     const model = await scene("knights/" + id);
     const box = new Box3().setFromObject(model);
     expect(Math.abs(box.min.y)).toBeLessThan(0.05);
-    expect(box.max.y).toBeGreaterThan(1.95);
+    expect(box.max.y).toBeGreaterThan(1.95 * proportions(id).body);
     expect(box.max.y).toBeLessThan(2.4);
     const joints = new Set<string>();
     const embedded = new Set<string>();
@@ -71,12 +71,13 @@ test("all combatants have finite rest poses at game scale", async () => {
         "Brocade",
         "Harness",
         "Cuirass",
-        id === 4 ? "Chainmail" : "Spaulder",
+        [4, 30, 39, 43, 56].includes(id) ? "Chainmail" : "Spaulder",
       ];
       if (id === 12) expected.push("Homespun", "Neckerchief");
       if (id === 15 || id === 18) expected.push("Cowl");
       if (id === 15) expected.push("BoneDread", "EnamelDread");
-      if (![7, 14, 15, 18].includes(id)) expected.push("Tresses");
+      if (realmUnit(id)) expected.push("Complexion", "Iris");
+      if (![7, 14, 15, 18, 39, 44, 56].includes(id)) expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
       if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
@@ -90,14 +91,30 @@ test("all combatants have finite rest poses at game scale", async () => {
 });
 
 test("open faces keep the original head height and evenly map both cheeks", async () => {
-  for (const id of [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 17, 18]) {
+  for (const id of [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    12,
+    13,
+    17,
+    18,
+    ...realmUnits.map((u) => u.id),
+  ]) {
+    const scale = proportions(id);
     const model = await scene("knights/" + id);
     let head!: Object3D;
     model.traverse((o) => {
       if (o.userData.rigJoint === "Head") head = o;
     });
     // Match the original spine and head pivots in Blender's portrait grid.
-    expect(head.position.y).toBeCloseTo((352 - 164) * 0.00265, 6);
+    expect(head.position.y).toBeCloseTo((352 - 164) * 0.00265 * scale.body, 6);
     const face = head.children.find(
       (o): o is Mesh =>
         o instanceof Mesh && o.material.name.startsWith("Complexion"),
@@ -121,7 +138,7 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     // Follow every front-facing column from the forehead into the chin.
     const columns = new Map<number, number[]>();
     for (let i = 0; i < position.count; i++) {
-      const t = 164 - position.getY(i) / 0.00265;
+      const t = 164 - position.getY(i) / (0.00265 * scale.head);
       if (t < 72 || t > 149 || position.getZ(i) <= 0 || uv.getY(i) >= 0.95)
         continue;
       const u = uv.getX(i);
@@ -143,7 +160,8 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
         // Ears share the embedded map but occupy a separate UV strip.
         (i) =>
           uv.getY(i) < 0.95 &&
-          Math.abs(position.getY(i) / 0.00265 - (164 - 103.5)) < 0.01,
+          Math.abs(position.getY(i) / (0.00265 * scale.head) - (164 - 103.5)) <
+            0.01,
       )
       .sort((a, b) => uv.getX(a) - uv.getX(b));
     // The full ring now wraps past both ears, meeting at the nape.
@@ -223,53 +241,58 @@ test.each([0, 7, 14])(
   },
 );
 
-test.each([10, 15])("both hands stay on the axe for fighter %i", async (id) => {
-  const root = await scene("knights/" + id);
-  const joints = new Map<string, Object3D>();
-  root.traverse((o) => joints.set(o.userData.rigJoint, o));
-  const joint = (name: string) => joints.get(name)!;
-  const hips = joint("Hips"),
-    body = joint("Spine");
-  const arms = ["R", "L"].map((s) => ({
-    arm: joint("Arm" + s),
-    elbow: joint("Elbow" + s),
-    hand: joint("Grip" + s),
-  }));
-  const rig = {
-    root,
-    hips,
-    body,
-    arms,
-    legs: [],
-    role: roles[id],
-    head: joint("Head"),
-    cape: joint("Mantle"),
-    rest: { id, hip: hips.position.y, spine: body.position.y },
-  };
-  const [upper, lower] = arms.map((a) => a.hand);
-  const offset = () =>
-    upper.worldToLocal(lower.getWorldPosition(lower.position.clone()));
-  const initial = offset();
-  if (id === 10) {
-    // Edric's blade hangs below his hands. A displaced blade can still
-    // pass the grip test if only the hand pivots are checked.
-    const axe = new Box3().setFromObject(upper);
-    expect(axe.max.y).toBeLessThan(upper.getWorldPosition(new Vector3()).y + 0.24);
-    expect(axe.min.y).toBeLessThan(0.16);
-  }
-  expect(Math.hypot(initial.x, initial.z)).toBeLessThan(1e-6);
-  for (const [move, swing, recoil] of [
-    [0, 0, 0],
-    [1, 0, 0],
-    [1, 0.5, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-    [0, 0, 0],
-  ]) {
-    animateRecruit(rig, 1, move, swing, recoil, 0);
-    expect(offset().distanceTo(initial)).toBeLessThan(1e-6);
-  }
-});
+test.each([10, 15, 38, 54])(
+  "both hands stay on the axe for fighter %i",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const joints = new Map<string, Object3D>();
+    root.traverse((o) => joints.set(o.userData.rigJoint, o));
+    const joint = (name: string) => joints.get(name)!;
+    const hips = joint("Hips"),
+      body = joint("Spine");
+    const arms = ["R", "L"].map((s) => ({
+      arm: joint("Arm" + s),
+      elbow: joint("Elbow" + s),
+      hand: joint("Grip" + s),
+    }));
+    const rig = {
+      root,
+      hips,
+      body,
+      arms,
+      legs: [],
+      role: roles[id],
+      head: joint("Head"),
+      cape: joint("Mantle"),
+      rest: { id, hip: hips.position.y, spine: body.position.y },
+    };
+    const [upper, lower] = arms.map((a) => a.hand);
+    const offset = () =>
+      upper.worldToLocal(lower.getWorldPosition(lower.position.clone()));
+    const initial = offset();
+    if (id === 10) {
+      // Edric's blade hangs below his hands. A displaced blade can still
+      // pass the grip test if only the hand pivots are checked.
+      const axe = new Box3().setFromObject(upper);
+      expect(axe.max.y).toBeLessThan(
+        upper.getWorldPosition(new Vector3()).y + 0.24,
+      );
+      expect(axe.min.y).toBeLessThan(0.16);
+    }
+    expect(Math.hypot(initial.x, initial.z)).toBeLessThan(1e-6);
+    for (const [move, swing, recoil] of [
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 0.5, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+      [0, 0, 0],
+    ]) {
+      animateRecruit(rig, 1, move, swing, recoil, 0);
+      expect(offset().distanceTo(initial)).toBeLessThan(1e-6);
+    }
+  },
+);
 
 test("Ashwing's breath follows the articulated lower jaw", async () => {
   const dragon = await scene("knights/16");
@@ -324,7 +347,8 @@ test("Edric's loose hair stays inside the rolled edge of the crown", async () =>
 
 test("Seraph's split skirts follow the hips and the locks follow her head", async () => {
   const root = await scene("knights/11");
-  const skirt = new Box3(), hair = new Box3();
+  const skirt = new Box3(),
+    hair = new Box3();
   root.updateMatrixWorld(true);
   root.traverse((part) => {
     if (!(part instanceof Mesh)) return;
@@ -365,5 +389,39 @@ test("the summoning relic uses the same fragments as Seraph's helmet", async () 
         m.geometry.attributes.position.array.byteLength,
       );
     expect(positions(mesh).equals(positions(original)), name).toBe(true);
+  }
+});
+
+test("the Seraph cut keeps the shoulders tucked and both knees under the hips", async () => {
+  const women = [
+    1,
+    3,
+    6,
+    9,
+    ...realmUnits.filter((u) => u.stance === "seraph").map((u) => u.id),
+  ];
+  expect(women).toHaveLength(22);
+  const rig = async (id: number) => {
+    const model = await scene("knights/" + id);
+    const p = new Map<string, Vector3>();
+    model.traverse((o) => {
+      if (o.userData.rigJoint)
+        p.set(o.userData.rigJoint, o.getWorldPosition(new Vector3()));
+    });
+    return (joint: string) => p.get(joint)!;
+  };
+  const original = await rig(11);
+  const span = original("ArmL").x - original("ArmR").x;
+  for (const id of women) {
+    const point = await rig(id);
+    const width = point("ArmL").x - point("ArmR").x;
+    expect(width, names[id]).toBeLessThan(span * 1.25);
+    expect(width, names[id]).toBeGreaterThan(span * 0.8);
+    expect(point("Hips").x).toBeGreaterThan(point("Head").x);
+    expect(point("KneeR").z).toBeGreaterThan(point("KneeL").z);
+    for (const side of ["L", "R"]) {
+      expect(point("Knee" + side).y).toBeLessThan(point("Hips").y);
+      expect(Math.abs(point("Knee" + side).x)).toBeLessThan(width / 2);
+    }
   }
 });

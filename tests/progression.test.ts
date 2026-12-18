@@ -1,6 +1,7 @@
 import { test, expect, vi } from "vitest";
 import {
   fresh,
+  stages,
   train,
   trainingQuote,
   attributes,
@@ -20,7 +21,10 @@ test("duplicate XP can train a different knight, covers partial levels and never
   const save = fresh();
   delete save.trainingXp;
   save.xp[1] = 35;
-  const random = vi.spyOn(Math, "random").mockReturnValue(0.2);
+  const random = vi
+    .spyOn(Math, "random")
+    .mockReturnValueOnce(0.2)
+    .mockReturnValueOnce(0);
   try {
     expect(summon(save, 1)).toEqual([{ id: 0, duplicate: true }]);
   } finally {
@@ -59,12 +63,12 @@ test("all campaigns unlock in order and first clears are independent", () => {
     changeDifficulty(save, difficulty);
     expect(save.difficulty).toBe(difficulty);
     expect(cleared(save)).toBe(0);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < stages.length; i++) {
       expect(unlocked(save, difficulty + 1)).toBe(false);
       changeDifficulty(save, difficulty + 1);
       expect(verification(save, i)).toBeGreaterThan(0);
     }
-    expect(cleared(save)).toBe(15);
+    expect(cleared(save)).toBe(stages.length);
     expect(parseBackup(JSON.stringify(save))).toEqual(save);
   }
   function verification(s: typeof save, index: number) {
@@ -161,7 +165,7 @@ test("rejects impossible progress and corrupt shared XP", () => {
 });
 test("Normal is beatable with the original party and the dragon breath hits four knights", () => {
   const save = fresh();
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < stages.length; i++) {
     expect(simulate(save, i, () => 0.5).won).toBe(true);
     victory(save, "Campaign", i);
   }

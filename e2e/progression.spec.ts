@@ -1,7 +1,7 @@
 import { playOut } from "./battle";
 import { test, expect } from "@playwright/test";
 test.setTimeout(90000);
-import { fresh } from "../src/game";
+import { fresh, heroes } from "../src/game";
 
 for (const width of [1366, 390])
   test("economy and slots " + width, async ({ page }, info) => {
@@ -139,8 +139,22 @@ test("original profile, difficulty unlock and shared XP survive reload", async (
   page,
 }, info) => {
   const old = fresh();
-  old.cleared = 14;
-  old.xp.fill(2035);
+  old.cleared = 29;
+  old.xp.fill(2010);
+  old.roster = [...heroes];
+  old.gear = old.team.flatMap((owner) =>
+    [2, 0, 1, 1, 2, 3].map((main, slot) => ({
+      id: owner + "-" + slot,
+      owner,
+      slot,
+      main,
+      set: [2, 2, 1, 1, 0, 0][slot],
+      plus: 16,
+      tier: 6,
+      rank: 4,
+      subs: [],
+    })),
+  );
   const data = JSON.parse(JSON.stringify(old));
   for (const field of [
     "trainingXp",
@@ -167,14 +181,14 @@ test("original profile, difficulty unlock and shared XP survive reload", async (
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await click("Continue");
-  await expect(page.getByText("Winter Throne")).toBeVisible();
+  await expect(page.getByText("Basalt Citadel")).toBeVisible();
   await click("Begin battle");
   await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
     timeout: 15000,
   });
   await expect(page.getByLabel("3D battlefield")).toBeVisible();
   await click("Pause");
-  await page.screenshot({ path: info.outputPath("dread-king.png") });
+  await page.screenshot({ path: info.outputPath("mardok.png") });
   await playOut(page);
   await click("Begin Hard");
   await expect(page.getByText("Outrider Camp")).toBeVisible();

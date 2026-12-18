@@ -1,6 +1,6 @@
 import * as T from "three";
 export { prepareKnights } from "./company";
-import { flamus, isHero, malrec } from "../game";
+import { proportions, realmUnit, flamus, isHero, malrec } from "../game";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
@@ -104,6 +104,9 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
+  const { eye, head, body } = proportions(id);
+  const short = body < 1;
+  const crowned = (realmUnit(id)?.rank ?? 0) >= 4;
   if (id === 16) {
     // The tongue glows inside the jaw. Bounce a little of that light onto
     // the teeth and lips as Ashwing turns, without lighting the entire head.
@@ -260,10 +263,17 @@ export function viewer(
     } else if (portrait) {
       const distance =
         Math.max(
-          [0, 10, 11, 14, 15].includes(id) ? 1.19 : 1.04,
-          0.97 / camera.aspect,
+          ([0, 10, 11, 14, 15].includes(id) || crowned ? 1.19 : 1.04) * head,
+          ((short ? 1.18 : 0.97) * head) / camera.aspect,
         ) / (zoom === 1 ? 1 : 1.33);
-      const y = zoom === 1 ? (isHero(id) ? 1.864 : 1.885) : 1.927;
+      const y =
+        id >= 19
+          ? eye - (zoom === 1 ? 0.061 : 0.013) * head
+          : zoom === 1
+            ? isHero(id)
+              ? 1.864
+              : 1.885
+            : 1.927;
       const a = T.MathUtils.degToRad(elevation[id] ?? 0);
       camera.position.set(
         0,
@@ -274,14 +284,22 @@ export function viewer(
     } else {
       camera.position.set(
         0,
-        zoom === 1 ? 1.04 : 1.75,
-        Math.max(id === 0 ? 4.58 : 4.46, 3.15 / camera.aspect) / zoom,
+        (zoom === 1 ? 1.04 : 1.75) * body,
+        Math.max(
+          id === 0 ? 4.58 : 4.46 * (short ? body + 0.095 : body),
+          (short ? 2.92 : 3.15) / camera.aspect,
+        ) / zoom,
       );
-      frame(0, zoom === 1 ? 0.985 : 1.69, 0, false);
+      frame(
+        0,
+        (zoom === 1 ? 0.985 : 1.69) * body + (short ? 0.07 : 0),
+        0,
+        false,
+      );
     }
     if (import.meta.env.DEV && eyeLevel && id !== 16) {
-      camera.position.set(0, 1.98, 0.93);
-      camera.lookAt(0, 1.946, 0);
+      camera.position.set(0, eye + 0.027, 0.93 * head);
+      camera.lookAt(0, eye - 0.007, 0);
     }
     renderer.render(scene, camera);
   }

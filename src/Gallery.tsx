@@ -14,7 +14,8 @@ import {
   names,
   heroes,
   isHero,
-  malrec,
+  realmUnit,
+  realmUnits,
   flamus,
   ranks,
   rarity,
@@ -49,6 +50,7 @@ const histories = [
   "The last smith of Ironhold bargained with Ashwing for a single coal. When the forge went cold, the dragon came to collect every blade it had tempered.",
   "Flamus carried a coal from Ironhold’s last forge through seven nights of sleet. At dawn on the eighth day he strung his bow and shot the coal over the walls. Every beacon in the March caught fire at once.",
   "Malrec the Veilbinder, a warlock of the black arts, once tended the wounded below the northern pass. When the king forbade him to spare the enemy, he stitched the shadows of both armies together. Now a single whispered oath closes a hundred wounds.",
+  ...realmUnits.map((u) => u.story),
 ];
 
 export function Gallery({
@@ -61,21 +63,25 @@ export function Gallery({
   const [filter, setFilter] = useState(-1);
   const [selected, select] = useState(save?.team[0] ?? 0);
   const detail = useRef<HTMLElement>(null);
+  const [realm, setRealm] = useState(0);
+  const local = (k: number) => !realm || house[k] === realm;
   const hostile = filter === -2;
-  const opponents = names.flatMap((_, i) => (!isHero(i) ? [i] : []));
+  const opponents = names.flatMap((_, i) =>
+    !isHero(i) && local(i) ? [i] : [],
+  );
   const ids = hostile
     ? opponents
-    : heroes.filter((i) => filter === -1 || filter === ranks[i]);
+    : heroes.filter((i) => local(i) && (filter === -1 || filter === ranks[i]));
   const id = ids.includes(selected) ? selected : ids[0];
   const owned = !hostile && save?.roster.includes(id);
   const first = hostile
     ? stages.findIndex((_, stage) => enemies(stage).includes(id))
     : -1;
   const tone = (k: number) =>
-    hostile && k !== malrec ? "enemyRank" : "r" + ranks[k];
+    hostile && ranks[k] < 0 ? "enemyRank" : "r" + ranks[k];
   const label = (k: number) =>
-    k === malrec
-      ? "Legendary enemy"
+    hostile && ranks[k] >= 0
+      ? rarity[ranks[k]] + (ranks[k] === 5 ? " boss" : " enemy")
       : hostile
         ? k >= 15
           ? "Boss"
@@ -94,6 +100,19 @@ export function Gallery({
     <main className="page codex">
       <div className="galleryHeading">
         <h1>Knight gallery</h1>
+        <select
+          aria-label="Filter by faction"
+          value={realm}
+          onChange={(e) => {
+            setRealm(Number(e.target.value));
+            if (filter === 5) setFilter(-1);
+          }}
+        >
+          <option value={0}>All factions</option>
+          <option value={3}>Elves</option>
+          <option value={4}>Dwarves</option>
+          <option value={5}>Goblins &amp; hobgoblins</option>
+        </select>
         <small>
           {save
             ? "Recruited · " + save.roster.length + " / " + heroes.length
@@ -108,6 +127,7 @@ export function Gallery({
         {["All knights", ...rarity].map((r, i) => (
           <button
             key={r}
+            disabled={!!realm && i === 6}
             className={"r" + (i - 1)}
             aria-pressed={filter === i - 1}
             onClick={() => setFilter(i - 1)}
@@ -115,8 +135,9 @@ export function Gallery({
             {r}{" "}
             <span>
               {i === 0
-                ? heroes.length
-                : heroes.filter((id) => ranks[id] === i - 1).length}
+                ? heroes.filter(local).length
+                : heroes.filter((id) => local(id) && ranks[id] === i - 1)
+                    .length}
             </span>
           </button>
         ))}
@@ -162,7 +183,7 @@ export function Gallery({
                   <LockKeyhole className="lockedIcon" size={19} />
                 )}
                 <b>{names[k]}</b>
-                <em>{k === malrec ? "Legendary" : label(k)}</em>
+                <em>{ranks[k] >= 0 ? rarity[ranks[k]] : label(k)}</em>
               </button>
             );
           })}
@@ -191,11 +212,12 @@ export function Gallery({
               <div>
                 <small>
                   {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
-                  {id === 16
-                    ? "Dragon hunts"
-                    : hostile
-                      ? "Campaign"
-                      : houses[house[id]]}
+                  {realmUnit(id)?.race ??
+                    (id === 16
+                      ? "Dragon hunts"
+                      : hostile
+                        ? "Campaign"
+                        : houses[house[id]])}
                 </small>
                 <h2>{names[id]}</h2>
                 <p>

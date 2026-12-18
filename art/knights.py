@@ -371,19 +371,59 @@ def reference_sheet(filename):
     return pixels.reshape(image.size[1], image.size[0], 4)[::-1, :, :3]
 
 
+# Optional fitted swatches supplied by other companies sharing these joints.
+fitting = None
+
+
+def dawn_fit():
+    """Seraph's shoulder, sleeve, waist and leg cut, independent of weapon."""
+    return fitting.female if fitting else idx in (1, 3, 6, 9, 11)
+
+
+def offset_stance(p, bone):
+    # Settle the weight onto the left leg. Keep the head, hands and weapons
+    # rigid, with the supporting boot behind the leading foot. The same
+    # profile is used for joint centres and geometry before race scaling.
+    if not dawn_fit() or (not fitting and idx == 11):
+        return p
+    if bone not in ("Hips", "Spine", "ThighL", "ThighR", "KneeL", "KneeR"):
+        return p
+    x, y, z = p
+    weight = max(0, min((y - 224) / 162, 1, (785 - y) / 363))
+    if bone.startswith(("Knee", "Thigh")):
+        side_sign = 1 if bone.endswith("L") else -1
+        step = min(1, max(0, (y - 452) / 304))
+        z -= side_sign * step * 21
+        x -= side_sign * step * 9
+    return (x + 10 * weight, y, z)
+
+
+def fit_rig(transform):
+    for (bone, _), (verts, _, _) in groups.items():
+        verts[:] = [transform(p, bone) for p in verts]
+    for name, (obj, origin) in bones.items():
+        p = transform(origin, name)
+        if obj.parent:
+            parent = bones[obj.parent["rigJoint"]][1]
+            obj.location = xyz(p) - xyz(parent)
+        bones[name] = (obj, p)
+
+
 def breastplate():
     # The high point of each breastplate follows the keel in the painting.
     # Reduce raised chisel detail to shallow folds for quilted cloth.
     leather = idx in (4, 12, 13)
     cloth = idx == 4
     ground = surfaces.cuirass(idx)
-    if idx in armour.BODICES:
+    if fitting:
+        ground, relief = fitting.plate(ground)
+    elif idx in armour.BODICES:
         ground, relief = armour.breastplate(idx, reference_sheet(plate_path), ground)
     else:
         relief = None
     plate = painted_material("Cuirass" + title, CLOTH if leather else METAL, ground)
     w = width
-    corslet = idx in (1, 3, 6, 9, 11)
+    corslet = dawn_fit()
     sections = [
         (177, 34, 33, 0),
         (186, 36, 34, 0),
@@ -431,7 +471,7 @@ def breastplate():
         [point(j * tau / 96, 177 + i * 188 / 56) for j in range(96)] for i in range(57)
     ]
     surface(rows, plate, True)
-    if idx == 2:
+    if idx == 2 and not fitting:
         # The painting shows only a sliver of mail below the blue sash.
         # Wrap interlinked rows at the same scale as the shoulder coifs.
         bib = []
@@ -662,7 +702,11 @@ def body():
 
     # Convex cuirass, fauld, rolled gorget and lining.
     breastplate()
-    gorget = painted_material("Gorget" + title, METAL, surfaces.damascene(idx))
+    gorget = painted_material(
+        "Gorget" + title,
+        METAL,
+        fitting.tint(surfaces.damascene(idx)) if fitting else surfaces.damascene(idx),
+    )
     if idx not in (4, 12, 13, 15):
         fauld(gorget)
     rows = []
@@ -765,7 +809,7 @@ def cape_material():
         "351842",
     ]
     y, x = np.mgrid[0:1:768j, 0:1:512j]
-    color = np.array(list(bytes.fromhex(hues[idx]))) / 255
+    color = np.array(list(bytes.fromhex(fitting.cloak if fitting else hues[idx]))) / 255
     silk = np.ones((*x.shape, 4), dtype=np.float32)
     detail = np.random.default_rng(idx).normal(0, 0.034, x.shape)
     shade = (
@@ -784,7 +828,7 @@ def cape_material():
         | (np.abs(edge - 0.061) < 0.002)
         | (np.abs(edge - stitch) < 0.003)
     )
-    embroidery = surfaces.standard(idx)
+    embroidery = fitting.charge(x, y) if fitting else surfaces.standard(idx)
     # A quiet, tone-on-tone damask under the raised gold thread.
     damask = np.sin(28 * pi * x + 2 * np.sin(29 * y)) * np.sin(
         39 * pi * y + np.cos(21 * x)
@@ -828,7 +872,7 @@ def cape_material():
         ]
     )
     silk[:, :, :3] = mix(silk[:, :, :3], gilt, embroidery[..., None])
-    return painted_material("Brocade" + names[idx], CLOTH, np.clip(silk, 0, 1))
+    return painted_material("Brocade" + title, CLOTH, np.clip(silk, 0, 1))
 
 
 def cloak():
@@ -1233,7 +1277,7 @@ def shawl(s, brocade, anchor, back):
             y += u**3 * 3 * sin(pi * v)
         else:
             broad = idx in (0, 7, 8, 11)
-            extent = 52 if idx == 11 else 70 if broad else 61 if slender else 66
+            extent = 52 if dawn_fit() else 70 if broad else 61 if slender else 66
             depth = 67 if not slender else 58
             # At the neckline the inner hem follows the slope of the
             # pauldrons. Lower folds spread outside the flared rims.
@@ -1241,7 +1285,7 @@ def shawl(s, brocade, anchor, back):
             arc = 1 - (1 - arc) ** 3
             sep = 0.48 + 0.52 * arc
             high = 168 if long else 171
-            if idx == 11:
+            if dawn_fit():
                 high = 183 if long else 186
             if u <= 0.52:
                 t = u / 0.52
@@ -1277,7 +1321,7 @@ def shawl(s, brocade, anchor, back):
                     # Keep the cloth outside the last two lame rims on
                     # the turn into the back panel.
                     bulge = sin(phi) * (1 - (q if t > 0.71 else 0))
-                    x += (4 if idx == 11 else 11) * s * bulge
+                    x += (4 if dawn_fit() else 11) * s * bulge
                     z += (12 * cos(phi) - 10) * bulge
                 z += 5 * gather * sin(v * 24 + 6 * u)
             if idx in (6, 12):
@@ -1858,7 +1902,7 @@ def leg(s):
     ax, ay, *_ = armor[idx]
     k = width * 0.49
     q = width * 0.8
-    size = 0.81 if idx == 11 else 0.89 if slender else 1
+    size = 0.81 if dawn_fit() else 0.89 if slender else 1
     joint("Thigh" + side, "Hips", (s * k, 402, 0))
     loft(
         CLOTH,
@@ -2057,7 +2101,7 @@ def pauldron_spur(origin, offset):
 def arm(s):
     fx, fy, sx, sy = armor[idx][4:]
     a = s * (width + 6)
-    b = s * (width + (25 if idx == 11 else 38))
+    b = s * (width + (25 if dawn_fit() else 38))
     # Pin the grip in the painted rest pose. Elbows bend forward.
     hand = {
         0: (-60, 394, 123),
@@ -2074,9 +2118,9 @@ def arm(s):
     if s > 0:
         hand = (b + 4, 470, 55)
         if idx in CLERICS:
-            hand = (139, 334, 99) if idx == 11 else (156, 329, 116)
+            hand = (139, 334, 99) if dawn_fit() else (156, 329, 116)
         if idx in RANGERS:
-            hand = (154, 408, 104)
+            hand = (139, 412, 100) if dawn_fit() else (154, 408, 104)
         if idx in (0, 8, 14):
             hand = (127, 399, 114)
         if idx == 15:
@@ -2085,7 +2129,7 @@ def arm(s):
             hand = (0, 425, 136)
     x, y, z = hand
     joint("Arm" + side, "Spine", (a, 228, 0))
-    sleeve = 0.76 if idx == 11 else 0.86 if slender else 1
+    sleeve = 0.76 if dawn_fit() else 0.86 if slender else 1
     loft(
         harness,
         [
@@ -2120,7 +2164,7 @@ def arm(s):
     else:
         for j in reversed(range(3)):
             h = 187 + j * 32
-            r = (54 - j * 6) * (0.69 if idx == 11 else 0.79 if slender else 1)
+            r = (54 - j * 6) * (0.69 if dawn_fit() else 0.79 if slender else 1)
             p = a + j * s * 10
             shoulder_plate(p, h, r)
             ring(trim, p, h + 53, 0, r + 2, r * 1.11, 1.9, 6)
@@ -2176,7 +2220,7 @@ def arm(s):
     joint("Elbow" + side, "Arm" + side, (b, elbow_y, 16))
     # Round couter with a flared lip. Fit the vambrace around the forearm
     # axis, keeping the engraved face on the outside as the elbow bends.
-    cuff = 0.75 if idx == 11 else (0.85 if idx in (1, 3, 6, 9) else 1)
+    cuff = 0.75 if dawn_fit() else (0.85 if idx in (1, 3, 6, 9) else 1)
     orb(
         harness,
         b,
@@ -2291,7 +2335,7 @@ def arm(s):
             )
         return
     gauntlet(x, y, z, s, open_hand)
-    if idx == 11:
+    if dawn_fit():
         # Keep the staff at the grip pivot. Only the glove tapers.
         for (bone, key), (verts, _, _) in groups.items():
             if bone == "Grip" + side:
@@ -3597,16 +3641,29 @@ def plait(x, y, z, length, w, slant=0):
             else:
                 depth = sin(min(1, t * 1.25) * pi * 0.5) ** 1.45
                 sweep = 2 * sin(pi * t)
+            if fitting and y < 120:
+                depth = sin(min(1, max(0, t - 0.15) * 1.58) * pi * 0.5) ** 2
             size = w * (1 - 0.41 * t + 0.056 * sin(17 * t + j))
+            if fitting:
+                size *= min(1, 0.08 + 5 * t)
             path.append(
                 (
                     x + slant * t + sweep + size * sin(a),
                     y + t * length,
-                    z + (79 - z) * depth + size * 0.60 * sin(2 * a),
+                    z
+                    + (79 - z) * depth
+                    + ((5 if y < 120 else 10) * sin(t * pi) if fitting else 0)
+                    + size * 0.60 * sin(2 * a),
                 )
             )
             widths.append(size * 0.81)
-        cord(fiber_mat, path, widths, 8, (1774 * (0.125 + 0.25 * j), 399, 78, 376))
+        cord(
+            fitting.braid_core if fitting else fiber_mat,
+            path,
+            widths,
+            8,
+            (1774 * (0.125 + 0.25 * j), 399, 78, 376),
+        )
         groom(fiber_mat, path, widths, 7)
         for k in (-1, 1):
             fine = []
@@ -5630,6 +5687,8 @@ def shield(x, y, z):
     else:
         src = (350, 436, 62, 171)
         x, y = 125, 448
+    if fitting:
+        src = fitting.shield
     cx, cy, w, h = src
     z += 34
 
@@ -5645,7 +5704,10 @@ def shield(x, y, z):
             x + px * (143 if roundel else 98),
             y + py * h,
             z + 23 * (1 - r * r) - px * 25,
-            cx + px * w + py * (19 if idx == 0 else 31 if idx in (8, 14) else -32),
+            cx
+            + px * w
+            + py
+            * (0 if fitting else 19 if idx == 0 else 31 if idx in (8, 14) else -32),
             cy + py * h,
         )
 
@@ -5973,6 +6035,9 @@ def bow(x, y, z):
 
 
 def staff(x, y, z):
+    if fitting:
+        fitting.staff(x, y, z)
+        return
     h = 178 if idx == 3 else 103
     cord(BRASS, [(x, h, z), (x, 823, z)], 6, 10)
     for j in (h + 68, h + 81, 279, 362, 396, 760, 791, 815):
@@ -6151,110 +6216,123 @@ def export(path, objects):
                         raise
 
 
-for idx, title in enumerate(names):
-    if title is None:
-        continue
-    atlas = "flame-and-shadow.webp" if idx in (17, 18) else "knights.webp"
-    plate_path = (
-        "flame-and-shadow-full.webp" if idx in (17, 18) else f"company-{idx//4}.webp"
-    )
-    collection = bpy.data.collections.new(title)
-    bpy.context.scene.collection.children.link(collection)
-    rng = Random(153 + idx)
-    hx, crown, chin, radius, eyes, nose, ch, belt, knee = guides[idx]
-    helm = idx in HELMETS
-    slender = idx in (1, 3, 4, 6, 9, 11)
-    width = [
-        91,
-        76,
-        103,
-        77,
-        76,
-        109,
-        78,
-        91,
-        97,
-        76,
-        106,
-        68,
-        79,
-        107,
-        94,
-        101,
-        None,
-        91,
-        83,
-    ][idx]
-    trim = BRASS if idx in (0, 1, 2, 4, 5, 7) else GOLD
-    if 12 <= idx <= 15:
-        trim = "Onyx" if idx >= 14 else BRASS
-    gem = "Aqua" if idx == 6 else "Ruby" if idx in (8, 9, 10) else trim
-    if idx >= 14:
-        gem = "Ruby"
-    if idx == 18:
-        gem = "Witchfire"
-    if idx in (0, 7, 11, 14, 15):
-        steel = painted_material("Honed" + title, METAL, surfaces.steel(idx))
-    if idx == 4:
-        mail_sleeve = chain_mail()
-    else:
-        pauldron = painted_material("Spaulder" + title, METAL, surfaces.pauldron(idx))
-    harness = painted_material("Harness" + title, METAL, surfaces.harness(idx))
-    if idx in surfaces.HAIR:
-        fiber_mat = painted_material("Tresses" + title, LOCK, surfaces.fibres(idx))
-    if idx == 15:
-        shroud = painted_material("CowlDread", CLOTH, surfaces.cowl(idx))
-    if idx in surfaces.FUR:
-        pelt = painted_material("Pelt" + title, WEAVE, surfaces.fibres(idx, True))
-    groups = defaultdict(lambda: ([], [], []))
-    bones = {}
-    joint("Root", None, (0, 840, 0))
-    body()
-    tabard()
-    for side, s in (("R", -1), ("L", 1)):
-        leg(s)
-        arm(s)
-    head()
-    build_meshes()
-    export(OUT / f"{idx}.glb", collection.objects)
-    if idx == 11:
-        # Keep each shard's geometry in head coordinates but recenter the
-        # independent relic at cheek level for the explosion and turntable.
-        relic = [ob for ob in collection.objects if ob.name.startswith("Helm")]
-        for ob in relic:
-            ob.parent = None
-            ob.location.z = -62 * 0.00265
-        export(BASE / "public" / "helm.glb", relic)
-        for ob in relic:
-            ob.parent = bones["Head"][0]
-            ob.location.z = 0
-    # Link the same texture plates locally for Blender's material preview.
-    # Shared GLB textures are resolved once per sheet by the browser.
-    image = bpy.data.images.load(str(BASE / "public" / plate_path), check_existing=True)
-    portraits = bpy.data.images.load(str(BASE / "public" / atlas), check_existing=True)
-    for key in (METAL, SKIN, CLOTH, VISAGE, LOCK, WEAVE):
-        mat = materials[key].copy()
-        nodes = mat.node_tree.nodes
-        tex = nodes.new("ShaderNodeTexImage")
-        tex.image = portraits if key in (VISAGE, LOCK, WEAVE) else image
-        mat.node_tree.links.new(
-            tex.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"]
+if __name__ == "__main__":
+    for idx, title in enumerate(names):
+        if title is None:
+            continue
+        atlas = "flame-and-shadow.webp" if idx in (17, 18) else "knights.webp"
+        plate_path = (
+            "flame-and-shadow-full.webp"
+            if idx in (17, 18)
+            else f"company-{idx//4}.webp"
         )
-        for obj in collection.objects:
-            if obj.type == "MESH" and obj.active_material == materials[key]:
-                obj.active_material = mat
-    bones["Root"][0].location.x = (idx - 9) * 1.32
-    print(title, sum(len(faces) * 2 for _, faces, _ in groups.values()), "triangles")
-bpy.ops.object.select_all(action="DESELECT")
-# Open the editable source facing the company, with the shared sheets and baked portraits packed.
-for screen_area in bpy.context.screen.areas:
-    if screen_area.type == "VIEW_3D":
-        viewport = screen_area.spaces.active
-        viewport.overlay.show_overlays = False
-        viewport.shading.type = "MATERIAL"
-        viewport.region_3d.view_perspective = "ORTHO"
-        viewport.region_3d.view_rotation = (sqrt(0.5), sqrt(0.5), 0, 0)
-        viewport.region_3d.view_distance = 16
-        viewport.region_3d.view_location = (0, 0, 1.1)
-bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "Company.blend"), compress=True)
+        collection = bpy.data.collections.new(title)
+        bpy.context.scene.collection.children.link(collection)
+        rng = Random(153 + idx)
+        hx, crown, chin, radius, eyes, nose, ch, belt, knee = guides[idx]
+        helm = idx in HELMETS
+        slender = idx in (1, 3, 4, 6, 9, 11)
+        width = [
+            91,
+            69,
+            103,
+            68,
+            76,
+            109,
+            69,
+            91,
+            97,
+            69,
+            106,
+            68,
+            79,
+            107,
+            94,
+            101,
+            None,
+            91,
+            83,
+        ][idx]
+        trim = BRASS if idx in (0, 1, 2, 4, 5, 7) else GOLD
+        if 12 <= idx <= 15:
+            trim = "Onyx" if idx >= 14 else BRASS
+        gem = "Aqua" if idx == 6 else "Ruby" if idx in (8, 9, 10) else trim
+        if idx >= 14:
+            gem = "Ruby"
+        if idx == 18:
+            gem = "Witchfire"
+        if idx in (0, 7, 11, 14, 15):
+            steel = painted_material("Honed" + title, METAL, surfaces.steel(idx))
+        if idx == 4:
+            mail_sleeve = chain_mail()
+        else:
+            pauldron = painted_material(
+                "Spaulder" + title, METAL, surfaces.pauldron(idx)
+            )
+        harness = painted_material("Harness" + title, METAL, surfaces.harness(idx))
+        if idx in surfaces.HAIR:
+            fiber_mat = painted_material("Tresses" + title, LOCK, surfaces.fibres(idx))
+        if idx == 15:
+            shroud = painted_material("CowlDread", CLOTH, surfaces.cowl(idx))
+        if idx in surfaces.FUR:
+            pelt = painted_material("Pelt" + title, WEAVE, surfaces.fibres(idx, True))
+        groups = defaultdict(lambda: ([], [], []))
+        bones = {}
+        joint("Root", None, (0, 840, 0))
+        body()
+        tabard()
+        for side, s in (("R", -1), ("L", 1)):
+            leg(s)
+            arm(s)
+        head()
+        if dawn_fit() and idx != 11:
+            fit_rig(offset_stance)
+        build_meshes()
+        export(OUT / f"{idx}.glb", collection.objects)
+        if idx == 11:
+            # Keep each shard's geometry in head coordinates but recenter the
+            # independent relic at cheek level for the explosion and turntable.
+            relic = [ob for ob in collection.objects if ob.name.startswith("Helm")]
+            for ob in relic:
+                ob.parent = None
+                ob.location.z = -62 * 0.00265
+            export(BASE / "public" / "helm.glb", relic)
+            for ob in relic:
+                ob.parent = bones["Head"][0]
+                ob.location.z = 0
+        # Link the same texture plates locally for Blender's material preview.
+        # Shared GLB textures are resolved once per sheet by the browser.
+        image = bpy.data.images.load(
+            str(BASE / "public" / plate_path), check_existing=True
+        )
+        portraits = bpy.data.images.load(
+            str(BASE / "public" / atlas), check_existing=True
+        )
+        for key in (METAL, SKIN, CLOTH, VISAGE, LOCK, WEAVE):
+            mat = materials[key].copy()
+            nodes = mat.node_tree.nodes
+            tex = nodes.new("ShaderNodeTexImage")
+            tex.image = portraits if key in (VISAGE, LOCK, WEAVE) else image
+            mat.node_tree.links.new(
+                tex.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"]
+            )
+            for obj in collection.objects:
+                if obj.type == "MESH" and obj.active_material == materials[key]:
+                    obj.active_material = mat
+        bones["Root"][0].location.x = (idx - 9) * 1.32
+        print(
+            title, sum(len(faces) * 2 for _, faces, _ in groups.values()), "triangles"
+        )
+    bpy.ops.object.select_all(action="DESELECT")
+    # Open the editable source facing the company, with the shared sheets and baked portraits packed.
+    for screen_area in bpy.context.screen.areas:
+        if screen_area.type == "VIEW_3D":
+            viewport = screen_area.spaces.active
+            viewport.overlay.show_overlays = False
+            viewport.shading.type = "MATERIAL"
+            viewport.region_3d.view_perspective = "ORTHO"
+            viewport.region_3d.view_rotation = (sqrt(0.5), sqrt(0.5), 0, 0)
+            viewport.region_3d.view_distance = 16
+            viewport.region_3d.view_location = (0, 0, 1.1)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "Company.blend"), compress=True)

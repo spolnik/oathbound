@@ -103,7 +103,9 @@ export function court(
       bumpMap: paving,
       bumpScale: 0.019,
       roughness: 0.83,
-      color: [0xb8bdc7, 0xa5adbc, 0xa7bdd7][chapter],
+      color: [0xb8bdc7, 0xa5adbc, 0xa7bdd7, 0x96bfac, 0x818497, 0xad7060][
+        chapter
+      ],
     }),
   );
   paving.repeat.setScalar(2.4);
@@ -116,8 +118,12 @@ export function court(
   const rear = new Forge(),
     side = new Forge(),
     iron = new Forge();
-  const ash = 0xbbc5d0,
-    trim = 0xf5ebd2,
+  const ash = [0xbbc5d0, 0xbbc5d0, 0xbbc5d0, 0xdad7b5, 0x6d7080, 0x4b3935][
+      chapter
+    ],
+    trim = [0xf5ebd2, 0xf5ebd2, 0xf5ebd2, 0xffdc81, 0xd48a48, 0xb85b34][
+      chapter
+    ],
     black = 0x17141a,
     brass = 0xb08950;
   // Gatehouse, recessed arch and raised portcullis.
@@ -204,6 +210,61 @@ export function court(
       side.box(trim, s * 9.67, 1.58, i * 1.22, 0.38, 0.31, 1.18);
       side.box(0x82766b, s * 10.4, 0.45, i * 1.22, 1.04, 0.15, 1.16);
     }
+  }
+  if (chapter >= 3) {
+    for (const sign of [-1, 1])
+      for (const x of [3.7, 6, 8.5]) {
+        const px = sign * x;
+        if (chapter === 3) {
+          // Tapered ivory spires and gilded, leafy buttresses.
+          rear.plate(ash, px, 5.6, -6.8, 0.12, 1.08, 6, 1, 0, 0, 12);
+          for (let i = 0; i < 5; i++) {
+            const dx = 0.48 * Math.sin(i * 1.3);
+            iron.box(
+              trim,
+              px + dx,
+              4 + i * 0.68,
+              -5.93,
+              0.12,
+              1.52,
+              0.15,
+              0,
+              0,
+              0.35 * Math.cos(i),
+            );
+            side.orb(0x488553, px + dx, 4 + i * 0.67, -5.86, 0.35, 0.18, 0.28);
+          }
+        } else if (chapter === 4) {
+          for (let j = 0; j < 7; j++)
+            rear.box(
+              j % 2 ? ash : trim,
+              px,
+              5 + j * 0.41,
+              -6.54,
+              2.1 - 0.21 * j,
+              0.45,
+              1.9 - 0.16 * j,
+            );
+          for (const y of [2.4, 3.8])
+            iron.box(trim, px, y, -5.81, 0.9, 0.9, 0.2, 0, 0, pi / 4);
+        } else {
+          rear.box(0x761b11, px, 3.8, -5.85, 1.25, 4, 0.09);
+          for (const s of [-1, 0, 1])
+            iron.plate(
+              black,
+              px + 0.46 * s,
+              6.35,
+              -6.44,
+              0.015,
+              0.4,
+              s ? 2.36 : 3.88,
+              1,
+              0,
+              -0.23 * s,
+              6,
+            );
+        }
+      }
   }
   const torches: {
     fire: ReturnType<typeof flame>;

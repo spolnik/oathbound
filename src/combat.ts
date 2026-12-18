@@ -1,4 +1,4 @@
-import { attributes, names, type Save } from "./game";
+import { attributes, names, roles, ranks, type Save } from "./game";
 
 import { kit, type Skill } from "./abilities";
 import { encounter, type Mode } from "./modes";
@@ -36,7 +36,15 @@ export function createBattle(
   const ids = [...save.team, ...foes];
   const units = ids.map((id, i) => {
     if (i < 4) return attributes(save, id);
-    const growth = lv - 1;
+    const raw = lv - 1;
+    // Keep the original first 15 encounters and the independent hunt and
+    // tower curves intact. The party reaches level 30 before Hard.
+    const growth =
+      mode !== "Campaign" || raw < 15
+        ? raw
+        : raw < 30
+          ? 14 + (raw - 14) * 0.39
+          : 20.5 + (raw - 30) * 0.32;
     if (id === 16) {
       const power = 1 + growth * 0.16;
       return {
@@ -48,7 +56,26 @@ export function createBattle(
         damage: 155,
       };
     }
-    const scale = (1 + growth * 0.19) * (isBoss ? 0.94 : 1);
+    const scale =
+      (1 + growth * 0.19) *
+      (isBoss
+        ? mode === "Campaign" && raw >= 15 && raw < 30
+          ? 0.88
+          : 0.94
+        : 1);
+    if (id >= 19) {
+      const king = ranks[id] === 5;
+      const guardian = roles[id] === "Guardian";
+      return {
+        hp: Math.round((king ? 490 : guardian ? 298 : 239) * scale),
+        atk: (king ? 70 : 50) * scale,
+        def: 18 + growth * 1.65,
+        speed:
+          82 + Math.min(growth * 1.25, 44) + (roles[id] === "Ranger" ? 13 : 0),
+        crit: 8,
+        damage: 150,
+      };
+    }
     const boss = id === 15;
     return {
       hp: Math.round((boss ? 540 : id === 14 ? 325 : 255) * scale),

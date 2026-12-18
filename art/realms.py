@@ -1,0 +1,948 @@
+"""Blender workshop for Lethwyn, Karth Deep and the Cinderclan.
+Run in background with -- followed by a list of IDs to preview a subset.
+"""
+
+import json, sys
+from pathlib import Path
+from math import sin, cos, pi, tau, exp, sqrt
+from random import Random
+from collections import defaultdict
+import bpy
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+import knights as k
+import surfaces
+from human_head import Shape, head_grid, eye_grid
+from armour import rgb
+
+# Horizontal spans in a 240px (320px for the kings) portrait study.
+# Armor swatches below are relative to a single 160 x 320 painted panel.
+# Horizontal offsets account for the original off-centre stances.
+CROP = {
+    19: (79, 86, 138),
+    20: (78, 83, 133),
+    21: (80, 82, 135),
+    22: (82, 84, 135),
+    23: (80, 78, 129),
+    24: (80, 83, 129),
+    25: (83, 81, 120),
+    26: (80, 80, 135),
+    27: (76, 89, 135),
+    28: (79, 83, 127),
+    29: (82, 87, 137),
+    30: (80, 99, 145),
+    31: (82, 91, 142),
+    32: (83, 98, 141),
+    33: (82, 93, 139),
+    34: (78, 92, 140),
+    35: (80, 91, 136),
+    36: (82, 91, 142),
+    37: (83, 88, 133),
+    38: (80, 93, 145),
+    39: (77, 130, 161),
+    40: (74, 79, 119),
+    41: (75, 116, 151),
+    42: (80, 77, 121),
+    43: (74, 109, 145),
+    44: (76, 76, 121),
+    45: (80, 83, 130),
+    46: (77, 124, 159),
+    47: (75, 101, 135),
+    48: (77, 72, 115),
+    49: (83, 85, 130),
+    50: (80, 81, 128),
+    51: (75, 85, 127),
+    52: (83, 89, 133),
+    53: (81, 87, 136),
+    54: (80, 92, 132),
+    55: (80, 104, 144),
+    56: (78, 93, 130),
+    57: (82, 119, 154),
+    58: (81, 79, 122),
+    59: (85, 82, 130),
+}
+# Centers and half-extents of the painted shields.
+SHIELDS = {
+    20: (124, 133, 23, 48),
+    23: (124, 128, 19, 44),
+    28: (123, 145, 22, 47),
+    29: (128, 155, 25, 48),
+    35: (128, 157, 24, 49),
+    37: (124, 142, 24, 53),
+    42: (122, 138, 25, 44),
+    45: (120, 143, 23, 51),
+    51: (122, 153, 23, 49),
+    52: (131, 132, 22, 49),
+    58: (127, 147, 21, 50),
+    59: (124, 152, 25, 48),
+}
+
+# Compatible rest poses from the original rigid armor workshop.
+POSES = {"Guardian": 8, "Ranger": 1, "Reaver": 7, "Cleric": 6}
+TWO_HANDED = {38, 54}
+BEARDS = {26, 29, 31, 34, 36, 38, 46, 52, 54, 55, 57}
+KING = {51, 55, 59}
+GEMS = {
+    21: "9e4bfc",
+    26: "2ef4a0",
+    32: "43bcff",
+    36: "ff4512",
+    41: "91ef49",
+    46: "ffae22",
+    49: "49e9ff",
+    53: "cd6afb",
+    57: "adff26",
+}
+
+
+def solid(key, color, metal=0, glow=0):
+    m = k.materials[k.SKIN].copy()
+    m.name = key
+    b = m.node_tree.nodes["Principled BSDF"]
+    tone = tuple(surfaces.pigment(color) ** 2.2) + (1,)
+    b.inputs["Base Color"].default_value = tone
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Roughness"].default_value = 0.36 if metal else 0.72
+    if glow:
+        b.inputs["Emission Color"].default_value = tone
+        b.inputs["Emission Strength"].default_value = glow
+    k.materials[m.name] = m
+    return m.name
+
+
+class Fitting:
+    def __init__(self, unit):
+        self.__dict__.update(unit)
+        self.rng = Random(586 + self.id)
+        self.dwarf = self.race == "Dwarf"
+        self.small = self.race == "Goblin"
+        self.hob = self.race == "Hobgoblin"
+        self.elf = self.race == "Elf"
+        self.female = unit.get("stance") == "seraph"
+        self.pose = (
+            10
+            if self.id in TWO_HANDED
+            else (
+                2
+                if self.id == 44
+                else 4 if self.id in (39, 56, 30, 43) else POSES[self.role]
+            )
+        )
+        self.cx, self.breast, self.belt = CROP[self.id]
+        page, col = self.full
+        self.sheet = f"realms/company-{page}.webp"
+        self.cols = 2 if page == 9 else 3 if page == 10 else 4
+        self.u = lambda x: 1774 * (col + x / 160) / self.cols
+        self.v = lambda y: 887 * y / 320
+        self.w = lambda x: 1774 * x / (160 * self.cols)
+        if self.id in SHIELDS:
+            x, y, w, h = SHIELDS[self.id]
+            self.shield = (self.u(x), self.v(y), self.w(w), self.v(h))
+        self.jewel = solid(
+            "Crystal" + self.name,
+            GEMS.get(self.id, ("0db58b" if self.elf else "bd2833")),
+            0.23,
+            1.8 if self.role == "Cleric" else 0.09,
+        )
+        self.trim = (
+            "Iron"
+            if self.id in (21, 22, 23, 27, 32, 35, 38, 42, 45, 52, 56)
+            else "Gold" if self.rank >= 2 else "Brass"
+        )
+
+    def plate(self, base):
+        sheet = k.reference_sheet(self.sheet)
+        h, w = sheet.shape[:2]
+        t, x = np.mgrid[0:1:320j, -1:1:320j]
+        # Map the keel and follow the taper to the waist.
+        r = (25 if self.dwarf else 19 if self.small else 22) * (1 - 0.18 * t)
+        px = self.u(self.cx + r * x) * w / 1774
+        py = (
+            self.v(self.breast + (t - 0.38) * (self.belt - self.breast) * 1.8) * h / 887
+        )
+        ink = rgb(sheet, px, py)
+        value = ink.mean(axis=2)
+        relief = (
+            value
+            - sum(np.roll(value, i, axis=j) for j in (0, 1) for i in (-6, 6, -3, 3)) / 8
+        )
+        edge = np.clip((abs(x) - 0.62) * 3.2, 0, 1)[..., None]
+        alloy = surfaces.pigment(self.metal)
+        base[:, :, :3] = np.clip(
+            (ink * 1.08 + relief[..., None] * 0.26 + 0.12 * alloy) * (1 - edge)
+            + edge * self.tint(base)[:, :, :3],
+            0,
+            1,
+        )
+        return base, np.clip(relief, -0.08, 0.12) * (1 - edge[:, :, 0])
+
+    def tint(self, base):
+        g = base[:, :, :3]
+        lum = g.mean(axis=2, keepdims=True)
+        bright = np.clip((lum - 0.53) * 6, 0, 1)
+        pigment = surfaces.pigment(self.metal)
+        g[:] = np.clip(
+            (0.22 + 0.63 * lum / max(0.08, lum.mean())) * pigment * (1 - bright)
+            + bright * g,
+            0,
+            1,
+        )
+        return base
+
+    def charge(self, x, y):
+        # Embroidered house device above an individual set of rank pips.
+        u, v = (x - 0.5) * 2, (y - 0.36) * 3
+        r = np.hypot(u, v)
+        a = np.arctan2(v, u)
+        if self.elf:
+            dist = np.minimum(
+                abs(abs(u) - 0.22 * np.sin((v + 0.34) * 4.7)),
+                abs(u + 0.048 * np.sin(v * 8)),
+            )
+            mark = (dist < 0.012) & (abs(v) < 0.33)
+            for i in range(3):
+                mark |= (abs(abs(u) - 0.11 + (v + 0.17 - 0.15 * i) * 0.78) < 0.014) & (
+                    abs(v + 0.17 - 0.15 * i) < 0.092
+                )
+        elif self.dwarf:
+            d = abs(u) + abs(v)
+            mark = (
+                (abs(d - 0.36) < 0.019)
+                | (abs(d - 0.27) < 0.009)
+                | ((abs(u) < 0.034) & (abs(v) < 0.2))
+                | ((abs(v + 0.108) < 0.04) & (abs(u) < 0.145))
+            )
+        else:
+            mark = (
+                (abs(r - 0.188) < 0.02)
+                | (
+                    (r < 0.28 + 0.11 * np.sin(a * 9))
+                    & (r > 0.21)
+                    & (np.sin(a * 9) > 0.42)
+                )
+                | ((abs(u) < 0.09) & (abs(v) < 0.09))
+            )
+        for i in range(self.rank + 1):
+            mark |= np.hypot(u - (i - self.rank / 2) * 0.082, v - 0.49) < 0.023
+        return mark.astype(float)
+
+    def staff(self, x, y, z):
+        top = 88 if not self.small else 66
+        k.cord("Leather", [(x, top + 36, z), (x, 828, z)], 6, 10)
+        for t in (top + 49, top + 56, 265, 280, 369, 390, 765, 790, 812):
+            k.orb(self.trim, x, t, z, 10, 9, 10, n=10)
+        k.loft(
+            self.jewel,
+            [
+                (top + t, r, r, x, z)
+                for t, r in [(-52, 0.3), (-7, 21), (11, 19), (38, 0.3)]
+            ],
+            n=6,
+        )
+        for i in range(5):
+            a = i * tau / 5
+            k.cord(
+                self.trim,
+                [
+                    (x + r * sin(a + t), top + v, z + r * cos(a + t))
+                    for r, t, v in [
+                        (5, 0, 77),
+                        (13, 0.4, 32),
+                        (36, 0.6, 9),
+                        (33, 1, -17),
+                        (20, 1.6, -40),
+                    ]
+                ],
+                [5, 4, 5, 3, 0.1],
+                7,
+            )
+        if self.dwarf:
+            k.cord(
+                self.trim,
+                [
+                    (x + dx, top + dy, z)
+                    for dx, dy in [(0, 57), (41, 0), (0, -63), (-41, 0), (0, 57)]
+                ],
+                4,
+                6,
+            )
+
+    def body(self):
+        k.fitting = self
+        i = k.idx = self.pose
+        k.title = self.name
+        k.rng = self.rng
+        k.slender = self.female or self.small
+        k.helm = False
+        k.gem = self.jewel
+        k.trim = self.trim
+        k.width = (
+            (78 if self.female else 101)
+            if self.dwarf
+            else (
+                (71 if self.female else 90)
+                if self.elf
+                else (
+                    (74 if self.female else 85)
+                    if self.small
+                    else 70 if self.female else 104
+                )
+            )
+        )
+        k.hx, k.crown, k.chin, k.radius, k.eyes, k.nose, k.ch, k.belt, k.knee = (
+            k.guides[i]
+        )
+        k.ch, k.belt = self.u(self.cx), self.v(self.belt)
+        k.armor[i] = tuple(
+            a
+            for dx, y in [(-19, 256), (-18, 289), (-40, 143), (-35, self.breast)]
+            for a in (self.u(self.cx + dx), self.v(y))
+        )
+        k.drapery[i] = (
+            self.u(24),
+            self.v(204),
+            self.w(9),
+            self.v(57),
+            self.u(self.cx),
+            self.v((self.belt + 236) / 2),
+            self.w(13),
+            self.v((235 - self.belt) / 2),
+        )
+        if i == 4:
+            k.mail_sleeve = k.chain_mail()
+        else:
+            k.pauldron = k.painted_material(
+                "Spaulder" + k.title, k.METAL, self.tint(surfaces.pauldron(i))
+            )
+        k.harness = k.painted_material(
+            "Harness" + k.title, k.METAL, self.tint(surfaces.harness(i))
+        )
+        if i in surfaces.FUR:
+            k.pelt = k.painted_material(
+                "Pelt" + k.title, k.WEAVE, surfaces.fibres(i, True)
+            )
+        k.joint("Root", None, (0, 840, 0))
+        k.body()
+        k.tabard()
+        for k.side, sign in (("R", -1), ("L", 1)):
+            k.leg(sign)
+            k.arm(sign)
+        if self.role == "Cleric":
+            k.part = "Hips"
+            k.loft(
+                k.CLOTH,
+                [
+                    (372, 76, 61, 0, 0),
+                    (516, 99, 72, 0, 0),
+                    (675, 118, 76, 0, 0),
+                    (765, 142, 95, 0, 0),
+                ],
+                (self.u(self.cx), self.v(204), self.w(22), self.v(60)),
+                64,
+                0.064,
+                14,
+            )
+            k.ring(self.trim, 0, 765, 0, 142, 95, 1.6, 14)
+        if self.id in (48, 59, 58, 40):
+            k.steel = k.pauldron
+            for sign in (-1, 1):
+                k.part = "Arm" + ("R" if sign < 0 else "L")
+                for j in range(3):
+                    k.pauldron_spur(
+                        (sign * (k.width + 12 * j), 197 + 9 * j, 12),
+                        (sign * (11 + 10 * j), -62 + 9 * j, 4),
+                    )
+
+    def face_mesh(self):
+        k.joint("Head", "Spine", (0, 164, 0))
+        w = 37 if self.elf else 42 if self.dwarf else 43 if self.hob else 44
+        w += self.rng.uniform(-1.3, 1.3) - (1 if self.female else 0)
+        jaw = 0.86 if self.female else 0.96 if self.elf else 1.02
+        if self.small:
+            jaw = 0.78
+        shape = Shape(
+            w,
+            jaw,
+            1.4 if self.elf else 2.4,
+            2.1 if self.female else 4.1,
+            9.1 if self.elf else 14.8 if self.small else 11.6,
+            0.92 if self.elf else 1.46 if self.small else 1.24,
+            1 if self.female else 0.88,
+            24 if self.elf else 28,
+        )
+        self.wide = w
+        page, cell = self.face
+        atlas = k.reference_sheet(f"realms/faces-{page}.webp")
+        cols = 3 if page == 3 else 4
+        size = 320 if cols == 3 else 240
+        ratio = atlas.shape[1] / cols / size
+        cx, eye, spacing, nose, mouth, chin = self.landmarks
+
+        def read(x, y):
+            x, y = np.asarray(x), np.asarray(y)
+            return rgb(
+                atlas,
+                (cell % cols * size + cx + x) * ratio,
+                (cell // cols * size + y) * ratio,
+            )
+
+        # Bake a continuous face, stretching the cheek pigment across the
+        # ear line instead of projecting hair and armor onto the far side.
+        gy, gx = np.mgrid[0:1:320j, 0:1:320j]
+        # Match the original company's higher texel density at the eyes,
+        # nostrils and mouth. The grid already uses more columns in front.
+        skull = list(head_grid(shape))
+        angles = [v[3] for v in skull[0]]
+        f = np.linspace(0, 1, len(angles))
+        u = f - 0.077 * np.sin(tau * f)
+        a = np.interp(gx, u, angles)
+        px = np.sin(a) * w
+        # Narrow the projected jaw below the mouth. The chin in the
+        # reference is smaller than the full temple-to-temple distance.
+        px *= np.interp(
+            gy, [0, 0.36, 0.51, 0.58, 0.68, 1], [0.89, 1, 0.97, 0.89, 0.54, 0.51]
+        )
+        center = read(0, eye + 8)
+        cheek = (read(-spacing, eye + 11) + read(spacing, eye + 11)) / 2
+        skin = 0.36 * center + 0.64 * cheek
+        if self.small:
+            skin = 0.36 * skin + 0.64 * surfaces.pigment(
+                "797040" if self.id not in (41, 43) else "717338"
+            )
+        if self.hob:
+            skin *= 0.84
+        py = np.interp(
+            gy,
+            [0, 0.23, 0.365, 0.494, 0.571, 0.704, 0.77, 1],
+            [
+                eye - 2.7 * spacing,
+                eye - 1.6 * spacing,
+                eye,
+                nose,
+                mouth,
+                chin,
+                chin + 4,
+                chin + 6,
+            ],
+        )
+        if self.style == "bald":
+            # Stay inside the painted skull contour at the temples.
+            px *= np.interp(gy, [0, 0.15, 0.28, 0.37, 1], [0.18, 0.40, 0.73, 1, 1])
+            py = np.maximum(py, eye - spacing * 1.72)
+        face = read(px * spacing / 15, py)
+        if self.style == "bald":
+            # The forehead can contain runes or a helmet. Use the cheek tone
+            # around the back of the skull, with a little irregular mottling.
+            noise = np.random.default_rng(self.id + 1000).normal(0, 0.045, gx.shape)
+            for _ in range(5):
+                noise = (
+                    sum(
+                        np.roll(noise, shift, axis=axis)
+                        for shift in (-1, 1)
+                        for axis in (0, 1)
+                    )
+                    * 0.25
+                )
+            skin = skin * (1 + noise[..., None])
+        shade = (
+            0.70
+            + 0.15 * np.cos(a)
+            + 0.012 * np.sin(13 * a + gy * 13)
+            + self.rng.random() * 0.05
+        ) + np.random.default_rng(self.id).normal(0, 0.026, gx.shape)
+        weight = (
+            np.clip((1.18 - abs(a)) * 2.75, 0, 1)
+            * np.clip((gy - (0.18 if self.style != "bald" else 0.05)) * 11, 0, 1)
+            * np.clip((0.69 - gy) * 15, 0, 1)
+        )
+        color = face * weight[..., None] + skin * shade[..., None] * (
+            1 - weight[..., None]
+        )
+        color[-12:] = (
+            skin.mean(axis=(0, 1)) if skin.ndim == 3 else skin
+        ) * np.linspace(0.43, 1.24, 12)[:, None, None]
+        mat = k.painted_material(
+            "Complexion" + self.name, k.VISAGE, surfaces.opaque(color)
+        )
+
+        def vert(column, x, y, z, angle, t):
+            f = np.interp(
+                t,
+                [51, 79, 103, 121, 132, 151, 154, 202],
+                [0, 0.23, 0.365, 0.494, 0.571, 0.704, 0.744, 0.954],
+            )
+            return (x, y, z, 1774 * u[column], 887 * f)
+
+        k.surface([[vert(i, *v) for i, v in enumerate(row)] for row in skull], mat)
+        iris = k.painted_material(
+            "Iris" + self.name,
+            k.VISAGE,
+            surfaces.iris(13 if self.small or self.hob else 1 if self.elf else 10),
+        )
+        for s in (-1, 1):
+            k.surface(eye_grid(shape, s), iris)
+            if self.dwarf:
+                k.ear(s, w, mat)
+            else:
+                self.ear(s, w, mat)
+            if self.hob:
+                r = 4.25 if self.id == 59 else 2.5 if self.female else 3.45
+                k.cord(
+                    "Goose",
+                    [
+                        (s * 12, 135, 39),
+                        (s * 14, 131, 44),
+                        (s * 15.3, 128, 45),
+                        (s * 16, 131 - r * 3, 45),
+                    ],
+                    [r * 0.75, r, r * 0.75, 0.1],
+                    9,
+                )
+
+    def ear(self, s, w, mat):
+        length = 53 if self.small else 38 if self.hob else 32
+        lift = 18 if self.small else 29 if self.hob else 28
+        # Concha, outer helix, thin rim and the back of a swept point.
+        rings = []
+        for i in range(25):
+            t = i / 24
+            line = []
+            for j in range(26):
+                a = tau * j / 26
+                h = sin(a)
+                thick = (1 - t) ** 0.7
+                rim = 5.2 * exp(-(((abs(h) - 0.8) / 0.16) ** 2))
+                dx = w - 10 + length * t
+                y = 110 - lift * t**0.86 + (16 if self.small else 13) * h * thick
+                z = 10 - 18 * t + (7 * cos(a) + rim - 2) * thick
+                light = 0.15 + 0.09 * cos(a) + 0.145 * rim + 0.14 * t
+                line.append((s * dx, y, z, 887, 887 * (0.965 + 0.029 * light)))
+            rings.append(line)
+        k.surface(rings[::s], mat, True)
+        if self.female or self.small:
+            k.cord(
+                self.trim,
+                [
+                    (s * (w + 2 + 3 * cos(a * pi / 12)), 115 + 6 * sin(a * pi / 12), 5)
+                    for a in range(25)
+                ],
+                1.2,
+            )
+            k.orb(self.jewel, s * (w + 3), 122, 6, 2.3, 3.8, 2.3, n=8)
+
+    def hair_mesh(self):
+        rng = self.rng
+        w = self.wide
+        hair = surfaces.fibres(3)
+        hair[:, :, :3] *= surfaces.pigment(self.hair) / surfaces.pigment("976e45")
+        hair[:, :, :3] = np.clip(0.81 * hair[:, :, :3], 0, 1)
+        self.braid_core = solid(
+            "Bound" + self.name,
+            bytes(int(v * 0.72) for v in bytes.fromhex(self.hair)).hex(),
+        )
+        k.fiber_mat = k.painted_material("Tresses" + self.name, k.LOCK, hair)
+        base = solid("Roots" + self.name, self.hair)
+        if self.style != "bald":
+
+            def cap(a, t):
+                q = t * (1.05 + 0.86 * (1 - cos(a)) + 0.07 * sin(6 * a))
+                return (
+                    w * 1.065 * sin(a) * sin(q),
+                    103 - 57 * cos(q),
+                    -6 + 49 * cos(a) * sin(q),
+                )
+
+            k.surface(
+                [[cap(j * tau / 56, i / 18) for j in range(56)] for i in range(19)],
+                base,
+                True,
+            )
+            for i in range(116):
+                a = tau * i / 116
+                p = rng.uniform(-0.12, 0.12)
+                tail = (
+                    rng.uniform(0.94, 1.05)
+                    if cos(a) > 0.52
+                    else rng.uniform(0.72, 1.09)
+                )
+                k.strand(
+                    [
+                        cap(a + p + (0.48 if self.female else -0.37) * (1 - t), t)
+                        for t in (
+                            0.08,
+                            0.29,
+                            0.45,
+                            0.6,
+                            0.6 + (tail - 0.6) * 0.38,
+                            0.6 + (tail - 0.6) * 0.74,
+                            tail,
+                        )
+                    ],
+                    rng.uniform(1.7, 4.6),
+                    6,
+                    2,
+                )
+            if self.style in (
+                "waves",
+                "long",
+                "bob",
+                "locs",
+                "twin",
+                "plait",
+                "crown",
+                "knot",
+                "crop",
+            ):
+                end = {
+                    "bob": 148,
+                    "twin": 166,
+                    "crop": 155,
+                    "crown": 138,
+                    "plait": 157,
+                }.get(self.style, 262)
+                for j in range(78):
+                    a = 1.11 + j / 77 * (tau - 2.22)
+                    q = rng.uniform(-5, 5)
+                    stop = end + rng.uniform(-12, 23)
+                    guide = []
+                    for m in range(10):
+                        t = m / 9
+                        y = 75 + (stop - 75) * t
+                        p = sin(t * 12 + a * 6 + q * 0.17) * (
+                            8 if self.style == "waves" else 5
+                        )
+                        x = (w + q + p + max(0, y - 145) * 0.16) * sin(a)
+                        z = (
+                            -10
+                            + (47 + q + p) * cos(a)
+                            - min(38, max(0, y - 133) * 0.72)
+                            + 4 * sin(11 * t + a * 5)
+                        )
+                        if m == 0:
+                            x *= 0.77
+                            z *= 0.79
+                        guide.append((x, y, z))
+                    if self.style == "locs":
+                        k.cord(base, guide, [3.2] * 9 + [1.6], 6)
+                    k.strand(guide, rng.uniform(2, 6), 6, 2)
+            if self.style in ("plait", "twin", "locs", "crown"):
+                for s in ((-1,) if self.style == "plait" else (-1, 1)):
+                    k.plait(
+                        s * (w - 2),
+                        94,
+                        6,
+                        177 if self.style != "crown" else 156,
+                        9 if self.style != "locs" else 5,
+                        s * 14,
+                    )
+            if self.style in ("knot", "crest", "crown"):
+                if self.style != "crest":
+                    k.orb(base, 0, 50, -23, 29, 25, 29, n=22)
+                    k.ring(self.trim, 0, 62, -18, 24, 23, 2)
+                for _ in range(42):
+                    x = rng.uniform(-13, 13)
+                    dz = rng.uniform(-12, 12)
+                    k.strand(
+                        [
+                            (x, 75, 29),
+                            (x, 53, 22 + dz),
+                            (x * 1.4, 33 + dz * 0.4, 5 + dz),
+                            (x * 1.2, 22 + dz, -21),
+                            (x + dz, 34 + dz, -47),
+                        ],
+                        rng.uniform(2, 5),
+                    )
+            if self.style in ("waves", "long", "bob", "locs"):
+                for s in (-1, 1):
+                    for j in range(17):
+                        q = rng.uniform(-5, 5)
+                        stop = (
+                            rng.uniform(223, 294)
+                            if self.style != "bob"
+                            else rng.uniform(138, 162)
+                        )
+                        pts = [
+                            (s * 21, 60, 24),
+                            (s * 33, 78, 25 + q),
+                            (s * (36 + q), 97, 18),
+                            (s * (w + q), 119, 21),
+                        ]
+                        if self.style == "bob":
+                            pts.extend(
+                                [(s * 48, 134, 25 + q), (s * (37 + q), stop, 24)]
+                            )
+                        else:
+                            pts.extend(
+                                [
+                                    (s * (41 + q), 151, 25 + q),
+                                    (s * (54 + q), 175, 62),
+                                    (s * (53 - q), 201, 83 + q),
+                                    (s * (61 + q), 210 + 0.48 * (stop - 210), 78),
+                                    (s * (54 + q * 2), stop, 66),
+                                ]
+                            )
+                        k.strand(pts, rng.uniform(0.8, 4))
+        if self.id in BEARDS:
+            short = self.id in (26, 46, 57)
+            for s in (-1, 1):
+                for i in range(64):
+                    f = i / 63
+                    x = s * w * 0.91 * f
+                    q = rng.uniform(-4, 4)
+                    z = 40 - 28 * f**2
+                    end = 186 if short else 235
+                    k.strand(
+                        [
+                            (x, 139 - 23 * f, z - 2),
+                            (x + q, 145 - 21 * f, z + 4),
+                            (x * 1.1, 155 - 12 * f, z + 15),
+                            (x * 0.95 + q, 174, z + 33),
+                            (x * 0.89 + q, end + q * 4, z + 51),
+                        ],
+                        rng.uniform(1.8, 5.6),
+                        6,
+                        2,
+                    )
+                for _ in range(28):
+                    q = rng.uniform(-3, 3)
+                    k.strand(
+                        [
+                            (s * 2, 124 + q, 42),
+                            (s * 11, 126 + q, 48),
+                            (s * 25, 134 + q, 45),
+                            (s * (32 + q), 153 + q, 42),
+                        ],
+                        rng.uniform(1.3, 3.7),
+                    )
+            if not short or self.id == 46:
+                for n in ([-1, 0, 1] if self.id != 34 else [-1, 1]):
+                    k.plait(22 * n, 150, 43, 149 - 28 * abs(n), 9 if n else 11, n * 5)
+                    for h in (260, 264, 268):
+                        k.ring(self.trim, 26 * n, h - 28 * abs(n), 86, 13, 12, 2)
+
+    def regalia(self):
+        uid = self.id
+        if uid == 52:
+            k.loft(
+                "Onyx",
+                [
+                    (33, 1, 1, 0, -6),
+                    (44, 27, 29, 0, -6),
+                    (67, 47, 51, 0, -6),
+                    (92, 48, 53, 0, -6),
+                ],
+                n=36,
+            )
+            k.ring("Brass", 0, 91, -6, 48, 53, 3)
+            k.cord("Iron", [(0, 32, -4), (0, 56, 40), (0, 98, 49)], 5, 6)
+            return
+        if uid == 57:
+            k.orb("Goose", 0, 66, 33, 27, 19, 14, n=16)
+            for s in (-1, 1):
+                k.orb("Shadow", s * 11, 70, 44, 7, 5, 4)
+                k.cord(
+                    "Goose",
+                    [
+                        (s * 19, 61, 34),
+                        (s * 37, 46, 22),
+                        (s * 54, 42, 18),
+                        (s * 67, 54, 10),
+                    ],
+                    [9, 7, 4, 0.2],
+                )
+            k.cord("Goose", [(0, 68, 46), (0, 89, 44)], [11, 4])
+            return
+        if self.rank < 4 and uid not in (23, 35):
+            return
+        king = uid in KING
+        alloy = "Onyx" if uid in (59, 54, 49) else self.trim
+
+        def band(a, y, d):
+            return ((self.wide + 5 + d) * sin(a), y, (49 + d) * cos(a) - 3)
+
+        tips = 12 if self.dwarf else 9
+        if king or self.dwarf:
+            rows = []
+            for t in (0, 0.12, 0.8, 1):
+                row = []
+                for i in range(145):
+                    a = tau * i / 144
+                    wave = (0.5 + 0.5 * cos(tips * a)) ** (1.2 if self.dwarf else 4)
+                    row.append(
+                        band(a, 84 - t * (12 + wave * (34 if king else 7)), 1 + 5 * t)
+                    )
+                rows.append(row)
+            k.surface(rows, alloy)
+            for row in (rows[0], rows[-1]):
+                k.cord("Brass", row, 1.8)
+        k.cord(
+            alloy,
+            [band(i * tau / 72, 80 + 3 * cos(i * tau / 72 * 6), 2) for i in range(73)],
+            2.3,
+        )
+        for s in (-1, 1):
+            if uid == 51:
+                for j in range(4):
+                    bx = s * (12 + 7 * j)
+                    pts = [
+                        (bx, 74, 45 - j * 4),
+                        (bx * 1.1, 56, 42 - j * 4),
+                        (bx * 1.53, 43 - 2 * j, 33 - j * 5),
+                        (bx * 1.27, 29 - 2 * j, 29 - j * 4),
+                        (bx * 1.51, 13 - 2 * j, 21 - j * 4),
+                    ]
+                    k.cord("Gold", pts, [4, 3.8, 2.4, 1.9, 0.2])
+                    k.cord(
+                        "Gold",
+                        [
+                            pts[2],
+                            (bx * 1.53 + 9 * s, 34, 32 - j * 5),
+                            (bx * 1.53 + 12 * s, 23, 29 - j * 4),
+                        ],
+                        [2.5, 1.6, 0.1],
+                    )
+            elif uid in (54, 58):
+                k.cord(
+                    alloy,
+                    [
+                        (38 * s, 78, 14),
+                        (53 * s, 73, 11),
+                        (64 * s, 61, 9),
+                        (64 * s, 41, 12),
+                    ],
+                    [12, 10, 6, 0.2],
+                    9,
+                )
+            elif uid == 38:
+                for j in range(4):
+                    k.cord(
+                        "Iron",
+                        [
+                            (31 * s, 81, 35),
+                            (47 * s, 71 + j * 3, 26),
+                            (64 * s, 44 + j * 8, 5),
+                        ],
+                        [4, 6, 0.1],
+                        7,
+                    )
+            else:
+                for j in range(4):
+                    a = (0.25 + j * 0.25) * s
+                    k.cord(
+                        alloy,
+                        [
+                            band(a, 80, 2),
+                            band(a + 0.14 * s, 68, 5),
+                            band(a + 0.27 * s, 56 + 2 * j, 9),
+                        ],
+                        [2.5, 3.6, 0.1],
+                        6,
+                    )
+        if uid == 27:
+            k.cord(
+                "Iron",
+                [(13 * sin(a / 10), 64 + 13 * cos(a / 10), 49) for a in range(-23, 24)],
+                [0.2 + 3.1 * cos(a * pi / 47) for a in range(-23, 24)],
+            )
+        if uid in (28, 47):
+            for i in range(14):
+                a = tau * i / 14
+                k.cord(
+                    "Gold",
+                    [(0, 66, 46), (22 * sin(a), 66 + 22 * cos(a), 48)],
+                    [3, 0.08],
+                )
+        k.jewel(0, 68 if uid == 28 else 77, 49, 10 if king else 7, self.jewel)
+
+    def build(self):
+        k.collection = bpy.data.collections.new(self.name)
+        bpy.context.scene.collection.children.link(k.collection)
+        k.bones = {}
+        k.groups = defaultdict(lambda: ([], [], []))
+        self.body()
+        self.face_mesh()
+        self.hair_mesh()
+        self.regalia()
+        # Bake anatomy into both mesh coordinates and joint pivots. Never
+        # put a nonuniform scale on a joint that will rotate in combat.
+        width, body, head = {
+            "Elf": (0.94, 1, 1),
+            "Dwarf": (1.08, 0.72, 1.15),
+            "Goblin": (0.78, 0.68, 1.02),
+            "Hobgoblin": (1.07, 1.035, 1.05),
+        }[self.race]
+
+        def transform(p, bone):
+            x, y, z = k.offset_stance(p, bone)
+            factor = head if bone == "Head" else width
+            height = body if bone != "Head" else head
+            if bone == "Head" and y > 164:
+                height = body + (head - body) * 18 / (18 + y - 164)
+            return (
+                x * factor,
+                840 - (840 - 164) * body + (y - 164) * height,
+                z * factor
+                + (
+                    min(1, max(0, (y - 138) / 40)) * 9 * min(1, (z - 30) / 22)
+                    if bone == "Head" and z > 30 and self.dwarf
+                    else 0
+                ),
+            )
+
+        k.fit_rig(transform)
+        k.idx = 1  # Crowns are fitted here rather than to Edric's hairstyle.
+        k.build_meshes()
+        k.export(k.OUT / f"{self.id}.glb", k.collection.objects)
+        # Bind the corresponding full painting in Blender for editing.
+        image = bpy.data.images.load(
+            str(k.BASE / "public" / self.sheet), check_existing=True
+        )
+        for key in (k.METAL, k.SKIN, k.CLOTH):
+            mat = k.materials[key].copy()
+            tree = mat.node_tree
+            tex = tree.nodes.new("ShaderNodeTexImage")
+            tex.image = image
+            tree.links.new(
+                tex.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
+            )
+            for obj in k.collection.objects:
+                if obj.type == "MESH" and obj.active_material == k.materials[key]:
+                    obj.active_material = mat
+        print("Exported", self.name, self.id, flush=True)
+
+
+original = set(k.materials)
+for m in k.materials.values():
+    m.use_fake_user = True
+roster = json.loads((k.BASE / "src/realms.json").read_text(encoding="utf-8-sig"))
+chosen = (
+    set(map(int, sys.argv[sys.argv.index("--") + 1 :])) if "--" in sys.argv else set()
+)
+for realm, races in [
+    ("Lethwyn", ("Elf",)),
+    ("Karth", ("Dwarf",)),
+    ("Cinderclan", ("Goblin", "Hobgoblin")),
+]:
+    group = [
+        u for u in roster if u["race"] in races and (not chosen or u["id"] in chosen)
+    ]
+    if not group:
+        continue
+    for j, u in enumerate(group):
+        Fitting(u).build()
+        k.bones["Root"][0].location.x = (j - (len(group) - 1) / 2) * 1.33
+    if not chosen:
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(
+            filepath=str(k.WORK / (realm + ".blend")), compress=True
+        )
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for collection in list(bpy.data.collections):
+        bpy.data.collections.remove(collection)
+    # Retain shared source materials for the next faction.
+    for key in list(k.materials):
+        if key not in original:
+            del k.materials[key]
+    bpy.ops.outliner.orphans_purge(do_recursive=True)

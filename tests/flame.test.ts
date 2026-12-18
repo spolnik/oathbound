@@ -69,7 +69,7 @@ it("resets guarantees on an early 0.01% hit, excludes enemy healers and pays dup
     expect(summon(s, 1)).toEqual([{ id: flamus, duplicate: true }]);
     expect(s.trainingXp).toBe(duplicateXp(flamus));
     rng.mockReturnValueOnce(0.00999).mockReturnValueOnce(0.9999);
-    expect(summon(s, 1)[0].id).toBe(11);
+    expect(summon(s, 1)[0].id).toBe(48);
   } finally {
     rng.mockRestore();
   }

@@ -6,6 +6,7 @@
       import { viewer, prepareKnights } from "/src/arena/viewer.ts";
       import {
         names,
+        realmUnit,
         specialArt,
         specialAtlas,
         specialFull,
@@ -21,13 +22,18 @@
       const face = await img("/knights.webp");
       window.roster = names;
       window.review = async (id) => {
+        const unit = realmUnit(id);
+        const portrait =
+          unit && (await img("/realms/faces-" + unit.face[0] + ".webp"));
         const dragon = id === 16,
           ref = await img(
-            specialArt(id)
-              ? specialAtlas
-              : dragon
-                ? "/ashwing-gallery.png"
-                : "/company-" + Math.floor(id / 4) + ".webp",
+            unit
+              ? "/realms/company-" + unit.full[0] + ".webp"
+              : specialArt(id)
+                ? specialAtlas
+                : dragon
+                  ? "/ashwing-gallery.png"
+                  : "/company-" + Math.floor(id / 4) + ".webp",
           );
         await prepareKnights([id]);
         const src = document.createElement("canvas");
@@ -51,7 +57,37 @@
             ctx.fillStyle = i % 2 ? "#191f29" : "#141a22";
             ctx.fillRect(x, y, w, h);
             if (angle === "Art") {
-              if (dragon) {
+              if (unit) {
+                if (mode === "body") {
+                  const width = ref.height / 2;
+                  ctx.drawImage(
+                    ref,
+                    unit.full[1] * width,
+                    0,
+                    width,
+                    ref.height,
+                    x + (w - h / 2) / 2,
+                    y,
+                    h / 2,
+                    h,
+                  );
+                } else {
+                  const cols = unit.face[0] === 3 ? 3 : 4,
+                    size = portrait.width / cols,
+                    index = unit.face[1];
+                  ctx.drawImage(
+                    portrait,
+                    (index % cols) * size,
+                    Math.floor(index / cols) * size,
+                    size,
+                    size,
+                    x,
+                    y,
+                    w,
+                    h,
+                  );
+                }
+              } else if (dragon) {
                 ctx.drawImage(
                   ref,
                   x + (w - (h * ref.width) / ref.height) / 2,

@@ -245,6 +245,30 @@
   gap: 20px;
   margin: 0 0 16px;
 }
+.galleryHeading select {
+  color: #e7c68b;
+  background: #10141c;
+  border: 1px solid #62503c;
+  border-radius: 4px;
+  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  max-width: 46%;
+}
+@media (max-width: 620px) {
+  .galleryHeading {
+    flex-wrap: wrap;
+  }
+  .galleryHeading select {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 7px;
+    max-width: 41%;
+  }
+  .galleryHeading small {
+    width: 100%;
+  }
+}
 .galleryHeading:after {
   content: "";
   flex: 1;

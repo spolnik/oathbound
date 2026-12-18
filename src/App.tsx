@@ -134,7 +134,12 @@ export function App({
   const gains = bounty(stage, !!result?.first, d);
   const last = stage === limit(mode) - 1;
   const unlock =
-    mode === "Campaign" && last && result?.first && result.fight.won && d < 2;
+    mode === "Campaign" &&
+    last &&
+    result?.first &&
+    result.fight.won &&
+    d < 2 &&
+    (save.legacyUnlock ?? 0) <= d;
   return (
     <div
       ref={screen}
