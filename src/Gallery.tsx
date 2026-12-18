@@ -1,3 +1,4 @@
+import { Showcase } from "./Showcase";
 import { useState, useRef } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import {
@@ -101,33 +102,35 @@ export function Gallery({
           className={"panel biography r" + ranks[id]}
           aria-label="Knight history"
         >
-          <div className="bioHeader">
-            <Face id={id} />
-            <div>
-              <small>
-                {rarity[ranks[id]]} · {houses[house[id]]}
-              </small>
-              <h2>{names[id]}</h2>
-              <p>
-                {roles[id]} · {owned ? "Owned" : "Unrecruited"}
-              </p>
+          <Showcase id={id} />
+          <div className="bioText">
+            <div className="bioHeader">
+              <div>
+                <small>
+                  {rarity[ranks[id]]} · {houses[house[id]]}
+                </small>
+                <h2>{names[id]}</h2>
+                <p>
+                  {roles[id]} · {owned ? "Owned" : "Unrecruited"}
+                </p>
+              </div>
             </div>
+            <p className="story">{histories[id]}</p>
+            <div className="bioSkill">
+              <h3>
+                <RoleBadge id={id} />
+                {skill}
+              </h3>
+              <p>{info} Every 3 rounds.</p>
+            </div>
+            {owned ? (
+              <button className="primary" onClick={() => inspect(id)}>
+                View in Knights
+              </button>
+            ) : (
+              <p>Available through summons.</p>
+            )}
           </div>
-          <p className="story">{histories[id]}</p>
-          <div className="bioSkill">
-            <h3>
-              <RoleBadge id={id} />
-              {skill}
-            </h3>
-            <p>{info} Every 3 rounds.</p>
-          </div>
-          {owned ? (
-            <button className="primary" onClick={() => inspect(id)}>
-              View in Knights
-            </button>
-          ) : (
-            <p>Available through summons.</p>
-          )}
         </article>
       </div>
     </main>

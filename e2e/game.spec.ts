@@ -165,3 +165,59 @@ for (const width of [390, 1366]) {
     await expect(page.locator(".rosterKnight").first()).toBeInViewport();
   });
 }
+
+test("interactive models and illustrations", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1320, height: 840 });
+  await page.goto("/");
+  await page.getByText("Gallery", { exact: true }).click();
+  await expect(page.locator(".fullKnight")).toBeVisible();
+  await page.getByText("3D model").click();
+  const canvas = page.locator(".artViewport canvas");
+  await expect(canvas).toHaveAttribute("width", /^[1-9][0-9]{2,}$/);
+  await canvas.screenshot({ path: info.outputPath("model.png") });
+  await page.getByRole("button", { name: /Rowan Uncommon/ }).click();
+  await expect(canvas).toHaveAccessibleName(/Rowan in 3D/);
+  await canvas.press("ArrowRight");
+  await canvas.screenshot({ path: info.outputPath("ranger.png") });
+  await page.getByText("Artwork").click();
+  await page.screenshot({
+    path: info.outputPath("art.png"),
+    animations: "disabled",
+  });
+});
+
+test("3D battle can pause, switch views, accelerate and resolve", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByText("Begin battle").click();
+  await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
+    timeout: 12000,
+  });
+  await expect(page.getByLabel("3D battlefield")).toBeVisible();
+  await page.getByLabel("Pause").click();
+  await page.getByText("Portraits").click();
+  await expect(page.getByLabel("3D battlefield")).toHaveCount(0);
+  await page.getByText("3D view").click();
+  await page.getByText("1×", { exact: true }).click();
+  await page.getByText("2×", { exact: true }).click();
+  await page.getByLabel("Play", { exact: true }).click();
+  await expect(page.getByText("Victory")).toBeVisible({ timeout: 70000 });
+  await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
+  expect(errors).toEqual([]);
+});
+test("all knight models load in the gallery", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Gallery", { exact: true }).click();
+  await page.getByText("3D model").click();
+  for (const btn of await page.locator(".archive .card").all()) {
+    await btn.click();
+    const name = await btn.locator("b").innerText();
+    await expect(
+      page.getByLabel(name + " in 3D", { exact: false }),
+    ).toHaveAttribute("width", /^[1-9]/);
+  }
+});

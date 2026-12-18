@@ -1,0 +1,217 @@
+.battleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 3vw;
+  gap: 12px;
+}
+.battleBar button {
+  font-size: 13px;
+  color: var(--gold);
+  padding: 6px 0;
+}
+.theater {
+  padding: 0;
+  background: #0b0e13;
+  justify-content: start;
+  backdrop-filter: none;
+}
+.theater .battleBar {
+  min-height: 38px;
+  border-bottom: 1px solid var(--border);
+}
+.theater .lineup {
+  width: 100%;
+  gap: 2vw;
+  position: relative;
+  z-index: 2;
+  padding: 10px 0;
+}
+.theater .fighter {
+  width: clamp(145px, 17vw, 224px);
+  display: grid;
+  grid-template-columns: clamp(40px, 6.8vh, 64px) 1fr 1fr;
+  gap: 3px 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.theater .fighter .face {
+  grid-row: 1/4;
+}
+.theater .fighter b,
+.theater .fighter meter {
+  grid-column: 2/4;
+}
+.theater .fighter b {
+  font-size: 14px;
+}
+.theater .fighter .liveDamage {
+  text-align: right;
+}
+.theater .fighter.active .face {
+  transform: none;
+  box-shadow: 0 0 15px #fbb751ba;
+}
+.theater .fighter.active b {
+  color: #ffd37b;
+}
+.theater .actions {
+  padding: 6px 0 12px;
+}
+.theater .actions button {
+  min-height: 36px;
+  padding: 5px 16px;
+}
+.theater .log {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  width: 100%;
+  align-items: center;
+  padding: 8px 4vw;
+  background: #161c25;
+  border-block: 1px solid var(--border);
+}
+.theater .log small {
+  text-align: left;
+}
+.theater .log h2 {
+  font-size: clamp(16px, 1.7vw, 23px);
+}
+.theater .liveTotals {
+  margin: 0;
+  justify-content: end;
+}
+.field {
+  flex: 1;
+  min-height: 230px;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background:
+    linear-gradient(#1d273843, #111827c9),
+    var(--scene) center 25% / cover;
+}
+.field:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 45%, #05070c88 100%),
+    linear-gradient(transparent 85%, #04060866);
+}
+.field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.field p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #10131a99;
+}
+.impactNumber {
+  position: absolute;
+  font: bold clamp(18px, 2.4vw, 36px) Inter;
+  color: #fff4d9;
+  text-shadow:
+    0 2px 3px #000,
+    0 0 8px #f32;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+}
+.healed {
+  color: #98ffcd;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #0f9;
+}
+@media (max-width: 850px) {
+  .theater .fighter {
+    width: 21vw;
+    min-width: 0;
+    display: flex;
+    gap: 1px;
+    font-size: 10px;
+  }
+  .theater .fighter b {
+    font-size: 11px;
+  }
+  .theater .fighter .face {
+    width: clamp(32px, 5.8vh, 50px);
+    margin-bottom: 3px;
+  }
+  .theater .fighter .roleBadge {
+    width: 17px;
+  }
+  .theater .fighter meter {
+    height: 10px;
+  }
+  .theater .log {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 0;
+  }
+  .theater .lineup {
+    padding: 7px 0;
+  }
+  .theater .actions button {
+    min-height: 40px;
+  }
+  .theater .actions {
+    padding: 4px 0;
+  }
+  .theater .liveTotals b {
+    font-size: 13px;
+  }
+  .theater .log small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 610px) {
+  .theater .lineup {
+    flex-direction: column;
+    width: auto;
+    position: absolute;
+    top: 50px;
+    left: 8px;
+    gap: 6px;
+  }
+  .theater .lineup.enemy {
+    left: auto;
+    right: 8px;
+  }
+  .theater .fighter {
+    display: flex;
+    gap: 0;
+    font-size: 10px;
+    width: 70px;
+    text-shadow: 0 1px 3px black;
+  }
+  .theater .fighter .face {
+    width: 26px;
+    margin: 0;
+  }
+  .theater .fighter .roleBadge {
+    width: 14px;
+  }
+  .theater .fighter b {
+    font-size: 10px;
+  }
+  .theater .fighter span:not(.face, .roleBadge, .liveDamage) {
+    display: none;
+  }
+  .theater .fighter meter {
+    height: 8px;
+  }
+  .theater .log {
+    flex-direction: row;
+    justify-content: space-around;
+  }
+}

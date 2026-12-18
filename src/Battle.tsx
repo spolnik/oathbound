@@ -1,31 +1,82 @@
-import { useEffect, useState } from "react";
-import { FastForward, Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { FastForward, Pause, Play, Box, LayoutGrid } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
 import { stages, code } from "./game";
-import { simulate } from "./combat";
+import type { Fight } from "./combat";
 import { Face } from "./ui";
-export function Battle({
-  fight,
-  stage,
-  finish,
-}: {
-  fight: ReturnType<typeof simulate>;
-  stage: number;
-  finish: () => void;
-}) {
-  const [step, setStep] = useState(0),
-    [speed, setSpeed] = useState(1),
-    [paused, pause] = useState(false);
-  const { frames, ids } = fight,
+import type { battlefield } from "./arena/battlefield";
+import "./battle.css";
+
+type Props = { fight: Fight; stage: number; finish: () => void };
+export function Battle({ fight, stage, finish }: Props) {
+  const { frames, ids } = fight;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [classic, switchView] = useState(false);
+  const [unavailable, fail] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [paused, pause] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [step, display] = useState(0);
+  const [resolved, resolve] = useState(0);
+  const scene = useRef<ReturnType<typeof battlefield> | null>(null);
+  const clock = useRef({ step: 0, p: 0, t: 0 });
+  const state = frames[resolved],
     frame = frames[step];
   useEffect(() => {
-    if (paused) return;
-    const timer = setTimeout(
-      () => (step === frames.length - 1 ? finish() : setStep(step + 1)),
-      650 / speed,
-    );
-    return () => clearTimeout(timer);
-  }, [step, speed, paused, frames, finish]);
+    if (classic) return;
+    let disposed = false;
+    setReady(false);
+    function fallback() {
+      if (!disposed) {
+        fail(true);
+        switchView(true);
+      }
+    }
+    const surface = canvas.current!;
+    surface.addEventListener("webglcontextlost", fallback);
+    import("./arena/battlefield")
+      .then(({ battlefield }) => {
+        if (disposed) return;
+        scene.current = battlefield(surface, fight, Math.floor(stage / 5));
+        const c = clock.current;
+        scene.current.draw(c.step, c.p, c.t);
+        setReady(true);
+      })
+      .catch(fallback);
+    return () => {
+      disposed = true;
+      surface.removeEventListener("webglcontextlost", fallback);
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [classic, fight, stage]);
+  useEffect(() => {
+    if ((!classic && !ready) || paused) return;
+    let id = 0,
+      last = performance.now();
+    const c = clock.current;
+    function tick(now: number) {
+      const dt = Math.min(0.18, (now - last) / 1000) * speed;
+      last = now;
+      c.t += dt;
+      const previous = c.p;
+      c.p += dt / (c.step === 0 ? 0.58 : classic ? 0.77 : 1.55);
+      if (previous < 0.53 && c.p >= 0.53) resolve(c.step);
+      if (c.p >= 1) {
+        if (c.step === frames.length - 1) {
+          finish();
+          return;
+        }
+        c.step++;
+        c.p = 0;
+        display(c.step);
+      }
+      scene.current?.draw(c.step, c.p, c.t);
+      id = requestAnimationFrame(tick);
+    }
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [classic, ready, paused, speed, frames, finish]);
   function line(start: number) {
     return (
       <div className={"lineup " + (start ? "enemy" : "")}>
@@ -33,26 +84,31 @@ export function Battle({
           const i = start + j;
           return (
             <div
+              key={i}
               className={
                 "fighter " +
-                (frame.actor === i ? "active " : frame.hp[i] ? "" : "fallen")
+                (frame.actor === i ? "active" : state.hp[i] ? "" : "fallen")
               }
-              key={i}
             >
               <Face id={id} />
               <b>{fighterName(ids, i)}</b>
-              <meter min={0} max={frames[0].hp[i]} value={frame.hp[i]} />
-              {frame.hp[i]} HP
+              <meter
+                min={0}
+                max={frames[0].hp[i]}
+                value={state.hp[i]}
+                aria-label={fighterName(ids, i) + " health"}
+              />
+              <span>{state.hp[i]} HP</span>
               <span className="liveDamage">
-                {frame.totals[i].dealt.toLocaleString("en-US")} DMG
+                {state.totals[i].dealt.toLocaleString("en-US")} DMG
               </span>
-              {!!frame.change[i] && (
+              {classic && !!state.change[i] && (
                 <strong
-                  key={step}
-                  className={frame.change[i] > 0 ? "heal" : ""}
+                  key={resolved}
+                  className={state.change[i] > 0 ? "heal" : ""}
                 >
-                  {frame.change[i] > 0 ? "+" : ""}
-                  {frame.change[i]}
+                  {state.change[i] > 0 ? "+" : ""}
+                  {state.change[i]}
                 </strong>
               )}
             </div>
@@ -62,22 +118,54 @@ export function Battle({
     );
   }
   return (
-    <div className="veil arena">
-      <small>
-        {code(stage)} · {stages[stage]}
-      </small>
+    <div className={"veil arena " + (classic ? "classic" : "theater")}>
+      <div className="battleBar">
+        <small>
+          {code(stage)} · {stages[stage]}
+        </small>
+        <button disabled={unavailable} onClick={() => switchView(!classic)}>
+          {classic ? (
+            <>
+              <Box size={16} />
+              {unavailable ? "3D unavailable" : "3D view"}
+            </>
+          ) : (
+            <>
+              <LayoutGrid size={16} />
+              Portraits
+            </>
+          )}
+        </button>
+      </div>
       {line(4)}
+      {!classic && (
+        <div className="field">
+          <canvas ref={canvas} aria-label="3D battlefield" />
+          {!ready && <p>Preparing battlefield…</p>}
+          {ids.map((_, i) => (
+            <span
+              key={i}
+              className={
+                "impactNumber " + (frame.change[i] > 0 ? "healed" : "")
+              }
+            >
+              {frame.change[i] > 0 ? "+" : ""}
+              {frame.change[i]}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="log">
         <small>Round {frame.round}</small>
         <h2>{frame.log}</h2>
         <div className="liveTotals">
           <span>
             Your party{" "}
-            <b>{sideTotal(frame.totals, 0).toLocaleString("en-US")}</b>
+            <b>{sideTotal(state.totals, 0).toLocaleString("en-US")}</b>
           </span>{" "}
           DMG{" "}
           <span>
-            <b>{sideTotal(frame.totals, 4).toLocaleString("en-US")}</b> Enemies
+            <b>{sideTotal(state.totals, 4).toLocaleString("en-US")}</b> Enemies
           </span>
         </div>
       </div>
