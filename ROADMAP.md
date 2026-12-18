@@ -25,6 +25,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Separate rewards. Build a 100-floor gem tower and repeatable dragon gear hunts with an animated Blender boss ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
 - [x] Give Tower and Dragon victories one tenth of the matching Campaign XP and display each knight’s gains ([d962111](https://github.com/spolnik/oathbound/commit/d962111)).
 - [x] Add Ashwing’s painted gallery portrait, full-screen artwork and read-only title gallery ([cb4fb2f](https://github.com/spolnik/oathbound/commit/cb4fb2f)).
+- [x] Rebuild Ashwing in Blender from the painting and verify the full model, portrait and hunt animations ([751de31](https://github.com/spolnik/oathbound/commit/751de31)).
+- [x] Rebuild the Dread King’s skull, crown, scorched plate, torn mantle and great axe from his portraits ([751de31](https://github.com/spolnik/oathbound/commit/751de31)).
+- [x] Correct the seven knight faces in Blender and compare their portraits and profiles ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
+- [x] Show the painted Ashwing and the live dragon on the hunt screen and enlarge mobile comparisons ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
+- [x] Add local nature ambience and music with saved sound controls ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
 
 ## In progress
 
