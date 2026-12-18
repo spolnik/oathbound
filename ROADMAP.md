@@ -23,6 +23,8 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Add a main menu, local save slots, continue, load and new campaigns. Verify old saves and isolation between slots ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
 - [x] Unlock Hard after Normal and Nightmare after Hard. Keep separate first clears and check win rates for all 45 encounters ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
 - [x] Separate rewards. Build a 100-floor gem tower and repeatable dragon gear hunts with an animated Blender boss ([603a3bc](https://github.com/spolnik/oathbound/commit/603a3bc)).
+- [x] Give Tower and Dragon victories one tenth of the matching Campaign XP and display each knight’s gains ([d962111](https://github.com/spolnik/oathbound/commit/d962111)).
+- [x] Add Ashwing’s painted gallery portrait, full-screen artwork and read-only title gallery ([cb4fb2f](https://github.com/spolnik/oathbound/commit/cb4fb2f)).
 
 ## In progress
 
