@@ -122,7 +122,10 @@ async function load(id: number) {
       m.bumpMap = m.map;
       m.bumpScale = m.name === "DrakeFace" ? 0.0025 : 0.001;
       m.emissiveMap = m.map;
-      m.emissive.setScalar(0.16);
+      if (m.name === "DrakeEmbers") {
+        m.emissive.setScalar(1);
+        m.emissiveIntensity = 3.2;
+      } else m.emissive.setScalar(0.16);
     }
     if (m.name.startsWith("Wyrm")) {
       m.map = texture;
@@ -287,7 +290,7 @@ export function animateRecruit(
       0,
     );
     k.cape.rotation.y = 0.021 * Math.sin(t * 1.9);
-    k.arms[1].hand.rotation.x = 0.26 * swing;
+    k.arms[1].hand.rotation.x = 0.046 + 0.012 * breath + 0.26 * swing;
     k.arms.forEach(({ arm, elbow }, i) => {
       arm.rotation.z =
         (i ? 1 : -1) * (0.044 * breath + 0.2 * swing - 0.6 * down);

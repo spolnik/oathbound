@@ -42,7 +42,8 @@ def material(name, metal=0.12, rough=0.52, color=(1, 1, 1), glow=0):
 hide = material("WyrmHide")
 scale = material("WyrmScale", 0.22, 0.44)
 crest = material("WyrmCrest", 0.25, 0.51)
-brass = material("WyrmBronze", 0.28, 0.54)
+brass = material("DrakeScute", 0.33, 0.49)
+ruby = material("DrakeRuby", 0.16, 0.47)
 bone = material("WyrmHorn", 0.18, 0.51)
 wing = material("WyrmWing", 0, 0.71)
 skull = material("DrakeFace", 0.14, 0.55)
@@ -69,7 +70,22 @@ def scale_field(u, v):
 def bake(mat):
     y, x = np.mgrid[:320, :320] / 319
     noise = np.random.default_rng(216).normal(0, 0.044, x.shape)
-    if mat == skull:
+    if mat.name == "DrakeEmbers":
+        # Heat pools toward the throat, with a streaked, cooler tip.
+        u = x + 0.024 * np.sin(23 * y + 16 * x) + 0.014 * np.cos(61 * y - 73 * x)
+        hot = (
+            0.44
+            + 0.22 * np.sin(37 * u + 4 * y)
+            + 0.12 * np.sin(89 * u + 3 * y)
+            + 0.12 * np.sin(48 * y + 13 * x)
+            + 0.09 * np.cos(173 * u)
+            + noise
+        )
+        color = np.clip(1.05 - y**5 * 0.95, 0.11, 1)
+        pigment = np.stack(
+            (0.52 + hot, 0.07 + 0.5 * hot, 0.008 + 0.09 * hot**2), axis=2
+        )
+    elif mat == skull:
         d, h = scale_field(x, y)
         lip = np.exp(-(((d - 0.77) / 0.09) ** 2))
         color = (
@@ -79,6 +95,62 @@ def bake(mat):
         pigment = np.stack(
             (0.469 + warm, 0.14 + 0.025 * h, 0.106 + 0.032 * lip), axis=2
         )
+    elif mat in (brass, ruby):
+        # One strip per row of scutes. The lower edge catches the light,
+        # the root stays dark under the preceding lip. Distort longitudinal
+        # grain to follow wear around pits and hairline fractures.
+        rng = np.random.default_rng(403 if mat == brass else 730)
+        u = x + 0.007 * np.sin(y * 6 + x * 32) + 0.003 * np.sin(12 * y + 96 * x)
+        v = y + 0.015 * np.cos(41 * x) + 0.007 * np.sin(125 * x + 5 * y)
+
+        def field(n, m):
+            px, py = u * (n - 1), v * (m - 1)
+            i, j = np.floor(px).astype(int), np.floor(py).astype(int)
+            dx, dy = px - i, py - j
+            lattice = rng.normal(0, 1, (m + 3, n + 3))
+            return (1 - dy) * (
+                (1 - dx) * lattice[j, i] + dx * lattice[j, i + 1]
+            ) + dy * ((1 - dx) * lattice[j + 1, i] + dx * lattice[j + 1, i + 1])
+
+        mottling = field(14, 5) * 0.11 + field(56, 22) * 0.074 + field(122, 53) * 0.064
+        grain = field(271, 11) * 0.058 + field(116, 5) * 0.06
+        pits = np.clip(field(108, 48) - 1.36, 0, 1)
+        cracks = np.zeros_like(y)
+        glint = np.zeros_like(y)
+        for cx in rng.uniform(0, 1, 18):
+            depth = rng.uniform(0.13, 0.68)
+            a = (
+                (x - cx)
+                + rng.uniform(-0.15, 0.15) * (y - 0.8)
+                + 0.003 * np.sin(y * 31 + cx * 46)
+                + 0.0015 * np.sin(y * 56)
+            )
+            q = np.clip(1 - (0.86 - y) / depth, 0, 1)
+            cracks += q * np.exp(-((a / 0.0026) ** 2))
+            glint += q * np.exp(-(((a + 0.0035) / 0.002) ** 2))
+        lip = np.exp(-(((v - 0.819) / 0.045) ** 2))
+        color = (
+            0.53
+            + 0.47 * np.clip((v - 0.09) * 2.1, 0, 1)
+            + 0.42 * lip
+            - 0.56 * np.clip((v - 0.835) * 6.5, 0, 1)
+            + mottling
+            + grain
+            + noise
+            - 0.55 * cracks
+            + 0.28 * glint
+            - 0.38 * pits
+        )
+        if mat == brass:
+            pigment = (
+                np.array([0.55, 0.367, 0.239])
+                + (0.052 * lip + 0.15 * mottling)[..., None]
+            )
+        else:
+            pigment = (
+                np.array([0.439, 0.123, 0.102])
+                + (0.065 * lip + 0.248 * mottling)[..., None]
+            )
     else:
         u = x + 0.009 * np.sin(14 * y + 9 * x) + 0.007 * np.cos(27 * y - 5 * x)
         grain = np.interp(
@@ -86,8 +158,14 @@ def bake(mat):
             np.arange(-10, 330) / 319,
             np.random.default_rng(436).normal(0, 0.108, 340),
         )
-        color = 0.77 + 0.13 * np.sin(66 * y) + 0.07 * np.sin(225 * u) + grain + noise
-        pigment = np.array([0.486, 0.361, 0.32]) * (1 - 0.38 * y[..., None])
+        color = (
+            0.80
+            + 0.152 * np.sin(66 * y + 0.32 * np.sin(u * 39))
+            + 0.09 * np.sin(225 * u)
+            + grain
+            + noise
+        )
+        pigment = np.array([0.575, 0.448, 0.379]) * (1 - 0.38 * y[..., None])
     pixels = np.ones((*x.shape, 4), dtype=np.float32)
     pixels[:, :, :3] = np.clip(color[..., None] * pigment, 0, 1)
     image = bpy.data.images.new(mat.name, width=320, height=320, alpha=False)
@@ -102,9 +180,16 @@ def bake(mat):
         tex.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
     )
 
+    if mat.name == "DrakeEmbers":
+        shader = tree.nodes["Principled BSDF"]
+        tree.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
+        shader.inputs["Emission Strength"].default_value = 3.2
+
 
 bake(skull)
 bake(keratin)
+bake(brass)
+bake(ruby)
 
 fire = material("Furnace", 0, 0.5, (1, 0.061, 0.002), 2.2)
 eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 3.8)
@@ -121,7 +206,6 @@ patches = {
     ],
     crest: [(293, 174, 372, 206), (371, 151, 430, 185), (419, 159, 462, 191)],
     bone: [(393, 83, 446, 127), (359, 90, 405, 123)],
-    brass: [(534, 485, 599, 547), (522, 436, 568, 476), (550, 560, 610, 599)],
     wing: [(834, 314, 963, 641)],
 }
 origins = {}
@@ -140,6 +224,13 @@ def joint(name, p, parent=None):
 
 
 def surface(b, m, rows, wrap=True, box=None, uv=None):
+    if b.name == "Mantle":
+        # Compress the soft underside against the ground, preserving the
+        # ridge line and keeping the tail tip and claws on the same plane.
+        for row in rows:
+            for p in row:
+                if p.y < 0.025:
+                    p.y = 0.025 * np.exp((p.y - 0.025) / 0.025)
     verts, faces, coords = parts[b, m]
     start = len(verts)
     if box is None and m in patches:
@@ -277,35 +368,76 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
                         for f in [-1, -0.38, 0, 0.38, 1]
                     ]
                 )
-            surface(b, scale, rows, False)
+            # Dark roots and polished edges on individual scales.
+            # Alternate the grain across the two sides of the spine.
+            if (i + j) % 4:
+                dx = random.uniform(0.13, 0.87)
+                span = min(dx, 1 - dx, 0.173)
+                surface(
+                    b,
+                    ruby,
+                    rows,
+                    False,
+                    uv=[
+                        [
+                            ((dx + span * f) * 1024, v * 1536)
+                            for f in (-1, -0.38, 0, 0.38, 1)
+                        ]
+                        for v in (0.03, 0.39, 0.78, 0.967)
+                    ],
+                )
+            else:
+                surface(b, scale, rows, False)
         if belly:
-            rows = []
-            # Paired flutes and a raised lip break the reflection across
-            # each scute as the breast rises during the idle animation.
-            for t, h in [
-                (0, -0.013),
-                (0.32, 0.009),
-                (0.64, 0.016),
-                (0.88, 0.02),
-                (1, 0.024),
-                (1.05, 0.019),
-                (1.16, 0.004),
-            ]:
-                row = []
-                for k in range(33):
-                    f = k / 16 - 1
-                    ridge = 0.005 * cos(6 * pi * f + 0.22 * sin(i)) + 0.0015 * sin(
-                        5 * i + 13 * f + 4 * t
-                    )
-                    row.append(
-                        point(
-                            (i + t - 0.34 * abs(f)) / bands,
-                            pi / 2 + f * 0.81,
-                            h + 0.022 * (1 - abs(f)) + ridge * min(t * 2, 1),
+            # The flanks of the throat curl under red marginal scales.
+            # Narrow the plates near the jaw, flare the breastbone and
+            # let the central point overlap the next band.
+            width = 0.71 + 0.068 * sin(pi * i / bands)
+            for sign in (-1, 0, 1):
+                rows, uv = [], []
+                off = (i * 0.371 + sign * 0.179) % 1
+                for t, lift in [
+                    (0, -0.017),
+                    (0.23, -0.003),
+                    (0.51, 0.009),
+                    (0.78, 0.016),
+                    (0.96, 0.021),
+                    (1.05, 0.029),
+                    (1.09, 0.026),
+                    (1.12, 0.012),
+                    (1.14, -0.008),
+                ]:
+                    row, tex = [], []
+                    steps = 14 if sign else 48
+                    for k in range(steps + 1):
+                        f = 2 * k / steps - 1
+                        a = abs(f)
+                        # Small notches on the free edge and paired ridges
+                        # bent around a shallow midline keel.
+                        chipped = max(0, cos(26 * f + i * 0.71)) ** 10
+                        flutes = 0.004 * cos(
+                            4 * pi * a + 0.24 * sin(4 * i)
+                        ) + 0.0018 * sin(43 * f + 6 * i + 3 * t)
+                        tip = 0.145 * (1 - a) ** 5 - 0.31 * a - 0.049 * chipped
+                        h = lift + (flutes + 0.017 * (1 - a) ** 3) * min(1, t * 1.6)
+                        if sign:
+                            u = 0.705 * sign + f * 0.263 * (1 - 0.26 * t)
+                            h = h * 0.76 - 0.015 * a**3 + 0.012 * t
+                            q = t + 0.47 * tip - 0.045
+                        else:
+                            u = f * width * (1 - 0.053 * t)
+                            h -= 0.014 * a**6
+                            q = t + tip
+                        row.append(point((i + q) / bands, pi / 2 + u, h))
+                        tx = (
+                            0.5
+                            + (0.33 if sign else 0.413) * f * (-1 if i % 2 else 1)
+                            + 0.144 * (off - 0.5)
                         )
-                    )
-                rows.append(row)
-            surface(b, brass, rows, False)
+                        tex.append((tx * 1024, (t / 1.29) * 1536))
+                    rows.append(row)
+                    uv.append(tex)
+                surface(b, ruby if sign else brass, rows, False, uv=uv)
     return point
 
 
@@ -347,7 +479,7 @@ neck = plated(
         (0, 0.49, -0.048, 0.207, 0.139),
         (0, 0.45, -0.29, 0.102, 0.069),
     ],
-    18,
+    21,
     16,
     0.021,
     True,
@@ -378,11 +510,11 @@ sweep = plated(
         (0.03, 0.524, -0.919, 0.213),
         (0.337, 0.292, -1.16, 0.172),
         (0.797, 0.151, -0.91, 0.141),
-        (0.914, 0.122, -0.313, 0.113),
-        (0.92, 0.107, 0.345, 0.098),
-        (0.79, 0.095, 0.863, 0.086),
-        (0.43, 0.079, 1.118, 0.077),
-        (-0.012, 0.07, 1.169, 0.059),
+        (0.914, 0.137, -0.313, 0.113),
+        (0.92, 0.121, 0.345, 0.098),
+        (0.79, 0.111, 0.863, 0.086),
+        (0.43, 0.093, 1.118, 0.077),
+        (-0.012, 0.081, 1.169, 0.059),
         (-0.38, 0.099, 1.25, 0.052),
         (-0.57, 0.114, 1.362, 0.022),
     ],
@@ -447,11 +579,21 @@ for z, y, w, h in smooth(sections, 6):
         _, relief = scale_field(tx, ty)
         lift = 0.005 * relief * min(1, w / 0.038)
         row.append(
-            V((width + lift * u, y + high + 0.011 * max(0, q) ** 12 + lift * q, z))
+            V(
+                (
+                    width + lift * u,
+                    y + high + 0.011 * min(w / 0.048, 1) * max(0, q) ** 12 + lift * q,
+                    z,
+                )
+            )
         )
         tex.append((tx * 1024, ty * 1536))
     rows.append(row)
     uv.append(tex)
+# Seal the last ring. A constant ridge displacement here used to
+# leave a small teardrop window through the end of the snout.
+rows.append([V((0, 1.712, 1.129))] * 97)
+uv.append([(512, uv[-1][48][1] + 3)] * 97)
 surface(head, skull, rows, False, uv=uv)
 tube(
     jaw,
@@ -467,11 +609,40 @@ tube(
 tube(
     jaw,
     palate,
-    (0, 1.774, 0.68, 0.145, 0.028),
-    (0, 1.712, 0.855, 0.132, 0.033),
-    (0, 1.653, 1.027, 0.084, 0.032),
-    (0, 1.633, 1.1, 0.033, 0.021),
+    (0, 1.757, 0.68, 0.141, 0.023),
+    (0, 1.693, 0.855, 0.125, 0.022),
+    (0, 1.617, 1.027, 0.075, 0.021),
+    (0, 1.603, 1.104, 0.003, 0.002),
     steps=3,
+)
+# Deep in the mouth the incandescent tongue follows the lower jaw.
+# Project a low red lining beneath the palate to illuminate the teeth
+# while the moving tongue drops away during a breath attack.
+ember = material("DrakeEmbers", 0, 0.51)
+bake(ember)
+tube(
+    jaw,
+    ember,
+    (0, 1.737, 0.74, 0.100, 0.013),
+    (0, 1.723, 0.807, 0.117, 0.039),
+    (0, 1.674, 0.934, 0.081, 0.037),
+    (0, 1.637, 1.024, 0.047, 0.026),
+    (0, 1.61, 1.063, 0.002, 0.002),
+    box=(64, 0, 934, 1536),
+    steps=4,
+    n=20,
+)
+tube(
+    head,
+    ember,
+    (0, 1.749, 0.742, 0.090, 0.013),
+    (0, 1.719, 0.854, 0.093, 0.026),
+    (0, 1.682, 0.962, 0.071, 0.02),
+    (0, 1.664, 1.031, 0.047, 0.016),
+    (0, 1.67, 1.062, 0.002, 0.002),
+    box=(124, 180, 988, 1536),
+    steps=3,
+    n=16,
 )
 barb(jaw, (0, 1.599, 1.042), (0, 1.487, 1.081), 0.049, crest, (0, -0.011, 0.012))
 for j in range(6):
@@ -493,12 +664,12 @@ def horn(b, *path, rings=11):
     rows = []
     for i, (p, right, up, _) in enumerate(axes):
         f = i / (len(axes) - 1)
-        radius = trace[i][3] * (1 + 0.074 * sin(f * 2 * pi * rings))
+        radius = trace[i][3] * (1 + 0.085 * sin(f * 2 * pi * rings))
         rows.append(
             [
                 p
                 + radius
-                * (1 + 0.041 * cos(a * 7) + 0.018 * sin(19 * a + 0.46 * i))
+                * (1 + 0.063 * cos(a * 7) + 0.018 * sin(19 * a + 0.46 * i))
                 * (right * cos(a) + up * sin(a))
                 for a in (2 * pi * k / 21 for k in range(21))
             ]
@@ -637,6 +808,19 @@ for s in (-1, 1):
                     line.append(V((s * x, y + high, z)))
                 strip.append(line[::s])
             surface(head, scale, strip, False, box=patches[scale][(j + k) % 4])
+    # Recessed gum behind the outer teeth. Taper into the tip of
+    # the mandible to keep both canines visible in profile.
+    tube(
+        jaw,
+        palate,
+        (s * 0.153, 1.701, 0.738, 0.014),
+        (s * 0.143, 1.666, 0.822, 0.018),
+        (s * 0.115, 1.637, 0.93, 0.014),
+        (s * 0.078, 1.593, 1.06, 0.011),
+        (s * 0.017, 1.601, 1.098, 0.006),
+        steps=5,
+        n=9,
+    )
     for j in range(12):
         f = j / 11
         x = s * (0.164 - 0.078 * f)
@@ -662,7 +846,8 @@ for s in (-1, 1):
         tube(
             head,
             teeth,
-            (x, y + 0.011, z, radius),
+            (x * 0.83, y + 0.048, z - 0.007, radius * 0.86),
+            (x * 0.97, y + 0.012, z, radius),
             (x * 1.01, y - length * 0.47, z + 0.001, radius * 0.68),
             (x * 0.97, y - length, z - length * 0.28, 0),
             n=8,
@@ -671,15 +856,29 @@ for s in (-1, 1):
         tube(
             jaw,
             teeth,
-            (x, y - 0.068, z + 0.013, 0.009),
-            (x * 0.94, y - 0.05 + (j % 4) * 0.004, z + 0.006, 0),
+            (x * 0.71, y - 0.084, z + 0.009, 0.008),
+            (x * 0.89, y - 0.06, z + 0.013, 0.011),
+            (x * 0.96, y - 0.029 + (j % 4) * 0.005, z + 0.006, 0),
             n=7,
         )
     for j in range(3):
         x = s * (0.067 - j * 0.022)
         tube(
-            head, teeth, (x, 1.681, 1.092, 0.01), (x, 1.637 + 0.009 * j, 1.085, 0), n=7
+            head,
+            teeth,
+            (x * 0.89, 1.698, 1.088, 0.01),
+            (x, 1.663, 1.09, 0.008),
+            (x, 1.626 + 0.009 * j, 1.085, 0),
+            n=7,
+            steps=3,
         )
+
+    # Each cusp emerges through an individual socket in the gingiva.
+    for j in range(12):
+        f = j / 11
+        x, y, z = s * (0.164 - 0.078 * f), 1.755 - 0.097 * f, 0.752 + 0.312 * f
+        orb(head, palate, x * 0.909, y + 0.022, z, 0.019, 0.021, 0.023, n=9)
+        orb(jaw, palate, x * 0.855, y - 0.066, z + 0.01, 0.016, 0.014, 0.019, n=9)
 
     # Shoulders and staggered stance. Forefeet stay planted while breathing.
     leg = joint("Thigh" + ("L" if s > 0 else "R"), (s * 0.32, 0.71, -0.43), hips)
@@ -816,6 +1015,39 @@ for s in (-1, 1):
         (s * 0.663, 2.081, 0.167, 0.001),
         rings=6,
     )
+    # Wrapping scales continue onto the knuckle below the hook.
+    for i in range(3):
+        for j in range(10):
+            a = (j + 0.38 * i) * pi / 5
+            patch = []
+            for t, w, lift in (
+                (0, 0.17, -0.007),
+                (0.5, 0.37, 0.007),
+                (0.92, 0.32, 0.011),
+                (1.48, 0.024, 0.004),
+            ):
+                lat = -0.83 + (i + t) * 0.493
+                patch.append(
+                    [
+                        hub
+                        + (0.091 + lift - abs(u) * 0.005)
+                        * V(
+                            (
+                                cos(lat) * cos(a + w * u),
+                                sin(lat),
+                                cos(lat) * sin(a + w * u),
+                            )
+                        )
+                        for u in (-1, -0.45, 0, 0.45, 1)
+                    ]
+                )
+            surface(
+                wrist,
+                ruby,
+                patch,
+                False,
+                box=(165 + (j % 3) * 214, 7, 490 + (j % 3) * 214, 1422),
+            )
     for i in range(3):
         barb(
             wrist,
@@ -849,18 +1081,63 @@ for s in (-1, 1):
             ],
             n=10,
         )
+        # Raised, overlapping tapered sheaths follow the sweeping wing
+        # fingers. The two outside fingers carry serrated leading edges.
+        for h in range(11 if major else 6):
+            f = 0.043 + h * (0.073 if major else 0.07)
+            t = (rib(j, f + 0.01) - rib(j, f - 0.01)).normalized()
+            a = V((0, 0, 1)).cross(t).normalized()
+            u = t.cross(a)
+            for phase in (0, pi):
+                shell = []
+                for v, spread, relief in [
+                    (0, 1.43, 0.85),
+                    (0.34, 1.68, 1.12),
+                    (0.77, 1.15, 1.23),
+                    (1, 0.061, 1.12),
+                ]:
+                    row = []
+                    for l in range(9):
+                        b = l / 4 - 1
+                        q = f + v * (0.113 - 0.031 * abs(b))
+                        r = (0.067 if major else 0.037) * (1 - 0.96 * q)
+                        axis = phase + spread * b + 0.28 * sin(h)
+                        row.append(
+                            rib(j, q)
+                            + (u * cos(axis) + a * sin(axis))
+                            * r
+                            * (relief - 0.11 * abs(b))
+                        )
+                    shell.append(row)
+                surface(wrist, ruby, shell, False, box=(118, 18, 874, 1398))
+            if major and h in (1, 4, 7):
+                barb(
+                    wrist,
+                    rib(j, f),
+                    rib(j, f + 0.13)
+                    + V((s * (0.062 if not j else -0.046), 0.065, 0.025)),
+                    0.029,
+                    crest,
+                )
         if not j:
             continue
 
         def web(f, u, j=j, rib=rib):
             p = rib(j - 1, f).lerp(rib(j, f), u)
             p.z -= 0.077 * sin(pi * f) * sin(pi * u)
-            p.y += sin(pi * u) * (0.231 * f**4 - 0.007 * sin(15 * pi * u) * f**7)
+            # The web stretches smooth near the joint and gathers into
+            # ragged notches along the free edge.
+            scallop = 0.208 + 0.019 * sin(2.1 * j)
+            nick = max(0, cos(19 * pi * u + 3 * j)) ** 6
+            p.y += sin(pi * u) * (
+                scallop * f**4 + (0.044 * nick - 0.017 * sin(11 * pi * u + j)) * f**12
+            )
+            p.z += 0.008 * sin(12 * pi * u + j) * sin(pi * u) * f**4
             return p
 
         rows = []
-        for i in range(21):
-            rows.append([web(i / 20, k / 16) for k in range(17)])
+        for i in range(19):
+            rows.append([web(i / 18, k / 40) for k in range(41)])
         surface(
             wrist,
             wing,
@@ -868,14 +1145,34 @@ for s in (-1, 1):
             False,
             box=(833 + 4 * j, 302, 936 + 6 * j, 608 if j < 6 else 536),
         )
+        # Veins branch toward the scalloped border. Sample the web at
+        # each fork so both sides of the wing show the same vessels.
         for k in range(1, 4):
-            path = []
-            for h in range(9):
-                f = 0.24 + h * 0.092
-                p = web(f, k * 0.25 + 0.061 * sin(7 * f + j + k))
-                p.z += 0.002
-                path.append((*p, 0.0034 * (1 - 0.82 * f)))
-            tube(wrist, hide, *path, n=4)
+
+            def vessel(f):
+                return (
+                    k * 0.25 + 0.059 * sin(7 * f + j + k) + 0.012 * sin(22 * f + 2 * j)
+                )
+
+            tube(
+                wrist,
+                crest,
+                *[
+                    (*web(f, vessel(f)), 0.0053 * (1 - 0.89 * f))
+                    for f in (0.13 + i * 0.034 for i in range(26))
+                ],
+                n=5,
+            )
+            for h in range(4):
+                at = 0.43 + 0.109 * h + 0.018 * cos(j + k)
+                path = []
+                for i in range(8):
+                    f = at + 0.025 * i
+                    q = vessel(f) + (0.015 * i + 0.009 * sin(i * 2)) * (
+                        -1 if h % 2 else 1
+                    )
+                    path.append((*web(f, q), 0.0025 - 0.00029 * i))
+                tube(wrist, crest, *path, n=4)
         if j < 6:
             p = rib(j, 1)
             barb(
@@ -952,6 +1249,14 @@ for pos, color, w in [
     light.data.color = color
     light.data.size = 2
     aim(light, (0, 1, 0))
+# Simulate the bounce of the glowing lining onto the teeth and snout.
+jaw.rotation_euler.x = 0.046
+bpy.ops.object.light_add(type="POINT", location=blender((0, 1.666, 0.976)))
+throat = bpy.context.object
+throat.data.color = (1, 0.14, 0.024)
+throat.data.energy = 3.8
+throat.data.shadow_soft_size = 0.102
+throat.data.use_shadow = False
 bpy.ops.object.camera_add()
 cam = bpy.context.object
 scene.camera = cam

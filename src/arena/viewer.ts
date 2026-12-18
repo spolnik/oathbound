@@ -103,6 +103,13 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
+  if (id === 16) {
+    // The tongue glows inside the jaw. Bounce a little of that light onto
+    // the teeth and lips as Ashwing turns, without lighting the entire head.
+    const heat = new T.PointLight(0xff5a12, 0.102, 0.245);
+    heat.position.set(0, -0.104, 0.298);
+    model.arms[1].hand.add(heat);
+  }
   if (id === malrec || id === flamus) {
     const darkMagic = id === malrec;
     const aura = new T.PointLight(

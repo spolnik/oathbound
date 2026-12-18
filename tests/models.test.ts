@@ -63,6 +63,8 @@ test("all combatants have finite rest poses at game scale", async () => {
     if (id === 16) {
       expect(embedded.has("DrakeFace")).toBe(true);
       expect(embedded.has("DrakeIvory")).toBe(true);
+      for (const name of ["DrakeRuby", "DrakeScute", "DrakeEmbers"])
+        expect(embedded.has(name), name).toBe(true);
     } else {
       const expected = [
         "Gorget",
@@ -262,6 +264,26 @@ test("Ashwing's breath follows the articulated lower jaw", async () => {
   const mouth = dragon.getObjectByName("GripR")!;
   expect(mouth.parent?.userData.rigJoint).toBe("GripL");
   expect(mouth.parent?.parent?.userData.rigJoint).toBe("Head");
+  const tail = dragon.getObjectByName("Mantle")!;
+  expect(new Box3().setFromObject(tail).min.y).toBeGreaterThanOrEqual(0);
+  // A glow attached only to the skull separates from the tongue on attack.
+  for (const parent of [mouth.parent!, mouth.parent!.parent!]) {
+    expect(
+      parent.children.some(
+        (part) => part instanceof Mesh && part.material.name === "DrakeEmbers",
+      ),
+    ).toBe(true);
+  }
+  for (const side of ["L", "R"]) {
+    const wrist = dragon.getObjectByName("Elbow" + side)!;
+    for (const layer of ["DrakeRuby", "WyrmWing"]) {
+      expect(
+        wrist.children.some(
+          (part) => part instanceof Mesh && part.material.name === layer,
+        ),
+      ).toBe(true);
+    }
+  }
   const start = mouth.getWorldPosition(mouth.position.clone());
   mouth.parent!.rotation.x = 0.26;
   expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(start.y - 0.08);
