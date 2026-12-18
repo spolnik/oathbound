@@ -122,9 +122,13 @@ export function changeDifficulty(save: Save, d: number) {
 export const gearTier = (s: number) => 1 + Math.floor(s / 3);
 export const enemies = (s: number) =>
   s % 5 === 4 ? [14, 13, 12, 15] : s % 2 ? [12, 14, 13, 12] : [12, 13, 13, 12];
+export const campaignXp = (enemyLevel: number, first: boolean) =>
+  first
+    ? 100 + 25 * Math.floor((enemyLevel - 1) / stages.length)
+    : 35 + 2 * (enemyLevel - 1);
 export const bounty = (s: number, first: boolean, d = 0) => ({
   gold: 150 + (level(s, d) - 1) * 40,
-  xp: first ? 100 + d * 25 : 35 + 2 * (level(s, d) - 1),
+  xp: campaignXp(level(s, d), first),
 });
 // Each trio of dragon hunts offers all six sets at the same star tier.
 export const pool = (s: number) => [(s % 3) * 2, (s % 3) * 2 + 1];
@@ -153,6 +157,8 @@ export type Save = {
   team: number[];
   roster: number[];
   xp: number[];
+  // Preserve the integer XP field in version 1 saves. Each remainder is 0–9.
+  xpTenths?: number[];
   gear: Gear[];
   epic: number;
   legend: number;
@@ -210,6 +216,8 @@ export function train(save: Save, id: number, max = false) {
   if (!enabled) return;
   save.trainingXp = (save.trainingXp ?? 0) - cost;
   save.xp[id] += cost;
+  if (save.xpTenths && knightLevel(save, id) === maxLevel)
+    save.xpTenths[id] = 0;
 }
 const pick = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 export function summon(save: Save, count: number) {
@@ -296,6 +304,22 @@ export function equip(save: Save, item: Gear, id: number | null) {
     if (g.owner === id && g.slot === item.slot) g.owner = null;
   item.owner = id;
 }
+export function awardPartyXp(save: Save, xp: number) {
+  const cap = (maxLevel - 1) * xpPerLevel;
+  return save.team.map((id) => {
+    if (save.xp[id] >= cap) return 0;
+    const remainder = save.xpTenths?.[id] ?? 0;
+    const gained = Math.min(
+      Math.round(xp * 10),
+      (cap - save.xp[id]) * 10 - remainder,
+    );
+    const total = remainder + gained;
+    save.xp[id] += Math.floor(total / 10);
+    if (save.xpTenths || total % 10)
+      (save.xpTenths ??= Array(save.xp.length).fill(0))[id] = total % 10;
+    return gained / 10;
+  });
+}
 export function reward(save: Save, s: number) {
   const d = save.difficulty ?? 0;
   if (!unlocked(save, d) || s > cleared(save) || !stages[s])
@@ -304,14 +328,7 @@ export function reward(save: Save, s: number) {
   const { gold, xp } = bounty(s, first, d);
   save.gold += gold;
 
-  const earned = save.team.map((id) => {
-    const amount = Math.max(
-      0,
-      Math.min(xp, (maxLevel - 1) * xpPerLevel - save.xp[id]),
-    );
-    save.xp[id] += amount;
-    return amount;
-  });
+  const earned = awardPartyXp(save, xp);
   if (first) {
     if (d === 0) save.cleared = s + 1;
     else if (d === 1) save.hardCleared = s + 1;

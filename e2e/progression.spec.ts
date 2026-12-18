@@ -25,18 +25,25 @@ for (const width of [1366, 390])
       img.src = "/keep.webp";
       return img.decode();
     });
+    await expect(page.locator(".rewards")).toContainText("+10 XP per knight");
     await capture("tower");
     await click("Floor 2");
     await expect(page.getByText("Clear Floor 1 first")).toBeDisabled();
     await click("Floor 1");
     await click("Begin battle");
     await click("Skip");
+    await expect(page.locator(".xpReport strong")).toHaveText(
+      Array(4).fill("+10 XP"),
+    );
     await click("Next floor");
+    await click("Floor 1");
+    await expect(page.locator(".rewards")).toContainText("+3.5 XP per knight");
     await expect(page.locator("header").getByTitle("Gems")).toHaveText("1,300");
     await click("Dragon");
     await page
       .locator(".huntArt")
       .evaluate((img: HTMLImageElement) => img.decode());
+    await expect(page.locator(".rewards")).toContainText("+10 XP per knight");
     await capture("hunt");
     await click("Begin battle");
     await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
@@ -46,9 +53,14 @@ for (const width of [1366, 390])
     await click("Pause");
     await capture("battle");
     await click("Skip");
+    await expect(page.locator(".xpReport strong")).toHaveText(
+      Array(4).fill("+10 XP"),
+    );
+    await capture("dragonRewards");
     await page.getByText("View in armory").click();
     await click("Knights");
     await click("Train");
+    await expect(page.locator(".training")).toContainText("20 / 100 XP");
     await expect(page.locator(".trainActions")).toBeInViewport();
     await capture("knights");
     await click("Settings");

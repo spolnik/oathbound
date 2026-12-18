@@ -227,27 +227,10 @@ export function App({
             {result.fight.won ? (
               <>
                 {mode === "Campaign" ? (
-                  <>
-                    <div className="actions">
-                      <Currency id={6} n={gains.gold} />
-                      {unlock && (
-                        <strong>{difficulties[d + 1]} unlocked</strong>
-                      )}
-                    </div>
-                    <div className="xpReport">
-                      {save.team.map((id, i) => (
-                        <div key={id}>
-                          {names[id]}
-                          <strong>
-                            {result.earned[i]
-                              ? "+" + result.earned[i] + " XP"
-                              : "MAX"}
-                          </strong>
-                          Lv. {knightLevel(save, id)}
-                        </div>
-                      ))}
-                    </div>
-                  </>
+                  <div className="actions">
+                    <Currency id={6} n={gains.gold} />
+                    {unlock && <strong>{difficulties[d + 1]} unlocked</strong>}
+                  </div>
                 ) : mode === "Tower" ? (
                   <div className="actions">
                     <Currency id={7} n={gems(stage, result.first)} /> Gems{" "}
@@ -262,6 +245,19 @@ export function App({
                     View in armory
                   </button>
                 )}
+                <div className="xpReport">
+                  {save.team.map((id, i) => (
+                    <div key={id}>
+                      {names[id]}
+                      <strong>
+                        {result.earned[i]
+                          ? "+" + result.earned[i] + " XP"
+                          : "MAX"}
+                      </strong>
+                      Lv. {knightLevel(save, id)}
+                    </div>
+                  ))}
+                </div>
               </>
             ) : (
               <p>

@@ -21,7 +21,7 @@ import {
   stages,
   type Save,
 } from "./game";
-import { encounter, progress, limit, gems, type Mode } from "./modes";
+import { battleXp, encounter, progress, limit, gems, type Mode } from "./modes";
 import { Currency, Face, Icon } from "./ui";
 const points = [
   [15, 72],
@@ -54,7 +54,7 @@ export function Campaign({
   const completed = progress(save, mode),
     d = save.difficulty ?? 0;
   const first = stage >= completed;
-  const { gold, xp } = bounty(stage, first, d);
+  const xp = battleXp(mode, lv, first);
   const locked = stage > completed;
   const group = tower ? 10 : 5,
     section = Math.floor(stage / group);
@@ -252,25 +252,22 @@ export function Campaign({
         <div className="block">
           <div className="between">
             <h3>Rewards</h3>
-            {mode !== "Dragon" && <em>{first ? "First clear" : "Replay"}</em>}
+            <em>{first ? "First clear" : "Replay"}</em>
           </div>
           <div className="rewards">
             {campaign ? (
-              <>
-                <Currency id={6} n={gold} />
-                <strong>+{xp} XP per knight</strong>
-              </>
+              <Currency id={6} n={bounty(stage, first, d).gold} />
             ) : tower ? (
-              <>
-                <Currency id={7} n={gems(stage, first)} />
-                <strong>Summon gems</strong>
-              </>
+              <span className="money">
+                <Currency id={7} n={gems(stage, first)} /> Gems
+              </span>
             ) : (
               <span className="money">
                 <Icon id={8} />
                 Gear ×1 · {gearTier(stage)}–{gearTier(stage) + 1}★
               </span>
             )}
+            <strong>+{xp} XP per knight</strong>
           </div>
           <p>
             {campaign

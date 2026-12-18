@@ -77,7 +77,7 @@ test("all campaigns unlock in order and first clears are independent", () => {
   expect(save.gear).toHaveLength(0);
   expect(knightLevel(save, 0)).toBe(30);
 });
-test("100 ordered floors pay only gems, dragon only drops equipment", () => {
+test("100 ordered floors and dragon hunts grant party XP alongside their own loot", () => {
   const save = fresh();
   expect(() => victory(save, "Tower", 1)).toThrow();
   expect(() => victory(save, "Dragon", 1)).toThrow();
@@ -86,6 +86,8 @@ test("100 ordered floors pay only gems, dragon only drops equipment", () => {
     victory(save, "Tower", i);
   }
   expect(save.shards).toBe(13200);
+  expect(save.xp[0]).toBeGreaterThanOrEqual(1000);
+  expect(save.xp.slice(4)).toEqual(fresh().xp.slice(4));
   victory(save, "Tower", 99);
   victory(save, "Tower", 0);
   expect(save.shards).toBe(13230);
@@ -96,7 +98,7 @@ test("100 ordered floors pay only gems, dragon only drops equipment", () => {
   expect(save.gear[0].tier).toBeGreaterThanOrEqual(5);
   expect(save).toMatchObject({
     gold: 1500,
-    xp: fresh().xp,
+    trainingXp: 0,
     shards: 13230,
     cleared: 0,
     dragon: 15,
@@ -104,6 +106,37 @@ test("100 ordered floors pay only gems, dragon only drops equipment", () => {
   });
   expect(progress(parseBackup(JSON.stringify(save)), "Tower")).toBe(100);
 });
+for (const mode of ["Tower", "Dragon"] as const) {
+  test(
+    mode +
+      " grants one tenth XP on first clears and replays and respects the cap",
+    () => {
+      const save = fresh();
+      save.team = [0, 2, 4, 5];
+      save.xp[4] = 2888;
+      save.xp[5] = 2900;
+      expect(victory(save, mode, 0)).toEqual([10, 10, 10, 0]);
+      expect(victory(save, mode, 0)).toEqual([3.5, 3.5, 2, 0]);
+      const loaded = parseBackup(JSON.stringify(save));
+      expect(loaded.xpTenths?.[0]).toBe(5);
+      expect(victory(loaded, mode, 0)).toEqual([3.5, 3.5, 0, 0]);
+      expect(loaded.xp.slice(0, 6)).toEqual([17, 0, 17, 0, 2900, 2900]);
+    },
+  );
+  test(
+    mode + " scales XP independently of the selected campaign difficulty",
+    () => {
+      const save = fresh();
+      for (let i = 0; i < (mode === "Tower" ? 100 : 15); i++) {
+        const { lv } = encounter(save, mode, i);
+        expect(victory(save, mode, i)[0]).toBe(
+          lv <= 15 ? 10 : lv <= 30 ? 12.5 : 15,
+        );
+        expect(victory(save, mode, i)[0]).toBe((35 + 2 * (lv - 1)) / 10);
+      }
+    },
+  );
+}
 test("every gear set can drop at every star tier", () => {
   for (let group = 0; group < 5; group++) {
     const stages = [0, 1, 2].map((n) => group * 3 + n);
@@ -119,6 +152,8 @@ test("rejects impossible progress and corrupt shared XP", () => {
     { tower: 101 },
     { dragon: 16 },
     { trainingXp: -1 },
+    { xpTenths: [0] },
+    { xpTenths: Array(12).fill(10) },
     { trainingXp: 3.3 },
   ]) {
     expect(() => parseBackup(JSON.stringify({ ...fresh(), ...bad }))).toThrow();

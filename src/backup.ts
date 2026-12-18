@@ -35,6 +35,10 @@ export function parseBackup(text: string): Save {
     !Array.isArray(s.xp) ||
     s.xp.length !== 12 ||
     !s.xp.every((x) => integer(x)) ||
+    (s.xpTenths != null &&
+      (!Array.isArray(s.xpTenths) ||
+        s.xpTenths.length !== s.xp.length ||
+        !s.xpTenths.every((x) => integer(x, 9)))) ||
     !Array.isArray(s.gear)
   ) {
     throw Error("Invalid save");
@@ -72,6 +76,7 @@ export function parseBackup(text: string): Save {
     occupied.add(key);
   }
   return {
+    xpTenths: undefined,
     tower: 0,
     dragon: 0,
     trainingXp: 0,

@@ -122,7 +122,9 @@ function Training({
 }: Pick<Props, "save" | "knight" | "update">) {
   const lv = knightLevel(save, knight),
     maxed = lv === maxLevel;
-  const xp = maxed ? xpPerLevel : save.xp[knight] % xpPerLevel;
+  const xp = maxed
+    ? xpPerLevel
+    : (save.xp[knight] % xpPerLevel) + (save.xpTenths?.[knight] ?? 0) / 10;
   const [notice, announce] = useState("");
   return (
     <div className="training">

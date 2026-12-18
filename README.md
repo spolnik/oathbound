@@ -19,6 +19,8 @@ On startup, Continue resumes the last active campaign. New game always creates a
 | Dragon | One random gear drop per victory, including replays. Every three hunts cover all six sets. Hunts 1–3 drop 1–2 stars and hunts 13–15 drop 5–6 stars. |
 | Summon | Spend 100 gems per draw. New campaigns start with 1,200 gems. New recruits start at a level based on campaign progress. Duplicates grant 100 to 500 shared XP by rarity. |
 
+Each deployed knight also earns 10% of the Campaign XP for the same enemy level and clear type in Tower and Dragon. For example, a level 1 first clear gives 10 XP and a replay gives 3.5 XP. Fractional XP carries over between fights.
+
 Select an owned knight and choose Train. Each level takes 100 XP. Level up spends only what remains for the next level. Max buys as many full levels as possible up to level 30. Above enemy level 30, enhanced equipment and matching sets matter more.
 
 ## Play

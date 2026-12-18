@@ -1,6 +1,8 @@
 import {
   type Save,
   cleared,
+  awardPartyXp,
+  campaignXp,
   stages,
   level,
   enemies,
@@ -61,6 +63,8 @@ export function gems(s: number, first: boolean) {
   const boss = s % 10 === 9;
   return first ? (boss ? 300 : 100) : boss ? 20 : 10;
 }
+export const battleXp = (mode: Mode, lv: number, first: boolean) =>
+  campaignXp(lv, first) / (mode === "Campaign" ? 1 : 10);
 export function victory(save: Save, mode: Mode, s: number) {
   const first = s === progress(save, mode);
   if (
@@ -78,5 +82,5 @@ export function victory(save: Save, mode: Mode, s: number) {
     save.gear.unshift(drop(s));
     if (first) save.dragon = s + 1;
   }
-  return [];
+  return awardPartyXp(save, battleXp(mode, encounter(save, mode, s).lv, first));
 }
