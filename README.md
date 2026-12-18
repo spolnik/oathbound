@@ -2,6 +2,14 @@
 
 A single-player, browser-based medieval knight collector. Lead four knights across three campaign difficulties, a 100-floor tower and 15 dragon hunts.
 
+## Play online
+
+[Play Oathbound](https://oathbound-inky.vercel.app/). Use this address to keep playing with the same browser save across releases. Localhost and deployment-specific URLs have separate saves.
+
+To copy progress from localhost, choose **Settings → Export save** there. On the live site, start a new game, then choose **Settings → Import a backup** and select the exported file. Confirm **Replace current save** in the new game.
+
+The [Vercel project](https://vercel.com/jacek-projects/oathbound) builds from the root of `spolnik/oathbound` with Vite. Pushing to `main` triggers a production deployment. Check the commit and build status in [Deployments](https://vercel.com/jacek-projects/oathbound/deployments).
+
 ## Run locally
 
 Use Node.js 24 and npm. Run `npm ci` once, then `npm run dev` and open [Oathbound](http://localhost:5180/).

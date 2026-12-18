@@ -41,10 +41,10 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Give every combatant a basic attack and a skill with a cooldown, plus a second skill for legendary knights ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
 - [x] Add skill details for owned knights, unrecruited knights and enemies ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
 - [x] Let players choose a skill, tap a 3D model to attack or heal and switch Auto on or off mid-battle ([a76b20f](https://github.com/spolnik/oathbound/commit/a76b20f)).
+- [x] Connect the private GitHub repository to Vercel and verify the [live game](https://oathbound-inky.vercel.app/) ([753fcf4](https://github.com/spolnik/oathbound/commit/753fcf4)).
 
 ## In progress
 
-- [ ] Create the Oathbound Vercel project, deploy the game and verify it online.
 
 ## Next
 
