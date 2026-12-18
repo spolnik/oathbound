@@ -1,4 +1,5 @@
 import * as T from "three";
+import { twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
@@ -394,11 +395,15 @@ export function battlefield(
           : 0);
       const running =
         movement > 0 && movement < 1 ? Math.sin(movement * pi) : 0;
+      // Two-handed axes rotate about a shared haft in the rig. Blend
+      // wind-up into contact there, without a second wrist rotation.
+      const axe = "rest" in unit && twoHandedAxe(unit.rest.id);
+      const swing = axe ? strike * 0.5 * (1 - power) + power : strike;
       pose(
         unit,
         time + i,
         running,
-        active ? (ranged ? push : strike) : 0,
+        active ? (ranged ? push : swing) : 0,
         recoil,
         down,
       );
@@ -414,18 +419,14 @@ export function battlefield(
         // forward at contact, keeping both hands on the long axes.
         if ("rest" in unit) {
           if (
-            unit.role === "Reaver" ||
+            (unit.role === "Reaver" && !axe) ||
             (unit.role === "Guardian" &&
               unit.rest.id !== 5 &&
               !frame.skill?.taunt)
           ) {
-            for (const grip of unit.rest.id === 10 || unit.rest.id === 15
-              ? unit.arms
-              : [unit.arms[0]]) {
-              grip.arm.rotation.x -= 0.67 * power;
-              grip.hand.rotation.x -=
-                (unit.rest.id === 2 ? 0.18 : 0.82) * power;
-            }
+            const grip = unit.arms[0];
+            grip.arm.rotation.x -= 0.67 * power;
+            grip.hand.rotation.x -= (unit.rest.id === 2 ? 0.18 : 0.82) * power;
           }
         } else {
           unit.arms[0].arm.rotation.x -= 0.62 * power;

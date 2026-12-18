@@ -263,6 +263,8 @@ export function recruit(parent: T.Object3D, id: number) {
 
 type Rig = NonNullable<ReturnType<typeof recruit>>;
 
+export const twoHandedAxe = (id: number) => id === 10 || id === 15;
+
 export function animateRecruit(
   k: Rig,
   t: number,
@@ -300,7 +302,7 @@ export function animateRecruit(
     hip - move * 0.074 - (hip - 0.205) * down - buckle * 0.084;
   k.hips.rotation.set(-fall, 0, down * (id % 2 ? 0.18 : -0.19));
   k.body.position.y = spine + breath * 0.004;
-  const axe = id === 10 || id === 15;
+  const axe = twoHandedAxe(id);
   const stance = axe ? 0 : id === 7 ? -0.09 : 0.12;
   k.body.rotation.set(
     move * 0.18 - recoil * 0.31 + 0.007 * breath,
