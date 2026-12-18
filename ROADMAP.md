@@ -30,8 +30,10 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Correct the seven knight faces in Blender and compare their portraits and profiles ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
 - [x] Show the painted Ashwing and the live dragon on the hunt screen and enlarge mobile comparisons ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
 - [x] Add local nature ambience and music with saved sound controls ([c677d12](https://github.com/spolnik/oathbound/commit/c677d12)).
+- [x] Rebuild the right cheek and eye mapping, keep the original neck proportions and verify both three-quarter views ([34f7b66](https://github.com/spolnik/oathbound/commit/34f7b66)).
 
 ## In progress
+
 
 
 ## Next
