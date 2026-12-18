@@ -1,3 +1,4 @@
+import { Tower } from "./Tower";
 import {
   ChevronLeft,
   ChevronRight,
@@ -58,7 +59,7 @@ export function Campaign({
   const first = stage >= completed;
   const xp = battleXp(mode, lv, first);
   const locked = stage > completed;
-  const group = tower ? 10 : 5,
+  const group = 5,
     section = Math.floor(stage / group);
   const noun = tower ? "Floor" : "Hunt";
   return (
@@ -160,15 +161,16 @@ export function Campaign({
               </button>
             </div>
           </>
+        ) : tower ? (
+          <Tower save={save} stage={stage} select={select} />
         ) : (
           <>
-            {tower ? null : <Showcase id={16} hunt />}
+            <Showcase id={16} hunt />
             <div className="heading">
-              <small>{tower ? "Gems for summons" : "Equipment hunts"}</small>
-              <h1>{tower ? "Tower of Oaths" : "Dragon’s Hoard"}</h1>
+              <small>Equipment hunts</small>
+              <h1>Dragon’s Hoard</h1>
               <div className="progress">
-                <Flag size={16} /> {completed} / {limit(mode)}{" "}
-                {tower ? "floors" : "hunts"} cleared
+                <Flag size={16} /> {completed} / {limit(mode)} hunts cleared
               </div>
             </div>
             <div className="challengeBoard">
@@ -203,13 +205,7 @@ export function Campaign({
                 {Array.from({ length: group }, (_, i) => {
                   const n = section * group + i;
                   const Mark =
-                    n < completed
-                      ? Check
-                      : n > completed
-                        ? LockKeyhole
-                        : tower && i !== 9
-                          ? Swords
-                          : Skull;
+                    n < completed ? Check : n > completed ? LockKeyhole : Skull;
                   return (
                     <button
                       key={n}
@@ -245,7 +241,11 @@ export function Campaign({
               <Face key={i} id={id} />
             ))}
             {mode === "Dragon" && (
-              <p>Scorches the entire party every third round.</p>
+              <p>
+                Every hit adds Burn. Every third round, breath adds 2 stacks to
+                all. Each stack deals 3% of max HP at turn start, then one
+                expires.
+              </p>
             )}
           </div>
         </div>

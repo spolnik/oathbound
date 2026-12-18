@@ -10,6 +10,8 @@ export type Frame = {
   log: string;
   hp: number[];
   change: number[];
+  burn: number[];
+  burnTick?: boolean;
 };
 export function simulate(
   save: Save,
@@ -45,6 +47,8 @@ export function simulate(
     };
   });
   const hp = units.map((u) => u.hp);
+  const dragon = ids.indexOf(16);
+  const burn = hp.map(() => 0);
   // Track slots, since several enemies may share one character ID.
   const totals: Totals[] = ids.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
   const snapshot = () => totals.map((t) => ({ ...t }));
@@ -56,6 +60,7 @@ export function simulate(
       totals: snapshot(),
       hp: [...hp],
       change: [],
+      burn: [...burn],
     },
   ];
   const order = ids
@@ -71,6 +76,34 @@ export function simulate(
       const targets = living(!allied);
       const friends = living(allied);
       if (!targets.length) return { frames, ids, won: allied };
+      // Resolve before acting. Burn belongs to the dragon for damage reports.
+      if (burn[actor] > 0) {
+        const damage = Math.min(
+          hp[actor],
+          Math.round(units[actor].hp * 0.03 * burn[actor]),
+        );
+        const change = hp.map(() => 0);
+        change[actor] = -damage;
+        hp[actor] -= damage;
+        totals[dragon].dealt += damage;
+        totals[actor].taken += damage;
+        const stacks = burn[actor]--;
+        if (!hp[actor]) burn[actor] = 0;
+        frames.push({
+          round,
+          actor: dragon,
+          burnTick: true,
+          log: names[ids[actor]] + " · Burn ×" + stacks,
+          hp: [...hp],
+          change,
+          burn: [...burn],
+          totals: snapshot(),
+        });
+        if (!hp[actor]) {
+          if (!living(true).length) return { frames, ids, won: false };
+          continue;
+        }
+      }
       const id = ids[actor],
         role = roles[id],
         attacker = units[actor];
@@ -114,6 +147,8 @@ export function simulate(
         change[i] = actual;
         hp[i] += actual;
         if (actual < 0) {
+          if (!hp[i]) burn[i] = 0;
+          else if (actor === dragon) burn[i] += special ? 2 : 1;
           totals[actor].dealt -= actual;
           totals[i].taken -= actual;
         } else totals[actor].healing += actual;
@@ -123,6 +158,7 @@ export function simulate(
         round,
         actor,
         log: names[id] + " · " + move,
+        burn: [...burn],
         hp: [...hp],
         change,
       });

@@ -175,3 +175,54 @@ test("Normal is beatable with the original party and the dragon breath hits four
   ).toBe(true);
   expect(battle.won).toBe(true);
 });
+
+test("Burn adds stacks, ticks before an action, decays and credits only lost HP to Ashwing", () => {
+  let stacked = false,
+    fatal = false;
+  for (let hunt = 0; hunt < 15; hunt++) {
+    const { frames } = simulate(fresh(), hunt, () => 0.5, "Dragon");
+    expect(frames[0].burn).toEqual([0, 0, 0, 0, 0]);
+    for (let k = 1; k < frames.length; k++) {
+      const prev = frames[k - 1],
+        frame = frames[k];
+      const victim = frame.change.findIndex((c) => c < 0);
+      if (frame.burnTick) {
+        const stacks = prev.burn[victim];
+        expect(stacks).toBeGreaterThan(0);
+        const loss = Math.min(
+          prev.hp[victim],
+          Math.round(frames[0].hp[victim] * 0.03 * stacks),
+        );
+        expect(frame.change[victim]).toBe(-loss);
+        expect(frame.totals[4].dealt - prev.totals[4].dealt).toBe(loss);
+        expect(frame.totals[victim].taken - prev.totals[victim].taken).toBe(
+          loss,
+        );
+        if (frame.hp[victim]) {
+          expect(frame.burn[victim]).toBe(stacks - 1);
+          expect(frames[k + 1].actor).toBe(victim);
+        } else {
+          fatal = true;
+          expect(frame.burn[victim]).toBe(0);
+          expect(frames.slice(k + 1).some((f) => f.actor === victim)).toBe(
+            false,
+          );
+        }
+      } else if (frame.actor === 4) {
+        for (let i = 0; i < 4; i++) {
+          if (frame.change[i] < 0 && frame.hp[i]) {
+            if (prev.burn[i] > 0) stacked = true;
+            expect(frame.burn[i]).toBe(
+              prev.burn[i] + (frame.round % 3 === 1 ? 2 : 1),
+            );
+          }
+        }
+      }
+    }
+  }
+  expect(stacked).toBe(true);
+  expect(fatal).toBe(true);
+  expect(
+    simulate(fresh(), 0).frames.every((f) => f.burn.every((n) => n === 0)),
+  ).toBe(true);
+});

@@ -187,6 +187,8 @@ export function animateRecruit(
   recoil: number,
   down: number,
 ) {
+  // Settle all secondary motion once the body reaches the stones.
+  if (down === 1) t = 0;
   const breath = Math.sin(t * 2.35);
   const { id, hip, spine } = k.rest;
   if (id === 16) {
@@ -208,36 +210,51 @@ export function animateRecruit(
     });
     return;
   }
-  k.hips.position.y = hip - move * 0.074 - down * 0.49;
-  k.hips.rotation.x = down * 1.25;
+  const fall = (down * Math.PI) / 2;
+  const buckle = Math.sin(Math.PI * down);
+  k.hips.position.y =
+    hip - move * 0.074 - (hip - 0.205) * down - buckle * 0.084;
+  k.hips.rotation.set(-fall, 0, down * (id % 2 ? 0.18 : -0.19));
   k.body.position.y = spine + breath * 0.004;
   const stance = id === 10 || id === 15 ? 0 : id === 7 ? -0.09 : 0.12;
   k.body.rotation.set(
     move * 0.18 - recoil * 0.31 + 0.007 * breath,
-    stance + swing * 0.54,
+    stance * (1 - down) + swing * 0.54,
     0,
   );
   k.head.rotation.set(
     ([1, 3, 4, 6, 8, 9, 10].includes(id) ? -0.105 : -0.018) + recoil * 0.35,
-    -stance * 0.65 - 0.28 * swing + 0.055 * Math.sin(t * 1.45),
+    -stance * 0.65 -
+      0.28 * swing +
+      0.055 * Math.sin(t * 1.45) +
+      down * (id % 2 ? -0.42 : 0.45),
     0,
   );
   k.cape.rotation.x = 0.015 + 0.028 * Math.sin(t * 2.5) + move * 0.43;
   k.legs.forEach(({ thigh, knee }, i) => {
     const gait = move * Math.sin(t * 21) * (i ? 1 : -1);
     thigh.rotation.set(
-      gait * 0.64 - down * 0.95 + (i ? 0.045 : -0.045),
+      gait * 0.64 -
+        buckle * 0.72 -
+        down * (i ? 0.23 : 0.04) +
+        (i ? 0.045 : -0.045),
       i ? 0.18 : -0.09,
-      0,
+      down * (i ? 0.26 : -0.12),
     );
-    knee.rotation.x = Math.max(0, -gait) * 0.68 + down * 1.14;
+    knee.rotation.x =
+      Math.max(0, -gait) * 0.68 + buckle * 1.26 + down * (i ? 0.54 : 0.18);
   });
   k.arms.forEach(({ arm, elbow, hand }, i) => {
     const s = i ? 1 : -1;
     arm.rotation.set(-0.035 * move, 0, s * (recoil * 0.45 + move * 0.12));
     elbow.rotation.set(0, 0, 0);
     hand.rotation.set(0, 0, 0);
-    if (k.role === "Ranger") {
+    if (down > 0) {
+      arm.rotation.z += s * down * (i ? 0.72 : 1.04);
+      arm.rotation.x -= down * 0.05;
+      elbow.rotation.x = -down * (i ? 0.31 : 0.16);
+      hand.rotation.y = down * s * 0.65;
+    } else if (k.role === "Ranger") {
       arm.rotation.x = -(i ? 0.92 : 1.04) * swing;
       arm.rotation.y = (i ? -0.46 : 0.9) * swing;
       elbow.rotation.x = i ? 0 : -0.92 * swing;

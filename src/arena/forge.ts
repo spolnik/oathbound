@@ -153,7 +153,7 @@ export function disposeScene(scene: T.Object3D) {
         o.material.forEach((m) => materials.add(m));
       else materials.add(o.material);
     }
-    if (o instanceof T.Light) o.dispose();
+    if (o instanceof T.Light || o instanceof T.InstancedMesh) o.dispose();
   });
   geometries.forEach((g) => g.dispose());
   materials.forEach((m) => {

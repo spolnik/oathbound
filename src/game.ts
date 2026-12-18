@@ -40,7 +40,10 @@ export const roles = [
   "Dragon",
 ];
 export const skills = {
-  Dragon: ["Furnace breath", "Bathes the whole party in fire."],
+  Dragon: [
+    "Furnace breath",
+    "Every hit adds Burn. Furnace breath adds two stacks to all foes. Each stack deals 3% of max HP at turn start, then one expires.",
+  ],
   Guardian: [
     "Shield bash",
     "Heavy strike. Draws attacks until the next round.",

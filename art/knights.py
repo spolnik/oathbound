@@ -1497,6 +1497,40 @@ def face_material(rows):
         smooth((radius + 4 - x) / 8) * (x > 0)[..., None],
     )
 
+    # The low-angle paintings show the whole underside of the nose.
+    # Rebuild its shadow on the sculpt so the nares do not stretch up
+    # either flank of the bridge, particularly in three-quarter views.
+    nose = smooth((12 - abs(x)) / 5) * smooth((y - 109) / 5) * smooth((127 - y) / 4)
+    # Sculpt light and shade around a rounded tip, two wings and a
+    # narrow columella. The source painting's foreshortening is baked
+    # out here so the native lights can pick up the actual geometry.
+    mid = landmarks[idx][0]
+    cheek = sample(
+        np.full_like(v, mid - 18),
+        np.clip(v, landmarks[idx][2] - 10, landmarks[idx][2] + 4),
+    )
+    bridge = sample(np.full_like(v, mid), np.full_like(v, landmarks[idx][2] - 12))
+    base = mix(cheek, bridge, 0.21)
+
+    def oval(cx, cy, rx, ry):
+        return np.exp(-(((abs(x) - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+
+    nares = oval(3.75, 120.5 - 0.25 * (abs(x) - 3.75), 1.65, 1.0)
+    light = (
+        1
+        + 0.17 * oval(0, 114, 3.8, 6)
+        + 0.17 * oval(0, 116.8, 2.95, 1.85)
+        + 0.13 * oval(6, 118, 2, 1.8)
+        - 0.18 * oval(5.5, 113, 2.7, 4.7)
+        - 0.21 * oval(8, 119, 1.45, 3.0)
+        - 0.23 * oval(0, 121, 7.8, 2.15)
+        - 0.53 * nares
+        + 0.05 * oval(0, 121, 1.5, 2)
+    )
+    base[..., :3] *= light[..., None]
+
+    skin = mix(skin, base, nose)
+
     # Tint the irises under the upper lid and restore a small catchlight
     # at gallery scale. The glints face the same light on both sides.
     eye_y = {1: 103, 3: 103, 4: 102.5, 6: 102, 8: 103, 9: 102.5, 10: 102.5}[idx]
@@ -1620,7 +1654,15 @@ def face():
                 if idx in landmarks:
                     z -= 1.4 * feature(14, 96, 12, 4)
                     z += 1.25 * feature(15, 103, 10, 5)
-                    z += 1.1 * feature(7, 118, 5, 4) - 1.4 * feature(0, 109, 4, 10)
+                    # Round the alae into the cheeks and place the
+                    # nostrils beneath a softly projecting tip.
+                    z += (
+                        2.1 * feature(0, 116, 5.3, 4.4)
+                        - 1.15 * feature(0, 109, 4, 10)
+                        - 2.45 * feature(6, 119, 3, 2.6)
+                        + 1.55 * feature(5, 118, 4.2, 3.6)
+                        + 1.35 * feature(0, 120, 1.8, 2.2)
+                    )
                     z += (
                         1.4 * feature(19, 135, 12, 12)
                         - 0.8 * feature(6, 119, 3, 2.6)

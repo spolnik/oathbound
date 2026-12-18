@@ -1,0 +1,323 @@
+.map.towerMap {
+  isolation: isolate;
+  overflow: hidden;
+  background: #0c141c;
+}
+.spire {
+  position: absolute;
+  inset: 0;
+  background: url(/tower.webp) no-repeat;
+  background-size: max(100%, 115vh) auto;
+  transition: background-position 850ms ease;
+  z-index: -2;
+}
+.map.towerMap:before {
+  background:
+    linear-gradient(90deg, #080e17ed 0, #09101bae 30%, transparent 68%),
+    linear-gradient(
+      0deg,
+      #060d18b3,
+      transparent 25%,
+      transparent 82%,
+      #10102145
+    );
+  z-index: -1;
+}
+.towerRoute {
+  position: absolute;
+  right: 26%;
+  bottom: 14%;
+  height: 72%;
+  pointer-events: none;
+}
+.spireLine {
+  width: 2px;
+  height: 100%;
+  background: #090c17a3;
+  display: flex;
+  align-items: end;
+  box-shadow: 0 0 0 1px #e6bb6d5e;
+}
+.spireLine div {
+  width: 100%;
+  background: #ffe5a0;
+  box-shadow: 0 0 8px #f69543;
+}
+.spireMarker {
+  position: absolute;
+  left: 1px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  transform: translate(-50%, 50%);
+  transition: bottom 0.75s ease;
+  background: #17141aee;
+  color: #fcdc93;
+  border: 1px solid #fff2ce;
+  box-shadow:
+    0 0 0 4px #3a2819,
+    0 0 0 5px #cea25c,
+    0 0 28px 8px #ffae37b3;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font: 600 16px Cinzel;
+}
+.ascent {
+  position: absolute;
+  inset: 5% auto 4% 4%;
+  width: clamp(335px, 40%, 410px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.towerTitle h1 {
+  margin: 3px 0 4px;
+  font-size: clamp(25px, 2.4vw, 36px);
+  text-shadow: 0 3px 8px #000;
+}
+.towerTitle span {
+  color: #ebdecb;
+  font-size: 13px;
+}
+.floorControls,
+.returnToFloor {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #ad8b59a6;
+  background: #0b131beb;
+  color: var(--gold);
+  border-radius: 4px;
+}
+.floorControls button {
+  height: 36px;
+  width: 50px;
+}
+.floorControls select {
+  min-height: 34px;
+  background: #101a24;
+  color: #edd7b1;
+  font: 600 13px Cinzel;
+  padding: 4px 8px;
+  border-block: 0;
+  border-color: #685233;
+  border-radius: 0;
+  text-align: center;
+  flex: 1;
+}
+.towerFloors {
+  position: relative;
+  overflow-y: auto;
+  scrollbar-color: #b3935f66 #13192177;
+  scrollbar-width: thin;
+  padding-right: 6px;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.landing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  position: relative;
+  width: 100%;
+  height: 68px;
+  margin: 6px 0;
+  padding: 0 12px;
+  color: #eddfca;
+  background: linear-gradient(90deg, #0d1824f2, #0e1722d9);
+  border: 1px solid #bca57757;
+  border-radius: 5px;
+}
+.landing.sealed {
+  color: #c3c6cd;
+}
+.landing.sealed .sentries {
+  filter: saturate(0.64) brightness(0.83);
+}
+.landing.guardian {
+  background: linear-gradient(90deg, #4d1f24f5, #20151bea);
+  border-color: #b0704d;
+  color: #ffcc91;
+}
+.landing:hover,
+.landing[aria-pressed="true"] {
+  border-color: #f8cb7c;
+  background: linear-gradient(100deg, #5c411f, #201b18ed);
+  color: #ffdc91;
+  box-shadow: inset 0 0 12px #fcaa342e;
+}
+.floorName {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  white-space: nowrap;
+}
+.floorName b {
+  font: 600 15px Cinzel;
+}
+.floorName span {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 12px;
+}
+.floorSeal {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #857352;
+  transform: rotate(45deg);
+  display: grid;
+  place-items: center;
+  color: #8ae0ba;
+  background: #0a1119;
+}
+.floorSeal svg {
+  transform: rotate(-45deg);
+}
+.sealed .floorSeal {
+  color: #aaacb5;
+}
+.frontier .floorSeal {
+  color: #ffd47d;
+  border-color: #ffd47d;
+  box-shadow: 0 0 12px #ff9a3263;
+}
+.landing:before,
+.landing:after {
+  content: "";
+  position: absolute;
+  left: 25px;
+  height: 19px;
+  width: 2px;
+  background: #897657;
+}
+.landing:before {
+  bottom: calc(50% + 19px);
+}
+.landing:after {
+  top: calc(50% + 19px);
+}
+.landing:first-child:before,
+.landing:last-child:after {
+  display: none;
+}
+.sentries {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.sentries .face {
+  width: clamp(33px, 2.6vw, 41px);
+  border-color: #bc875e;
+}
+.sentries .roleBadge {
+  width: 15px;
+}
+.returnToFloor {
+  min-height: 38px;
+  justify-content: center;
+  gap: 9px;
+  font-size: 13px;
+}
+@media (min-width: 921px) and (max-width: 1090px) {
+  .towerRoute {
+    right: 12%;
+  }
+}
+@media (max-width: 920px) {
+  .map.towerMap {
+    height: clamp(370px, 54dvh, 530px);
+  }
+  .spire {
+    background-size: cover;
+    background-position-x: 40% !important;
+  }
+  .ascent {
+    inset: 4% auto 3% 3%;
+    width: min(68%, 325px);
+    gap: 6px;
+  }
+  .towerTitle h1 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .towerTitle small {
+    display: none;
+  }
+  .towerTitle span {
+    font-size: 11px;
+  }
+  .towerRoute {
+    right: 15%;
+  }
+  .spireMarker {
+    width: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+  .landing {
+    height: 52px;
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  .floorSeal {
+    width: 20px;
+    height: 20px;
+  }
+  .floorSeal svg {
+    width: 13px;
+  }
+  .floorName b {
+    font-size: 12px;
+  }
+  .floorName span {
+    font-size: 10px;
+    gap: 1px;
+  }
+  .landing:before,
+  .landing:after {
+    left: 17px;
+    height: 16px;
+  }
+  .landing:before {
+    bottom: calc(50% + 14px);
+  }
+  .landing:after {
+    top: calc(50% + 14px);
+  }
+  .sentries .face {
+    width: clamp(24px, 6.6vw, 34px);
+  }
+  .sentries {
+    gap: 4px;
+  }
+  .sentries .roleBadge {
+    width: 12px;
+  }
+  .floorControls button {
+    height: 32px;
+    width: 35px;
+  }
+  .floorControls select,
+  .returnToFloor {
+    min-height: 32px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .ascent {
+    width: 76%;
+  }
+  .towerRoute {
+    right: 10%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spire,
+  .spireMarker {
+    transition: none;
+  }
+}

@@ -1,4 +1,6 @@
+import { playOut } from "./battle";
 import { test, expect } from "@playwright/test";
+test.setTimeout(90000);
 for (const [width, height] of [
   [1440, 900],
   [390, 844],
@@ -25,11 +27,11 @@ for (const [width, height] of [
       await click(/Stage 1.1/);
       await click(/Begin battle/i);
       await click(/Pause/);
-      await click(/Skip/);
+      await playOut(page);
       await click(/Next stage/);
       await click(/^Dragon$/);
       await click(/Begin battle/);
-      await click(/Skip/);
+      await playOut(page);
       await click(/View in armory/);
       await click(/Enhance/);
       await click(/^Equip · Aldric/);
@@ -73,7 +75,7 @@ test("backup round trip", async ({ page }) => {
   const file = await (await downloaded).path();
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: /Begin battle/i }).click();
-  await page.getByText("Skip").click();
+  await playOut(page);
   await page.getByText("Next stage").click();
   await settings.click();
   await page.getByLabel("Import a backup").setInputFiles(file);
@@ -133,7 +135,7 @@ for (const [width, height] of [
     await click(/Pause/);
     await expect(page.locator(".fighter .roleBadge")).toHaveCount(8);
     await page.screenshot({ path: info.outputPath("live.png") });
-    await click(/Skip/);
+    await playOut(page);
     await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
     await expect(page.locator(".score")).toHaveCount(8);
     await expect(page.locator(".allies")).toContainText("Finn");
@@ -178,7 +180,7 @@ for (const width of [390, 1366]) {
     await expect(page.getByRole("heading", { name: "Elara" })).toBeVisible();
     await click(/^Dragon$/);
     await click(/Begin battle/i);
-    await click(/Skip/);
+    await playOut(page);
     await click(/View in armory/);
     await click(/^Equip · Elara/);
     await expect(page.locator(".slot .gearTile:not(.vacant)")).toHaveCount(1);
@@ -217,7 +219,7 @@ test("interactive models and illustrations", async ({ page }, info) => {
 
 test("3D battle can pause, switch views, accelerate and resolve", async ({
   page,
-}) => {
+}, info) => {
   test.setTimeout(80000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -229,14 +231,36 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   });
   await expect(page.getByLabel("3D battlefield")).toBeVisible();
   await page.getByLabel("Pause").click();
+  await expect(page.getByText("Skip")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("overhead.png") });
+  await page.getByLabel("Switch camera angle").click();
+  await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+    "data-camera",
+    "diagonal",
+  );
+  await page.screenshot({ path: info.outputPath("diagonal.png") });
+  await page.getByLabel("Zoom in", { exact: true }).click();
+  await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+    "data-zoom",
+    "1",
+  );
+  await page.getByLabel("Zoom out", { exact: true }).click();
   await page.getByText("Portraits").click();
   await expect(page.getByLabel("3D battlefield")).toHaveCount(0);
   await page.getByText("3D view").click();
   await page.getByText("1×", { exact: true }).click();
   await page.getByText("2×", { exact: true }).click();
   await page.getByLabel("Play", { exact: true }).click();
+  await expect(page.locator(".fighter.fallen").first()).toBeVisible({
+    timeout: 50000,
+  });
+  await page.screenshot({ path: info.outputPath("fallen.png") });
   await expect(page.getByText("Victory")).toBeVisible({ timeout: 70000 });
   await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
+  await page.reload();
+  await page.getByText("Continue", { exact: true }).click();
+  await page.getByText("Begin battle").click();
+  await expect(page.getByTitle("Battle speed")).toHaveText("4×");
   expect(errors).toEqual([]);
 });
 test("all knight models load in the gallery", async ({ page }, info) => {
@@ -339,7 +363,7 @@ test("portrait combat and immediate summons work without WebGL", async ({
   await expect(page.getByText("3D unavailable")).toBeVisible({
     timeout: 15000,
   });
-  await page.getByText("Skip").click();
+  await playOut(page);
   await page.getByText("Next stage").click();
   await page.getByText("Summon", { exact: true }).click();
   await expect(page.getByText(/Summons reveal instantly/)).toBeVisible({

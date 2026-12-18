@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { FastForward, Pause, Play, Box, LayoutGrid } from "lucide-react";
+import {
+  Camera,
+  ZoomIn,
+  ZoomOut,
+  Flame,
+  Pause,
+  Play,
+  Box,
+  LayoutGrid,
+} from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
 import { code } from "./game";
 import type { Fight } from "./combat";
@@ -7,6 +16,15 @@ import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import "./battle.css";
 
+const speedKey = "oathbound.battleSpeed";
+function rememberedSpeed() {
+  try {
+    const value = Number(localStorage.getItem(speedKey));
+    return value === 2 || value === 4 ? value : 1;
+  } catch {
+    return 1;
+  }
+}
 type Props = {
   fight: Fight;
   stage: number;
@@ -22,13 +40,32 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
   const [unavailable, fail] = useState(false);
   const [ready, setReady] = useState(false);
   const [paused, pause] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState<number>(rememberedSpeed);
+  const [diagonal, setDiagonal] = useState(false);
+  const [zoom, setZoom] = useState(0);
+  const lens = useRef({ diagonal, zoom });
+  const zoomBy = (delta: number) =>
+    setZoom((z) => Math.max(0, Math.min(5, z + delta)));
+  function cycleSpeed() {
+    const next = speed === 4 ? 1 : speed * 2;
+    setSpeed(next);
+    try {
+      localStorage.setItem(speedKey, String(next));
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }
   const [step, display] = useState(0);
   const [resolved, resolve] = useState(0);
   const scene = useRef<ReturnType<typeof battlefield> | null>(null);
   const clock = useRef({ step: 0, p: 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
+  useEffect(() => {
+    lens.current = { diagonal, zoom };
+    const c = clock.current;
+    scene.current?.draw(c.step, c.p, c.t, lens.current);
+  }, [diagonal, zoom]);
   useEffect(() => {
     if (classic) return;
     let disposed = false;
@@ -40,19 +77,29 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
       }
     }
     const surface = canvas.current!;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || !e.deltaY) return;
+      e.preventDefault();
+      zoomBy(-Math.sign(e.deltaY));
+    };
+    surface.addEventListener("wheel", wheel, { passive: false });
     surface.addEventListener("webglcontextlost", fallback);
     import("./arena/battlefield")
-      .then(async ({ battlefield, prepareKnights }) => {
-        await prepareKnights(fight.ids);
+      .then(async ({ battlefield, prepareKnights, stoneMaps }) => {
+        const [maps] = await Promise.all([
+          stoneMaps(),
+          prepareKnights(fight.ids),
+        ]);
         if (disposed) return;
-        scene.current = battlefield(surface, fight, chapter);
+        scene.current = battlefield(surface, fight, chapter, maps);
         const c = clock.current;
-        scene.current.draw(c.step, c.p, c.t);
+        scene.current.draw(c.step, c.p, c.t, lens.current);
         setReady(true);
       })
       .catch(fallback);
     return () => {
       disposed = true;
+      surface.removeEventListener("wheel", wheel);
       surface.removeEventListener("webglcontextlost", fallback);
       scene.current?.dispose();
       scene.current = null;
@@ -68,7 +115,15 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
       last = now;
       c.t += dt;
       const previous = c.p;
-      c.p += dt / (c.step === 0 ? 0.58 : classic ? 0.77 : 1.55);
+      c.p +=
+        dt /
+        (c.step === 0
+          ? 0.58
+          : frames[c.step].burnTick
+            ? 0.76
+            : classic
+              ? 0.77
+              : 1.55);
       if (previous < 0.53 && c.p >= 0.53) resolve(c.step);
       if (c.p >= 1) {
         if (c.step === frames.length - 1) {
@@ -79,7 +134,7 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
         c.p = 0;
         display(c.step);
       }
-      scene.current?.draw(c.step, c.p, c.t);
+      scene.current?.draw(c.step, c.p, c.t, lens.current);
       id = requestAnimationFrame(tick);
     }
     id = requestAnimationFrame(tick);
@@ -95,11 +150,25 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
               key={i}
               className={
                 "fighter " +
-                (frame.actor === i ? "active" : state.hp[i] ? "" : "fallen")
+                (!frame.burnTick && frame.actor === i
+                  ? "active"
+                  : state.hp[i]
+                    ? ""
+                    : "fallen")
               }
             >
               <Face id={id} />
               <b>{fighterName(ids, i)}</b>
+              {state.burn[i] > 0 && (
+                <span
+                  className="burn"
+                  title="Burn · 3% max HP per stack next turn, then one expires"
+                  aria-label={"Burn ×" + state.burn[i]}
+                >
+                  <Flame size={13} fill="currentColor" />
+                  {state.burn[i]}
+                </span>
+              )}
               <meter
                 min={0}
                 max={frames[0].hp[i]}
@@ -148,7 +217,12 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
       {line(4)}
       {!classic && (
         <div className="field">
-          <canvas ref={canvas} aria-label="3D battlefield" />
+          <canvas
+            ref={canvas}
+            aria-label="3D battlefield"
+            data-camera={diagonal ? "diagonal" : "overhead"}
+            data-zoom={zoom}
+          />
           {!ready && <p>Preparing battlefield…</p>}
           {ids.map((_, i) => (
             <span
@@ -185,12 +259,36 @@ export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
         >
           {paused ? <Play /> : <Pause />}
         </button>
-        <button onClick={() => setSpeed(speed === 4 ? 1 : speed * 2)}>
+        <button onClick={cycleSpeed} title="Battle speed">
           {speed}×
         </button>
-        <button onClick={finish}>
-          Skip <FastForward size={16} />
-        </button>
+        {!classic && (
+          <>
+            <button
+              className="angle"
+              aria-label="Switch camera angle"
+              title="Switch camera angle"
+              onClick={() => setDiagonal((v) => !v)}
+            >
+              <Camera size={17} />
+              {diagonal ? "Diagonal" : "Overhead"}
+            </button>
+            <button
+              aria-label="Zoom out"
+              disabled={!zoom}
+              onClick={() => zoomBy(-1)}
+            >
+              <ZoomOut size={18} />
+            </button>
+            <button
+              aria-label="Zoom in"
+              disabled={zoom === 5}
+              onClick={() => zoomBy(1)}
+            >
+              <ZoomIn size={18} />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ export { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
+import { wounds } from "./wounds";
+export { stoneMaps } from "./court";
 import { court } from "./court";
 import type { Fight } from "../combat";
 
@@ -11,6 +13,7 @@ export function battlefield(
   canvas: HTMLCanvasElement,
   fight: Fight,
   chapter: number,
+  maps: T.Texture[],
 ) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
@@ -27,7 +30,7 @@ export function battlefield(
   scene.fog = new T.Fog([0xb8a293, 0x709a98, 0xafacbc][chapter], 23, 36);
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
-  const ambient = court(scene, map, chapter);
+  const ambient = court(scene, map, chapter, maps);
   const homes = fight.ids.map(() => new V());
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
@@ -77,6 +80,8 @@ export function battlefield(
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
     : 1;
+  const blood = wounds(scene, fight, homes, scalar);
+  let redraw: (() => void) | undefined;
   let portrait = false,
     aspect = 1;
   function resize() {
@@ -87,8 +92,8 @@ export function battlefield(
     aspect = w / h;
     portrait = aspect < 1.12;
     const width = portrait
-      ? Math.max(8.6, aspect * 10.4)
-      : Math.max(14.8, aspect * 7.95);
+      ? Math.max(9.4, aspect * 11.6)
+      : Math.max(14.2, aspect * 8.45);
     camera.left = -width / 2;
     camera.right = width / 2;
     camera.top = width / aspect / 2;
@@ -101,7 +106,7 @@ export function battlefield(
       const side = i < 4 ? 1 : -1;
       const j = i % 4;
       if (portrait) {
-        const span = Math.min(5.1, 2.95 / aspect);
+        const span = Math.min(3.9, 3.2 / aspect);
         v.set(
           (j - 1.5) * 1.94,
           0,
@@ -111,7 +116,39 @@ export function battlefield(
         v.set(-side * (j % 2 ? 4.7 : 2.08), 0, [-2.38, -1.45, 1.29, 2.55][j]);
     });
   }
-  const observer = new ResizeObserver(resize);
+  // Pan in camera space. Recenter when the player zooms all the way out.
+  let panX = 0,
+    panY = 0,
+    drag: { id: number; x: number; y: number } | undefined;
+  const startDrag = (e: PointerEvent) => {
+    if (!Number(canvas.dataset.zoom) || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  const dragView = (e: PointerEvent) => {
+    if (drag?.id !== e.pointerId) return;
+    const bound = (a: number) => Math.min(1, Math.max(-1, a));
+    const scale = (Number(canvas.dataset.zoom) * 0.14) / camera.zoom;
+    panX = bound(
+      panX - (2 * (e.clientX - drag.x)) / canvas.clientWidth / scale,
+    );
+    panY = bound(
+      panY + (2 * (e.clientY - drag.y)) / canvas.clientHeight / scale,
+    );
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    redraw?.();
+  };
+  const release = (e: PointerEvent) => {
+    if (drag?.id === e.pointerId) drag = undefined;
+  };
+  canvas.addEventListener("pointerdown", startDrag);
+  canvas.addEventListener("pointermove", dragView);
+  canvas.addEventListener("lostpointercapture", release);
+  const observer = new ResizeObserver(() => {
+    resize();
+    redraw?.();
+  });
   observer.observe(canvas);
   resize();
   const point = new V(),
@@ -121,16 +158,27 @@ export function battlefield(
   const labels = Array.from(
     canvas.parentElement!.querySelectorAll<HTMLElement>(".impactNumber"),
   );
-  function draw(step: number, p: number, time: number) {
+  function draw(
+    step: number,
+    p: number,
+    time: number,
+    lens: { diagonal: boolean; zoom: number },
+  ) {
+    redraw = () => draw(step, p, time, lens);
+    if (!lens.zoom) {
+      panX = panY = 0;
+      drag = undefined;
+    }
     const frame = fight.frames[step],
       actor = frame.actor;
-    const role = rigs[actor]?.unit.role;
+    const role = frame.burnTick ? undefined : rigs[actor]?.unit.role;
     const hit = frame.change.findIndex((v) => v !== 0);
     const target = hit === -1 ? Math.max(0, actor) : hit;
     const heal =
       frame.change.some((v) => v > 0) || frame.log.endsWith("Sunlit vow");
     const dragon = role === "Dragon";
-    const ranged = dragon || role === "Ranger" || role === "Cleric";
+    const ranged =
+      frame.burnTick || dragon || role === "Ranger" || role === "Cleric";
     const multi = frame.change.filter((v) => v < 0).length > 1;
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
@@ -143,33 +191,55 @@ export function battlefield(
     const strike = smooth((p - 0.08) / 0.31) * (1 - smooth((p - 0.38) / 0.18));
     const after = (p - impact) / (1 - impact);
     const power = actor < 0 ? 0 : Math.max(0, 1 - Math.abs(p - impact) * 7);
-    ambient(time);
-    const focus = actor < 0 ? 0 : push * scalar;
-    point.copy(ranged ? dest : aim).multiplyScalar(focus * 0.13);
-    const shake = 0.037 * power * scalar;
+    ambient(time, portrait);
+    blood(step, after);
+    const focus = actor < 0 || panX || panY ? 0 : push * scalar;
+    // A broad overhead view and a lower view looking over the party.
+    // Move toward impact when zoomed while keeping multi-target attacks centered.
+    point
+      .copy(multi ? aim : ranged ? dest : aim)
+      .multiplyScalar(focus * (0.035 + lens.zoom * 0.095));
+    const yaw = lens.diagonal
+      ? portrait
+        ? -0.22
+        : -0.55
+      : portrait
+        ? 0
+        : -0.11;
+    const elevation = ((lens.diagonal ? 30 : 48) * pi) / 180;
+    const distance = 20 * Math.cos(elevation);
+    const shake = 0.022 * power * scalar;
+    const height = portrait ? 1.08 : 1.21;
     camera.position.set(
-      point.x + shake * Math.sin(p * 103),
-      portrait ? 14 : 10,
-      (portrait ? 15 : 19) + point.z,
+      point.x + distance * Math.sin(yaw) + shake * Math.sin(p * 103),
+      height + 20 * Math.sin(elevation),
+      point.z + distance * Math.cos(yaw),
     );
-    camera.lookAt(point.x, portrait ? 1.02 : 1.04, point.z);
-    camera.zoom = 1 + focus * 0.062;
+    camera.lookAt(point.x, height, point.z);
+    camera.zoom =
+      (1 + lens.zoom * 0.14 + focus * 0.025) *
+      (lens.diagonal ? (portrait ? 0.87 : 0.91) : 1);
+    const panScale = 1 - 1 / (1 + lens.zoom * 0.14);
+    camera.translateX(panX * camera.right * panScale);
+    camera.translateY(panY * camera.top * panScale);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash } = rigs[i];
-      const active = i === actor;
+      const active = i === actor && !frame.burnTick;
       const hitNow = frame.change[i] < 0,
         healed = frame.change[i] > 0;
       const dead = frame.hp[i] === 0;
-      const down = dead ? (hitNow ? smooth(after * 1.6) : 1) : 0;
+      const down = dead ? (hitNow ? smooth(after * 1.15) : 1) : 0;
       const recoil =
-        hitNow && after >= 0 ? Math.sin(pi * clamp(after * 1.4)) : 0;
+        hitNow && after >= 0
+          ? Math.sin(pi * clamp(after * 1.4)) * (1 - down)
+          : 0;
       const pos = unit.root.position.copy(homes[i]);
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
-      if (recoil > 0)
+      if (recoil > 0 && !frame.burnTick)
         pos.addScaledVector(
           multi ? homes[i].clone().normalize() : dir,
           0.23 * recoil,
@@ -231,7 +301,7 @@ export function battlefield(
         beacon.position.copy(pos).setY(0.12);
         beacon.material.opacity = 0.42 + 0.17 * Math.sin(time * 6);
       }
-      beacon.visible = actor >= 0;
+      beacon.visible = actor >= 0 && !frame.burnTick;
       circle.material.opacity = active ? 0.99 : 0.34;
       circle.scale.setScalar(active ? 1.1 + 0.09 * Math.sin(time * 8) : 1);
       flash(
@@ -255,11 +325,11 @@ export function battlefield(
           ")";
       }
     }
-    pulse.color.setHex(heal ? 0x53ffaf : 0xffb450);
+    pulse.color.setHex(frame.burnTick ? 0xff3806 : heal ? 0x53ffaf : 0xffb450);
     pulse.intensity = power * 15;
     pulse.position.copy(multi ? aim : dest).setY(1.9);
     shot.visible = bolt.visible =
-      actor >= 0 && ranged && p > 0.23 && p < impact;
+      !frame.burnTick && actor >= 0 && ranged && p > 0.23 && p < impact;
     if (shot.visible) {
       const flight = clamp((p - 0.23) / 0.3);
       shot.position
@@ -320,6 +390,9 @@ export function battlefield(
   return {
     draw,
     dispose() {
+      canvas.removeEventListener("pointerdown", startDrag);
+      canvas.removeEventListener("pointermove", dragView);
+      canvas.removeEventListener("lostpointercapture", release);
       observer.disconnect();
       disposeScene(scene);
       renderer.dispose();

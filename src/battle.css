@@ -215,3 +215,53 @@
     justify-content: space-around;
   }
 }
+
+.arena .burn {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  border: 1px solid #ff9345;
+  background: linear-gradient(#8a270e, #39130c);
+  color: #ffe0a2;
+  gap: 2px;
+  padding: 2px 4px;
+  font: 700 12px Inter;
+  border-radius: 5px;
+  z-index: 1;
+}
+.theater .actions .angle {
+  gap: 7px;
+  color: var(--gold);
+  min-width: 128px;
+}
+.theater .actions button {
+  min-width: 44px;
+}
+@media (max-width: 600px) {
+  .theater .actions {
+    gap: 5px;
+  }
+  .theater .actions > button:not(.primary) {
+    padding: 5px 8px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .theater .actions .angle {
+    min-width: 102px;
+  }
+  .arena .burn {
+    left: 4%;
+    top: 0;
+    padding: 1px 2px;
+    font-size: 10px;
+  }
+}
+.field canvas:not([data-zoom="0"]) {
+  touch-action: none;
+  cursor: grab;
+}
+.field canvas:not([data-zoom="0"]):active {
+  cursor: grabbing;
+}
