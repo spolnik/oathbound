@@ -1,0 +1,25 @@
+# Oathbound
+
+A single-player, browser-based medieval knight collector. The first prototype includes a three-chapter campaign, four-on-four automatic battles, summons, and random loot.
+
+## Run locally
+
+Use Node.js 24 and npm. Run `npm ci` once, then `npm run dev` and open [Oathbound](http://localhost:5180/).
+
+Keep using the same browser profile and address. The game stores your progress in IndexedDB and uses session storage to recover interrupted writes. Use one tab at a time. Open Settings to export or restore a JSON backup before changing devices, ports or browsers. Clearing site data removes local progress. There is no account, cloud sync or payment system.
+
+## Play
+
+- Begin a battle with the four starting knights. Pause, accelerate or skip the replay. Your party earns experience and a piece of gear on victory. Replaying a cleared stage gives smaller shard and XP rewards.
+- Open the armory from a victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
+- Spend 100 shards per summon. Epic or better is guaranteed within ten summons and Legendary within eighty. Duplicate knights become gold.
+- Under Knights, select a reserve knight and replace a party member. Gear stays with its wearer.
+
+## Development
+
+- `npm test` runs the game and save validation tests.
+- `npm run build` type-checks and builds static files in `dist`.
+- `npm run e2e` exercises the game in isolated Microsoft Edge profiles using Playwright.
+- [Game data and rules](src/game.ts) feed the [battle simulator](src/combat.ts), which produces frames for the UI. The current build uses portrait combat, four role skills and one opponent pool. Balance is provisional.
+- The [art prompts](docs/art.md) document original generated backgrounds, portraits and loot. Assets and fonts are bundled locally.
+- [Blender source](art/helm.py) builds the great helm. Rebuild with `blender --background --factory-startup --python-exit-code 1 --python art/helm.py`. Blender is optional for development. The browser loads the exported [model](public/helm.glb) on the Summon screen via Three.js with an illustrated fallback.

@@ -1,0 +1,67 @@
+import type { Save } from "./game";
+
+function integer(value: number, max = Number.MAX_SAFE_INTEGER, min = 0) {
+  return Number.isSafeInteger(value) && value >= min && value <= max;
+}
+function distinct(values: unknown[]) {
+  return values.length === new Set(values).size;
+}
+function knights(list: number[]) {
+  return (
+    Array.isArray(list) && distinct(list) && list.every((id) => integer(id, 11))
+  );
+}
+export function parseBackup(text: string): Save {
+  const s: Save = JSON.parse(text);
+  if (
+    s?.version !== 1 ||
+    !integer(s.gold) ||
+    !integer(s.shards) ||
+    !integer(s.legend, 79) ||
+    !integer(s.epic, 9) ||
+    !integer(s.cleared, 15) ||
+    !knights(s.roster) ||
+    !knights(s.team) ||
+    s.team.length !== 4 ||
+    !s.team.every((id) => s.roster.includes(id)) ||
+    !Array.isArray(s.xp) ||
+    s.xp.length !== 12 ||
+    !s.xp.every((x) => integer(x)) ||
+    !Array.isArray(s.gear)
+  ) {
+    throw Error("Invalid save");
+  }
+  const occupied = new Set<string>();
+  const ids = new Set<string>();
+  for (const g of s.gear) {
+    if (
+      !integer(g.tier, 6, 1) ||
+      !integer(g.plus, 16) ||
+      !integer(g.slot, 5) ||
+      !integer(g.rank, 4) ||
+      !integer(g.main, 5) ||
+      !integer(g.set, 5) ||
+      typeof g.id !== "string" ||
+      !g.id ||
+      ids.has(g.id) ||
+      !Array.isArray(g.subs) ||
+      g.subs.length > 4 ||
+      !g.subs.every(
+        (pair) =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          integer(pair[0], 5) &&
+          integer(pair[1], 100, 1),
+      ) ||
+      !distinct([g.main, ...g.subs.map(([i]) => i)])
+    )
+      throw Error("Invalid equipment");
+    ids.add(g.id);
+    if (g.owner === null) continue;
+    const key = g.owner + "-" + g.slot;
+    if (!s.roster.includes(g.owner) || occupied.has(key))
+      throw Error("Invalid owner");
+    occupied.add(key);
+  }
+  return s;
+}
