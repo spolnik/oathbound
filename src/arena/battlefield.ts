@@ -31,6 +31,7 @@ export function battlefield(
   const homes = fight.ids.map(() => new V());
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
+    if (id === 16) unit.root.scale.setScalar(1.65);
     if (id === 15) unit.root.scale.setScalar(1.25);
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
@@ -69,6 +70,9 @@ export function battlefield(
     }),
   );
   scene.add(slash);
+  const embers = Array.from({ length: 36 }, () =>
+    glow(scene, map, 0xff5414, 1.05),
+  );
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
     : 1;
@@ -89,6 +93,10 @@ export function battlefield(
     camera.top = width / aspect / 2;
     camera.bottom = -camera.top;
     homes.forEach((v, i) => {
+      if (fight.ids[i] === 16) {
+        v.set(portrait ? 0 : 3.18, 0, portrait ? -3 : 0);
+        return;
+      }
       const side = i < 4 ? 1 : -1;
       const j = i % 4;
       if (portrait) {
@@ -120,12 +128,15 @@ export function battlefield(
     const target = hit === -1 ? Math.max(0, actor) : hit;
     const heal =
       frame.change.some((v) => v > 0) || frame.log.endsWith("Sunlit vow");
-    const ranged = role === "Ranger" || role === "Cleric";
+    const dragon = role === "Dragon";
+    const ranged = dragon || role === "Ranger" || role === "Cleric";
     const multi = frame.change.filter((v) => v < 0).length > 1;
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
     dir.subVectors(dest, origin).normalize();
-    aim.copy(dest).addScaledVector(dir, -1.46);
+    aim
+      .copy(dest)
+      .addScaledVector(dir, fight.ids[target] === 16 ? -2.6 : -1.46);
     if (multi) aim.copy(origin).multiplyScalar(0.22);
     const push = smooth((p - 0.07) / 0.36) * (1 - smooth((p - 0.61) / 0.36));
     const strike = smooth((p - 0.08) / 0.31) * (1 - smooth((p - 0.38) / 0.18));
@@ -257,6 +268,24 @@ export function battlefield(
       bolt.visible = !heal;
       bolt.quaternion.setFromUnitVectors(up, dir);
     }
+    for (let i = 0; i < embers.length; i++) {
+      const ember = embers[i];
+      const flight = (p - 0.22 - (i % 9) * 0.018) / 0.31;
+      const victim = multi ? i % 4 : target;
+      ember.visible =
+        dragon && flight >= 0 && flight <= 1.05 && frame.change[victim] < 0;
+      if (!ember.visible) continue;
+      ember.position
+        .copy(origin)
+        .addScaledVector(dir, 1.85)
+        .setY(2.44)
+        .lerp(point.copy(homes[victim]).setY(1.03), flight);
+      ember.position.y += Math.sin(i * 157 + time * 9) * 0.24;
+      ember.position.x += Math.cos(i * 13) * 0.17;
+      ember.material.opacity = 0.87;
+      ember.material.color.setHex(i % 3 === 0 ? 0xffcd38 : 0xff3610);
+    }
+    if (dragon) bolt.visible = shot.visible = false;
     slash.visible = actor >= 0 && !ranged && p > 0.37 && p < 0.72;
     if (slash.visible) {
       slash.position.copy(rigs[actor].unit.root.position).setY(1.23);

@@ -34,6 +34,7 @@ const histories = [
   "When the river froze, the Raider hauled his longboat ashore and turned its sail into a banner. His crew followed him inland, swinging the same axes they used to cut the ice.",
   "A Blackguard surrenders a name in exchange for an iron mask. On stormy nights the watchmen at Stonebridge hear the lost names rattling inside those empty suits of armor.",
   "The Dread King promised to guard the northern pass until his last soldier returned. The last soldier deserted. Centuries later, the king still walks the road with the fires of his ruined hall burning between his ribs.",
+  "The last smith of Ironhold bargained with Ashwing for a single coal. When the forge went cold, the dragon came to collect every blade it had tempered.",
 ];
 
 export function Gallery({
@@ -58,7 +59,7 @@ export function Gallery({
     : -1;
   const tone = (k: number) => (hostile ? "enemyRank" : "r" + ranks[k]);
   const label = (k: number) =>
-    hostile ? (k === 15 ? "Boss" : "Enemy") : rarity[ranks[k]];
+    hostile ? (k >= 15 ? "Boss" : "Enemy") : rarity[ranks[k]];
   const [skill, info] = skills[roles[id]];
   return (
     <main className="page codex">
@@ -136,7 +137,12 @@ export function Gallery({
             <div className="bioHeader">
               <div>
                 <small>
-                  {label(id)} · {hostile ? "Campaign" : houses[house[id]]}
+                  {label(id)} ·{" "}
+                  {id === 16
+                    ? "Dragon hunts"
+                    : hostile
+                      ? "Campaign"
+                      : houses[house[id]]}
                 </small>
                 <h2>{names[id]}</h2>
                 <p>
@@ -155,7 +161,10 @@ export function Gallery({
             </div>
             {hostile ? (
               <p>
-                First encounter · {code(first)} {stages[first]}
+                First encounter ·{" "}
+                {id === 16
+                  ? "Dragon hunt 1"
+                  : code(first) + " " + stages[first]}
               </p>
             ) : owned ? (
               <button className="primary" onClick={() => inspect(id)}>

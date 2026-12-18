@@ -12,14 +12,16 @@ import {
   bounty,
   chapters,
   code,
-  enemies,
-  level,
+  difficulties,
+  unlocked,
+  gearTier,
   names,
   pool,
   sets,
   stages,
   type Save,
 } from "./game";
+import { encounter, progress, limit, gems, type Mode } from "./modes";
 import { Currency, Face, Icon } from "./ui";
 const points = [
   [15, 72],
@@ -31,131 +33,262 @@ const points = [
 export function Campaign({
   save,
   stage,
+  mode,
+  difficulty,
   select,
   battle,
   edit,
 }: {
   save: Save;
   stage: number;
+  mode: Mode;
+  difficulty: (index: number) => void;
   select: (i: number) => void;
   battle: () => void;
   edit: (slot: number) => void;
 }) {
-  const chapter = Math.floor(stage / 5);
+  const campaign = mode === "Campaign",
+    tower = mode === "Tower";
+  const { title, chapter, foes, lv, boss } = encounter(save, mode, stage);
   const base = chapter * 5;
-  const { gold, shards } = bounty(stage, stage >= save.cleared);
-  const locked = stage > save.cleared;
+  const completed = progress(save, mode),
+    d = save.difficulty ?? 0;
+  const first = stage >= completed;
+  const { gold, xp } = bounty(stage, first, d);
+  const locked = stage > completed;
+  const group = tower ? 10 : 5,
+    section = Math.floor(stage / group);
+  const noun = tower ? "Floor" : "Hunt";
   return (
     <main className="campaign">
-      <div className="map">
-        <div className="heading">
-          <small>Chapter {["I", "II", "III"][chapter]}</small>
-          <h1>{chapters[chapter]}</h1>
-          <div className="progress">
-            <Flag size={16} /> {Math.max(0, Math.min(5, save.cleared - base))} /
-            5 stages cleared
-          </div>
-        </div>
-        <svg className="route" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path
-            vectorEffect="non-scaling-stroke"
-            d="M15 72 C22 69 21 55 32 55 S43 62 51 62 S55 49 68 47 S77 38 84 30"
-          />
-        </svg>
-        {points.map(([x, y], j) => {
-          const i = base + j;
-          const Mark =
-            i < save.cleared
-              ? Check
-              : j === 4
-                ? Skull
-                : i > save.cleared
-                  ? LockKeyhole
-                  : Swords;
-          return (
-            <button
-              aria-label={"Stage " + code(i) + " " + stages[i]}
-              key={i}
-              style={{ left: x + "%", top: y + "%" }}
-              className={
-                "pin " +
-                (i === stage ? "chosen " : "") +
-                (i > save.cleared ? "locked " : "") +
-                (j === 4 ? "boss" : "")
-              }
-              onClick={() => select(i)}
+      <div className={"map " + mode.toLowerCase() + "Map"}>
+        {campaign ? (
+          <>
+            <div className="heading">
+              <div className="challenge" aria-label="Campaign difficulty">
+                {difficulties.map((name, i) => (
+                  <button
+                    key={name}
+                    disabled={!unlocked(save, i)}
+                    aria-pressed={i === d}
+                    onClick={() => difficulty(i)}
+                    title={
+                      unlocked(save, i)
+                        ? name
+                        : "Finish " + difficulties[i - 1] + " to unlock"
+                    }
+                  >
+                    {!unlocked(save, i) && <LockKeyhole size={12} />}
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <small>Chapter {["I", "II", "III"][chapter]}</small>
+              <h1>{chapters[chapter]}</h1>
+              <div className="progress">
+                <Flag size={16} /> {Math.max(0, Math.min(5, completed - base))}{" "}
+                / 5 stages cleared
+              </div>
+            </div>
+            <svg
+              className="route"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
             >
-              <Mark />
-              <span>{code(i)}</span>
-            </button>
-          );
-        })}
-        <div className="pager">
-          <button
-            aria-label="Previous chapter"
-            disabled={!chapter}
-            onClick={() => select(base - 5)}
-          >
-            <ChevronLeft />
-          </button>
-          {chapters.map((c, i) => (
-            <button
-              key={c}
-              title={c}
-              className={chapter === i ? "current" : ""}
-              aria-label={c}
-              onClick={() =>
-                select(Math.min(i * 5 + 4, Math.max(save.cleared, i * 5)))
-              }
-            >
-              {["I", "II", "III"][i]}
-            </button>
-          ))}
-          <button
-            aria-label="Next chapter"
-            disabled={chapter === 2}
-            onClick={() => select(base + 5)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
+              <path
+                vectorEffect="non-scaling-stroke"
+                d="M15 72 C22 69 21 55 32 55 S43 62 51 62 S55 49 68 47 S77 38 84 30"
+              />
+            </svg>
+            {points.map(([x, y], j) => {
+              const i = base + j;
+              const Mark =
+                i < completed
+                  ? Check
+                  : j === 4
+                    ? Skull
+                    : i > completed
+                      ? LockKeyhole
+                      : Swords;
+              return (
+                <button
+                  aria-label={"Stage " + code(i) + " " + stages[i]}
+                  key={i}
+                  style={{ left: x + "%", top: y + "%" }}
+                  className={
+                    "pin " +
+                    (i === stage ? "chosen " : "") +
+                    (i > completed ? "locked " : "") +
+                    (j === 4 ? "boss" : "")
+                  }
+                  onClick={() => select(i)}
+                >
+                  <Mark />
+                  <span>{code(i)}</span>
+                </button>
+              );
+            })}
+            <div className="pager">
+              <button
+                aria-label="Previous chapter"
+                disabled={!chapter}
+                onClick={() => select(base - 5)}
+              >
+                <ChevronLeft />
+              </button>
+              {chapters.map((c, i) => (
+                <button
+                  key={c}
+                  title={c}
+                  className={chapter === i ? "current" : ""}
+                  aria-label={c}
+                  onClick={() =>
+                    select(Math.min(i * 5 + 4, Math.max(completed, i * 5)))
+                  }
+                >
+                  {["I", "II", "III"][i]}
+                </button>
+              ))}
+              <button
+                aria-label="Next chapter"
+                disabled={chapter === 2}
+                onClick={() => select(base + 5)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {tower ? null : (
+              <img src="/ashwing.webp" alt="Ashwing" className="huntArt" />
+            )}
+            <div className="heading">
+              <small>{tower ? "Gems for summons" : "Equipment hunts"}</small>
+              <h1>{tower ? "Tower of Oaths" : "Dragon’s Hoard"}</h1>
+              <div className="progress">
+                <Flag size={16} /> {completed} / {limit(mode)}{" "}
+                {tower ? "floors" : "hunts"} cleared
+              </div>
+            </div>
+            <div className="challengeBoard">
+              <div className="between">
+                <button
+                  aria-label={"Previous " + noun + " group"}
+                  disabled={!section}
+                  onClick={() => select(section * group - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <select
+                  aria-label={noun + " range"}
+                  value={section}
+                  onChange={(e) => select(Number(e.target.value) * group)}
+                >
+                  {Array.from({ length: limit(mode) / group }, (_, i) => (
+                    <option key={i} value={i}>
+                      {noun}s {i * group + 1}–{(i + 1) * group}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  aria-label={"Next " + noun + " group"}
+                  disabled={(section + 1) * group >= limit(mode)}
+                  onClick={() => select((section + 1) * group)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+              <div className="challengeLevels">
+                {Array.from({ length: group }, (_, i) => {
+                  const n = section * group + i;
+                  const Mark =
+                    n < completed
+                      ? Check
+                      : n > completed
+                        ? LockKeyhole
+                        : tower && i !== 9
+                          ? Swords
+                          : Skull;
+                  return (
+                    <button
+                      key={n}
+                      aria-label={noun + " " + (n + 1)}
+                      aria-pressed={stage === n}
+                      onClick={() => select(n)}
+                    >
+                      <Mark size={16} />
+                      {n + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
       </div>
       <aside className="dossier panel">
         <div className="stageTitle">
           <small>
-            {stage % 5 === 4 ? "Boss · " : ""}Stage {code(stage)}
+            {boss ? "Boss · " : ""}
+            {campaign ? difficulties[d] + " · Stage " + code(stage) : mode}
           </small>
-          <h2>{stages[stage]}</h2>
+          <h2>{title}</h2>
         </div>
         <div className="block">
           <div className="between">
-            <h3>Enemies</h3>
-            <span>Lv. {level(stage)}</span>
+            <h3>{mode === "Dragon" ? "Furnace breath" : "Enemies"}</h3>
+            <span>Lv. {lv}</span>
           </div>
           <div className="faces foes">
-            {enemies(stage).map((id, i) => (
+            {foes.map((id, i) => (
               <Face key={i} id={id} />
             ))}
+            {mode === "Dragon" && (
+              <p>Scorches the entire party every third round.</p>
+            )}
           </div>
         </div>
         <div className="block">
           <div className="between">
             <h3>Rewards</h3>
-            {stage >= save.cleared && <em>First clear</em>}
+            {mode !== "Dragon" && <em>{first ? "First clear" : "Replay"}</em>}
           </div>
           <div className="rewards">
-            <Currency id={6} n={gold} />
-            <Currency id={7} n={shards} />
-            <span className="money">
-              <Icon id={8} />
-              Gear ×1
-            </span>
+            {campaign ? (
+              <>
+                <Currency id={6} n={gold} />
+                <strong>+{xp} XP per knight</strong>
+              </>
+            ) : tower ? (
+              <>
+                <Currency id={7} n={gems(stage, first)} />
+                <strong>Summon gems</strong>
+              </>
+            ) : (
+              <span className="money">
+                <Icon id={8} />
+                Gear ×1 · {gearTier(stage)}–{gearTier(stage) + 1}★
+              </span>
+            )}
           </div>
           <p>
-            {pool(stage)
-              .map((i) => sets[i])
-              .join(" or ")}{" "}
-            · {1 + Math.floor(stage / 3)}–{2 + Math.floor(stage / 3)}★
+            {campaign
+              ? completed === stages.length
+                ? difficulties[d] +
+                  " complete. Replay any stage for gold and XP."
+                : d < 2
+                  ? "Finish " +
+                    difficulties[d] +
+                    " to unlock " +
+                    difficulties[d + 1] +
+                    "."
+                  : "Enhance gear to challenge higher levels."
+              : tower
+                ? "Every tenth floor has a boss and bonus gems."
+                : pool(stage)
+                    .map((i) => sets[i])
+                    .join(" or ") + " set"}
           </p>
         </div>
         <div className="block">
@@ -182,7 +315,7 @@ export function Campaign({
           {locked ? (
             <>
               <LockKeyhole size={18} />
-              Clear {code(stage - 1)} first
+              Clear {campaign ? code(stage - 1) : noun + " " + stage} first
             </>
           ) : (
             <>

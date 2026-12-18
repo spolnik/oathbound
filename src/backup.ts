@@ -1,4 +1,4 @@
-import type { Save } from "./game";
+import { unlocked, stages, type Save } from "./game";
 
 function integer(value: number, max = Number.MAX_SAFE_INTEGER, min = 0) {
   return Number.isSafeInteger(value) && value >= min && value <= max;
@@ -19,7 +19,15 @@ export function parseBackup(text: string): Save {
     !integer(s.shards) ||
     !integer(s.legend, 79) ||
     !integer(s.epic, 9) ||
-    !integer(s.cleared, 15) ||
+    !integer(s.cleared, stages.length) ||
+    !integer(s.tower ?? 0, 100) ||
+    !integer(s.dragon ?? 0, 15) ||
+    !integer(s.trainingXp ?? 0, Number.MAX_SAFE_INTEGER - 10000) ||
+    !integer(s.hardCleared ?? 0, stages.length) ||
+    !integer(s.nightmareCleared ?? 0, stages.length) ||
+    (!!s.hardCleared && !unlocked(s, 1)) ||
+    (!!s.nightmareCleared && !unlocked(s, 2)) ||
+    !unlocked(s, s.difficulty ?? 0) ||
     !knights(s.roster) ||
     !knights(s.team) ||
     s.team.length !== 4 ||
@@ -63,5 +71,13 @@ export function parseBackup(text: string): Save {
       throw Error("Invalid owner");
     occupied.add(key);
   }
-  return s;
+  return {
+    tower: 0,
+    dragon: 0,
+    trainingXp: 0,
+    hardCleared: 0,
+    nightmareCleared: 0,
+    difficulty: 0,
+    ...s,
+  };
 }

@@ -1,5 +1,6 @@
-import { attributes, enemies, names, roles, skills, type Save } from "./game";
+import { attributes, names, roles, skills, type Save } from "./game";
 
+import { encounter, type Mode } from "./modes";
 export type Totals = { dealt: number; taken: number; healing: number };
 export type Fight = ReturnType<typeof simulate>;
 export type Frame = {
@@ -10,18 +11,35 @@ export type Frame = {
   hp: number[];
   change: number[];
 };
-export function simulate(save: Save, stage: number, random = Math.random) {
-  const foes = enemies(stage);
+export function simulate(
+  save: Save,
+  stage: number,
+  random = Math.random,
+  mode: Mode = "Campaign",
+) {
+  const { foes, lv, boss: isBoss } = encounter(save, mode, stage);
   const ids = [...save.team, ...foes];
   const units = ids.map((id, i) => {
     if (i < 4) return attributes(save, id);
-    const scale = 1 + stage * 0.16 + stage * stage * 0.006;
+    const growth = lv - 1;
+    if (id === 16) {
+      const power = 1 + growth * 0.16;
+      return {
+        hp: Math.round(1440 * power),
+        atk: 138 * power,
+        def: 28 + growth * 1.9,
+        speed: 91 + growth,
+        crit: 8,
+        damage: 155,
+      };
+    }
+    const scale = (1 + growth * 0.19) * (isBoss ? 0.94 : 1);
     const boss = id === 15;
     return {
       hp: Math.round((boss ? 540 : id === 14 ? 325 : 255) * scale),
       atk: (boss ? 83 : 54) * scale,
-      def: 18 + stage * 2,
-      speed: 82 + stage * 2 + (id === 12 ? 16 : 0),
+      def: 18 + growth * 1.65,
+      speed: 82 + Math.min(growth * 1.25, 44) + (id === 12 ? 16 : 0),
       crit: 8,
       damage: 150,
     };
@@ -74,7 +92,7 @@ export function simulate(save: Save, stage: number, random = Math.random) {
           : special && role === "Ranger"
             ? targets.sort((a, b) => hp[a] - hp[b])[0]
             : targets[Math.floor(random() * targets.length)];
-        const group = special && role === "Reaver";
+        const group = special && (role === "Reaver" || role === "Dragon");
         const power = group
           ? 0.72
           : special

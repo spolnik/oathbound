@@ -38,7 +38,7 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     scene,
     new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.34 }),
   );
-  let angle = -0.055,
+  let angle = id === 16 ? -0.56 : -0.055,
     dragging = false,
     prev = 0,
     zoom = 1;
@@ -87,7 +87,19 @@ export function viewer(canvas: HTMLCanvasElement, id: number) {
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
     pose(model, t);
     const portrait = canvas.dataset.framing === "portrait";
-    if (portrait) {
+    if (id === 16) {
+      const close = portrait || zoom > 1;
+      camera.position.set(
+        0,
+        close ? 1.86 : 2.1,
+        close ? 3.9 : Math.max(6, 6.65 / camera.aspect),
+      );
+      camera.lookAt(
+        close ? 0.72 * Math.sin(angle) : 0,
+        close ? 1.48 : 1.04,
+        close ? 0.72 * Math.cos(angle) : 0,
+      );
+    } else if (portrait) {
       camera.position.set(
         0,
         1.68,

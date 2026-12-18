@@ -1,4 +1,4 @@
-import { Axe, BowArrow, Cross, Shield } from "lucide-react";
+import { Axe, Flame, BowArrow, Cross, Shield } from "lucide-react";
 import {
   roles,
   type Save,
@@ -12,6 +12,7 @@ import {
 } from "./game";
 export type Update = (fn: (next: Save) => void) => void;
 const symbols = {
+  Dragon: Flame,
   Guardian: Shield,
   Ranger: BowArrow,
   Reaver: Axe,
@@ -36,10 +37,20 @@ export function Face({ id, save }: { id: number; save?: Save }) {
     <span
       title={names[id]}
       className={"face " + (id >= ranks.length ? "enemyRank" : "r" + ranks[id])}
-      style={{
-        backgroundPosition:
-          ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",
-      }}
+      style={
+        id === 16
+          ? {
+              backgroundImage: "url(/ashwing-face.webp)",
+              backgroundSize: "cover",
+            }
+          : {
+              backgroundPosition:
+                ((id % 4) * 100) / 3 +
+                "% " +
+                (Math.floor(id / 4) * 100) / 3 +
+                "%",
+            }
+      }
     >
       <RoleBadge id={id} />
       {save && <b>{knightLevel(save, id)}</b>}
@@ -74,7 +85,7 @@ export function Item({ g }: { g: Gear }) {
 }
 export function Currency({ id, n }: { id: number; n: number }) {
   return (
-    <span className="money" title={id === 6 ? "Gold" : "Oath shards"}>
+    <span className="money" title={id === 6 ? "Gold" : "Gems"}>
       <Icon id={id} />
       {n.toLocaleString("en-US")}
     </span>

@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { FastForward, Pause, Play, Box, LayoutGrid } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
-import { stages, code } from "./game";
+import { code } from "./game";
 import type { Fight } from "./combat";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import "./battle.css";
 
-type Props = { fight: Fight; stage: number; finish: () => void };
-export function Battle({ fight, stage, finish }: Props) {
+type Props = {
+  fight: Fight;
+  stage: number;
+  mode: string;
+  title: string;
+  chapter: number;
+  finish: () => void;
+};
+export function Battle({ fight, stage, finish, mode, title, chapter }: Props) {
   const { frames, ids } = fight;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [classic, switchView] = useState(false);
@@ -38,7 +45,7 @@ export function Battle({ fight, stage, finish }: Props) {
       .then(async ({ battlefield, prepareKnights }) => {
         await prepareKnights(fight.ids);
         if (disposed) return;
-        scene.current = battlefield(surface, fight, Math.floor(stage / 5));
+        scene.current = battlefield(surface, fight, chapter);
         const c = clock.current;
         scene.current.draw(c.step, c.p, c.t);
         setReady(true);
@@ -50,7 +57,7 @@ export function Battle({ fight, stage, finish }: Props) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [classic, fight, stage]);
+  }, [classic, fight, chapter]);
   useEffect(() => {
     if ((!classic && !ready) || paused) return;
     let id = 0,
@@ -122,7 +129,7 @@ export function Battle({ fight, stage, finish }: Props) {
     <div className={"veil arena " + (classic ? "classic" : "theater")}>
       <div className="battleBar">
         <small>
-          {code(stage)} · {stages[stage]}
+          {mode === "Campaign" ? code(stage) : mode} · {title}
         </small>
         <button disabled={unavailable} onClick={() => switchView(!classic)}>
           {classic ? (

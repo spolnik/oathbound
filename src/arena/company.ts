@@ -32,7 +32,7 @@ function sheet(index: number) {
 async function load(id: number) {
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
-    sheet(Math.floor(id / 4)),
+    sheet(id === 16 ? -1 : Math.floor(id / 4)),
     sheet(-1),
   ]);
   scene.traverse((node) => {
@@ -93,6 +93,7 @@ export async function prepareKnights(ids: number[]) {
           id,
           load(id)
             .catch((e) => {
+              if (id === 16) throw e;
               console.warn("Using the lightweight knight for", id, e);
             })
             .finally(() => loading.delete(id)),
@@ -155,6 +156,25 @@ export function animateRecruit(
 ) {
   const breath = Math.sin(t * 2.35);
   const { id, hip, spine } = k.rest;
+  if (id === 16) {
+    k.hips.position.y = hip - down * 0.39;
+    k.body.rotation.x =
+      0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing;
+    k.head.rotation.set(
+      -0.04 * breath + 0.22 * swing,
+      0.11 * Math.sin(t * 1.6),
+      0,
+    );
+    k.cape.rotation.y = 0.27 * Math.sin(t * 1.9);
+    k.arms[1].hand.rotation.x = 0.26 * swing;
+    k.arms.forEach(({ arm, elbow }, i) => {
+      arm.rotation.z =
+        (i ? 1 : -1) * (0.08 * breath + 0.27 * swing - 0.6 * down);
+      elbow.rotation.y =
+        (i ? 1 : -1) * (0.08 * Math.sin(t * 2.35 - 0.8) - 0.16 * swing);
+    });
+    return;
+  }
   k.hips.position.y = hip - move * 0.074 - down * 0.49;
   k.hips.rotation.x = down * 1.25;
   k.body.position.y = spine + breath * 0.004;

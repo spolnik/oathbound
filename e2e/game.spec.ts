@@ -10,6 +10,7 @@ for (const [width, height] of [
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto("/");
+      await page.getByRole("button", { name: "New game" }).click();
       const click = (name: RegExp) =>
         page.getByRole("button", { name }).click();
       await expect(page.getByText("Outrider Camp")).toBeVisible();
@@ -25,10 +26,15 @@ for (const [width, height] of [
       await click(/Begin battle/i);
       await click(/Pause/);
       await click(/Skip/);
+      await click(/Next stage/);
+      await click(/^Dragon$/);
+      await click(/Begin battle/);
+      await click(/Skip/);
       await click(/View in armory/);
       await click(/Enhance/);
       await click(/^Equip · Aldric/);
       await page.reload();
+      await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByText("Watch Hill")).toBeVisible();
       await click(/^Armory$/);
       await expect(page.getByText("Unequip · Aldric")).toBeVisible();
@@ -49,6 +55,7 @@ for (const [width, height] of [
       await click(/Add to party/);
       await click(/Replace Aldric/);
       await page.reload();
+      await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByTitle("Aldric")).toHaveCount(0);
       await expect(page.getByRole("alert")).toHaveCount(0);
       expect(errors).toEqual([]);
@@ -58,6 +65,7 @@ for (const [width, height] of [
 
 test("backup round trip", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   const settings = page.getByRole("button", { name: "Settings" });
   await settings.click();
   const downloaded = page.waitForEvent("download");
@@ -71,6 +79,7 @@ test("backup round trip", async ({ page }) => {
   await page.getByLabel("Import a backup").setInputFiles(file);
   await page.getByText("Replace current save").click();
   await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Outrider Camp")).toBeVisible();
   await expect(page.getByText("0 / 5 stages cleared")).toBeVisible();
 });
@@ -82,6 +91,7 @@ for (const [width, height] of [
   test("party picker and damage at " + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
+    await page.getByRole("button", { name: "New game" }).click();
     const click = (name: RegExp) => page.getByRole("button", { name }).click();
     await expect(page.locator(".dossier .roleBadge")).toHaveCount(8);
     await click(/Change Rowan/);
@@ -115,6 +125,7 @@ for (const [width, height] of [
     await click(/Finn/);
     await click(/Save party/);
     await page.reload();
+    await page.getByRole("button", { name: "Continue" }).click();
     await click(/Begin battle/i);
     await expect(
       page.locator(".liveDamage").filter({ hasText: /[1-9]/ }).first(),
@@ -146,6 +157,7 @@ for (const width of [390, 1366]) {
   test("loadout and gallery at " + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
     await page.goto("/");
+    await page.getByRole("button", { name: "New game" }).click();
     const click = (name: RegExp) => page.getByRole("button", { name }).click();
     await click(/^Knights$/);
     await expect(page.locator(".rosterKnight")).toHaveCount(6);
@@ -164,7 +176,7 @@ for (const width of [390, 1366]) {
     await click(/^Elara Rare/);
     await click(/^View in Knights/);
     await expect(page.getByRole("heading", { name: "Elara" })).toBeVisible();
-    await click(/^Campaign$/);
+    await click(/^Dragon$/);
     await click(/Begin battle/i);
     await click(/Skip/);
     await click(/View in armory/);
@@ -185,6 +197,7 @@ for (const width of [390, 1366]) {
 test("interactive models and illustrations", async ({ page }, info) => {
   await page.setViewportSize({ width: 1320, height: 840 });
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
@@ -209,6 +222,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Begin battle").click();
   await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
     timeout: 12000,
@@ -227,6 +241,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
 });
 test("all knight models load in the gallery", async ({ page }, info) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByText("3D model").click();
   for (const btn of await page.locator(".archive .card").all()) {
@@ -260,8 +275,9 @@ test("summoning ceremony, replay and reload charge only for draws", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Summon", { exact: true }).click();
-  const balance = page.locator("header").getByTitle("Oath shards");
+  const balance = page.locator("header").getByTitle("Gems");
   await expect(page.getByText("Free preview")).toBeVisible({ timeout: 15000 });
   await expect(page.getByLabel("Seraph’s winged helm")).toBeVisible();
   await page.getByText("Free preview").click();
@@ -291,18 +307,18 @@ test("summoning ceremony, replay and reload charge only for draws", async ({
   await expect(balance).toHaveText("100");
   await page.getByRole("button", { name: /Summon ×1 100/ }).click();
   await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(balance).toHaveText("0");
   expect(errors).toEqual([]);
 });
 test("reduced motion goes straight to the results", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Summon", { exact: true }).click();
   await page.getByRole("button", { name: /Summon ×10/ }).click();
   await expect(page.locator(".reveal")).toHaveCount(10);
-  await expect(page.locator("header").getByTitle("Oath shards")).toHaveText(
-    "200",
-  );
+  await expect(page.locator("header").getByTitle("Gems")).toHaveText("200");
 });
 test("portrait combat and immediate summons work without WebGL", async ({
   page,
@@ -318,6 +334,7 @@ test("portrait combat and immediate summons work without WebGL", async ({
     });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Begin battle").click();
   await expect(page.getByText("3D unavailable")).toBeVisible({
     timeout: 15000,
@@ -336,12 +353,19 @@ test("campaign enemies have artwork and animated models", async ({
   page,
 }, info) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByRole("button", { name: /Enemies/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(4);
+  await expect(page.locator(".archive .card")).toHaveCount(5);
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
-  for (const name of ["Outlaw", "Raider", "Blackguard", "Dread King"]) {
+  for (const name of [
+    "Outlaw",
+    "Raider",
+    "Blackguard",
+    "Dread King",
+    "Ashwing",
+  ]) {
     await page.locator(".archive .card").filter({ hasText: name }).click();
     const model = page.getByLabel(name + " in 3D", { exact: false });
     await expect(model).toHaveAttribute("data-model", "blender");
@@ -359,6 +383,7 @@ test("portrait comparison tracks the selected knight", async ({
   await page.setViewportSize({ width: 1400, height: 940 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByText("3D model").click();
   for (const name of [

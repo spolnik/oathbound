@@ -45,3 +45,9 @@ blender --background --factory-startup --python-exit-code 1 --python art/knights
 This regenerates public/knights/0.glb through public/knights/15.glb and public/helm.glb. The script exports the same helmet fragments from Seraph's head a second time with a centered origin for summoning. The material names Plate, Cloth and Portrait tell the browser to bind the corresponding company sheet, keeping each shared image out of the GLBs. Visage, Hair and Mantling sample public/knights.webp. Landmark positions for each face guide the UV mapping over the jaw, eyelids, nose and lips. Braids, curls, beards, fur and mantle folds have their own geometry. The game expects the rigJoint property and the existing numeric IDs.
 
 The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
+
+## Ashwing
+
+Run `blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py` from the repository root. This builds the dragon boss in Blender, exports public/knights/16.glb and renders public/ashwing.webp and public/ashwing-face.webp in Cycles. The packed scene is written to .cache/Ashwing.blend. Copy it to art/Ashwing.blend after checking the results.
+
+The dragon uses the same joint keys as the knights. The mantle controls the tail, arm and elbow joints drive the wings and the left grip controls the jaw. The browser animates these separately from the human poses and draws fire along the paths to the actual targets.

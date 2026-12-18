@@ -16,6 +16,7 @@ export const names = [
   "Raider",
   "Blackguard",
   "Dread King",
+  "Ashwing",
 ];
 export const ranks = [2, 1, 1, 2, 0, 0, 2, 3, 3, 3, 4, 4];
 export const house = [0, 1, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2];
@@ -36,8 +37,10 @@ export const roles = [
   "Reaver",
   "Guardian",
   "Reaver",
+  "Dragon",
 ];
 export const skills = {
+  Dragon: ["Furnace breath", "Bathes the whole party in fire."],
   Guardian: [
     "Shield bash",
     "Heavy strike. Draws attacks until the next round.",
@@ -100,17 +103,31 @@ export const stages = [
   "Winter Throne",
 ];
 export const code = (i: number) => Math.floor(i / 5) + 1 + "–" + ((i % 5) + 1);
-export const level = (s: number) => s + 1;
+export const difficulties = ["Normal", "Hard", "Nightmare"];
+export const maxLevel = 30;
+export const xpPerLevel = 100;
+export const level = (s: number, d = 0) => 1 + s + d * stages.length;
+export function cleared(save: Save, d = save.difficulty ?? 0) {
+  return [save.cleared, save.hardCleared ?? 0, save.nightmareCleared ?? 0][d];
+}
+export const totalCleared = (save: Save) =>
+  difficulties.reduce((sum, _, d) => sum + cleared(save, d), 0);
+export const unlocked = (save: Save, d: number) =>
+  Number.isInteger(d) &&
+  !!difficulties[d] &&
+  (d === 0 || cleared(save, d - 1) === stages.length);
+export function changeDifficulty(save: Save, d: number) {
+  if (unlocked(save, d)) save.difficulty = d;
+}
+export const gearTier = (s: number) => 1 + Math.floor(s / 3);
 export const enemies = (s: number) =>
   s % 5 === 4 ? [14, 13, 12, 15] : s % 2 ? [12, 14, 13, 12] : [12, 13, 13, 12];
-export const bounty = (s: number, first: boolean) => ({
-  gold: 150 + s * 40,
-  shards: first ? 100 : 10,
+export const bounty = (s: number, first: boolean, d = 0) => ({
+  gold: 150 + (level(s, d) - 1) * 40,
+  xp: first ? 100 + d * 25 : 35 + 2 * (level(s, d) - 1),
 });
-export const pool = (s: number) => [
-  Math.floor(s / 5) * 2,
-  Math.floor(s / 5) * 2 + 1,
-];
+// Each trio of dragon hunts offers all six sets at the same star tier.
+export const pool = (s: number) => [(s % 3) * 2, (s % 3) * 2 + 1];
 export type Gear = {
   id: string;
   slot: number;
@@ -126,7 +143,13 @@ export type Save = {
   version: 1;
   gold: number;
   shards: number;
-  cleared: number;
+  cleared: number; // The original field always tracks Normal.
+  difficulty?: number;
+  tower?: number;
+  dragon?: number;
+  hardCleared?: number;
+  nightmareCleared?: number;
+  trainingXp?: number;
   team: number[];
   roster: number[];
   xp: number[];
@@ -150,6 +173,12 @@ export function fresh(): Save {
     gold: 1500,
     shards: 1200,
     cleared: 0,
+    tower: 0,
+    dragon: 0,
+    difficulty: 0,
+    hardCleared: 0,
+    nightmareCleared: 0,
+    trainingXp: 0,
     team: [0, 1, 2, 3],
     roster: [0, 1, 2, 3, 4, 5],
     xp: Array(12).fill(0),
@@ -159,7 +188,29 @@ export function fresh(): Save {
   };
 }
 export const knightLevel = (save: Save, id: number) =>
-  Math.min(30, 1 + Math.floor(save.xp[id] / 100));
+  Math.min(maxLevel, 1 + Math.floor(save.xp[id] / xpPerLevel));
+export const duplicateXp = (id: number) => xpPerLevel * (ranks[id] + 1);
+export function trainingQuote(save: Save, id: number, max = false) {
+  const current = knightLevel(save, id);
+  const balance = save.trainingXp ?? 0;
+  const levels = Math.min(
+    maxLevel - current,
+    max ? Math.floor(((save.xp[id] % xpPerLevel) + balance) / xpPerLevel) : 1,
+  );
+  const target = current + levels;
+  const cost = levels > 0 ? (target - 1) * xpPerLevel - save.xp[id] : 0;
+  return {
+    target,
+    cost,
+    enabled: save.roster.includes(id) && cost > 0 && cost <= balance,
+  };
+}
+export function train(save: Save, id: number, max = false) {
+  const { cost, enabled } = trainingQuote(save, id, max);
+  if (!enabled) return;
+  save.trainingXp = (save.trainingXp ?? 0) - cost;
+  save.xp[id] += cost;
+}
 const pick = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 export function summon(save: Save, count: number) {
   if (save.shards < count * 100 || ![1, 10].includes(count)) return [];
@@ -181,10 +232,11 @@ export function summon(save: Save, count: number) {
     save.epic = rank >= 3 ? 0 : save.epic + 1;
     const id = pick(ranks.flatMap((r, j) => (r === rank ? [j] : [])));
     const duplicate = save.roster.includes(id);
-    if (duplicate) save.gold += 200 * (rank + 1);
-    else {
+    if (duplicate) {
+      save.trainingXp = (save.trainingXp ?? 0) + duplicateXp(id);
+    } else {
       save.roster.push(id);
-      save.xp[id] = save.cleared * 100;
+      save.xp[id] = Math.min(maxLevel - 1, totalCleared(save)) * xpPerLevel;
     }
     draws.push({ id, duplicate });
   }
@@ -213,10 +265,10 @@ function rollSub(item: Gear) {
 }
 export function drop(s: number): Gear {
   const slot = pick([0, 1, 2, 3, 4, 5]);
-  const roll = Math.random() + s * 0.009;
+  const roll = Math.random() + s * 0.018;
   const rank =
     roll > 0.98 ? 4 : roll > 0.85 ? 3 : roll > 0.55 ? 2 : roll > 0.2 ? 1 : 0;
-  const tier = Math.min(6, 1 + Math.floor(s / 3) + pick([0, 1]));
+  const tier = gearTier(s) + pick([0, 1]);
   const item: Gear = {
     slot,
     set: pick(pool(s)),
@@ -245,13 +297,28 @@ export function equip(save: Save, item: Gear, id: number | null) {
   item.owner = id;
 }
 export function reward(save: Save, s: number) {
-  if (s > save.cleared || !stages[s]) throw Error("Stage unavailable");
-  const { gold, shards } = bounty(s, s === save.cleared);
+  const d = save.difficulty ?? 0;
+  if (!unlocked(save, d) || s > cleared(save) || !stages[s])
+    throw Error("Stage unavailable");
+  const first = s === cleared(save);
+  const { gold, xp } = bounty(s, first, d);
   save.gold += gold;
-  save.shards += shards;
-  save.team.forEach((id) => (save.xp[id] += s === save.cleared ? 100 : 35));
-  save.cleared = Math.max(save.cleared, s + 1);
-  save.gear.unshift(drop(s));
+
+  const earned = save.team.map((id) => {
+    const amount = Math.max(
+      0,
+      Math.min(xp, (maxLevel - 1) * xpPerLevel - save.xp[id]),
+    );
+    save.xp[id] += amount;
+    return amount;
+  });
+  if (first) {
+    if (d === 0) save.cleared = s + 1;
+    else if (d === 1) save.hardCleared = s + 1;
+    else save.nightmareCleared = s + 1;
+  }
+
+  return earned;
 }
 export function attributes(save: Save, id: number) {
   const items = save.gear.filter((g) => g.owner === id);

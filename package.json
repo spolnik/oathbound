@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
+    "balance": "node scripts/balance.mjs",
     "progress": "node scripts/progress.mjs"
   },
   "repository": {

@@ -1,7 +1,7 @@
 import { Helm } from "./Helm";
 import { useCallback, useState } from "react";
 import { Sparkles, FastForward, Play } from "lucide-react";
-import { names, ranks, rarity, summon, type Save } from "./game";
+import { names, ranks, rarity, duplicateXp, summon, type Save } from "./game";
 import { Currency, Face, type Update } from "./ui";
 import "./summon.css";
 
@@ -71,7 +71,7 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
               <b>{names[id]}</b>
               <em>
                 {duplicate
-                  ? "+" + 200 * (ranks[id] + 1) + " gold"
+                  ? "+" + duplicateXp(id) + " shared XP"
                   : "New · " + rarity[ranks[id]]}
               </em>
             </div>
@@ -105,7 +105,7 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
               ))}
             </div>
             <p>Common 40% · Uncommon 35% · Rare 20% · Epic 4% · Legendary 1%</p>
-            <p>Duplicates convert to gold. Earn more shards in the campaign.</p>
+            <p>Duplicates give shared XP. Earn gems in the Tower.</p>
             {showing ? (
               <div className="actions">
                 <button className="link" onClick={() => reveal([])}>

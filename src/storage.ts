@@ -7,16 +7,36 @@ const db = openDB("oathbound", 1, {
   },
 });
 const pendingKey = "oathbound.pending";
-type RecordV1 = { data: Save; revision: number; writer?: string };
-let revision = 0;
+const activeKey = "active";
+const original = "profile";
+type RecordV1 = {
+  data: Save;
+  revision: number;
+  writer?: string;
+  name?: string;
+  savedAt?: number;
+  manual?: boolean;
+};
+export type Slot = {
+  key: string;
+  name: string;
+  savedAt: number;
+  manual: boolean;
+  data: Save;
+};
+let revision = 0,
+  nextRevision = 0;
+let slot = original,
+  name = "First campaign";
 const writer = crypto.randomUUID();
 let queue = Promise.resolve();
 
 // A reload can interrupt IndexedDB between reading the revision and committing.
-// Keep only uncommitted changes in this tab, including the last known revision.
-async function commit(record: RecordV1, base: number) {
+// Old recovery records belong to the original profile.
+async function commit(key: string, record: RecordV1, base: number) {
   const tx = (await db).transaction("game", "readwrite");
-  const current: RecordV1 | undefined = await tx.store.get("profile");
+  const current: RecordV1 | undefined = await tx.store.get(key);
+  if (current?.manual) throw Error("Checkpoints are read-only.");
   if (
     current &&
     current.writer === record.writer &&
@@ -30,43 +50,120 @@ async function commit(record: RecordV1, base: number) {
       current.writer === record.writer &&
       current.revision < record.revision
     )
-  ) {
+  )
     throw Error("Another tab changed this save. Reload to continue.");
-  }
-  await tx.store.put(record, "profile");
+  await tx.store.put(record, key);
   await tx.done;
-  revision = record.revision;
-  if (revision === nextRevision) sessionStorage.removeItem(pendingKey);
-}
-let nextRevision = 0;
-export async function loadGame(): Promise<Save> {
-  const pending = sessionStorage.getItem(pendingKey);
-  if (pending) {
-    const { record, base } = JSON.parse(pending);
-    try {
-      await commit(record, base);
-    } catch (error) {
-      if (!(error instanceof Error && error.message.startsWith("Another tab")))
-        throw error;
-    }
-    sessionStorage.removeItem(pendingKey);
+  if (key === slot) {
+    revision = record.revision;
+    if (revision === nextRevision) sessionStorage.removeItem(pendingKey);
   }
-  const record = await (await db).get("game", "profile");
-  if (!record) return fresh();
-  if (record.data.version !== 1) throw Error("Unknown save version");
-  revision = nextRevision = record.revision;
-  return record.data;
+}
+export async function recover() {
+  const pending = sessionStorage.getItem(pendingKey);
+  if (!pending) return;
+  const { record, base, key = original } = JSON.parse(pending);
+  try {
+    await commit(key, record, base);
+  } catch (error) {
+    if (!(error instanceof Error && error.message.startsWith("Another tab")))
+      throw error;
+  }
+  sessionStorage.removeItem(pendingKey);
+}
+export async function library() {
+  await queue;
+  const tx = (await db).transaction("game");
+  const [keys, records] = await Promise.all([
+    tx.store.getAllKeys(),
+    tx.store.getAll(),
+  ]);
+  const active = records[keys.indexOf(activeKey)] ?? original;
+  const saves: Slot[] = [];
+  keys.forEach((key, i) => {
+    if (
+      typeof key !== "string" ||
+      (key !== original && !key.startsWith("slot:"))
+    )
+      return;
+    const record: RecordV1 = records[i];
+    if (record.data.version !== 1) throw Error("Unknown save version");
+    saves.push({
+      key,
+      name: record.name ?? "First campaign",
+      data: record.data,
+      savedAt: record.savedAt ?? 0,
+      manual: !!record.manual,
+    });
+  });
+  saves.sort((a, b) => b.savedAt - a.savedAt);
+  return {
+    saves,
+    current:
+      saves.find((s) => s.key === active) ?? saves.find((s) => !s.manual),
+  };
+}
+export async function enter(key?: string) {
+  await queue;
+  const tx = (await db).transaction("game", "readwrite");
+  const previous: RecordV1 | undefined = key
+    ? await tx.store.get(key)
+    : undefined;
+  if (key && previous?.data.version !== 1)
+    throw Error("This save is unavailable.");
+  const create = !previous || previous.manual;
+  const target = create ? "slot:" + crypto.randomUUID() : key!;
+  const next: RecordV1 = create
+    ? {
+        data: previous?.data ?? fresh(),
+        revision: 1,
+        writer,
+        name:
+          previous?.name ??
+          "Campaign " +
+            ((await tx.store.getAll()).filter(
+              (record) => record.data && !record.manual,
+            ).length +
+              1),
+        savedAt: Date.now(),
+      }
+    : previous;
+  if (create) await tx.store.add(next, target);
+  await tx.store.put(target, activeKey);
+  await tx.done;
+  slot = target;
+  name = next.name ?? "First campaign";
+  revision = nextRevision = next.revision;
+  return next.data;
+}
+export async function checkpoint(data: Save, label: string) {
+  await queue;
+  const record: RecordV1 = {
+    data,
+    revision: 1,
+    name: label.trim() || name,
+    savedAt: Date.now(),
+    manual: true,
+  };
+  await (await db).add("game", record, "slot:" + crypto.randomUUID());
 }
 export function persist(data: Save) {
-  const record = { data, revision: ++nextRevision, writer };
+  const key = slot;
+  const record = {
+    data,
+    revision: ++nextRevision,
+    writer,
+    name,
+    savedAt: Date.now(),
+  };
   try {
     sessionStorage.setItem(
       pendingKey,
-      JSON.stringify({ record, base: revision }),
+      JSON.stringify({ key, record, base: revision }),
     );
   } catch {
     /* IndexedDB can still save when session storage is full. */
   }
-  queue = queue.then(() => commit(record, record.revision - 1));
+  queue = queue.then(() => commit(key, record, record.revision - 1));
   return queue;
 }

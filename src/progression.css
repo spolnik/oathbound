@@ -1,0 +1,204 @@
+header nav {
+  gap: 0.22vw;
+}
+header nav button {
+  padding-inline: 0.72vw;
+  font-size: clamp(12px, 1vw, 15px);
+}
+@media (max-width: 1220px) {
+  header nav button {
+    flex-direction: column;
+    gap: 4px;
+    padding-inline: 0.6vw;
+  }
+}
+@media (max-width: 1050px) {
+  header .brand {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  header nav button {
+    font-size: clamp(9px, 2.4vw, 12px);
+    padding: 0;
+    gap: 3px;
+  }
+}
+.challenge,
+.challengeBoard {
+  border: 1px solid #aa8555a6;
+  background: #0a101aea;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px #0005;
+}
+.challenge {
+  display: inline-flex;
+  margin-bottom: clamp(10px, 2vh, 28px);
+}
+.challenge button,
+.challengeLevels button {
+  padding: 10px 15px;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.challenge button[aria-pressed="true"],
+.challengeLevels button[aria-pressed="true"] {
+  color: #ffdc94;
+  box-shadow: inset 0 0 0 1px #e1bb7a;
+  background: linear-gradient(#53391d, #211b14);
+}
+.challengeBoard {
+  width: min(90%, 490px);
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px;
+}
+.challengeBoard .between button {
+  width: 44px;
+  height: 40px;
+}
+.challengeBoard select {
+  font-family: Cinzel;
+  min-height: 36px;
+  padding: 5px 16px;
+}
+.challengeLevels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.challengeLevels button {
+  flex-direction: column;
+  border: 1px solid var(--border);
+  background: #1b222c;
+  font-size: 16px;
+  padding: 10px 2px;
+}
+.challengeLevels button svg {
+  color: var(--gold);
+}
+.towerMap:before,
+.dragonMap:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #070e19e6, transparent 65%);
+}
+.dragonMap:before {
+  background: radial-gradient(at 60% 48%, #e2642499, #300c0ec9 50%, #080611e8);
+}
+.huntArt {
+  position: absolute;
+  height: 90%;
+  width: 94%;
+  object-fit: contain;
+  inset: 0 0 auto auto;
+  filter: drop-shadow(0 10px 16px #250809);
+}
+.roleBadge.Dragon {
+  background: #a63418;
+}
+.face[title="Ashwing"] {
+  background-color: #300c0c;
+}
+.xpReport {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: 13px;
+}
+.xpReport > div {
+  padding: 8px 0;
+  background: #ffffff08;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.xpReport strong {
+  display: block;
+  color: #89e1cb;
+  margin: 3px 0;
+}
+.training progress {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  height: 8px;
+  border: 0;
+  accent-color: #e4ba74;
+}
+.training progress::-webkit-progress-bar {
+  background: #0b0f16;
+  border-radius: 4px;
+}
+.training progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #ae753f, #ffdb8d);
+  border-radius: 4px;
+}
+.trainActions {
+  display: flex;
+  gap: 8px;
+}
+.trainActions button.primary,
+.trainActions button.secondary {
+  margin-top: 12px;
+  padding: 9px 3px;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 14px Inter;
+}
+.trainActions span {
+  font-size: 12px;
+  font-weight: 400;
+}
+.knightInfo .training p {
+  font-size: 12px;
+}
+.knightInfo > div + div {
+  padding-top: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 920px) {
+  .challenge {
+    margin-bottom: 8px;
+  }
+  .challenge button {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .campaignMap .heading {
+    top: 3%;
+  }
+  .challengeBoard {
+    bottom: 4%;
+    padding: 8px;
+  }
+  .challengeLevels {
+    margin-top: 5px;
+    gap: 5px;
+  }
+  .challengeLevels button {
+    padding: 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .huntArt {
+    height: 81%;
+    width: 80%;
+    top: 1%;
+  }
+  .dragonMap .heading h1 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 440px) {
+  .trainActions span {
+    font-size: 11px;
+  }
+  .xpReport {
+    font-size: 11px;
+  }
+}

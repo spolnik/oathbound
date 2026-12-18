@@ -9,8 +9,14 @@ function Illustration({ id }: { id: number }) {
       role="img"
       aria-label={names[id] + " in armor"}
       style={{
-        backgroundImage: "url(/company-" + Math.floor(id / 4) + ".webp)",
-        backgroundPosition: ((id % 4) * 100) / 3 + "% center",
+        backgroundSize: id === 16 ? "contain" : undefined,
+        backgroundRepeat: "no-repeat",
+        backgroundImage:
+          id === 16
+            ? "url(/ashwing.webp)"
+            : "url(/company-" + Math.floor(id / 4) + ".webp)",
+        backgroundPosition:
+          id === 16 ? "center" : ((id % 4) * 100) / 3 + "% center",
       }}
     />
   );
@@ -132,13 +138,20 @@ export function Showcase({ id }: { id: number }) {
                   className="compareFace"
                   role="img"
                   aria-label={names[id] + " portrait"}
-                  style={{
-                    backgroundPosition:
-                      ((id % 4) * 100) / 3 +
-                      "% " +
-                      (Math.floor(id / 4) * 100) / 3 +
-                      "%",
-                  }}
+                  style={
+                    id === 16
+                      ? {
+                          backgroundImage: "url(/ashwing-face.webp)",
+                          backgroundSize: "cover",
+                        }
+                      : {
+                          backgroundPosition:
+                            ((id % 4) * 100) / 3 +
+                            "% " +
+                            (Math.floor(id / 4) * 100) / 3 +
+                            "%",
+                        }
+                  }
                 />
               ) : (
                 <Illustration id={id} />

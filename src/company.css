@@ -556,3 +556,11 @@
     width: 42px;
   }
 }
+.trainJump {
+  color: var(--gold);
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  background: #1f242c;
+}

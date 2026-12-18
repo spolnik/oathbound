@@ -20,6 +20,10 @@ import {
   sets,
   slots,
   knightLevel,
+  trainingQuote,
+  train,
+  maxLevel,
+  xpPerLevel,
   cost,
   enhance,
   equip,
@@ -111,6 +115,61 @@ function GearTile({ gear, slot }: { gear?: Gear; slot: number }) {
   );
 }
 
+function Training({
+  save,
+  knight,
+  update,
+}: Pick<Props, "save" | "knight" | "update">) {
+  const lv = knightLevel(save, knight),
+    maxed = lv === maxLevel;
+  const xp = maxed ? xpPerLevel : save.xp[knight] % xpPerLevel;
+  const [notice, announce] = useState("");
+  return (
+    <div className="training">
+      <div className="between">
+        <h3>Level {lv}</h3>
+        {maxed ? "Maximum level" : xp + " / " + xpPerLevel + " XP"}
+      </div>
+      <progress aria-label="Knight experience" max={xpPerLevel} value={xp} />
+      <div className="between">
+        Shared XP<strong>{save.trainingXp ?? 0}</strong>
+      </div>
+      {!maxed && (
+        <div className="trainActions">
+          {[false, true].map((max) => {
+            const quote = trainingQuote(save, knight, max);
+            return (
+              <button
+                key={String(max)}
+                className={max ? "secondary" : "primary"}
+                disabled={!quote.enabled}
+                onClick={() => {
+                  update((s) => train(s, knight, max));
+                  announce(
+                    names[knight] + " reached level " + quote.target + ".",
+                  );
+                }}
+              >
+                {max ? "Max" : "Level up"}
+                {quote.cost > 0 && (
+                  <span>
+                    Lv. {quote.target} · {quote.cost} XP
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <p role="status">
+        {notice ||
+          (maxed
+            ? "This knight has reached the level cap."
+            : "Spend XP from duplicate summons on any knight.")}
+      </p>
+    </div>
+  );
+}
 function KnightInfo({
   save,
   knight,
@@ -127,6 +186,7 @@ function KnightInfo({
         <h2>{skill}</h2>
         <p>{info} Every 3 rounds.</p>
       </div>
+      <Training {...{ save, knight, update }} />
       <div>
         <div className="between">
           <h3>Equipment</h3>
@@ -362,6 +422,21 @@ export function Company({
             <div>
               <RoleBadge id={knight} />
               {roles[knight]} <span>·</span> Lv. {knightLevel(save, knight)}
+              {knightLevel(save, knight) < maxLevel && (
+                <button
+                  className="trainJump"
+                  onClick={() => {
+                    open(false);
+                    requestAnimationFrame(() =>
+                      tools.current
+                        ?.querySelector(".training")
+                        ?.scrollIntoView({ block: "center" }),
+                    );
+                  }}
+                >
+                  Train
+                </button>
+              )}
             </div>
           </div>
           <div className="dressing">
@@ -465,14 +540,14 @@ export function Company({
                       ? "No matching gear"
                       : "Your armory is empty"}
                   </h3>
-                  <p>Win a campaign battle to earn equipment.</p>
+                  <p>Defeat Ashwing to earn equipment.</p>
                   {filter !== -1 && save.gear.length > 0 && (
                     <button className="secondary" onClick={() => showGear(-1)}>
                       Show all gear
                     </button>
                   )}
                   <button className="primary" onClick={play}>
-                    Campaign
+                    Hunt Dragon
                   </button>
                 </div>
               )}

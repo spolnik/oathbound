@@ -1,0 +1,142 @@
+import { test, expect, vi } from "vitest";
+import {
+  fresh,
+  train,
+  trainingQuote,
+  attributes,
+  knightLevel,
+  changeDifficulty,
+  unlocked,
+  cleared,
+  summon,
+  pool,
+  gearTier,
+} from "../src/game";
+import { parseBackup } from "../src/backup";
+import { simulate } from "../src/combat";
+import { victory, encounter, progress } from "../src/modes";
+
+test("duplicate XP can train a different knight, covers partial levels and never overdraws", () => {
+  const save = fresh();
+  delete save.trainingXp;
+  save.xp[1] = 35;
+  const random = vi.spyOn(Math, "random").mockReturnValue(0.2);
+  try {
+    expect(summon(save, 1)).toEqual([{ id: 0, duplicate: true }]);
+  } finally {
+    random.mockRestore();
+  }
+  expect(save.trainingXp).toBe(300);
+  const before = attributes(save, 1);
+  expect(trainingQuote(save, 1)).toMatchObject({
+    cost: 65,
+    target: 2,
+    enabled: true,
+  });
+  train(save, 1);
+  expect(attributes(save, 1).atk).toBeGreaterThan(before.atk);
+  train(save, 1, true);
+  expect(save.trainingXp).toBe(35);
+  expect(knightLevel(save, 1)).toBe(4);
+  train(save, 1);
+  train(save, 10, true);
+  expect(save.trainingXp).toBe(35);
+  save.trainingXp = 3000;
+  train(save, 10);
+  expect(save.xp[10]).toBe(0);
+  train(save, 1, true);
+  expect(save.trainingXp).toBe(400);
+  expect(knightLevel(save, 1)).toBe(30);
+  save.xp[0] = 2894;
+  save.xp[2] = 3100;
+  expect(victory(save, "Campaign", 0)).toEqual([6, 0, 0, 100]);
+  expect(save.xp[2]).toBe(3100);
+  expect(save.xp[4]).toBe(0);
+});
+test("all campaigns unlock in order and first clears are independent", () => {
+  const save = fresh();
+  for (const difficulty of [0, 1, 2]) {
+    changeDifficulty(save, difficulty);
+    expect(save.difficulty).toBe(difficulty);
+    expect(cleared(save)).toBe(0);
+    for (let i = 0; i < 15; i++) {
+      expect(unlocked(save, difficulty + 1)).toBe(false);
+      changeDifficulty(save, difficulty + 1);
+      expect(verification(save, i)).toBeGreaterThan(0);
+    }
+    expect(cleared(save)).toBe(15);
+    expect(parseBackup(JSON.stringify(save))).toEqual(save);
+  }
+  function verification(s: typeof save, index: number) {
+    const gold = s.gold;
+    victory(s, "Campaign", index);
+    expect(cleared(s)).toBe(index + 1);
+    return s.gold - gold;
+  }
+  expect(save.shards).toBe(1200);
+  expect(save.gear).toHaveLength(0);
+  expect(knightLevel(save, 0)).toBe(30);
+});
+test("100 ordered floors pay only gems, dragon only drops equipment", () => {
+  const save = fresh();
+  expect(() => victory(save, "Tower", 1)).toThrow();
+  expect(() => victory(save, "Dragon", 1)).toThrow();
+  for (let i = 0; i < 100; i++) {
+    expect(encounter(save, "Tower", i).boss).toBe((i + 1) % 10 === 0);
+    victory(save, "Tower", i);
+  }
+  expect(save.shards).toBe(13200);
+  victory(save, "Tower", 99);
+  victory(save, "Tower", 0);
+  expect(save.shards).toBe(13230);
+  expect(() => victory(save, "Tower", 100)).toThrow();
+  for (let s = 0; s < 15; s++) victory(save, "Dragon", s);
+  victory(save, "Dragon", 14);
+  expect(save.gear).toHaveLength(16);
+  expect(save.gear[0].tier).toBeGreaterThanOrEqual(5);
+  expect(save).toMatchObject({
+    gold: 1500,
+    xp: fresh().xp,
+    shards: 13230,
+    cleared: 0,
+    dragon: 15,
+    tower: 100,
+  });
+  expect(progress(parseBackup(JSON.stringify(save)), "Tower")).toBe(100);
+});
+test("every gear set can drop at every star tier", () => {
+  for (let group = 0; group < 5; group++) {
+    const stages = [0, 1, 2].map((n) => group * 3 + n);
+    expect(stages.flatMap(pool)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(stages.map(gearTier)).toEqual([group + 1, group + 1, group + 1]);
+  }
+});
+test("rejects impossible progress and corrupt shared XP", () => {
+  for (const bad of [
+    { difficulty: 2 },
+    { hardCleared: 1 },
+    { nightmareCleared: 1 },
+    { tower: 101 },
+    { dragon: 16 },
+    { trainingXp: -1 },
+    { trainingXp: 3.3 },
+  ]) {
+    expect(() => parseBackup(JSON.stringify({ ...fresh(), ...bad }))).toThrow();
+  }
+});
+test("Normal is beatable with the original party and the dragon breath hits four knights", () => {
+  const save = fresh();
+  for (let i = 0; i < 15; i++) {
+    expect(simulate(save, i, () => 0.5).won).toBe(true);
+    victory(save, "Campaign", i);
+  }
+  const battle = simulate(fresh(), 0, () => 0.5, "Dragon");
+  expect(battle.ids).toHaveLength(5);
+  expect(
+    battle.frames
+      .find((f) => f.actor === 4)
+      ?.change.slice(0, 4)
+      .every((n) => n < 0),
+  ).toBe(true);
+  expect(battle.won).toBe(true);
+});

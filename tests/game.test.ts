@@ -24,9 +24,9 @@ describe("campaign", () => {
     expect(() => reward(s, 1)).toThrow();
     reward(s, 0);
     reward(s, 0);
-    expect(s).toMatchObject({ cleared: 1, shards: 1310, gold: 1800 });
+    expect(s).toMatchObject({ cleared: 1, shards: 1200, gold: 1800 });
     expect(s.xp[0]).toBe(135);
-    expect(s.gear).toHaveLength(2);
+    expect(s.gear).toHaveLength(0);
   });
 });
 describe("gear", () => {
@@ -75,16 +75,18 @@ it("enforces pity, converts duplicates, and prevents overspending", () => {
       expect(ranks[pulls[9].id]).toBe(i === 7 ? 4 : 3);
     }
     expect(s.legend).toBe(0);
-    expect(s.gold).toBeGreaterThan(1500);
+    expect(s.trainingXp).toBeGreaterThan(0);
     expect(summon(s, 1)).toEqual([]);
   } finally {
     mock.mockRestore();
   }
 });
+import { victory } from "../src/modes";
 import { parseBackup } from "../src/backup";
 it("restores a populated save and rejects corrupt equipment and missing members", () => {
   const s = fresh();
   reward(s, 0);
+  victory(s, "Dragon", 0);
   equip(s, s.gear[0], 0);
   expect(parseBackup(JSON.stringify(s))).toEqual(s);
   expect(() =>
