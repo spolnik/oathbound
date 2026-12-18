@@ -7,7 +7,7 @@ The exporter converts those pivots to local transforms in metres.
 
 import itertools
 from collections import defaultdict
-from math import cos, exp, pi, sin, sqrt, tau
+from math import asin, cos, exp, pi, sin, sqrt, tau
 from pathlib import Path
 from random import Random
 
@@ -292,6 +292,7 @@ def body():
             (*neckline[idx], 21, 12),
             32,
         )
+
     else:
         loft(
             SKIN if not helm else DARK,
@@ -1364,69 +1365,191 @@ def blend_rows(points, y):
     return points[-1][1:]
 
 
-# Atlas coordinates at the bridge, nose tip, nostril line, cheek and temple.
-# On turned heads the far eye has fewer pixels than the near one.
+# Atlas coordinates at the bridge, nose tip, nostril line, pupil and
+# hairline on the unobstructed side of the painted head.
 landmarks = {
-    1: (484, 488, 120, 461, 435),
-    3: (1110, 1113, 114, 1089, 1064),
+    1: (484, 488, 120, 461, 431),
+    3: (1110, 1113, 114, 1089, 1057),
     4: (164, 165, 414, 142, 116),
-    6: (810, 816, 402, 786, 760),
-    8: (182, 189, 718, 156, 120),
-    9: (490, 496, 713, 466, 440),
-    10: (796, 801, 718, 774, 744),
+    6: (810, 816, 402, 786, 752),
+    8: (182, 189, 718, 156, 114),
+    9: (490, 496, 713, 466, 435),
+    10: (796, 801, 718, 774, 742),
 }
 
 
-def paint_face(x, y, w, cx, cy, spacing):
+def paint_face(x, y, angle, w, cx, cy, spacing):
     bridge, tip, nares, pupil, edge = landmarks[idx]
     u = abs(x)
     orbit = exp(-(((y - 102) / 10) ** 2))
     center = mix(mix(cx, bridge, orbit), tip, exp(-(((y - 116) / 6) ** 2)))
     span = mix(spacing, bridge - pupil, orbit)
-    # Allocate more of the outer cheek to the receding sides, where
-    # a frontal projection would stretch the last few pixels to the ear.
-    if u > 23:
-        u = mix(
-            u,
-            23 + (w - 23) * (1 - sqrt(max(0, 1 - ((u - 23) / (w - 23)) ** 1.5))),
-            0.56,
-        )
-    if u < 15:
+    # The original is a three-quarter view. The distant eye ends just
+    # a few pixels before the silhouette, leaving no cheek to project.
+    # Unwrap both sides by arc length from the visible eye to the ear.
+    if u <= 15:
         d = span * u / 15
     else:
-        d = mix(span, center - edge, (u - 15) / (w - 15))
-    # Turned portraits need a separate outer eye corner and cheek span.
-    # Preserve the scar on Darius's left cheek only.
-    tx = center - d if x < 0 else center + d
-    if x > 0 and idx in (6, 8, 9, 10):
-        far_pupil, canthus, temple = {
-            6: (832, 841, 850),
-            8: (205, 216, 225),
-            9: (511, 521, 529),
-            10: (818, 830, 844),
-        }[idx]
-        orbit = exp(-(((y - 102) / 10) ** 4))
-        # Separate spacing for the dark nostril, lips, eye and outer lid.
-        (offset,) = blend_rows(
-            [(0, 0), (6, 9), (15, 19), (23, 26), (w, temple - center)], u
-        )
-        (far,) = blend_rows(
-            [(0, center), (6, center + 8), (15, far_pupil), (23, canthus), (w, temple)],
-            u,
-        )
-        tx = mix(center + offset, far, orbit)
-    if idx in (6, 8, 9, 10):
-        cy += 1.2 * exp(-(((y - 103) / 14) ** 2)) * x / w
+        orbit_angle = asin(15 / w)
+        fraction = max(0, (abs(angle) - orbit_angle) / (pi / 2 - orbit_angle))
+        fraction *= 1 + 0.34 * (1 - fraction)
+        d = mix(span, center - edge, fraction)
+        # Taper the UV island under the jaw with the jaw itself.
+        d = mix(d, span + (u - 15) * 1.24, min(1, max(0, (y - 125) / 19)))
 
-    # Compress the dark underside of the nostrils onto the underside of
-    # the alar wings instead of stretching it across the nasal bridge.
+    tx = center - d
+
+    # Compress the dark underside of the nostrils onto the alar wings.
     eye, base, lip, _ = likeness[idx][2]
     (ny,) = blend_rows(
         [(103, eye), (115, nares - 6), (119.5, nares), (122, base + 1), (132, lip)], y
     )
     if 103 < y < 132:
         cy = mix(cy, ny, exp(-((u / 10) ** 4)))
+    # Lift the outer cheek slightly to account for the original head tilt.
+    cy += 5.5 * abs(sin(angle)) ** 3 * exp(-(((y - 112) / 26) ** 2))
     return tx, cy
+
+
+def face_material(rows):
+    """Bake the front grid to its own diffuse material for the turned portraits.
+    Use the original central features, then blend into the better exposed
+    cheek before the far eye. Keep the texture in the GLB and the .blend.
+    """
+    import numpy as np
+
+    sheet = bpy.data.images.load(
+        str(BASE / "public" / "knights.webp"), check_existing=True
+    )
+    pixels = np.empty(sheet.size[0] * sheet.size[1] * 4, dtype=np.float32)
+    sheet.pixels.foreach_get(pixels)
+    colors = pixels.reshape(sheet.size[1], sheet.size[0], 4)[::-1]
+
+    def bilinear(grid, x, y):
+        i = np.minimum(x.astype(int), grid.shape[1] - 2)
+        j = np.minimum(y.astype(int), grid.shape[0] - 2)
+        return mix(
+            mix(grid[j, i], grid[j, i + 1], (x - i)[..., None]),
+            mix(grid[j + 1, i], grid[j + 1, i + 1], (x - i)[..., None]),
+            (y - j)[..., None],
+        )
+
+    def smooth(t):
+        t = np.clip(t, 0.0, 1.0)
+        return (t * t * (3 - 2 * t))[..., None]
+
+    def sample(x, y):
+        return bilinear(colors, x - 0.5, y - 0.5)
+
+    size = 320
+    height, width = len(rows), len(rows[0])
+    gy, gx = np.mgrid[0:size, 0:size] / (size - 1)
+    x, y, _, u, v = bilinear(
+        np.array(rows), gx * (width - 1), gy * (height - 1)
+    ).transpose(2, 0, 1)
+    center = bilinear(
+        np.array(rows), np.full_like(gx, (width - 1) / 2), gy * (height - 1)
+    )[..., 3]
+    skin = sample(u, v)
+    if idx in (4, 10):
+        # Subdue the painted rim light at the jaw. It belongs on the
+        # silhouette of the illustration and moves with the camera in 3D.
+        rim = smooth((abs(gx - 0.5) - 0.21) / 0.21) * smooth((y - 110) / 15)
+        rgb = skin[..., :3]
+        skin[..., :3] = mix(
+            rgb,
+            rgb / (1 + 1.65 * np.maximum(0, rgb.max(axis=2, keepdims=True) - 0.32)),
+            rim,
+        )
+    if idx == 8:
+        # Darius carries his scar only on the near side. Diffuse skin
+        # tones inward from its border on the reconstructed side.
+        scar = np.interp(
+            v, [703, 708, 715, 723, 734, 746, 755], [170, 161, 149, 145, 141, 132, 127]
+        )
+        weight = (
+            smooth((v - 704) / 6)
+            * smooth((754 - v) / 9)
+            * smooth((9 - abs(u - scar)) / 4)
+            * smooth(x / 8)
+        )
+        sy, sx = np.where(weight[..., 0] > 0.01)
+        region = np.s_[sy.min() - 1 : sy.max() + 2, sx.min() - 1 : sx.max() + 2]
+        clean = skin[region].copy()
+        mask = weight[region]
+        for _ in range(180):
+            adjacent = (
+                np.roll(clean, -1, 0)
+                + np.roll(clean, 1, 0)
+                + np.roll(clean, -1, 1)
+                + np.roll(clean, 1, 1)
+            ) * 0.25
+            clean = mix(skin[region], adjacent, mask)
+        skin[region] = clean
+
+    # Preserve both original eyes where the source is frontal. For the
+    # turned heads keep the asymmetry at the bridge, philtrum and lips.
+    frontal = idx in (1, 3, 4)
+    radius = 25 if frontal else 8 + 8 * np.exp(-(((y - 130) / 8) ** 2))
+    skin = mix(
+        skin,
+        sample(center + (center - u) * (1 if frontal else 0.87), v),
+        smooth((radius + 4 - x) / 8) * (x > 0)[..., None],
+    )
+
+    # Tint the irises under the upper lid and restore a small catchlight
+    # at gallery scale. The glints face the same light on both sides.
+    eye_y = {1: 103, 3: 103, 4: 102.5, 6: 102, 8: 103, 9: 102.5, 10: 102.5}[idx]
+    dx = abs(x) - 15
+    dy = y - eye_y - 0.18 * dx
+    iris = np.hypot(dx, dy)
+    opening = smooth((1.68 - abs(dy) - 0.054 * dx * dx) / 0.67)
+    color = (
+        np.array([0.32, 0.23, 0.17, 1.0])
+        if idx in (6, 8, 9, 10)
+        else np.array([0.25, 0.31, 0.29, 1.0])
+    )
+    skin = mix(skin, np.array([0.57, 0.49, 0.42, 1]), opening * 0.34)
+    skin = mix(skin, color, opening * smooth((2.55 - iris) / 0.6))
+    skin = mix(
+        skin, np.array([0.055, 0.035, 0.032, 1]), opening * smooth((1.58 - iris) / 0.63)
+    )
+    glint = np.exp(-((dx + np.sign(x) * 0.68) ** 2 + (dy + 0.52) ** 2) / 0.26)[
+        ..., None
+    ]
+    skin = mix(skin, np.array([1, 0.96, 0.87, 1]), glint * 0.72)
+
+    tex = bpy.data.images.new(
+        names[idx] + " complexion", width=size, height=size, alpha=False
+    )
+    tex.colorspace_settings.name = "sRGB"
+    tex.pixels.foreach_set(np.ascontiguousarray(skin[::-1], dtype=np.float32).ravel())
+    tex.update()
+    tex.pack()
+    mat = materials[VISAGE].copy()
+    mat.name = "Complexion" + names[idx]
+    tree = mat.node_tree
+    node = tree.nodes.new("ShaderNodeTexImage")
+    node.image = tex
+    node.location = (-420, 260)
+    tree.links.new(
+        node.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
+    )
+    materials[mat.name] = mat
+    surface(
+        [
+            [
+                (
+                    *p[:3],
+                    1774 * (0.5 + (size - 1) * j / (width - 1)) / size,
+                    887 * (0.5 + (size - 1) * i / (height - 1)) / size,
+                )
+                for j, p in enumerate(row)
+            ]
+            for i, row in enumerate(rows)
+        ],
+        mat.name,
+    )
 
 
 def face():
@@ -1508,7 +1631,7 @@ def face():
                 dx = x * spacing / 15 * (1 - 0.15 * abs(u) ** 3)
                 tx = cx + dx - (cx - mid[0]) * abs(u) ** 3
                 if idx in landmarks:
-                    tx, cy = paint_face(x, y, w, cx, cy, spacing)
+                    tx, cy = paint_face(x, y, a, w, cx, cy, spacing)
                 if idx == 13:
                     tx -= max(0, u) ** 2 * 7
                 if idx == 5:
@@ -1529,7 +1652,8 @@ def face():
     if idx in landmarks:
         # The back samples a separate hair swatch. Split the UVs at each
         # ear so no triangle interpolates across the portrait atlas.
-        surface([row[18:55] for row in rows], VISAGE)
+        front_grid = [row[18:55] for row in rows]
+        face_material(front_grid)
         rear = []
         hx, hy, _, _ = hair[idx]
         for row in rows:
@@ -2687,11 +2811,14 @@ def build_meshes():
         data.from_pydata([xyz(p) - xyz(origin) for p in verts], [], faces)
         data.update()
         data.polygons.foreach_set("use_smooth", [True] * len(faces))
-        if key in (METAL, CLOTH, SKIN, VISAGE, LOCK, WEAVE):
+        if key in (METAL, CLOTH, SKIN, VISAGE, LOCK, WEAVE) or key.startswith(
+            "Complexion"
+        ):
             channel = data.uv_layers.new()
             channel.data.foreach_set(
                 "uv", [v for loop in data.loops for v in uv[loop.vertex_index]]
             )
+
         data.materials.append(materials[key])
         obj = bpy.data.objects.new(name + key, data)
         collection.objects.link(obj)
@@ -2771,7 +2898,7 @@ for idx, title in enumerate(names):
     bones["Root"][0].location.x = (idx - 7.5) * 1.32
     print(title, sum(len(faces) * 2 for _, faces, _ in groups.values()), "triangles")
 bpy.ops.object.select_all(action="DESELECT")
-# Open the editable source facing the company, with all four sheets packed.
+# Open the editable source facing the company, with the shared sheets and baked portraits packed.
 for screen_area in bpy.context.screen.areas:
     if screen_area.type == "VIEW_3D":
         viewport = screen_area.spaces.active

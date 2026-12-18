@@ -408,7 +408,16 @@ test("portrait comparison tracks the selected knight", async ({
     await expect(model).toHaveAttribute("data-framing", "portrait");
     await dlg.screenshot({ path: info.outputPath(name + ".png") });
     if (name !== "Seraph" && name !== "Osric") {
-      for (let i = 0; i < 6; i++) await model.press("ArrowRight");
+      const steps = ["Darius", "Isolde", "Imani", "Edric"].includes(name)
+        ? 4
+        : 3;
+      for (let i = 0; i < steps; i++) await model.press("ArrowLeft");
+      await model.screenshot({ path: info.outputPath(name + "-right.png") });
+      for (let i = 0; i < 3; i++) await model.press("ArrowLeft");
+      await model.screenshot({ path: info.outputPath(name + "-ear.png") });
+      for (let i = 0; i < steps + 6; i++) await model.press("ArrowRight");
+      await model.screenshot({ path: info.outputPath(name + "-left.png") });
+      for (let i = 0; i < 3; i++) await model.press("ArrowRight");
       await model.screenshot({ path: info.outputPath(name + "-side.png") });
       for (let i = 0; i < 6; i++) await model.press("ArrowRight");
       await model.screenshot({ path: info.outputPath(name + "-back.png") });

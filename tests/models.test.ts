@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { Box3, Mesh, type Object3D } from "three";
+import { Box3, Mesh, Texture, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { names } from "../src/game";
 
@@ -8,8 +8,22 @@ async function scene(path: string) {
   const bytes = await readFile(
     new URL("../public/" + path + ".glb", import.meta.url),
   );
-  return (await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, ""))
-    .scene;
+  // Node has no image decoder. Check the packed PNG here and exercise
+  // Three's real image decoding in the gallery browser test.
+  const loader = new GLTFLoader().register((parser) => ({
+    name: "CheckEmbeddedFace",
+    async loadTexture(index) {
+      const image = parser.json.images[parser.json.textures[index].source];
+      expect(image.mimeType).toBe("image/png");
+      const data = new DataView(
+        await parser.getDependency("bufferView", image.bufferView),
+      );
+      expect(data.getUint32(0)).toBe(0x89504e47);
+      expect([data.getUint32(16), data.getUint32(20)]).toEqual([320, 320]);
+      return new Texture();
+    },
+  }));
+  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
 }
 
 test("all combatants have finite rest poses at game scale", async () => {
@@ -35,6 +49,37 @@ test("all combatants have finite rest poses at game scale", async () => {
       }
     });
     expect(joints.size).toBe(15);
+  }
+});
+
+test("open faces keep the original head height and evenly map both cheeks", async () => {
+  for (const id of [1, 3, 4, 6, 8, 9, 10]) {
+    const model = await scene("knights/" + id);
+    let head!: Object3D;
+    model.traverse((o) => {
+      if (o.userData.rigJoint === "Head") head = o;
+    });
+    // Match the original spine and head pivots in Blender's portrait grid.
+    expect(head.position.y).toBeCloseTo((352 - 164) * 0.00265, 6);
+    const face = head.children.find(
+      (o): o is Mesh =>
+        o instanceof Mesh && o.material.name.startsWith("Complexion"),
+    );
+    expect(face?.material.map).toBeInstanceOf(Texture);
+    const { position, uv } = face!.geometry.attributes;
+    expect(uv.count).toBe(position.count);
+    // Outer cheek columns must continue to advance even where the skull
+    // curves away. A pinched far edge used to stretch one eye to the ear.
+    const eyeRow = Array.from({ length: position.count }, (_, i) => i)
+      .filter(
+        (i) => Math.abs(position.getY(i) / 0.00265 - (164 - 103.5)) < 0.01,
+      )
+      .sort((a, b) => position.getX(a) - position.getX(b));
+    expect(eyeRow.length).toBeGreaterThan(30);
+    for (let i = 1; i < eyeRow.length; i++) {
+      const delta = uv.getX(eyeRow[i]) - uv.getX(eyeRow[i - 1]);
+      expect(delta).toBeCloseTo(1 / (eyeRow.length - 1), 3);
+    }
   }
 });
 

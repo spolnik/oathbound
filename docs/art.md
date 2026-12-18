@@ -34,7 +34,7 @@ Use case: stylized-concept. The reference is our original knight roster. Create 
 
 ## Blender models
 
-Open [Company.blend](../art/Company.blend) in Blender 5.3. The five texture sheets are packed inside. Each combatant has a named collection, with rigid meshes parented to 15 joint objects. Switch to Material Preview to see the paint. The gallery, battle and summoning scenes in Three.js animate the joints. The painting supplies texture coordinates for the faces, cloth and armor, while shield curvature, helmets, weapon profiles, folds and limbs are modeled as geometry. The hidden sides and backs are interpreted from the front views.
+Open [Company.blend](../art/Company.blend) in Blender 5.3. Five shared texture sheets and seven baked face textures are packed inside. Each combatant has a named collection, with rigid meshes parented to 15 joint objects. Switch to Material Preview to see the paint. The gallery, battle and summoning scenes in Three.js animate the joints. The painting supplies texture coordinates for the faces, cloth and armor, while shield curvature, helmets, weapon profiles, folds and limbs are modeled as geometry. The hidden sides and backs are interpreted from the front views.
 
 Rebuild from the repository root with Blender 5.3 on your path.
 
@@ -46,7 +46,7 @@ This regenerates public/knights/0.glb through public/knights/15.glb and public/h
 
 The script writes a fresh packed .cache/Company.blend so a rebuild preserves manual edits to art/Company.blend. Copy the new scene into art after reviewing it. Changes made only in the Blender UI need to be ported to the script to survive regeneration. Run npm test to check model bounds, joint counts, texture coordinates and the match between Seraph’s helmet and the summon fragments.
 
-The seven open-faced knights Rowan, Elara, Finn, Imani, Darius, Isolde and Edric use individual portrait landmarks for each eye and the underside of the nose. Check both cheeks in the gallery before copying a rebuilt scene.
+The seven open-faced knights Rowan, Elara, Finn, Imani, Darius, Isolde and Edric keep their original necks and head pivots. Each has a 320 × 320 face texture embedded in its GLB. The Blender script uses portrait landmarks to map the eyes, nose and lips, reconstructs the obscured cheek from the visible side, and spaces the texture coordinates evenly around the face. Check both three-quarter views in the gallery before copying a rebuilt scene.
 
 The Dread King lives in the Dread King collection of [Company.blend](../art/Company.blend). His skull and drapery use the close portrait. Both sides of the axe use the engraving on the full-length painting. The axe follows GripR.
 

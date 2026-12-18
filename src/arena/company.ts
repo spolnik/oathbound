@@ -62,6 +62,14 @@ async function load(id: number) {
       m.color.setScalar(m.name === "Visage" ? 0.59 : 0.75);
       m.roughness = 0.9;
     }
+    if (m.name.startsWith("Complexion")) {
+      if (!m.map) throw new Error("Missing face material for " + names[id]);
+      m.map.anisotropy = 4;
+      m.emissiveMap = m.map;
+      m.emissive.setScalar(0.85);
+      m.color.setScalar(0.59);
+      m.roughness = 0.9;
+    }
     if (m.name.startsWith("Wyrm")) {
       m.map = texture;
       m.emissiveMap = texture;
