@@ -108,6 +108,7 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Rebuild the Hall of Vows with a 3D helmet burst, timed sound, a featured arrival and inspectable results ([2ce6512](https://github.com/spolnik/oathbound/commit/2ce6512)).
 - [x] Advance along a moving path through two waves of four guards before the boss in Dragon and all three equipment dungeons ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
 - [x] Guarantee an Epic or higher within 20 summons, preserving counter progress and backup compatibility ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
+- [x] Browse all 18 sets in the Forge, check drop chances and craft weapons for compatible wielders. Find gear under Knights and dragon hunts under Dungeons ([92aad32](https://github.com/spolnik/oathbound/commit/92aad32)).
 
 ## In progress
 
