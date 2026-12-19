@@ -1,3 +1,4 @@
+import { waveOf } from "./routes";
 import { useState } from "react";
 import { type Fight, type Totals } from "./combat";
 import { Face } from "./ui";
@@ -28,7 +29,7 @@ export function sideTotal(
 export function Report({ fight }: { fight: Fight }) {
   const [metric, select] = useState<keyof Totals>("dealt");
   const { ids, frames } = fight;
-  const { totals, round } = frames[frames.length - 1];
+  const { totals, round, wave } = frames[frames.length - 1];
   const max = Math.max(1, ...totals.map((t) => t[metric]));
   return (
     <section className="report" aria-label="Battle report">
@@ -51,6 +52,7 @@ export function Report({ fight }: { fight: Fight }) {
             </div>
             {ids.slice(start, start ? undefined : 4).map((id, j) => {
               const i = start + j;
+              if (wave && waveOf(i) > wave) return null;
               const value = totals[i][metric];
               return (
                 <div className="score" key={i}>

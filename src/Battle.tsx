@@ -10,6 +10,7 @@ import {
   Box,
   LayoutGrid,
 } from "lucide-react";
+import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
 import { code, scenery, hasFocus } from "./game";
 import type { LiveBattle } from "./combat";
@@ -263,19 +264,33 @@ export function Battle({
         dt /
         (c.step === 0
           ? 0.58
-          : frames[c.step].tick
-            ? 0.76
-            : classic
-              ? 0.77
-              : !reduced.current &&
-                  ids[frames[c.step].actor] === 16 &&
-                  frames[c.step].skill?.effect
-                ? 3.15
-                : 1.55);
-      if (previous < release && c.p >= release && c.p < impact)
+          : frames[c.step].advancing
+            ? classic || reduced.current
+              ? 0.65
+              : 2.55
+            : frames[c.step].tick
+              ? fight.route
+                ? 0.42
+                : 0.76
+              : classic
+                ? 0.77
+                : (frames[c.step].wave ?? 3) < 3
+                  ? 1.08
+                  : !reduced.current &&
+                      ids[frames[c.step].actor] === 16 &&
+                      frames[c.step].skill?.effect
+                    ? 3.15
+                    : 1.55);
+      if (
+        !frames[c.step].advancing &&
+        previous < release &&
+        c.p >= release &&
+        c.p < impact
+      )
         playBattleAudio(ids, frames[c.step], "release", speed);
       if (previous < impact && c.p >= impact) {
-        playBattleAudio(ids, frames[c.step], "impact", speed);
+        if (!frames[c.step].advancing)
+          playBattleAudio(ids, frames[c.step], "impact", speed);
         resolve(c.step);
       }
       if (c.p >= 1) {
@@ -349,6 +364,7 @@ export function Battle({
       <div className={"lineup " + (start ? "enemy" : "")}>
         {ids.slice(start, start ? undefined : 4).map((id, j) => {
           const i = start + j;
+          if (!present(i, frame.wave)) return null;
           return (
             <div
               key={i}
@@ -419,9 +435,11 @@ export function Battle({
             {[0, 4].map((start) => (
               <div key={start}>
                 {start === 4 && <Swords size={28} />}{" "}
-                {ids.slice(start, start ? undefined : 4).map((id, i) => (
-                  <Face key={i} id={id} />
-                ))}
+                {ids
+                  .slice(start, start ? (fight.route ? 8 : undefined) : 4)
+                  .map((id, i) => (
+                    <Face key={i} id={id} />
+                  ))}
               </div>
             ))}
           </div>
@@ -436,10 +454,23 @@ export function Battle({
           </button>
         </div>
       )}
-      {state.warning && (
-        <div className="prophecy" role="status">
-          {state.warning}
+      {fight.route && frame.wave ? (
+        <div
+          className="prophecy waveProgress"
+          role="status"
+          data-wave={frame.wave}
+        >
+          <span>Wave {frame.wave} / 3</span>
+          {frame.advancing
+            ? frame.log
+            : (state.warning ?? fight.route.areas[frame.wave - 1])}
         </div>
+      ) : (
+        state.warning && (
+          <div className="prophecy" role="status">
+            {state.warning}
+          </div>
+        )
       )}
       <div className="battleBar">
         <small>
@@ -515,7 +546,7 @@ export function Battle({
                 (marked(i) ? " marked" : "")
               }
               aria-hidden="true"
-              hidden={!state.hp[i]}
+              hidden={!state.hp[i] || !present(i, frame.wave)}
             >
               {effects(i)}
 

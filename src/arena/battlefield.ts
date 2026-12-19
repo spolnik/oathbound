@@ -1,3 +1,5 @@
+import { waveOf, present } from "../routes";
+import { span } from "./procession";
 import { dress } from "./equipment";
 import * as T from "three";
 import { conditionAura } from "./conditions";
@@ -180,13 +182,18 @@ export function battlefield(
     camera.top = width / aspect / 2;
     camera.bottom = -camera.top;
     homes.forEach((v, i) => {
-      if (fight.ids[i] === 16 || (i === 4 && fight.ids.length === 5)) {
+      // The final chamber uses the boss formation, regardless of earlier guards.
+      const offset = fight.route && i >= 12 ? 8 : 0;
+      const slot = i - offset;
+      const count = fight.route && !offset ? 8 : fight.ids.length - offset;
+      if (fight.ids[i] === 16 || (slot === 4 && count === 5)) {
         v.set(portrait ? 0 : 3.18, 0, portrait ? -3 : 0);
         return;
       }
       const side = i < 4 ? 1 : -1;
-      if (i >= 4 && fight.ids.length === 7) {
-        const lane = fight.ids[4] === 66 ? [0, -1, 1][i - 4] : i - 5;
+      if (i >= 4 && count === 7) {
+        const lane =
+          fight.ids[offset + 4] === 66 ? [0, -1, 1][slot - 4] : slot - 5;
         if (portrait) v.set(lane * 2.35, 0, lane ? -2.8 : -4.6);
         else v.set(lane ? 2.54 : 4.65, 0, lane * 2.31);
         return;
@@ -236,7 +243,7 @@ export function battlefield(
       let nearest = Infinity,
         slot = -1;
       rigs.forEach(({ unit, shadow }, i) => {
-        if (!living[i]) return;
+        if (!living[i] || !unit.root.visible) return;
         const hit = ray
           .intersectObject(unit.root, true)
           .find((h) => h.object !== shadow && h.object.visible);
@@ -251,7 +258,7 @@ export function battlefield(
     let best = Infinity,
       chosen = -1;
     rigs.forEach(({ unit }, i) => {
-      if (!living[i]) return;
+      if (!living[i] || !unit.root.visible) return;
       const radius = Math.max(
         22,
         pixels * (fight.ids[i] === 16 ? 1.8 : 0.64) * unit.root.scale.x,
@@ -407,8 +414,15 @@ export function battlefield(
     const strike = smooth((p - 0.08) / 0.31) * (1 - smooth((p - 0.38) / 0.18));
     const after = (p - impact) / (1 - impact);
     const power = actor < 0 ? 0 : Math.max(0, 1 - Math.abs(p - impact) * 7);
-    ambient(time, portrait);
-    blood(step, after);
+    const traveling = !!frame.advancing && p < 1 && !!scalar;
+    const stride = traveling ? smooth(p) : 1;
+    const distanceAlong = frame.wave ? span * (frame.wave - 2 + stride) : 0;
+    const gallop = traveling ? Math.sin(p * pi) : 0;
+    if (frame.wave) canvas.dataset.wave = String(frame.wave);
+    if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
+    else delete canvas.dataset.travel;
+    ambient(time, portrait, distanceAlong);
+    blood(step, after, distanceAlong, portrait);
     // Manual panning takes priority until the view is recentered.
     const follow = lens.action && actor >= 0 && !panX && !panY;
     const focus = follow ? push : 0;
@@ -428,6 +442,8 @@ export function battlefield(
     const distance = 20 * Math.cos(elevation);
     const shake = follow ? 0.022 * power : 0;
     const height = portrait ? 1.08 : 1.21;
+    if (portrait) point.z -= 1.46 * gallop;
+    else point.x += 1.46 * gallop;
     camera.position.set(
       point.x + distance * Math.sin(yaw) + shake * Math.sin(p * 103),
       height + 20 * Math.sin(elevation),
@@ -435,7 +451,7 @@ export function battlefield(
     );
     camera.lookAt(point.x, height, point.z);
     camera.zoom =
-      (1 + lens.zoom * 0.14 + focus * 0.025) *
+      (1 + lens.zoom * 0.14 * (1 - gallop) + focus * 0.025 - 0.08 * gallop) *
       (lens.diagonal ? (portrait ? 0.87 : 0.91) : 1);
     const panScale = 1 - 1 / (1 + lens.zoom * 0.14);
     camera.translateX(panX * camera.right * panScale);
@@ -443,8 +459,22 @@ export function battlefield(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const resolved = after >= 0 ? frame : fight.frames[Math.max(0, step - 1)];
+    // A fallen knight stays where the last fatal hit landed, even after a revive.
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash, shadow, aura } = rigs[i];
+      const passing = traveling && i >= 4 && waveOf(i) === frame.wave! - 1;
+      const onStage = present(i, frame.wave);
+      const visible = onStage || passing;
+      unit.root.visible = visible;
+      shadow.visible = visible;
+      if (!visible) {
+        aura.visible = false;
+        flash(-1, 0, 0, 0);
+        hud[i].visible = false;
+        hud[i].el.style.visibility = "hidden";
+        if (labels[i]) labels[i].style.opacity = "0";
+        continue;
+      }
       const active = i === actor && !tick;
       const hitNow = frame.change[i] < 0,
         healed =
@@ -464,6 +494,24 @@ export function battlefield(
           ? Math.sin(pi * clamp(after * 1.4)) * (1 - down)
           : 0;
       const pos = unit.root.position.copy(homes[i]);
+      if (frame.wave) {
+        let location = waveOf(i);
+        if (i < 4 && dead) {
+          let at = step;
+          while (at > 0 && !fight.frames[at - 1].hp[i]) at--;
+          location = fight.frames[at].wave!;
+        }
+        const offset = location ? (location - 1) * span - distanceAlong : 0;
+        if (portrait) pos.z -= offset;
+        else pos.x += offset;
+        if (i < 4 && !dead && traveling) {
+          const drift =
+            gallop *
+            (0.72 * Math.sin(i * 1.6) + 0.25 * Math.sin(2 * pi * p + i));
+          if (portrait) pos.z -= drift;
+          else pos.x += drift;
+        }
+      }
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
@@ -484,7 +532,11 @@ export function battlefield(
           ? Math.atan2(Math.sin(turn), Math.cos(turn)) * push
           : 0);
       const running =
-        movement > 0 && movement < 1 ? Math.sin(movement * pi) : 0;
+        i < 4 && !dead && traveling
+          ? Math.min(1, gallop * 2.7)
+          : movement > 0 && movement < 1
+            ? Math.sin(movement * pi)
+            : 0;
       // Two-handed axes rotate about a shared haft in the rig. Blend
       // wind-up into contact there, without a second wrist rotation.
       const axe = "rest" in unit && twoHandedAxe(unit.rest.id);
@@ -622,6 +674,8 @@ export function battlefield(
       bar.span = Math.max(bar.width, Math.min(columns, count) * 23);
       bar.visible =
         !!resolved.hp[i] &&
+        onStage &&
+        (!traveling || i < 4 || stride > 0.78) &&
         x >= 0 &&
         x <= fieldWidth &&
         y <= fieldHeight + 15 &&

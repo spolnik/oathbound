@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   names,
+  epicGuarantee,
   mythicalGuarantee,
   ranks,
   rarity,
@@ -204,8 +205,8 @@ export function Summon({
         <div className="altar">
           <div className="pity">
             <h3>
-              Epic+ in {10 - save.epic} · Legendary in {80 - save.legend} or
-              better
+              Epic+ in {epicGuarantee - save.epic} · Legendary in{" "}
+              {80 - save.legend} or better
             </h3>
             <p className="mythicPity">
               Mythical · Flamus 0.01% · Guaranteed within {left}{" "}
@@ -264,9 +265,9 @@ export function Summon({
           </div>
         ))}
         <p>
-          Every 10 summons guarantee an Epic or better. Every 80 guarantee a
-          Legendary or better. Flamus is guaranteed within 1,000. Each counter
-          resets when its requirement is met.
+          Every {epicGuarantee} summons guarantee an Epic or better. Every 80
+          guarantee a Legendary or better. Flamus is guaranteed within 1,000.
+          Each counter resets when its requirement is met.
         </p>
         <p>
           Duplicates give shared XP. Earn gems in the Tower. Previews and

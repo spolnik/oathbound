@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passage } from "./procession";
 import { Forge, pi } from "./forge";
 import { flame, glow, sparks, texture } from "./effects";
 import { stonework } from "./court";
@@ -760,8 +761,24 @@ export function landscape(
       }),
     );
   const dust = sparks(scene, 180, tint, ice ? 2.45 : 1.75);
-  return (time: number, portrait: boolean) => {
+  const track =
+    cave || (region >= 6 && region <= 8)
+      ? passage(scene, map, zone, dark)
+      : null;
+  return (time: number, portrait: boolean, distance = 0) => {
     rear.position.z = portrait ? -2.28 : 0;
+    if (track) {
+      track(time, portrait, distance);
+      groundMap.offset.set(
+        -0.35 + (portrait ? 0 : distance / 20),
+        -0.35 + (portrait ? distance / 20 : 0),
+      );
+      // Leave space for the winding road through the outer chambers.
+      const remaining = 1 - distance / 30;
+      rear.scale.x = 1 + (portrait ? 0.14 : 0.74) * remaining;
+      rear.position.x = portrait ? 0 : 3.4 * remaining;
+      rear.position.z -= remaining * (portrait ? 4.7 : 1.9);
+    }
     fires.forEach((f, i) => (f.material.uniforms.time.value = time + i));
     glows.forEach(
       (g, i) => (g.material.opacity = 0.53 + 0.13 * Math.cos(time * 7 + i)),

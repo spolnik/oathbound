@@ -26,6 +26,7 @@ test("Gallery plays both voice takes with the rig motion", async ({
 test("voice clips are exclusive to 1x and changing speed stops the speaker", async ({
   page,
 }) => {
+  test.setTimeout(65000);
   const requests: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/voices/")) requests.push(r.url());
@@ -59,7 +60,7 @@ test("voice clips are exclusive to 1x and changing speed stops the speaker", asy
   const speed = page.getByTitle("Battle speed");
   await expect(speed).toHaveText("2×");
   await expect(page.locator(".arena .effects .burn").first()).toBeVisible({
-    timeout: 15000,
+    timeout: 48000,
   });
   expect(requests).toEqual([]);
   await speed.click();
@@ -81,7 +82,7 @@ for (const width of [1366, 390])
   test(
     "Ashwing flies over the group, lands and keeps his debuffs at " + width,
     async ({ page }, info) => {
-      test.setTimeout(50000);
+      test.setTimeout(80000);
       await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
       await page.addInitScript(() =>
         localStorage.setItem("oathbound.battleSpeed", "2"),
@@ -93,6 +94,7 @@ for (const width of [1366, 390])
       const arena = page.locator(".arena");
       const field = arena.locator("canvas");
       await expect(arena.locator(".unitHud.dragon .hpTicks i")).toHaveCount(5);
+      await expect(field).toHaveAttribute("data-wave", "3", { timeout: 40000 });
       await expect(arena.locator(".enemy .hpTicks i")).toHaveCount(5);
       await expect(
         arena.locator(".unitHud.ally").first().locator(".hpTicks i"),

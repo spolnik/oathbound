@@ -88,7 +88,7 @@ test("opposing effects replace, matching effects refresh and poison is capped", 
   expect(effectChance(10, 110)).toBe(20);
 });
 test("casting at full health affects all allies and expires after their own actions", () => {
-  const b = createBattle(fresh(), 0, () => 0.5, "Dragon");
+  const b = createBattle(fresh(), 0, () => 0.5, "Dragon", null);
   expect(b.turn?.actor).toBe(1);
   b.advance({ skill: 2, target: 2 });
   expect(b.frames[1].affected).toEqual([0, 1, 2, 3]);
@@ -102,7 +102,7 @@ test("casting at full health affects all allies and expires after their own acti
 test("resisting protects against the status without preventing direct damage", () => {
   const save = fresh();
   save.team = [19, 0, 2, 3];
-  const b = createBattle(save, 0, () => 0.999, "Dragon");
+  const b = createBattle(save, 0, () => 0.999, "Dragon", null);
   b.advance({ skill: 2, target: 4 });
   const cast = b.frames[1];
   expect(cast.resisted).toEqual([4]);
@@ -112,7 +112,7 @@ test("resisting protects against the status without preventing direct damage", (
 test("two poisons from different casters tick twice and credit their own damage", () => {
   const save = fresh();
   save.team = [19, 24, 0, 3];
-  const b = createBattle(save, 0, () => 0.5, "Dragon");
+  const b = createBattle(save, 0, () => 0.5, "Dragon", null);
   while (b.turn && b.turn.round <= 2) {
     const { round, options } = b.turn;
     const skill =
@@ -135,7 +135,7 @@ test("two poisons from different casters tick twice and credit their own damage"
 test("counterattacks resolve after a hit, once per defender and never off a tick", () => {
   const save = fresh();
   save.team = [0, 1, 2, 8];
-  const b = createBattle(save, 0, () => 0.5, "Dragon");
+  const b = createBattle(save, 0, () => 0.5, "Dragon", null);
   while (b.turn && b.turn.round === 1)
     b.advance(
       b.turn.actor === 3 ? { skill: 2, target: 0 } : { skill: 0, target: 4 },
@@ -148,7 +148,7 @@ test("immortality floors fatal damage until the protected unit acts", () => {
   const save = fresh();
   save.team = [11, 1, 2, 3];
   save.gear = [{ ...drop(0), owner: 11, main: 0, subs: [[3, 40]] }];
-  const b = createBattle(save, 14, () => 0.01, "Dragon");
+  const b = createBattle(save, 14, () => 0.01, "Dragon", null);
   expect(b.turn?.actor).toBe(0);
   b.advance({ skill: 3, target: 0 });
   const breath = b.frames.find((f) => f.actor === 4 && f.skill);

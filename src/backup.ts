@@ -4,6 +4,7 @@ import { availablePoints } from "./mastery";
 import {
   expandSave,
   isHero,
+  epicGuarantee,
   mythicalGuarantee,
   xpSlots,
   unlocked,
@@ -108,7 +109,7 @@ export function parseBackup(text: string): Save {
     !integer(s.shards) ||
     !integer(s.legend, 79) ||
     (s.mythical !== undefined && !integer(s.mythical, mythicalGuarantee - 1)) ||
-    !integer(s.epic, 9) ||
+    !integer(s.epic, epicGuarantee - 1) ||
     !integer(s.cleared, stages.length) ||
     !integer(s.tower ?? 0, 100) ||
     !integer(s.dragon ?? 0, 15) ||

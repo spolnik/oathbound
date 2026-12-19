@@ -1,3 +1,4 @@
+import { RoutePreview } from "./RoutePreview";
 import {
   LockKeyhole,
   Check,
@@ -144,6 +145,7 @@ export function Dungeons({
           ))}
           <b>Lv. {lv}</b> · +{dungeonOre(mode, stage)} ore
         </div>
+        <RoutePreview mode={mode} foes={foes} />
         <div className="lootLine">
           <small>One item per victory</small>
           <p>{spoils[h].map((i) => sets[i]).join(" · ")}</p>

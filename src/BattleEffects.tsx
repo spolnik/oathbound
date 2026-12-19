@@ -1,3 +1,4 @@
+import { present } from "./routes";
 import { passives } from "./talents";
 import { useRef } from "react";
 import {
@@ -169,6 +170,7 @@ export function BattleEffects({
             <h3>{start ? "Enemies" : "Your party"}</h3>
             {fight.ids.slice(start, start ? undefined : 4).map((_, offset) => {
               const i = start + offset;
+              if (!present(i, state.wave)) return null;
               const list = state.statuses[i];
               const stats = effective(fight.units[i], list);
               return (

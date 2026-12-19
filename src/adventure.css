@@ -697,3 +697,46 @@
     outline: 2px solid var(--gold);
   }
 }
+.waveProgress {
+  background: linear-gradient(90deg, #0b111c, #292330, #0b111c);
+  border-block: 1px solid var(--border);
+  color: #e4ddcb;
+}
+.waveProgress span {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding-right: 10px;
+  margin-right: 10px;
+  border-right: 1px solid var(--border);
+}
+.routePreview {
+  margin: 10px 0;
+  color: var(--gold);
+  font-size: 13px;
+  text-align: left;
+}
+.routePreview summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.routePreview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #efdfc4;
+  gap: 6px;
+  margin-block: 7px;
+}
+.game .routePreview .faces {
+  width: auto;
+  flex-shrink: 0;
+  gap: 4px;
+  margin: 0;
+}
+.game .routePreview .face {
+  width: clamp(28px, 2.6vw, 42px);
+}
+.game .routePreview .roleBadge {
+  width: 14px;
+}

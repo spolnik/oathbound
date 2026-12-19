@@ -103,7 +103,7 @@ test("Skills tabs show a knight, both legendary skills and enemy moves", async (
 
 test.describe("Touch controls", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  test("tap the dragon model, take over from Auto and inspect the cooldown", async ({
+  test("take over from Auto in wave three and tap the dragon model", async ({
     page,
   }) => {
     test.setTimeout(50000);
@@ -111,29 +111,60 @@ test.describe("Touch controls", () => {
     await page.goto("/");
     await button(/^New game$/).click();
     await button(/^Dragon$/).click();
-    await page.getByRole("switch", { name: "Auto battle" }).click();
     await button(/^Begin battle/).click();
     const arena = page.locator(".arena");
     const auto = arena.getByRole("switch", { name: "Auto battle" });
-    await button(/^Piercing shot/).tap({ timeout: 15000 });
+    const speed = page.getByTitle("Battle speed");
+    await speed.click();
+    await speed.click();
+    await expect(arena.locator("canvas")).toHaveAttribute("data-wave", "3", {
+      timeout: 30000,
+    });
+    await auto.click();
+    await speed.click();
+    await expect(arena.locator(".orders")).toBeVisible();
+    const basic = arena.locator(".orderSkills button").first();
+    await basic.tap();
+    const name = await basic
+      .locator("span")
+      .evaluate((el) => el.firstChild?.textContent ?? "");
+    await expect(arena.locator(".unitHud.dragon")).toBeVisible();
     const bar = await arena.locator(".unitHud.dragon").boundingBox();
     await page.touchscreen.tap(bar!.x + bar!.width / 2, bar!.y + 95);
-    await expect(arena.locator(".log h2")).toContainText("Piercing shot");
-    await expect(arena.locator(".orderHeader h2")).toHaveText("Aldric", {
-      timeout: 10000,
-    });
+    await expect(arena.locator(".log h2")).toContainText(name);
+    await expect(arena.locator(".orders")).toBeVisible({ timeout: 10000 });
     await button(/^Portraits/).click();
+    await expect(button(/^Target Ashwing/)).toHaveCount(1);
     await auto.click();
-    await expect(arena.locator(".log h2")).toContainText("Shield bash");
-    await auto.click();
-    await expect(arena.locator(".orderHeader h2")).toHaveText("Gareth");
-    await button(/^Cleave/).click();
-    await button(/^Target Ashwing/).click();
-    await expect(arena.locator(".orderHeader h2")).toHaveText("Elara");
-    await button(/^Target Ashwing/).click();
-    await expect(button(/^Piercing shot Ready in 2 turns/)).toBeDisabled({
-      timeout: 10000,
-    });
-    await expect(button(/^Quick shot/)).toBeEnabled();
+    await expect(arena.locator(".orders")).toHaveCount(0);
   });
+});
+test("manual play tracks cooldowns and cannot target later defenders", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  await page.addInitScript(() =>
+    localStorage.setItem("oathbound.battleSpeed", "4"),
+  );
+  await page.goto("/");
+  const button = (name: RegExp) => page.getByRole("button", { name }).first();
+  await button(/^New game$/).click();
+  await button(/^Dragon$/).click();
+  await page.locator(".routePreview summary").click();
+  await expect(page.locator(".routePreview .face")).toHaveCount(9);
+  await page.getByRole("switch", { name: "Auto battle" }).click();
+  await button(/^Begin battle/).click();
+  await button(/^Portraits/).click();
+  await button(/^Piercing shot/).click({ timeout: 15000 });
+  await expect(button(/^Target Ashwing/)).toHaveCount(0);
+  await button(/^Target Bog Skulker/).click();
+  const arena = page.locator(".arena");
+  for (let i = 0; i < 3; i++) {
+    await arena.locator(".orders").waitFor();
+    await arena.locator(".enemy .pickTarget").first().click();
+  }
+  await expect(button(/^Piercing shot Ready in 2 turns/)).toBeDisabled({
+    timeout: 10000,
+  });
+  await expect(button(/^Quick shot/)).toBeEnabled();
 });

@@ -76,12 +76,13 @@ test("Flamus lands on the guaranteed summon and remains on the roster after relo
       });
       db.close();
     },
-    { ...fresh(), mythical: 999 },
+    { ...fresh(), mythical: 999, epic: 19 },
   );
   await page.reload();
   await button("Continue").click();
   await button(/^Summon$/).click();
   await expect(page.getByText("Free preview")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".pity h3")).toContainText("Epic+ in 1 ·");
   await expect(page.locator(".mythicPity")).toContainText("within 1 summon");
   await button(/Summon ×1 100/).click();
   await expect(page.locator(".arrivalNames h2")).toHaveText("Flamus", {
@@ -90,6 +91,7 @@ test("Flamus lands on the guaranteed summon and remains on the roster after relo
   await expect(page.locator(".reveal b")).toHaveText("Flamus", {
     timeout: 15000,
   });
+  await expect(page.locator(".pity h3")).toContainText("Epic+ in 20 ·");
   await expect(page.locator(".mythicPity")).toContainText(
     "within 1000 summons",
   );
@@ -112,6 +114,7 @@ test("view odds and inspect a knight without repeating the draw", async ({
   await button("Summon").click();
   await button("Odds & rules").click();
   await expect(page.getByRole("dialog")).toContainText("0.01%");
+  await expect(page.getByRole("dialog")).toContainText("20 summons");
   await button("Close odds").click();
   await button(/Summon ×10/).click();
   const card = page.locator(".oathCard").first();

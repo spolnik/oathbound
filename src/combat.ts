@@ -1,3 +1,4 @@
+import { approach, present } from "./routes";
 import {
   applyEffect,
   effective,
@@ -45,6 +46,8 @@ export type Turn = {
   taunting: number[];
 };
 export type Frame = {
+  wave?: number;
+  advancing?: boolean;
   totals: Totals[];
   round: number;
   actor: number;
@@ -67,6 +70,7 @@ export function createBattle(
   stage: number,
   random = Math.random,
   mode: Mode = "Campaign",
+  route = approach(mode) ?? null,
 ) {
   const { foes, lv, boss: isBoss } = encounter(save, mode, stage);
   const run = mode === "Expedition" ? save.run : undefined;
@@ -76,7 +80,8 @@ export function createBattle(
   )
     throw Error("Choose a reachable encounter");
   const team = run?.team ?? save.team;
-  const ids = [...team, ...foes];
+  const ids = [...team, ...(route?.guards ?? []), ...foes];
+  let wave = route ? 1 : undefined;
   const units = ids.map((id, i) => {
     if (i < 4) {
       const unit = partyStats(save, id, team);
@@ -153,6 +158,17 @@ export function createBattle(
     };
   });
 
+  // Guards screen the boss. Their attack and endurance ramp between gates.
+  if (route)
+    for (let i = 4; i < 12; i++) {
+      const u = units[i],
+        veteran = i >= 8;
+      u.hp = Math.round(u.hp * (veteran ? 0.49 : 0.35));
+      u.atk *= veteran ? 0.48 : 0.35;
+      u.def *= 0.65;
+      u.speed = Math.round(u.speed * 0.79);
+    }
+
   const gear = ids.map((id, i) =>
     i < 4 ? save.gear.filter((g) => g.owner === id) : [],
   );
@@ -169,7 +185,7 @@ export function createBattle(
     hits = 0;
   const charge = () => (phase === 1 ? 8 : 10);
   const forecast = () => {
-    if (boss < 0 || !hp[boss]) return;
+    if (boss < 0 || !present(boss, wave) || !hp[boss]) return;
     const warning = (
       {
         16: "Ignition · cleanse Burn",
@@ -266,6 +282,7 @@ export function createBattle(
     }
     if (
       boss >= 0 &&
+      present(boss, wave) &&
       hp[boss] &&
       phase === 1 &&
       hp[boss] * 2 <= units[boss].hp
@@ -275,12 +292,15 @@ export function createBattle(
     }
     if (
       boss >= 0 &&
+      present(boss, wave) &&
       hp[boss] &&
       phase === 2 &&
       ids[boss] === 66 &&
       !used[boss].has("burial")
     ) {
-      const guard = ids.findIndex((_, i) => i >= 4 && i !== boss && !hp[i]);
+      const guard = ids.findIndex(
+        (_, i) => i >= 4 && present(i, wave) && i !== boss && !hp[i],
+      );
       if (guard >= 0) {
         used[boss].add("burial");
         rise(boss, guard, 0.55, "Second burial");
@@ -288,7 +308,7 @@ export function createBattle(
     }
     if (notices.size)
       record(
-        boss >= 0 ? boss : 0,
+        boss >= 0 && present(boss, wave) ? boss : 0,
         "",
         hp.map(() => 0),
         [],
@@ -314,7 +334,9 @@ export function createBattle(
   const has = (slot: number, key: Effect) => hasEffect(statuses[slot], key);
   const lost = (i: number) => units[i].hp - hp[i];
   const living = (allies: boolean) =>
-    hp.flatMap((v, i) => (v > 0 && i < 4 === allies ? [i] : []));
+    hp.flatMap((v, i) =>
+      v > 0 && present(i, wave) && i < 4 === allies ? [i] : [],
+    );
   const taunts = [-1, -1];
   const activeTaunts = () => taunts.filter((i) => hp[i] > 0);
   let round = 1;
@@ -326,6 +348,7 @@ export function createBattle(
     extra: Partial<Frame> = {},
   ) {
     frames.push({
+      wave,
       round,
       actor,
       warning: forecast(),
@@ -345,7 +368,7 @@ export function createBattle(
     notices.clear();
   }
   ids.forEach((id, i) => {
-    trigger(i, "opening");
+    if (present(i, wave)) trigger(i, "opening");
     if (i < 4) {
       if (investment(save, id)[2] === 3 || perks[i].pairs[10] || blessed(i, 6))
         addStatus(i, i, "shield", 2);
@@ -666,10 +689,10 @@ export function createBattle(
   }
 
   let extraTurn = -1;
-  function* turns(): Generator<Turn, boolean, Choice | undefined> {
+  function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
       taunts.fill(-1);
-      const pending = ids.map((_, i) => i);
+      const pending = ids.map((_, i) => i).filter((i) => present(i, wave));
       while (pending.length || extraTurn >= 0) {
         // Reorder only the remaining turns. Haste cannot grant a second action.
         pending.sort((a, b) => stats(b).speed - stats(a).speed || a - b);
@@ -776,10 +799,32 @@ export function createBattle(
     return !living(false).length;
   }
 
+  function* turns(): Generator<Turn, boolean, Choice | undefined> {
+    while (yield* clash()) {
+      if (!living(true).length) return false;
+      if (!route || !wave || wave === 3) return true;
+      if (round >= maxRounds) return false;
+      // Preserve wounds, status durations, cooldowns and once-per-battle triggers.
+      wave++;
+      round++;
+      taunts.fill(-1);
+      extraTurn = -1;
+      for (const i of living(false)) trigger(i, "opening");
+      record(
+        -1,
+        "Advance to " + route.areas[wave - 1],
+        hp.map(() => 0),
+        [],
+        { advancing: true },
+      );
+    }
+    return false;
+  }
   const iterator = turns();
   let pending = iterator.next();
   return {
     frames,
+    route,
     gear,
     spent,
     ids,
@@ -813,8 +858,9 @@ export function simulate(
   stage: number,
   random = Math.random,
   mode: Mode = "Campaign",
+  route = approach(mode) ?? null,
 ): Fight {
-  const battle = createBattle(save, stage, random, mode);
+  const battle = createBattle(save, stage, random, mode, route);
   while (battle.turn) battle.advance();
   return { frames: battle.frames, ids: battle.ids, won: battle.won };
 }

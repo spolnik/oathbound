@@ -36,7 +36,7 @@ it("resolves the selected slot and rejects illegal commands without spending a t
 });
 
 it("starts cooldowns only on use and leaves basics ready", () => {
-  const battle = createBattle(fresh(), 0, () => 0.5, "Dragon");
+  const battle = createBattle(fresh(), 0, () => 0.5, "Dragon", null);
   const counts: number[] = [];
   while (battle.turn) {
     const { options, actor, round } = battle.turn;
@@ -76,7 +76,7 @@ it("gives repeated enemy types independent cooldowns", () => {
 it("can heal a specific wounded ally and cleanse the whole party with a separate legendary skill", () => {
   const save = fresh();
   save.team = [0, 1, 3, 11];
-  const battle = createBattle(save, 0, () => 0.5, "Dragon");
+  const battle = createBattle(save, 0, () => 0.5, "Dragon", null);
   let healed = false,
     cleansed = false;
   while (battle.turn) {

@@ -1,3 +1,4 @@
+import { RoutePreview } from "./RoutePreview";
 import { Tower } from "./Tower";
 import {
   ChevronLeft,
@@ -295,6 +296,7 @@ export function Campaign({
               </p>
             )}
           </div>
+          <RoutePreview mode={mode} foes={foes} />
           {tower && boss && (
             <p>
               {names[foes[1]]} · {elements[mages.indexOf(foes[1])]} Mage with

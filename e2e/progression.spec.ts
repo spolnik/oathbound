@@ -66,14 +66,20 @@ for (const width of [1366, 390])
     await click("Pause");
     await capture("battle");
     if (width === 1366) {
-      await click("4×");
       await click("Play");
+      await expect(page.locator(".waveProgress")).toHaveAttribute(
+        "data-wave",
+        "3",
+        { timeout: 30000 },
+      );
+      await click("4×");
       await expect(page.locator(".log h2")).toContainText("Furnace breath", {
         timeout: 15000,
       });
-      await expect(page.locator(".liveTotals b").last()).not.toHaveText("0");
-      await click("Pause");
+      // Guard damage already counts toward the total. Wait for breath to hit.
       await expect(page.locator(".fighter .burn")).toHaveCount(4);
+      await click("Pause");
+      await expect(page.locator(".liveTotals b").last()).not.toHaveText("0");
       await expect(page.locator(".unitHud .burn")).toHaveText([
         "2",
         "2",
@@ -81,9 +87,9 @@ for (const width of [1366, 390])
         "2",
       ]);
       await expect(page.locator(".unitHud.dragon")).toBeVisible();
-      await expect(page.locator(".unitHud .taunt")).toHaveCount(1);
+      await expect(page.locator(".unitHud.hostile:visible")).toHaveCount(1);
       await capture("breath");
-      // Resize while paused, with the same four debuffs and Guardian Taunt.
+      // Resize while paused, with the same four debuffs.
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(page.locator(".unitHud:visible")).toHaveCount(5);
       await capture("breath-mobile");

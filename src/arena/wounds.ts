@@ -1,5 +1,6 @@
 import * as T from "three";
 import { clamp, smooth, texture } from "./effects";
+import { span } from "./procession";
 import { maxRounds, type Fight } from "../combat";
 
 // Build the stain history from the combat frames, so changing view or
@@ -61,7 +62,7 @@ export function wounds(
     tick?: boolean;
   }[] = [];
   const obj = new T.Object3D();
-  return (step: number, after: number) => {
+  return (step: number, after: number, distance = 0, portrait = false) => {
     while (processed <= step) {
       const index = processed++;
       const f = fight.frames[index];
@@ -88,6 +89,10 @@ export function wounds(
         (0.24 + 1.12 * strength + (dead ? 1.18 : 0)) *
         smooth((t - 0.18) / 0.82);
       obj.position.copy(origin);
+      const offset = ((fight.frames[hit.step].wave ?? 1) - 1) * span - distance;
+      if (Math.abs(offset) > 13) continue;
+      if (portrait) obj.position.z -= offset;
+      else obj.position.x += offset;
       obj.position.y = 0.012;
       obj.position.x += (speck(seed) - 0.5) * 0.63;
       obj.position.z += (speck(seed + 1) - 0.5) * 0.72;
@@ -102,6 +107,11 @@ export function wounds(
         const y = 1.1 + (speck(j + seed + 8) * 2.1 - 0.45) * t - 3.2 * t * t;
         if (y < 0.03) continue;
         obj.position.copy(origin);
+        const offset =
+          ((fight.frames[hit.step].wave ?? 1) - 1) * span - distance;
+        if (Math.abs(offset) > 13) continue;
+        if (portrait) obj.position.z -= offset;
+        else obj.position.x += offset;
         obj.position.x += Math.cos(a) * r;
         obj.position.z += Math.sin(a) * r;
         obj.position.y = y;

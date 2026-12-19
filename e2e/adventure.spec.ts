@@ -9,17 +9,15 @@ async function setup(page: Page) {
   s.gold = 20000;
   s.ore = 400;
   s.xp.fill(2900);
-  s.gear = s.team
-    .slice(1)
-    .flatMap((owner) =>
-      [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
-        ...makeGear(slot, set, 6, 5),
-        plus: 16,
-        owner,
-        main: set,
-        subs: [],
-      })),
-    );
+  s.gear = s.team.slice(1).flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5),
+      plus: 16,
+      owner,
+      main: set,
+      subs: [],
+    })),
+  );
   await page.goto("/");
   await page.getByText("New game", { exact: true }).waitFor();
   await page.evaluate(async (data) => {
@@ -139,7 +137,19 @@ for (const [i, title] of [
       ["cathedral", "necropolis", "forge"][i],
       { timeout: 15000 },
     );
-    await expect(page.locator(".prophecy")).toContainText("Phase");
+    const waves = page.locator(".waveProgress");
+    await expect(waves).toContainText("Wave 1");
+    await expect(page.locator(".enemy .fighter")).toHaveCount(4);
+    const speed = page.getByTitle("Battle speed");
+    await speed.click();
+    await speed.click();
+    const field = page.locator(".field canvas");
+    await expect(field).toHaveAttribute("data-wave", "2", { timeout: 15000 });
+    await expect(page.locator(".enemy .fighter")).toHaveCount(4);
+    await expect(field).toHaveAttribute("data-wave", "3", { timeout: 15000 });
+    await speed.click();
+    await expect(waves).toContainText("Phase");
+    await expect(page.locator(".enemy .fighter")).toHaveCount(i === 1 ? 3 : 1);
     await expect(page.locator(".unitHud").first()).toBeVisible();
     await page.screenshot({ path: info.outputPath("dungeon.png") });
     await playOut(page);

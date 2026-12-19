@@ -72,7 +72,8 @@ it("enforces pity, converts duplicates, and prevents overspending", () => {
     s.shards = 8000;
     for (let i = 0; i < 8; i++) {
       const pulls = summon(s, 10);
-      expect(ranks[pulls[9].id]).toBe(i === 7 ? 4 : 3);
+      expect(ranks[pulls[9].id]).toBe(i === 7 ? 4 : i % 2 ? 3 : 0);
+      expect(s.epic).toBe(i % 2 ? 0 : 10);
     }
     expect(s.legend).toBe(0);
     expect(s.trainingXp).toBeGreaterThan(0);
@@ -150,7 +151,7 @@ it("tracks the current Taunt per side, clears it each round and never marks fall
     for (const slot of frame.taunting)
       expect(frame.hp[slot]).toBeGreaterThan(0);
   }
-  const dragon = simulate(fresh(), 0, () => 0.5, "Dragon");
+  const dragon = simulate(fresh(), 0, () => 0.5, "Dragon", null);
   const breath = dragon.frames.find((f) => f.log.endsWith("Furnace breath"))!;
   expect(breath.taunting).toEqual([0]);
   expect(breath.burn[0]).toBe(2);

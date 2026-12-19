@@ -2,6 +2,7 @@ import { it, expect, vi } from "vitest";
 import {
   fresh,
   isHero,
+  ranks,
   malrec,
   flamus,
   heroes,
@@ -97,7 +98,7 @@ it("credits Burn to both casters and gives Malrec a working enemy-only heal", ()
   const s = fresh();
   s.team = [flamus, 0, 1, 2];
   s.roster.push(flamus);
-  const fight = simulate(s, 0, () => 0.5, "Dragon");
+  const fight = simulate(s, 0, () => 0.5, "Dragon", null);
   expect(
     new Set(fight.frames.filter((f) => f.burnTick).map((f) => f.actor)),
   ).toEqual(new Set([0, 4]));
@@ -117,4 +118,18 @@ it("credits Burn to both casters and gives Malrec a working enemy-only heal", ()
   ).toBe(true);
   expect(battle.frames.at(-1)!.totals[caster].healing).toBeGreaterThan(0);
   expect(attributes(s, flamus).atk).toBeGreaterThan(attributes(s, 1).atk);
+});
+it("carries an old 9-draw counter through the 19th miss and guarantees Epic on draw 20", () => {
+  const rng = vi.spyOn(Math, "random").mockReturnValue(0.95);
+  try {
+    const old = parseBackup(JSON.stringify({ ...fresh(), epic: 9, legend: 9 }));
+    expect(summon(old, 10).every((p) => ranks[p.id] < 3)).toBe(true);
+    expect(old.epic).toBe(19);
+    const current = parseBackup(JSON.stringify(old));
+    expect(ranks[summon(current, 1)[0].id]).toBe(3);
+    expect([current.epic, current.legend]).toEqual([0, 20]);
+    expect(() => parseBackup(JSON.stringify({ ...old, epic: 20 }))).toThrow();
+  } finally {
+    rng.mockRestore();
+  }
 });

@@ -117,7 +117,7 @@ for (const width of [390, 1366])
         { timeout: 15000 },
       );
       await expect(arena.locator(".unitHud.hostile:visible")).toHaveCount(
-        mode === "Tower" ? 6 : 1,
+        mode === "Tower" ? 6 : 4,
       );
       if (mode === "Tower") {
         await expect(arena.locator(".orders")).toBeVisible({ timeout: 15000 });
@@ -136,7 +136,7 @@ for (const width of [390, 1366])
       }
       await playOut(page);
       await expect(page.locator(".opposition .score")).toHaveCount(
-        mode === "Tower" ? 6 : 1,
+        mode === "Tower" ? 6 : 9,
       );
       await expect(page.locator(".result h1")).toHaveText("Victory");
       await button(mode === "Tower" ? "Next floor" : "Next hunt").click();

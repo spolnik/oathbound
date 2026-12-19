@@ -68,6 +68,7 @@ export const names = [
 // IDs are persisted. Enemy-only slots 12–16 stay in place.
 export const flamus = 17,
   malrec = 18;
+export const epicGuarantee = 20;
 export const mythicalGuarantee = 1000;
 export const ranks = [
   2,
@@ -527,7 +528,7 @@ export function summon(save: Save, count: number) {
         ? 5
         : save.legend >= 80 || roll < 0.0101
           ? 4
-          : save.epic >= 9 || roll < 0.0501
+          : save.epic >= epicGuarantee - 1 || roll < 0.0501
             ? 3
             : roll < 0.2501
               ? 2

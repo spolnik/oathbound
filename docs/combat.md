@@ -8,6 +8,12 @@ Choose **Effects** in either view to pause and inspect both teams. The panel sho
 
 For manual play, disable Auto, select a skill and tap a unit, bar or portrait. A party blessing can target any living ally at full health. Healing skills without a buff need a wound or a removable debuff. Taunt redirects single attacks until the next round.
 
+## Guard waves
+
+Dragon hunts on both difficulties and the three equipment dungeons begin with two waves of four guards. The final wave uses the original boss formation, including the Lich Emperor’s two retainers. Expand the wave preview before departure to see who is defending each area. The terrain follows the party between areas. Portrait mode and reduced motion use a short transition.
+
+A wave ends when all defenders have fallen. The next wave begins a new round. Party health, deaths, active effects, cooldowns and expended revivals persist, and taunts clear as on any round change. The 40-round limit applies to the whole route. Opponents outside the current wave cannot act, receive attacks or trigger abilities. Damage over time still credits the original caster. The report lists each opponent encountered, including repeat defenders as separate units, and a single victory pays the normal loot and XP.
+
 ## Resolution rules
 
 - Every fighter has an unlimited basic attack plus two cooldowns. Legendary and Mythical fighters have three cooldowns. Each fighter's last skill is a unique signature. A cooldown of 3 used on turn 1 is ready on turn 4.

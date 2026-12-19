@@ -170,10 +170,10 @@ test("Normal is beatable with the original party and the dragon breath hits four
     victory(save, "Campaign", i);
   }
   const battle = simulate(fresh(), 0, () => 0.5, "Dragon");
-  expect(battle.ids).toHaveLength(5);
+  expect(battle.ids).toHaveLength(13);
   expect(
     battle.frames
-      .find((f) => f.actor === 4)
+      .find((f) => f.actor === 12)
       ?.change.slice(0, 4)
       .every((n) => n < 0),
   ).toBe(true);
@@ -184,7 +184,7 @@ test("Burn adds stacks, ticks before an action, decays and credits only lost HP 
   let stacked = false,
     fatal = false;
   for (let hunt = 0; hunt < 15; hunt++) {
-    const { frames } = simulate(fresh(), hunt, () => 0.5, "Dragon");
+    const { frames } = simulate(fresh(), hunt, () => 0.5, "Dragon", null);
     expect(frames[0].burn).toEqual([0, 0, 0, 0, 0]);
     for (let k = 1; k < frames.length; k++) {
       const prev = frames[k - 1],

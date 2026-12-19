@@ -73,13 +73,13 @@ test("Last sentinel, Grace, Echo arrow and Red pursuit are bounded", () => {
 test("Flamus scales with live enemy Burn stacks", () => {
   const s = fresh();
   s.team = [17, 0, 2, 3];
-  const fight = createBattle(s, 2, mid, "Dragon");
+  const fight = createBattle(s, 2, mid, "Dragon", null);
   while (fight.turn && fight.turn.round <= 2)
     fight.advance({ skill: 0, target: 4 });
   const [first, second] = fight.frames.filter((f) => f.actor === 0 && f.skill);
   expect(first.change[4]).toBeDefined();
   // One stack is shed on Ashwing's action. Put two on with the finisher.
-  const test = createBattle(s, 2, mid, "Dragon");
+  const test = createBattle(s, 2, mid, "Dragon", null);
   while (test.turn && test.turn.round <= 2)
     test.advance({
       skill: test.turn.actor === 0 && test.turn.round === 1 ? 2 : 0,
@@ -128,7 +128,9 @@ test("all dungeon bosses telegraph charged actions and pay their own loot", () =
     s.xp.fill(1000);
     expect(encounter(s, mode, 0).foes[0]).toBe(h + 65);
     const f = simulate(s, 4, mid, mode);
-    expect(f.frames[0].warning).toContain("3 actions");
+    expect(f.frames.find((frame) => frame.wave === 3)?.warning).toContain(
+      "3 actions",
+    );
     expect(f.frames.some((x) => x.warning?.includes("next action"))).toBe(true);
     expect(
       f.frames.some(
