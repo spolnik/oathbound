@@ -1,0 +1,260 @@
+.kingdomList .veil > .royalIntro {
+  max-height: 92dvh;
+  overflow-y: auto;
+  width: min(560px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 24px;
+  gap: 12px;
+}
+.kingdomList .royalIntro .faces {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+.housePicker > div,
+.civicButtons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 6px 0;
+}
+.housePicker button,
+.civic button:not(.secondary),
+.civic select {
+  border: 1px solid #79694e;
+  background: #101721;
+  color: #ebdfc6;
+  padding: 10px 6px;
+  border-radius: 4px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.housePicker button[aria-pressed="true"],
+.civic button[aria-pressed="true"] {
+  color: #ffdc91;
+  background: linear-gradient(#60492d, #302219);
+  border-color: #e4bb6f;
+}
+.housePicker p,
+.civic p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d4d7de;
+}
+.housePicker p {
+  min-height: 60px;
+}
+.civic {
+  background: linear-gradient(#121a26bd, #090f19f9);
+}
+.civic > * {
+  flex-shrink: 0;
+}
+.civic h2 {
+  font-size: 21px;
+  color: #ffe4b2;
+}
+.civic .risk {
+  color: #ffb69e;
+}
+.houseBanner,
+.civicMetrics > div,
+.civicPair > section,
+.guildMarket,
+.studies {
+  border-radius: 7px;
+  border: 1px solid #a0885b78;
+  padding: 16px;
+  background: linear-gradient(130deg, #232c3a, #101722);
+}
+.houseBanner {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 165px;
+  background-size: cover;
+  background-position: center 45%;
+  padding: 26px;
+}
+.houseBanner p {
+  max-width: 370px;
+  color: #faf3e6;
+  text-shadow: 1px 1px 3px #000;
+}
+.houseCrest {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 85px;
+  height: 102px;
+  color: #ffdf92;
+  background: linear-gradient(
+    90deg,
+    #ae8142 0 3%,
+    #263d5a 3% 7%,
+    #d0a264 7% 9%,
+    #1d334a 9% 50%,
+    #182a40 50% 91%,
+    #d0a264 91% 93%,
+    #263d5a 93% 97%,
+    #ae8142 97%
+  );
+  border-top: 4px double #c5934b;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 50% 100%, 0 75%);
+}
+.civicMetrics,
+.civicPair,
+.researchBranch,
+.guildMarket > div:nth-child(2) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.civicMetrics > div,
+.civicPair > section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.civic span,
+.civic strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #f1ce95;
+  font-size: 13px;
+}
+.civicMetrics b {
+  font:
+    600 24px Cinzel,
+    serif;
+}
+.civicMetrics em {
+  font-size: 12px;
+  color: #c5d2dc;
+  font-style: normal;
+}
+.civicPair {
+  grid-template-columns: 1fr 1fr;
+}
+.civicPair .secondary {
+  margin-top: auto;
+  min-height: 37px;
+  font-size: 13px;
+}
+.civicPair select {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.guildMarket > div:nth-child(2),
+.researchBranch {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 0;
+}
+.guildMarket > div:nth-child(2) > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  padding: 8px;
+  background: #0e151f;
+  border-radius: 5px;
+}
+.guildMarket strong {
+  grid-column: span 2;
+  text-transform: capitalize;
+}
+.civic .guildMarket button {
+  font-size: 12px;
+  background: #1f2935;
+  padding: 7px 3px;
+}
+.studies > div + div {
+  margin-top: 14px;
+}
+.civic .researchBranch button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px;
+}
+.researchBranch button span {
+  margin-top: auto;
+  color: #a8d7fd;
+}
+.civic .researchBranch button[data-complete="true"] {
+  opacity: 1;
+  border-color: #639c8c;
+  background: #133536;
+}
+.researchBranch button[data-complete="true"] span {
+  color: #abe7be;
+}
+@media (min-width: 921px) and (max-width: 1270px) {
+  .warSession header nav button {
+    font-size: 12px;
+    padding: 0 3px;
+    gap: 4px;
+  }
+  .warSession header nav {
+    gap: 4px;
+  }
+  .warSession .realmBack {
+    font-size: 0;
+  }
+}
+@media (max-width: 1120px) {
+  .guildMarket > div:nth-child(2) {
+    grid-template-columns: 1fr;
+  }
+  .guildMarket > div:nth-child(2) > div {
+    grid-template-columns: 1.1fr 1fr 1fr;
+  }
+  .guildMarket strong {
+    grid-column: auto;
+  }
+}
+@media (max-width: 730px) {
+  .civicMetrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .houseCrest {
+    width: 52px;
+    height: 72px;
+  }
+  .houseCrest svg {
+    width: 26px;
+  }
+  .houseBanner {
+    gap: 12px;
+    padding: 13px;
+  }
+  .houseBanner h1 {
+    font-size: 21px;
+  }
+  .civicPair,
+  .researchBranch {
+    grid-template-columns: 1fr;
+  }
+  .kingdomList .veil > .royalIntro {
+    padding: 16px;
+  }
+  .housePicker button {
+    font-size: 11px;
+    padding: 8px 2px;
+    gap: 2px;
+  }
+  .housePicker button svg {
+    width: 13px;
+  }
+  .civic .guildMarket button {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .civic .researchBranch button {
+    gap: 4px;
+  }
+  .civicMetrics > div {
+    padding: 12px;
+  }
+}

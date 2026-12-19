@@ -111,9 +111,7 @@
 }
 .kingdomList .royalIntro {
   display: grid;
-  gap: 18px;
-  padding: 30px;
-  width: min(490px, 95vw);
+  min-width: 0;
   background: linear-gradient(140deg, #262128, #0c131d);
   border: 1px solid var(--gold);
   position: relative;
@@ -420,10 +418,10 @@
 }
 @media (max-width: 920px) {
   .game.warSession nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
   .game.warSession nav button {
-    font-size: 11px;
+    font-size: clamp(9px, 2.4vw, 11px);
   }
   .warRoom {
     display: block;

@@ -47,6 +47,9 @@ import {
 import { laborCost, hireBuilders } from "./world";
 import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
+import { Banners, RealmCouncil } from "./RealmCouncil";
+import { houses, native, readSociety, type House } from "./economy";
+import { usePower } from "./world";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
@@ -104,6 +107,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
   const [active, play] = useState<number>();
   const [confirm, ask] = useState<number>();
   const [veteran, hard] = useState(false);
+  const [house, setHouse] = useState<House>("human");
   const [error, warn] = useState("");
   const [gallery, browse] = useState(false);
   useEffect(() => {
@@ -220,7 +224,8 @@ export function Kingdoms({ leave }: { leave: () => void }) {
               ) : null}
               <div>
                 <small>
-                  {c.faction} · {c.homeland}
+                  {w ? houses[readSociety(w, 0).house].name : c.faction} ·{" "}
+                  {c.homeland}
                 </small>
                 <h2>{chapters[i]}</h2>
               </div>
@@ -242,6 +247,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
                     className="primary"
                     onClick={() => {
                       ask(i);
+                      setHouse(native(i));
                       hard(false);
                     }}
                   >
@@ -255,6 +261,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
                   className="restartRealm"
                   onClick={() => {
                     ask(i);
+                    setHouse(native(i));
                     hard(false);
                   }}
                 >
@@ -290,6 +297,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
             <small>Campaign {numerals[confirm]}</small>
             <h2>{chapters[confirm]}</h2>
             <p>{campaign[confirm].story}</p>
+            <Banners house={house} set={setHouse} />
             <div className="faces">
               {campaign[confirm].team.map((id) => (
                 <Face key={id} id={id} />
@@ -330,6 +338,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
                   confirm,
                   veteran,
                   !!book.records[confirm],
+                  house,
                 );
                 store({ ...book, games: { ...book.games, [confirm]: next } });
                 play(confirm);
@@ -349,6 +358,7 @@ type Edit = (fn: (w: World) => void) => void;
 const tabs = [
   ["Map", Map],
   ["Castle", Castle],
+  ["Realm", Crown],
   ["Knights", Users],
   ["Summon", Sparkles],
   ["Chronicle", ScrollText],
@@ -689,6 +699,19 @@ function Realm({
                 />
               ) : tab === "Castle" ? (
                 <Town w={w} edit={edit} manage={() => showCouncil(true)} />
+              ) : tab === "Realm" ? (
+                <RealmCouncil
+                  w={w}
+                  edit={edit}
+                  power={(to) => {
+                    const next = structuredClone(w);
+                    if (usePower(next, 0, to)) {
+                      if (next.sides[0].position !== p.position)
+                        takeCommand(next);
+                      else commit(next);
+                    }
+                  }}
+                />
               ) : (
                 <Journal w={w} />
               )}
@@ -1442,7 +1465,8 @@ function Journal({ w }: { w: World }) {
         <Face id={c.enemy} />
         <div>
           <h3>
-            {names[c.enemy]} · {c.citadel}
+            {names[c.enemy]} · {houses[readSociety(w, 1).house].name} ·{" "}
+            {c.citadel}
           </h3>
           <p>
             {holdings(w, 1)} estates · {r.wins} victories · {r.seals.length}/
@@ -1495,6 +1519,14 @@ function Journal({ w }: { w: World }) {
         New recruits start with half your party’s average XP. Duplicate summons
         give training XP in Knights. Forge equipment from the Knights screen.
         This campaign’s resources stay here.
+      </p>
+      <h2>Realm council</h2>
+      <p>
+        Your ruling faction sets the economy and faction power. Each campaign
+        retains its own starting knights. Use Realm to manage taxation, trade
+        and research. Villages expand your population limit and turn prosperity
+        into gold. Relief restores loyalty. Tribute pays quickly at the cost of
+        growth.
       </p>
       <h2>Territory and supply</h2>
       <p>

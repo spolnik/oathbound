@@ -41,6 +41,21 @@ Fortify a captured estate from the map for 180 gold, 3 wood and 3 stone. Defende
 
 At the start of each week, a connected estate dispatches a supply caravan worth 220 gold and 4 ore. Watch the dotted route, escort the wagon within three steps or intercept the enemy's shipment by riding onto it. An escort can fight off the raid. The rival also scouts for raids, fortifies threatened income and calls up a garrison.
 
+### Ruling factions and the Realm council
+
+Choose a faction before raising the banner. This determines your economy and strategic power while preserving the story and starting knights. Older campaigns inherit their original faction. Open **Realm** to set taxes, trade in lots of three, spend knowledge on Stewardship or Warfare and use your power. The rival also manages its own treasury and research.
+
+| Faction | Strategic advantage |
+| --- | --- |
+| Humans | Trade discounts, village income and fairs that restore loyalty and prosperity |
+| Elves | Extra wood, longer ambush reach and passage between controlled sawmills and the capital |
+| Dwarves | More stone and ore, with tunnels connecting owned mines, quarries and the capital |
+| Goblins | Raid enemy treasuries, build cheaper forts and set poison traps |
+| Undead | Harvest souls from enemies, heal wounds and grant Regeneration |
+| Elementals | Gather mana from gem towers and call a storm to grant Haste and hinder enemies |
+
+Tribute turns population into extra gold. Loyalty below 25% drives residents away. Relief costs 25 gold per day and helps rebuild loyalty. Prosperity raises market prices for exports, reduces import costs and speeds research and growth at 75%. Each Academy level adds one knowledge per day.
+
 ### Growing the castle
 
 Open **Castle → Plots** to inspect a site and start work, or use the building list below the garrison. Construction advances at dawn. For ordinary buildings, hire extra builders at 65 gold per day saved to finish tomorrow. Buildings keep paying their current bonuses while work is in progress. Both rulers can improve all nine buildings at each tier.

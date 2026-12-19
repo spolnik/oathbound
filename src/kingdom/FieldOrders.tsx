@@ -13,6 +13,7 @@ import {
   convoyPace,
   escort,
   fortPrice,
+  fortCost,
 } from "./warfare";
 import { production } from "./realms";
 import { observed, type World } from "./world";
@@ -41,6 +42,9 @@ export function FieldOrders({
     return null;
   return (
     <div className="fieldOrders">
+      {v?.trap && v.owner === 0 && (
+        <div>Spike traps ready · Poison and Slow</div>
+      )}
       {c && (
         <div>
           <strong>
@@ -68,7 +72,7 @@ export function FieldOrders({
             <Castle size={16} /> Fortify estate
           </button>
           <p>
-            {fortPrice.gold} gold · {fortPrice.wood} wood · {fortPrice.stone}{" "}
+            {fortCost(w, 0)} gold · {fortPrice.wood} wood · {fortPrice.stone}{" "}
             stone. Militia protect this income until defeated.
           </p>
         </div>
@@ -107,8 +111,8 @@ export function FieldOrders({
             {hidden(p) && here
               ? "Hidden until you march or attack."
               : "Spend remaining movement here to hide."}{" "}
-            Enemies within two steps trigger combat. Gain Haste and Attack up
-            for two turns.
+            Enemies within {p.society?.house === "elf" ? "four" : "two"} steps
+            trigger combat. Gain Haste and Attack up for two turns.
           </p>
         </div>
       )}

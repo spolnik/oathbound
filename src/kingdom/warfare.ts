@@ -13,7 +13,10 @@ export type Convoy = {
   road: number[];
 };
 export const cargo = { gold: 220, ore: 4 };
+import { readSociety, realmOrders } from "./economy";
 export const fortPrice = { gold: 180, wood: 3, stone: 3 };
+export const fortCost = (w: World, s: Side) =>
+  readSociety(w, s).house === "goblin" ? fortPrice.gold / 2 : fortPrice.gold;
 export function canFortify(w: World, s: Side, i: number) {
   const p = w.sides[s],
     v = w.map[i];
@@ -23,7 +26,7 @@ export function canFortify(w: World, s: Side, i: number) {
     v?.owner === s &&
     !!production[v.kind] &&
     !v.fortified &&
-    p.save.gold >= fortPrice.gold &&
+    p.save.gold >= fortCost(w, s) &&
     p.wood >= fortPrice.wood &&
     p.stone >= fortPrice.stone
   );
@@ -31,7 +34,7 @@ export function canFortify(w: World, s: Side, i: number) {
 export function fortify(w: World, s: Side, i: number) {
   if (!canFortify(w, s, i)) return false;
   const p = w.sides[s];
-  p.save.gold -= fortPrice.gold;
+  p.save.gold -= fortCost(w, s);
   p.wood -= fortPrice.wood;
   p.stone -= fortPrice.stone;
   w.map[i].fortified = true;
@@ -95,7 +98,11 @@ export function conceal(w: World, s: Side) {
 export function trap(w: World, s: Side, at: number) {
   const p = w.sides[s];
   if (!p.ambushes?.length) return;
-  return armies(p).find((a) => hidden(p, a.id) && within(w, a.position, at, 2));
+  return armies(p).find(
+    (a) =>
+      hidden(p, a.id) &&
+      within(w, a.position, at, readSociety(w, s).house === "elf" ? 4 : 2),
+  );
 }
 export function support(w: World, s: Side, at: number) {
   const p = w.sides[s];
@@ -134,6 +141,7 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
         turns: 2,
       });
     if (!duel && s !== q.attacker && w.map[q.at]?.owner !== s) continue;
+    orders.push(...realmOrders(w, s, q.at, friendly));
     for (const a of support(w, s, q.at)) {
       const effect = supportEffect(a.team[0]);
       orders.push({

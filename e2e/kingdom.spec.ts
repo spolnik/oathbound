@@ -692,3 +692,39 @@ test("Kingdoms fights the caravan escort with a nearby commander and captures th
   await expect(page.locator(".warResources")).toContainText("940");
   expect(errors).toEqual([]);
 });
+
+test("Kingdoms chooses a banner, uses the market and keeps its research and policies on reload", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const click = (name: string | RegExp) => button(page, name).first().click();
+  await click("Kingdoms");
+  await click("Begin");
+  await click("Elementals");
+  const dialog = page.getByRole("dialog");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await click("Raise the banner");
+  await click("Realm");
+  await click(/Call a storm/);
+  await expect(page.locator(".civicPair")).toContainText("0/30 mana");
+  await click("Tribute");
+  await click(/Buy · 75/);
+  await expect(page.locator(".guildMarket")).toContainText("9 wood");
+  await page.setViewportSize({ width: 1440, height: 840 });
+  for (let i = 0; i < 5; i++) await click("End turn");
+  await click(/Granaries/);
+  await expect(page.locator(".studies")).toContainText("Learned");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 6");
+  await click("Realm");
+  await expect(page.locator(".houseBanner")).toContainText("Elementals");
+  await expect(button(page, "Tribute")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".studies")).toContainText("Learned");
+  expect(errors).toEqual([]);
+});

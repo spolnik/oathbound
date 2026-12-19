@@ -90,7 +90,21 @@ import {
   fortify,
   woodland,
 } from "./warfare";
+import {
+  type Society,
+  type House,
+  found,
+  native,
+  census,
+  civicDawn,
+  society,
+  readSociety,
+  studied,
+  governEconomy,
+  invoke,
+} from "./economy";
 export type Lord = {
+  society?: Society;
   ambushes?: number[];
   command?: number;
   companies?: Army[];
@@ -203,6 +217,16 @@ export function siteAt(w: World, id: number): Place | undefined {
   const extra = land(w.chapter).extras.get(id);
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
+export function usePower(w: World, s: Side, to?: number) {
+  const p = w.sides[s],
+    from = p.position;
+  if (!invoke(w, s, to)) return false;
+  if (p.position !== from) {
+    revealArmy(p);
+    explore(w, s);
+  }
+  return true;
+}
 export function locationName(w: World, id: number) {
   const b = land(w.chapter);
   return siteAt(w, id)?.name ?? terrainNames[b.surface[b.at(id)]];
@@ -298,6 +322,7 @@ export function startWorld(
   chapter: number,
   veteran = false,
   bonus = false,
+  house: House = native(chapter),
 ): World {
   const c = campaign[chapter];
   function lord(side: Side): Lord {
@@ -313,6 +338,7 @@ export function startWorld(
     if (!side && bonus && !team.includes(c.bonus)) save.roster.push(c.bonus);
     return {
       save,
+      society: found(side ? native(chapter, side) : house),
       wood: 6,
       stone: 6,
       position: home[side],
@@ -339,20 +365,22 @@ export function startWorld(
   return w;
 }
 export function daily(w: World, s: Side) {
+  const c = census(w, s);
   const p = w.sides[s];
   const count = (kind: string) =>
     w.map.filter((v) => v.kind === kind && v.owner === s).length;
   return {
     gold:
       55 +
+      c.gold +
       buildingLevel(p, 0) * yields.gold +
       90 * count("G") +
       45 * count("V"),
-    wood: 1 + 3 * count("W") + count("V"),
-    stone: 1 + 3 * count("S") + count("V"),
-    ore: 3 * count("O") + buildingLevel(p, 3) * yields.ore,
+    wood: 1 + c.wood + 3 * count("W") + count("V"),
+    stone: 1 + c.stone + 3 * count("S") + count("V"),
+    ore: c.ore + 3 * count("O") + buildingLevel(p, 3) * yields.ore,
     gems: 12 * count("T"),
-    xp: buildingLevel(p, 2) * yields.xp,
+    xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
 }
 export function build(w: World, s: Side, id: number) {
@@ -394,7 +422,7 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
   if (v.kind === "C") return false;
-  if (v.owner !== null) return v.owner !== s && !!v.fortified;
+  if (v.owner !== null) return v.owner !== s && !!(v.fortified || v.trap);
   if (v.next > w.day) return false;
   return v.level > 1 || !production[v.kind] || v.kind === "T";
 }
@@ -536,7 +564,9 @@ export function makeBattle(
         health:
           (1 + walls / 100) *
           (army && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
-        attack: army ? 1 + attackBonus(lord) / 100 : 1,
+        attack: army
+          ? 1 + attackBonus(lord) / 100 + (studied(lord, 5) ? 0.08 : 0)
+          : 1,
       };
     },
   });
@@ -545,6 +575,14 @@ function claim(w: World, s: Side, i: number, cleared = false) {
   const v = siteAt(w, i)!,
     p = w.sides[s];
   if (production[v.kind] && v.owner !== s) {
+    if (v.owner !== null && readSociety(w, s).house === "goblin") {
+      const treasury = w.sides[v.owner].save;
+      const stolen = Math.min(140, treasury.gold);
+      p.save.gold += stolen;
+      treasury.gold -= stolen;
+      note(w, "Raid at " + v.name + " · " + stolen + " gold taken.");
+    }
+    delete v.trap;
     v.owner = s;
     delete v.fortified;
     note(w, leader(w, s) + " took " + sites[v.kind] + " · " + v.name + ".");
@@ -682,13 +720,15 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const v = siteAt(w, at)!;
   const reinforcements = support(w, victor, at);
   const hp = fight.frames.at(-1)!.hp;
+  if (v?.trap && v.owner !== attacker) delete v.trap;
   delete w.pending;
   for (const s of [0, 1] as const) {
     if (!duel && s !== attacker) continue;
     const p = w.sides[s];
     (s !== attacker && guards ? guards : p.save.team).forEach((id, j) => {
       if (!hp[j + (duel && s === 1 ? 4 : 0)])
-        p.hurt[id] = w.day + recoverDays(p);
+        p.hurt[id] =
+          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
     });
   }
   if (!attackingWin || type === "field") {
@@ -735,6 +775,11 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       explore(w, victor);
     }
   }
+  const e = society(w, victor);
+  if (e.house === "undead")
+    e.charge += hp.filter(
+      (h, i) => !h && (duel && victor === 1 ? i < 4 : i >= 4),
+    ).length;
   const reward = rewards(w, q);
   const save = p.save;
   p.wins++;
@@ -803,6 +848,7 @@ function upkeep(w: World) {
       delete p.work;
     }
     const income = daily(w, s);
+    civicDawn(w, s);
     save.gold += income.gold;
     save.shards += income.gems;
     p.wood += income.wood;
@@ -867,6 +913,7 @@ export function catchUp(p: Lord, previous: number[]) {
 function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
+  governEconomy(w, s);
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
   const nextBuild = [...order, keepId].find((i) => project(p, i).available);
   if (nextBuild !== undefined) build(w, s, nextBuild);
