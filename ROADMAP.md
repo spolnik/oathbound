@@ -97,9 +97,9 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Bind 65 characters into six illustrated faction chapters with page navigation, search and rarity filters. Add roster filtering and sorting to Knights and Armory ([1d0f80a](https://github.com/spolnik/oathbound/commit/1d0f80a)).
 
-## In progress
+- [x] Correct Blackguard’s gauntlets in battle stance and refit all four Tower mages with cupped hands, anchored orbs and continuously animated elemental staves ([1bb68f2](https://github.com/spolnik/oathbound/commit/1bb68f2)).
 
-- [ ] Correct Blackguard's gauntlets and refit the four Tower mages with cupped hands and animated elemental staves.
+## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 65 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
