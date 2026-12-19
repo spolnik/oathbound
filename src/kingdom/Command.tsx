@@ -1,0 +1,251 @@
+import { useEffect, useRef, useState } from "react";
+import { Crown, Flag, Plus, X } from "lucide-react";
+import { names } from "../game";
+import { Face } from "../ui";
+import {
+  activeId,
+  allowance,
+  armies,
+  disband,
+  fieldTeam,
+  left,
+  muster,
+  reserves,
+  selectArmy,
+} from "./armies";
+import { home } from "./realms";
+import { keepTier, tiers, tierNames } from "./town";
+import { locationName, wounded, type World } from "./world";
+import "./command.css";
+
+type Props = { w: World; lead: (id: number) => void; open: () => void };
+export function Commands({ w, lead, open }: Props) {
+  const p = w.sides[0],
+    list = armies(p);
+  return (
+    <section className="companyBar" aria-label="Marching armies">
+      <div className="between">
+        <small>
+          Field command · {list.length}/{keepTier(p)}
+        </small>
+        <button className="link" onClick={open}>
+          <Flag size={14} /> Manage armies
+        </button>
+      </div>
+      <div className="armyTabs">
+        {list.map((a) => (
+          <button
+            key={a.id}
+            aria-pressed={a.id === activeId(p)}
+            aria-label={"Lead army " + (a.id + 1) + " · " + names[a.team[0]]}
+            title={locationName(w, a.position)}
+            onClick={() => lead(a.id)}
+          >
+            <Face id={a.team[0]} />
+            <span>
+              <b>{names[a.team[0]]}</b>
+              <em>{left(a)} MP</em>
+            </span>
+          </button>
+        ))}
+        {list.length < keepTier(p) && (
+          <button className="newArmy" onClick={open}>
+            <Plus size={15} />
+            Muster
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Council({
+  w,
+  close,
+  apply,
+}: {
+  w: World;
+  close: () => void;
+  apply: (next: World) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const p = w.sides[0],
+    list = armies(p),
+    limit = keepTier(p);
+  const [editing, edit] = useState<number | undefined>(
+    list.length < limit ? undefined : activeId(p),
+  );
+  const original = list.find((a) => a.id === editing);
+  const [team, set] = useState(original?.team ?? []);
+  const choices = [...(original?.team ?? []), ...reserves(p)];
+  const [confirm, ask] = useState(false);
+  const commander = team[0];
+  function choose(id?: number) {
+    edit(id);
+    ask(false);
+    set(list.find((a) => a.id === id)?.team ?? []);
+  }
+  function submit() {
+    const next = structuredClone(w);
+    if (!muster(next, 0, team, editing)) return;
+    const id =
+      editing ?? armies(next.sides[0]).find((a) => a.team[0] === commander)!.id;
+    selectArmy(next, 0, id);
+    apply(next);
+  }
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      className="armyCouncil"
+      ref={ref}
+      aria-label="Manage armies"
+      onCancel={close}
+    >
+      <header className="between">
+        <div>
+          <small>
+            {tierNames[limit]} · {list.length}/{limit} armies
+          </small>
+          <h2>Field command</h2>
+        </div>
+        <button aria-label="Close armies" onClick={close}>
+          <X />
+        </button>
+      </header>
+      <div className="armyChoices">
+        {list.map((a) => (
+          <button
+            key={a.id}
+            aria-pressed={editing === a.id}
+            onClick={() => choose(a.id)}
+          >
+            <Face id={a.team[0]} save={p.save} />
+            <span>
+              <strong>
+                {tiers[a.id + 1]} · {names[a.team[0]]}
+              </strong>
+              <em>
+                {locationName(w, a.position)} · {left(a)} MP
+              </em>
+            </span>
+          </button>
+        ))}
+        {list.length < limit && (
+          <button aria-pressed={editing === undefined} onClick={() => choose()}>
+            <Plus size={16} />
+            New army
+          </button>
+        )}
+      </div>
+      {limit < 3 && (
+        <p>
+          Complete the {tierNames[limit + 1]} to field {limit + 1} armies.
+        </p>
+      )}
+      <section className="companyLine">
+        <small>
+          {original
+            ? "Army " + tiers[original.id + 1]
+            : "Muster at " + w.map[home[0]].name}{" "}
+          · {team.length}/4 knights
+        </small>
+        <div>
+          {Array.from({ length: 4 }, (_, i) => {
+            const id = team.length ? fieldTeam(team)[i] : undefined;
+            const hired = i >= team.length;
+            return (
+              <button
+                key={i}
+                disabled={hired || i === 0}
+                onClick={() => set([team[i], ...team.filter((k) => k !== id)])}
+                title={i && !hired ? "Appoint commander" : undefined}
+              >
+                {id === undefined ? <Flag /> : <Face id={id} save={p.save} />}
+                <span>
+                  {i === 0 ? (
+                    <>
+                      <Crown size={13} /> Commander
+                    </>
+                  ) : hired ? (
+                    "Hireling"
+                  ) : (
+                    "Promote"
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p>
+          {!original
+            ? "The first knight commands the new army. "
+            : "Select a knight above to give them command. "}
+          Hirelings fill vacancies and earn no XP. Each army moves
+          independently.
+        </p>
+      </section>
+      <div className="guardPicker">
+        <small>Available knights · Select again to remove</small>
+        {!choices.length && (
+          <p>Summon a knight or recall a castle guard to lead this army.</p>
+        )}
+        <div>
+          {choices.map((id) => {
+            const chosen = team.includes(id),
+              days = wounded(w, 0, id);
+            return (
+              <button
+                key={id}
+                aria-label={"Assign " + names[id]}
+                aria-pressed={chosen}
+                disabled={!chosen && team.length === 4}
+                onClick={() =>
+                  set(chosen ? team.filter((k) => k !== id) : [...team, id])
+                }
+              >
+                <Face id={id} save={p.save} />
+                <span>
+                  {names[id]}
+                  <em>
+                    {days
+                      ? days + "d wounded"
+                      : id === commander
+                        ? "Commander"
+                        : chosen
+                          ? "Assigned"
+                          : "Reserve"}
+                  </em>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <footer>
+        {!!original?.id &&
+          (original.position !== home[0] || left(original) < allowance(p) ? (
+            <p>Disband at home before moving.</p>
+          ) : (
+            <button
+              className="link"
+              onClick={() => {
+                if (!confirm) return ask(true);
+                const next = structuredClone(w);
+                if (disband(next, 0, original.id)) apply(next);
+              }}
+            >
+              {confirm ? "Confirm disband" : "Disband"}
+            </button>
+          ))}
+        <button className="primary" disabled={!team.length} onClick={submit}>
+          <Flag size={16} />
+          {original ? "Save and lead" : "Raise army"}
+        </button>
+      </footer>
+    </dialog>
+  );
+}

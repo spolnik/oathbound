@@ -60,6 +60,7 @@ type Props = {
   play: () => void;
   kingdom?: boolean;
   garrison?: number[];
+  otherCompany?: number[];
 };
 
 function Roster({
@@ -209,7 +210,11 @@ function KnightInfo({
   open,
   update,
   garrison,
-}: Pick<Props, "save" | "knight" | "open" | "update" | "garrison">) {
+  otherCompany,
+}: Pick<
+  Props,
+  "save" | "knight" | "open" | "update" | "garrison" | "otherCompany"
+>) {
   const [swap, setSwap] = useState(false);
   const skill = kit(knight)[1];
   const worn = save.gear.filter((g) => g.owner === knight);
@@ -260,6 +265,10 @@ function KnightInfo({
           <p>
             <Check size={15} /> {names[knight]} is in your party.
           </p>
+        ) : otherCompany?.includes(knight) ? (
+          <p>
+            Assigned to another army. Use Manage armies to change their orders.
+          </p>
         ) : garrison?.includes(knight) ? (
           <p>
             <Shield size={15} /> On castle duty. Recall in Castle to join your
@@ -290,12 +299,14 @@ function KnightInfo({
             ),
           )}
         </div>
-        {!save.team.includes(knight) && !garrison?.includes(knight) && (
-          <button className="secondary" onClick={() => setSwap(!swap)}>
-            <Users size={16} />
-            {swap ? "Cancel" : "Add to party"}
-          </button>
-        )}
+        {!save.team.includes(knight) &&
+          !garrison?.includes(knight) &&
+          !otherCompany?.includes(knight) && (
+            <button className="secondary" onClick={() => setSwap(!swap)}>
+              <Users size={16} />
+              {swap ? "Cancel" : "Add to party"}
+            </button>
+          )}
       </div>
     </section>
   );
@@ -439,6 +450,7 @@ export function Company({
   play,
   kingdom,
   garrison,
+  otherCompany,
 }: Props) {
   const [filters, apply] = useState(unfiltered);
   const ids = rosterMatches(save, filters);
@@ -727,7 +739,7 @@ export function Company({
             ) : (
               <KnightInfo
                 key={knight}
-                {...{ save, knight, update, open, garrison }}
+                {...{ save, knight, update, open, garrison, otherCompany }}
               />
             )}
           </aside>

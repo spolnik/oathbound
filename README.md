@@ -31,9 +31,13 @@ Choose **Kingdoms** on the main menu. All six campaigns are available immediatel
 3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly events benefit both armies. **Chronicle** tracks the rival and explains the rules.
 4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Defeating the rival army captures its equipped gear. Losing a field battle forces a retreat. Your marching party returns to defend the keep if the enemy breaks through your gates. Losing your capital ends the campaign.
 
+### Field command
+
+**Manage armies** lets you raise an army at your capital, promote its commander, or assign up to four knights. The timber keep supports one army, the reinforced keep two and the stone citadel three. Empty spaces use hirelings who earn no XP. A knight serves in only one army or the garrison. Select a commander in the sidebar or a friendly rider on the map to resume that army’s route. Your companies share resources and scouting, with individual movement each day. Army I answers a breach. You can disband another army at home before moving.
+
 ### Growing the castle
 
-Open **Castle → Plots** to inspect a site and start work, or use the building list below the garrison. Construction advances at dawn. Buildings keep paying their current bonuses while work is in progress. Both rulers can improve all nine buildings at each tier.
+Open **Castle → Plots** to inspect a site and start work, or use the building list below the garrison. Construction advances at dawn. For ordinary buildings, hire extra builders at 65 gold per day saved to finish tomorrow. Buildings keep paying their current bonuses while work is in progress. Both rulers can improve all nine buildings at each tier.
 
 | Castle | Requirement | Upgrade cost | Time |
 | --- | --- | --- | --- |

@@ -35,6 +35,16 @@ import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
 import { VersionNotice } from "../VersionNotice";
 import { type LiveBattle } from "../combat";
 import { Company } from "../Company";
+import { Commands, Council } from "./Command";
+import {
+  armies,
+  activeId,
+  companyAt,
+  deployedElsewhere,
+  selectArmy,
+  muster,
+} from "./armies";
+import { laborCost, hireBuilders } from "./world";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
@@ -360,6 +370,19 @@ function Realm({
   const [inventory, gear] = useState(false);
   const [item, showItem] = useState("");
   const [party, pick] = useState(false);
+  const [council, showCouncil] = useState(false);
+  function takeCommand(next: World) {
+    const lord = next.sides[0];
+    showCouncil(false);
+    choose(lord.save.team[0]);
+    navigate("Map");
+    center((n) => n + 1);
+    done(next);
+  }
+  function lead(id: number) {
+    const next = structuredClone(w);
+    if (selectArmy(next, 0, id)) takeCommand(next);
+  }
   const [result, end] = useState<{
     fight: LiveBattle;
     reward?: Spoils;
@@ -423,7 +446,7 @@ function Realm({
   function endTurn() {
     if (journey) return;
     const next = structuredClone(w),
-      trace = [w.sides[1].position];
+      trace = [armies(w.sides[1])[0].position];
     endDay(next, trace);
     // Never draw a straight ride between two separate glimpses through the fog.
     const steps: number[] = [];
@@ -574,7 +597,7 @@ function Realm({
       }}
     >
       {!party && <VersionNotice />}
-      <div inert={party || !!journey}>
+      <div inert={party || council || !!journey}>
         <header>
           <button className="realmBack" onClick={back} aria-label="Campaigns">
             <ArrowLeft size={17} />
@@ -625,6 +648,7 @@ function Realm({
           <Company
             kingdom
             garrison={p.garrison}
+            otherCompany={deployedElsewhere(p)}
             {...{ save, update, knight, choose, inventory }}
             initial={item}
             open={gear}
@@ -658,11 +682,11 @@ function Realm({
               {tab === "Map" ? (
                 <Atlas
                   select={selectLocation}
-                  {...{ w, selected, recenter, journey, order }}
+                  {...{ w, selected, recenter, journey, order, lead }}
                   arrive={() => journey && done(journey.next)}
                 />
               ) : tab === "Castle" ? (
-                <Town w={w} edit={edit} />
+                <Town w={w} edit={edit} manage={() => showCouncil(true)} />
               ) : (
                 <Journal w={w} />
               )}
@@ -689,6 +713,7 @@ function Realm({
                   {left(p)} MP
                 </button>
               </div>
+              <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <Destination {...{ w, selected }} marchTo={order} />
               ) : (
@@ -762,18 +787,22 @@ function Realm({
           </main>
         )}
       </div>
+      {council && (
+        <Council w={w} close={() => showCouncil(false)} apply={takeCommand} />
+      )}
       {party && (
         <Party
           save={{
             ...save,
-            roster: save.roster.filter((id) => !p.garrison?.includes(id)),
+            roster: save.roster.filter(
+              (id) =>
+                !p.garrison?.includes(id) && !deployedElsewhere(p).includes(id),
+            ),
           }}
           initial={0}
           close={() => pick(false)}
           apply={(ids) => {
-            update((s) => {
-              s.team = ids;
-            });
+            edit((next) => muster(next, 0, ids, activeId(p)));
             pick(false);
           }}
         />
@@ -831,7 +860,9 @@ function Destination({
   if (!v) {
     const prize =
       land(w.chapter).finds.has(selected) && !w.taken?.includes(selected);
-    const rival = w.sides[1].position === selected && observed(w, 0, selected);
+    const rival = observed(w, 0, selected)
+      ? companyAt(w.sides[1], selected)
+      : undefined;
     return (
       <section className="destination">
         <small>
@@ -850,7 +881,7 @@ function Destination({
           <>
             {rival && (
               <div className="faces">
-                {w.sides[1].save.team.map((id) => (
+                {rival.team.map((id) => (
                   <Face key={id} id={id} save={w.sides[1].save} />
                 ))}
               </div>
@@ -1063,7 +1094,9 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
   const p = w.sides[0],
     save = p.save,
     guards = p.garrison ?? [];
-  const reserves = save.roster.filter((id) => !save.team.includes(id));
+  const reserves = save.roster.filter(
+    (id) => !save.team.includes(id) && !deployedElsewhere(p).includes(id),
+  );
   const [choosing, choose] = useState(false);
   const lineup = guards.length ? gateTeam(p) : [];
   return (
@@ -1170,7 +1203,15 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
     </section>
   );
 }
-function Town({ w, edit }: { w: World; edit: Edit }) {
+function Town({
+  w,
+  edit,
+  manage,
+}: {
+  w: World;
+  edit: Edit;
+  manage: () => void;
+}) {
   const [model, showModel] = useState(true);
   const vista = useRef<HTMLDivElement>(null);
   const p = w.sides[0],
@@ -1305,6 +1346,20 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
           </span>
         ))}
       </div>
+      {laborCost(w, 0) > 0 && (
+        <button
+          className="secondary"
+          disabled={p.save.gold < laborCost(w, 0)}
+          onClick={() => edit((next) => hireBuilders(next, 0))}
+        >
+          <Hammer size={15} />
+          Hire builders · Finish tomorrow for {laborCost(w, 0)} gold
+        </button>
+      )}
+      <button className="secondary" onClick={manage}>
+        <Flag size={16} />
+        Field command · {armies(p).length}/{tier} armies
+      </button>
       <Garrison w={w} edit={edit} />
       <div className="construction">
         {buildings.map((_, i) => {
@@ -1434,11 +1489,21 @@ function Journal({ w }: { w: World }) {
         give training XP in Knights. Forge equipment from the Knights screen.
         This campaign’s resources stay here.
       </p>
+      <h2>Field command</h2>
+      <p>
+        Open Manage armies to choose a commander and up to three companions. A
+        reinforced keep allows two armies and a citadel allows three. Hirelings
+        fill empty slots without earning XP. Each army scouts, rides and fights
+        separately. Select a commander to continue their route. Army I defends
+        the capital after a breach. Disband other armies at home before moving.
+      </p>
       <h2>Castle upgrades</h2>
       <p>
         Finish all nine buildings at tier I to reinforce your keep in five days.
         Upgrade all nine to tier II to build a stone citadel in seven days.
         Buildings keep their current bonuses until the upgrade finishes at dawn.
+        For ordinary buildings you can hire extra builders at 65 gold per day
+        saved to finish tomorrow.
       </p>
       <h2>Campaign honours</h2>
       <p>

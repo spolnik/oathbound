@@ -18,6 +18,9 @@ import {
   Shield,
   Castle,
 } from "lucide-react";
+import { armies, activeId, companyAt, type Army } from "./armies";
+import { names } from "../game";
+import { tiers } from "./town";
 import { campaign, home, sites, type Side } from "./realms";
 import {
   navigation,
@@ -192,6 +195,44 @@ function Rider({
   );
 }
 
+function Stationed({
+  army,
+  rival,
+  x,
+  y,
+  act,
+}: {
+  army: Army;
+  rival: boolean;
+  x: number;
+  y: number;
+  act: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      className={"stationed" + (rival ? " hostile" : "")}
+      style={{ left: x, top: y }}
+    >
+      <Rider node={ref} rival={rival} />
+      <button
+        data-site={army.position}
+        aria-label={
+          (rival ? "Inspect rival " : "Select army ") +
+          (army.id + 1) +
+          " · " +
+          names[army.team[0]]
+        }
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={act}
+      >
+        <span>
+          {tiers[army.id + 1]} · {names[army.team[0]]}
+        </span>
+      </button>
+    </div>
+  );
+}
 export function Atlas({
   w,
   selected,
@@ -200,6 +241,7 @@ export function Atlas({
   journey,
   arrive,
   order,
+  lead,
 }: {
   w: World;
   selected: number;
@@ -208,6 +250,7 @@ export function Atlas({
   journey?: Journey;
   arrive: () => void;
   order: (to: number) => void;
+  lead: (id: number) => void;
 }) {
   const player = w.sides[0],
     rival = w.sides[1];
@@ -289,7 +332,12 @@ export function Atlas({
     if (journey) return;
     warn("");
     const guard = b.region[b.at(id)];
-    if (id !== p && guard !== id && nav.areas.has(guard) && id !== enemy) {
+    if (
+      id !== p &&
+      guard !== id &&
+      nav.areas.has(guard) &&
+      !companyAt(rival, id)
+    ) {
       if (nav.sites.has(guard)) {
         select(guard);
         warn("Guarded · Defeat the defenders at " + locationName(w, guard));
@@ -394,7 +442,9 @@ export function Atlas({
         v.kind === "C" ? 6 : 3,
       );
     }
-    if (observed(w, 0, enemy)) marker(enemy, "#ff4030", 6);
+    for (const a of armies(rival))
+      if (observed(w, 0, a.position)) marker(a.position, "#ff4030", 6);
+    for (const a of player.companies ?? []) marker(a.position, "#63c8ff", 5);
     marker(p, "#f8ffff", 6);
   }, [w, nav, overview, loaded]);
   useEffect(() => {
@@ -748,6 +798,40 @@ export function Atlas({
           )}
           <Rider node={our} rival={false} />
           <Rider node={their} rival={true} />
+          {[player, rival].flatMap((lord, side) =>
+            (lord.companies ?? []).map((army) => {
+              if (side && !observed(w, 0, army.position)) return null;
+              const at = position(b, army.position);
+              const stack = armies(lord).filter(
+                (a) => a.position === army.position && a.id !== activeId(lord),
+              );
+              const offset =
+                lord.position === army.position
+                  ? stack[0].id === army.id
+                    ? -86
+                    : 86
+                  : stack.length === 1
+                    ? 0
+                    : stack[0].id === army.id
+                      ? -46
+                      : 46;
+              return (
+                <Stationed
+                  key={side + "-" + army.id}
+                  army={army}
+                  rival={!!side}
+                  x={at.x + offset}
+                  y={at.y + (offset ? 23 : 0)}
+                  act={() => {
+                    if (!journey) {
+                      if (side) pick(army.position);
+                      else lead(army.id);
+                    }
+                  }}
+                />
+              );
+            }),
+          )}
         </div>
       </div>
       {!loaded && <div className="survey">Surveying the realm…</div>}

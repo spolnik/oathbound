@@ -48,7 +48,6 @@ import {
   project,
   keepId,
   buildingLevel,
-  extraMovement,
   sightRadius,
   attackBonus,
   wallBonus,
@@ -57,7 +56,26 @@ import {
   yields,
 } from "./town";
 export { buildings, canBuild } from "./town";
+import {
+  type Army,
+  armies,
+  activeId,
+  companyAt,
+  deployedElsewhere,
+  fieldTeam,
+  assigned,
+  reserves,
+  muster,
+  selectArmy,
+  moves,
+  allowance,
+  stride,
+  left,
+} from "./armies";
+export { moves, allowance, stride, left } from "./armies";
 export type Lord = {
+  command?: number;
+  companies?: Army[];
   save: Save;
   wood: number;
   stone: number;
@@ -87,6 +105,7 @@ export type World = {
   map: Place[];
   sides: [Lord, Lord];
   pending?: Challenge;
+  rivalQueue?: number[];
   winner?: Side;
   log: string[];
   patrols: number[];
@@ -112,7 +131,6 @@ export const emptyBook = (): Chronicle => ({
 });
 export const other = (s: Side): Side => (s === 1 ? 0 : 1);
 export const week = (w: World) => 1 + Math.floor((w.day - 1) / 7);
-export const moves = (p: Lord) => allowance(p) / stride;
 export const holdings = (w: World, side: Side) =>
   w.map.filter((p) => p.owner === side && p.kind !== "C").length;
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
@@ -135,17 +153,15 @@ export function reach(map: Place[], start: number[], steps: number) {
     for (const i of [...found]) for (const j of map[i].links) found.add(j);
   return found;
 }
-// Existing saves encode one day's movement as 2, or 3 with stables.
-// Show integer travel points and keep the original units in storage.
-export const stride = 125;
-export const left = (p: Lord) => Math.round(p.moves * stride);
-export const allowance = (p: Lord) => 2 * stride + extraMovement(p);
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
     board = land(w.chapter),
     k = board.at(i);
   return (
     range(k, board.at(p.position)) <= sightRadius(p) ||
+    p.companies?.some(
+      (a) => range(k, board.at(a.position)) <= sightRadius(p),
+    ) ||
     w.map.some((v, j) => v.owner === s && range(board.points[j], k) <= 11)
   );
 }
@@ -187,7 +203,7 @@ export function navigation(w: World, s: Side) {
   };
   for (const v of p.seen) light(board.points[v], v === home[other(s)] ? 4 : 7);
   for (const k of p.scouted ?? []) light(k, 17);
-  light(board.at(p.position), sightRadius(p));
+  for (const a of armies(p)) light(board.at(a.position), sightRadius(p));
   for (const id of board.extras.keys()) {
     if (observed(w, s, id)) light(board.at(id), 6);
   }
@@ -215,8 +231,11 @@ export function navigation(w: World, s: Side) {
   }
   // Armies camped on a site when guards return may depart.
   areas.delete(p.position);
-  const enemy = w.sides[other(s)].position;
-  if (observed(w, s, enemy)) blocked.add(enemy);
+  for (const { position } of armies(w.sides[other(s)]))
+    if (observed(w, s, position)) blocked.add(position);
+  // Other friendly armies can pass through each other but only share a camp at home.
+  const occupied = new Set(p.companies?.map((a) => a.position));
+  occupied.delete(home[s]);
   const gate = home[other(s)];
   blocked.add(gate);
   const routes = search(
@@ -227,16 +246,23 @@ export function navigation(w: World, s: Side) {
     ready(w, s) ? -1 : gate,
     areas,
   );
-  const plan = (id: number) => routes.course(id, left(p), allowance(p));
+  const plan = (id: number) => {
+    if (occupied.has(id)) return;
+    const itinerary = routes.course(id, left(p), allowance(p));
+    if (itinerary)
+      while (itinerary.today.length && occupied.has(itinerary.today.at(-1)!))
+        itinerary.today.pop();
+    return itinerary;
+  };
   return { board, plan, allowed, dist: routes.dist, areas, sites };
 }
 export function paths(w: World, s: Side) {
   const p = w.sides[s],
     nav = navigation(w, s);
   const paths = new Map<number, number[]>();
-  const enemy = w.sides[other(s)].position;
   const goals = new Set([p.position, ...nav.sites.keys()]);
-  if (observed(w, s, enemy)) goals.add(enemy);
+  for (const { position } of armies(w.sides[other(s)]))
+    if (observed(w, s, position)) goals.add(position);
   for (const i of goals) {
     const path = nav.plan(i);
     if (path) paths.set(i, path.steps);
@@ -314,6 +340,29 @@ export function build(w: World, s: Side, id: number) {
   p.work = { id, ready: w.day + time };
   return true;
 }
+// Extra labor only shortens ordinary building projects. Keep upgrades still
+// take five and seven days, and no work finishes before the following dawn.
+export function laborCost(w: World, s: Side) {
+  const work = w.sides[s].work;
+  return !work || work.id === keepId
+    ? 0
+    : Math.max(0, work.ready - w.day - 1) * 65;
+}
+export function hireBuilders(w: World, s: Side) {
+  const p = w.sides[s],
+    cost = laborCost(w, s);
+  if (
+    w.pending ||
+    w.winner !== undefined ||
+    !p.work ||
+    !cost ||
+    p.save.gold < cost
+  )
+    return false;
+  p.save.gold -= cost;
+  p.work.ready = w.day + 1;
+  return true;
+}
 export function threatened(w: World, i: number) {
   const v = siteAt(w, i);
   if (!v) return false;
@@ -330,7 +379,7 @@ export function encounterAt(
   i: number,
 ): Challenge["type"] | undefined {
   if (i === home[other(s)]) return "gate";
-  if (w.sides[other(s)].position === i) return "field";
+  if (companyAt(w.sides[other(s)], i)) return "field";
   if (threatened(w, i)) return "neutral";
 }
 export function postGuards(w: World, ids: number[]) {
@@ -340,7 +389,12 @@ export function postGuards(w: World, ids: number[]) {
     w.winner !== undefined ||
     ids.length > 4 ||
     new Set(ids).size !== ids.length ||
-    ids.some((id) => !p.save.roster.includes(id) || p.save.team.includes(id))
+    ids.some(
+      (id) =>
+        !p.save.roster.includes(id) ||
+        p.save.team.includes(id) ||
+        deployedElsewhere(p).includes(id),
+    )
   )
     return false;
   p.garrison = [...ids];
@@ -360,21 +414,31 @@ export function swapCompanies(w: World) {
 }
 // An empty garrison retains the original automatic militia defense.
 function defendingGate(w: World, q: Challenge) {
-  return q.type === "gate" && q.attacker === 1 && !!w.sides[0].garrison?.length;
+  return q.type === "gate" && !!w.sides[other(q.attacker)].garrison?.length;
 }
 function rivalFight(w: World, q: Challenge) {
   return q.type === "field" || q.type === "last" || defendingGate(w, q);
 }
 export function gateTeam(p: Lord) {
   // Hired guards are never summonable and cannot duplicate deployed knights.
-  return [...(p.garrison ?? []), 14, 13, 12].slice(0, 4);
+  return fieldTeam(p.garrison ?? []);
 }
 export function foes(w: World, challenge: Challenge) {
   const { type, attacker, at } = challenge;
   const c = campaign[w.chapter],
     v = siteAt(w, at)!,
     d = other(attacker);
-  if (rivalFight(w, challenge)) return [...w.sides[1].save.team];
+  if (defendingGate(w, challenge) && !attacker) return gateTeam(w.sides[1]);
+  if (rivalFight(w, challenge)) {
+    const rival = w.sides[1];
+    return [
+      ...fieldTeam(
+        (type === "field" && !attacker
+          ? companyAt(rival, at)?.team
+          : undefined) ?? rival.save.team,
+      ),
+    ];
+  }
   if (type === "gate") {
     const lord = d ? c.enemy : c.team[0];
     return lord === 65
@@ -420,14 +484,19 @@ export function makeBattle(
           : "Campaign";
   const defender = other(attacker);
   const company = w.sides[ally];
-  const save = defendingGate(w, challenge)
-    ? { ...company.save, team: gateTeam(company) }
-    : company.save;
+  const guards = defendingGate(w, challenge);
+  const save = {
+    ...company.save,
+    team:
+      guards && attacker === 1
+        ? gateTeam(company)
+        : fieldTeam(company.save.team),
+  };
   return createBattle(save, 0, random, mode, undefined, {
     foes: lineup,
     lv: difficulty(w, at),
     boss: type === "gate",
-    rival: duel ? w.sides[1].save : undefined,
+    rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
     bonus: (id, friendly) => {
       const s = friendly ? ally : duel ? 1 : defender;
       const lord = w.sides[s];
@@ -495,6 +564,10 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
     trace?.push(i);
     if (type) {
       p.moves = 0;
+      // Pin the actual defending party into the saved encounter, even on reload.
+      const defender = other(s);
+      if (type === "field")
+        selectArmy(w, defender, companyAt(w.sides[defender], i)!.id);
       w.pending = { attacker: s, at: i, type };
       break;
     }
@@ -510,7 +583,10 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
   if (q.type === "last") return "Last stand · " + v.name;
-  if (defendingGate(w, q)) return "Garrison defense · " + v.name;
+  if (defendingGate(w, q))
+    return (
+      (q.attacker ? "Garrison defense · " : "Break the garrison · ") + v.name
+    );
   if (q.type === "gate") return "Siege of " + v.name;
   if (q.type === "field")
     return (
@@ -541,7 +617,9 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   if (!q || fight.turn || w.winner !== undefined) return;
   const { attacker, at, type } = q;
   const duel = rivalFight(w, q);
-  const guards = defendingGate(w, q) ? w.sides[0].garrison : undefined;
+  const guards = defendingGate(w, q)
+    ? w.sides[other(attacker)].garrison
+    : undefined;
   const attackingWin = duel ? fight.won === (attacker === 0) : fight.won;
   const victor = attackingWin ? attacker : other(attacker);
   const loser = other(victor);
@@ -551,7 +629,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   for (const s of [0, 1] as const) {
     if (!duel && s !== attacker) continue;
     const p = w.sides[s];
-    (s === 0 && guards ? guards : p.save.team).forEach((id, j) => {
+    (s !== attacker && guards ? guards : p.save.team).forEach((id, j) => {
       if (!hp[j + (duel && s === 1 ? 4 : 0)])
         p.hurt[id] = w.day + recoverDays(p);
     });
@@ -582,6 +660,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
         v.name +
         ". The defending army returns!",
     );
+    selectArmy(w, other(attacker), 0);
     w.pending = { attacker, at, type: "last" };
     w.sides[other(attacker)].position = at;
     delete w.sides[other(attacker)].destination;
@@ -600,7 +679,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   save.shards += reward.gems;
   save.ore = (save.ore ?? 0) + reward.ore;
   awardPartyXp(
-    guards && victor === 0 ? { ...save, team: guards } : save,
+    guards && victor !== attacker ? { ...save, team: guards } : save,
     reward.xp,
   );
   const item = drop(
@@ -614,7 +693,9 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   if (duel && victor === 0) {
     const rival = w.sides[1].save;
     const taken = rival.gear.filter(
-      (g) => g.owner !== null && rival.team.includes(g.owner),
+      (g) =>
+        g.owner !== null &&
+        (guards && attacker === 0 ? guards : rival.team).includes(g.owner),
     );
     const pieces = new Set(taken);
     rival.gear = rival.gear.filter((g) => !pieces.has(g));
@@ -660,6 +741,7 @@ function upkeep(w: World) {
     save.ore = (save.ore ?? 0) + income.ore;
     save.trainingXp = (save.trainingXp ?? 0) + income.xp;
     p.moves = moves(p);
+    for (const army of p.companies ?? []) army.moves = moves(p);
     if (monday) {
       save.shards += yields.gems * buildingLevel(p, 1);
       if (c.yield === "gold") save.gold += 200;
@@ -686,7 +768,7 @@ function upkeep(w: World) {
     );
   }
   const occupied = (i: number) =>
-    w.sides.some((p) => p.position === i) || w.map[i].owner !== null;
+    w.sides.some((p) => companyAt(p, i)) || w.map[i].owner !== null;
   w.patrols = [
     ...new Set(
       w.patrols.map((i) => {
@@ -702,7 +784,8 @@ function upkeep(w: World) {
 // Recruits enter with half the deployed party's average XP so new arrivals can catch up.
 export function catchUp(p: Lord, previous: number[]) {
   const xp = Math.floor(
-    p.save.team.reduce((n, id) => n + p.save.xp[id], 0) / 8,
+    p.save.team.reduce((n, id) => n + p.save.xp[id], 0) /
+      (2 * p.save.team.length),
   );
   for (const id of p.save.roster)
     if (!previous.includes(id)) p.save.xp[id] = xp;
@@ -713,6 +796,7 @@ function govern(w: World, s: Side) {
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
   const nextBuild = [...order, keepId].find((i) => project(p, i).available);
   if (nextBuild !== undefined) build(w, s, nextBuild);
+  if (save.gold >= laborCost(w, s) + 300) hireBuilders(w, s);
   if (save.shards >= 100) {
     const before = [...save.roster];
     summon(save, 1);
@@ -720,14 +804,23 @@ function govern(w: World, s: Side) {
     // Keep a balanced party. A stronger recruit can replace a wounded or inexperienced peer.
     const score = (id: number) =>
       knightLevel(save, id) + ranks[id] * 1.4 - (wounded(w, s, id) ? 4 : 0);
-    save.team = save.team.map(
-      (id) =>
-        save.roster
-          .filter((j) => roles[j] === roles[id])
-          .sort((a, b) => score(b) - score(a))[0],
-    );
+    const pool = reserves(p);
+    save.team = save.team.map((id) => {
+      const best = pool
+        .filter((j) => roles[j] === roles[id] && score(j) > score(id))
+        .sort((a, b) => score(b) - score(a))[0];
+      if (best === undefined) return id;
+      pool.splice(pool.indexOf(best), 1);
+      return best;
+    });
   }
-  for (const id of save.team) {
+  const fresh = reserves(p).sort(
+    (a, b) =>
+      knightLevel(save, b) - knightLevel(save, a) || ranks[b] - ranks[a],
+  );
+  if (fresh.length >= 4) muster(w, s, fresh.slice(0, 4));
+  const duty = assigned(p);
+  for (const id of duty) {
     train(save, id);
     if ((save.ore ?? 0) >= 12 && save.gold >= 600) {
       const empty = [2, 0, 3, 1, 4, 5, 6].find(
@@ -739,9 +832,7 @@ function govern(w: World, s: Side) {
       const best = save.gear
         .filter(
           (g) =>
-            (g.owner === null ||
-              g.owner === id ||
-              !save.team.includes(g.owner)) &&
+            (g.owner === null || g.owner === id || !duty.includes(g.owner)) &&
             g.slot === slot &&
             canEquip(g, id),
         )
@@ -755,15 +846,8 @@ function govern(w: World, s: Side) {
     .sort((a, b) => a.plus - b.plus)[0];
   if (piece && save.gold > 750) enhance(save, piece);
 }
-function advanceAI(w: World, trace?: number[]) {
+function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
-  govern(w, 1);
-  // Muster the reserves on alternate days in the opening weeks of Normal.
-  if (!w.veteran && w.day % 2 === 0 && w.day <= 32 - w.chapter * 2) {
-    p.moves = 0;
-    note(w, leader(w, 1) + " mustered reserves.");
-    return;
-  }
   const before = w.log[0];
   // Explore only known roads. Seek the chapter objective and avoid chasing through fog.
   for (let turn = 0; turn < 3 && p.moves; turn++) {
@@ -827,15 +911,36 @@ function advanceAI(w: World, trace?: number[]) {
   while (sim.turn) sim.advance();
   settle(w, sim);
 }
+// Stop for each player battle and resume the remaining commands afterwards,
+// including when the encounter was reloaded from IndexedDB.
+function continueRival(w: World, trace?: number[]) {
+  while (w.rivalQueue?.length && !w.pending && w.winner === undefined) {
+    const id = w.rivalQueue.shift()!;
+    if (selectArmy(w, 1, id)) moveRival(w, id === 0 ? trace : undefined);
+  }
+  if (!w.pending && w.winner === undefined) {
+    delete w.rivalQueue;
+    selectArmy(w, 1, 0);
+    upkeep(w);
+  }
+}
 export function endDay(w: World, trace?: number[]) {
   if (w.winner !== undefined || w.pending) return;
-  advanceAI(w, trace);
-  if (!w.pending) upkeep(w);
+  selectArmy(w, 1, 0);
+  govern(w, 1);
+  const p = w.sides[1];
+  if (!w.veteran && w.day % 2 === 0 && w.day <= 32 - w.chapter * 2) {
+    note(w, leader(w, 1) + " mustered reserves.");
+    upkeep(w);
+    return;
+  }
+  w.rivalQueue = armies(p).map((a) => a.id);
+  continueRival(w, trace);
 }
 export function finishBattle(w: World, fight: LiveBattle) {
   const defense = w.pending?.attacker === 1;
   const reward = settle(w, fight);
-  if (defense && !w.pending && w.winner === undefined) upkeep(w);
+  if (defense && !w.pending && w.winner === undefined) continueRival(w);
   return reward;
 }
 export function honours(w: World) {

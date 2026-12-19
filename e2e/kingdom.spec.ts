@@ -522,3 +522,78 @@ test("Kingdoms shows a company flag when WebGL is unavailable from the start", a
   await expect(rider.locator(".footStandard")).toBeVisible();
   await expect(rider.locator("canvas")).toBeHidden();
 });
+
+test("Kingdoms fields three armies, rides with one and keeps the others on the map after reload", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    p = w.sides[0],
+    book = emptyBook();
+  p.castleTier = 3;
+  p.save.roster.push(4, 5, 6, 7, 8, 9, 10, 11);
+  book.games[0] = w;
+  const nav = navigation(w, 0),
+    chest = [...nav.board.finds].find((i) => {
+      const route = nav.plan(i);
+      return route && route.cost > 85 && route.cost < 180 && !route.days;
+    });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 840 });
+  await seedWorld(page, book);
+  const click = (name: string | RegExp) => button(page, name).click();
+  const resume = async () => {
+    await click("Kingdoms");
+    await click("Resume · Day 1");
+    await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  };
+  await resume();
+  await click("Manage armies");
+  for (const name of ["Finn", "Osric", "Imani"]) await click("Assign " + name);
+  await click("Raise army");
+  await expect(button(page, /Lead army 2/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click("Treasure chest at " + chest);
+  await click("Treasure chest at " + chest);
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    String(chest),
+  );
+  await click(/Select army 1/);
+  await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+  await expect(button(page, /Lead army 2/)).not.toContainText("250 MP");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("Manage armies");
+  await expect(button(page, "Assign Finn")).toHaveCount(0);
+  await click("Assign Seraph");
+  await click("Raise army");
+  await expect(button(page, /Lead army 3/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.reload();
+  await resume();
+  await expect(page.locator(".armyTabs button")).toHaveCount(3);
+  await expect(page.locator(".stationed")).toHaveCount(2);
+  await click(/Lead army 2/);
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    String(chest),
+  );
+  await click("Choose party");
+  await expect(page.getByRole("dialog")).not.toContainText("Seraph");
+  await click("Close party picker");
+  await click("Castle");
+  await click("Post guards");
+  await expect(page.locator(".guardPicker")).not.toContainText(
+    /Finn|Aldric|Seraph/,
+  );
+  await click("End turn");
+  for (const i of [1, 2, 3])
+    await expect(button(page, new RegExp("Lead army " + i))).toContainText(
+      "250 MP",
+    );
+  expect(errors).toEqual([]);
+});

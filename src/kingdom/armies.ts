@@ -1,0 +1,115 @@
+import type { World, Lord } from "./world";
+import { keepTier, extraMovement } from "./town";
+import { home, type Side } from "./realms";
+
+// The selected command stays in the original save fields so old saves, routes,
+// party management and pending fights all share a single source of truth.
+export type Army = {
+  id: number;
+  position: number;
+  moves: number;
+  destination?: number;
+  team: number[];
+};
+export const stride = 125;
+export const allowance = (p: Lord) => 2 * stride + extraMovement(p);
+export const moves = (p: Lord) => allowance(p) / stride;
+export const left = (p: Pick<Army, "moves">) => Math.round(p.moves * stride);
+export const activeId = (p: Lord) => p.command ?? 0;
+export const current = (p: Lord): Army => ({
+  id: activeId(p),
+  position: p.position,
+  moves: p.moves,
+  destination: p.destination,
+  team: p.save.team,
+});
+export const armies = (p: Lord) =>
+  [current(p), ...(p.companies ?? [])].sort((a, b) => a.id - b.id);
+export const companyAt = (p: Lord, position: number) =>
+  p.position === position
+    ? current(p)
+    : p.companies?.find((a) => a.position === position);
+export const deployedElsewhere = (p: Lord) =>
+  p.companies?.flatMap((a) => a.team) ?? [];
+export const assigned = (p: Lord) => [
+  ...p.save.team,
+  ...deployedElsewhere(p),
+  ...(p.garrison ?? []),
+];
+export const reserves = (p: Lord) => {
+  const duty = new Set(assigned(p));
+  return p.save.roster.filter((id) => !duty.has(id));
+};
+export function fieldTeam(team: number[]) {
+  return team.length === 4
+    ? team
+    : [...team, ...[14, 13, 12].filter((id) => !team.includes(id))].slice(0, 4);
+}
+function activate(p: Lord, a: Army) {
+  p.command = a.id;
+  p.position = a.position;
+  p.moves = a.moves;
+  p.save.team = a.team;
+  if (a.destination === undefined) delete p.destination;
+  else p.destination = a.destination;
+}
+export function selectArmy(w: World, s: Side, id: number) {
+  if (w.pending || w.winner !== undefined) return false;
+  const p = w.sides[s];
+  if (activeId(p) === id) return true;
+  const slot = p.companies?.findIndex((a) => a.id === id) ?? -1;
+  if (!p.companies || slot < 0) return false;
+  const a = p.companies[slot];
+  p.companies[slot] = current(p);
+  activate(p, a);
+  return true;
+}
+export function muster(w: World, s: Side, team: number[], id?: number) {
+  const p = w.sides[s];
+  if (
+    w.pending ||
+    w.winner !== undefined ||
+    !team.length ||
+    team.length > 4 ||
+    new Set(team).size !== team.length
+  )
+    return false;
+  const list = armies(p),
+    army = list.find((a) => a.id === id);
+  const pool = reserves(p);
+  if (army) pool.push(...army.team);
+  if (team.some((k) => !pool.includes(k))) return false;
+  if (id !== undefined) {
+    if (!army) return false;
+    if (id === activeId(p)) p.save.team = [...team];
+    else army.team = [...team];
+    return true;
+  }
+  const vacant = [0, 1, 2].find(
+    (k) => k < keepTier(p) && !list.some((a) => a.id === k),
+  );
+  if (vacant === undefined) return false;
+  (p.companies ??= []).push({
+    id: vacant,
+    team: [...team],
+    position: home[s],
+    moves: moves(p),
+  });
+  return true;
+}
+export function disband(w: World, s: Side, id: number) {
+  const p = w.sides[s],
+    a = armies(p).find((a) => a.id === id);
+  if (
+    w.pending ||
+    w.winner !== undefined ||
+    !a ||
+    !id ||
+    a.position !== home[s] ||
+    left(a) < allowance(p)
+  )
+    return false;
+  if (id === activeId(p)) selectArmy(w, s, 0);
+  p.companies = p.companies?.filter((a) => a.id !== id);
+  return true;
+}

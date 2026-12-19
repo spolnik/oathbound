@@ -1,0 +1,210 @@
+.companyBar {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.companyBar small,
+.companyBar .link {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.armyTabs,
+.armyChoices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.armyTabs button,
+.armyChoices button {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 80px;
+  text-align: left;
+  background: #0d1520;
+  border: 1px solid #49566a;
+  padding: 5px 4px;
+  border-radius: 4px;
+}
+.armyTabs .newArmy {
+  justify-content: center;
+  color: #ffdda2;
+  border-style: dashed;
+  font-size: 12px;
+}
+.armyTabs button[aria-pressed="true"],
+.armyChoices button[aria-pressed="true"] {
+  border-color: #e6bb75;
+  background: linear-gradient(115deg, #493522, #262026);
+  color: #fff1cf;
+}
+.armyTabs .face {
+  width: 26px;
+  flex-shrink: 0;
+}
+.armyTabs .face > * {
+  display: none;
+}
+.armyTabs b,
+.armyTabs em {
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.armyTabs button > span:last-child {
+  min-width: 0;
+}
+.armyTabs em {
+  overflow: visible;
+}
+.warOrders:has(.armyTabs button:nth-child(3)) .armyTabs .face {
+  width: 23px;
+}
+@media (min-width: 921px) and (max-height: 820px) {
+  .warOrders .warNews {
+    display: none;
+  }
+  .warOrders {
+    scroll-padding-bottom: 62px;
+  }
+}
+
+.armyTabs em,
+.armyChoices em {
+  color: #c4cbd0;
+  font-style: normal;
+  font-size: 10px;
+  margin-top: 3px;
+}
+.armyCouncil {
+  width: min(710px, 95vw);
+  max-height: 92dvh;
+  overflow: auto;
+  margin: auto;
+  background:
+    radial-gradient(ellipse at 75% 0, #293b50, transparent 58%),
+    linear-gradient(155deg, #1d2732, #0e1219);
+  border: 1px solid #c69b58;
+  border-radius: 8px;
+  box-shadow: 0 20px 70px #000b;
+  padding: clamp(14px, 3vw, 26px);
+  color: var(--ink, #fff2dd);
+}
+.armyCouncil::backdrop {
+  background: #03060acf;
+  backdrop-filter: blur(4px);
+}
+.armyCouncil header {
+  background: none;
+  position: static;
+  height: auto;
+  padding: 0 0 15px;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.armyCouncil p {
+  color: #c2c9d4;
+  font-size: 13px;
+  margin: 9px 0;
+}
+.armyChoices button {
+  min-width: 168px;
+  padding: 8px;
+  gap: 10px;
+}
+.armyChoices .face {
+  width: 40px;
+}
+.armyChoices em {
+  display: block;
+  font-size: 12px;
+}
+.companyLine {
+  margin: 18px 0 10px;
+  padding-block: 12px;
+  border-block: 1px solid var(--border);
+}
+.companyLine > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 10px 0;
+  gap: 6px;
+}
+.companyLine button {
+  background: #060d1799;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  gap: 7px;
+  padding: 9px 0;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.companyLine button .face {
+  width: clamp(44px, 12vw, 76px);
+}
+.companyLine button:disabled:first-child {
+  opacity: 1;
+  color: #ffda8d;
+  border-color: #c0944b;
+}
+.companyLine button > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.armyCouncil footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.armyCouncil footer .primary {
+  margin-left: auto;
+  font-size: 14px;
+  padding: 11px 16px;
+}
+.armyCouncil footer .link {
+  color: #ffc1ab;
+}
+.armyCouncil .guardPicker > div {
+  grid-template-columns: repeat(auto-fit, minmax(131px, 1fr));
+}
+.armyCouncil .guardPicker button {
+  font-size: 13px;
+  gap: 7px;
+}
+.armyCouncil .guardPicker em {
+  font-size: 11px;
+}
+.armyCouncil .guardPicker button .face {
+  width: 35px;
+}
+@media (max-width: 480px) {
+  .companyLine button {
+    font-size: 10px;
+  }
+  .companyLine button svg:not(.face svg) {
+    display: none;
+  }
+  .armyCouncil footer .primary {
+    padding: 10px;
+  }
+  .armyChoices button {
+    min-width: 130px;
+  }
+  .armyChoices em {
+    font-size: 10px;
+  }
+  .armyTabs button {
+    padding: 4px;
+    gap: 4px;
+  }
+}

@@ -114,6 +114,7 @@ describe("Castle tiers", () => {
       w = JSON.parse(JSON.stringify(w));
       // Keep both companies home to test a long construction schedule without battles.
       w.sides[1].moves = 0;
+      w.sides[1].save.shards = 0; // Do not recruit more marching parties during the construction test.
       endDay(w);
       expect(w.pending).toBeUndefined();
     };
