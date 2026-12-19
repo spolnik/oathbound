@@ -26,6 +26,38 @@ for (const width of [1366, 390]) {
       await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
     },
   );
+  test(
+    "knight view follows the roster and survives reload at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await button("New game").click();
+      await button("Knights").click();
+      const canvas = page.locator(".fullKnight canvas");
+      await expect(button("Portrait")).toHaveAttribute("aria-pressed", "true");
+      await button("3D").click();
+      await expect(canvas).toHaveAttribute("data-model", "blender");
+      await page.locator(".rosterKnight").filter({ hasText: "Rowan" }).click();
+      await expect(canvas).toHaveAttribute("aria-label", "Rotate Rowan");
+      await expect(page.locator(".fullKnight.fitted")).toBeVisible();
+      await canvas.press("ArrowRight");
+      await page.screenshot({ path: info.outputPath("knight3D.png") });
+      await button("Armory").click();
+      await button("Portrait").click();
+      await expect(canvas).toHaveCount(0);
+      await expect(
+        page.getByRole("img", { name: "Rowan in armor" }),
+      ).toBeVisible();
+      await page.screenshot({ path: info.outputPath("portrait.png") });
+      await page.reload();
+      await button("Continue").click();
+      await button("Armory").click();
+      await expect(button("Portrait")).toHaveAttribute("aria-pressed", "true");
+      await expect(canvas).toHaveCount(0);
+    },
+  );
   test("owned knight filters and sorting at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");

@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState } from "react";
+import { Box, Image } from "lucide-react";
 import { names, type Gear } from "./game";
 import { illustration } from "./art";
+const preference = "oathbound.knightView";
+function savedView() {
+  try {
+    const view = localStorage.getItem(preference);
+    if (view === "3D" || view === "Portrait") return view;
+  } catch {
+    // The switch also works without persistent browser storage.
+  }
+}
+
 export function DressingModel({
   id,
   gear,
-  active,
+  active: default3D,
 }: {
   id: number;
   gear: Gear[];
   active: boolean;
 }) {
+  const [view, setView] = useState(savedView);
+  const active = view ? view === "3D" : default3D;
+  const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, show] = useState(false);
   const key = gear.map((g) => g.id).join(",");
@@ -17,6 +31,7 @@ export function DressingModel({
     let alive = true,
       stop = () => {};
     show(false);
+    setFailed(false);
     if (active)
       import("./arena/viewer")
         .then(async ({ viewer, prepareKnights }) => {
@@ -26,28 +41,62 @@ export function DressingModel({
           show(true);
         })
         .catch(() => {
-          if (alive) show(false);
+          if (alive) setFailed(true);
         });
     return () => {
       alive = false;
       stop();
     };
   }, [id, active, key]);
+  const fitted = active && ready;
   return (
-    <div
-      className={"fullKnight" + (ready ? " fitted" : "")}
-      role="img"
-      aria-label={names[id] + " in armor"}
-      style={ready ? undefined : illustration(id)}
-    >
-      {active && (
-        <canvas
-          tabIndex={0}
-          aria-label={"Rotate " + names[id]}
-          ref={ref}
-          style={{ opacity: ready ? 1 : 0 }}
-        />
+    <>
+      <div
+        className={"fullKnight" + (fitted ? " fitted" : "")}
+        role={fitted ? undefined : "img"}
+        aria-label={names[id] + " in armor"}
+        style={fitted ? undefined : illustration(id)}
+      >
+        {active && !failed && (
+          <canvas
+            tabIndex={ready ? 0 : -1}
+            aria-description="Drag or use arrow keys to rotate. Double-click to zoom. Home resets the view."
+            aria-label={"Rotate " + names[id]}
+            ref={ref}
+            style={{ opacity: ready ? 1 : 0 }}
+          />
+        )}
+      </div>
+      <div className="knightView" role="group" aria-label="Knight view">
+        {(["Portrait", "3D"] as const).map((label) => (
+          <button
+            key={label}
+            aria-pressed={label === (active && !failed ? "3D" : "Portrait")}
+            onClick={() => {
+              setView(label);
+              try {
+                localStorage.setItem(preference, label);
+              } catch {
+                // Keep the selection for the current screen.
+              }
+            }}
+            disabled={label === "3D" && failed}
+            title={
+              label === "3D"
+                ? "Drag to rotate · Double-click to zoom"
+                : "Full portrait"
+            }
+          >
+            {label === "3D" ? <Box size={15} /> : <Image size={15} />}
+            {label}
+          </button>
+        ))}
+      </div>
+      {active && !ready && (
+        <span className="knightViewStatus" role="status">
+          {failed ? "3D unavailable" : "Loading 3D…"}
+        </span>
       )}
-    </div>
+    </>
   );
 }

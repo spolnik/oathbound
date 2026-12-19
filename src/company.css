@@ -151,6 +151,43 @@
   color: #ddd5c5;
   text-shadow: 0 1px 3px black;
 }
+.knightView {
+  grid-area: 4 / 2;
+  justify-self: end;
+  width: clamp(62px, 18cqw, 120px);
+  display: grid;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0c1016;
+  color: #c5c6c8;
+}
+.knightView button {
+  min-height: clamp(26px, 10cqh, 40px);
+  font-size: clamp(11px, 2.4cqw, 13px);
+  gap: 5px;
+  border-radius: 3px;
+}
+.knightView button[aria-pressed="true"] {
+  background: linear-gradient(#433524, #2b231a);
+  box-shadow: inset 0 0 0 1px #b99258;
+  color: #ffda92;
+}
+@container (width < 490px) {
+  .knightView svg {
+    display: none;
+  }
+}
+.knightViewStatus {
+  position: absolute;
+  bottom: 3%;
+  justify-self: center;
+  font-size: 12px;
+  color: var(--gold);
+  padding: 5px 9px;
+  background: #101217ee;
+  border-radius: 4px;
+}
 .slot:nth-of-type(even) {
   justify-self: end;
 }
