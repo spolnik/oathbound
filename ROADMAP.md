@@ -129,6 +129,14 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Fit full-length artwork in summons and stabilize mage status animations at 4× ([f7eea6c](https://github.com/spolnik/oathbound/commit/f7eea6c)).
 - [x] Rebuild the six maps with illustrated terrain, mounted movement, scouting, a minimap and multi-day routes. Verify open ground, roads, combat, phone controls and legacy saves ([ba0d919](https://github.com/spolnik/oathbound/commit/ba0d919)).
 - [x] Reveal chests on arrival, show construction time, capture the rival’s worn gear and post a separate castle garrison. Check gate victories, breaches and saved guard assignments ([ba0d919](https://github.com/spolnik/oathbound/commit/ba0d919)).
+- [x] Give the capital nine distinct 3D buildings and fixed plots. Verify daily construction, saved worksites, camera controls and completed buildings on desktop and phone ([c02308b](https://github.com/spolnik/oathbound/commit/c02308b)).
+- [x] Block travel through unbeaten areas and garrison bridges. Verify dragon lairs and all three gear halls on both banks of every realm ([9d41807](https://github.com/spolnik/oathbound/commit/9d41807)).
+- [x] Upgrade the timber keep to a reinforced keep and a stone citadel. Verify both rulers, all 18 building upgrades, income during construction and reloads ([6a13738](https://github.com/spolnik/oathbound/commit/6a13738)).
+- [x] Keep the mounted company on the map across WebGL interruptions. Verify the last frame, recovery and flag fallback in Edge ([a492948](https://github.com/spolnik/oathbound/commit/a492948)).
+
+## Summoning ceremony
+
+- [x] Raise Seraph’s intact helmet as wings and runes open a portal for the arriving knight. Check free preview, replay, ten-pulls and reduced motion ([8da925a](https://github.com/spolnik/oathbound/commit/8da925a)).
 
 ## In progress
 
@@ -136,6 +144,7 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 ## Next
 
+- [ ] Measure which castle tier players and rivals reach before the final siege in each realm. Check how often tier III pays off.
 - [ ] Playtest the six Kingdoms campaigns in order and tune Normal and Veteran pacing. With the new routes, idle companies lost all 24 automated Normal runs in 35–42 days. The objective-first player won 19 of 24, stalled once in Blackwood and lost four in The Cinder Throne. A second strategy that delayed boss fights until eight wins cleared both chapters four times each. Check whether players can tell when they are ready to attempt a dragon lair.
 
 ## Proposed follow-ups

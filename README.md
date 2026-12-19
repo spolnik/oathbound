@@ -26,10 +26,24 @@ The first click or key starts the original Web Audio score with wind, flowing wa
 
 Choose **Kingdoms** on the main menu. All six campaigns are available immediately. Each has a separate local autosave, company, castle, treasury and calendar. Use **Kingdoms → Resume** to return to a war. Refreshing during combat restarts the pending encounter. The original game's Continue, checkpoints and JSON backups only cover the original mode.
 
-1. Tap a site, chest or open ground to preview a route. Tap again to ride. Green arrows show today's path and gold arrows show the rest. Each day grants 250 movement points, or 375 with Stables. Roads cost 10 per step, open ground 16 and rough ground 23. Diagonals cost about 40% more. Unopposed estates change hands on the way. Chests reveal their contents on arrival. Fighting ends the day's march.
-2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover. In **Castle → Post guards**, choose up to four reserves. The first leads and mercenaries fill any gaps. At home you can swap a full garrison with your marching party. With no posted knights, the militia handles gate defense automatically.
+1. Tap a site, chest or open ground to preview a route. Tap again to ride. Green arrows show today's path and gold arrows show the rest. Each day grants 250 movement points. Stables raise this to 375, 425 or 475 as they improve. Roads cost 10 per step, open ground 16 and rough ground 23. Diagonals cost about 40% more. Unopposed estates change hands on the way. Chests reveal their contents on arrival. Fighting ends the day's march. Clear defenders before crossing guarded land or a bridge. Both banks have a dragon and all three gear dungeons.
+2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover. A tier III Infirmary reduces that penalty to 10%. In **Castle → Post guards**, choose up to four reserves. The first leads and mercenaries fill any gaps. At home you can swap a full garrison with your marching party. With no posted knights, the militia handles gate defense automatically.
 3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly events benefit both armies. **Chronicle** tracks the rival and explains the rules.
 4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Defeating the rival army captures its equipped gear. Losing a field battle forces a retreat. Your marching party returns to defend the keep if the enemy breaks through your gates. Losing your capital ends the campaign.
+
+### Growing the castle
+
+Open **Castle → Plots** to inspect a site and start work, or use the building list below the garrison. Construction advances at dawn. Buildings keep paying their current bonuses while work is in progress. Both rulers can improve all nine buildings at each tier.
+
+| Castle | Requirement | Upgrade cost | Time |
+| --- | --- | --- | --- |
+| Timber keep | Starting castle | Free | Immediate |
+| Reinforced keep | Complete all nine timber buildings | 780 gold, 13 wood, 12 stone | 5 days |
+| Stone citadel | Bring all nine buildings to tier II | 1,450 gold, 16 wood, 22 stone | 7 days |
+
+Each castle upgrade unlocks the next tier for individual buildings. For example, the Town Hall pays 90, 180 and finally 270 gold per day. Previously constructed buildings count as tier I in older campaigns.
+
+### Campaign objectives
 
 | Realm | Objective | Rival |
 | --- | --- | --- |
@@ -91,7 +105,7 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 - Battle voices play at 1× speed. Try both lines and the signature motion with Battle cry in the Gallery's 3D view. Select a skill icon under Skills to audition that particular move.
 - On the Dragon screen, switch between the gallery illustration and a live 3D preview. Drag to turn Ashwing or double-click to zoom. Scorching gale flies over the party and can reduce Defense. Ashwing can apply one Burn stack with a strike and two per target with Furnace breath. At the start of each affected knight’s turn, each stack deals 3% of maximum HP. One stack then expires. The damage counts toward Ashwing’s total.
 - Open Gear from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Stat bonuses stack. Special set effects activate once per wearer. Gear has six star tiers and six rarities. Legendary Royal steel adds 3% strike damage per piece. Mythical Everflame adds 5% damage and 5% life steal per piece and is available through crafting. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
-- **Summon → Free preview** plays Seraph’s arrival without spending gems. After a draw, replay the ceremony or select a result to inspect the knight and their passive. The rarest knight arrives last, with the original draw order preserved in the results.
+- **Summon → Free preview** plays Seraph’s arrival without spending gems. Her helmet rises intact as the wings open over the summoning circle. After a draw, replay the ceremony or select a result to inspect the knight and their passive. The rarest knight arrives last, with the original draw order preserved in the results.
 - Epic or better is guaranteed within twenty summons, Legendary or better within eighty, and Mythical Flamus within 1,000. Each draw has a 0.01% base chance for Flamus. Drawing him resets all three counters. Older saves start the new counter at zero.
 - Knights lists your owned heroes. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the seven slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
 - Gallery includes all 43 recruits and a separate Enemies filter for 25 opponents including Ashwing, the Tower wardens and the three dungeon sovereigns. Choose Elves, Dwarves or Goblins & hobgoblins to narrow either list. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
