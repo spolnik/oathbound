@@ -331,3 +331,58 @@ test("Kingdoms resumes a legacy map, rides over open ground and carries a route 
   await button(page, "End turn").click();
   await expect(button(page, "Fight for Ruins")).toBeEnabled();
 });
+
+test("Kingdoms builds from a 3D plot, restores its worksite and finishes in place", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (msg.text().includes("THREE.WebGLRenderer:")) errors.push(msg.text());
+  });
+  await page.goto("/");
+  const click = (name: string) => button(page, name).click();
+  await click("Kingdoms");
+  await begin(page, 0);
+  const canvas = page.locator(".capitalView canvas[data-terrain=ready]");
+  const hall = page.locator('[data-plot="0"]');
+  await click("Castle");
+  await expect(canvas).toBeVisible();
+  await click("Plots");
+  await expect(page.locator("[data-state=empty][data-plot]")).toHaveCount(9);
+  await hall.click();
+  await expect(page.locator(".plotInfo")).toContainText("Vacant plot");
+  await page.locator(".plotInfo .secondary").click();
+  await expect(page.locator(".plotInfo")).toContainText("2 days left");
+  await click("End turn");
+  await expect(page.locator(".plotInfo")).toContainText("1 day left");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 2");
+  await click("Castle");
+  await expect(canvas).toBeVisible();
+  await expect(hall).toBeVisible();
+  await expect(hall).toHaveAttribute("data-state", "building");
+  await click("Rotate town");
+  await click("Zoom into town");
+  await click("Reset town view");
+  await click("End turn");
+  await expect(hall).toHaveAttribute("data-state", "built");
+  await expect(page.locator("[data-state=building]")).toHaveCount(0);
+  await click("Plots");
+  await expect(page.locator("[data-state=empty][data-plot]")).toHaveCount(8);
+  await hall.click();
+  await expect(page.locator(".plotInfo")).toContainText("Built");
+  await click("Close plot");
+  await click("Landscape");
+  await expect(canvas).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("3D town");
+  await expect(canvas).toBeVisible();
+  await click("Plots");
+  await expect(hall).toBeInViewport();
+  await hall.click();
+  await expect(page.locator(".plotInfo")).toContainText("Town hall");
+  expect(errors).toEqual([]);
+});

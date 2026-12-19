@@ -755,3 +755,203 @@
     max-width: 65%;
   }
 }
+
+.keepVista.townScene {
+  height: clamp(380px, 52vh, 670px);
+  container-type: inline-size;
+}
+.capitalView,
+.plotTags {
+  position: absolute;
+  inset: 0;
+}
+.capitalView canvas {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.capitalView canvas:active {
+  cursor: grabbing;
+}
+.townScene > div {
+  pointer-events: none;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 20px;
+  gap: 3px;
+  background:
+    radial-gradient(
+      ellipse 42% 52% at top left,
+      #080d19ee,
+      #080d19a3 49%,
+      transparent 100%
+    ),
+    linear-gradient(
+      0deg,
+      #060d18b8,
+      transparent 16%,
+      transparent 80%,
+      #09101a6b
+    );
+  text-shadow: 0 2px 3px #000;
+}
+.townScene h1 {
+  font-size: clamp(23px, 3.8cqw, 39px);
+  line-height: 1.2;
+  margin: 0;
+}
+.townScene > div p {
+  font-size: 13px;
+  margin: 4px 0 0;
+  background: #0b1524ba;
+  padding: 6px 9px;
+  border-left: 2px solid #e6b970;
+  max-width: 42%;
+}
+.townScene:has(.plotInfo) > div p {
+  display: none;
+}
+.townTools,
+.plotInfo,
+.townFallback {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  color: #fae2ad;
+  background: linear-gradient(120deg, #1d2735f7, #0b1420ed);
+  border: 1px solid #bf985c;
+  border-radius: 5px;
+  box-shadow: 0 3px 14px #0008;
+  z-index: 2;
+}
+.townTools {
+  top: 14px;
+  right: 14px;
+}
+.townTools button,
+.plotInfo > button:last-child {
+  min-height: 36px;
+  min-width: 36px;
+  color: inherit;
+  gap: 5px;
+  background: none;
+  border: 0;
+  border-left: 1px solid #a692694f;
+}
+.townTools button:first-child {
+  padding: 0 10px;
+  font-weight: 600;
+}
+.townTools svg {
+  width: 17px;
+}
+.townTools button[aria-pressed="true"],
+.townTools button:hover {
+  background: #bd873e55;
+}
+.plotTags {
+  pointer-events: none;
+}
+.plotTags button:not([hidden]) {
+  display: flex;
+}
+.plotTags button[hidden] {
+  display: none;
+}
+.plotTags button {
+  position: absolute;
+  transform: translate(-50%, -12%);
+  background: #161b22ee;
+  border: 1px solid #ceb171;
+  color: #ffdfaa;
+  padding: 5px 8px;
+  white-space: nowrap;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: 4px;
+  box-shadow: 0 2px 7px #0009;
+  pointer-events: auto;
+  z-index: 1;
+}
+.plotTags button[data-state="built"] {
+  border-color: #97d2bc;
+  color: #a6f1c8;
+}
+.plotTags button[data-state="building"] {
+  background: #5b3811f2;
+  color: #fff4bb;
+  border-color: #ffc15a;
+  box-shadow: 0 0 18px #ffa52ba6;
+  z-index: 2;
+}
+.plotTags button:hover {
+  background: #71501f;
+}
+.plotInfo {
+  bottom: 15px;
+  left: 15px;
+  padding: 12px;
+  gap: 15px;
+  font-size: 13px;
+}
+.plotInfo h3 {
+  margin: 2px 0;
+}
+.plotInfo em {
+  display: block;
+  color: #edd4a1;
+  font-size: 12px;
+}
+.townFallback {
+  bottom: 20px;
+  left: 12px;
+  padding: 9px;
+}
+@container (max-width:680px) {
+  .townScene > div {
+    padding: 10px;
+  }
+  .townScene > div p {
+    font-size: 11px;
+    max-width: 75%;
+  }
+  .townScene > div small {
+    font-size: 9px;
+  }
+  .townTools {
+    right: 7px;
+    top: 7px;
+    flex-direction: column;
+  }
+  .townTools button:first-child {
+    flex-direction: column;
+    font-size: 10px;
+    padding: 6px;
+  }
+  .plotTags button {
+    font-size: 10px;
+    padding: 5px 4px;
+    gap: 2px;
+  }
+  .plotInfo {
+    bottom: 8px;
+    left: 7px;
+    right: 7px;
+    gap: 5px;
+    padding: 8px;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .plotInfo .secondary {
+    padding: 5px;
+    min-width: 74px;
+    font-size: 12px;
+  }
+  .townScene:has(.plotInfo) .townMode {
+    display: none;
+  }
+  .plotInfo em {
+    font-size: 10px;
+  }
+}

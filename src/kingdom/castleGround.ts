@@ -1,0 +1,297 @@
+import * as T from "three";
+import { Forge, pi } from "../arena/forge";
+import { randomFor, noise } from "./land";
+import { campaign } from "./realms";
+import { plots } from "./capital";
+import { masonry } from "./architecture";
+
+export function grounds(
+  scene: T.Scene,
+  chapter: number,
+  court: T.Texture,
+  turf: T.Texture,
+) {
+  const colors = campaign[chapter].land,
+    rand = randomFor(7108 + chapter);
+  const snow = chapter === 2,
+    ash = chapter === 5;
+  function slope(x: number, z: number) {
+    const radius = Math.hypot(x * 0.94, z * 1.08);
+    return (
+      Math.max(0, radius - 8.3) *
+        (0.118 + 0.055 * noise(x * 1.5, z * 1.1, chapter)) +
+      0.03 * Math.sin(x * 5) * Math.cos(z * 4) -
+      0.046
+    );
+  }
+  const earth = new T.PlaneGeometry(72, 72, 224, 224).rotateX(-pi / 2);
+  const pos = earth.attributes.position;
+  const hues = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      z = pos.getZ(i);
+    pos.setY(i, slope(x, z));
+    const a = new T.Color(colors[0]).lerp(
+      new T.Color(colors[1]),
+      0.5 + noise(x * 2, z * 2, chapter) * 0.13,
+    );
+    a.lerp(new T.Color(0xfaf0dc), 0.53).multiplyScalar(
+      (0.79 + rand() * 0.29) * (Math.hypot(x, z) < 7.3 ? 1 : 0.62),
+    );
+    a.toArray(hues, i * 3);
+  }
+  earth.setAttribute("color", new T.BufferAttribute(hues, 3));
+  earth.computeVertexNormals();
+  turf.repeat.set(6, 6);
+  turf.colorSpace = T.NoColorSpace;
+  const grass = new T.MeshStandardMaterial({
+    map: turf,
+    vertexColors: true,
+    roughness: 1,
+  });
+  grass.onBeforeCompile = (shader) => {
+    const channel = snow
+      ? "vec3(dot(sampledDiffuseColor.rgb,vec3(.3,.55,.15)) * .78 + .48)"
+      : ash
+        ? "sampledDiffuseColor.rrr * vec3(1.,.51,.37)"
+        : "sampledDiffuseColor.rgb * vec3(.79, .93, .64)";
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `
+     vec4 sampledDiffuseColor=texture2D(map,vMapUv);
+     diffuseColor.rgb *= ${channel};
+   `,
+    );
+  };
+  const ground = new T.Mesh(earth, grass);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const paths = new Forge(),
+    garden = new Forge();
+  paths.box(0xdac6a0, 0, -0.045, 6.03, 1.66, 0.102, 11.44);
+  for (const side of [-1, 1]) {
+    const x = side * 2.99;
+    paths.box(0xd5c8b7, x, -0.052, -1.47, 0.74, 0.1, 8.48);
+    for (const z of [0.99, 2.7])
+      paths.box(0xe4cfa8, side * 1.88, -0.055, z, 2.49, 0.102, 0.64);
+    for (const z of [-2.46, 0.46, 3.04])
+      paths.box(0xc9bea5, side * 4.68, -0.06, z, 3.47, 0.095, 0.46);
+    for (let j = 0; j < 20; j++) {
+      garden.box(
+        0xa1977d,
+        0.875 * side,
+        0.034,
+        1.14 + j * 0.43,
+        0.112,
+        0.105,
+        0.411,
+      );
+    }
+  }
+  // The paths stay put even on an empty parcel.
+  for (const [x, z] of plots) {
+    if (!x) continue;
+    for (const s of [-1, 1])
+      for (const dx of [-1, 1]) {
+        garden.box(
+          0x91856a,
+          x + dx * 1.17,
+          0.029,
+          z + s * 0.865,
+          0.31,
+          0.095,
+          0.14,
+        );
+        garden.box(
+          0x91856a,
+          x + dx * 1.26,
+          0.029,
+          z + s * 0.755,
+          0.139,
+          0.093,
+          0.26,
+        );
+      }
+  }
+  masonry(paths, scene, court);
+  // Broken hills, fir belts and low bushes beyond the streets.
+  const rock = new T.InstancedMesh(
+    new T.DodecahedronGeometry(1, 1),
+    new T.MeshStandardMaterial({ flatShading: true }),
+    560,
+  );
+  const tree = new Forge();
+  tree.plate(0x51331f, 0, 0.49, 0, 0.055, 0.098, 0.98, 1, 0, 0, 6);
+  for (let k = 0; k < 7; k++) {
+    const r = 0.63 - k * 0.066;
+    const branch = new T.ConeGeometry(r, 0.83, 18);
+    const p = branch.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        z = p.getZ(j);
+      const phase = Math.round((Math.atan2(x, z) * 9) / pi);
+      const s = phase % 2 ? 0.62 : 1;
+      p.setXYZ(
+        j,
+        x * s,
+        p.getY(j) + (phase % 2 ? 0.14 : 0.015 * Math.cos(phase)),
+        z * s,
+      );
+    }
+    branch.computeVertexNormals();
+    tree.add(
+      branch,
+      snow
+        ? k % 2
+          ? 0xcbd6d9
+          : 0xe8f7ff
+        : k > 4
+          ? 0xf9fbb2
+          : k > 2
+            ? 0xd4e39c
+            : 0x9dae98,
+      0,
+      0.82 + k * 0.252,
+      0,
+      0,
+      k * 1.82,
+    );
+  }
+  const prototype = tree.mesh(
+    new T.Group(),
+    new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+  );
+  const grove = new T.InstancedMesh(
+    prototype.geometry,
+    prototype.material,
+    980,
+  );
+  const temp = new T.Object3D();
+  for (const group of [rock, grove]) {
+    group.castShadow = group.receiveShadow = true;
+    scene.add(group);
+    for (let j = 0; j < group.count; j++) {
+      const a = rand() * 2 * pi,
+        r =
+          group === rock
+            ? 8.21 + rand() ** 0.68 * 14
+            : 7.7 + rand() ** 1.4 * 10;
+      const x = Math.sin(a) * r * 1.07,
+        z = Math.cos(a) * r;
+      const scale = (0.43 + rand() * 0.73) * (z > 5 ? 0.62 : 1);
+      if (group === rock) {
+        const h = Math.min(4, Math.max(0, r - 10)) * (0.32 + rand() * 0.55);
+        temp.scale.set(0.54 + rand() * 1.32, 0.19 + h, 0.61 + rand() * 0.82);
+        group.setColorAt(
+          j,
+          new T.Color(
+            snow ? 0xbcc9dd : ash ? 0x67423b : 0x736d65,
+          ).multiplyScalar(0.59 + rand() * 0.62),
+        );
+      } else {
+        temp.scale.set(scale, scale * (0.89 + rand() * 0.5), scale);
+        group.setColorAt(
+          j,
+          snow
+            ? new T.Color(0xcedfe9)
+            : new T.Color(colors[2])
+                .lerp(new T.Color(colors[3]), rand())
+                .multiplyScalar(0.8 + rand() * 0.9),
+        );
+      }
+      if (Math.abs(x) < 1.55 && z > 0) temp.scale.setScalar(0.001);
+      temp.rotation.set(0.05 * rand(), rand() * pi * 2, 0);
+      temp.position.set(x, slope(x, z), z);
+      temp.updateMatrix();
+      group.setMatrixAt(j, temp.matrix);
+    }
+  }
+  // Broadleaf canopies break up the tree line.
+  const crowns = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 1),
+    new T.MeshStandardMaterial({ flatShading: true }),
+    480,
+  );
+  for (let j = 0; j < 60; j++) {
+    const a = rand() * 2 * pi,
+      r = 8.25 + rand() * 5,
+      x = Math.sin(a) * r,
+      z = Math.cos(a) * r;
+    const tint = snow
+      ? 0xc2d7ea
+      : ash
+        ? 0x813831
+        : j % 4 === 0
+          ? 0xc38734
+          : colors[3];
+    const k = Math.abs(x) < 1.9 && z > 0 ? 0.001 : 0.4 + rand() * 0.72;
+    for (let i = 0; i < 8; i++) {
+      temp.position.set(
+        x + (rand() - 0.5) * k,
+        slope(x, z) + k * (0.66 + rand() * 0.63),
+        z + (rand() - 0.5) * k,
+      );
+      temp.scale.setScalar(k * (0.31 + rand() * 0.25));
+      temp.updateMatrix();
+      crowns.setMatrixAt(j * 8 + i, temp.matrix);
+      crowns.setColorAt(
+        j * 8 + i,
+        new T.Color(tint).multiplyScalar(0.7 + rand() * 0.74),
+      );
+    }
+  }
+  crowns.castShadow = crowns.receiveShadow = true;
+  scene.add(crowns);
+  const bushes = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ flatShading: true }),
+    650,
+  );
+  bushes.castShadow = bushes.receiveShadow = true;
+  for (let j = 0; j < bushes.count; j++) {
+    const a = rand() * 2 * pi,
+      r = 6.9 + rand() * 2.2,
+      x = Math.sin(a) * r * 1.06,
+      z = Math.cos(a) * r;
+    const size = Math.abs(x) < 1.23 && z > 0 ? 0.001 : 0.08 + rand() * 0.37;
+    temp.position.set(x, slope(x, z), z);
+    temp.scale.set(size, size * 0.81, size);
+    temp.updateMatrix();
+    bushes.setMatrixAt(j, temp.matrix);
+    bushes.setColorAt(
+      j,
+      new T.Color(
+        j % 8 ? colors[3] : snow ? 0xfefeff : 0xd88b44,
+      ).multiplyScalar(0.72 + rand() * 0.64),
+    );
+  }
+  scene.add(bushes);
+  for (const s of [-1, 1]) {
+    for (const z of [1.32, 2.34, 4.76]) {
+      const x = s * 1.08;
+      garden.plate(0x645542, x, 0.28, z, 0.092, 0.147, 0.56);
+      garden.plate(0x362622, x, 0.62, z, 0.174, 0.071, 0.19);
+      garden.plate(0xff9a32, x, 0.81, z, 0.013, 0.124, 0.27);
+    }
+    for (const [x, z] of [
+      [2.24, 1.81],
+      [6.58, -2.61],
+      [6.56, 0.54],
+      [6.4, 2.72],
+      [4.56, 4.65],
+    ]) {
+      garden.plate(0x988064, s * x, 0.11, z, 0.41, 0.38, 0.22);
+      garden.plate(colors[2], s * x, 0.49, z, 0.13, 0.35, 0.69);
+      garden.plate(
+        snow ? 0xe5faff : colors[3],
+        s * x,
+        0.93,
+        z,
+        0.003,
+        0.29,
+        0.88,
+      );
+    }
+  }
+  garden.mesh(scene, new T.MeshStandardMaterial({ vertexColors: true }));
+}

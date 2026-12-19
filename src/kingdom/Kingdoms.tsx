@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Castle,
@@ -69,7 +69,8 @@ import {
   type Chronicle,
   type Spoils,
 } from "./world";
-import { Atlas, CastleView, type Journey } from "./Atlas";
+import { Atlas, type Journey } from "./Atlas";
+import { CastleView } from "./CastleView";
 import "./kingdom.css";
 import { land } from "./land";
 
@@ -571,6 +572,7 @@ function Realm({
             {tabs.map(([t, Symbol]) => (
               <button
                 key={t}
+                aria-label={t}
                 className={tab === t ? "current" : ""}
                 onClick={() => navigate(t)}
               >
@@ -1139,16 +1141,23 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
   );
 }
 function Town({ w, edit }: { w: World; edit: Edit }) {
-  const [model, showModel] = useState(false);
+  const [model, showModel] = useState(true);
+  const vista = useRef<HTMLDivElement>(null);
   const p = w.sides[0],
     income = daily(w, 0);
   return (
     <section className="royalTown">
       <div
-        className="keepVista"
+        ref={vista}
+        className={"keepVista" + (model ? " townScene" : "")}
         style={{ backgroundImage: "url(/" + scenery[w.chapter] + ".webp)" }}
       >
-        {model && <CastleView w={w} />}
+        {model && (
+          <CastleView
+            w={w}
+            construct={(id) => edit((next) => build(next, 0, id))}
+          />
+        )}
         <div>
           <small>
             Your capital · {p.built.length}/{buildings.length} built
@@ -1193,7 +1202,10 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
                 done ? "finished" : p.work?.id === i ? "buildingNow" : ""
               }
               disabled={!canBuild(p, i)}
-              onClick={() => edit((next) => build(next, 0, i))}
+              onClick={() => {
+                edit((next) => build(next, 0, i));
+                if (model) vista.current?.scrollIntoView({ block: "nearest" });
+              }}
             >
               <small>
                 {done

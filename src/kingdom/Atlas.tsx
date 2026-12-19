@@ -32,42 +32,6 @@ import { cell, cols, rows, travel, randomFor, banks } from "./land";
 import { loadArt, position, drawCountry, sizeOf, W, H, haze } from "./paint";
 import "./atlas.css";
 
-function Vista({ w, town = false }: { w: World; town?: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof import("./terrain").landscape> | null>(
-    null,
-  );
-  const current = useRef(w);
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    current.current = w;
-    scene.current?.update(w);
-  }, [w]);
-  useEffect(() => {
-    let live = true;
-    import("./terrain")
-      .then(({ landscape }) => {
-        if (!live || !canvas.current) return;
-        scene.current = landscape(canvas.current, current.current, town);
-      })
-      .catch((e) => {
-        console.warn(e);
-        if (live) fail(true);
-      });
-    return () => {
-      live = false;
-      scene.current?.dispose();
-      scene.current = null;
-    };
-  }, [town]);
-  return failed ? null : (
-    <canvas ref={canvas} aria-label={town ? "3D capital" : "3D realm"} />
-  );
-}
-export function CastleView({ w }: { w: World }) {
-  return <Vista w={w} town />;
-}
-
 export type Journey = { side: Side; steps: number[]; next: World };
 type Coord = { x: number; y: number };
 // Round bends without cutting across blocked diagonals.
