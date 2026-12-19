@@ -6,6 +6,7 @@ import {
   navigation,
   siteAt,
   threatened,
+  roadblock,
   march,
   encounterAt,
   type World,
@@ -116,4 +117,28 @@ it("keeps dungeon loot tied to its hall and respects seven-day clears on the new
     game.day += 7;
     expect(threatened(game, at)).toBe(true);
   }
+});
+
+it("identifies the castle town holding Aldric outside Winter Throne", () => {
+  const w = startWorld(2),
+    [p, r] = w.sides,
+    b = land(2);
+  w.day = 36;
+  p.position = b.ids[cell(88, 30)];
+  p.moves = 3.4;
+  p.wins = 22;
+  p.seals = [10, 28];
+  p.seen = w.map.map((_, i) => i);
+  for (const i of [1, 2, 3, 4, 5, 16]) w.map[i].owner = 0;
+  w.map[25].owner = 1;
+  w.map[25].fortified = true;
+  r.companies = [{ id: 1, team: [11, 4, 2, 3], moves: 2, position: 26 }];
+  const nav = navigation(w, 0);
+  expect(nav.plan(26)).toBeUndefined();
+  expect(roadblock(w, nav, 26)).toBe(25);
+  expect(nav.plan(25)?.days).toBe(0);
+  w.map[25].owner = 0;
+  expect(roadblock(w, navigation(w, 0), 26)).toBeUndefined();
+  expect(march(w, 0, 26)).toBe(true);
+  expect(w.pending?.type).toBe("gate");
 });

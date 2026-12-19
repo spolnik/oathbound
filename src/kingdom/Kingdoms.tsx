@@ -84,6 +84,7 @@ import {
   navigation,
   left,
   locationName,
+  roadblock,
   foes,
   encounterAt,
   difficulty,
@@ -834,7 +835,14 @@ function Realm({
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <>
-                  <Destination {...{ w, selected, edit }} marchTo={order} />
+                  <Destination
+                    {...{ w, selected, edit }}
+                    locate={(id) => {
+                      select(id);
+                      center((n) => n + 1);
+                    }}
+                    marchTo={order}
+                  />
                   <FieldOrders w={w} at={selected} edit={edit} />
                 </>
               ) : (
@@ -970,6 +978,7 @@ function WarBattle({
 }
 
 function Destination({
+  locate,
   edit,
   w,
   selected,
@@ -978,6 +987,7 @@ function Destination({
   w: World;
   selected: number;
   edit: Edit;
+  locate: (i: number) => void;
   marchTo: (i: number) => void;
 }) {
   const v = siteAt(w, selected),
@@ -990,10 +1000,38 @@ function Destination({
     capital ||
     v?.kind === "P" ||
     foreign !== undefined;
-  const route = navigation(w, 0).plan(selected);
+  const nav = navigation(w, 0);
+  const route = nav.plan(selected);
+  const block =
+    !route && (!capital || ready(w, 0))
+      ? roadblock(w, nav, selected)
+      : undefined;
+  const obstacle =
+    block === undefined
+      ? undefined
+      : castleTown(w.chapter, block)
+        ? "Castle Town · " + locationName(w, block)
+        : !siteAt(w, block)
+          ? "Rival army"
+          : locationName(w, block);
+  const redirect = block !== undefined && (
+    <>
+      <p className="risk">
+        {nav.board.region[nav.board.at(p.position)] === block
+          ? "Your army is inside guarded territory."
+          : "Guards block the route."}{" "}
+        Defeat {obstacle} first.
+      </p>
+      <button className="secondary royalAction" onClick={() => locate(block)}>
+        <Swords size={16} />
+        Show {obstacle}
+      </button>
+    </>
+  );
   if (!v) {
     const prize =
-      land(w.chapter).finds.has(selected) && !w.taken?.includes(selected);
+      land(w.chapter, w.seed).finds.has(selected) &&
+      !w.taken?.includes(selected);
     const candidate = companyAt(w.sides[1], selected);
     const rival =
       candidate && observed(w, 0, selected) && !hidden(w.sides[1], candidate.id)
@@ -1023,28 +1061,34 @@ function Destination({
               </div>
             )}
             {prize && <p>Ride here to open the chest.</p>}
-            <p>
-              {route
-                ? route.cost + " movement points · Day " + (w.day + route.days)
-                : "Scout closer or find another crossing."}
-            </p>
-            <button
-              className="secondary royalAction"
-              disabled={!route?.today.length}
-              onClick={() => marchTo(selected)}
-            >
-              {!route
-                ? "No route"
-                : !route.today.length
-                  ? "No moves left"
-                  : route.days
-                    ? "Continue march"
-                    : rival
-                      ? "Attack army"
-                      : prize
-                        ? "Open chest"
-                        : "Ride here"}
-            </button>
+            {redirect || (
+              <>
+                <p>
+                  {route
+                    ? route.cost +
+                      " movement points · Day " +
+                      (w.day + route.days)
+                    : "Scout closer or find another crossing."}
+                </p>
+                <button
+                  className="secondary royalAction"
+                  disabled={!route?.today.length}
+                  onClick={() => marchTo(selected)}
+                >
+                  {!route
+                    ? "No route"
+                    : !route.today.length
+                      ? "No moves left"
+                      : route.days
+                        ? "Continue march"
+                        : rival
+                          ? "Attack army"
+                          : prize
+                            ? "Open chest"
+                            : "Ride here"}
+                </button>
+              </>
+            )}
           </>
         )}
       </section>
@@ -1080,14 +1124,17 @@ function Destination({
                 : type === "field"
                   ? "Attack army"
                   : type
-                    ? "Fight for " + sites[v.kind]
+                    ? "Fight for " +
+                      (castleTown(w.chapter, selected)
+                        ? "Castle Town"
+                        : sites[v.kind])
                     : income && v.owner !== 0
                       ? "Capture " + sites[v.kind]
                       : "March here";
   return (
     <section className="destination">
       <small>
-        {sites[v.kind]} ·{" "}
+        {castleTown(w.chapter, selected) ? "Castle Town" : sites[v.kind]} ·{" "}
         {here
           ? "Company here"
           : v.owner === 0
@@ -1240,23 +1287,27 @@ function Destination({
               {w.patrols.includes(selected) && (
                 <p className="risk">A roaming patrol blocks this road.</p>
               )}
-              <p>
-                {route
-                  ? cost +
-                    " movement points" +
-                    (type ? " · Battle ends movement" : "")
-                  : "Scout closer or clear a path through the guards first."}
-              </p>
+              {!redirect && (
+                <p>
+                  {route
+                    ? cost +
+                      " movement points" +
+                      (type ? " · Battle ends movement" : "")
+                    : "Scout closer or clear a path through the guards first."}
+                </p>
+              )}
             </>
           )}
-          <button
-            className="secondary royalAction"
-            disabled={!affordable && !partial}
-            onClick={() => marchTo(selected)}
-          >
-            {type && !partial ? <Swords size={16} /> : <Flag size={16} />}
-            {action}
-          </button>
+          {redirect || (
+            <button
+              className="secondary royalAction"
+              disabled={!affordable && !partial}
+              onClick={() => marchTo(selected)}
+            >
+              {type && !partial ? <Swords size={16} /> : <Flag size={16} />}
+              {action}
+            </button>
+          )}
         </>
       )}
     </section>

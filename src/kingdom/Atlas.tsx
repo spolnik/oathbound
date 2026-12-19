@@ -416,7 +416,8 @@ export function Atlas({
   }, []);
   useLayoutEffect(() => {
     focus(
-      selected === w.portents?.boss?.at ||
+      (recenter > 0 && nav.areas.has(selected)) ||
+        selected === w.portents?.boss?.at ||
         selected === player.contract?.target ||
         w.sides.some((r) => r.court?.seat === selected) ||
         selected === home[1]

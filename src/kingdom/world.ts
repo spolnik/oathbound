@@ -365,6 +365,42 @@ export function navigation(w: World, s: Side) {
   };
   return { board, plan, allowed, dist: routes.dist, areas, sites };
 }
+// A relaxed search explains a blocked route. Only real routes can issue orders.
+export function roadblock(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  to: number,
+) {
+  const p = w.sides[0],
+    b = nav.board;
+  if (protectedSite(w, 0, to) || companyAt(p, to) || nav.plan(to)) return;
+  const blocking = (i: number) =>
+    i !== to &&
+    nav.sites.has(i) &&
+    nav.areas.has(i) &&
+    nav.plan(i)?.steps.length;
+  const local = b.region[b.at(p.position)];
+  if (blocking(local)) return local;
+  const direct = search(
+    b,
+    p.position,
+    nav.allowed,
+    new Set(),
+    ready(w, 0) ? -1 : home[1],
+  ).course(to, left(p), allowance(p));
+  for (const id of direct?.steps ?? []) {
+    const zone = b.region[b.at(id)];
+    if (blocking(zone)) return zone;
+    if (
+      id !== to &&
+      companyAt(w.sides[1], id) &&
+      observed(w, 0, id) &&
+      !hidden(w.sides[1], companyAt(w.sides[1], id)!.id) &&
+      nav.plan(id)
+    )
+      return id;
+  }
+}
 export function paths(w: World, s: Side, nav = navigation(w, s)) {
   const p = w.sides[s];
   const paths = new Map<number, number[]>();

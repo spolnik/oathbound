@@ -153,7 +153,7 @@ Work through these phases in numerical order. Keep the six independent campaigns
 
 ### Kingdoms · strategy and battlefield roadmap
 
-- [ ] Phase 15 · Coordinate invasions, retreats and diplomacy around visible threats and recent battles. Show the player what their scouts have learned.
+- [x] Phase 15 · Coordinate reinforcements, withdrawals, scouting reports and time-limited diplomatic offers ([ff35204](https://github.com/spolnik/oathbound/commit/ff35204)).
 - [ ] Phase 16 · Animate life around settlements, reflect ownership and construction, and show changing seasons and weather on the six campaign maps.
 - [ ] Phase 17 · Give players formation and positioning choices, terrain benefits and battlefield objectives with support for both combat views and Auto.
 
