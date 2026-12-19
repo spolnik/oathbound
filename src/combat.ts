@@ -65,14 +65,23 @@ export type Frame = {
   burnTick?: boolean;
   skill?: Skill;
 };
+// A Kingdoms encounter can pit two independently equipped parties against each other.
+export type Field = {
+  foes: number[];
+  lv: number;
+  boss: boolean;
+  rival?: Save;
+  bonus: (id: number, friendly: boolean) => { health: number; attack: number };
+};
 export function createBattle(
   save: Save,
   stage: number,
   random = Math.random,
   mode: Mode = "Campaign",
   route = approach(mode) ?? null,
+  field?: Field,
 ) {
-  const { foes, lv, boss: isBoss } = encounter(save, mode, stage);
+  const { foes, lv, boss: isBoss } = field ?? encounter(save, mode, stage);
   const run = mode === "Expedition" ? save.run : undefined;
   if (
     mode === "Expedition" &&
@@ -91,6 +100,7 @@ export function createBattle(
       if (run?.blessings.includes(8)) unit.crit += 30;
       return unit;
     }
+    if (field?.rival) return partyStats(field.rival, id);
     const raw = lv - 1;
     const resistanceStats = affinity(id, lv);
     // Keep the original first 15 encounters and the independent hunt and
@@ -158,6 +168,13 @@ export function createBattle(
     };
   });
 
+  if (field)
+    units.forEach((unit, i) => {
+      const { health, attack } = field.bonus(ids[i], i < 4);
+      unit.hp = Math.round(unit.hp * health);
+      unit.atk = Math.round(unit.atk * attack);
+    });
+
   // Guards screen the boss. Their attack and endurance ramp between gates.
   if (route)
     for (let i = 4; i < 12; i++) {
@@ -169,8 +186,9 @@ export function createBattle(
       u.speed = Math.round(u.speed * 0.79);
     }
 
-  const gear = ids.map((id, i) =>
-    i < 4 ? save.gear.filter((g) => g.owner === id) : [],
+  const gear = ids.map(
+    (id, i) =>
+      (i < 4 ? save : field?.rival)?.gear.filter((g) => g.owner === id) ?? [],
   );
   const perks = gear.map(powers);
   const blessed = (i: number, b: number) =>
@@ -369,8 +387,13 @@ export function createBattle(
   }
   ids.forEach((id, i) => {
     if (present(i, wave)) trigger(i, "opening");
-    if (i < 4) {
-      if (investment(save, id)[2] === 3 || perks[i].pairs[10] || blessed(i, 6))
+    const company = i < 4 ? save : field?.rival;
+    if (company) {
+      if (
+        investment(company, id)[2] === 3 ||
+        perks[i].pairs[10] ||
+        blessed(i, 6)
+      )
         addStatus(i, i, "shield", 2);
       if (perks[i].pairs[16]) addStatus(i, i, "haste", 2);
     }

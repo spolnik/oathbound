@@ -1,0 +1,821 @@
+.menuButtons .kingdomsLaunch {
+  background:
+    linear-gradient(100deg, #181315e6, #523922c4),
+    url(/keep.webp) center 44% / cover;
+  color: #ffde9e;
+  border-color: #deb570;
+}
+.kingdomList,
+.realmError,
+.warEnd {
+  min-height: 100dvh;
+  background:
+    linear-gradient(#0a0e17d4, #070c13fa),
+    url(/court.webp) center/cover fixed;
+  padding: 24px max(5vw, 16px) 55px;
+}
+.royalHeading {
+  text-align: center;
+  margin: 14px auto 26px;
+}
+.royalHeading h1,
+.warEnd h1,
+.royalTown h1 {
+  color: #ffe0a6;
+  text-shadow: 0 2px 6px #000;
+}
+.royalHeading p,
+.royalIntro p,
+.warEnd p,
+.journal p {
+  font-size: 15px;
+  color: #ddd5c8;
+}
+.realmGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1510px;
+  margin: auto;
+}
+.realmGrid article {
+  min-height: clamp(236px, 33vh, 450px);
+  border: 1px solid #af8d59;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 14px;
+  padding: 17px;
+  border-radius: 7px;
+  box-shadow:
+    0 15px 25px #0005,
+    inset 0 0 0 4px #0e101580,
+    inset 0 0 0 5px #ffe2aa44;
+  background-size: cover;
+  background-position: center;
+}
+.realmGrid article > div:first-child {
+  margin-bottom: auto;
+}
+.realmGrid article > div:first-child b {
+  font: 600 24px Cinzel;
+  background: linear-gradient(#4a2d24, #160f18);
+  border: 1px solid #d5ab73;
+  color: #ffeecc;
+  padding: 5px 12px;
+  min-width: 50px;
+  text-align: center;
+  border-radius: 2px 2px 22px 22px;
+}
+.realmGrid article > div:first-child span {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 6px;
+  padding: 6px;
+  background: #100e10cb;
+  border-radius: 4px;
+  color: #ffe1a3;
+}
+.realmGrid h2 {
+  font-size: clamp(20px, 1.8vw, 32px);
+  text-shadow: 0 2px 6px #000;
+}
+.realmGrid .primary {
+  font-size: 14px;
+  min-height: 41px;
+  padding: 8px 11px;
+}
+.rivalSigil,
+.dailyIncome,
+.warResources,
+.warResources span,
+.warTime,
+.warTime h2,
+.atlasKey,
+.atlasKey span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rivalSigil .face,
+.warParty .face,
+.destination .face {
+  width: 42px;
+}
+.rivalSigil span {
+  font-size: 12px;
+}
+.restartRealm {
+  font-size: 12px;
+  color: #e8cba2;
+  align-self: start;
+}
+.kingdomList .royalIntro {
+  display: grid;
+  gap: 18px;
+  padding: 30px;
+  width: min(490px, 95vw);
+  background: linear-gradient(140deg, #262128, #0c131d);
+  border: 1px solid var(--gold);
+  position: relative;
+}
+.royalIntro .faces,
+.warParty .faces,
+.destination .faces {
+  display: flex;
+  gap: 10px;
+}
+.royalIntro .face {
+  width: 58px;
+}
+.royalClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.warEnd,
+.realmError {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.warEnd {
+  background-size: cover;
+  background-position: center;
+}
+.warEnd svg {
+  color: #ffdc91;
+}
+.game.warSession {
+  background-size: cover;
+  background-position: center;
+}
+.realmBack {
+  font: 600 17px Cinzel;
+  color: var(--gold);
+}
+.realmBack img {
+  height: 36px;
+}
+.warResources {
+  gap: clamp(8px, 1.2vw, 20px);
+}
+.warResources span {
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.warResources .res0 svg {
+  color: #ffcb5c;
+}
+.res1 svg {
+  color: #83c489;
+}
+.res2 svg {
+  color: #b4bdcb;
+}
+.res3 svg {
+  color: #e49165;
+}
+.res4 svg {
+  color: #91d8f6;
+}
+.warRoom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 25vw, 390px);
+  height: calc(100dvh - var(--bar));
+  min-height: 520px;
+}
+.warWorkspace,
+.atlas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.atlasScroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: #826441 #121b1f;
+  overscroll-behavior: contain;
+}
+.atlasScroll:active {
+  cursor: grabbing;
+}
+.atlasStage {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 30% 45%, #75815a, #1e3331);
+  user-select: none;
+}
+.atlasStage canvas,
+.keepVista canvas,
+.fog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.atlasStage canvas {
+  z-index: -1;
+}
+.fog {
+  box-shadow: inset 0 0 74px #09111fc9;
+}
+.estate {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 53px;
+  overflow: visible;
+}
+.estate .siteMark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 54%;
+  border-radius: 50%;
+  background: #151823e8;
+  border: 1.5px solid #e8c68a;
+  color: #ffe0a6;
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 2px 6px 2px #0008;
+}
+.estate.near:before,
+.estate[aria-pressed="true"]:before,
+.estate:hover:before {
+  content: "";
+  position: absolute;
+  top: 22%;
+  width: 54px;
+  height: 33px;
+  border: 2px solid #ffdc80;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6px #fff0a878,
+    inset 0 0 7px #ffc342;
+}
+.estate[aria-pressed="true"]:before {
+  border-color: white;
+  background: #f8ca6c3b;
+  box-shadow: 0 0 14px #ffae00;
+}
+.estate[aria-pressed="true"],
+.estate:hover {
+  z-index: 2;
+}
+.estate.allied .siteMark {
+  background: #16446b;
+  border-color: #afeaff;
+  color: white;
+}
+.estate.hostile .siteMark {
+  background: #852f23;
+  border-color: #ffae7e;
+  color: white;
+}
+.guardMark,
+.sealMark {
+  position: absolute;
+  right: -2px;
+  top: 10%;
+  color: #ffe9b9;
+  background: #732924;
+  border-radius: 50%;
+  padding: 2px;
+  width: 19px;
+  height: 19px;
+  box-shadow: 0 1px 3px #0009;
+}
+.sealMark {
+  left: -1px;
+  top: 10%;
+  background: #482563;
+  font-size: 16px;
+  line-height: 14px;
+  color: #ffdf82;
+}
+.estate em {
+  font-size: 11px;
+  color: #fff4d8;
+  background: #080e18de;
+  border: 1px solid #d8b27b7a;
+  padding: 1px 5px;
+  line-height: 1.4;
+  border-radius: 4px;
+  position: absolute;
+  top: calc(100% + 3px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.estate.here em,
+.estate[aria-pressed="true"] em {
+  background: #ffdf9c;
+  color: #241618;
+  font-weight: 600;
+}
+.bannerPawn {
+  position: absolute;
+  bottom: 54%;
+  background: #154f78;
+  box-shadow: 0 3px 8px #000c;
+  border: 2px solid #8ce2ff;
+  padding: 2px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.bannerPawn.red {
+  border-color: #ff966d;
+  background: #922d21;
+}
+.bannerPawn .face {
+  width: 34px;
+  display: block;
+}
+.bannerPawn .roleBadge {
+  display: none;
+}
+.atlasKey,
+.atlasTools {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 9px 13px;
+  border-radius: 6px;
+  background: #0a101cf0;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  box-shadow: 0 2px 14px #0006;
+  gap: 14px;
+  pointer-events: none;
+}
+.atlasKey span {
+  gap: 4px;
+}
+.atlasKey span:nth-child(1) {
+  color: #9fe0ff;
+}
+.atlasKey span:nth-child(2) {
+  color: #ff9676;
+}
+.atlasKey span:nth-child(4) {
+  color: #ffde92;
+}
+.atlasTools {
+  display: flex;
+  align-items: center;
+  bottom: 18px;
+  top: auto;
+  padding: 2px;
+  pointer-events: auto;
+  gap: 0;
+}
+.atlasTools button {
+  height: 38px;
+  width: 40px;
+  color: #ffdf97;
+}
+.atlasTools svg {
+  width: 18px;
+}
+.warOrders,
+.royalTown {
+  padding: clamp(15px, 1.5vw, 24px);
+  overflow: auto;
+  background: linear-gradient(140deg, #1d2631, #0c1019);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.warOrders {
+  border-left: 1px solid #876844;
+  box-shadow: -12px 0 28px #05071044;
+  z-index: 1;
+}
+.warTime {
+  justify-content: space-between;
+}
+.warTime small,
+.destination small {
+  letter-spacing: 0.13em;
+  font-size: 10px;
+}
+.warTime h2,
+.destination h2 {
+  font-size: 23px;
+  margin-top: 5px;
+}
+.warTime h2 em {
+  font: 12px Inter;
+  color: var(--gold);
+}
+.warTime h2 svg {
+  color: #ffd27b;
+}
+.warTime button {
+  font-size: 12px;
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 4px;
+  background: #0d141e;
+  color: #ffe0a5;
+  gap: 4px;
+  white-space: nowrap;
+}
+.destination,
+.warParty,
+.warGoals {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.warOrders p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.warOrders .faces {
+  margin-top: 11px;
+  gap: 10px;
+}
+.warOrders .faces button {
+  flex-direction: column;
+  gap: 0;
+}
+.warOrders .faces button em,
+.risk,
+.royalIntro .risk {
+  color: #ffaf90;
+}
+.warGoals {
+  margin-top: 14px;
+}
+.warGoals h3 {
+  color: #f9ddad;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.warGoals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.warGoals strong {
+  white-space: nowrap;
+}
+.warParty {
+  margin-top: auto;
+}
+.warParty .faces button {
+  flex: 1;
+}
+.warParty .face {
+  width: 100%;
+  max-width: 58px;
+}
+.warParty .link {
+  gap: 0;
+}
+.royalAction {
+  width: 100%;
+  margin-top: 14px;
+  border: 1px solid #d7af69;
+  color: #ffdfa8;
+  background: linear-gradient(#543e29, #281e1b);
+}
+.warNews {
+  color: #c3cdd9;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  background: #090e188c;
+  padding: 10px 12px;
+  border-left: 2px solid var(--gold);
+  justify-content: flex-start;
+}
+.warOrders .endTurn {
+  flex-shrink: 0;
+  min-height: 48px;
+}
+.royalTown {
+  height: 100%;
+  background: #0d121ba6;
+}
+.keepVista {
+  position: relative;
+  height: clamp(210px, 35vh, 500px);
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: url(/keep.webp) center/cover;
+}
+.keepVista > div {
+  background: linear-gradient(90deg, #090f19f0, #0d1017a0 33%, transparent 69%);
+  padding: 24px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.keepVista p {
+  color: white;
+  max-width: 47%;
+  text-shadow: 0 1px 4px black;
+}
+.dailyIncome {
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 14px;
+}
+.construction {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.construction button {
+  padding: 13px;
+  background: linear-gradient(140deg, #242d38, #0d141d);
+  border: 1px solid #baa07770;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  border-radius: 6px;
+  gap: 5px;
+}
+.construction button:disabled {
+  opacity: 0.68;
+}
+.construction button.finished {
+  opacity: 1;
+  border-color: #7eb593;
+}
+.construction button.finished small {
+  color: #97dca2;
+}
+.construction em {
+  font-size: 12px;
+  color: #e7c89e;
+}
+.journal {
+  padding: clamp(22px, 4vw, 70px);
+}
+.journal .rivalSigil,
+.journal .dailyIncome {
+  padding: 18px;
+  background: #0a101ba8;
+  border: 1px solid var(--border);
+}
+.journal p {
+  margin: 0;
+}
+.journal h2 {
+  color: #ffdd9e;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+@media (max-width: 1100px) {
+  .realmGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .realmBack {
+    font-size: 0;
+    gap: 4px;
+  }
+  .warResources {
+    gap: 7px;
+  }
+  .warResources span {
+    font-size: 11px;
+  }
+  .construction {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 920px) {
+  .game.warSession nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .game.warSession nav button {
+    font-size: 11px;
+  }
+  .warRoom {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  .warWorkspace {
+    height: auto;
+  }
+  .atlas {
+    height: clamp(300px, 43vh, 500px);
+  }
+  .warOrders {
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    gap: 13px;
+    padding: 16px 20px;
+  }
+  .warParty .faces button {
+    flex: 0 1 54px;
+  }
+  .warTime small,
+  .destination small {
+    font-size: 11px;
+  }
+  .royalTown {
+    height: auto;
+  }
+  .atlasKey {
+    font-size: 10px;
+    gap: 8px;
+    top: 6px;
+    left: 8px;
+    padding: 6px;
+  }
+  .atlasTools {
+    bottom: 9px;
+    left: 8px;
+  }
+  .atlasTools button {
+    width: 34px;
+    height: 32px;
+  }
+  .warResources svg {
+    width: 14px;
+  }
+  .warResources span {
+    gap: 2px;
+  }
+  .realmBack img {
+    height: 28px;
+  }
+  .realmGrid h2 {
+    font-size: 21px;
+  }
+  .estate em {
+    font-size: 10px;
+  }
+}
+@media (max-width: 660px) {
+  .realmGrid {
+    grid-template-columns: 1fr;
+  }
+  .realmGrid article {
+    min-height: 235px;
+  }
+  .royalIntro .face {
+    width: 48px;
+  }
+  .royalHeading p,
+  .royalIntro p,
+  .journal p {
+    font-size: 13px;
+  }
+  .construction {
+    gap: 7px;
+  }
+  .construction button {
+    padding: 10px;
+  }
+  .construction h3 {
+    font-size: 14px;
+  }
+  .construction em {
+    font-size: 10px;
+  }
+  .keepVista > div {
+    padding: 15px;
+  }
+  .keepVista h1 {
+    font-size: 22px;
+  }
+  .warResources {
+    gap: 6px;
+  }
+  .atlasStage .bannerPawn .face {
+    width: 27px;
+  }
+  .estate.near:before,
+  .estate[aria-pressed="true"]:before {
+    width: 46px;
+    height: 30px;
+  }
+  .warSession .result {
+    width: 100%;
+  }
+}
+
+.warOrders .spyReport {
+  justify-content: start;
+  padding: 9px 10px;
+  text-align: left;
+  background: linear-gradient(100deg, #421e20a1, #2019219c);
+  border: 1px solid #aa74554d;
+  border-radius: 4px;
+  color: #edcbbd;
+  line-height: 1.55;
+}
+.spyReport > svg {
+  margin-left: auto;
+}
+.spyReport .face {
+  width: 37px;
+}
+.warOrders .workProgress {
+  font-size: 12px;
+}
+.warOrders .endTurn {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 6px 12px #0e1218b5;
+}
+@media (min-width: 921px) and (max-height: 900px) {
+  .warOrders {
+    gap: 10px;
+    padding: 13px 18px;
+  }
+  .warOrders .warGoals,
+  .warParty,
+  .destination {
+    padding-top: 10px;
+    margin-top: 3px;
+  }
+  .warParty {
+    margin-top: auto;
+  }
+  .warOrders .warNews {
+    padding: 7px 10px;
+  }
+  .warOrders .faces {
+    margin-top: 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bannerPawn,
+  .warTime {
+    animation: raiseStandard 0.34s ease-out;
+  }
+  @keyframes raiseStandard {
+    from {
+      transform: translateY(-7px);
+      opacity: 0.5;
+    }
+  }
+}
+
+@media (max-width: 920px) {
+  .atlas {
+    height: clamp(335px, 46vh, 520px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 40px;
+  }
+  .atlasHud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0a101c;
+    border-top: 1px solid var(--border);
+  }
+  .atlasHud .atlasKey,
+  .atlasHud .atlasTools {
+    position: static;
+    box-shadow: none;
+    padding: 0 6px;
+    border: 0;
+  }
+  .atlasKey span {
+    gap: 2px;
+  }
+  .atlasTools button {
+    height: 37px;
+    width: 35px;
+  }
+}
+@media (max-width: 365px) {
+  .atlasHud .atlasKey {
+    gap: 4px;
+  }
+  .atlasKey svg {
+    width: 10px;
+  }
+  .atlasTools button {
+    width: 31px;
+  }
+}
+.honours {
+  font-size: 12px;
+  color: #ffdfa9;
+  text-shadow: 0 2px 3px #000;
+  line-height: 1.55;
+}

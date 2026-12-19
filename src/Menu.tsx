@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { VersionNotice } from "./VersionNotice";
+import { Kingdoms } from "./kingdom/Kingdoms";
 import { Sound } from "./Sound";
 import { listen } from "./music";
 import {
@@ -9,6 +10,7 @@ import {
   Images,
   Plus,
   Play,
+  Castle,
   HardDrive,
 } from "lucide-react";
 import { Gallery } from "./Gallery";
@@ -50,6 +52,7 @@ export function Menu({ initial }: { initial: Library }) {
   const [{ saves, current }, setLibrary] = useState(initial);
   const [game, play] = useState<Save>();
   useEffect(listen, []);
+  const [kingdoms, rule] = useState(false);
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -71,6 +74,7 @@ export function Menu({ initial }: { initial: Library }) {
     setLibrary(await library());
     play(undefined);
   }
+  if (kingdoms) return <Kingdoms leave={() => rule(false)} />;
   if (gallery)
     return (
       <div className="titleGallery">
@@ -131,6 +135,13 @@ export function Menu({ initial }: { initial: Library }) {
               </div>
             )}
             <div className="menuButtons">
+              <button
+                className="secondary kingdomsLaunch"
+                disabled={busy}
+                onClick={() => rule(true)}
+              >
+                <Castle size={18} /> Kingdoms
+              </button>
               {current && (
                 <button
                   className="primary"

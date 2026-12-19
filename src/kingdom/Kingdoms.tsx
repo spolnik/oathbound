@@ -1,0 +1,990 @@
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Castle,
+  Crown,
+  ScrollText,
+  Sparkles,
+  Map,
+  Users,
+  Flag,
+  Gem,
+  Coins,
+  Trees,
+  Hammer,
+  Mountain,
+  X,
+  ChevronRight,
+  Sun,
+  Swords,
+  Trophy,
+  BookOpen,
+} from "lucide-react";
+import { chapters, fresh, names, numerals, scenery } from "../game";
+import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
+import { VersionNotice } from "../VersionNotice";
+import { type LiveBattle } from "../combat";
+import { Company } from "../Company";
+import { Party } from "../Party";
+import { Gallery } from "../Gallery";
+import { Summon } from "../Collection";
+import { Battle } from "../Battle";
+import { Report } from "../Report";
+import { useAutoBattle, AutoBattle } from "../AutoBattle";
+import { Face, Item, type Update } from "../ui";
+import { campaign, home, objective, sites, production, weekly } from "./realms";
+import {
+  startWorld,
+  paths,
+  foes,
+  encounterAt,
+  difficulty,
+  sight,
+  rewards,
+  battleTitle,
+  emptyBook,
+  recordWin,
+  honours,
+  week,
+  holdings,
+  daily,
+  makeBattle,
+  finishBattle,
+  build,
+  buildings,
+  canBuild,
+  requiredWins,
+  ready,
+  catchUp,
+  moves,
+  wounded,
+  endDay,
+  march,
+  type World,
+  type Chronicle,
+  type Spoils,
+} from "./world";
+import { Atlas, CastleView } from "./Atlas";
+import "./kingdom.css";
+
+export function Kingdoms({ leave }: { leave: () => void }) {
+  const [book, setBook] = useState<Chronicle>();
+  const [active, play] = useState<number>();
+  const [confirm, ask] = useState<number>();
+  const [veteran, hard] = useState(false);
+  const [error, warn] = useState("");
+  const [gallery, browse] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    readKingdoms()
+      .then((s) => {
+        if (alive) setBook(s ?? emptyBook());
+      })
+      .catch((e) => warn(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  function store(s: Chronicle) {
+    if (error) return;
+    const visited = Object.values(s.games).flatMap(
+      (w) => w.sides[0].save.roster,
+    );
+    s.discovered = [...new Set([...s.discovered, ...visited])];
+    setBook(s);
+    writeKingdoms(s).catch((e) => warn(e.message));
+  }
+  if (error)
+    return (
+      <main className="realmError">
+        <h2>Kingdom save unavailable</h2>
+        <p role="alert">{error}</p>
+        <button className="secondary" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </main>
+    );
+  if (!book)
+    return <div className="realmError">Opening the royal archives…</div>;
+  if (gallery)
+    return (
+      <div className="titleGallery">
+        <button className="link" onClick={() => browse(false)}>
+          <ArrowLeft /> Kingdoms
+        </button>
+        <Gallery save={{ ...fresh(), roster: book.discovered }} />
+        <VersionNotice />
+      </div>
+    );
+  if (active !== undefined) {
+    const world = book.games[active];
+    return (
+      <Realm
+        key={active}
+        w={world}
+        back={() => play(undefined)}
+        commit={(next) => {
+          const s = {
+            ...book,
+            games: { ...book.games, [active]: next },
+            records: { ...book.records },
+          };
+          if (world.winner === undefined) recordWin(s, next);
+          store(s);
+        }}
+      />
+    );
+  }
+  return (
+    <main className="kingdomList">
+      <div className="between">
+        <button
+          className="link"
+          onClick={() =>
+            void pendingSaves()
+              .then(leave)
+              .catch((e) => warn(e.message))
+          }
+        >
+          <ArrowLeft size={17} /> Main menu
+        </button>
+        <button className="link" onClick={() => browse(true)}>
+          <BookOpen size={17} /> Gallery · {book.discovered.length}
+        </button>
+      </div>
+      <div className="royalHeading">
+        <small>Oathbound · The six campaigns</small>
+        <h1>Kingdoms</h1>
+        <p>
+          Each realm has its own army, treasury and autosave. Move by day, rule
+          by conquest.
+        </p>
+      </div>
+      <div className="realmGrid">
+        {campaign.map((c, i) => {
+          const w = book.games[i],
+            rec = book.records[i];
+          return (
+            <article
+              key={i}
+              style={{
+                backgroundImage:
+                  "linear-gradient(180deg,#07101922,#080e17ed 77%),url(/" +
+                  scenery[i] +
+                  ".webp)",
+              }}
+            >
+              <div className="between">
+                <b>{numerals[i]}</b>
+                {rec && (
+                  <span>
+                    <Trophy size={14} /> {rec.best} days · {rec.wins} won
+                    {rec.veteran ? " · Veteran " + rec.veteran + "d" : ""}
+                  </span>
+                )}
+              </div>
+              {rec?.honours?.length ? (
+                <div className="honours">{rec.honours.join(" · ")}</div>
+              ) : null}
+              <div>
+                <small>
+                  {c.faction} · {c.homeland}
+                </small>
+                <h2>{chapters[i]}</h2>
+              </div>
+              <div className="between">
+                <div className="rivalSigil">
+                  <Face id={c.enemy} />
+                  <span>
+                    Rival
+                    <br />
+                    <strong>{names[c.enemy]}</strong>
+                  </span>
+                </div>
+                {w && w.winner === undefined ? (
+                  <button className="primary" onClick={() => play(i)}>
+                    Resume · Day {w.day}
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      ask(i);
+                      hard(false);
+                    }}
+                  >
+                    {w ? "Play again" : "Begin"}
+                    <ChevronRight size={16} />
+                  </button>
+                )}
+              </div>
+              {w && (
+                <button
+                  className="restartRealm"
+                  onClick={() => {
+                    ask(i);
+                    hard(false);
+                  }}
+                >
+                  {w.winner === undefined
+                    ? "Restart campaign"
+                    : w.winner === 0
+                      ? "Victory"
+                      : "Defeat"}{" "}
+                  · Day {w.day}
+                  {w.veteran ? " · Veteran" : ""}
+                </button>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {confirm === undefined ? (
+        <VersionNotice />
+      ) : (
+        <div className="veil">
+          <section
+            role="dialog"
+            aria-label="Start campaign"
+            className="panel royalIntro"
+          >
+            <button
+              className="royalClose"
+              onClick={() => ask(undefined)}
+              aria-label="Cancel campaign"
+            >
+              <X />
+            </button>
+            <small>Campaign {numerals[confirm]}</small>
+            <h2>{chapters[confirm]}</h2>
+            <p>{campaign[confirm].story}</p>
+            <div className="faces">
+              {campaign[confirm].team.map((id) => (
+                <Face key={id} id={id} />
+              ))}
+              {book.records[confirm] && <Face id={campaign[confirm].bonus} />}
+            </div>
+            <p>
+              Select a gold-ringed site, then march. Each road costs one move. A
+              battle ends your march. Build at your castle and press End turn to
+              let your rival act.
+            </p>
+            <p>
+              <strong>{objective(confirm)}.</strong> Hold five estates and earn{" "}
+              {requiredWins({ chapter: confirm, veteran })} victories to besiege{" "}
+              {campaign[confirm].citadel}. Breach the gates and defeat the
+              defending army.
+            </p>
+            {book.records[confirm] && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={veteran}
+                  onChange={(e) => hard(e.target.checked)}
+                />{" "}
+                Veteran · stronger guards and a relentless rival
+              </label>
+            )}
+            {book.games[confirm] && (
+              <p className="risk">
+                Starting over replaces this realm’s campaign. Your records and
+                discoveries stay.
+              </p>
+            )}
+            <button
+              className="primary"
+              onClick={() => {
+                const next = startWorld(
+                  confirm,
+                  veteran,
+                  !!book.records[confirm],
+                );
+                store({ ...book, games: { ...book.games, [confirm]: next } });
+                play(confirm);
+                ask(undefined);
+              }}
+            >
+              {book.games[confirm] ? "Replace campaign" : "Raise the banner"}
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+type Edit = (fn: (w: World) => void) => void;
+const tabs = [
+  ["Map", Map],
+  ["Castle", Castle],
+  ["Knights", Users],
+  ["Summon", Sparkles],
+  ["Chronicle", ScrollText],
+] as const;
+function Realm({
+  w,
+  commit,
+  back,
+}: {
+  w: World;
+  commit: (world: World) => void;
+  back: () => void;
+}) {
+  const c = campaign[w.chapter],
+    p = w.sides[0],
+    save = p.save;
+  const [tab, go] = useState<string>("Map");
+  const [selected, select] = useState(p.position);
+  const [recenter, center] = useState(0);
+  const [knight, choose] = useState(save.team[0]);
+  const [inventory, gear] = useState(false);
+  const [item, showItem] = useState("");
+  const [party, pick] = useState(false);
+  const [result, end] = useState<{
+    fight: LiveBattle;
+    reward?: Spoils;
+    title: string;
+  }>();
+  const control = useAutoBattle();
+  const edit: Edit = (fn) => {
+    const next = structuredClone(w);
+    fn(next);
+    commit(next);
+  };
+  const update: Update = (fn) =>
+    edit((next) => {
+      const player = next.sides[0],
+        previous = [...player.save.roster];
+      fn(player.save);
+      catchUp(player, previous);
+    });
+  function navigate(t: string) {
+    go(t);
+    showItem("");
+    gear(false);
+  }
+  function act(fn: (w: World) => void) {
+    edit((next) => {
+      fn(next);
+      select(next.sides[0].position);
+    });
+  }
+  const pending = w.pending;
+  if (result) {
+    const reward = result.reward;
+    const loot = save.gear.find((g) => g.id === reward?.item);
+    return (
+      <div
+        className="game warSession"
+        style={{ backgroundImage: "url(/" + scenery[w.chapter] + ".webp)" }}
+      >
+        <div className="veil">
+          <div
+            className="panel detail result"
+            role="dialog"
+            aria-label="Battle results"
+          >
+            <small>{result.title}</small>
+            <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
+            <Report fight={result.fight} />
+            {reward && result.fight.won ? (
+              <>
+                <strong>
+                  +{reward.gold} gold · +{reward.gems} gems · +{reward.ore} ore
+                  · +{reward.xp} XP
+                </strong>
+                {loot && <Item g={loot} />}
+              </>
+            ) : (
+              <p>
+                {w.winner === 1
+                  ? "The rival army has claimed your capital."
+                  : "Your company retreats to the capital. The fallen will recover."}
+              </p>
+            )}
+            <button className="primary" onClick={() => end(undefined)}>
+              {pending
+                ? "Face the defending army"
+                : w.winner !== undefined
+                  ? "End campaign"
+                  : "Return to map"}
+            </button>
+            {!pending && w.winner === undefined && loot && (
+              <button
+                className="link"
+                onClick={() => {
+                  end(undefined);
+                  go("Knights");
+                  gear(true);
+                  showItem(loot.id);
+                }}
+              >
+                View in Knights
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (pending)
+    return (
+      <WarBattle
+        w={w}
+        control={control}
+        finish={(fight) => {
+          const next = structuredClone(w);
+          const reward = finishBattle(next, fight);
+          end({ fight, reward, title: battleTitle(w, pending) });
+          select(next.sides[0].position);
+          commit(next);
+        }}
+      />
+    );
+  if (w.winner !== undefined)
+    return (
+      <main
+        className="warEnd"
+        style={{
+          backgroundImage:
+            "linear-gradient(#06091255,#060912ee),url(/" +
+            scenery[w.chapter] +
+            ".webp)",
+        }}
+      >
+        <Crown size={58} />
+        <small>
+          {chapters[w.chapter]} · Day {w.day}
+        </small>
+        <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
+        <p>
+          {w.winner === 0
+            ? c.citadel +
+              " has fallen. Veteran difficulty and " +
+              names[c.bonus] +
+              " as a starting reserve are unlocked."
+            : names[c.enemy] + " has taken " + c.homeland + "."}
+        </p>
+        <strong>
+          {p.wins} victories · {save.roster.length} recruits · {p.built.length}{" "}
+          buildings
+        </strong>
+        {w.winner === 0 && (
+          <div className="honours">{honours(w).join(" · ")}</div>
+        )}
+        <button className="primary" onClick={back}>
+          Campaigns
+        </button>
+        <VersionNotice />
+      </main>
+    );
+  return (
+    <div
+      className="game warSession"
+      style={{
+        backgroundImage:
+          "linear-gradient(#080e17ac,#080e17dd),url(/" +
+          scenery[w.chapter] +
+          ".webp)",
+      }}
+    >
+      {!party && <VersionNotice />}
+      <div inert={party}>
+        <header>
+          <button className="realmBack" onClick={back} aria-label="Campaigns">
+            <ArrowLeft size={17} />
+            <img src="/crest.svg" alt="" />
+            Kingdoms
+          </button>
+          <nav>
+            {tabs.map(([t, Symbol]) => (
+              <button
+                key={t}
+                className={tab === t ? "current" : ""}
+                onClick={() => navigate(t)}
+              >
+                <Symbol />
+                {t}
+              </button>
+            ))}
+          </nav>
+          <div className="warResources">
+            {(
+              [
+                [Coins, save.gold, "Gold"],
+                [Trees, p.wood, "Wood"],
+                [Mountain, p.stone, "Stone"],
+                [Hammer, save.ore ?? 0, "Ore"],
+                [Gem, save.shards, "Gems"],
+              ] as const
+            ).map(([Icon, n, title], i) => (
+              <span
+                key={title}
+                title={title}
+                aria-label={title + " " + n}
+                className={"res" + i}
+              >
+                <Icon size={16} />
+                {n.toLocaleString("en-US")}
+              </span>
+            ))}
+          </div>
+        </header>
+        {tab === "Knights" ? (
+          <Company
+            kingdom
+            {...{ save, update, knight, choose, inventory }}
+            initial={item}
+            open={gear}
+            play={() => {
+              navigate("Map");
+              select(p.position);
+              center((n) => n + 1);
+            }}
+          />
+        ) : tab === "Summon" ? (
+          <Summon
+            save={save}
+            update={update}
+            inspect={(id) => {
+              choose(id);
+              navigate("Knights");
+            }}
+          />
+        ) : (
+          <main className="warRoom">
+            <div className="warWorkspace">
+              {tab === "Map" ? (
+                <Atlas {...{ w, selected, select, recenter }} />
+              ) : tab === "Castle" ? (
+                <Town w={w} edit={edit} />
+              ) : (
+                <Journal w={w} />
+              )}
+            </div>
+            <aside className="warOrders">
+              <div className="warTime" key={w.day} aria-live="polite">
+                <div>
+                  <small>
+                    {numerals[w.chapter]} · {chapters[w.chapter]}
+                  </small>
+                  <h2>
+                    <Sun size={21} /> Day {w.day} <em>Week {week(w)}</em>
+                  </h2>
+                </div>
+                <button
+                  onClick={() => {
+                    navigate("Map");
+                    select(p.position);
+                    center((n) => n + 1);
+                  }}
+                  title="Find company"
+                >
+                  <Flag size={16} />
+                  {p.moves}/{moves(p)} moves
+                </button>
+              </div>
+              {tab === "Map" ? (
+                <Destination
+                  {...{ w, selected }}
+                  marchTo={(i) => act((next) => march(next, 0, i))}
+                />
+              ) : (
+                <Goals w={w} />
+              )}
+              {tab === "Map" && (
+                <button
+                  className="rivalSigil spyReport"
+                  onClick={() => navigate("Chronicle")}
+                >
+                  <Face id={c.enemy} />
+                  <span>
+                    <strong>{names[c.enemy]}</strong>
+                    <br />
+                    {holdings(w, 1)} estates · {w.sides[1].wins} victories ·{" "}
+                    {w.sides[1].seals.length}/{c.target} goals
+                  </span>
+                  <ChevronRight size={16} />
+                </button>
+              )}
+              <div className="warParty">
+                <div className="between">
+                  <button className="link" onClick={() => pick(true)}>
+                    Choose party <ChevronRight size={14} />
+                  </button>
+                  <AutoBattle {...control} />
+                </div>
+                <div className="faces">
+                  {save.team.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => {
+                        choose(id);
+                        navigate("Knights");
+                      }}
+                      title={names[id]}
+                    >
+                      <Face id={id} save={save} />
+                      {!!wounded(w, 0, id) && <em>{wounded(w, 0, id)}d</em>}
+                    </button>
+                  ))}
+                </div>
+                {save.team.some((id) => wounded(w, 0, id)) && (
+                  <p className="risk">
+                    Wounded knights fight with 30% less HP until healed.
+                  </p>
+                )}
+              </div>
+              <button className="warNews" onClick={() => navigate("Chronicle")}>
+                {w.log[0]}
+              </button>
+              {p.work && (
+                <button
+                  className="link workProgress"
+                  onClick={() => navigate("Castle")}
+                >
+                  {buildings[p.work.id][0]} · Ready day {p.work.ready}
+                </button>
+              )}
+              <button
+                className="primary endTurn"
+                onClick={() => {
+                  act(endDay);
+                }}
+              >
+                End turn <ChevronRight size={19} />
+              </button>
+            </aside>
+          </main>
+        )}
+      </div>
+      {party && (
+        <Party
+          save={save}
+          initial={0}
+          close={() => pick(false)}
+          apply={(ids) => {
+            update((s) => {
+              s.team = ids;
+            });
+            pick(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+function WarBattle({
+  w,
+  control,
+  finish,
+}: {
+  w: World;
+  control: ReturnType<typeof useAutoBattle>;
+  finish: (f: LiveBattle) => void;
+}) {
+  const q = w.pending!;
+  const [fight] = useState(() => makeBattle(w, q));
+  const chapter =
+    fight.mode === "Cathedral"
+      ? 6
+      : fight.mode === "Necropolis"
+        ? 7
+        : fight.mode === "Forge"
+          ? 8
+          : w.chapter;
+  return (
+    <div className="game">
+      <Battle
+        {...{ fight, chapter, control }}
+        mode={fight.mode === "Campaign" ? "Kingdoms" : fight.mode}
+        title={battleTitle(w, q)}
+        stage={w.day - 1}
+        finish={() => finish(fight)}
+      />
+    </div>
+  );
+}
+
+function Destination({
+  w,
+  selected,
+  marchTo,
+}: {
+  w: World;
+  selected: number;
+  marchTo: (i: number) => void;
+}) {
+  const v = w.map[selected],
+    p = w.sides[0],
+    here = selected === p.position,
+    capital = selected === home[1];
+  const known = p.seen.includes(selected);
+  const route = paths(w, 0).get(selected);
+  const cost = route?.length ?? 0;
+  const type = known ? encounterAt(w, 0, selected) : undefined;
+  const q = type ? { at: selected, attacker: 0 as const, type } : undefined;
+  const opponents = q ? foes(w, q) : [];
+  const loot = q ? rewards(w, q) : undefined;
+  const visible = sight(w, 0).has(selected);
+  const income = production[v.kind];
+  const active = weekly.includes(v.kind) && v.next > w.day;
+  const gate = capital && !ready(w, 0);
+  const affordable = !!cost && p.moves >= cost;
+  const partial = !!cost && !affordable && p.moves > 0;
+  const action = here
+    ? "Company here"
+    : gate
+      ? "Siege locked"
+      : !route
+        ? "Clear the road"
+        : !p.moves
+          ? "No moves left"
+          : partial
+            ? "March " + p.moves + " steps"
+            : type === "gate"
+              ? "Begin siege"
+              : type === "field"
+                ? "Attack army"
+                : type
+                  ? "Fight for " + sites[v.kind]
+                  : income && v.owner !== 0
+                    ? "Capture " + sites[v.kind]
+                    : "March here";
+  return (
+    <section className="destination">
+      <small>
+        {sites[v.kind]} ·{" "}
+        {here
+          ? "Company here"
+          : v.owner === 0
+            ? "Yours"
+            : v.owner === 1
+              ? "Rival"
+              : "Neutral"}
+      </small>
+      <h2>{v.name}</h2>
+      {here ? (
+        <>
+          <p>
+            {p.moves
+              ? "Choose a gold-ringed site to march. Each road costs one move. Battles use the rest of the day."
+              : "Movement spent. Manage your company or end the turn to collect income and move again."}
+          </p>
+          <Goals w={w} />
+        </>
+      ) : (
+        <>
+          {income && (
+            <p>
+              <strong>{income} daily</strong> while held
+            </p>
+          )}
+          {active && <p>Cleared · Returns on day {v.next}</p>}
+          {gate ? (
+            <Goals w={w} />
+          ) : (
+            <>
+              {opponents.length > 0 && (
+                <>
+                  <div className="faces">
+                    {opponents.map((id, i) => (
+                      <Face
+                        key={i}
+                        id={id}
+                        save={type === "field" ? w.sides[1].save : undefined}
+                      />
+                    ))}
+                  </div>
+                  <p>
+                    {type === "field"
+                      ? "Rival army"
+                      : "Level " + difficulty(w, selected) + " guards"}
+                    {["F", "D"].includes(v.kind) && type === "neutral"
+                      ? " · Three waves"
+                      : ""}{" "}
+                    · {loot!.xp} XP · {loot!.gems} gems · gear
+                  </p>
+                </>
+              )}
+              {!visible && !capital && (
+                <p>Beyond your scouts’ current sight.</p>
+              )}
+              {w.patrols.includes(selected) && (
+                <p className="risk">A roaming patrol blocks this road.</p>
+              )}
+              <p>
+                {route
+                  ? cost +
+                    " road" +
+                    (cost === 1 ? "" : "s") +
+                    " away" +
+                    (type ? " · Battle ends movement" : "")
+                  : "Defeat the guards on the way here first."}
+              </p>
+            </>
+          )}
+          <button
+            className="secondary royalAction"
+            disabled={!affordable && !partial}
+            onClick={() => marchTo(route![Math.min(cost, p.moves) - 1])}
+          >
+            {type && !partial ? <Swords size={16} /> : <Flag size={16} />}
+            {action}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+function Goals({ w }: { w: World }) {
+  const p = w.sides[0],
+    c = campaign[w.chapter];
+  return (
+    <div className="warGoals">
+      <h3>{ready(w, 0) ? "March on " + c.citadel : "Road to " + c.citadel}</h3>
+      <p>
+        {objective(w.chapter)}{" "}
+        <strong>
+          {p.seals.length}/{c.target}
+        </strong>
+      </p>
+      <p>
+        Hold estates <strong>{holdings(w, 0)}/5</strong>
+      </p>
+      <p>
+        Win battles{" "}
+        <strong>
+          {p.wins}/{requiredWins(w)}
+        </strong>
+      </p>
+      {ready(w, 1) && (
+        <p className="risk">The rival can now besiege your capital.</p>
+      )}
+    </div>
+  );
+}
+function Town({ w, edit }: { w: World; edit: Edit }) {
+  const p = w.sides[0],
+    income = daily(w, 0);
+  return (
+    <section className="royalTown">
+      <div className="keepVista">
+        <CastleView w={w} />
+        <div>
+          <small>Your capital</small>
+          <h1>{campaign[w.chapter].homeland}</h1>
+          <p>
+            {p.work
+              ? buildings[p.work.id][0] + " · Ready day " + p.work.ready
+              : "Choose a building to begin construction."}
+          </p>
+        </div>
+      </div>
+      <div className="dailyIncome">
+        <strong>Daily income</strong>{" "}
+        {Object.entries(income).map(([name, n]) => (
+          <span key={name}>
+            +{n} {name}
+          </span>
+        ))}
+      </div>
+      <div className="construction">
+        {buildings.map(([label, benefit, gold, wood, stone, time], i) => {
+          const done = p.built.includes(i);
+          return (
+            <button
+              key={i}
+              className={done ? "finished" : ""}
+              disabled={!canBuild(p, i)}
+              onClick={() => edit((next) => build(next, 0, i))}
+            >
+              <small>
+                {done
+                  ? "Built"
+                  : p.work?.id === i
+                    ? "Building"
+                    : "Build · " + time + "d"}
+              </small>
+              <h3>{label}</h3>
+              <p>{benefit}</p>
+              {!done && (
+                <em>
+                  {gold} gold · {wood} wood · {stone} stone
+                </em>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+function Journal({ w }: { w: World }) {
+  const c = campaign[w.chapter],
+    r = w.sides[1],
+    income = daily(w, 0);
+  return (
+    <section className="royalTown journal">
+      <small>
+        Campaign {numerals[w.chapter]} · {w.veteran ? "Veteran" : "Normal"} ·
+        Autosaved locally
+      </small>
+      <h1>War chronicle</h1>
+      <p>{c.story}</p>
+      <div className="rivalSigil">
+        <Face id={c.enemy} />
+        <div>
+          <h3>
+            {names[c.enemy]} · {c.citadel}
+          </h3>
+          <p>
+            {holdings(w, 1)} estates · {r.wins} victories · {r.seals.length}/
+            {c.target} objectives · {r.built.length} buildings
+          </p>
+        </div>
+      </div>
+      <div className="dailyIncome">
+        <strong>Daily income</strong>
+        {Object.entries(income).map(([name, n]) => (
+          <span key={name}>
+            +{n} {name}
+          </span>
+        ))}
+      </div>
+      <p>
+        On day one of every week, {c.event} grants both realms extra {c.yield}.{" "}
+        {w.veteran
+          ? "The rival marches every day."
+          : "The rival spends alternate days mustering reserves early in the campaign."}
+      </p>
+      <p>
+        Explore misty roads to reveal sites. Capture mines and villages to fund
+        your castle. Each crown needs five estates, the chapter objective and{" "}
+        {requiredWins(w)} victories to siege. Both sides must break the gate and
+        beat the returning army.
+      </p>
+      <p>
+        Fight at camps, shrines, ruins, dungeons and lairs for fresh spoils
+        every seven days. Towers pay gems daily. Patrols leave war camps at the
+        start of the week. Defeat sends the company home. Fallen units recover
+        over three days.
+      </p>
+      <p>
+        New recruits start with half your party’s average XP. Duplicate summons
+        give training XP in Knights. Forge equipment from the Knights screen.
+        This campaign’s resources stay here.
+      </p>
+      <h2>Campaign honours</h2>
+      <p>
+        Win to keep honours on this realm’s banner. Complete all nine buildings
+        for Master builder, hold ten estates for High steward, or finish with
+        ten knights for Recruiter.
+      </p>
+      <h2>Dispatches</h2>
+      {w.log.map((t, i) => (
+        <p key={i}>{t}</p>
+      ))}
+    </section>
+  );
+}

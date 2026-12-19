@@ -22,6 +22,26 @@ On startup, Continue resumes the last active campaign. New game always creates a
 
 The first click or key starts the original Web Audio score with wind, flowing water and birdsong. Use the speaker on the title or gallery screen to mute it. Settings → Music & nature adjusts the volume for this browser. An original orchestral march takes over in combat and fades out on the results screen. Sound pauses when the page is hidden.
 
+## Kingdoms
+
+Choose **Kingdoms** on the main menu. All six campaigns are available immediately. Each has a separate local autosave, company, castle, treasury and calendar. Use **Kingdoms → Resume** to return to a war. Refreshing during combat restarts the pending encounter. The original game's Continue, checkpoints and JSON backups only cover the original mode.
+
+1. Select a gold-ringed site and confirm the march. Each road costs one move. Unopposed estates along the route change hands. Fighting uses the rest of the day's movement.
+2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover.
+3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly events benefit both armies. **Chronicle** tracks the rival and explains the rules.
+4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Losing a field battle forces a retreat. Losing your capital ends the campaign.
+
+| Realm | Objective | Rival |
+| --- | --- | --- |
+| The King’s Road | Capture two villages | Darius |
+| Blackwood | Clear three ruins | Dread King |
+| The Frozen Pass | Claim two gem towers | Ice Queen |
+| The Emerald Court | Clear three shrines | King Aurelion |
+| Karth Deep | Claim three iron mines | King Durgrim |
+| The Cinder Throne | Defeat dragons at two lairs | King Mardok |
+
+Each objective counts distinct sites. A victory unlocks Veteran and a starting reserve for that realm. Restarting replaces only that realm's current run. Your best times, victories, honours and gallery discoveries survive restarts.
+
 ## The three castles
 
 Each new faction adds ten recruits, including two Legendaries. Two Legendary defenders and a Mythical king in each realm are exclusive to enemy parties. The Rune Warden and Bog Skulker also fight for their castles.

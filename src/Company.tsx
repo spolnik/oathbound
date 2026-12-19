@@ -58,6 +58,7 @@ type Props = {
   open: (inventory: boolean) => void;
   initial: string;
   play: () => void;
+  kingdom?: boolean;
 };
 
 function Roster({
@@ -429,6 +430,7 @@ export function Company({
   update,
   initial,
   play,
+  kingdom,
 }: Props) {
   const [filters, apply] = useState(unfiltered);
   const ids = rosterMatches(save, filters);
@@ -679,7 +681,11 @@ export function Company({
                     <h3>
                       {save.gear.length ? "No matching gear" : "No gear yet"}
                     </h3>
-                    <p>Craft gear in the Forge or win it in Dungeons.</p>
+                    <p>
+                      {kingdom
+                        ? "Craft gear in the Forge or win it in battles on the map."
+                        : "Craft gear in the Forge or win it in Dungeons."}
+                    </p>
                     {(fitsOnly || filter !== -1 || group !== -1) &&
                       save.gear.length > 0 && (
                         <button
@@ -694,7 +700,7 @@ export function Company({
                         </button>
                       )}
                     <button className="primary" onClick={play}>
-                      Hunt Dragon
+                      {kingdom ? "Explore map" : "Hunt Dragon"}
                     </button>
                   </div>
                 )}

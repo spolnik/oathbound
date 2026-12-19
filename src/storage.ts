@@ -171,3 +171,30 @@ export function persist(data: Save) {
   queue = queue.then(() => commit(key, record, record.revision - 1));
   return queue;
 }
+
+// Kingdoms uses a separate key and revision. Leave Adventure slots and checkpoints alone.
+type Chronicle = import("./kingdom/world").Chronicle;
+const kingdomsKey = "kingdoms-v1";
+let kingdomRevision = 0;
+export async function readKingdoms(): Promise<Chronicle | undefined> {
+  await queue;
+  const stored = await (await db).get("game", kingdomsKey);
+  if (stored && stored.data?.version !== 1)
+    throw Error("Unknown kingdom save version.");
+  kingdomRevision = stored?.revision ?? 0;
+  return stored?.data;
+}
+export function writeKingdoms(data: Chronicle) {
+  const base = kingdomRevision++;
+  queue = queue.then(async () => {
+    const tx = (await db).transaction("game", "readwrite");
+    const previous = await tx.store.get(kingdomsKey);
+    if ((previous?.revision ?? 0) !== base)
+      throw Error(
+        "Another tab changed these kingdoms. Reload before continuing.",
+      );
+    await tx.store.put({ data, revision: base + 1 }, kingdomsKey);
+    await tx.done;
+  });
+  return queue;
+}
