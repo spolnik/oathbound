@@ -103,6 +103,8 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Add the Frozen Cathedral, Necropolis and Ancient Forge alongside Dragon hunts. Expand to 18 sets, seven gear slots, visible equipment, crafting, salvage, rerolls and saved loadouts ([c40403c](https://github.com/spolnik/oathbound/commit/c40403c)).
 - [x] Build the Eternal Expedition with 12 branching crossings, persistent wounds, revivals, blessings, four guardians and permanent completion rewards ([c40403c](https://github.com/spolnik/oathbound/commit/c40403c)).
 
+- [x] Remember Portrait or 3D across the Knights roster, Armory and browser reloads ([220566b](https://github.com/spolnik/oathbound/commit/220566b)).
+
 ## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
