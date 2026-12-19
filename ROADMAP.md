@@ -151,6 +151,12 @@ Work through these phases in numerical order. Keep the six independent campaigns
 - [x] Phase 13 · Verify replayable map seeds and the Underkeep across all six campaigns, including hidden passages, underground battles, guarded exits and resumed expeditions ([299bbfe](https://github.com/spolnik/oathbound/commit/299bbfe)).
 - [x] Phase 14 · Field up to eight kingdoms on one map. Verify truces, allied roads, scouting, trade, war declarations, capital sieges and resumed border conflicts ([055cc25](https://github.com/spolnik/oathbound/commit/055cc25)).
 
+### Kingdoms · strategy and battlefield roadmap
+
+- [ ] Phase 15 · Coordinate invasions, retreats and diplomacy around visible threats and recent battles. Show the player what their scouts have learned.
+- [ ] Phase 16 · Animate life around settlements, reflect ownership and construction, and show changing seasons and weather on the six campaign maps.
+- [ ] Phase 17 · Give players formation and positioning choices, terrain benefits and battlefield objectives with support for both combat views and Auto.
+
 ### Campaign pacing
 
 Run `npm run kingdoms:balance` for four scripted Normal trials per chapter and configuration. The player pursues chapter objectives, forms one alliance in diplomacy games and declares war on the other houses from day eight. The two configurations also use different maps. Treat the results as a pacing check. They cannot isolate the effect of adding kingdoms or predict human win rates.

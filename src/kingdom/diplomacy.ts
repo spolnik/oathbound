@@ -11,6 +11,8 @@ export type Pact = {
   expires?: number;
   since: number;
   lastDefeat?: number;
+  offer?: { status: "Alliance" | "Truce"; until: number };
+  approached?: number;
 };
 export type Council = { pacts: Record<string, Pact>; queue?: number[] };
 export type Court = {
@@ -150,6 +152,18 @@ export function seekPeace(
   } else w.council.pacts[pair] = { ...previous, lastDefeat: w.day };
 }
 export const prices = { Truce: 150, Alliance: 350, War: 0, Neutral: 0 };
+export function envoy(w: World, i: number) {
+  const pair = pact(w, 0, i);
+  if (!w.sides[i]?.court?.fallen && pair.offer && pair.offer.until > w.day)
+    return pair.offer;
+}
+export function decline(w: World, i: number) {
+  if (w.pending || w.winner !== undefined || !envoy(w, i)) return;
+  delete pact(w, 0, i).offer;
+}
+export function fee(w: World, i: number, status: Treaty) {
+  return envoy(w, i)?.status === status ? 0 : prices[status];
+}
 export function allowed(w: World, i: number, status: Treaty) {
   const old = pact(w, 0, i);
   if (
@@ -160,7 +174,7 @@ export function allowed(w: World, i: number, status: Treaty) {
     i === 0 ||
     w.sides[i].court?.fallen ||
     old.status === status ||
-    w.sides[0].save.gold < prices[status]
+    w.sides[0].save.gold < fee(w, i, status)
   )
     return false;
   switch (status) {
@@ -176,8 +190,9 @@ export function allowed(w: World, i: number, status: Treaty) {
 }
 export function negotiate(w: World, i: number, status: Treaty) {
   if (!allowed(w, i, status)) return false;
-  w.sides[0].save.gold -= prices[status];
-  w.sides[i].save.gold += prices[status];
+  const payment = fee(w, i, status);
+  w.sides[0].save.gold -= payment;
+  w.sides[i].save.gold += payment;
   sign(w, 0, i, status);
   w.log.unshift(
     "Day " + w.day + " · " + status + " with " + nameOf(w, i) + ".",
@@ -229,7 +244,34 @@ export function summit(w: World, note: (text: string) => void) {
         (v, k) =>
           v.owner === i && w.map[k].links.some((n) => w.map[n].owner === j),
       );
-    if (treaty.status === "Neutral" && adjacent(0) && w.day >= 15) {
+    const pressure = w.sides.some(
+      (other, j) =>
+        j > 0 &&
+        j !== i &&
+        !other.court?.fallen &&
+        hostile(w, i, j) &&
+        adjacent(j) &&
+        hostile(w, 0, j),
+    );
+    const needPeace =
+      treaty.status === "War" &&
+      treaty.since + 6 <= w.day &&
+      p.wins + 3 <= w.sides[0].wins;
+    const seekAlly = treaty.status === "Neutral" && pressure;
+    if ((needPeace || seekAlly) && (treaty.approached ?? -14) <= w.day - 14) {
+      const offer = {
+        status: needPeace ? ("Truce" as const) : ("Alliance" as const),
+        until: w.day + 3,
+      };
+      w.council.pacts[key(0, i)] = { ...treaty, offer, approached: w.day };
+      note(
+        nameOf(w, i) +
+          (needPeace
+            ? " requests a ceasefire after heavy losses."
+            : " seeks an alliance against a shared enemy.") +
+          " Review Diplomacy within three days.",
+      );
+    } else if (treaty.status === "Neutral" && adjacent(0) && w.day >= 15) {
       sign(w, 0, i, "War");
       note(nameOf(w, i) + " declared war over a shared border.");
     }
@@ -244,7 +286,18 @@ export function summit(w: World, note: (text: string) => void) {
         sign(w, i, j, "Truce");
         note(nameOf(w, i) + " signed a truce with " + nameOf(w, j) + ".");
       } else if (old.status === "Neutral" && adjacent(j)) {
-        const status = (i + j + w.chapter) % 2 ? "War" : "Alliance";
+        const commonEnemy = w.sides.some(
+          (k, n) =>
+            n !== i &&
+            n !== j &&
+            !k.court?.fallen &&
+            hostile(w, i, n) &&
+            hostile(w, j, n),
+        );
+        const status =
+          commonEnemy || Math.abs(p.wins - w.sides[j].wins) >= 4
+            ? "Alliance"
+            : "War";
         sign(w, i, j, status);
         note(nameOf(w, i) + " and " + nameOf(w, j) + " · " + status + ".");
       }

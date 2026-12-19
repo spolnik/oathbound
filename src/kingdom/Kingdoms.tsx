@@ -7,7 +7,7 @@ import {
 } from "./citadels";
 import "./citadels.css";
 import { DiplomacyPanel } from "./DiplomacyPanel";
-import { flag, nameOf, pact, protectedSite } from "./diplomacy";
+import { envoy, flag, nameOf, pact, protectedSite } from "./diplomacy";
 import { MapSeed, SeedLabel, Underkeep } from "./Underkeep";
 import { entrance, descend } from "./depths";
 import { TalesPanel } from "./TalesPanel";
@@ -823,7 +823,12 @@ function Realm({
                   <Crown size={15} />
                   {tab === "Diplomacy"
                     ? "Back to map"
-                    : "Diplomacy · " + w.sides.length + " kingdoms"}
+                    : "Diplomacy · " +
+                      w.sides.length +
+                      " kingdoms" +
+                      (w.sides.some((_, i) => envoy(w, i))
+                        ? " · New offer"
+                        : "")}
                 </button>
               )}
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
@@ -846,6 +851,12 @@ function Realm({
                     <br />
                     {holdings(w, 1)} estates · {w.sides[1].wins} victories ·{" "}
                     {w.sides[1].seals.length}/{c.target} goals
+                    {w.scouts && w.scouts.day >= w.day - 2 && (
+                      <div style={{ color: "var(--gold)" }}>
+                        Day {w.scouts.day} · {w.scouts.intent} ·{" "}
+                        {locationName(w, w.scouts.at)}
+                      </div>
+                    )}
                   </span>
                   <ChevronRight size={16} />
                 </button>

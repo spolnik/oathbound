@@ -98,6 +98,8 @@ Choose between two and eight rulers when raising a banner. The two-ruler setting
 
 A seven-day truce costs 150 gold. War resumes when the truce expires. Ally with a neutral house for 350 gold to open roads, share scouting, earn 35 gold a day and receive nearby combat support. The story rival accepts truces only and can buy peace from another house after repeated losses. Defeating another house at its capital releases its remaining estates. The original chapter objective and final siege still determine the campaign winner.
 
+The story rival can move a supporting company ahead of an assault. Outmatched commanders can retreat along friendly routes when a stronger army is in sight. Scouts report visible maneuvers for two days. In games with extra kingdoms, a neighbor facing a common enemy may offer a free alliance, and a losing house may request a truce. Accept or decline in Diplomacy within three days.
+
 ### Campaign objectives
 
 | Realm | Objective | Rival |

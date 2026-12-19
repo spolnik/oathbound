@@ -5,7 +5,9 @@ import {
   seatOf,
   negotiate,
   pact,
-  prices,
+  fee,
+  envoy,
+  decline,
   nameOf,
   allowed,
   type Treaty,
@@ -95,6 +97,20 @@ export function DiplomacyPanel({
                     {w.map[seat].name} ·{" "}
                     {w.map.filter((v) => v.owner === i).length} holdings
                   </button>
+                  {envoy(w, i) && (
+                    <p style={{ color: "var(--gold)" }}>
+                      {envoy(w, i)!.status === "Alliance"
+                        ? "A shared enemy threatens our border. Stand with us."
+                        : "We are losing ground. Grant us seven days of peace."}{" "}
+                      <b>Offer expires in {envoy(w, i)!.until - w.day}d.</b>{" "}
+                      <button
+                        className="link"
+                        onClick={() => edit((next) => decline(next, i))}
+                      >
+                        Decline
+                      </button>
+                    </p>
+                  )}
                   <div className="treaties">
                     {(["Alliance", "Truce", "War"] as Treaty[])
                       .filter(
@@ -120,7 +136,11 @@ export function DiplomacyPanel({
                               : r.status === "Alliance"
                                 ? "End alliance"
                                 : "Truce"}
-                          {prices[label] ? " · " + prices[label] + " gold" : ""}
+                          {envoy(w, i)?.status === label
+                            ? " · Accept free"
+                            : fee(w, i, label)
+                              ? " · " + fee(w, i, label) + " gold"
+                              : ""}
                         </button>
                       ))}
                   </div>

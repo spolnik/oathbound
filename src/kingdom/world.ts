@@ -182,7 +182,15 @@ export type Challenge = {
   at: number;
   type: "neutral" | "field" | "gate" | "last" | "border";
 };
+import {
+  councilOfWar,
+  maneuverStep,
+  sighting,
+  type Maneuver,
+} from "./strategy";
 export type World = {
+  maneuver?: Maneuver;
+  scouts?: { day: number; intent: string; at: number };
   depths?: Underground;
   seed?: string;
   portents?: Portents;
@@ -357,9 +365,8 @@ export function navigation(w: World, s: Side) {
   };
   return { board, plan, allowed, dist: routes.dist, areas, sites };
 }
-export function paths(w: World, s: Side) {
-  const p = w.sides[s],
-    nav = navigation(w, s);
+export function paths(w: World, s: Side, nav = navigation(w, s)) {
+  const p = w.sides[s];
   const paths = new Map<number, number[]>();
   const goals = new Set([p.position, ...nav.sites.keys()]);
   for (const a of armies(w.sides[other(s)]))
@@ -1207,80 +1214,86 @@ export function govern(w: World, s: Side) {
     .sort((a, b) => a.plus - b.plus)[0];
   if (piece && save.gold > 750) enhance(save, piece);
 }
+function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
+  const p = w.sides[1];
+  const pathsTo = paths(w, 1, nav);
+  const priority = (at: number) => {
+    const enemy = companyAt(w.sides[0], at);
+    if (cargoAt(w, 0, at)) return 52;
+    if (p.contract?.stage === "map" && at === p.contract.target) return 28;
+    if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
+    if (enemy && !hidden(w.sides[0], enemy.id)) {
+      if (within(w, at, home[1], 15)) return 75;
+      if (
+        w.map.some(
+          (v, i) => v.owner === 1 && production[v.kind] && within(w, i, at, 6),
+        )
+      )
+        return 44;
+    }
+    if (w.map[at]?.owner === 0 && activeId(p) !== 0) return 21;
+    return 0;
+  };
+  const candidates = [...pathsTo]
+    .filter(([, path]) => path.length)
+    .map(([at, path]) => {
+      const v = siteAt(w, at);
+      if (!v) return { at, path, value: priority(at) + (w.day > 14 ? 28 : 3) };
+      const type = encounterAt(w, 1, at);
+      const unclaimed = v.owner !== 1 && !!production[v.kind];
+      const goal =
+        v.next <= w.day &&
+        v.kind === campaign[w.chapter].aim &&
+        !p.seals.includes(at) &&
+        p.seals.length < campaign[w.chapter].target;
+      const frontier =
+        at >= offset
+          ? 0
+          : [...reach(w.map, [at], 2)].filter((j) => !p.seen.includes(j))
+              .length;
+      const level =
+        p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) / 4;
+      const tough =
+        difficulty(w, at) +
+          (v.kind === "D" || v.kind === "F" || v.kind === "T" ? 3 : 0) >
+        level + 1;
+      const value =
+        type === "gate"
+          ? 200
+          : type === "field"
+            ? ready(w, 1)
+              ? 130
+              : w.day > 14
+                ? 28
+                : 3
+            : (goal ? 38 : 0) +
+              (unclaimed ? 14 : 0) +
+              (v.owner === 0 ? 8 : 0) +
+              (type ? 10 : 0) +
+              frontier * 2 +
+              (ready(w, 1) ? (100 - (nav.board.at(at) % cols)) * 0.7 : 0) +
+              (type && v.kind === "P" && p.wins >= 8 ? 16 : 0) -
+              (type && tough ? 24 : 0);
+      return {
+        at,
+        path,
+        value: value + priority(at) - nav.dist[nav.board.at(at)] / 40,
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  return candidates[0];
+}
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
   const before = w.log[0];
-  // Explore only known roads. Seek the chapter objective and avoid chasing through fog.
   for (let turn = 0; turn < 3 && p.moves; turn++) {
-    const pathsTo = paths(w, 1);
     const nav = navigation(w, 1);
-    const priority = (at: number) => {
-      const enemy = companyAt(w.sides[0], at);
-      if (cargoAt(w, 0, at)) return 52;
-      if (p.contract?.stage === "map" && at === p.contract.target) return 28;
-      if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
-      if (enemy && !hidden(w.sides[0], enemy.id)) {
-        if (within(w, at, home[1], 15)) return 75;
-        if (
-          w.map.some(
-            (v, i) =>
-              v.owner === 1 && production[v.kind] && within(w, i, at, 6),
-          )
-        )
-          return 44;
-      }
-      if (w.map[at]?.owner === 0 && activeId(p) !== 0) return 21;
-      return 0;
-    };
-    const candidates = [...pathsTo]
-      .filter(([, path]) => path.length)
-      .map(([at, path]) => {
-        const v = siteAt(w, at);
-        if (!v)
-          return { at, path, value: priority(at) + (w.day > 14 ? 28 : 3) };
-        const type = encounterAt(w, 1, at);
-        const unclaimed = v.owner !== 1 && !!production[v.kind];
-        const goal =
-          v.next <= w.day &&
-          v.kind === campaign[w.chapter].aim &&
-          !p.seals.includes(at) &&
-          p.seals.length < campaign[w.chapter].target;
-        const frontier =
-          at >= offset
-            ? 0
-            : [...reach(w.map, [at], 2)].filter((j) => !p.seen.includes(j))
-                .length;
-        const level =
-          p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) / 4;
-        const tough =
-          difficulty(w, at) +
-            (v.kind === "D" || v.kind === "F" || v.kind === "T" ? 3 : 0) >
-          level + 1;
-        const value =
-          type === "gate"
-            ? 200
-            : type === "field"
-              ? ready(w, 1)
-                ? 130
-                : w.day > 14
-                  ? 28
-                  : 3
-              : (goal ? 38 : 0) +
-                (unclaimed ? 14 : 0) +
-                (v.owner === 0 ? 8 : 0) +
-                (type ? 10 : 0) +
-                frontier * 2 +
-                (ready(w, 1) ? (100 - (nav.board.at(at) % cols)) * 0.7 : 0) +
-                (type && v.kind === "P" && p.wins >= 8 ? 16 : 0) -
-                (type && tough ? 24 : 0);
-        return {
-          at,
-          path,
-          value: value + priority(at) - nav.dist[nav.board.at(at)] / 40,
-        };
-      })
-      .sort((a, b) => b.value - a.value);
-    const target = candidates[0];
+    const tactic = turn === 0 && maneuverStep(w, nav);
+    if (tactic && (p.position === tactic.at || march(w, 1, tactic.at, trace))) {
+      sighting(w, tactic.intent);
+      break;
+    }
+    const target = rivalTarget(w, nav);
     if (!target) break;
     const path = nav.plan(target.at)?.today ?? [];
     // A second commander may wait beside a road while the main army advances.
@@ -1298,7 +1311,11 @@ function moveRival(w: World, trace?: number[]) {
       break;
     }
     const dest = path.at(-1);
-    if (dest === undefined || !march(w, 1, dest, trace) || w.pending) break;
+    if (dest === undefined || !march(w, 1, dest, trace)) break;
+    if (target.at === home[0]) sighting(w, "Marching on your capital");
+    else if (w.maneuver?.wing !== undefined && target.at === w.maneuver.target)
+      sighting(w, "Coordinated assault");
+    if (w.pending) break;
   }
   const battle = w.pending;
   if (!battle) {
@@ -1319,6 +1336,7 @@ function continueRival(w: World, trace?: number[]) {
   }
   if (!w.pending && w.winner === undefined) {
     delete w.rivalQueue;
+    delete w.maneuver;
     selectArmy(w, 1, 0);
     upkeep(w);
   }
@@ -1334,7 +1352,8 @@ export function endDay(w: World, trace?: number[]) {
     upkeep(w);
     return;
   }
-  w.rivalQueue = armies(p).map((a) => a.id);
+  const target = rivalTarget(w, navigation(w, 1))?.at ?? p.position;
+  w.rivalQueue = councilOfWar(w, target);
   continueRival(w, trace);
 }
 export function finishBattle(w: World, fight: LiveBattle) {
