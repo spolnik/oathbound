@@ -138,6 +138,19 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Raise Seraph’s intact helmet as wings and runes open a portal for the arriving knight. Check free preview, replay, ten-pulls and reduced motion ([8da925a](https://github.com/spolnik/oathbound/commit/8da925a)).
 
+### Kingdoms · expansion roadmap
+
+Work through these phases in numerical order. Keep the six independent campaigns and old local saves playable throughout. Verify each system in simulation and in the browser.
+
+- [ ] Phase 7 · Recruit commanders and field one, two or three independent armies by castle tier. Give both rulers separate routes, movement, parties and garrisons. Accelerate construction.
+- [ ] Phase 8 · Fortify territory, reinforce nearby armies, ambush from forests and intercept supply caravans. Teach rivals to defend, raid and react to threats.
+- [ ] Phase 9 · Give Humans, Elves, Dwarves, Goblins, Undead and Elementals distinctive economics, faction powers, research, markets, population, prosperity and loyalty.
+- [ ] Phase 10 · Branch castle upgrades, capture secondary castles and give factions distinct animated towns. Fight sieges with walls, gates, towers and siege weapons.
+- [ ] Phase 11 · Specialize heroes through branching skills, strategic command abilities, relationships, synergies and legendary artifacts.
+- [ ] Phase 12 · Add dynamic weeks, roaming bosses, independent factions, treasure maps, secret artifacts and branching quests.
+- [ ] Phase 13 · Explore underground routes and replay procedural maps with shareable seeds alongside hand-authored realms.
+- [ ] Phase 14 · Support diplomacy, alliances, truces and wars with up to eight kingdoms on the same map.
+
 ## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
