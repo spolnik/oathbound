@@ -671,3 +671,79 @@
   border-color: var(--gold);
   color: var(--gold);
 }
+.wagonRoute {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.estateShield,
+.supplyCart,
+.inCover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  z-index: 3;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #93d4ff;
+  border-radius: 6px;
+  color: #c5eaff;
+  background: #112940;
+  box-shadow: 0 2px 6px #000;
+  transform: scale(var(--label, 1));
+}
+.estateShield {
+  top: 29%;
+  right: 5%;
+  pointer-events: none;
+}
+.redKeep .estateShield,
+.supplyCart.raider {
+  color: #ffd4b8;
+  border-color: #ef9279;
+  background: #502016;
+}
+.supplyCart {
+  font-weight: bold;
+  font-size: 12px;
+  transform: translate(-50%, 8px) scale(var(--label, 1));
+}
+.supplyCart:hover {
+  border-color: gold;
+}
+.inCover {
+  background: #123c2d;
+  color: #9be5b9;
+  border-color: #71cfa5;
+  transform: translate(-50%, -115px) scale(var(--label, 1));
+  pointer-events: none;
+}
+.fieldOrders {
+  display: grid;
+  gap: 8px;
+}
+.fieldOrders > div {
+  border: 1px solid var(--border);
+  background: #10222c;
+  padding: 10px;
+  border-radius: 5px;
+}
+.fieldOrders strong {
+  font-size: 13px;
+  color: #ffe1a3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.warOrders .fieldOrders p {
+  font-size: 12px;
+  color: #d4d8df;
+}
+.fieldOrders .secondary {
+  font-size: 13px;
+  padding: 7px;
+  min-height: 32px;
+  width: 100%;
+}

@@ -122,7 +122,10 @@ describe("Independent companies", () => {
     expect(fight.won).toBe(true);
     expect(a.save.xp[4]).toBe(2650);
     expect(a.save.xp[14]).toBe(0);
-    expect(a.save.xp[0]).toBe(0);
+    expect(a.save.xp[0]).toBe(75); // Army I provided nearby support.
+    expect(fight.frames.some((f) => f.log.includes("Aldric reinforces"))).toBe(
+      true,
+    );
     expect(b.position).toBe(home[1]);
     expect(armies(b)[0].moves).toBe(2);
     expect(b.hurt[8]).toBeUndefined();

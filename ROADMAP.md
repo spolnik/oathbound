@@ -142,7 +142,7 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 Work through these phases in numerical order. Keep the six independent campaigns and old local saves playable throughout. Verify each system in simulation and in the browser.
 
-- [ ] Phase 7 · Recruit commanders and field one, two or three independent armies by castle tier. Give both rulers separate routes, movement, parties and garrisons. Accelerate construction.
+- [x] Phase 7 · Field up to three companies per ruler, manage commanders and speed construction. Verify separate routes, reloading, garrisons, rival orders and interceptions ([c0d5f78](https://github.com/spolnik/oathbound/commit/c0d5f78)).
 - [ ] Phase 8 · Fortify territory, reinforce nearby armies, ambush from forests and intercept supply caravans. Teach rivals to defend, raid and react to threats.
 - [ ] Phase 9 · Give Humans, Elves, Dwarves, Goblins, Undead and Elementals distinctive economics, faction powers, research, markets, population, prosperity and loyalty.
 - [ ] Phase 10 · Branch castle upgrades, capture secondary castles and give factions distinct animated towns. Fight sieges with walls, gates, towers and siege weapons.

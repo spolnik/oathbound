@@ -45,6 +45,8 @@ import {
   muster,
 } from "./armies";
 import { laborCost, hireBuilders } from "./world";
+import { FieldOrders } from "./FieldOrders";
+import { hidden } from "./warfare";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
@@ -715,7 +717,10 @@ function Realm({
               </div>
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
-                <Destination {...{ w, selected }} marchTo={order} />
+                <>
+                  <Destination {...{ w, selected }} marchTo={order} />
+                  <FieldOrders w={w} at={selected} edit={edit} />
+                </>
               ) : (
                 <Goals w={w} />
               )}
@@ -860,9 +865,11 @@ function Destination({
   if (!v) {
     const prize =
       land(w.chapter).finds.has(selected) && !w.taken?.includes(selected);
-    const rival = observed(w, 0, selected)
-      ? companyAt(w.sides[1], selected)
-      : undefined;
+    const candidate = companyAt(w.sides[1], selected);
+    const rival =
+      candidate && observed(w, 0, selected) && !hidden(w.sides[1], candidate.id)
+        ? candidate
+        : undefined;
     return (
       <section className="destination">
         <small>
@@ -1488,6 +1495,20 @@ function Journal({ w }: { w: World }) {
         New recruits start with half your party’s average XP. Duplicate summons
         give training XP in Knights. Forge equipment from the Knights screen.
         This campaign’s resources stay here.
+      </p>
+      <h2>Territory and supply</h2>
+      <p>
+        Fortify an estate from the map to station militia and protect its roads.
+        At the start of each week a caravan sets out from the most distant
+        connected estate. It moves six steps each day. Ride within three steps
+        to escort it or land on a rival caravan to intercept it. Unguarded
+        wagons can also be taken by blocking the road.
+      </p>
+      <p>
+        Armies within seven walking steps reinforce a fight with their
+        commander’s effect for two turns and earn half XP on victory. On the
+        forest edge, set an ambush to conceal your company until it marches or a
+        rival comes within two steps. Hidden armies cannot reinforce allies.
       </p>
       <h2>Field command</h2>
       <p>

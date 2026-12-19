@@ -35,6 +35,12 @@ Choose **Kingdoms** on the main menu. All six campaigns are available immediatel
 
 **Manage armies** lets you raise an army at your capital, promote its commander, or assign up to four knights. The timber keep supports one army, the reinforced keep two and the stone citadel three. Empty spaces use hirelings who earn no XP. A knight serves in only one army or the garrison. Select a commander in the sidebar or a friendly rider on the map to resume that army’s route. Your companies share resources and scouting, with individual movement each day. Army I answers a breach. You can disband another army at home before moving.
 
+### Territorial warfare
+
+Fortify a captured estate from the map for 180 gold, 3 wood and 3 stone. Defenders gain Shield and Defense up. Nearby commanders within seven walking steps grant a two-turn effect based on their role and earn half XP on victory. Spend remaining movement on the forest edge to prepare an ambush. A concealed army strikes within two steps and cannot reinforce while hiding.
+
+At the start of each week, a connected estate dispatches a supply caravan worth 220 gold and 4 ore. Watch the dotted route, escort the wagon within three steps or intercept the enemy's shipment by riding onto it. An escort can fight off the raid. The rival also scouts for raids, fortifies threatened income and calls up a garrison.
+
 ### Growing the castle
 
 Open **Castle → Plots** to inspect a site and start work, or use the building list below the garrison. Construction advances at dawn. For ordinary buildings, hire extra builders at 65 gold per day saved to finish tomorrow. Buildings keep paying their current bonuses while work is in progress. Both rulers can improve all nine buildings at each tier.

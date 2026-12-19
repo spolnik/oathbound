@@ -66,7 +66,14 @@ export type Frame = {
   skill?: Skill;
 };
 // A Kingdoms encounter can pit two independently equipped parties against each other.
+export type FieldOrder = {
+  label: string;
+  friendly: boolean;
+  effects: Effect[];
+  turns: number;
+};
 export type Field = {
+  orders?: FieldOrder[];
   foes: number[];
   lv: number;
   boss: boolean;
@@ -399,6 +406,17 @@ export function createBattle(
     }
   });
   record(-1, "The lines advance", [], []);
+  for (const order of field?.orders ?? []) {
+    const recipients = living(order.friendly);
+    for (const i of recipients)
+      for (const effect of order.effects) addStatus(i, i, effect, order.turns);
+    record(
+      -1,
+      order.label,
+      hp.map(() => 0),
+      recipients,
+    );
+  }
   function heal(source: number, i: number, value: number) {
     const amount = Math.min(
       lost(i),

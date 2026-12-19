@@ -597,3 +597,98 @@ test("Kingdoms fields three armies, rides with one and keeps the others on the m
     );
   expect(errors).toEqual([]);
 });
+
+test("Kingdoms saves a forest ambush, a fortified estate and caravan scouting", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    p = w.sides[0],
+    book = emptyBook();
+  const nav = navigation(w, 0),
+    b = nav.board;
+  const { woodland } = await import("../src/kingdom/warfare");
+  const at = b.ids.find(
+    (id) =>
+      woodland(w, id) &&
+      nav.plan(id)?.days === 0 &&
+      nav.plan(id)!.steps.length > 2,
+  )!;
+  p.position = at;
+  w.map[19].owner = 0;
+  const where = b.ids[b.exits[b.at(at)][0].cell];
+  w.convoys = [{ side: 1, source: 25, position: where, road: [26] }];
+  book.games[0] = w;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 840 });
+  await seedWorld(page, book);
+  const click = (name: string) => button(page, name).click();
+  const resume = async () => {
+    await click("Kingdoms");
+    await click("Resume · Day 1");
+    await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  };
+  await resume();
+  await click("Set ambush");
+  await expect(page.locator(".inCover")).toBeVisible();
+  await page.locator('.mapPlace[data-site="19"]').focus();
+  await page.locator('.mapPlace[data-site="19"]').press("Enter");
+  await click("Fortify estate");
+  await expect(page.locator(".estateShield")).toHaveCount(1);
+  await page.reload();
+  await resume();
+  await expect(page.locator(".inCover")).toBeVisible();
+  await expect(page.locator(".estateShield")).toHaveCount(1);
+  await button(page, "Rival caravan").press("Enter");
+  await expect(page.locator(".fieldOrders")).toContainText("220 gold");
+  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await click("Center company");
+  await click("Leave cover");
+  await expect(page.locator(".inCover")).toHaveCount(0);
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  expect(errors).toEqual([]);
+});
+
+test("Kingdoms fights the caravan escort with a nearby commander and captures the shipment", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const w = startWorld(0),
+    [p, r] = w.sides,
+    book = emptyBook(),
+    nav = navigation(w, 0),
+    b = nav.board;
+  const id = b.ids.find(
+    (id) =>
+      id >= 45 &&
+      nav.plan(id)?.steps.length === 3 &&
+      nav.plan(id)?.days === 0 &&
+      !b.finds.has(id),
+  )!;
+  const path = nav.plan(id)!.steps;
+  r.position =
+    b.ids[b.exits[b.at(id)].find((e) => !path.includes(b.ids[e.cell]))!.cell];
+  w.convoys = [{ side: 1, source: 25, position: id, road: [26] }];
+  p.castleTier = 2;
+  p.save.roster.push(4);
+  p.save.xp.fill(2900);
+  p.companies = [{ id: 1, position: p.position, team: [4], moves: 2 }];
+  book.games[0] = w;
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  const cart = button(page, "Rival caravan");
+  await cart.press("Enter");
+  await expect(page.locator(".fieldOrders")).toContainText("Escorted by");
+  await expect(page.locator(".fieldOrders")).toContainText("Finn");
+  await cart.press("Enter");
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Caravan defense");
+  await button(page, "Return to map").click();
+  await expect(cart).toHaveCount(0);
+  await expect(page.locator(".warResources")).toContainText("940");
+  expect(errors).toEqual([]);
+});

@@ -160,6 +160,7 @@ export const campaign = [
 }>;
 
 export type Place = {
+  fortified?: boolean;
   kind: Kind;
   dungeon?: number;
   x: number;

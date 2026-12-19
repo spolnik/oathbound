@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from "react";
 import {
+  TreePine,
   Plus,
   Minus,
   Focus,
@@ -19,6 +20,8 @@ import {
   Castle,
 } from "lucide-react";
 import { armies, activeId, companyAt, type Army } from "./armies";
+import { Wagon } from "./Wagon";
+import { hidden, woodland, convoyPace } from "./warfare";
 import { names } from "../game";
 import { tiers } from "./town";
 import { campaign, home, sites, type Side } from "./realms";
@@ -419,7 +422,7 @@ export function Atlas({
     };
     place(our.current!, p);
     place(their.current!, enemy);
-    their.current!.hidden = !observed(w, 0, enemy);
+    their.current!.hidden = hidden(rival) || !observed(w, 0, enemy);
     camera();
     if (!mini.current) return;
     const g = mini.current.getContext("2d")!;
@@ -443,7 +446,8 @@ export function Atlas({
       );
     }
     for (const a of armies(rival))
-      if (observed(w, 0, a.position)) marker(a.position, "#ff4030", 6);
+      if (!hidden(rival, a.id) && observed(w, 0, a.position))
+        marker(a.position, "#ff4030", 6);
     for (const a of player.companies ?? []) marker(a.position, "#63c8ff", 5);
     marker(p, "#f8ffff", 6);
   }, [w, nav, overview, loaded]);
@@ -565,11 +569,13 @@ export function Atlas({
   }
   const route = path?.steps ?? [];
   const siteName = (id: number) =>
-    b.finds.has(id) && !w.taken?.includes(id)
-      ? "Treasure chest"
-      : nav.sites.has(id)
-        ? sites[nav.sites.get(id)!.kind] + " · " + locationName(w, id)
-        : locationName(w, id);
+    woodland(w, id) && !b.finds.has(id)
+      ? "Forest edge · Ambush ground"
+      : b.finds.has(id) && !w.taken?.includes(id)
+        ? "Treasure chest"
+        : nav.sites.has(id)
+          ? sites[nav.sites.get(id)!.kind] + " · " + locationName(w, id)
+          : locationName(w, id);
   const cursor = hover === undefined ? undefined : nav.plan(hover);
   function jump(e: PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -706,6 +712,11 @@ export function Atlas({
                 }}
               >
                 {owner !== null && <span className="pennant" />}
+                {v.fortified && (
+                  <span className="estateShield">
+                    <Shield size={20} />
+                  </span>
+                )}
                 {id === home[0] && !!player.garrison?.length && (
                   <span className="guardCount">
                     <Shield size={15} />
@@ -796,11 +807,62 @@ export function Atlas({
               })}
             </svg>
           )}
+          {w.convoys?.map((c) => {
+            if (c.side && !observed(w, 0, c.position)) return null;
+            const pos = position(b, c.position);
+            const show = c.position === selected || !c.side;
+            const track = [c.position, ...c.road.slice(0, convoyPace)].map(
+              (id) => position(b, id),
+            );
+            return (
+              <div key={c.side}>
+                {show && (
+                  <svg className="wagonRoute" width={W} height={H}>
+                    <polyline
+                      points={track.map((t) => t.x + "," + t.y).join(" ")}
+                      fill="none"
+                      stroke={c.side ? "#ff8569" : "#83ffff"}
+                      strokeWidth={4}
+                      strokeDasharray="9 7"
+                    />
+                  </svg>
+                )}
+                <button
+                  data-site={c.position}
+                  onClick={(e) => {
+                    if (!e.detail) pick(c.position);
+                  }}
+                  aria-label={c.side ? "Rival caravan" : "Supply caravan"}
+                  className={"supplyCart" + (c.side ? " raider" : "")}
+                  style={{
+                    left: pos.x,
+                    top: pos.y + (nav.sites.has(c.position) ? 42 : 0),
+                  }}
+                >
+                  <Wagon />
+                  {Math.ceil(c.road.length / convoyPace)}d
+                </button>
+              </div>
+            );
+          })}
+          {hidden(player) && !journey && (
+            <span
+              className="inCover"
+              style={{ left: position(b, p).x, top: position(b, p).y }}
+            >
+              <TreePine size={13} />
+              Hidden
+            </span>
+          )}
           <Rider node={our} rival={false} />
           <Rider node={their} rival={true} />
           {[player, rival].flatMap((lord, side) =>
             (lord.companies ?? []).map((army) => {
-              if (side && !observed(w, 0, army.position)) return null;
+              if (
+                side &&
+                (hidden(rival, army.id) || !observed(w, 0, army.position))
+              )
+                return null;
               const at = position(b, army.position);
               const stack = armies(lord).filter(
                 (a) => a.position === army.position && a.id !== activeId(lord),
