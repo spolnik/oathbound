@@ -256,13 +256,14 @@ export function Battle({
         id = requestAnimationFrame(tick);
         return;
       }
-      const dt = Math.min(0.18, (now - last) / 1000) * speed;
-      last = now;
-      c.t += dt;
+      // Keep breathing, footwork and cloth on a real-time clock. A callback
+      // timestamp can precede performance.now() when the effect just mounted.
+      const elapsed = Math.max(0, Math.min(0.18, (now - last) / 1000));
+      last = Math.max(last, now);
+      c.t += elapsed;
       const previous = c.p;
-      c.p +=
-        dt /
-        (c.step === 0
+      const duration =
+        c.step === 0
           ? 0.58
           : frames[c.step].advancing
             ? classic || reduced.current
@@ -280,7 +281,11 @@ export function Battle({
                       ids[frames[c.step].actor] === 16 &&
                       frames[c.step].skill?.effect
                     ? 3.15
-                    : 1.55);
+                    : 1.55;
+      const progress = (elapsed * speed) / duration;
+      // Preserve wind-up, contact and recovery samples on a slow GPU.
+      c.p +=
+        classic || frames[c.step].tick ? progress : Math.min(0.16, progress);
       if (
         !frames[c.step].advancing &&
         previous < release &&
@@ -404,6 +409,7 @@ export function Battle({
   }
   return (
     <div
+      data-tick={frame.tick}
       className={
         "veil arena " +
         (ids.length === 10 ? "sixFoes " : "") +

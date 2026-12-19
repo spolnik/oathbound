@@ -395,7 +395,13 @@
 .oathPainting {
   width: min(42%, 24vh);
   aspect-ratio: 1/2;
-  mask-image: radial-gradient(ellipse 56% 63%, black 67%, transparent);
+  /* Original company sheets have four columns. Special sheets set their own size. */
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(transparent, #000 3%, #000 97%, transparent);
+  mask-composite: intersect;
 }
 .swornText {
   width: 48%;

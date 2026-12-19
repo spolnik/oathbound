@@ -424,7 +424,8 @@ export function battlefield(
     ambient(time, portrait, distanceAlong);
     blood(step, after, distanceAlong, portrait);
     // Manual panning takes priority until the view is recentered.
-    const follow = lens.action && actor >= 0 && !panX && !panY;
+    // Status and passive frames update the HUD without replaying an attack.
+    const follow = lens.action && actor >= 0 && !frame.tick && !panX && !panY;
     const focus = follow ? push : 0;
     // A broad overhead view and a lower view looking over the party.
     // Move toward impact when zoomed while keeping multi-target attacks centered.
@@ -490,7 +491,7 @@ export function battlefield(
           ? 1 - smooth(p * 1.12)
           : 0;
       const recoil =
-        hitNow && after >= 0
+        hitNow && !frame.tick && after >= 0
           ? Math.sin(pi * clamp(after * 1.4)) * (1 - down)
           : 0;
       const pos = unit.root.position.copy(homes[i]);
@@ -515,7 +516,7 @@ export function battlefield(
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
-      if (recoil > 0 && !frame.tick)
+      if (recoil > 0)
         pos.addScaledVector(
           multi ? homes[i].clone().normalize() : dir,
           0.23 * recoil,
@@ -740,7 +741,7 @@ export function battlefield(
           ? 0xff3806
           : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
     );
-    pulse.intensity = power * 15;
+    pulse.intensity = power * (frame.tick ? 2 : 15);
     pulse.position.copy(multi ? aim : dest).setY(1.9);
     shot.visible = bolt.visible =
       !frame.tick && actor >= 0 && ranged && p > launch && p < impact;
@@ -812,7 +813,7 @@ export function battlefield(
     magicEffects.draw(
       fight.ids[frame.actor],
       frame,
-      scalar ? p : 0,
+      scalar && !frame.tick ? p : 0,
       rigs[frame.actor]?.unit.root.position ?? origin,
       homes,
     );

@@ -239,3 +239,59 @@ test("Tower magic keeps moving during manual targeting without advancing the tur
   ).not.toBeChecked();
   expect(errors).toEqual([]);
 });
+
+test("Mage battle at 4× keeps the party steady through consecutive damage ticks", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  await page.addInitScript(() => {
+    localStorage.setItem("oathbound.battleSpeed", "4");
+    let seed = 23;
+    Math.random = () =>
+      0.4 +
+      0.03 * ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  });
+  await profile(page, 0, 9);
+  await page.getByRole("button", { name: "Tower", exact: true }).click();
+  await page.getByRole("button", { name: "Begin battle" }).click();
+  await expect(page.getByTitle("Battle speed")).toHaveText("4×");
+  await expect(page.locator(".arena canvas")).toHaveAttribute(
+    "data-arena",
+    "tower",
+    { timeout: 15000 },
+  );
+  const readout = await page.evaluate(
+    () =>
+      new Promise<{ count: number; worst: number }>((resolve) => {
+        let count = 0,
+          worst = 0,
+          last = "",
+          previous: number[] = [];
+        const until = performance.now() + 22000;
+        const poll = () => {
+          const arena = document.querySelector<HTMLElement>(".arena");
+          const tick = arena?.dataset.tick;
+          const label = arena?.querySelector(".log h2")?.textContent ?? "";
+          if ((tick === "burn" || tick === "poison") && arena) {
+            const xs = Array.from(
+              arena.querySelectorAll<HTMLElement>(".unitHud.ally"),
+            ).map((e) => new DOMMatrix(e.style.transform).m41);
+            if (label === last) {
+              count++;
+              xs.forEach((v, i) => {
+                worst = Math.max(worst, Math.abs(v - previous[i]));
+              });
+            }
+            last = label;
+            previous = xs;
+          } else last = "";
+          if (count >= 12 || !arena || performance.now() >= until)
+            resolve({ count, worst });
+          else requestAnimationFrame(poll);
+        };
+        poll();
+      }),
+  );
+  expect(readout.count).toBeGreaterThan(0);
+  expect(readout.worst).toBeLessThanOrEqual(2);
+});
