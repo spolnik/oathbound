@@ -1,0 +1,193 @@
+import type { Knight } from "./knight";
+import { twoHandedAxe } from "./company";
+
+// Stance, knee flexion, coil, side lean, stride, wrist flourish (degrees), cast light.
+export const motions = [
+  ["brace", 20, 8, -6, 4, 14, 0xefb352], // Aldric
+  ["sight", 12, -22, 5, 8, -9, 0x84e4a6], // Rowan
+  ["chop", 21, 32, 9, 14, 18, 0x74b4fd], // Gareth
+  ["prayer", 8, -9, -6, 5, 11, 0xffdfa2], // Elara
+  ["vault", 26, 18, -13, 14, 6, 0x87d9ff], // Finn
+  ["salute", 22, -13, 6, 6, 23, 0xe3a15c], // Osric
+  ["weave", 17, 20, 8, 3, -8, 0x61efe2], // Imani
+  ["hook", 26, -41, 11, 22, 17, 0xc1a6ff], // Corvin
+  ["salute", 18, 26, -9, 16, -15, 0xf9cb69], // Darius
+  ["draw", 14, -25, 10, 5, 22, 0xff6277], // Isolde
+  ["rally", 23, 38, 7, 11, 28, 0xffd56f], // Edric
+  ["ascend", 18, -20, -6, 4, 15, 0xfff1ae], // Seraph
+  ["sidestep", 26, 29, -15, 20, -21, 0xebc782], // Outlaw
+  ["hook", 17, 37, -12, 8, -14, 0xff8646], // Raider
+  ["bash", 16, -21, 11, 18, 8, 0x92afff], // Blackguard
+  ["reap", 32, -44, -12, 20, 27, 0x92d6ff], // Dread King
+  ["roar", 28, 24, 16, 22, 33, 0xff5109], // Ashwing
+  ["vault", 29, -35, 11, 8, -16, 0xff7424], // Flamus
+  ["hex", 18, -38, 16, 8, -27, 0xa7ef66], // Malrec
+  ["sidestep", 15, -31, 8, 18, 15, 0x9edc52], // Lethiel
+  ["brace", 16, -27, 4, 15, -7, 0x7fe589], // Oryn
+  ["weave", 14, -15, -10, 6, 16, 0xd198ff], // Nimue
+  ["reap", 22, 48, -7, 18, 8, 0x7489fc], // Talan
+  ["salute", 21, -34, -8, 3, 19, 0x5acfff], // Eirwen
+  ["draw", 22, 23, -11, 17, 8, 0xffc647], // Faelar
+  ["chop", 14, -42, 12, 9, -26, 0xec4861], // Sylra
+  ["prayer", 22, 27, 3, 8, -11, 0x64ffc3], // Ithil
+  ["sight", 21, 35, -7, 3, 18, 0x97dfff], // Vaelis
+  ["rally", 14, -18, 13, 8, -17, 0xf6da73], // Caladren
+  ["bash", 24, 35, -7, 14, -11, 0xea9943], // Borin
+  ["sight", 17, -18, -14, 15, 24, 0xc491ed], // Svala
+  ["chop", 28, 41, -8, 22, 10, 0xff8144], // Durgan
+  ["weave", 24, 12, -12, 18, -7, 0x71cbff], // Helvi
+  ["hook", 31, -34, 7, 19, 24, 0xfc996a], // Runa
+  ["draw", 18, -39, 7, 12, -17, 0xffc354], // Keld
+  ["brace", 24, 19, 12, 16, 6, 0xa4eaff], // Magna
+  ["prayer", 15, -31, 8, 15, 12, 0xffab51], // Ormund
+  ["salute", 28, 40, -10, 12, 7, 0xff987a], // Brynja
+  ["reap", 28, 36, 13, 23, -18, 0x88caff], // Thorek
+  ["vault", 18, 42, -10, 18, 17, 0xb7ee51], // Pik
+  ["hook", 22, 48, -9, 14, -25, 0xfa8951], // Rakka
+  ["weave", 12, -32, 14, 16, 21, 0xd9ff74], // Mizzi
+  ["bash", 31, -38, 8, 21, -10, 0xec9d48], // Korr
+  ["sidestep", 21, -44, 15, 12, 23, 0x87f145], // Nix
+  ["chop", 31, -25, 14, 25, -15, 0xf36049], // Ghor
+  ["rally", 26, 33, -13, 14, 18, 0x979aff], // Zetha
+  ["hex", 25, 36, -11, 18, 13, 0xb9d758], // Grib
+  ["sight", 15, -38, 12, 19, -8, 0xcafa42], // Veska
+  ["rally", 32, -42, -7, 17, 26, 0xf75335], // Rhaz
+  ["hex", 21, 29, -15, 5, -19, 0x63dcb5], // Naeris
+  ["draw", 25, 38, 11, 8, -13, 0xf28356], // Aelthorn
+  ["rally", 29, 17, -8, 6, -23, 0xffe288], // King Aurelion
+  ["brace", 30, -18, -9, 19, 23, 0xffa749], // Rune Warden
+  ["hex", 29, -19, 10, 11, 21, 0xba82fc], // Haldra
+  ["chop", 24, 48, -11, 12, 25, 0xff7733], // Vorn
+  ["rally", 35, 46, -12, 23, -16, 0xffb54d], // King Durgrim
+  ["sidestep", 33, 34, -9, 24, 8, 0x9bdd55], // Bog Skulker
+  ["hex", 14, -48, -11, 16, -19, 0x9dff61], // Skrit
+  ["salute", 30, -24, 13, 17, -21, 0xeb88d4], // Vorga
+  ["bash", 33, 42, -12, 24, 19, 0xff6122], // King Mardok
+] as const;
+const rad = Math.PI / 180;
+function arc(p: number, start: number, end: number) {
+  if (p <= start || p >= end) return 0;
+  return Math.sin((Math.PI * (p - start)) / (end - start)) ** 2;
+}
+// Additive over a freshly sampled rig pose. Use normalized action time so
+// feet, grip, projectiles and the damage frame remain synchronized at 4x.
+export function perform(k: Knight, id: number, p: number, intensity = 1) {
+  if (p <= 0 || p >= 1) return;
+  const [style, bend, coil, lean, step, flair] = motions[id];
+  const load = arc(p, 0, 0.49 + step * 0.003) * intensity;
+  const hit = arc(p, 0.3, 0.76) * intensity;
+  const settle = arc(p, 0.52, 0.99) * intensity;
+  const sweep = arc(p, 0.08, 0.92) * intensity;
+  if (style === "roar") {
+    k.head.rotation.x += 0.32 * hit - 0.34 * load;
+    k.head.rotation.y += 0.21 * (settle - load);
+    k.body.rotation.x -= 0.15 * load;
+    k.arms[1].hand.rotation.x += 0.18 * sweep;
+    k.arms.forEach(
+      ({ arm }, i) => (arm.rotation.z += (i ? 1 : -1) * 0.29 * (load - hit)),
+    );
+    return;
+  }
+  const twist = coil * rad * (load - 0.56 * hit - 0.28 * settle);
+  const roll = lean * rad * (load - 0.64 * settle);
+  const flex = bend * rad * load;
+  const stride = step * rad;
+  k.hips.position.y -= 0.88 * (1 - Math.cos(flex * 0.65));
+  k.body.rotation.y += twist;
+  k.head.rotation.y -= 0.7 * twist;
+  k.body.rotation.z += roll;
+  k.head.rotation.z -= 0.46 * roll;
+  k.cape.rotation.x += stride * (hit + settle * 0.5);
+  k.legs.forEach(({ thigh, knee }, i) => {
+    const lead = coil > 0 === !!i;
+    thigh.rotation.x -= flex * (lead ? 0.82 : 0.48);
+    knee.rotation.x += flex * 1.3;
+    thigh.rotation.z += (lead ? 1 : -1) * stride * 0.38 * load;
+  });
+  const right = k.arms[0],
+    left = k.arms[1];
+  // The two hands are locked to a single haft in the base animation.
+  if (twoHandedAxe(id)) {
+    k.body.rotation.x += rad * flair * (hit - 0.5 * load);
+    k.body.rotation.z += stride * (style === "reap" ? hit : -load);
+    return;
+  }
+  right.hand.rotation.y += flair * rad * (load + settle);
+  const flourish = flair * rad * (load - hit);
+  switch (style) {
+    case "brace":
+      left.arm.rotation.x -= 0.85 * sweep;
+      k.body.rotation.x += stride * hit;
+      break;
+    case "sight":
+      k.head.rotation.z += flourish * 0.7;
+      right.elbow.rotation.y -= stride * sweep;
+      break;
+    case "chop":
+      right.arm.rotation.x -= 0.9 * load;
+      k.body.rotation.x += 0.29 * hit - 0.16 * load;
+      break;
+    case "prayer":
+      k.head.rotation.x += 0.38 * load - 0.24 * hit;
+      left.arm.rotation.x -= sweep;
+      right.arm.rotation.z -= 0.46 * hit;
+      break;
+    case "vault":
+      k.hips.position.y += (0.26 + stride) * arc(p, 0.23, 0.74) * intensity;
+      k.legs[0].thigh.rotation.x -= 0.65 * hit;
+      k.legs[0].knee.rotation.x += 0.85 * hit;
+      k.body.rotation.x += flourish;
+      break;
+    case "salute":
+      right.arm.rotation.x -= 0.82 * sweep;
+      right.elbow.rotation.x -= 0.61 * load;
+      k.head.rotation.x += 0.25 * settle;
+      break;
+    case "weave":
+      left.arm.rotation.z += 0.77 * sweep;
+      right.arm.rotation.y += 0.47 * (load - settle);
+      left.arm.rotation.x -= hit;
+      break;
+    case "hook":
+      right.arm.rotation.z -= 0.69 * load;
+      right.elbow.rotation.x -= stride * hit;
+      k.body.rotation.y += 0.45 * settle;
+      break;
+    case "draw":
+      right.arm.rotation.z += flourish;
+      right.elbow.rotation.y += stride * load;
+      k.body.rotation.x -= 0.16 * settle;
+      break;
+    case "rally":
+      right.arm.rotation.x -= 1.12 * load;
+      left.arm.rotation.z += 0.57 * sweep;
+      k.head.rotation.x -= stride * load;
+      break;
+    case "sidestep":
+      k.hips.rotation.z += flourish * 0.42;
+      k.legs[1].thigh.rotation.z += stride * hit;
+      right.arm.rotation.z -= 0.62 * settle;
+      break;
+    case "bash":
+      left.arm.rotation.x -= 1.25 * hit;
+      k.body.rotation.x += 0.26 * hit;
+      right.arm.rotation.y += flourish;
+      break;
+    case "reap":
+      right.arm.rotation.z -= sweep;
+      k.body.rotation.y -= 0.55 * settle;
+      k.body.rotation.x += stride * load;
+      break;
+    case "ascend":
+      k.hips.position.y += 0.32 * sweep;
+      k.head.rotation.x -= 0.32 * load;
+      left.arm.rotation.z += 0.72 * sweep;
+      right.arm.rotation.z -= 0.72 * sweep;
+      break;
+    case "hex":
+      left.arm.rotation.x -= 1.21 * sweep;
+      left.hand.rotation.y += 0.85 * (load - settle);
+      k.head.rotation.x += stride * (load + settle);
+      break;
+  }
+}

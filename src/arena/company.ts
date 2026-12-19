@@ -285,8 +285,10 @@ export function animateRecruit(
 ) {
   // Settle all secondary motion once the body reaches the stones.
   if (down === 1) t = 0;
-  const breath = Math.sin(t * 2.35);
   const { id, hip, spine } = k.rest;
+  // Stagger the idle breath and glance even among units of the same role.
+  const beat = id === 16 ? 2.35 : 1.82 + ((id * 17) % 61) * 0.016;
+  const breath = Math.sin(t * beat);
   if (id === 16) {
     k.hips.position.y = hip - down * 0.39;
     k.body.rotation.x =
@@ -323,7 +325,7 @@ export function animateRecruit(
     ([1, 3, 4, 6, 8, 9, 10].includes(id) ? -0.105 : -0.018) + recoil * 0.35,
     -stance * 0.65 -
       0.28 * swing +
-      0.055 * Math.sin(t * 1.45) +
+      0.055 * Math.sin(t * (beat * 0.62)) +
       down * (id % 2 ? -0.42 : 0.45),
     0,
   );

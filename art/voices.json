@@ -1,0 +1,482 @@
+[
+  {
+    "name": "Aldric",
+    "voice": "bm_george am_michael 76 96 92",
+    "lines": [
+      "Hold the bridge!",
+      "Behind my shield!"
+    ]
+  },
+  {
+    "name": "Rowan",
+    "voice": "bf_alice af_heart 78 110 102",
+    "lines": [
+      "I see the gap.",
+      "Steady your aim!"
+    ]
+  },
+  {
+    "name": "Gareth",
+    "voice": "am_fenrir bm_lewis 70 98 88",
+    "lines": [
+      "Run with the pack!",
+      "Crack their armor!"
+    ]
+  },
+  {
+    "name": "Elara",
+    "voice": "bf_emma af_sky 64 99 104",
+    "lines": [
+      "Hear the bells.",
+      "Breathe again."
+    ]
+  },
+  {
+    "name": "Finn",
+    "voice": "am_puck bm_fable 72 114 111",
+    "lines": [
+      "I found a shortcut!",
+      "Keep up!"
+    ]
+  },
+  {
+    "name": "Osric",
+    "voice": "am_onyx bm_daniel 80 94 96",
+    "lines": [
+      "You knock, I answer.",
+      "Come and try it!"
+    ]
+  },
+  {
+    "name": "Imani",
+    "voice": "af_kore af_nova 68 101 97",
+    "lines": [
+      "One bell for each of you.",
+      "Let no curse pass!"
+    ]
+  },
+  {
+    "name": "Corvin",
+    "voice": "bm_lewis am_onyx 56 93 86",
+    "lines": [
+      "No more running.",
+      "Feel the chains!"
+    ]
+  },
+  {
+    "name": "Darius",
+    "voice": "bm_daniel am_eric 81 104 92",
+    "lines": [
+      "First watch is mine.",
+      "Return the blow!"
+    ]
+  },
+  {
+    "name": "Isolde",
+    "voice": "bf_lily af_kore 61 98 93",
+    "lines": [
+      "Watch the bowstring.",
+      "Through the heart!"
+    ]
+  },
+  {
+    "name": "Edric",
+    "voice": "bm_george am_santa 59 92 85",
+    "lines": [
+      "Ride with your king!",
+      "For the northern pass!"
+    ]
+  },
+  {
+    "name": "Seraph",
+    "voice": "bf_isabella af_heart 74 94 106",
+    "lines": [
+      "My oath endures.",
+      "Death must wait."
+    ]
+  },
+  {
+    "name": "Outlaw",
+    "voice": "am_echo bm_lewis 59 111 105",
+    "lines": [
+      "Hand it over!",
+      "Eyes shut!"
+    ]
+  },
+  {
+    "name": "Raider",
+    "voice": "am_eric am_fenrir 70 112 89",
+    "lines": [
+      "Take the shore!",
+      "Drop that blade!"
+    ]
+  },
+  {
+    "name": "Blackguard",
+    "voice": "am_michael am_onyx 61 88 84",
+    "lines": [
+      "No names here.",
+      "Your wards are gone."
+    ]
+  },
+  {
+    "name": "Dread King",
+    "voice": "bm_fable am_onyx 55 89 73",
+    "lines": [
+      "Even the dead obey.",
+      "No dawn for you."
+    ]
+  },
+  {
+    "name": "Ashwing",
+    "voice": "am_onyx am_fenrir 63 94 57",
+    "lines": [
+      "Ash and flame!",
+      "Melt before me!"
+    ]
+  },
+  {
+    "name": "Flamus",
+    "voice": "am_liam bm_daniel 77 103 95",
+    "lines": [
+      "Light the beacons!",
+      "Feed the fire!"
+    ]
+  },
+  {
+    "name": "Malrec",
+    "voice": "bm_fable am_echo 72 93 81",
+    "lines": [
+      "I know your shadow.",
+      "The veil is torn."
+    ]
+  },
+  {
+    "name": "Lethiel",
+    "voice": "af_river bf_alice 61 114 107",
+    "lines": [
+      "Follow the leaves.",
+      "Mind the thorns!"
+    ]
+  },
+  {
+    "name": "Oryn",
+    "voice": "bm_daniel am_liam 64 96 103",
+    "lines": [
+      "The grove stands.",
+      "Roots, take hold!"
+    ]
+  },
+  {
+    "name": "Nimue",
+    "voice": "af_nicole bf_emma 51 98 110",
+    "lines": [
+      "The moon is rising.",
+      "Drink from the well."
+    ]
+  },
+  {
+    "name": "Talan",
+    "voice": "bm_lewis am_liam 68 107 99",
+    "lines": [
+      "Dusk falls.",
+      "Hide the stars!"
+    ]
+  },
+  {
+    "name": "Eirwen",
+    "voice": "af_sarah bf_isabella 64 103 100",
+    "lines": [
+      "The lake remembers.",
+      "As you strike, so shall I."
+    ]
+  },
+  {
+    "name": "Faelar",
+    "voice": "am_michael bm_fable 76 115 100",
+    "lines": [
+      "Hear them humming?",
+      "A little sting!"
+    ]
+  },
+  {
+    "name": "Sylra",
+    "voice": "af_aoede bf_lily 53 104 93",
+    "lines": [
+      "Blood for the roses!",
+      "Let the roots drink."
+    ]
+  },
+  {
+    "name": "Ithil",
+    "voice": "bm_george bm_fable 66 86 103",
+    "lines": [
+      "The tide returns.",
+      "Wash away the dark."
+    ]
+  },
+  {
+    "name": "Vaelis",
+    "voice": "bf_isabella af_aoede 53 103 99",
+    "lines": [
+      "Look to the north!",
+      "Follow my star!"
+    ]
+  },
+  {
+    "name": "Caladren",
+    "voice": "bm_daniel bm_george 53 101 94",
+    "lines": [
+      "The sun still burns.",
+      "Live another day!"
+    ]
+  },
+  {
+    "name": "Borin",
+    "voice": "am_santa am_fenrir 56 104 84",
+    "lines": [
+      "Another round!",
+      "Back at you!"
+    ]
+  },
+  {
+    "name": "Svala",
+    "voice": "af_jessica bf_lily 72 109 88",
+    "lines": [
+      "Mark the seam!",
+      "Split it open!"
+    ]
+  },
+  {
+    "name": "Durgan",
+    "voice": "am_fenrir am_onyx 62 100 78",
+    "lines": [
+      "The forge is hungry!",
+      "Hot enough yet?"
+    ]
+  },
+  {
+    "name": "Helvi",
+    "voice": "bf_emma af_jessica 72 92 89",
+    "lines": [
+      "Clear as crystal.",
+      "Let the spring flow."
+    ]
+  },
+  {
+    "name": "Runa",
+    "voice": "af_kore bf_alice 76 110 85",
+    "lines": [
+      "Stand well back!",
+      "Break the ridge!"
+    ]
+  },
+  {
+    "name": "Keld",
+    "voice": "bm_lewis am_santa 61 111 92",
+    "lines": [
+      "Straight through stone!",
+      "Find the fault!"
+    ]
+  },
+  {
+    "name": "Magna",
+    "voice": "bf_lily af_nova 75 94 90",
+    "lines": [
+      "Let the blizzard come.",
+      "Ice around us!"
+    ]
+  },
+  {
+    "name": "Ormund",
+    "voice": "am_santa bm_george 73 91 89",
+    "lines": [
+      "Easy there, friend.",
+      "Warm your bones."
+    ]
+  },
+  {
+    "name": "Brynja",
+    "voice": "bf_alice af_aoede 59 101 82",
+    "lines": [
+      "Form the wall!",
+      "For every hearth!"
+    ]
+  },
+  {
+    "name": "Thorek",
+    "voice": "am_onyx bm_george 67 101 79",
+    "lines": [
+      "Hear the mountain!",
+      "Shatter their line!"
+    ]
+  },
+  {
+    "name": "Pik",
+    "voice": "am_puck am_echo 60 113 128",
+    "lines": [
+      "Bet you missed me!",
+      "It itches, right?"
+    ]
+  },
+  {
+    "name": "Rakka",
+    "voice": "af_alloy af_kore 73 107 86",
+    "lines": [
+      "Got you now!",
+      "Get back here!"
+    ]
+  },
+  {
+    "name": "Mizzi",
+    "voice": "af_sky af_bella 73 115 119",
+    "lines": [
+      "Try the green one!",
+      "Quick, quick, quick!"
+    ]
+  },
+  {
+    "name": "Korr",
+    "voice": "am_onyx am_eric 72 102 82",
+    "lines": [
+      "Not one step!",
+      "Meet the spikes!"
+    ]
+  },
+  {
+    "name": "Nix",
+    "voice": "af_bella bf_alice 65 124 113",
+    "lines": [
+      "Catch this!",
+      "Venom for everyone!"
+    ]
+  },
+  {
+    "name": "Ghor",
+    "voice": "am_fenrir am_michael 76 90 76",
+    "lines": [
+      "Welcome to the pit!",
+      "On your knees!"
+    ]
+  },
+  {
+    "name": "Zetha",
+    "voice": "af_aoede af_river 55 107 91",
+    "lines": [
+      "On the drumbeat!",
+      "Faster than thunder!"
+    ]
+  },
+  {
+    "name": "Grib",
+    "voice": "am_echo bm_george 53 99 118",
+    "lines": [
+      "Smells delicious!",
+      "Choke on that!"
+    ]
+  },
+  {
+    "name": "Veska",
+    "voice": "af_nova bf_isabella 64 106 108",
+    "lines": [
+      "I never waste a barb.",
+      "Sweet dreams!"
+    ]
+  },
+  {
+    "name": "Rhaz",
+    "voice": "am_michael am_santa 54 100 80",
+    "lines": [
+      "Raise the red banner!",
+      "The clans ride!"
+    ]
+  },
+  {
+    "name": "Naeris",
+    "voice": "bf_lily af_nicole 64 93 98",
+    "lines": [
+      "One last blossom.",
+      "Inhale deeply."
+    ]
+  },
+  {
+    "name": "Aelthorn",
+    "voice": "bm_lewis am_echo 65 106 97",
+    "lines": [
+      "The hawk descends.",
+      "Clip their wings!"
+    ]
+  },
+  {
+    "name": "King Aurelion",
+    "voice": "bm_george am_liam 74 94 96",
+    "lines": [
+      "You trespass here.",
+      "The forest lives on!"
+    ]
+  },
+  {
+    "name": "Rune Warden",
+    "voice": "am_eric bm_daniel 62 90 78",
+    "lines": [
+      "The vault is sealed.",
+      "By stone and iron!"
+    ]
+  },
+  {
+    "name": "Haldra",
+    "voice": "af_jessica bf_emma 57 96 81",
+    "lines": [
+      "Your soul is mine.",
+      "Break their seals!"
+    ]
+  },
+  {
+    "name": "Vorn",
+    "voice": "am_fenrir am_adam 70 111 79",
+    "lines": [
+      "Hammer them flat!",
+      "Sparks will fly!"
+    ]
+  },
+  {
+    "name": "King Durgrim",
+    "voice": "am_santa bm_daniel 60 90 74",
+    "lines": [
+      "This keep is mine!",
+      "Sons of stone, rise!"
+    ]
+  },
+  {
+    "name": "Bog Skulker",
+    "voice": "am_puck am_fenrir 54 120 109",
+    "lines": [
+      "Just a scratch.",
+      "Into the mud!"
+    ]
+  },
+  {
+    "name": "Skrit",
+    "voice": "bm_fable am_puck 57 113 123",
+    "lines": [
+      "The spirits bite!",
+      "Rot from within!"
+    ]
+  },
+  {
+    "name": "Vorga",
+    "voice": "af_kore af_alloy 55 93 79",
+    "lines": [
+      "I remember every scar.",
+      "Make them pay!"
+    ]
+  },
+  {
+    "name": "King Mardok",
+    "voice": "am_onyx bm_lewis 66 92 70",
+    "lines": [
+      "Seven clans, one king!",
+      "Burn their banners!"
+    ]
+  }
+]

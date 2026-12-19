@@ -204,7 +204,7 @@ test("Burn adds stacks, ticks before an action, decays and credits only lost HP 
         );
         if (frame.hp[victim]) {
           expect(frame.burn[victim]).toBe(stacks - 1);
-          expect(frames[k + 1].actor).toBe(victim);
+          expect(frames.slice(k + 1).find((f) => !f.tick)?.actor).toBe(victim);
         } else {
           fatal = true;
           expect(frame.burn[victim]).toBe(0);

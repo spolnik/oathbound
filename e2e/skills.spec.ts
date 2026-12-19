@@ -84,13 +84,13 @@ test("Skills tabs show a knight, both legendary skills and enemy moves", async (
   await click(/^New game$/);
   await click(/^Knights$/);
   await click(/^Skills$/);
-  await expect(page.locator(".skillEntry")).toHaveCount(2);
+  await expect(page.locator(".skillEntry")).toHaveCount(3);
   await expect(page.locator(".skillBook")).toContainText("Shield bash");
   await click(/^Gallery$/);
   await click(/^Legendary/);
   await click(/^Seraph Legendary/);
   await click(/^Skills$/);
-  await expect(page.locator(".skillEntry")).toHaveCount(3);
+  await expect(page.locator(".skillEntry")).toHaveCount(4);
   await expect(page.locator(".skillBook")).toContainText("Dawn chorus");
   await page.screenshot({ path: info.outputPath("book.png") });
   await click(/^Enemies/);

@@ -296,7 +296,8 @@ function EquipmentDetails({
       <div className="subBonuses">
         {g.subs.map(([k, v]) => (
           <span key={k}>
-            {stats[k]} +{v}%
+            {stats[k]} +{v}
+            {k < 6 ? "%" : ""}
           </span>
         ))}
       </div>
@@ -481,7 +482,7 @@ export function Company({
                 <span>{stats[i]}</span>
                 <strong>
                   {v}
-                  {i >= 4 ? "%" : ""}
+                  {i === 4 || i === 5 ? "%" : ""}
                 </strong>
               </div>
             ))}

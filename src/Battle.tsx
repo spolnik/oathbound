@@ -5,8 +5,6 @@ import {
   Crosshair,
   ZoomIn,
   ZoomOut,
-  Flame,
-  ShieldCheck,
   Pause,
   Play,
   Box,
@@ -16,12 +14,14 @@ import { fighterName, sideTotal } from "./Report";
 import { code, scenery } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
+import { Effects, BattleEffects } from "./BattleEffects";
+import { effects as labels } from "./status";
 import { SkillIcon } from "./SkillBook";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import { release, impact } from "./battleAudio";
-import { playBattleAudio, stopBattleAudio } from "./music";
+import { playBattleAudio, stopBattleAudio, stopVoice } from "./music";
 import "./battle.css";
 
 const actionKey = "oathbound.actionCamera";
@@ -34,31 +34,36 @@ function rememberedSpeed() {
     return 1;
   }
 }
-function Effects({ burn, taunt }: { burn: number; taunt: boolean }) {
-  if (!burn && !taunt) return null;
+const hpPerSection = 250;
+// Position cuts against maximum health so damage never moves a boundary.
+function HealthBar({
+  hp,
+  max,
+  label,
+}: {
+  hp: number;
+  max: number;
+  label?: string;
+}) {
+  const width = { transform: "scaleX(" + hp / max + ")" };
   return (
-    <span className="effects">
-      {taunt && (
-        <span
-          className="taunt"
-          role="img"
-          aria-label="Taunt"
-          title="Taunt · Draws attacks until the next round"
-        >
-          <ShieldCheck size={14} strokeWidth={2.5} />
-        </span>
+    <span
+      className="hpStrip"
+      title={hp + " / " + max + " HP · " + hpPerSection + " HP per section"}
+    >
+      {label && (
+        <meter min={0} max={max} value={hp} aria-label={label + " health"} />
       )}
-      {burn > 0 && (
-        <span
-          className="burn"
-          role="img"
-          aria-label={"Burn ×" + burn}
-          title="Burn · 3% max HP per stack next turn, then one expires"
-        >
-          <Flame size={13} fill="currentColor" />
-          {burn}
-        </span>
-      )}
+      <span className="hpTrail" style={width} />
+      <span className="hpFill" style={width} />
+      <span className="hpTicks">
+        {Array.from({ length: Math.ceil(max / hpPerSection) - 1 }, (_, i) => (
+          <i
+            key={i}
+            style={{ left: ((i + 1) * hpPerSection * 100) / max + "%" }}
+          />
+        ))}
+      </span>
     </span>
   );
 }
@@ -108,7 +113,12 @@ export function Battle({
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(0);
   const assets = [...new Set(ids)];
-  const [paused, pause] = useState(false);
+  const [halted, pause] = useState(false);
+  const [inspecting, inspect] = useState(false);
+  const paused = halted || inspecting;
+  const reduced = useRef(
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const [speed, setSpeed] = useState<number>(rememberedSpeed);
   const [diagonal, setDiagonal] = useState(false);
   const [zoom, setZoom] = useState(0);
@@ -135,6 +145,7 @@ export function Battle({
     setZoom((z) => Math.max(0, Math.min(5, z + delta)));
   function cycleSpeed() {
     const next = speed === 4 ? 1 : speed * 2;
+    if (next !== 1) stopVoice();
     setSpeed(next);
     try {
       localStorage.setItem(speedKey, String(next));
@@ -221,15 +232,19 @@ export function Battle({
         dt /
         (c.step === 0
           ? 0.58
-          : frames[c.step].burnTick
+          : frames[c.step].tick
             ? 0.76
             : classic
               ? 0.77
-              : 1.55);
+              : !reduced.current &&
+                  ids[frames[c.step].actor] === 16 &&
+                  frames[c.step].skill?.effect
+                ? 3.15
+                : 1.55);
       if (previous < release && c.p >= release && c.p < impact)
-        playBattleAudio(ids, frames[c.step], "release");
+        playBattleAudio(ids, frames[c.step], "release", speed);
       if (previous < impact && c.p >= impact) {
-        playBattleAudio(ids, frames[c.step], "impact");
+        playBattleAudio(ids, frames[c.step], "impact", speed);
         resolve(c.step);
       }
       if (c.p >= 1) {
@@ -270,7 +285,7 @@ export function Battle({
     waiting,
     fight,
   ]);
-  const actor = turn?.actor ?? (frame.burnTick ? -1 : frame.actor);
+  const actor = turn?.actor ?? (frame.tick ? -1 : frame.actor);
   const marked = (i: number) =>
     eligible(i) &&
     (option?.skill.group || option?.targets.length === 1 || i === hover);
@@ -290,7 +305,7 @@ export function Battle({
   }
   const effects = (i: number) => (
     <Effects
-      burn={state.burn[i]}
+      list={state.statuses[i]}
       taunt={
         turn
           ? turn.taunting.includes(i)
@@ -316,13 +331,11 @@ export function Battle({
               <Face id={id} />
               <b>{fighterName(ids, i)}</b>
               {effects(i)}
-              <meter
-                min={0}
+              <HealthBar
+                hp={state.hp[i]}
                 max={frames[0].hp[i]}
-                value={state.hp[i]}
-                aria-label={fighterName(ids, i) + " health"}
+                label={fighterName(ids, i)}
               />
-              <span>{state.hp[i]} HP</span>
               <span className="liveDamage">
                 {state.totals[i].dealt.toLocaleString("en-US")} DMG
               </span>
@@ -394,6 +407,15 @@ export function Battle({
         <small>
           {mode === "Campaign" ? code(stage) : mode} · {title}
         </small>
+        <BattleEffects
+          fight={fight}
+          state={state}
+          taunting={
+            turn?.taunting ??
+            (state.round === frame.round ? state.taunting : [])
+          }
+          onInspect={inspect}
+        />
         {!classic && (
           <button
             className="actionCam"
@@ -453,26 +475,24 @@ export function Battle({
             >
               {effects(i)}
 
-              <span className="hpStrip">
-                <span
-                  className="hpFill"
-                  style={{
-                    transform: "scaleX(" + state.hp[i] / frames[0].hp[i] + ")",
-                  }}
-                />
-                <span className="hpValue">{state.hp[i]}</span>
-              </span>
+              <HealthBar hp={state.hp[i]} max={frames[0].hp[i]} />
             </span>
           ))}
           {ids.map((_, i) => (
             <span
               key={i}
               className={
-                "impactNumber " + (frame.change[i] > 0 ? "healed" : "")
+                "impactNumber " +
+                (frame.change[i] > 0 || frame.skill?.healing
+                  ? frame.change[i]
+                    ? "healed"
+                    : "healed blessing"
+                  : "")
               }
             >
               {frame.change[i] > 0 ? "+" : ""}
-              {frame.change[i]}
+              {frame.change[i] ||
+                (frame.skill?.effect ? labels[frame.skill.effect][0] : "")}
             </span>
           ))}
         </div>
@@ -516,25 +536,35 @@ export function Battle({
           </div>
           <div className="aimHint" aria-live="polite">
             <Crosshair size={17} />
-            {option.skill.group
-              ? option.skill.healing
-                ? "Tap a wounded ally to heal all"
-                : "Tap a foe to hit all"
-              : eligible(hover)
-                ? (option.skill.healing ? "Heal " : "Attack ") +
-                  fighterName(ids, hover)
-                : option.skill.healing
-                  ? "Tap a wounded ally"
-                  : turn.taunting.includes(option.targets[0])
-                    ? "Taunt · Tap " + fighterName(ids, option.targets[0])
-                    : classic
-                      ? "Tap an enemy portrait"
-                      : "Tap an enemy"}
+            {option.skill.effect && option.skill.healing
+              ? option.skill.group
+                ? "Tap any ally to bless all"
+                : "Tap an ally to bless"
+              : option.skill.group
+                ? option.skill.healing
+                  ? "Tap a wounded ally to heal all"
+                  : "Tap a foe to hit all"
+                : eligible(hover)
+                  ? (option.skill.healing ? "Heal " : "Attack ") +
+                    fighterName(ids, hover)
+                  : option.skill.healing
+                    ? "Tap a wounded ally"
+                    : turn.taunting.includes(option.targets[0])
+                      ? "Taunt · Tap " + fighterName(ids, option.targets[0])
+                      : classic
+                        ? "Tap an enemy portrait"
+                        : "Tap an enemy"}
           </div>
         </section>
       ) : (
         <div className="log">
-          <small>Round {frame.round}</small>
+          <small>
+            Round {frame.round}
+            {resolved === step &&
+              !!frame.resisted.length &&
+              " · Resisted by " +
+                frame.resisted.map((i) => fighterName(ids, i)).join(", ")}
+          </small>
           <h2>{frame.log}</h2>
           <div className="liveTotals">
             <span>

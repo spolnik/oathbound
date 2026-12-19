@@ -1,6 +1,7 @@
 import * as T from "three";
 import { twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
+import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
@@ -8,6 +9,7 @@ import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
 import { court } from "./court";
 import { realmUnit, flamus, malrec } from "../game";
+import { badges } from "../status";
 import type { LiveBattle } from "../combat";
 
 import { impact, release as launch } from "../battleAudio";
@@ -56,9 +58,11 @@ export function battlefield(
     );
     shadow.rotation.x = -pi / 2;
     shadow.position.y = 0.018;
-    unit.root.add(shadow);
+    if (id === 16) scene.add(shadow);
+    else unit.root.add(shadow);
+    const aura = ring(scene, 0.83, 0.053, 0xffffff);
     const flash = burst(scene, map);
-    return { unit, circle, flash, shadow };
+    return { unit, circle, flash, shadow, aura };
   });
   const beacon = glow(scene, map, 0xffcd6e, 2.8);
   const pulse = new T.PointLight(0xff9a55, 0, 6);
@@ -98,6 +102,9 @@ export function battlefield(
       x: 0,
       y: 0,
       above: 0,
+      span: 0,
+      frame: -1,
+      count: 0,
       visible: false,
     }),
   );
@@ -304,20 +311,25 @@ export function battlefield(
     }
     const frame = fight.frames[step],
       actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;
-    const tick = p < 1 && frame.burnTick;
+    const tick = p < 1 && frame.tick;
     const role = tick ? undefined : rigs[actor]?.unit.role;
     const hit = frame.change.findIndex((v) => v !== 0);
-    const target = hit === -1 ? Math.max(0, actor) : hit;
-    const heal = frame.skill?.healing === true;
+    const target = hit === -1 ? (frame.affected[0] ?? Math.max(0, actor)) : hit;
+    const heal = frame.skill?.healing === true || frame.tick === "regen";
     const dragon = role === "Dragon";
+    const fly = !!(scalar && dragon && frame.skill?.effect && p < 1 && p > 0);
+    if (fly) canvas.dataset.flight = "true";
+    else if (canvas.dataset.flight) delete canvas.dataset.flight;
     const magic =
-      fight.ids[actor] === flamus
-        ? 0xff4b09
-        : fight.ids[actor] === malrec
-          ? 0x91ff30
-          : undefined;
+      frame.skill?.effect && actor >= 0
+        ? motions[fight.ids[actor]][6]
+        : fight.ids[actor] === flamus
+          ? 0xff4b09
+          : fight.ids[actor] === malrec
+            ? 0x91ff30
+            : undefined;
     const ranged =
-      frame.burnTick || dragon || role === "Ranger" || role === "Cleric";
+      frame.tick || heal || dragon || role === "Ranger" || role === "Cleric";
     const multi = frame.change.filter((v) => v < 0).length > 1;
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
@@ -367,10 +379,12 @@ export function battlefield(
     camera.updateMatrixWorld();
     const resolved = after >= 0 ? frame : fight.frames[Math.max(0, step - 1)];
     for (let i = 0; i < rigs.length; i++) {
-      const { unit, circle, flash } = rigs[i];
+      const { unit, circle, flash, shadow, aura } = rigs[i];
       const active = i === actor && !tick;
       const hitNow = frame.change[i] < 0,
-        healed = frame.change[i] > 0;
+        healed =
+          frame.change[i] > 0 ||
+          (heal && !!frame.skill?.effect && frame.affected.includes(i));
       const dead = frame.hp[i] === 0;
       const down = dead ? (hitNow ? smooth(after * 1.15) : 1) : 0;
       const recoil =
@@ -381,7 +395,7 @@ export function battlefield(
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
-      if (recoil > 0 && !frame.burnTick)
+      if (recoil > 0 && !frame.tick)
         pos.addScaledVector(
           multi ? homes[i].clone().normalize() : dir,
           0.23 * recoil,
@@ -411,6 +425,59 @@ export function battlefield(
         recoil,
         down,
       );
+      if (active && scalar)
+        perform(
+          unit,
+          fight.ids[i],
+          p,
+          frame.skill?.effect ? 1 : frame.skill?.cooldown ? 0.64 : 0.42,
+        );
+      const airborne = fly && active;
+      if (fight.ids[i] === 16) {
+        unit.root.rotation.z = 0;
+        if (airborne) {
+          // Bank across the formation on an oval. Both camera layouts use
+          // the same world-space pass, rotated to follow the deployment.
+          const phase = smooth(p);
+          const altitude = Math.sin(pi * p) ** 2;
+          const across = Math.sin(pi * phase) ** 2;
+          const bank = -1.55 * Math.sin(2 * pi * phase);
+          pos.x += portrait ? bank : -6.55 * across;
+          pos.z += portrait ? 6.65 * across : bank;
+          pos.y = altitude * (2.84 + 0.13 * Math.sin(10 * pi * p));
+          const yaw =
+            pi *
+            (smooth((phase - 0.22) / 0.56) + smooth((phase - 0.81) / 0.19));
+          unit.root.rotation.y = facing + yaw;
+          unit.root.rotation.z =
+            -0.42 * altitude * Math.sin(2 * pi * phase + 0.54);
+          unit.body.rotation.x +=
+            altitude * (0.18 - 0.38 * Math.sin(2 * pi * p));
+          unit.head.rotation.x += 0.37 * push;
+          unit.arms.forEach(({ arm, elbow }, j) => {
+            const flap = (j ? 1 : -1) * altitude;
+            arm.rotation.z += flap * (0.22 + 0.58 * Math.sin(10 * pi * p));
+            elbow.rotation.y += flap * 0.24 * Math.cos(10 * pi * p);
+          });
+        }
+        shadow.position.copy(pos).setY(0.018);
+        shadow.scale.setScalar(1.65 + pos.y * 0.25);
+        shadow.material.opacity = 1 - pos.y * 0.21;
+      }
+      aura.visible = !!(
+        scalar &&
+        frame.skill?.effect &&
+        frame.affected.includes(i) &&
+        !frame.resisted.includes(i) &&
+        after >= 0 &&
+        after < 1
+      );
+      if (aura.visible) {
+        aura.position.copy(pos).setY(0.06 + after * 1.52);
+        aura.material.color.setHex(magic ?? 0xffb450);
+        aura.scale.setScalar(0.54 + Math.sin(pi * after) * 0.63);
+        aura.material.opacity = 1 - after;
+      }
       if (active && !ranged) {
         if (unit.role === "Guardian" && frame.skill?.taunt) {
           const shield =
@@ -438,7 +505,7 @@ export function battlefield(
         }
         if (multi) unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
-      circle.visible = !dead || (after < 0 && hitNow);
+      circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
         beacon.position.copy(pos).setY(0.12);
         beacon.material.opacity = 0.42 + 0.17 * Math.sin(time * 6);
@@ -458,7 +525,7 @@ export function battlefield(
       // Anchor to the moving rig. Ashwing's head lunges well past his
       // chest, so place his wider bar over the span of his wings.
       if (fight.ids[i] === 16)
-        screen.copy(pos).setY(lens.diagonal ? 4.45 : 5.42);
+        screen.copy(pos).setY(pos.y + (lens.diagonal ? 4.45 : 5.42));
       else {
         unit.head.getWorldPosition(screen);
         screen.y += 0.49 * unit.root.scale.y;
@@ -466,11 +533,18 @@ export function battlefield(
       screen.project(camera);
       const x = ((screen.x + 1) * fieldWidth) / 2;
       const y = ((1 - screen.y) * fieldHeight) / 2;
-      bar.above =
-        resolved.burn[i] ||
-        (resolved.round === frame.round && resolved.taunting.includes(i))
-          ? 22
-          : 0;
+      const snapshot = after >= 0 ? step : Math.max(0, step - 1);
+      if (bar.frame !== snapshot) {
+        bar.frame = snapshot;
+        bar.count = badges(resolved.statuses[i]).length;
+      }
+      const count =
+        bar.count +
+        Number(resolved.round === frame.round && resolved.taunting.includes(i));
+      // Leave space for the actual icon rows, including stacked effects.
+      const columns = fieldWidth <= 600 ? (count === 4 ? 2 : 3) : 4;
+      bar.above = Math.ceil(count / columns) * 21;
+      bar.span = Math.max(bar.width, Math.min(columns, count) * 23);
       bar.visible =
         !!resolved.hp[i] &&
         x >= 0 &&
@@ -478,7 +552,7 @@ export function battlefield(
         y <= fieldHeight + 15 &&
         y >= -fieldHeight * 0.24;
       bar.el.style.visibility = bar.visible ? "visible" : "hidden";
-      const edge = bar.width / 2 + 4;
+      const edge = bar.span / 2 + 4;
       bar.x = Math.max(edge, Math.min(fieldWidth - edge, x));
       const minY = bar.above + 4;
       bar.y = Math.max(minY, Math.min(fieldHeight - 21, y - 22));
@@ -488,7 +562,7 @@ export function battlefield(
           const other = hud[j];
           if (
             !other.visible ||
-            Math.abs(bar.x - other.x) > (bar.width + other.width) / 2 + 4
+            Math.abs(bar.x - other.x) > (bar.span + other.span) / 2 + 3
           )
             continue;
           const above = other.y - other.above - 20;
@@ -531,12 +605,16 @@ export function battlefield(
       }
     }
     pulse.color.setHex(
-      frame.burnTick ? 0xff3806 : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
+      frame.tick === "poison"
+        ? 0x96ed38
+        : frame.tick === "burn"
+          ? 0xff3806
+          : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
     );
     pulse.intensity = power * 15;
     pulse.position.copy(multi ? aim : dest).setY(1.9);
     shot.visible = bolt.visible =
-      !frame.burnTick && actor >= 0 && ranged && p > launch && p < impact;
+      !frame.tick && actor >= 0 && ranged && p > launch && p < impact;
     if (shot.visible) {
       const flight = clamp((p - launch) / (impact - launch));
       shot.position
@@ -563,9 +641,12 @@ export function battlefield(
       const ember = embers[i];
       const victim = multi ? i % 4 : target;
       const flight = (Math.floor(i / 4) + ((time * 13) % 1)) / 18;
-      const age = p - flight * 0.31;
+      const age = p - flight * (fly ? 0.17 : 0.31);
       ember.visible =
-        dragon && age > 0.22 && age < 0.62 && frame.change[victim] < 0;
+        dragon &&
+        age > (fly ? 0.36 : 0.22) &&
+        age < 0.62 &&
+        frame.change[victim] < 0;
       if (!ember.visible) continue;
       const spread = 0.04 + flight * 0.28;
       ember.position
@@ -578,7 +659,7 @@ export function battlefield(
       );
       ember.material.opacity =
         (multi ? 0.85 : 0.3) *
-        smooth((age - 0.22) / 0.04) *
+        smooth((age - (fly ? 0.36 : 0.22)) / 0.04) *
         smooth((0.62 - age) / 0.12);
       ember.material.color.setHex(i % 3 === 0 ? 0xffc539 : 0xff3608);
     }

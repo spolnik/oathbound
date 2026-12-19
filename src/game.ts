@@ -180,6 +180,8 @@ export const stats = [
   "Speed",
   "Crit chance",
   "Crit damage",
+  "Accuracy",
+  "Resistance",
 ];
 export const setBonus = [15, 15, 15, 10, 12, 30];
 const mains = [
@@ -523,9 +525,10 @@ export function reward(save: Save, s: number) {
 }
 export function attributes(save: Save, id: number) {
   const items = save.gear.filter((g) => g.owner === id);
-  const bonuses = sets.map(
+  const bonuses = stats.map(
     (_, i) =>
-      Math.floor(items.filter((g) => g.set === i).length / 2) * setBonus[i],
+      Math.floor(items.filter((g) => g.set === i).length / 2) *
+      (setBonus[i] ?? 0),
   );
   for (const g of items) {
     bonuses[g.main] += mainValue(g);
@@ -549,5 +552,30 @@ export function attributes(save: Save, id: number) {
     speed,
     crit: 10 + bonuses[4],
     damage: 150 + bonuses[5],
+    ...affinity(id, knightLevel(save, id), bonuses[6], bonuses[7]),
+  };
+}
+
+export function affinity(
+  id: number,
+  level: number,
+  bonusAcc = 0,
+  bonusRes = 0,
+) {
+  const base = 20 + Math.min(level, maxLevel) + 2 * Math.max(0, ranks[id]);
+  const role = roles[id];
+  return {
+    accuracy:
+      base +
+      (role === "Ranger"
+        ? 9
+        : role === "Reaver"
+          ? 5
+          : role === "Dragon"
+            ? 30
+            : 0) +
+      bonusAcc,
+    resistance:
+      base + (role === "Guardian" ? 10 : role === "Cleric" ? 7 : 0) + bonusRes,
   };
 }

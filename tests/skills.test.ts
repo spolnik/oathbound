@@ -6,7 +6,7 @@ import { fresh, names, ranks } from "../src/game";
 it("gives every unit an unlimited basic attack and the right number of cooldowns", () => {
   names.forEach((_, id) => {
     const moves = kit(id);
-    expect(moves).toHaveLength(ranks[id] >= 4 ? 3 : 2);
+    expect(moves).toHaveLength(ranks[id] >= 4 ? 4 : 3);
     expect(moves[0].cooldown).toBe(0);
     for (const skill of moves.slice(1)) {
       expect(skill.cooldown).toBeGreaterThan(1);
@@ -67,7 +67,8 @@ it("gives repeated enemy types independent cooldowns", () => {
   expect(ambush.map((f) => f.actor)).toEqual([4, 7]);
   expect(
     frames.filter(
-      (f) => f.actor >= 4 && f.skill?.cooldown && [2, 3].includes(f.round),
+      (f) =>
+        f.actor >= 4 && f.skill?.name === "Ambush" && [2, 3].includes(f.round),
     ),
   ).toHaveLength(0);
 });

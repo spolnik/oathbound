@@ -1,6 +1,7 @@
 import { illustration, portrait as portraitStyle } from "./art";
 import { useEffect, useRef, useState } from "react";
 import {
+  Volume2,
   Rotate3D,
   RotateCcw,
   ScanFace,
@@ -10,6 +11,7 @@ import {
   Box,
   Image,
 } from "lucide-react";
+import { previewVoice, stopVoice, getVolume } from "./music";
 import { names } from "./game";
 
 function Illustration({ id }: { id: number }) {
@@ -26,6 +28,11 @@ function Illustration({ id }: { id: number }) {
 }
 
 export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
+  const take = useRef(0);
+  useEffect(() => {
+    take.current = 0;
+    return stopVoice;
+  }, [id]);
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
   const [portrait, crop] = useState(false);
@@ -214,6 +221,29 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
           >
             <Rotate3D size={16} />
             {rotating ? "Stop rotation" : "Rotate 360°"}
+          </button>
+          <button
+            type="button"
+            className="cry"
+            disabled={pending}
+            title={
+              getVolume()
+                ? "Play battle cry and signature motion"
+                : "Sound muted · Preview signature motion"
+            }
+            aria-label="Battle cry"
+            onClick={() => {
+              crop(false);
+              rotate(false);
+              canvas.current?.scrollIntoView({
+                block: "center",
+                inline: "nearest",
+              });
+              canvas.current?.dispatchEvent(new Event("perform"));
+              previewVoice(id, take.current++ % 2);
+            }}
+          >
+            <Volume2 size={16} /> <span>Battle cry</span>
           </button>
           {reset}
         </div>

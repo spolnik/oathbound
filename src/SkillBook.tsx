@@ -10,9 +10,11 @@ import {
   Target,
 } from "lucide-react";
 import { describe, kit, type Skill } from "./abilities";
+import { EffectIcon } from "./BattleEffects";
 import "./skills.css";
 
 export function SkillIcon({ skill: s }: { skill: Skill }) {
+  if (s.effect) return <EffectIcon kind={s.effect} size={20} />;
   const Icon = s.burn
     ? Flame
     : s.cleanse
@@ -58,6 +60,18 @@ export function SkillBook({ id }: { id: number }) {
         <p>
           Each Burn stack deals 3% of max HP at the start of the target’s turn.
           One stack then expires.
+        </p>
+      )}
+      {kit(id).some((s) => s.poison) && (
+        <p>
+          Each Poison stack deals 4% max HP at the start of two turns. Up to
+          five stacks.
+        </p>
+      )}
+      {kit(id).some((s) => s.burn || s.poison || (s.effect && !s.healing)) && (
+        <p>
+          Each point of Accuracy over the target’s Resistance adds 1% to the
+          base 90% debuff chance. Range 20–100%.
         </p>
       )}
       <p>

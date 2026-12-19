@@ -1,5 +1,10 @@
 import { realmUnits } from "./game";
+import { signatures } from "./signatures";
+import { effects, isDot, type Effect } from "./status";
 export type Skill = {
+  effect?: Effect;
+  duration?: number;
+  poison?: number;
   name: string;
   power: number; // percent of ATK, before defense and critical hits
   cooldown: number;
@@ -111,6 +116,7 @@ const abilities: Skill[][] = [
   }),
 ];
 
+abilities.forEach((moves, id) => moves.push(signatures[id]));
 export const kit = (id: number): readonly Skill[] => abilities[id];
 
 export function describe(s: Skill) {
@@ -126,8 +132,28 @@ export function describe(s: Skill) {
     : `Hits ${who} for ${s.power}% of ATK.`;
   if (s.taunt)
     text += " Taunts foes until the next round, drawing single attacks.";
-  if (s.cleanse) text += " Removes all Burn stacks.";
+  if (s.cleanse) text += " Removes all debuffs, Burn and Poison.";
   if (s.burn)
     text += ` Adds ${s.burn} Burn ${s.burn === 1 ? "stack" : "stacks"} per target.`;
+  if (s.poison)
+    text +=
+      " Adds " +
+      s.poison +
+      " Poison " +
+      (s.poison === 1 ? "stack" : "stacks") +
+      " for 2 turns.";
+  if (s.effect && !isDot(s.effect)) {
+    const [label, detail] = effects[s.effect];
+    text +=
+      " " +
+      label +
+      " · " +
+      detail +
+      " for " +
+      s.duration +
+      " " +
+      (s.duration === 1 ? "turn" : "turns") +
+      ".";
+  }
   return text;
 }

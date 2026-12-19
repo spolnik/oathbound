@@ -37,9 +37,13 @@ function surface(id: number): Surface {
   if (id === 18 || id === 6) return "cloth";
   return "plate";
 }
-type EventFrame = Pick<Frame, "actor" | "skill" | "burnTick" | "change">;
+type EventFrame = Pick<
+  Frame,
+  "actor" | "skill" | "burnTick" | "tick" | "change"
+>;
 function weapon(id: number, frame: EventFrame): Weapon {
-  if (frame.burnTick) return "burn";
+  if (frame.tick === "regen") return "heal";
+  if (frame.tick || frame.burnTick) return "burn";
   if (frame.skill?.healing) return "heal";
   switch (roles[id]) {
     case "Dragon":

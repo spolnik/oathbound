@@ -66,13 +66,13 @@ export function wounds(
       const index = processed++;
       const f = fight.frames[index];
       f.change.forEach((v, i) => {
-        if (v >= 0 || (f.burnTick && f.hp[i])) return;
+        if (v >= 0 || (!!f.tick && f.hp[i])) return;
         stamps.push({
           i,
           step: index,
           loss: -v / fight.frames[0].hp[i],
           dead: !f.hp[i],
-          tick: f.burnTick,
+          tick: !!f.tick,
         });
       });
     }

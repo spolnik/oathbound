@@ -40,14 +40,15 @@
   grid-row: 1/4;
 }
 .theater .fighter b,
-.theater .fighter meter {
+.theater .fighter .hpStrip {
   grid-column: 2/4;
 }
 .theater .fighter b {
   font-size: 14px;
 }
 .theater .fighter .liveDamage {
-  text-align: right;
+  grid-column: 2/4;
+  text-align: left;
 }
 .theater .fighter.active .face {
   transform: none;
@@ -149,7 +150,7 @@
   .theater .fighter .roleBadge {
     width: 17px;
   }
-  .theater .fighter meter {
+  .theater .fighter .hpStrip {
     height: 10px;
   }
   .theater .log {
@@ -204,10 +205,20 @@
   .theater .fighter b {
     font-size: 10px;
   }
-  .theater .fighter span:not(.face, .roleBadge, .liveDamage) {
+  .theater
+    .fighter
+    span:not(
+      .face,
+      .roleBadge,
+      .liveDamage,
+      .hpStrip,
+      .hpFill,
+      .hpTrail,
+      .hpTicks
+    ) {
     display: none;
   }
-  .theater .fighter meter {
+  .theater .fighter .hpStrip {
     height: 8px;
   }
   .theater .log {
@@ -227,8 +238,7 @@
   top: -5px;
   left: -5px;
 }
-.effects .burn,
-.effects .taunt {
+.effects > span {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -259,12 +269,22 @@
   visibility: hidden;
   pointer-events: none;
   user-select: none;
-  --hp-light: #54ebba;
-  --hp-dark: #0c946f;
 }
-.unitHud.hostile {
-  --hp-light: #ff7f66;
-  --hp-dark: #cb3834;
+.hostile .hpStrip,
+.enemy .hpStrip {
+  border-color: #ff7164;
+  outline: 1px solid #571515;
+}
+.fighter .hpStrip {
+  height: 10px;
+  width: 100%;
+  border-radius: 3px;
+}
+.hpStrip meter {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
 }
 .unitHud .effects {
   bottom: calc(100% + 3px);
@@ -273,9 +293,9 @@
 }
 .hpStrip {
   display: block;
-  height: 15px;
+  height: 12px;
   position: relative;
-  border: 1px solid #d5c7a6;
+  border: 1px solid #a6d9ba;
   background: linear-gradient(#170f12, #302125);
   border-radius: 4px;
   overflow: hidden;
@@ -283,29 +303,39 @@
     0 0 0 1px #110f0d,
     0 2px 6px #000b;
 }
-.hpFill {
-  position: absolute;
-  inset: 1px;
-  transform-origin: left;
-  background: linear-gradient(var(--hp-light), var(--hp-dark) 75%);
-  border-radius: 2px;
-}
-.hpValue {
+.hpFill,
+.hpTrail,
+.hpTicks {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  text-shadow:
-    0 1px 1px #000,
-    0 -1px 1px #0009,
-    1px 0 1px #000a,
-    -1px 0 1px #000a;
-  font: 700 11px/1 Inter;
-  font-variant-numeric: tabular-nums;
+  transform-origin: left;
+}
+.hpTrail {
+  background: #ffc064;
+  transition: transform 0.35s ease 0.1s;
+}
+.hpFill {
+  background: linear-gradient(#92ff79, #24bf46 38%, #087530 92%);
+  box-shadow: inset 0 -1px 0 #46e36b99;
+}
+.hpTicks i {
+  width: 1px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #02160bd9;
+  transform: translateX(-0.5px);
+}
+.hpTicks i:nth-child(4n) {
+  background: #010a03;
+  box-shadow: 1px 0 #fefbd952;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hpTrail {
+    transition: none;
+  }
 }
 .acting .hpStrip {
-  border-color: #ffe29c;
   box-shadow:
     0 0 0 1px #5e3307,
     0 0 8px #ffae33,
@@ -348,9 +378,6 @@
   .fighter .effects > span {
     font-size: 10px;
     padding: 0 2px;
-  }
-  .hpValue {
-    font-size: 10px;
   }
 }
 .field canvas:not([data-zoom="0"]) {
@@ -525,7 +552,6 @@ button.autoBattle[aria-checked="true"] i {
   cursor: crosshair;
 }
 .unitHud.eligible .hpStrip {
-  border-color: #ffdc93;
   box-shadow:
     0 0 0 1px #1f120a,
     0 0 5px #ffd67d66;
@@ -768,4 +794,145 @@ button.autoBattle[aria-checked="true"] i {
 }
 .result > .closeResult:hover {
   background: #362a1d;
+}
+
+.effects .positive,
+.effects .negative:not(.burn) {
+  color: #b6ffeb;
+  background: linear-gradient(#185848, #092923);
+  border: 1px solid #60dab6;
+}
+.effects .negative:not(.burn) {
+  color: #ffd4c5;
+  background: linear-gradient(#942934, #441922);
+  border-color: #ff8c78;
+}
+.effects .poison.negative {
+  color: #dfff99;
+  background: linear-gradient(#486720, #1b310d);
+  border-color: #b2e95b;
+}
+.effects {
+  width: 92px;
+  gap: 1px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.effects > span,
+.fighter .effects > span {
+  padding: 0;
+  gap: 0;
+  width: 22px;
+  font-size: 10px;
+}
+.effects svg {
+  width: 12px;
+}
+.theater .fighter .effects {
+  width: 46px;
+  left: 0;
+}
+.theater .fighter .effects:has(> span:nth-child(3)) {
+  display: none;
+}
+.classic .fighter .effects {
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 600px) {
+  .unitHud .effects,
+  .classic .fighter .effects {
+    width: 69px;
+  }
+  .unitHud .effects:has(> span:nth-child(4):last-child) {
+    width: 46px;
+  }
+  .unitHud.marked:has(.effects > span:nth-child(4))::before {
+    top: -55px;
+  }
+}
+.battleEffects {
+  margin: auto;
+  padding: 18px 22px;
+  background: linear-gradient(130deg, #1d2732, #0e1219 70%);
+  color: #fff3dd;
+  border: 1px solid #a87e47;
+  border-radius: 10px;
+  width: min(600px, 95vw);
+  max-height: 85dvh;
+  text-align: left;
+}
+.battleEffects::backdrop {
+  background: #010710bc;
+}
+.battleEffects header,
+.battleEffects article div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.battleEffects header {
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  position: static;
+  height: auto;
+}
+.battleEffects article div span {
+  font-size: 12px;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  color: #d9cbb1;
+}
+.battleEffects p {
+  font: 400 13px/1.5 Inter;
+  color: #c5ccda;
+  margin: 5px 0;
+}
+.battleEffects h3 {
+  margin: 18px 0 4px;
+  color: var(--gold);
+  font-size: 16px;
+}
+.battleEffects article {
+  border-top: 1px solid #e8cd983d;
+  padding: 7px 0;
+}
+.battleEffects p svg {
+  display: inline;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.battleEffects .positive :is(svg, strong) {
+  color: #8ce4ca;
+}
+.battleEffects .negative :is(svg, strong) {
+  color: #ffab93;
+}
+.battleBar .inspectEffects {
+  gap: 5px;
+}
+@media (max-width: 680px) {
+  .battleBar .inspectEffects span {
+    display: none;
+  }
+  .battleBar .inspectEffects {
+    min-width: 28px;
+    justify-content: center;
+  }
+  .orderSkills:has(button:nth-child(4)) button {
+    padding: 5px 3px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .orderSkills:has(button:nth-child(4)) em {
+    font-size: 10px;
+  }
+}
+
+.impactNumber.blessing {
+  font-size: clamp(11px, 1.1vw, 17px);
+  white-space: nowrap;
 }

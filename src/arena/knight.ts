@@ -382,7 +382,7 @@ export function pose(
     0,
   );
   k.hips.position.y = 1.01 - 0.075 * move - 0.47 * down;
-  k.hips.rotation.x = down * 1.21;
+  k.hips.rotation.set(down * 1.21, 0, 0);
   k.head.rotation.set(
     -0.06 - breath + recoil * 0.35,
     0.105 + Math.cos(t * 1.6) * 0.055,
@@ -402,7 +402,7 @@ export function pose(
   k.arms.forEach(({ arm, elbow, hand }, i) => {
     const s = i ? 1 : -1;
     arm.rotation.set(-0.08 + s * 0.085 + breath, 0, s * (0.19 + recoil * 0.48));
-    elbow.rotation.x = -0.76;
+    elbow.rotation.set(-0.76, 0, 0);
     hand.rotation.set(0.41, 0, 0);
     if (k.role === "Ranger") {
       arm.rotation.x = i ? -1.03 - swing * 0.45 : -0.45 - swing * 0.34;

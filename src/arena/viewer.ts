@@ -1,6 +1,7 @@
 import * as T from "three";
 export { prepareKnights } from "./company";
 import { proportions, realmUnit, flamus, isHero, malrec } from "../game";
+import { perform } from "./motion";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
@@ -224,6 +225,12 @@ export function viewer(
     }
     camera.lookAt(target);
   }
+  let start = -Infinity;
+  function preview() {
+    start = performance.now();
+    reset();
+  }
+  canvas.addEventListener("perform", preview);
   function draw(ms: number) {
     if (ms - last < 32) return;
     // A turn is opt-in. Time deltas avoid jumping after a background tab.
@@ -236,7 +243,12 @@ export function viewer(
     }
     const t = still ? 0 : ms * 0.001;
     model.root.rotation.y = angle + 0.045 * Math.sin(t);
-    pose(model, t);
+    const p = (ms - start) / 1850;
+    const acting = p >= 0 && p < 1;
+    pose(model, t, 0, acting ? Math.sin(p * Math.PI) ** 2 : 0);
+    if (acting) perform(model, id, p);
+    if (acting) canvas.dataset.performing = "true";
+    else if (canvas.dataset.performing) delete canvas.dataset.performing;
     const portrait = canvas.dataset.framing === "portrait";
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
@@ -297,6 +309,12 @@ export function viewer(
         false,
       );
     }
+    if (acting && !portrait && !still && id !== 16) {
+      // Give a leaping knight room above the head without moving the plinth.
+      const rise = Math.sin(p * Math.PI) ** 2;
+      camera.position.z += rise * 0.8;
+      camera.lookAt(0, body * 0.985 + (short ? 0.07 : 0) + rise * 0.18, 0);
+    }
     if (import.meta.env.DEV && eyeLevel && id !== 16) {
       camera.position.set(0, eye + 0.027, 0.93 * head);
       camera.lookAt(0, eye - 0.007, 0);
@@ -317,6 +335,7 @@ export function viewer(
     });
   } else renderer.setAnimationLoop(draw);
   return () => {
+    canvas.removeEventListener("perform", preview);
     renderer.setAnimationLoop(null);
     canvas.removeEventListener("pointerdown", down);
     canvas.removeEventListener("pointermove", move);

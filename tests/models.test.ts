@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { perform, motions } from "../src/arena/motion";
 import { animateRecruit } from "../src/arena/company";
 import { names, roles, proportions, realmUnit, realmUnits } from "../src/game";
 
@@ -289,6 +290,7 @@ test.each([10, 15, 38, 54])(
       [0, 0, 0],
     ]) {
       animateRecruit(rig, 1, move, swing, recoil, 0);
+      perform(rig, id, 0.33);
       expect(offset().distanceTo(initial)).toBeLessThan(1e-6);
     }
   },
@@ -424,4 +426,59 @@ test("the Seraph cut keeps the shoulders tucked and both knees under the hips", 
       expect(Math.abs(point("Knee" + side).x)).toBeLessThan(width / 2);
     }
   }
+});
+
+test("each fighter has a distinct repeatable motion on the exported rig", async () => {
+  const motionsSeen = new Set<string>();
+  expect(motions).toHaveLength(names.length);
+  for (const id of names.keys()) {
+    const root = await scene("knights/" + id);
+    const joints = new Map<string, Object3D>();
+    root.traverse((o) => joints.set(o.userData.rigJoint, o));
+    const bone = (key: string) => joints.get(key)!;
+    const hips = bone("Hips"),
+      body = bone("Spine");
+    const rig = {
+      root,
+      hips,
+      body,
+      role: roles[id],
+      head: bone("Head"),
+      cape: bone("Mantle"),
+      arms: ["R", "L"].map((s) => ({
+        arm: bone("Arm" + s),
+        elbow: bone("Elbow" + s),
+        hand: bone("Grip" + s),
+      })),
+      legs: ["R", "L"].map((s) => ({
+        thigh: bone("Thigh" + s),
+        knee: bone("Knee" + s),
+      })),
+      rest: { id, hip: hips.position.y, spine: body.position.y },
+    };
+    const sample = (p: number) => {
+      animateRecruit(rig, 1, 0, 0.5, 0, 0);
+      perform(rig, id, p);
+      const values = [...joints.values()].flatMap((j) => [
+        ...j.quaternion.toArray(),
+        ...j.position.toArray(),
+      ]);
+      expect(values.every(Number.isFinite), names[id]).toBe(true);
+      return [
+        body.rotation.y,
+        body.rotation.x,
+        rig.head.rotation.z,
+        rig.head.rotation.x,
+        ...values.slice(-3),
+      ];
+    };
+    const base = sample(0);
+    const pose = sample(0.28);
+    expect(sample(0.28)).toEqual(pose);
+    expect(pose).not.toEqual(base);
+    motionsSeen.add(JSON.stringify(pose.slice(0, 4)));
+    sample(0.53);
+    expect(sample(1)).toEqual(base);
+  }
+  expect(motionsSeen.size).toBe(names.length);
 });

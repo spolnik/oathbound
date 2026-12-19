@@ -228,8 +228,8 @@
 }
 .attributes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 6px;
   padding: 16px 0 4px;
   border-top: 1px solid var(--border);
   max-width: 680px;
@@ -243,6 +243,11 @@
   align-items: center;
   color: #c5c6c8;
   font-size: 13px;
+}
+.attributes > div {
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
 }
 .attributes strong {
   font-size: 15px;

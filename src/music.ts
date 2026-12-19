@@ -34,6 +34,7 @@ function readVolume() {
   return 38;
 }
 
+import { voiceMixer } from "./voices";
 function soundscape(ctx: AudioContext) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
@@ -160,6 +161,7 @@ function soundscape(ctx: AudioContext) {
   const timer = window.setInterval(schedule, 420);
   return {
     ctx,
+    voices: voiceMixer(ctx, gain),
     effects: battleMixer(ctx, gain, space),
     volume(value: number) {
       gain.gain.setTargetAtTime(value / 100, ctx.currentTime, 0.075);
@@ -178,13 +180,25 @@ export function playBattleAudio(
   ids: number[],
   frame: Frame,
   phase: "release" | "impact",
+  speed: number,
 ) {
   if (!player || !volume || document.hidden || player.ctx.state !== "running")
     return;
+  if (speed === 1 && phase === "release" && frame.skill?.cooldown)
+    void player.voices.play(ids[frame.actor], frame.skill.effect ? 1 : 0);
   player.effects.play(cues(ids, frame, phase));
 }
 export function stopBattleAudio() {
   player?.effects.stop();
+  stopVoice();
+}
+export function stopVoice() {
+  player?.voices.stop();
+}
+export function previewVoice(id: number, take: number) {
+  if (!volume || document.hidden) return;
+  play();
+  void player?.voices.play(id, take, true);
 }
 export function getVolume() {
   return volume;

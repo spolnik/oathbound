@@ -247,10 +247,12 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   const values = await page
     .locator(".lineup:not(.enemy) meter, .lineup.enemy meter")
     .evaluateAll((els) => els.map((el) => el.getAttribute("value")!));
-  await expect(bars.locator(".hpValue")).toHaveText([
-    ...values.slice(4),
-    ...values.slice(0, 4),
-  ]);
+  await expect(bars.locator(".hpStrip")).toHaveText(Array(8).fill(""));
+  expect(
+    await bars
+      .locator(".hpStrip")
+      .evaluateAll((els) => els.map((el) => el.title.split(" ")[0])),
+  ).toEqual([...values.slice(4), ...values.slice(0, 4)]);
   await page.screenshot({ path: info.outputPath("overhead.png") });
   await page.getByLabel("Switch camera angle").click();
   await expect(page.getByLabel("3D battlefield")).toHaveAttribute(

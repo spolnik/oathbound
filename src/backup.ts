@@ -88,7 +88,7 @@ export function parseBackup(text: string): Save {
         (pair) =>
           Array.isArray(pair) &&
           pair.length === 2 &&
-          integer(pair[0], 5) &&
+          integer(pair[0], 7) &&
           integer(pair[1], 100, 1),
       ) ||
       !distinct([g.main, ...g.subs.map(([i]) => i)])
