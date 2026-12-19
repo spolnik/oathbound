@@ -95,7 +95,11 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Add four Mythical elemental Mages and paired poison Wyverns to every tenth Tower floor, with 500 gems on first clear ([03a0423](https://github.com/spolnik/oathbound/commit/03a0423)).
 - [x] Implement Freeze, Shock, Shield, forced Burn ticks and passive fire healing with combat feedback ([03a0423](https://github.com/spolnik/oathbound/commit/03a0423)).
 
+- [x] Bind 65 characters into six illustrated faction chapters with page navigation, search and rarity filters. Add roster filtering and sorting to Knights and Armory ([1d0f80a](https://github.com/spolnik/oathbound/commit/1d0f80a)).
+
 ## In progress
+
+- [ ] Correct Blackguard's gauntlets and refit the four Tower mages with cupped hands and animated elemental staves.
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 65 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
