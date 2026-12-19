@@ -111,11 +111,28 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Browse all 18 sets in the Forge, check drop chances and craft weapons for compatible wielders. Find gear under Knights and dragon hunts under Dungeons ([92aad32](https://github.com/spolnik/oathbound/commit/92aad32)).
 - [x] Show new releases between battles, wait for autosave before refresh and let players defer the reminder for ten minutes ([21d6a14](https://github.com/spolnik/oathbound/commit/21d6a14)).
 
+### Kingdoms · six standalone turn-based campaigns
+
+- [x] Phase 1 · Explore The King’s Road in 3D. Reveal roads through fog, spend movement and advance days and weeks in an independent autosave ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] Phase 2 · Capture territory, collect income, fight patrols and revisit lairs for gold, wood, stone, ore, gems and experience ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] Phase 3 · Raise nine castle buildings over multiple turns. Recruit, train, equip and heal an independent company in each campaign ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] Phase 4 · Give the opposing lord the same movement, economy, recruitment, construction, loot and combat rules. Show enemy activity and territorial pressure ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] Phase 5 · Fight field battles, raid holdings, breach the capital and defeat the rival army. Track victories, honours, gallery discoveries and Veteran unlocks ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] Phase 6 · Verify roads, objectives, starting parties, player sieges and rival conquests in all six realms. Check map controls on phone layouts ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] I · The King’s Road. Capture two villages and take Highcastle from Darius ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] II · Blackwood. Clear three ruins and defeat the Dread King at Briar Hold ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] III · The Frozen Pass. Claim two gem towers and besiege the Ice Queen at the Winter Throne ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] IV · The Emerald Court. Restore three shrines and defeat King Aurelion at Lethwyn Palace ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] V · Karth Deep. Claim three iron mines and lead the dwarves against King Durgrim ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+- [x] VI · The Cinder Throne. Defeat dragons at two lairs and take the Basalt Citadel from King Mardok ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
+
 ## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
+
+- [ ] Playtest the six Kingdoms campaigns in order and tune Normal and Veteran pacing. In the first automated Normal checks, active companies won 24 of 24 runs in 18–30 days. Idle companies lost 24 of 24 in 34–45 days. Compare with human play before tuning the rival’s opening and siege requirements.
 
 ## Proposed follow-ups
 
