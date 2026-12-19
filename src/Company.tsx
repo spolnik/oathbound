@@ -59,6 +59,7 @@ type Props = {
   initial: string;
   play: () => void;
   kingdom?: boolean;
+  legacy?: (id: number) => React.ReactNode;
   garrison?: number[];
   otherCompany?: number[];
 };
@@ -449,6 +450,7 @@ export function Company({
   initial,
   play,
   kingdom,
+  legacy,
   garrison,
   otherCompany,
 }: Props) {
@@ -458,7 +460,9 @@ export function Company({
   useEffect(() => {
     if (knight !== selected) choose(knight);
   }, [knight, selected, choose]);
-  const [showSkills, setSkills] = useState<boolean | "mastery">(false);
+  const [showSkills, setSkills] = useState<boolean | "mastery" | "legacy">(
+    false,
+  );
   const [fitsOnly, setFitsOnly] = useState(false);
   const [group, setGroup] = useState(-1);
   const [filter, filterBy] = useState(-1);
@@ -576,7 +580,7 @@ export function Company({
             </div>
           </section>
           <aside className="gearTools" ref={tools}>
-            <div className="toolTabs">
+            <div className={"toolTabs" + (legacy ? " royalTabs" : "")}>
               <button
                 aria-pressed={!inventory && !showSkills}
                 onClick={() => {
@@ -606,6 +610,17 @@ export function Company({
               >
                 Mastery
               </button>
+              {legacy && (
+                <button
+                  aria-pressed={!inventory && showSkills === "legacy"}
+                  onClick={() => {
+                    setSkills("legacy");
+                    open(false);
+                  }}
+                >
+                  Legacy
+                </button>
+              )}
               <button aria-pressed={inventory} onClick={() => open(true)}>
                 <Shield size={16} />
                 Gear
@@ -732,6 +747,8 @@ export function Company({
                   />
                 )}
               </section>
+            ) : showSkills === "legacy" && legacy ? (
+              legacy(knight)
             ) : showSkills === "mastery" ? (
               <Mastery save={save} id={knight} update={update} />
             ) : showSkills ? (

@@ -77,6 +77,7 @@ export type Frame = {
 };
 // A Kingdoms encounter can pit two independently equipped parties against each other.
 export type FieldOrder = {
+  unit?: number;
   label: string;
   friendly: boolean;
   effects: Effect[];
@@ -420,7 +421,10 @@ export function createBattle(
   });
   record(-1, "The lines advance", [], []);
   for (const order of field?.orders ?? []) {
-    const recipients = living(order.friendly);
+    const recipients = living(order.friendly).filter(
+      (i) => order.unit === undefined || ids[i] === order.unit,
+    );
+    if (!recipients.length) continue;
     for (const i of recipients)
       for (const effect of order.effects) addStatus(i, i, effect, order.turns);
     record(

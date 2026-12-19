@@ -152,3 +152,9 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 Two villages in each campaign have their own gates. Capture them to collect 55 extra gold a day and muster new armies there. They continue to count as villages for chapter objectives. A tier II town hall, blacksmith and ramparts each offer a permanent choice of two charters. All six ruling houses have their own animated castle landmarks.
 
 Choose a ram or catapult on the map before attacking a castle. Each round, the engine hits the gate. The ram breaks through faster. The catapult also deals 9% of each defender’s maximum health before shields. Intact walls reduce incoming strikes by 28% and a tower fires at one attacker each round. The gate must fall before the defending ruler fights for the keep.
+
+### Knight legacies
+
+In **Knights → Legacy**, choose Vanguard or Warden at level 3, a discipline at 7 and its oath at 12. The commander in the first slot can use Forced march or Field hospital once per realm each week. Pair bonuses apply while the two knights fight together, starting with +2% health after three shared victories and +2% attack after seven. Four roles and four knights of one faction each grant their own opening buff when anyone has a calling.
+
+A dragon, castle town and equipment dungeon each yield a different legendary artifact on the first win. Equip a single artifact per knight and move it freely. Progress belongs to this campaign and applies to the opposing ruler as well.

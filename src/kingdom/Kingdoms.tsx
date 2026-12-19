@@ -6,6 +6,8 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { LegacyPanel, CommanderOrder } from "./LegacyPanel";
+import { legends } from "./legacy";
 import {
   keepId,
   buildingLevel,
@@ -504,6 +506,12 @@ function Realm({
                   +{reward.gold} gold · +{reward.gems} gems · +{reward.ore} ore
                   · +{reward.xp} XP
                 </strong>
+                {reward.relic !== undefined && (
+                  <p>
+                    Legendary artifact · {legends[reward.relic].name} · Equip in
+                    Knights → Legacy
+                  </p>
+                )}
                 {loot && <Item g={loot} />}
                 {!!reward.captured?.length && (
                   <details className="capturedLoot" open>
@@ -667,6 +675,7 @@ function Realm({
         </header>
         {tab === "Knights" ? (
           <Company
+            legacy={(id) => <LegacyPanel {...{ w, id, edit }} />}
             kingdom
             garrison={p.garrison}
             otherCompany={deployedElsewhere(p)}
@@ -1051,6 +1060,7 @@ function Destination({
               ? "Ride on roads to save movement. Green arrows show today’s ride. Gold marks the next days."
               : "Movement spent. Manage your company or end the turn to collect income and move again."}
           </p>
+          <CommanderOrder {...{ w, edit }} />
           <Goals w={w} />
         </>
       ) : (

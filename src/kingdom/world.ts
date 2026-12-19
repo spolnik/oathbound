@@ -112,7 +112,18 @@ import {
   siegePlan,
   type Branch,
 } from "./citadels";
+import {
+  careerBonus,
+  careerOrders,
+  command,
+  trainRival,
+  shareVictory,
+  findRelic,
+  legends,
+  type Legacy,
+} from "./legacy";
 export type Lord = {
+  legacy?: Legacy;
   branches?: Record<number, Branch>;
   engine?: "Ram" | "Catapult";
   society?: Society;
@@ -569,7 +580,11 @@ export function makeBattle(
   };
   return createBattle(save, 0, random, mode, undefined, {
     siege: siegePlan(w, challenge, ally),
-    orders: fieldOrders(w, challenge, ally, duel),
+    orders: [
+      ...fieldOrders(w, challenge, ally, duel),
+      ...careerOrders(company, save.team, true),
+      ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
+    ],
     foes: lineup,
     lv: difficulty(w, at),
     boss: type === "gate",
@@ -579,12 +594,18 @@ export function makeBattle(
       const lord = w.sides[s];
       const walls = at === home[s] ? wallBonus(lord) : 0;
       const army = friendly || duel;
+      const bonus = army
+        ? careerBonus(lord, id, friendly ? save.team : lineup)
+        : { hp: 0, attack: 0 };
       return {
         health:
-          (1 + walls / 100) *
+          (1 + walls / 100 + bonus.hp) *
           (army && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
         attack: army
-          ? 1 + attackBonus(lord) / 100 + (studied(lord, 5) ? 0.08 : 0)
+          ? 1 +
+            bonus.attack +
+            attackBonus(lord) / 100 +
+            (studied(lord, 5) ? 0.08 : 0)
           : 1,
       };
     },
@@ -708,6 +729,7 @@ export function battleTitle(w: World, q: Challenge) {
   return sites[v.kind] + " · " + v.name;
 }
 export type Spoils = {
+  relic?: number;
   gold: number;
   xp: number;
   gems: number;
@@ -802,6 +824,19 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const reward = rewards(w, q);
   const save = p.save;
   p.wins++;
+  const participants = guards && victor !== attacker ? guards : save.team;
+  reward.gold += shareVictory(p, participants);
+  const relic = castleTown(w.chapter, at)
+    ? 1
+    : type === "neutral" && v?.kind === "D"
+      ? 0
+      : type === "neutral" && v?.kind === "F"
+        ? 2
+        : undefined;
+  if (relic !== undefined && findRelic(p, relic)) {
+    reward.relic = relic;
+    note(w, leader(w, victor) + " recovered " + legends[relic].name + ".");
+  }
   save.gold += reward.gold;
   save.shards += reward.gems;
   save.ore = (save.ore ?? 0) + reward.ore;
@@ -1007,6 +1042,8 @@ function govern(w: World, s: Side) {
     }
     if (w.day > 5 || w.veteran) learn(save, id, 0);
   }
+  trainRival(p);
+  command(w, s);
   const piece = save.gear
     .filter((g) => g.owner !== null)
     .sort((a, b) => a.plus - b.plus)[0];

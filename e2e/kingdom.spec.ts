@@ -760,3 +760,42 @@ test("Kingdoms restores a tier II charter and renders the ruling faction", async
     }
   }
 });
+
+test("Kingdoms saves the commander’s path, order and artifact on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  p.save.xp.fill(1400);
+  p.legacy = { careers: {}, together: { "0-1": 7 }, artifacts: { 0: null } };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  for (let i = 0; i < 2; i++) {
+    for (const label of ["Kingdoms", "Resume · Day 1", "Knights", "Legacy"])
+      await button(page, label).click();
+    if (i === 0) {
+      for (const label of [
+        /Vanguard/,
+        /Duelist/,
+        /^Executioner/,
+        /Mirror of Ash/,
+        "Forced march",
+      ])
+        await button(page, label).click();
+      await expect(button(page, "Forced march")).toBeDisabled();
+      await page.reload();
+    } else {
+      await expect(button(page, /Mirror of Ash/)).toContainText("Remove");
+      await expect(button(page, /^Executioner/)).toBeDisabled();
+      await expect(button(page, "Forced march")).toBeDisabled();
+      await expect(page.locator(".career")).toContainText("7 wins");
+      expect(
+        await page
+          .locator(".royalTabs")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0);
+    }
+  }
+});

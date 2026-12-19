@@ -1,0 +1,110 @@
+.gearTools .royalTabs button {
+  padding-inline: 3px;
+  font-size: clamp(11px, 0.89vw, 14px);
+}
+.gearTools .royalTabs svg {
+  display: none;
+}
+.career {
+  padding: 16px;
+  line-height: 1.45;
+  font-size: 13px;
+  color: #cabfae;
+  background: radial-gradient(ellipse at 10% 0%, #57412452, transparent 380px);
+}
+.career h2 {
+  color: #fae3b8;
+  margin: 0;
+}
+.career h3 {
+  margin: 18px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+  color: #edcf98;
+}
+.career p,
+.commandPower p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+.career .forks {
+  display: flex;
+  gap: 7px;
+}
+.career button {
+  white-space: normal;
+  text-align: left;
+  text-transform: none;
+  padding: 9px;
+  min-width: 0;
+  color: #e5d4bd;
+  background: #13181e;
+  font:
+    12px/1.5 Inter,
+    sans-serif;
+}
+.career .forks button {
+  flex: 1;
+  display: block;
+}
+.career b {
+  display: block;
+  color: #ffdc95;
+  font:
+    600 16px Georgia,
+    serif;
+  margin-bottom: 4px;
+}
+.career button[aria-pressed="true"] {
+  border-color: #b99655;
+  box-shadow: inset 3px 0 #e7bd77;
+  background: linear-gradient(100deg, #55402685, #231b16);
+  opacity: 1;
+}
+.career button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.68;
+}
+.career .artifact,
+.career .kin {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  margin: 6px 0;
+}
+.career .artifact svg {
+  color: #dfb46b;
+  flex-shrink: 0;
+}
+.career .artifact em {
+  margin-left: auto;
+  color: #ffdea3;
+  font-style: normal;
+  text-align: right;
+}
+.career .kin span {
+  flex: 1;
+}
+.career .kin .face {
+  width: 35px;
+  height: 35px;
+}
+.career .kin progress {
+  display: block;
+  width: 100%;
+  accent-color: #dbb577;
+  height: 8px;
+}
+.commandPower {
+  margin: 10px 0;
+}
+.commandPower button {
+  width: 100%;
+  color: #eec581;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+}
