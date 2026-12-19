@@ -251,6 +251,7 @@ export function Showcase({
           aria-label={"View " + names[id] + " artwork"}
           onClick={() => zoom(true)}
         >
+          <span className="artWash" style={illustration(id)} aria-hidden />
           <Illustration id={id} />
         </button>
       )}

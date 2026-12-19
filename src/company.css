@@ -569,3 +569,92 @@
   padding: 4px 10px;
   background: #1f242c;
 }
+
+.rosterFilterBar,
+.rosterFilters h2,
+.rosterFilters form > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rosterFilterBar {
+  padding: 10px 12px 0;
+}
+.rosterFilterBar button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px;
+  min-height: 34px;
+  background: #0d1017;
+  color: var(--gold);
+  font-size: 13px;
+}
+.rosterFilterBar button:first-child {
+  flex: 1;
+}
+.rosterFilterBar b {
+  color: #ffe8b1;
+}
+.rosterFilters {
+  margin: auto;
+  width: min(93vw, 480px);
+  max-height: 92dvh;
+  background: linear-gradient(145deg, #272424, #12161d 66%);
+  box-shadow:
+    0 12px 50px #000b,
+    inset 0 0 0 4px #0e101580;
+  border: 1px solid #bc955c;
+  border-radius: 6px;
+  padding: clamp(14px, 4vw, 27px);
+  color: var(--gold);
+}
+.rosterFilters::backdrop {
+  background: #04070bc9;
+  backdrop-filter: blur(4px);
+}
+.rosterFilters form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+.rosterFilters :is(h2, label:first-of-type, label:last-of-type, form > div) {
+  grid-column: span 2;
+}
+.rosterFilters label {
+  font-size: 13px;
+}
+.rosterFilters input,
+.rosterFilters select {
+  margin-top: 5px;
+  width: 100%;
+  background: #0e1118;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: #f5eee0;
+  font:
+    14px Inter,
+    sans-serif;
+  padding: 9px 5px;
+}
+.rosterFilters form > div {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.rosterFilters .primary {
+  padding: 10px 14px;
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  .rosterFilterBar {
+    padding: 5px 3px;
+    gap: 3px;
+  }
+  .rosterFilterBar span {
+    display: none;
+  }
+  .rosterFilterBar button {
+    padding: 4px;
+    gap: 4px;
+  }
+}

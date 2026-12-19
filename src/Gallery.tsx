@@ -1,13 +1,17 @@
 import { Showcase } from "./Showcase";
 import { kit, describe } from "./abilities";
 import { SkillBook } from "./SkillBook";
-import { useState, useRef } from "react";
+import { faction, factions } from "./factions";
+import { useState, useRef, useEffect } from "react";
 import {
   Check,
   LockKeyhole,
   ChevronLeft,
   ChevronRight,
+  Search,
+  BookOpen,
   Swords,
+  X,
   Crown,
 } from "lucide-react";
 import {
@@ -61,18 +65,34 @@ const histories = [
   "The wardens hatch Vesperwings in pairs. One circles while the other strikes. Their venom turns the silver on a knight’s shield black long before the knight feels the sting.",
 ];
 
-// The original human houses are allegiances, separate from species.
-const monsters = new Set([14, 15, 16, wyvern]);
-function faction(id: number) {
-  if (mages.includes(id)) return 6;
-  return house[id] >= 3 ? house[id] : monsters.has(id) ? 2 : 1;
+// Each entry occupies a fixed spread, even when the index is filtered.
+const chapters = factions.map((chapter, i) => ({
+  ...chapter,
+  crest: {
+    backgroundPosition: (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
+  },
+  entries: names
+    .map((_, k) => k)
+    .filter((k) => faction(k) === chapter.id)
+    .sort((a, b) => Number(isHero(b)) - Number(isHero(a))),
+}));
+const book = chapters.flatMap((c) => c.entries);
+const label = (id: number) =>
+  isHero(id)
+    ? rarity[ranks[id]]
+    : ranks[id] >= 0
+      ? rarity[ranks[id]] + (ranks[id] === 5 ? " boss" : " enemy")
+      : id >= 15
+        ? "Boss"
+        : "Enemy";
+function encounter(id: number) {
+  if (mages.includes(id) || id === wyvern)
+    return "Tower floor " + (id === wyvern ? 10 : 10 * (mages.indexOf(id) + 1));
+  if (id === 16) return "Dragon hunt 1";
+  const first = stages.findIndex((_, stage) => enemies(stage).includes(id));
+  return code(first) + " " + stages[first];
 }
-const recruits = (realm: number, rank: number) =>
-  heroes.filter(
-    (id) =>
-      (!realm || faction(id) === realm) && (rank === -1 || ranks[id] === rank),
-  );
-
+type View = "all" | "knights" | "enemies";
 export function Gallery({
   save,
   inspect,
@@ -81,245 +101,392 @@ export function Gallery({
   inspect?: (id: number) => void;
 }) {
   const preview = useRef<((index: number) => void) | null>(null);
-  const [filter, setFilter] = useState(-1);
   const [selected, select] = useState(save?.team[0] ?? 0);
-  const detail = useRef<HTMLElement>(null);
   const [realm, setRealm] = useState(0);
-  const local = (k: number) => !realm || faction(k) === realm;
-  const hostile = filter === -2;
-  const opponents = names.flatMap((_, i) =>
-    !isHero(i) && local(i) ? [i] : [],
-  );
-  const ids = hostile ? opponents : recruits(realm, filter);
-  const id = ids.includes(selected) ? selected : ids[0];
-  const owned = !hostile && save?.roster.includes(id);
-  const first = hostile
-    ? stages.findIndex((_, stage) => enemies(stage).includes(id))
-    : -1;
-  const tone = (k: number) =>
-    hostile && ranks[k] < 0 ? "enemyRank" : "r" + ranks[k];
-  const label = (k: number) =>
-    hostile && ranks[k] >= 0
-      ? rarity[ranks[k]] + (ranks[k] === 5 ? " boss" : " enemy")
-      : hostile
-        ? k >= 15
-          ? "Boss"
-          : "Enemy"
-        : rarity[ranks[k]];
+  const [view, setView] = useState<View>("knights");
+  const [rank, setRank] = useState(-1);
+  const [query, search] = useState("");
   const [showSkills, setSkills] = useState(false);
-  const skill = kit(id)[1];
-  function step(direction: number) {
-    const target = ids[(ids.indexOf(id) + direction + ids.length) % ids.length];
-    select(target);
-    document
-      .getElementById("gallery-" + target)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const [direction, turn] = useState(0);
+  const text = query.trim().toLowerCase();
+  const pool = book.filter(
+    (k) =>
+      (!realm || faction(k) === realm) && names[k].toLowerCase().includes(text),
+  );
+  const matching = (v: View) =>
+    pool.filter((k) => v === "all" || isHero(k) === (v === "knights"));
+  const entries = matching(view);
+  const ids = entries.filter((k) => rank === -1 || ranks[k] === rank);
+  const id = ids.includes(selected) ? selected : ids[0];
+  const page = book.indexOf(id) * 2 + 1;
+  const chapter = chapters.find((c) => c.id === faction(id ?? selected))!;
+  const owned = save?.roster.includes(id);
+  const skill = ids.length ? kit(id)[1] : null;
+  const reading = useRef<HTMLDivElement>(null);
+
+  function browse(next: number, scope: View) {
+    setRealm(next);
+    setRank(-1);
+    search("");
+    setView(scope);
+    turn(0);
   }
+  function openChapter(i: number) {
+    const next = chapters[i];
+    browse(next.id, "all");
+    select(next.entries[0]);
+    turn(i < chapters.indexOf(chapter) ? -1 : 1);
+  }
+  const continuous = realm !== 0 && view === "all" && !text && rank === -1;
+  const sequence = continuous ? book : ids;
+  function step(by: number) {
+    if (sequence.length < 2) return;
+    const target =
+      sequence[(sequence.indexOf(id) + by + sequence.length) % sequence.length];
+    if (continuous) setRealm(faction(target));
+    turn(by);
+    select(target);
+  }
+  useEffect(() => {
+    reading.current?.scrollTo(0, 0);
+    const card = document.getElementById("gallery-" + id);
+    const list = card?.closest(".gallery");
+    if (card && list) {
+      const bounds = list.getBoundingClientRect(),
+        box = card.getBoundingClientRect();
+      list.scrollBy(
+        Math.min(0, box.left - bounds.left - 3) +
+          Math.max(0, box.right - bounds.right + 3),
+        Math.min(0, box.top - bounds.top - 3) +
+          Math.max(0, box.bottom - bounds.bottom + 3),
+      );
+    }
+  }, [id, realm, view, rank]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector("dialog[open]") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,select,textarea,canvas"))
+      )
+        return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        step(e.key === "ArrowRight" ? 1 : -1);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   return (
-    <main className="page codex">
-      <div className="galleryHeading">
-        <h1>Knight gallery</h1>
-        <select
-          aria-label="Filter by faction"
-          value={realm}
-          onChange={(e) => {
-            const next = Number(e.target.value);
-            setRealm(next);
-            if (next === 2 || next === 6) setFilter(-2);
-            else if (
-              realm === 2 ||
-              realm === 6 ||
-              (!hostile && !recruits(next, filter).length)
-            )
-              setFilter(-1);
-          }}
-        >
-          <option value={0}>All factions</option>
-          <option value={1}>Humans</option>
-          <option value={2}>Monsters</option>
-          <option value={6}>Elemental Mages</option>
-          <option value={3}>Elves</option>
-          <option value={4}>Dwarves</option>
-          <option value={5}>Goblins &amp; hobgoblins</option>
-        </select>
-        <small>
-          {save
-            ? "Recruited · " + save.roster.length + " / " + heroes.length
-            : "Knights of the March"}
-        </small>
-      </div>
-      <div
-        role="group"
-        aria-label="Filter knights by rarity or show enemies"
-        className="rarityFilters"
-      >
-        {["All knights", ...rarity].map((r, i) => {
-          const count = recruits(realm, i - 1).length;
-          return (
+    <main className="codex">
+      <aside className="archive" aria-label="Character index">
+        <div className="indexTitle">
+          <h1>
+            <BookOpen size={22} /> Gallery
+          </h1>
+          <span>
+            {save
+              ? save.roster.length + " / " + heroes.length + " owned"
+              : book.length + " entries"}
+          </span>
+        </div>
+        <div className="indexFind">
+          <label>
+            <Search size={16} />
+            <input
+              aria-label="Search gallery"
+              placeholder={
+                view === "all"
+                  ? "Find a name"
+                  : view === "knights"
+                    ? "Find a knight"
+                    : "Find an enemy"
+              }
+              type="search"
+              value={query}
+              onChange={(e) => {
+                search(e.target.value);
+                turn(0);
+              }}
+            />
+          </label>
+          <select
+            aria-label="Filter by faction"
+            value={realm}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              browse(
+                next,
+                next === 2 || next === 6
+                  ? "enemies"
+                  : realm === 2 || realm === 6
+                    ? "knights"
+                    : view,
+              );
+            }}
+          >
+            <option value={0}>All factions</option>
+            {chapters.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.full ?? c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="indexScope">
+          {(["all", "knights", "enemies"] as const).map((v) => (
             <button
-              key={r}
-              disabled={!count}
-              className={"r" + (i - 1)}
-              aria-pressed={filter === i - 1}
-              onClick={() => setFilter(i - 1)}
+              key={v}
+              disabled={v === "knights" && (realm === 2 || realm === 6)}
+              aria-label={
+                {
+                  all: "All entries",
+                  knights: "All knights",
+                  enemies: "Enemies",
+                }[v] +
+                " " +
+                matching(v).length
+              }
+              aria-pressed={view === v}
+              onClick={() => {
+                setView(v);
+                setRank(-1);
+                turn(0);
+              }}
             >
-              {r} <span>{count}</span>
+              {v === "all" ? "All" : v === "knights" ? "Knights" : "Enemies"}{" "}
+              <span>{matching(v).length}</span>
             </button>
-          );
-        })}
-        <button
-          className="enemyRank"
-          aria-pressed={hostile}
-          onClick={() => setFilter(-2)}
-        >
-          <Swords size={16} /> Enemies <span>{opponents.length}</span>
-        </button>
-      </div>
-      <div className="archive">
+          ))}
+        </div>
         <div
-          className="gallery"
-          aria-label={hostile ? "Campaign enemies" : "Knights"}
+          className="rarityFilters"
+          role="group"
+          aria-label="Filter by rarity"
         >
-          {ids.map((k) => {
-            const recruited = save?.roster.includes(k);
+          {rarity.map((r, i) => {
+            const count = entries.filter((k) => ranks[k] === i).length;
             return (
               <button
-                key={k}
-                id={"gallery-" + k}
-                className={"card " + tone(k) + (id === k ? " selected" : "")}
-                aria-pressed={id === k}
-                aria-label={[
-                  names[k],
-                  label(k),
-                  hostile || !save
-                    ? roles[k]
-                    : recruited
-                      ? "Owned"
-                      : "Unrecruited",
-                ].join(" ")}
+                key={r}
+                aria-label={r + " " + count}
+                className={"r" + i}
+                aria-pressed={rank === i}
+                disabled={!count && rank !== i}
                 onClick={() => {
-                  select(k);
-                  detail.current?.scrollIntoView({ block: "nearest" });
+                  setRank(rank === i ? -1 : i);
+                  turn(0);
                 }}
               >
-                <Face id={k} />
-                {hostile || !save ? null : recruited ? (
-                  <Check size={19} />
-                ) : (
-                  <LockKeyhole className="lockedIcon" size={19} />
-                )}
-                <b>{names[k]}</b>
-                <em>{ranks[k] >= 0 ? rarity[ranks[k]] : label(k)}</em>
+                {r} <span>{count}</span>
               </button>
             );
           })}
         </div>
-        <article
-          ref={detail}
-          className={"panel biography " + tone(id)}
-          aria-label="Knight history"
-        >
-          <Showcase id={id} preview={preview} />
-          {ids.length > 1 && (
+        <div className="indexResults">
+          <small>
+            {ids.length} {ids.length === 1 ? "entry" : "entries"}
+          </small>
+          <button onClick={() => browse(0, "all")}>
+            <X size={13} />
+            Clear filters
+          </button>
+        </div>
+        <div className="gallery" aria-label="Illustrated index">
+          {chapters.map((c) => {
+            const group = ids.filter((k) => faction(k) === c.id);
+            return group.length ? (
+              <section key={c.id}>
+                <h3>
+                  {c.numeral} · {c.full ?? c.name}
+                </h3>
+                {group.map((k) => {
+                  const recruited = save?.roster.includes(k);
+                  return (
+                    <button
+                      key={k}
+                      id={"gallery-" + k}
+                      className={
+                        "card " +
+                        (ranks[k] < 0 ? "enemyRank" : "r" + ranks[k]) +
+                        (id === k ? " selected" : "")
+                      }
+                      aria-pressed={id === k}
+                      aria-label={[
+                        names[k],
+                        label(k),
+                        !isHero(k) || !save
+                          ? roles[k]
+                          : recruited
+                            ? "Owned"
+                            : "Unrecruited",
+                      ].join(" ")}
+                      onClick={() => {
+                        turn(book.indexOf(k) < book.indexOf(id) ? -1 : 1);
+                        select(k);
+                      }}
+                    >
+                      <Face id={k} />
+                      {!isHero(k) ? (
+                        <Swords size={16} />
+                      ) : !save ? null : recruited ? (
+                        <Check size={16} />
+                      ) : (
+                        <LockKeyhole className="lockedIcon" size={16} />
+                      )}
+                      <b>{names[k]}</b>
+                    </button>
+                  );
+                })}
+              </section>
+            ) : null;
+          })}
+        </div>
+      </aside>
+      <div className="chapters" role="group" aria-label="Faction chapters">
+        {chapters.map((c, i) => (
+          <button
+            key={c.id}
+            aria-label={"Chapter " + c.numeral + " · " + (c.full ?? c.name)}
+            aria-current={c === chapter && !!ids.length ? "page" : undefined}
+            onClick={() => openChapter(i)}
+          >
+            <i className="crest" style={c.crest} />
+            <span>
+              <small>Chapter {c.numeral}</small>
+              {c.name}
+            </span>
+          </button>
+        ))}
+      </div>
+      {skill ? (
+        <article className="biography" aria-label="Knight history">
+          <div className="plate">
+            <Showcase id={id} preview={preview} />
             <div className="gallerySteps">
-              <button onClick={() => step(-1)} aria-label="Previous character">
+              <button
+                disabled={sequence.length < 2}
+                onClick={() => step(-1)}
+                aria-label="Previous character"
+              >
                 <ChevronLeft size={18} />
               </button>
               <span>
-                {ids.indexOf(id) + 1} / {ids.length}
+                Pages {page}–{page + 1} <em>of {book.length * 2}</em>
               </span>
-              <button onClick={() => step(1)} aria-label="Next character">
+              <button
+                disabled={sequence.length < 2}
+                onClick={() => step(1)}
+                aria-label="Next character"
+              >
                 <ChevronRight size={18} />
               </button>
             </div>
-          )}
+          </div>
           <div className="bioText">
-            <div className="bioHeader">
-              <div>
-                <small>
-                  {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
-                  {(mages.includes(id)
-                    ? elements[mages.indexOf(id)] + " · Tower"
-                    : id === wyvern
-                      ? "Tower"
-                      : realmUnit(id)?.race) ??
-                    (id === 16
-                      ? "Dragon hunts"
-                      : hostile
-                        ? "Campaign"
-                        : houses[house[id]])}
-                </small>
-                <h2>{names[id]}</h2>
-                <p>
-                  <RoleBadge id={id} />
-                  {roles[id]}
-                  {(hostile || save) && " · "}
-                  {hostile
-                    ? "Enemy only"
-                    : !save
-                      ? ""
-                      : owned
-                        ? "Owned"
-                        : "Unrecruited"}
-                </p>
+            <div className="bioHeader" aria-live="polite">
+              <div className="chapterMark">
+                Chapter {chapter.numeral}{" "}
+                <i className="crest" style={chapter.crest} />
+                {chapter.name}
               </div>
+              <h2>{names[id]}</h2>
+              <small>
+                {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
+                {(mages.includes(id)
+                  ? elements[mages.indexOf(id)] + " · Tower"
+                  : id === wyvern
+                    ? "Tower"
+                    : realmUnit(id)?.race) ??
+                  (id === 16
+                    ? "Dragon hunts"
+                    : !isHero(id)
+                      ? "Campaign"
+                      : houses[house[id]])}
+              </small>
+              <p>
+                <RoleBadge id={id} />
+                {roles[id]}
+                {!isHero(id)
+                  ? " · Enemy only"
+                  : !save
+                    ? ""
+                    : owned
+                      ? " · Owned"
+                      : " · Unrecruited"}
+              </p>
             </div>
-            <div className="toolTabs">
+            <div className="folioTabs">
               <button
                 aria-pressed={!showSkills}
                 onClick={() => setSkills(false)}
               >
+                <BookOpen size={16} />
                 History
               </button>
               <button aria-pressed={showSkills} onClick={() => setSkills(true)}>
+                <Swords size={16} />
                 Skills
               </button>
             </div>
-            {showSkills ? (
-              <SkillBook
-                id={id}
-                preview={(index) => preview.current?.(index)}
-              />
-            ) : (
-              <>
-                <p className="story">{histories[id]}</p>
-                <div className="bioSkill">
-                  <h3>
-                    <RoleBadge id={id} />
-                    {skill.name}
-                  </h3>
-                  <p>
-                    {describe(skill)} Cooldown · {skill.cooldown} turns.
-                  </p>
-                </div>
-              </>
-            )}
-            {hostile ? (
-              <p>
-                First encounter ·{" "}
-                {mages.includes(id) || id === wyvern
-                  ? "Tower floor " +
-                    (id === wyvern ? 10 : 10 * (mages.indexOf(id) + 1))
-                  : id === 16
-                    ? "Dragon hunt 1"
-                    : code(first) + " " + stages[first]}
-              </p>
-            ) : owned && inspect ? (
-              <button className="primary" onClick={() => inspect(id)}>
-                View in Knights
-              </button>
-            ) : (
-              <p>
-                {owned
-                  ? "In your collection."
-                  : id === flamus
-                    ? "0.01% per summon · Guaranteed within 1,000 draws."
-                    : "Available through summons."}
-              </p>
-            )}
+            <div className="reading" ref={reading} key={String(showSkills)}>
+              {showSkills ? (
+                <SkillBook
+                  id={id}
+                  preview={(index) => preview.current?.(index)}
+                />
+              ) : (
+                <>
+                  <p className="story">{histories[id]}</p>
+                  <div className="bioSkill">
+                    <h3>{skill.name}</h3>
+                    <p>
+                      {describe(skill)} Cooldown · {skill.cooldown} turns.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+            <footer>
+              {!isHero(id) ? (
+                <p>First encounter · {encounter(id)}</p>
+              ) : owned && inspect ? (
+                <button onClick={() => inspect(id)}>
+                  View in Knights <ChevronRight size={15} />
+                </button>
+              ) : (
+                <p>
+                  {owned
+                    ? "In your collection."
+                    : id === flamus
+                      ? "0.01% per summon · Guaranteed within 1,000 draws."
+                      : "Available through summons."}
+                </p>
+              )}
+            </footer>
           </div>
+          {!!direction && (
+            <div
+              key={id}
+              aria-hidden
+              className={"leaf " + (direction < 0 ? "reverse" : "")}
+            />
+          )}
         </article>
-      </div>
+      ) : (
+        <section className="noEntry">
+          <BookOpen size={42} />
+          <h2>No matching entries</h2>
+          <button className="secondary" onClick={() => browse(0, "all")}>
+            Show all characters
+          </button>
+        </section>
+      )}
     </main>
   );
 }

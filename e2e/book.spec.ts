@@ -1,0 +1,56 @@
+import { test, expect } from "@playwright/test";
+for (const width of [1366, 390]) {
+  test(
+    "book chapters, page turns and index filters at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await button("Gallery").click();
+      await button("Chapter VI · Elemental Mages").click();
+      const cards = page.locator(".archive .card");
+      await expect(cards).toHaveCount(4);
+      await expect(page.locator(".bioHeader")).toContainText("Veyr");
+      await button("Previous character").click();
+      await expect(page.locator(".bioHeader")).toContainText("Vesperwing");
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator(".bioHeader")).toContainText("Veyr");
+      await page.getByLabel("Search gallery").fill("NIV");
+      await expect(cards).toHaveCount(1);
+      await expect(page.locator(".bioHeader")).toContainText("Nivara");
+      await page.getByLabel("Search gallery").fill("unknown");
+      await expect(page.getByText("No matching entries")).toBeVisible();
+      await button("Show all characters").click();
+      await expect(cards).toHaveCount(65);
+      await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
+    },
+  );
+  test("owned knight filters and sorting at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("New game").click();
+    await button("Knights").click();
+    await button("Filter knights").click();
+    const panel = page.getByRole("dialog");
+    await panel.getByLabel("Faction").selectOption({ label: "Elves" });
+    await expect(button("No matches")).toBeDisabled();
+    await button("Reset all").click();
+    await panel.getByLabel("Class").selectOption({ label: "Ranger" });
+    await panel.getByLabel("Sort by").selectOption({ label: "Name A–Z" });
+    await button("Show 2 knights").click();
+    const roster = page.locator(".rosterKnight");
+    await expect(roster).toHaveCount(2);
+    await expect(roster.first()).toContainText("Finn");
+    await expect(page.locator(".identity")).toContainText("Finn");
+    await button("Filter knights").click();
+    await panel.getByLabel("Equipment").selectOption({ label: "No gear" });
+    await panel.getByLabel("Search by name").fill("row");
+    await button("Show 1 knight").click();
+    await expect(page.locator(".identity")).toContainText("Rowan");
+    await button("Clear knight filters").click();
+    await expect(roster).toHaveCount(6);
+  });
+}
