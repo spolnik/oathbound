@@ -126,13 +126,17 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] V · Karth Deep. Claim three iron mines and lead the dwarves against King Durgrim ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
 - [x] VI · The Cinder Throne. Defeat dragons at two lairs and take the Basalt Citadel from King Mardok ([2723d0f](https://github.com/spolnik/oathbound/commit/2723d0f)).
 
+- [x] Fit full-length artwork in summons and stabilize mage status animations at 4× ([f7eea6c](https://github.com/spolnik/oathbound/commit/f7eea6c)).
+- [x] Rebuild the six maps with illustrated terrain, mounted movement, scouting, a minimap and multi-day routes. Verify open ground, roads, combat, phone controls and legacy saves ([ba0d919](https://github.com/spolnik/oathbound/commit/ba0d919)).
+- [x] Reveal chests on arrival, show construction time, capture the rival’s worn gear and post a separate castle garrison. Check gate victories, breaches and saved guard assignments ([ba0d919](https://github.com/spolnik/oathbound/commit/ba0d919)).
+
 ## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
 
-- [ ] Playtest the six Kingdoms campaigns in order and tune Normal and Veteran pacing. In the first automated Normal checks, active companies won 24 of 24 runs in 18–30 days. Idle companies lost 24 of 24 in 34–45 days. Compare with human play before tuning the rival’s opening and siege requirements.
+- [ ] Playtest the six Kingdoms campaigns in order and tune Normal and Veteran pacing. With the new routes, idle companies lost all 24 automated Normal runs in 35–42 days. The objective-first player won 19 of 24, stalled once in Blackwood and lost four in The Cinder Throne. A second strategy that delayed boss fights until eight wins cleared both chapters four times each. Check whether players can tell when they are ready to attempt a dragon lair.
 
 ## Proposed follow-ups
 
