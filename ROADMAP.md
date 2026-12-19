@@ -149,7 +149,7 @@ Work through these phases in numerical order. Keep the six independent campaigns
 - [x] Phase 11 · Branch knight careers, grant weekly commander powers and equip artifacts. Verify bonds, party composition, mirrored effects and phone saves ([450717e](https://github.com/spolnik/oathbound/commit/450717e)).
 - [x] Phase 12 · Add weekly omens, moving sovereigns and neutral orders. Verify both pledges, patronage, chart navigation and artifact recovery ([7b96067](https://github.com/spolnik/oathbound/commit/7b96067)).
 - [x] Phase 13 · Verify replayable map seeds and the Underkeep across all six campaigns, including hidden passages, underground battles, guarded exits and resumed expeditions ([299bbfe](https://github.com/spolnik/oathbound/commit/299bbfe)).
-- [ ] Phase 14 · Support diplomacy, alliances, truces and wars with up to eight kingdoms on the same map.
+- [x] Phase 14 · Field up to eight kingdoms on one map. Verify truces, allied roads, scouting, trade, war declarations, capital sieges and resumed border conflicts ([055cc25](https://github.com/spolnik/oathbound/commit/055cc25)).
 
 ### Campaign pacing
 
