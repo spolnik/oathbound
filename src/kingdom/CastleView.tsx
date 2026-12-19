@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Focus, Hammer, MapPin, Minus, Plus, RotateCcw, X } from "lucide-react";
-import { buildings, canBuild, type World } from "./world";
+import { keepId, tiers } from "./town";
+import { canBuild, type World } from "./world";
 import { capitalPlots } from "./capital";
 
 export function CastleView({
@@ -26,7 +27,7 @@ export function CastleView({
   const previousProject = useRef(project);
   useEffect(() => {
     if (project !== undefined && project !== previousProject.current)
-      focus(project);
+      focus(project === keepId ? -1 : project);
     previousProject.current = project;
   }, [project]);
   const plots = capitalPlots(w);
@@ -106,7 +107,7 @@ export function CastleView({
           <button
             key={p.id}
             data-plot={p.id}
-            data-state={p.complete ? "built" : p.active ? "building" : "empty"}
+            data-state={p.active ? "building" : p.complete ? "built" : "empty"}
             hidden={selected !== -1 || (!plans && !p.active)}
             onClick={() => focus(p.id)}
           >
@@ -152,30 +153,34 @@ export function CastleView({
         <div className="plotInfo">
           <div>
             <small>
-              {target.complete
-                ? "Built"
-                : target.active
-                  ? "Building · " +
-                    target.days +
-                    (target.days === 1 ? " day left" : " days left")
+              {target.active
+                ? (target.complete ? "Upgrading · " : "Building · ") +
+                  target.days +
+                  (target.days === 1 ? " day left" : " days left")
+                : target.complete
+                  ? "Built · Tier " + tiers[target.level]
                   : "Vacant plot"}
             </small>
             <h3>{target.name}</h3>
-            <span>{buildings[selected][1]}</span>
-            {!target.active && !target.complete && (
+            <span>
+              {target.available && target.complete
+                ? "Tier " + tiers[target.target] + " · "
+                : ""}
+              {target.benefit}
+            </span>
+            {!target.active && target.available && (
               <em>
-                {buildings[selected][2]} gold · {buildings[selected][3]} wood ·{" "}
-                {buildings[selected][4]} stone
+                {target.gold} gold · {target.wood} wood · {target.stone} stone
               </em>
             )}
           </div>
-          {!target.active && !target.complete && (
+          {!target.active && target.available && (
             <button
               className="secondary"
               disabled={!canBuild(w.sides[0], selected)}
               onClick={() => construct(selected)}
             >
-              Build · {buildings[selected][5]}d
+              {target.complete ? "Upgrade" : "Build"} · {target.time}d
             </button>
           )}
           <button aria-label="Close plot" onClick={() => focus()}>

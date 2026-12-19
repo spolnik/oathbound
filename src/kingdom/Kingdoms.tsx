@@ -1,3 +1,13 @@
+import {
+  keepId,
+  keepTier,
+  project,
+  tiers,
+  tierNames,
+  finishedAtTier,
+  injuryPenalty,
+} from "./town";
+
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -723,7 +733,8 @@ function Realm({
                 </div>
                 {save.team.some((id) => wounded(w, 0, id)) && (
                   <p className="risk">
-                    Wounded knights fight with 30% less HP until healed.
+                    Wounded knights fight with {injuryPenalty(p)}% less HP until
+                    healed.
                   </p>
                 )}
               </div>
@@ -735,7 +746,8 @@ function Realm({
                   className="link workProgress"
                   onClick={() => navigate("Castle")}
                 >
-                  <Hammer size={16} /> {buildings[p.work.id][0]} · {timeLeft(w)}
+                  <Hammer size={16} /> {project(p, p.work.id).name} ·{" "}
+                  {timeLeft(w)}
                 </button>
               )}
               <button
@@ -1163,6 +1175,10 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
   const vista = useRef<HTMLDivElement>(null);
   const p = w.sides[0],
     income = daily(w, 0);
+  const tier = keepTier(p),
+    castle = project(p, keepId),
+    count = finishedAtTier(p);
+  const upgrading = p.work?.id === keepId ? p.work : undefined;
   return (
     <section className="royalTown">
       <div
@@ -1178,19 +1194,23 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
         )}
         <div>
           <small>
-            Your capital · {p.built.length}/{buildings.length} built
+            {tierNames[tier]} · {count}/{buildings.length} at tier {tiers[tier]}
           </small>
           <h1>{campaign[w.chapter].homeland}</h1>
           <p>
             {p.work
-              ? buildings[p.work.id][0] +
+              ? project(p, p.work.id).name +
                 " · " +
                 timeLeft(w) +
                 " · Ready day " +
                 p.work.ready
-              : p.built.length === buildings.length
-                ? "All buildings complete."
-                : "Choose a building to begin construction."}
+              : castle.available
+                ? "Your keep is ready to upgrade."
+                : count === buildings.length
+                  ? "Stone citadel complete."
+                  : tier === 1
+                    ? "Choose a building to begin construction."
+                    : "Select a building to upgrade."}
           </p>
         </div>
         <button
@@ -1201,6 +1221,82 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
           {model ? "Landscape" : "3D town"}
         </button>
       </div>
+      <section className="keepProgress" aria-label="Castle upgrades">
+        <ol>
+          {[1, 2, 3].map((n) => (
+            <li
+              key={n}
+              aria-current={tier === n ? "step" : undefined}
+              className={
+                n < tier
+                  ? "reached"
+                  : upgrading && n === castle.target
+                    ? "rising"
+                    : ""
+              }
+            >
+              <Castle size={18} />
+              <span>
+                {tiers[n]} · {tierNames[n]}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <div>
+          <div>
+            <strong>
+              {upgrading
+                ? castle.name + " · " + timeLeft(w)
+                : count === buildings.length
+                  ? tier === 3
+                    ? "Citadel complete"
+                    : "Upgrade to " + castle.name
+                  : count + "/9 buildings at tier " + tiers[tier]}
+            </strong>
+            <p>
+              {upgrading
+                ? "Ready day " +
+                  upgrading.ready +
+                  " · Your buildings remain active."
+                : tier === 3
+                  ? count === 9
+                    ? "All nine buildings are fully upgraded."
+                    : "Upgrade the remaining buildings to stone."
+                  : castle.available
+                    ? castle.benefit
+                    : "Finish all nine at this tier to unlock the " +
+                      castle.name +
+                      "."}
+            </p>
+          </div>
+          {upgrading ? (
+            <progress
+              aria-label="Castle upgrade progress"
+              max={castle.time}
+              value={castle.time - (upgrading.ready - w.day)}
+            />
+          ) : (
+            tier < 3 && (
+              <div className="keepCost">
+                <span>
+                  {castle.gold.toLocaleString()} gold · {castle.wood} wood ·{" "}
+                  {castle.stone} stone
+                </span>
+                <button
+                  className="secondary"
+                  disabled={!canBuild(p, keepId)}
+                  onClick={() => {
+                    edit((next) => build(next, 0, keepId));
+                    vista.current?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  <Hammer size={15} /> Upgrade castle · {castle.time} days
+                </button>
+              </div>
+            )
+          )}
+        </div>
+      </section>
       <div className="dailyIncome">
         <strong>Daily income</strong>{" "}
         {Object.entries(income).map(([name, n]) => (
@@ -1211,8 +1307,19 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
       </div>
       <Garrison w={w} edit={edit} />
       <div className="construction">
-        {buildings.map(([label, benefit, gold, wood, stone, time], i) => {
-          const done = p.built.includes(i);
+        {buildings.map((_, i) => {
+          const {
+            name: label,
+            benefit,
+            gold,
+            wood,
+            stone,
+            time,
+            level,
+            target,
+            available,
+          } = project(p, i);
+          const done = !available;
           return (
             <button
               key={i}
@@ -1227,10 +1334,13 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
             >
               <small>
                 {done
-                  ? "Built"
+                  ? "Built · Tier " + tiers[level]
                   : p.work?.id === i
-                    ? "Building · " + timeLeft(w)
-                    : "Build · " + time + "d"}
+                    ? (level ? "Upgrading · " : "Building · ") + timeLeft(w)
+                    : (level ? "Upgrade to " + tiers[target] : "Build") +
+                      " · " +
+                      time +
+                      "d"}
               </small>
               <h3>{label}</h3>
               <p>{benefit}</p>
@@ -1274,7 +1384,8 @@ function Journal({ w }: { w: World }) {
           </h3>
           <p>
             {holdings(w, 1)} estates · {r.wins} victories · {r.seals.length}/
-            {c.target} objectives · {r.built.length} buildings
+            {c.target} objectives · {tierNames[keepTier(r)]} · {r.built.length}{" "}
+            buildings
           </p>
         </div>
       </div>
@@ -1300,11 +1411,11 @@ function Journal({ w }: { w: World }) {
       <p>
         Tap a location twice to ride. Roads and bridges cost 10 movement points,
         open ground 16 and rough ground 23. Diagonal steps cost about 40% more.
-        Unspent movement expires at dawn. Stables add 125 points each day.
-        Explore the mist to reveal sites and caches. Capture mines and villages
-        to fund your castle. Each crown needs five estates, the chapter
-        objective and {requiredWins(w)} victories to siege. Both sides must
-        break the gate and beat the returning army.
+        Unspent movement expires at dawn. Stables add 125, 175 or 225 points
+        each day as they improve. Explore the mist to reveal sites and caches.
+        Capture mines and villages to fund your castle. Each crown needs five
+        estates, the chapter objective and {requiredWins(w)} victories to siege.
+        Both sides must break the gate and beat the returning army.
       </p>
       <p>
         Defeating the rival army gives you every piece of equipment its four
@@ -1322,6 +1433,12 @@ function Journal({ w }: { w: World }) {
         New recruits start with half your party’s average XP. Duplicate summons
         give training XP in Knights. Forge equipment from the Knights screen.
         This campaign’s resources stay here.
+      </p>
+      <h2>Castle upgrades</h2>
+      <p>
+        Finish all nine buildings at tier I to reinforce your keep in five days.
+        Upgrade all nine to tier II to build a stone citadel in seven days.
+        Buildings keep their current bonuses until the upgrade finishes at dawn.
       </p>
       <h2>Campaign honours</h2>
       <p>

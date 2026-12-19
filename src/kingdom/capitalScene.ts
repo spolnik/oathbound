@@ -1,6 +1,7 @@
 import * as T from "three";
 import { disposeScene, joint } from "../arena/forge";
-import { capitalPlots, type Plot } from "./capital";
+import { keepId } from "./town";
+import { capitalPlots, keepPlot, type Plot } from "./capital";
 import { keep, buildPlot, worksite, type Animation } from "./architecture";
 import { grounds } from "./castleGround";
 import { campaign } from "./realms";
@@ -61,8 +62,6 @@ export function capitalScene(
     paving = surface("court", loaded);
   const turf = surface("atlas/ground", loaded);
   grounds(scene, chapter, paving, turf);
-  const flutter: Animation[] = [];
-  keep(joint(scene), chapter, wall, flutter);
   const sites = new Map<
     number,
     { root: T.Group; stage: number; motions: Animation[] }
@@ -84,13 +83,22 @@ export function capitalScene(
     point = new T.Vector3();
   function update(next: World) {
     layouts = capitalPlots(next);
-    active = layouts.findIndex((p) => p.active);
-    for (const p of layouts) {
+    active = next.sides[0].work?.id ?? -1;
+    for (const p of [...layouts, keepPlot(next)]) {
       const old = sites.get(p.id);
-      const stage = p.complete ? 2 : p.active ? p.progress : -1;
+      const stage = p.active
+        ? p.level * 2 + 1 + p.progress
+        : p.complete
+          ? p.level * 2
+          : -1;
       if ((old?.stage ?? -1) === stage) continue;
       if (old) {
         scene.remove(old.root);
+        // The remaining stone buildings still use the same wall texture.
+        old.root.traverse((node) => {
+          if (node instanceof T.Mesh && node.material.map === wall)
+            node.material.map = null;
+        });
         disposeScene(old.root);
         sites.delete(p.id);
       }
@@ -98,8 +106,13 @@ export function capitalScene(
       const root = joint(scene, p.x, 0, p.z),
         motions: Animation[] = [];
       root.name = p.name + (p.active ? " worksite" : "");
-      if (p.active) worksite(root, p, motions);
-      else buildPlot(root, p, chapter, wall, motions);
+      if (p.id === keepId) keep(root, chapter, wall, motions, p.level);
+      else if (p.complete) buildPlot(root, p, chapter, wall, motions);
+      if (p.active) {
+        const scaffold =
+          p.id === keepId ? joint(root, -1.7, 0.1, -0.67) : joint(root);
+        worksite(scaffold, p, motions);
+      }
       sites.set(p.id, { stage, root, motions });
     }
     renderer.shadowMap.needsUpdate = true;
@@ -125,7 +138,6 @@ export function capitalScene(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const t = reduced.matches ? 0 : now / 1000;
-    for (const fn of flutter) fn(t);
     for (const site of sites.values()) for (const fn of site.motions) fn(t);
     renderer.render(scene, camera);
     for (const node of labels.querySelectorAll<HTMLElement>("[data-plot]")) {
@@ -200,6 +212,7 @@ export function capitalScene(
       resizeObserver.disconnect();
       visibility.disconnect();
       disposeScene(scene);
+      wall.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       delete canvas.dataset.terrain;

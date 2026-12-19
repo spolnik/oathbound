@@ -1,4 +1,5 @@
-import { buildings, type World } from "./world";
+import type { World } from "./world";
+import { buildings, keepId, project } from "./town";
 
 // Coordinates are keyed by the existing building IDs in each campaign save.
 export const plots = [
@@ -13,23 +14,26 @@ export const plots = [
   [-2.4, 3.98],
 ] as const;
 
-export function capitalPlots(w: World) {
-  const { built, work } = w.sides[0];
-  return buildings.map(([name, , , , , duration], id) => {
-    const [x, z] = plots[id];
-    const complete = built.includes(id);
-    const active = !complete && work?.id === id;
-    const days = active ? Math.max(0, work.ready - w.day) : 0;
-    return {
-      id,
-      name,
-      x,
-      z,
-      complete,
-      active,
-      days,
-      progress: complete ? 1 : active ? Math.max(0, 1 - days / duration) : 0,
-    };
-  });
+function plot(w: World, id: number, x: number, z: number) {
+  const lord = w.sides[0],
+    { work } = lord;
+  const detail = project(lord, id);
+  const complete = detail.level > 0,
+    active = work?.id === id;
+  const days = active ? Math.max(0, work.ready - w.day) : 0;
+  return {
+    id,
+    x,
+    z,
+    ...detail,
+    complete,
+    active,
+    days,
+    progress: active ? Math.max(0, 1 - days / detail.time) : complete ? 1 : 0,
+  };
 }
-export type Plot = ReturnType<typeof capitalPlots>[number];
+export function capitalPlots(w: World) {
+  return buildings.map((_, id) => plot(w, id, plots[id][0], plots[id][1]));
+}
+export const keepPlot = (w: World) => plot(w, keepId, 0, 0);
+export type Plot = ReturnType<typeof plot>;

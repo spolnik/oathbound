@@ -1,6 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { build, buildings, endDay, startWorld } from "../src/kingdom/world";
-import { capitalPlots } from "../src/kingdom/capital";
+import {
+  build,
+  buildings,
+  canBuild,
+  daily,
+  endDay,
+  startWorld,
+  allowance,
+} from "../src/kingdom/world";
+import {
+  attackBonus,
+  buildingLevel,
+  finishedAtTier,
+  injuryPenalty,
+  keepId,
+  keepTier,
+  project,
+  recoverDays,
+  sightRadius,
+  wallBonus,
+} from "../src/kingdom/town";
+import { capitalPlots, keepPlot } from "../src/kingdom/capital";
 
 describe("Capital construction", () => {
   it("leaves unbuilt plots empty, regardless of holdings and rival buildings", () => {
@@ -52,4 +72,94 @@ describe("Capital construction", () => {
       },
     );
   }
+});
+
+describe("Castle tiers", () => {
+  function stocked() {
+    const w = startWorld(0);
+    for (const p of w.sides) {
+      p.built = buildings.map((_, id) => id);
+      p.save.gold = 20000;
+      p.stone = p.wood = 300;
+    }
+    return w;
+  }
+  it("requires the full set of nine, the price and an idle builder", () => {
+    const w = stocked(),
+      p = w.sides[0];
+    expect(keepTier(p)).toBe(1);
+    expect(build(w, 0, 0)).toBe(false);
+    p.built.pop();
+    expect(build(w, 0, keepId)).toBe(false);
+    p.built.push(8);
+    p.stone = 11;
+    expect(build(w, 0, keepId)).toBe(false);
+    p.stone = 12;
+    expect(build(w, 0, keepId)).toBe(true);
+    expect(build(w, 0, keepId)).toBe(false);
+    expect([p.save.gold, p.wood, p.stone]).toEqual([19220, 287, 0]);
+    expect(keepPlot(w)).toMatchObject({
+      days: 5,
+      progress: 0,
+      level: 1,
+      active: true,
+    });
+    expect(canBuild(w.sides[1], keepId)).toBe(true);
+    endDay(w);
+    expect(w.sides[1].work).toEqual({ id: keepId, ready: 6 });
+  });
+  it("preserves old builds, resources and bonuses through all 18 upgrades and both keep projects", () => {
+    let w = stocked();
+    const dawn = () => {
+      w = JSON.parse(JSON.stringify(w));
+      // Keep both companies home to test a long construction schedule without battles.
+      w.sides[1].moves = 0;
+      endDay(w);
+      expect(w.pending).toBeUndefined();
+    };
+    for (const tier of [2, 3]) {
+      expect(build(w, 0, keepId)).toBe(true);
+      for (let i = 0; i < (tier === 2 ? 5 : 7); i++) {
+        expect(keepTier(w.sides[0])).toBe(tier - 1);
+        expect(build(w, 0, 0)).toBe(false);
+        dawn();
+      }
+      expect(keepTier(w.sides[0])).toBe(tier);
+      expect(finishedAtTier(w.sides[0])).toBe(0);
+      for (let id = 0; id < buildings.length; id++) {
+        const before = daily(w, 0),
+          q = project(w.sides[0], id);
+        expect(build(w, 0, keepId)).toBe(false);
+        expect(build(w, 0, id)).toBe(true);
+        for (let d = 0; d < q.time; d++) {
+          expect(daily(w, 0)).toEqual(before);
+          expect(capitalPlots(w)[id]).toMatchObject({
+            complete: true,
+            active: true,
+            level: tier - 1,
+            days: q.time - d,
+          });
+          dawn();
+        }
+        expect(buildingLevel(w.sides[0], id)).toBe(tier);
+        expect(finishedAtTier(w.sides[0])).toBe(id + 1);
+        expect(build(w, 0, id)).toBe(false);
+      }
+      const p = w.sides[0];
+      expect(p.built).toHaveLength(9);
+      expect(daily(w, 0)).toMatchObject({
+        gold: 55 + 90 * tier,
+        xp: 30 * tier,
+        ore: 4 * tier,
+      });
+      expect(allowance(p)).toBe(tier === 2 ? 425 : 475);
+      expect(sightRadius(p)).toBe(tier === 2 ? 34 : 38);
+      expect(wallBonus(p)).toBe(tier === 2 ? 35 : 45);
+      expect(attackBonus(p)).toBe(tier === 2 ? 15 : 20);
+      expect(recoverDays(p)).toBe(1);
+      expect(injuryPenalty(p)).toBe(tier === 2 ? 30 : 10);
+    }
+    expect(build(w, 0, keepId)).toBe(false);
+    expect(build(w, 0, keepId + 1)).toBe(false);
+  });
 });

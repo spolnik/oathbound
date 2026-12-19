@@ -42,17 +42,21 @@ import {
   type Place,
 } from "./realms";
 
-export const buildings = [
-  ["Town hall", "+90 gold each day", 220, 4, 3, 2],
-  ["Hall of Vows", "+100 gems every week", 280, 5, 6, 3],
-  ["Barracks", "+30 training XP each day", 240, 6, 3, 2],
-  ["Blacksmith", "+4 ore each day", 270, 4, 6, 2],
-  ["Academy", "+10% army attack", 500, 7, 9, 4],
-  ["Infirmary", "Wounds heal one day sooner", 190, 5, 4, 2],
-  ["Ramparts", "+25% HP defending the capital", 320, 3, 8, 3],
-  ["Watchtower", "Scout one road farther", 150, 4, 4, 1],
-  ["Stables", "+125 movement every day", 380, 9, 4, 3],
-] as const;
+import {
+  buildings,
+  canBuild,
+  project,
+  keepId,
+  buildingLevel,
+  extraMovement,
+  sightRadius,
+  attackBonus,
+  wallBonus,
+  recoverDays,
+  injuryPenalty,
+  yields,
+} from "./town";
+export { buildings, canBuild } from "./town";
 export type Lord = {
   save: Save;
   wood: number;
@@ -64,6 +68,8 @@ export type Lord = {
   destination?: number;
   seen: number[];
   built: number[];
+  castleTier?: number;
+  upgrades?: Record<number, number>;
   work?: { id: number; ready: number };
   hurt: Record<number, number>;
   wins: number;
@@ -106,7 +112,7 @@ export const emptyBook = (): Chronicle => ({
 });
 export const other = (s: Side): Side => (s === 1 ? 0 : 1);
 export const week = (w: World) => 1 + Math.floor((w.day - 1) / 7);
-export const moves = (p: Lord) => (p.built.includes(8) ? 3 : 2);
+export const moves = (p: Lord) => allowance(p) / stride;
 export const holdings = (w: World, side: Side) =>
   w.map.filter((p) => p.owner === side && p.kind !== "C").length;
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
@@ -133,13 +139,13 @@ export function reach(map: Place[], start: number[], steps: number) {
 // Show integer travel points and keep the original units in storage.
 export const stride = 125;
 export const left = (p: Lord) => Math.round(p.moves * stride);
-export const allowance = (p: Lord) => moves(p) * stride;
+export const allowance = (p: Lord) => 2 * stride + extraMovement(p);
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
     board = land(w.chapter),
     k = board.at(i);
   return (
-    range(k, board.at(p.position)) <= (p.built.includes(7) ? 30 : 21) ||
+    range(k, board.at(p.position)) <= sightRadius(p) ||
     w.map.some((v, j) => v.owner === s && range(board.points[j], k) <= 11)
   );
 }
@@ -181,7 +187,7 @@ export function navigation(w: World, s: Side) {
   };
   for (const v of p.seen) light(board.points[v], v === home[other(s)] ? 4 : 7);
   for (const k of p.scouted ?? []) light(k, 17);
-  light(board.at(p.position), p.built.includes(7) ? 30 : 21);
+  light(board.at(p.position), sightRadius(p));
   for (const id of board.extras.keys()) {
     if (observed(w, s, id)) light(board.at(id), 6);
   }
@@ -287,29 +293,21 @@ export function daily(w: World, s: Side) {
     w.map.filter((v) => v.kind === kind && v.owner === s).length;
   return {
     gold:
-      55 + Number(p.built.includes(0)) * 90 + 90 * count("G") + 45 * count("V"),
+      55 +
+      buildingLevel(p, 0) * yields.gold +
+      90 * count("G") +
+      45 * count("V"),
     wood: 1 + 3 * count("W") + count("V"),
     stone: 1 + 3 * count("S") + count("V"),
-    ore: 3 * count("O") + Number(p.built.includes(3)) * 4,
+    ore: 3 * count("O") + buildingLevel(p, 3) * yields.ore,
     gems: 12 * count("T"),
-    xp: Number(p.built.includes(2)) * 30,
+    xp: buildingLevel(p, 2) * yields.xp,
   };
-}
-export function canBuild(p: Lord, id: number) {
-  const b = buildings[id];
-  return (
-    !!b &&
-    !p.work &&
-    !p.built.includes(id) &&
-    p.save.gold >= b[2] &&
-    p.wood >= b[3] &&
-    p.stone >= b[4]
-  );
 }
 export function build(w: World, s: Side, id: number) {
   const p = w.sides[s];
   if (w.pending || w.winner !== undefined || !canBuild(p, id)) return false;
-  const [, , gold, wood, stone, time] = buildings[id];
+  const { gold, wood, stone, time } = project(p, id);
   p.save.gold -= gold;
   p.wood -= wood;
   p.stone -= stone;
@@ -433,11 +431,13 @@ export function makeBattle(
     bonus: (id, friendly) => {
       const s = friendly ? ally : duel ? 1 : defender;
       const lord = w.sides[s];
-      const walls = at === home[s] && lord.built.includes(6);
+      const walls = at === home[s] ? wallBonus(lord) : 0;
       const army = friendly || duel;
       return {
-        health: (walls ? 1.25 : 1) * (army && wounded(w, s, id) ? 0.7 : 1),
-        attack: army && lord.built.includes(4) ? 1.1 : 1,
+        health:
+          (1 + walls / 100) *
+          (army && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
+        attack: army ? 1 + attackBonus(lord) / 100 : 1,
       };
     },
   });
@@ -553,7 +553,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     const p = w.sides[s];
     (s === 0 && guards ? guards : p.save.team).forEach((id, j) => {
       if (!hp[j + (duel && s === 1 ? 4 : 0)])
-        p.hurt[id] = w.day + (p.built.includes(5) ? 2 : 3);
+        p.hurt[id] = w.day + recoverDays(p);
     });
   }
   if (!attackingWin || type === "field") {
@@ -644,8 +644,12 @@ function upkeep(w: World) {
     const p = w.sides[s],
       save = p.save;
     if (p.work && p.work.ready <= w.day) {
-      p.built.push(p.work.id);
-      note(w, leader(w, s) + " completed " + buildings[p.work.id][0] + ".");
+      const id = p.work.id,
+        { target, name } = project(p, id);
+      if (id === keepId) p.castleTier = target;
+      else if (!p.built.includes(id)) p.built.push(id);
+      else (p.upgrades ??= {})[id] = target;
+      note(w, leader(w, s) + " completed " + name + " · Tier " + target + ".");
       delete p.work;
     }
     const income = daily(w, s);
@@ -657,7 +661,7 @@ function upkeep(w: World) {
     save.trainingXp = (save.trainingXp ?? 0) + income.xp;
     p.moves = moves(p);
     if (monday) {
-      if (p.built.includes(1)) save.shards += 100;
+      save.shards += yields.gems * buildingLevel(p, 1);
       if (c.yield === "gold") save.gold += 200;
       if (c.yield === "gems") save.shards += 100;
       if (c.yield === "wood") p.wood += 6;
@@ -707,8 +711,8 @@ function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
-  const project = order.find((i) => !p.built.includes(i));
-  if (project !== undefined) build(w, s, project);
+  const nextBuild = [...order, keepId].find((i) => project(p, i).available);
+  if (nextBuild !== undefined) build(w, s, nextBuild);
   if (save.shards >= 100) {
     const before = [...save.roster];
     summon(save, 1);

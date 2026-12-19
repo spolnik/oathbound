@@ -107,19 +107,63 @@ function shingles(f: Forge, root: T.Group) {
   }
   mesh.geometry.setAttribute("uv", uv);
 }
+// Saw marks, dark joints and paired pegs in the original timber courses.
+function timber() {
+  const map = texture(256, (g) => {
+    g.fillStyle = "#442314";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 8; i++) {
+      const y = i * 32;
+      const band = g.createLinearGradient(0, y, 0, y + 31);
+      band.addColorStop(0, "#ecb675");
+      band.addColorStop(0.14, ["#bd804e", "#b97b41", "#d79856"][i % 3]);
+      band.addColorStop(1, "#884822");
+      g.fillStyle = band;
+      g.fillRect(0, y, 256, 30);
+      for (let k = 0; k < 19; k++) {
+        const v = y + 3 + ((k * 13) % 25);
+        g.strokeStyle = k % 2 ? "#fcca881f" : "#37180832";
+        g.beginPath();
+        g.moveTo(0, v);
+        g.bezierCurveTo(
+          85,
+          v + 5 * Math.sin(i + k),
+          160,
+          v - 5 * Math.cos(k),
+          256,
+          v,
+        );
+        g.stroke();
+      }
+      const x = 32 + ((i * 97) % 188);
+      g.fillStyle = "#4a251b";
+      g.fillRect(x, y, 2, 31);
+      for (const d of [-6, 6])
+        for (const dy of [7, 21]) g.fillRect(x + d, y + dy, 3, 3);
+    }
+  });
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
 class Mason {
+  base = new Forge();
   tile = new Forge();
   tiled = false;
   wall = new Forge();
   f = new Forge();
   roof: number;
   stone: number;
-  constructor(readonly chapter: number) {
+  constructor(
+    readonly chapter: number,
+    readonly level: number,
+  ) {
     this.roof = roofs[chapter];
-    this.stone = stones[chapter];
+    this.stone = level === 3 ? stones[chapter] : 0xffefda;
   }
   finish(root: T.Group, map: T.Texture) {
-    masonry(this.wall, root, map);
+    masonry(this.wall, root, this.level === 3 ? map : timber());
+    if (this.level === 2) masonry(this.base, root, map);
     if (this.tiled) shingles(this.tile, root);
     this.f.mesh(
       root,
@@ -227,6 +271,20 @@ class Mason {
   }
   tower(x: number, z: number, r: number, h: number, spire: number) {
     const f = this.f;
+    if (this.level === 2)
+      this.base.plate(
+        stones[this.chapter],
+        x,
+        h * 0.235,
+        z,
+        r * 1.065,
+        r * 1.14,
+        h * 0.47,
+        1,
+        0,
+        0,
+        16,
+      );
     this.wall.plate(this.stone, x, h / 2, z, r, r * 1.08, h, 1, 0, 0, 16);
     for (const [y, s, t] of [
       [0.13, 1.22, 0.24],
@@ -235,7 +293,19 @@ class Mason {
       [h - 0.13, 1.19, 0.13],
       [h, 1.23, 0.14],
     ])
-      f.plate(y === h ? trim : ledge, x, y, z, r * s, r * s, t, 1, 0, 0, 16);
+      f.plate(
+        this.level === 1 ? (y === h ? plank : oak) : y === h ? trim : ledge,
+        x,
+        y,
+        z,
+        r * s,
+        r * s,
+        t,
+        1,
+        0,
+        0,
+        16,
+      );
     for (let i = 0; i < 12; i++) {
       const a = (pi * i) / 6;
       const bar = (c: number, y: number, d: number, w: number, t: number) =>
@@ -250,7 +320,11 @@ class Mason {
           0,
           a,
         );
-      bar(ledge, h - 0.26, r * 1.06, r * 0.24, 0.25);
+      if (this.level < 3 && i % 2 === 1)
+        bar(oak, h * 0.5, r * 1.047, 0.063, h * 0.9);
+      if (this.level === 3 && i % 3 === 0)
+        bar(brass, h - 0.17, r * 1.19, 0.08, 0.14);
+      bar(this.level === 1 ? oak : ledge, h - 0.26, r * 1.06, r * 0.24, 0.25);
       if (!spire) bar(trim, h + 0.14, r * 1.11, r * 0.34, 0.25);
       if (i % 2 === 0) {
         bar(shadow, h * 0.68, r * 1.025, r * 0.29, 0.38);
@@ -310,7 +384,35 @@ class Mason {
   ) {
     const f = this.f;
     this.wall.box(this.stone, x, h * 0.5, z, w, h, d);
-    f.box(ledge, x, 0.115, z, w + 0.12, 0.23, d + 0.11);
+    if (this.level === 2)
+      this.base.box(
+        stones[this.chapter],
+        x,
+        h * 0.21,
+        z,
+        w + 0.055,
+        h * 0.42,
+        d + 0.055,
+      );
+    if (this.level < 3)
+      for (const side of [-1, 1]) {
+        f.rod(
+          oak,
+          [x + side * w * 0.49, h - 0.08, z + d * 0.505],
+          [x + side * w * 0.23, h * 0.57, z + d * 0.505],
+          0.047,
+        );
+        f.box(oak, x + side * w * 0.217, h / 2, z + d * 0.505, 0.059, h, 0.075);
+      }
+    f.box(
+      this.level === 1 ? oak : ledge,
+      x,
+      0.115,
+      z,
+      w + 0.12,
+      0.23,
+      d + 0.11,
+    );
     f.box(oak, x, h - 0.025, z, w + 0.08, 0.135, d + 0.08);
     this.hip(x, h, z, w + 0.29, d + 0.29, 0.48 + d * 0.18, color);
     for (const s of [-1, 1]) {
@@ -356,9 +458,17 @@ export function keep(
   chapter: number,
   map: T.Texture,
   animate: Animation[],
+  level: number,
 ) {
-  const m = new Mason(chapter),
+  const m = new Mason(chapter, level),
     f = m.f;
+  const trim = level === 1 ? plank : 0xe0c89d,
+    ledge = level === 1 ? oak : 0x9e886e;
+  if (level === 2) {
+    m.base.box(stones[chapter], 0, 0.31, -2.62, 5.32, 0.62, 4.59);
+    m.base.box(stones[chapter], 0, 0.84, -2.85, 3.62, 1.68, 2.85);
+    m.base.box(stones[chapter], 0, 1.24, -0.85, 1.6, 1.87, 1.045);
+  }
   // Terraced inner keep and paired gate towers remain even with no improvements.
   m.wall.box(m.stone, 0, 0.29, -2.62, 5.25, 0.58, 4.52);
   f.box(ledge, 0, 0.55, -2.62, 5.34, 0.14, 4.6);
@@ -383,16 +493,20 @@ export function keep(
     pennant(root, s * 1.82, 5.06, -1.64, m.roof, animate);
   }
   m.tower(-0.46, -3.3, 0.76, 4.05, 1.74);
-  m.tower(0.83, -3.8, 0.51, 3.72, 1.38);
+  if (level === 3) m.tower(0.83, -3.8, 0.51, 3.72, 1.38);
   for (const side of [-1, 1]) {
-    m.tower(1.95 * side, -3.98, 0.49, 2.86, 1.15);
+    if (level >= 2) m.tower(1.95 * side, -3.98, 0.49, 2.86, 1.15);
     m.tower(1.82 * side, -1.64, 0.52, 3.28, 1.37);
-    m.tower(2.2 * side, -0.84, 0.4, 1.89, 0.95);
+    if (level === 3) {
+      m.tower(side * 2.35, -4.43, 0.44, 3.64, 1.29);
+      m.banner(side * 1.17, 2.46, -1.37);
+    }
+    if (level >= 2) m.tower(2.2 * side, -0.84, 0.4, 1.89, 0.95);
     m.wall.box(m.stone, side * 1.65, 0.94, -0.66, 1.5, 1.1, 0.46);
     for (let i = 0; i < 5; i++)
       f.box(trim, side * (1.16 + i * 0.25), 1.58, -0.66, 0.14, 0.23, 0.5);
     m.banner(side * 1.55, 1.1, -0.4);
-    m.tower(side * 0.85, -0.7, 0.32, 2.24, 0.86);
+    m.tower(side * 0.85, -0.7, 0.32, 2.24, level === 1 ? 0 : 0.86);
     m.banner(side * 0.86, 1.64, -0.337);
     for (let i = 0; i < 5; i++) {
       f.box(trim, side * 1.78, 1.51, -3.75 + i * 0.52, 0.14, 1.97, 0.13);
@@ -428,7 +542,7 @@ export function buildPlot(
   map: T.Texture,
   animate: Animation[],
 ) {
-  const m = new Mason(chapter),
+  const m = new Mason(chapter, p.level),
     f = m.f;
   switch (p.id) {
     case 0: // Town hall, clock and open belfry
@@ -549,10 +663,22 @@ export function buildPlot(
       break;
     case 6: // Outer defenses framing the existing road
       for (const s of [-1, 1]) {
+        if (p.level === 2)
+          m.base.box(stones[chapter], s * 3.54, 0.28, 0, 5.05, 0.56, 0.52);
+        if (p.level === 1) {
+          for (let j = 0; j < 20; j++) {
+            const x = s * (1.15 + j * 0.25);
+            f.box(j % 2 ? plank : 0x87542f, x, 0.55, 0.24, 0.218, 1.1, 0.135);
+            f.plate(plank, x, 1.18, 0.24, 0.006, 0.136, 0.21, 1, 0, 0, 5);
+          }
+          for (const y of [0.23, 0.83])
+            f.box(oak, s * 3.54, y, 0.32, 5, 0.084, 0.085);
+        }
         m.wall.box(m.stone, s * 3.54, 0.48, 0, 5.02, 0.96, 0.46);
-        f.box(trim, s * 3.54, 0.98, 0, 5.14, 0.085, 0.54);
-        for (let i = 0; i < 14; i++)
-          f.box(ledge, s * (1.2 + i * 0.35), 1.13, 0, 0.21, 0.25, 0.49);
+        f.box(p.level === 1 ? oak : trim, s * 3.54, 0.98, 0, 5.14, 0.085, 0.54);
+        if (p.level > 1)
+          for (let i = 0; i < 14; i++)
+            f.box(ledge, s * (1.2 + i * 0.35), 1.13, 0, 0.21, 0.25, 0.49);
         m.tower(s * 6.11, 0, 0.48, 1.48, 0);
         m.tower(s * 1, 0, 0.41, 1.61, 0.82);
         m.banner(s * 1, 0.9, 0.45);
@@ -605,34 +731,37 @@ export function worksite(root: T.Group, p: Plot, animate: Animation[]) {
     const x = side * 3.48,
       span = gate ? 4.95 : width,
       depth = gate ? 0.58 : 1.55;
-    f.box(0x825c40, x, 0.036, 0, span + 0.4, 0.07, depth + 0.34);
+    if (!p.complete)
+      f.box(0x825c40, x, 0.036, 0, span + 0.4, 0.07, depth + 0.34);
     const blocks = Math.round(span / 0.38);
-    for (let row = 0; row < 1 + Math.floor(progress * 7); row++) {
-      for (const s of [-1, 1]) {
-        for (let j = 0; j < blocks; j++) {
-          if (s === 1 && Math.abs(j - (blocks - 1) / 2) < 1 && !gate) continue;
-          f.box(
-            (row + j) % 3 ? ledge : trim,
-            x - span / 2 + (span * (j + 0.5)) / blocks,
-            0.15 + row * 0.173,
-            (s * depth) / 2,
-            span / blocks - 0.018,
-            0.16,
-            0.22,
-          );
+    if (!p.complete)
+      for (let row = 0; row < 1 + Math.floor(progress * 7); row++) {
+        for (const s of [-1, 1]) {
+          for (let j = 0; j < blocks; j++) {
+            if (s === 1 && Math.abs(j - (blocks - 1) / 2) < 1 && !gate)
+              continue;
+            f.box(
+              (row + j) % 3 ? plank : oak,
+              x - span / 2 + (span * (j + 0.5)) / blocks,
+              0.15 + row * 0.173,
+              (s * depth) / 2,
+              span / blocks - 0.018,
+              0.16,
+              0.22,
+            );
+          }
+          if (!gate)
+            f.box(
+              ledge,
+              x + (s * span) / 2,
+              0.15 + row * 0.173,
+              0,
+              0.22,
+              0.16,
+              depth - 0.2,
+            );
         }
-        if (!gate)
-          f.box(
-            ledge,
-            x + (s * span) / 2,
-            0.15 + row * 0.173,
-            0,
-            0.22,
-            0.16,
-            depth - 0.2,
-          );
       }
-    }
     for (const s of [-1, 1]) {
       const z = s * (depth * 0.5 + 0.17);
       for (const a of [-1, 0, 1]) {
@@ -666,7 +795,7 @@ export function worksite(root: T.Group, p: Plot, animate: Animation[]) {
           0.134,
         );
     }
-    if (progress >= 0.5 && !gate) {
+    if (progress >= 0.5 && !gate && !p.complete) {
       for (const a of [-1, 0, 1])
         for (const s of [-1, 1])
           f.rod(

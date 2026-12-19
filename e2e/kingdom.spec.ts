@@ -386,3 +386,56 @@ test("Kingdoms builds from a 3D plot, restores its worksite and finishes in plac
   await expect(page.locator(".plotInfo")).toContainText("Town hall");
   expect(errors).toEqual([]);
 });
+
+test("Kingdoms restores a keep upgrade, then upgrades a working hall in place", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (msg.text().includes("THREE.WebGLRenderer:")) errors.push(msg.text());
+  });
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  book.games[0] = w;
+  p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.save.gold = 4000;
+  p.wood = p.stone = 60;
+  await seedWorld(page, book);
+  const click = (name: string) => button(page, name).click();
+  const resume = async (day: number) => {
+    await click("Kingdoms");
+    await click("Resume · Day " + day);
+    await click("Castle");
+    await expect(
+      page.locator(".capitalView canvas[data-terrain=ready]"),
+    ).toBeVisible();
+  };
+  await resume(1);
+  const panel = page.locator(".keepProgress");
+  await panel.getByRole("button", { name: /Upgrade castle/ }).click();
+  await expect(panel).toContainText("Ready day 6");
+  await click("End turn");
+  await expect(panel).toContainText("4 days left");
+  await page.reload();
+  await resume(2);
+  await expect(panel).toContainText("4 days left");
+  for (let i = 0; i < 4; i++) await click("End turn");
+  await expect(panel).toContainText("0/9 buildings at tier II");
+  await expect(panel.getByRole("button")).toBeDisabled();
+  await click("Plots");
+  await page.locator('[data-plot="0"]').click();
+  const info = page.locator(".plotInfo");
+  await expect(info).toContainText("+180 gold");
+  await info.getByRole("button", { name: /Upgrade/ }).click();
+  await expect(info).toContainText("Upgrading");
+  await expect(page.locator(".dailyIncome")).toContainText("+145 gold");
+  await click("End turn");
+  await click("End turn");
+  await expect(info).toContainText("Built · Tier II");
+  await expect(panel).toContainText("1/9 buildings at tier II");
+  await expect(page.locator(".dailyIncome")).toContainText("+235 gold");
+  expect(errors).toEqual([]);
+});
