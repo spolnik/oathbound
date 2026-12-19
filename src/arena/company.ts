@@ -1,3 +1,4 @@
+import { animateFoci } from "./elementalFocus";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
@@ -234,15 +235,7 @@ export function recruit(parent: T.Object3D, id: number) {
     thigh: bone("Thigh" + s),
     knee: bone("Knee" + s),
   }));
-  if (mages.includes(id)) {
-    const map = haze(),
-      color = [0xff5b0d, 0x55caff, 0xb0fe12, 0xc785ff][mages.indexOf(id)];
-    for (const i of [0, 1]) {
-      const aura = glow(arms[i].hand, map, color, i ? 0.52 : 0.32);
-      aura.position.set(0, i ? 0.62 : -0.077, i ? 0 : 0.04);
-      aura.material.opacity = 0.8;
-    }
-  }
+  const focus = mages.includes(id) ? animateFoci(id, arms) : undefined;
   if (id === flamus || id === malrec) {
     const map = haze();
     const flame = id === flamus;
@@ -290,6 +283,7 @@ export function recruit(parent: T.Object3D, id: number) {
     role: roles[id],
     head: bone("Head"),
     cape: bone("Mantle"),
+    ...(focus ? { focus } : {}),
     rest: { id, hip: hips.position.y, spine: body.position.y },
   };
 }
@@ -308,6 +302,7 @@ export function animateRecruit(
 ) {
   // Settle all secondary motion once the body reaches the stones.
   if (down === 1) t = 0;
+  k.focus?.(t, swing, down);
   const { id, hip, spine } = k.rest;
   // Stagger the idle breath and glance even among units of the same role.
   const beat =
@@ -393,10 +388,11 @@ export function animateRecruit(
         arm.rotation.x = -0.76 * swing;
         hand.rotation.x = 0.93 * swing;
       } else if (k.role === "Mage") {
-        arm.rotation.x = -0.19 - 0.77 * swing;
-        elbow.rotation.x = -1.24 + 0.83 * swing;
-        arm.rotation.z = -0.2;
-        hand.rotation.y = 0.42;
+        // The elbow and supinated palm are already posed in Blender.
+        arm.rotation.x = -0.42 * swing;
+        elbow.rotation.x = -0.084 * breath + 0.23 * swing;
+        hand.rotation.x = -elbow.rotation.x + 0.34 * swing;
+        hand.rotation.y = -0.33;
       }
     } else if (id === 5 ? i === 0 : i === 1) {
       arm.rotation.x = -0.23 * swing;

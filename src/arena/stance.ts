@@ -134,11 +134,16 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
     caster = k.role === "Cleric" || k.role === "Mage",
     reaver = k.role === "Reaver";
   const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
-  const flex = (caster ? 0.15 : reaver ? 0.28 : 0.22) + motions[id][1] * 0.002;
+  const flex =
+    k.role === "Mage"
+      ? 0.102
+      : (caster ? 0.15 : reaver ? 0.28 : 0.22) + motions[id][1] * 0.002;
   const twist = ranger ? -0.52 : caster ? -0.19 : reaver ? 0.19 : -0.34;
   const lean = (caster ? 0.095 : reaver ? 0.265 : 0.195) * ready;
   k.hips.position.y -=
-    weight * proportions(id).body * (0.051 + flex * flex * 0.5);
+    weight *
+    proportions(id).body *
+    ((k.role === "Mage" ? 0.018 : 0.051) + flex * flex * 0.5);
   k.body.rotation.x += lean;
   k.body.rotation.y += twist * ready;
   k.head.rotation.x -= lean * 0.78;
@@ -146,8 +151,11 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
   k.cape.rotation.x += 0.14 * ready;
   k.legs.forEach(({ thigh, knee }, i) => {
     const lead = i ? 1 : -1;
-    thigh.rotation.x -= (flex + 0.29 * lead) * weight;
-    thigh.rotation.z += lead * 0.16 * weight;
+    // A long robe limits the forward stride. Keep both knees inside
+    // the fabric while still setting the left foot ahead of the right.
+    const stride = k.role === "Mage" ? 0.095 : 0.29;
+    thigh.rotation.x -= (flex + stride * lead) * weight;
+    thigh.rotation.z += lead * (k.role === "Mage" ? 0.11 : 0.16) * weight;
     knee.rotation.x += 2 * flex * weight;
   });
   if (!("rest" in k)) return;

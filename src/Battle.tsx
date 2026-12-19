@@ -11,7 +11,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
-import { code, scenery } from "./game";
+import { code, scenery, mages } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { Effects, BattleEffects } from "./BattleEffects";
@@ -237,11 +237,28 @@ export function Battle({
     };
   }, [classic, fight, chapter]);
   useEffect(() => {
-    if ((!classic && !ready) || paused || (waiting && !auto)) return;
+    if ((!classic && !ready) || paused) return;
+    const choosing = waiting && !auto;
+    // While aiming, only the presentation clock advances. Throttle the
+    // idle Tower scene and keep the current turn, targets and camera.
+    if (
+      choosing &&
+      (classic || reduced.current || !ids.some((id) => mages.includes(id)))
+    )
+      return;
     let id = 0,
       last = performance.now();
     const c = clock.current;
     function tick(now: number) {
+      if (choosing) {
+        if (now - last >= 40) {
+          c.t += Math.min(0.1, (now - last) / 1000);
+          last = now;
+          scene.current?.draw(c.step, c.p, c.t, lens.current);
+        }
+        id = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.18, (now - last) / 1000) * speed;
       last = now;
       c.t += dt;

@@ -1,8 +1,10 @@
 # Oathbound model review
 
-I compared the original 60 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 65 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
+
+I also checked Blackguard and all four Tower mages in Battle stance, then watched both Battle cry previews. The updated gauntlets and magical effects move with their grip joints. The scores below still refer to the full figure and head at rest.
 
 I rechecked the axe mounts on Corvin, Talan, Sylra, Durgan, Runa, Rakka, Rhaz and King Durgrim after moving their double blades to the far end of each handle. They now rest blade-down just above the plinth. The Gallery’s Battle stance turns the cutting edge forward. The earlier likeness scores still refer to the neutral pose.
 
@@ -24,7 +26,7 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Seraph | 9.5 | 9.5 | 9.5 | Her slimmer gauntlets, two belts, split ivory skirts and smaller shoulders follow the full painting. Blonde waves now spill over both sides of the mantle. | The front locks hang farther down than in the painting. The cheek inlay is simpler and the ivory cloak needs more embroidered leaves. |
 | Outlaw | 9.2 | 9.2 | 9.2 | The raised hood casts a clear shadow over the eyes. Stray threads catch light on all three turns of the neckerchief. | The skirt and cloak have cleaner hems and less patchwork than in the reference. |
 | Raider | 9.3 | 9.1 | 9.2 | Thicker fur frames the coif. Stray copper whiskers emerge between the cheek and the braids. | The mail looks more regular on the back of the head than it does around the face. |
-| Blackguard | 9.3 | 9.3 | 9.3 | Two ember slits follow the sharp downward curve of the brow into the central ridge. The darker steel catches light at the tips of the crown. | The helmet still shares much of its lower silhouette with Corvin. |
+| Blackguard | 9.3 | 9.3 | 9.3 | Both gloves follow their weapon grips through battle stance. The visor stays clear during a sword raise. | The lower helmet still shares its outline with Corvin. |
 | Dread King | 9.4 | 9.3 | 9.4 | Worn teeth and weathered bone catch the light separately. His torn veil spreads beneath the crown and above the ember skull. | The painted skull has deeper shadows along the cheeks and a wider snarl. |
 | Ashwing | 9.5 | 9.4 | 9.5 | Overlapping bronze plates turn with the throat. The veins fan out from armored wing joints, and the mouth glows between the teeth as the jaw opens. | The wings stand more upright and the tail curls more tightly than in the painting. |
 | Flamus | 9.5 | 9.3 | 9.4 | The flame crest comes to a clean point above the engraved waist. The golden eyes and ember tips stay bright in profile. | His boots are more copper than the black and gold in the illustration. |
@@ -70,8 +72,8 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
 | Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
 | King Mardok | 8.7 | 8.6 | 8.7 | The black crown and red jewel sit high above the tusks. The orange cloak is unmistakable. | The armor needs more chipped edges and soot around the raised spikes. |
-| Veyr | 8.5 | 8.7 | 8.6 | The forked staff, blackened visor and crimson mantle distinguish him from the other wardens. | The tips of the crown are more regular than the flames in the painting. |
-| Nivara | 8.5 | 8.7 | 8.6 | The ice crown and silver eyelights read well on the dark blue silhouette. | The silver locks fall behind the shoulders and lack the loose front curls. |
-| Orren | 8.4 | 8.8 | 8.6 | The antler forks are recognizable from a distance. The bronze rear plates close the helmet. | The foliage is sparser than in the painting. |
-| Zephyra | 8.4 | 8.5 | 8.4 | The wing crests flare out above the violet mantle. | The individual feathers have sharper edges and less curvature than in the illustration. |
+| Veyr | 9.3 | 9.5 | 9.4 | Tapered flame horns, a black visor and glowing seams match the furnace colors in the painting. Flames rise from the staff and the cupped gauntlet. | The crown is more symmetrical than the tongues of fire in the portrait. |
+| Nivara | 9.2 | 9.4 | 9.3 | Faceted ice spires, silver temple locks and a revolving snow crystal give her a clear silhouette. | The rear locks still move as a group when she turns her head. |
+| Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
+| Zephyra | 9.2 | 9.4 | 9.3 | Curved feather vanes extend from the temples to the shoulders. Violet discharges travel around the staff and palm. | The painted silk has more movement at the hem. |
 | Vesperwing | 8.8 | 8.8 | 8.8 | Two hooked wings, a serrated jaw and a bright tail barb stand out on the Tower stones. | The neck is thicker and the chest is lower than in the painting. |

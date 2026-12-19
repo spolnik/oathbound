@@ -294,6 +294,12 @@
     linear-gradient(#1b1311bb, #080709de),
     url(/road.webp) center / cover;
 }
+@media (min-width: 1001px) and (max-aspect-ratio: 6/5) {
+  .codex {
+    grid-template-rows: clamp(50px, 3vw + 16px, 70px) minmax(0, 69vw);
+    align-content: center;
+  }
+}
 .titleGallery .codex {
   --bar: 48px;
 }

@@ -2,11 +2,19 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { animateFoci } from "../src/arena/elementalFocus";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
 import { animateRecruit } from "../src/arena/company";
-import { names, roles, proportions, realmUnit, realmUnits } from "../src/game";
+import {
+  names,
+  mages,
+  roles,
+  proportions,
+  realmUnit,
+  realmUnits,
+} from "../src/game";
 
 async function scene(path: string) {
   const bytes = await readFile(
@@ -531,3 +539,68 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
   }
   expect(motionsSeen.size).toBe(names.length);
 });
+test("Blackguard's gloves are modeled at the two weapon pivots", async () => {
+  const root = await scene("knights/14");
+  for (const side of ["L", "R"]) {
+    const grip = root.getObjectByProperty(
+      "name",
+      "Grip" + side + "HarnessBlackguard",
+    )!;
+    const bounds = new Box3().setFromObject(grip);
+    const pivot = grip.parent!.getWorldPosition(new Vector3());
+    expect(bounds.distanceToPoint(pivot)).toBeLessThan(0.012);
+    expect(bounds.getCenter(new Vector3()).distanceTo(pivot)).toBeLessThan(
+      0.045,
+    );
+  }
+});
+
+test.each(mages)(
+  "mage %i keeps two animated sources on the exported orbs",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const joints = new Map<string, Object3D>();
+    root.traverse((o) => joints.set(o.userData.rigJoint, o));
+    const arms = ["R", "L"].map((s) => ({ hand: joints.get("Grip" + s)! }));
+    const animate = animateFoci(id, arms, new Texture());
+    for (const [index, { hand }] of arms.entries()) {
+      const source = hand.children.find((o) =>
+        o.name.startsWith("Grip" + (index ? "L" : "R") + "Focus"),
+      ) as Mesh;
+      const group = hand.children.find((o) => o.type === "Group")!;
+      const mesh = group.children.find((o) => o instanceof Mesh) as Mesh;
+      source.geometry.computeBoundingSphere();
+      const bounds = source.geometry.boundingSphere!;
+      expect(group.position.distanceTo(bounds.center)).toBeLessThan(0.0001);
+      if (!index) {
+        const glove = hand.children.find((o) =>
+          o.name.startsWith("GripREnamel"),
+        ) as Mesh;
+        glove.geometry.computeBoundingBox();
+        expect(bounds.center.y - bounds.radius).toBeGreaterThan(
+          glove.geometry.boundingBox!.max.y,
+        );
+        expect(bounds.center.y).toBeLessThan(0.16);
+      }
+      animate(0.12, 0, 0);
+      const first = mesh.geometry.attributes.position.array.slice();
+      animate(0.62, 0, 0);
+      expect(
+        mesh.geometry.attributes.position.array.some(
+          (v: number, i: number) => v !== first[i],
+        ),
+      ).toBe(true);
+      hand.rotation.set(-1.3, 1, 0.7);
+      animate(0.9, 1, 0);
+      expect(
+        group
+          .getWorldPosition(new Vector3())
+          .distanceTo(source.localToWorld(bounds.center.clone())),
+      ).toBeLessThan(0.0001);
+      animate(1, 0, 1);
+      expect(group.visible).toBe(false);
+      animate(2, 0, 0);
+      expect(group.visible).toBe(true);
+    }
+  },
+);

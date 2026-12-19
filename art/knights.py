@@ -1050,6 +1050,10 @@ def cloak():
                 1.8,
             )
         return
+    if fitting and fitting.casting_hand:
+        # The mage's pauldrons sit over the cape. Leave the brooch area
+        # open for the jeweled pectoral instead of wrapping a shawl over it.
+        return
     # Folds of cloth gathering around the clasp.
     for s in (-1, 1):
         if idx in (2, 5, 10, 13):
@@ -2098,7 +2102,7 @@ def pauldron_spur(origin, offset):
         orb("Onyx", *rows[2][i][:3], 2, 2, 2, n=6)
 
 
-def arm(s):
+def arm(s, casting_hand=None):
     fx, fy, sx, sy = armor[idx][4:]
     a = s * (width + 6)
     b = s * (width + (25 if dawn_fit() else 38))
@@ -2127,7 +2131,10 @@ def arm(s):
             hand = (0, 335, 146)
         if idx == 10:
             hand = (0, 425, 136)
-    x, y, z = hand
+    if casting_hand:
+        hand = (a - 76, 310, 137)
+    if s > 0 and fitting and fitting.casting_hand:
+        hand = (166 if dawn_fit() else 192, 310, 140)
     joint("Arm" + side, "Spine", (a, 228, 0))
     sleeve = 0.76 if dawn_fit() else 0.86 if slender else 1
     loft(
@@ -2288,6 +2295,7 @@ def arm(s):
                 (1472, 295, 23, 11),
             )
     joint("Grip" + side, "Elbow" + side, hand)
+    x, y, z = hand
     # Thumb and individual knuckles wrap the haft. Unoccupied hands
     # hang at the hip with the fingers naturally curled.
     open_hand = (s < 0 and idx in RANGERS + CLERICS) or (s > 0 and idx in (2, 5, 7, 13))
@@ -2333,6 +2341,9 @@ def arm(s):
                 [3.3, 2.1, 1.7, 0.1],
                 5,
             )
+        return
+    if casting_hand:
+        casting_hand(x, y, z)
         return
     gauntlet(x, y, z, s, open_hand)
     if dawn_fit():

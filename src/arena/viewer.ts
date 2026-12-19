@@ -1,4 +1,5 @@
 import * as T from "three";
+import { elementalColors } from "./elementalFocus";
 import { battleStance } from "./stance";
 export { prepareKnights } from "./company";
 import {
@@ -141,6 +142,20 @@ export function viewer(
     );
     heat.position.set(0, -0.104, 0.298);
     model.arms[1].hand.add(heat);
+  }
+  if (mages.includes(id)) {
+    // Colored bounce lights follow both orbs in the Gallery. Keep the
+    // battle renderer on emissive geometry for the larger group scenes.
+    for (const { hand } of model.arms) {
+      if (!hand.userData.focus) continue;
+      const light = new T.PointLight(
+        elementalColors[mages.indexOf(id)],
+        0.082,
+        0.63,
+      );
+      light.position.fromArray(hand.userData.focus);
+      hand.add(light);
+    }
   }
   if (id === malrec || id === flamus) {
     const darkMagic = id === malrec;
@@ -341,7 +356,7 @@ export function viewer(
         (zoom === 1 ? 1.04 : 1.75) * body,
         (Math.max(
           mages.includes(id)
-            ? 4.85
+            ? 4.98
             : id === 0
               ? 4.58
               : 4.46 * (short ? body + 0.095 : body),
@@ -366,8 +381,15 @@ export function viewer(
     if (acting && !portrait && !still && !drake(id)) {
       // Give a leaping knight room above the head without moving the plinth.
       const rise = Math.sin(p * Math.PI) ** 2;
-      camera.position.z += rise * 1.24;
-      camera.lookAt(0, body * 0.985 + (short ? 0.07 : 0) + rise * 0.18, 0);
+      // Blackguard brings the sword upright early in his shield salute.
+      const salute =
+        id === 14 ? Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2 : 0;
+      camera.position.z += rise * 1.24 + salute * 0.84;
+      camera.lookAt(
+        0,
+        body * 0.985 + (short ? 0.07 : 0) + rise * 0.18 + salute * 0.16,
+        0,
+      );
     }
     if (import.meta.env.DEV && eyeLevel && !drake(id)) {
       camera.position.set(0, eye + 0.027, 0.93 * head);

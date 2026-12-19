@@ -112,6 +112,8 @@ def solid(key, color, metal=0, glow=0):
 
 
 class Fitting:
+    casting_hand = None
+
     def __init__(self, unit):
         self.__dict__.update(unit)
         self.rng = Random(586 + self.id)
@@ -327,7 +329,7 @@ class Fitting:
         k.tabard()
         for k.side, sign in (("R", -1), ("L", 1)):
             k.leg(sign)
-            k.arm(sign)
+            k.arm(sign, self.casting_hand if sign < 0 else None)
         if self.role == "Cleric":
             k.part = "Hips"
             k.loft(

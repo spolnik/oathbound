@@ -1,4 +1,6 @@
 import * as T from "three";
+import { elementalColors } from "./elementalFocus";
+import { mages } from "../game";
 import { smooth, texture } from "./effects";
 
 // Backlight chosen to match each painting, in roster order.
@@ -15,7 +17,9 @@ export function galleryLight(
   camera: T.PerspectiveCamera,
   id: number,
 ) {
-  const accent = new T.Color(accents[id] ?? 0xffbf75);
+  const accent = new T.Color(
+    elementalColors[mages.indexOf(id)] ?? accents[id] ?? 0xffbf75,
+  );
   const rim = new T.DirectionalLight(accent, id >= 14 ? 3.8 : 1.65);
   rim.position.set(1.7, 0.6, -2.6);
   scene.add(rim, camera);

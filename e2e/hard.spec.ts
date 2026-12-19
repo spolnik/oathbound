@@ -165,7 +165,13 @@ for (const [i, effect] of ["burn", "freeze", "shield", "shock"].entries()) {
     );
     await page.addInitScript(() => {
       localStorage.setItem("oathbound.battleSpeed", "1");
-      Math.random = () => 0.42;
+      // Keep combat rolls near 0.42 while letting Three.js assign distinct
+      // material and texture UUIDs to the mages and their effects.
+      let seed = 42;
+      Math.random = () => {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return 0.41 + 0.02 * (seed / 2 ** 32);
+      };
     });
     await profile(
       page,
@@ -199,3 +205,31 @@ for (const [i, effect] of ["burn", "freeze", "shield", "shock"].entries()) {
     expect(errors).toEqual([]);
   });
 }
+test("Tower magic keeps moving during manual targeting without advancing the turn", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Shader"))
+      errors.push(message.text());
+  });
+  await page.addInitScript(() =>
+    localStorage.setItem("oathbound.autoBattle", "off"),
+  );
+  await profile(page, 0, 9);
+  await page.getByRole("button", { name: "Tower", exact: true }).click();
+  await page.getByRole("button", { name: "Begin battle", exact: true }).click();
+  const actor = page.locator(".orderHeader h2");
+  await expect(actor).toBeVisible({ timeout: 15000 });
+  const name = await actor.innerText();
+  const field = page.locator(".arena canvas");
+  const first = await field.screenshot();
+  await page.waitForTimeout(500);
+  expect(first.equals(await field.screenshot())).toBe(false);
+  await expect(actor).toHaveText(name);
+  await expect(
+    page.locator(".arena").getByRole("switch", { name: "Auto battle" }),
+  ).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
