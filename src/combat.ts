@@ -9,7 +9,17 @@ import {
   type Effect,
   type Status,
 } from "./status";
-import { affinity, attributes, names, roles, ranks, type Save } from "./game";
+import {
+  mages,
+  veyr,
+  wyvern,
+  affinity,
+  attributes,
+  names,
+  roles,
+  ranks,
+  type Save,
+} from "./game";
 
 import { kit, type Skill } from "./abilities";
 import { hardTrial, encounter, type Mode } from "./modes";
@@ -18,7 +28,12 @@ export const maxRounds = 40;
 export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
 export type LiveBattle = ReturnType<typeof createBattle>;
 type Choice = { skill: number; target: number };
-type Option = { skill: Skill; remaining: number; targets: number[] };
+type Option = {
+  shocked?: boolean;
+  skill: Skill;
+  remaining: number;
+  targets: number[];
+};
 export type Turn = {
   actor: number;
   round: number;
@@ -37,7 +52,7 @@ export type Frame = {
   statuses: Status[][];
   resisted: number[];
   affected: number[];
-  tick?: "burn" | "poison" | "regen";
+  tick?: "burn" | "poison" | "regen" | "freeze";
   counter?: boolean;
   burnTick?: boolean;
   skill?: Skill;
@@ -81,6 +96,18 @@ export function createBattle(
           ? 0.88
           : 0.94
         : 1);
+    if (mages.includes(id) || id === wyvern) {
+      const mage = id !== wyvern;
+      return {
+        ...resistanceStats,
+        hp: Math.round((mage ? 550 : 247) * scale),
+        atk: (mage ? 68 : 40) * scale,
+        def: (mage ? 21 : 15) + growth * 1.6,
+        speed: (mage ? 97 : 81) + Math.min(42, growth * 1.25),
+        crit: 7,
+        damage: 145,
+      };
+    }
     if (id >= 19) {
       const king = ranks[id] === 5;
       const guardian = roles[id] === "Guardian";
@@ -155,6 +182,16 @@ export function createBattle(
     return amount;
   }
   function hurt(source: number, i: number, value: number) {
+    // Replace the object on absorption to preserve previous frame snapshots.
+    const shield = statuses[i].find((s) => s.kind === "shield");
+    if (shield?.capacity) {
+      const absorbed = Math.min(shield.capacity, Math.round(value));
+      const capacity = shield.capacity - absorbed;
+      statuses[i] = statuses[i].flatMap((s) =>
+        s !== shield ? [s] : capacity ? [{ ...s, capacity }] : [],
+      );
+      value = Math.round(value) - absorbed;
+    }
     const damage = Math.min(
       hp[i] - (has(i, "immortal") ? 1 : 0),
       Math.round(value),
@@ -175,10 +212,18 @@ export function createBattle(
         (100 + stats(i).def),
     );
   }
-  function upkeep(slot: number) {
+  function upkeep(slot: number, ignite = false) {
+    if (!ignite && ids[slot] === veyr && lost(slot) > 0) {
+      const change = hp.map(() => 0);
+      change[slot] = heal(slot, slot, units[slot].hp * 0.04);
+      record(slot, names[veyr] + " · Furnace heart", change, [slot], {
+        tick: "regen",
+      });
+    }
     // Resolve each damage type once. Split rounded damage between the
     // individual sources, oldest first, even if a caster has died.
     for (const kind of ["burn", "poison", "regen"] as const) {
+      if (ignite && kind !== "burn") break;
       const layers = statuses[slot].filter((s) => s.kind === kind);
       if (!layers.length) continue;
       const change = hp.map(() => 0);
@@ -220,6 +265,13 @@ export function createBattle(
       if (!hp[slot]) return;
     }
   }
+  function expire(actor: number, existing: Set<Status>) {
+    statuses[actor] = statuses[actor]
+      .map((s) =>
+        existing.has(s) && !isDot(s.kind) ? { ...s, turns: s.turns - 1 } : s,
+      )
+      .filter((s) => s.turns > 0);
+  }
   function resolve(actor: number, skill: Skill, affected: number[]) {
     const change = hp.map(() => 0);
     const resisted: number[] = [];
@@ -244,26 +296,37 @@ export function createBattle(
         }
       }
       const add = (kind: Effect, turns: number) =>
-        applyEffect(statuses[i], { kind, turns, source: actor });
+        applyEffect(statuses[i], {
+          kind,
+          turns,
+          source: actor,
+          ...(kind === "shield"
+            ? { capacity: Math.round(units[i].hp * 0.15) }
+            : {}),
+        });
       if (skill.effect && !isDot(skill.effect))
         add(skill.effect, skill.duration!);
       for (let j = 0; j < (skill.burn ?? 0); j++) add("burn", 1);
       for (let j = 0; j < (skill.poison ?? 0); j++) add("poison", 2);
     }
     // Count complete turns of the holder only. Never shorten a fresh self-cast.
-    statuses[actor] = statuses[actor]
-      .map((s) =>
-        existing.has(s) && !isDot(s.kind) ? { ...s, turns: s.turns - 1 } : s,
-      )
-      .filter((s) => s.turns > 0);
+    expire(actor, existing);
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
       skill,
       resisted,
     });
+    if (skill.ignite)
+      for (const i of affected) if (hp[i] && has(i, "burn")) upkeep(i, true);
     if (skill.healing) return;
     for (const defender of affected) {
       if (!hp[actor]) break;
-      if (!hp[defender] || !has(defender, "counter")) continue;
+      if (
+        !hp[defender] ||
+        has(defender, "freeze") ||
+        has(defender, "shock") ||
+        !has(defender, "counter")
+      )
+        continue;
       const response = hp.map(() => 0);
       response[actor] = -strike(defender, actor, 65);
       record(
@@ -293,13 +356,29 @@ export function createBattle(
           if (!living(allied).length) return !allied;
           continue;
         }
+        if (has(actor, "freeze")) {
+          expire(actor, new Set(statuses[actor]));
+          record(
+            actor,
+            names[ids[actor]] + " · Frozen · Turn lost",
+            hp.map(() => 0),
+            [actor],
+            { tick: "freeze" },
+          );
+          continue;
+        }
+        const shocked = has(actor, "shock");
         const friends = living(allied);
         const taunt = taunts[Number(!allied)];
         const afflicted = (i: number) =>
           statuses[i].some((s) => harmful.has(s.kind));
         const options = kit(ids[actor]).map((skill, k) => ({
           skill,
-          remaining: Math.max(0, readyAt[actor][k] - round),
+          shocked: shocked && k > 0,
+          remaining: Math.max(
+            shocked && k > 0 ? 1 : 0,
+            readyAt[actor][k] - round,
+          ),
           targets: skill.healing
             ? friends.filter(
                 (i) =>
@@ -330,17 +409,25 @@ export function createBattle(
             signature.targets.some((i) => !has(i, signature.skill.effect!)));
         // Lead with the established area attack or taunt. Save the other
         // cooldown for the gap, unless the party needs immediate protection.
+        const detonate = available.find(
+          (o) => o.skill.ignite && o.targets.some((i) => has(i, "burn")),
+        );
         const best =
+          detonate ??
+          (mages.includes(ids[actor]) && useful ? signature : undefined) ??
           urgent ??
           available.find(
             (o) =>
               o.skill.cooldown &&
               !o.skill.effect &&
+              !o.skill.ignite &&
               !o.skill.healing &&
               (o.skill.group || o.skill.taunt || o.skill.weakest),
           ) ??
           (useful ? signature : undefined) ??
-          available.find((o) => o.skill.cooldown && !o.skill.effect) ??
+          available.find(
+            (o) => o.skill.cooldown && !o.skill.effect && !o.skill.ignite,
+          ) ??
           options[0];
         const option = choice ? options[choice.skill] : best;
         const { skill, targets: legal } = option;

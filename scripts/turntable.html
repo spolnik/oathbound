@@ -6,6 +6,8 @@
       import { viewer, prepareKnights } from "/src/arena/viewer.ts";
       import {
         names,
+        mages,
+        wyvern,
         realmUnit,
         specialArt,
         specialAtlas,
@@ -22,18 +24,29 @@
       const face = await img("/knights.webp");
       window.roster = names;
       window.review = async (id) => {
-        const unit = realmUnit(id);
+        const unit = mages.includes(id)
+          ? { face: [-1, id - 60], full: [-1, id - 60] }
+          : realmUnit(id);
         const portrait =
-          unit && (await img("/realms/faces-" + unit.face[0] + ".webp"));
-        const dragon = id === 16,
+          unit &&
+          (await img(
+            mages.includes(id)
+              ? "/faces.webp"
+              : "/realms/faces-" + unit.face[0] + ".webp",
+          ));
+        const dragon = id === 16 || id === wyvern,
           ref = await img(
-            unit
-              ? "/realms/company-" + unit.full[0] + ".webp"
-              : specialArt(id)
-                ? specialAtlas
-                : dragon
-                  ? "/ashwing-gallery.png"
-                  : "/company-" + Math.floor(id / 4) + ".webp",
+            id === wyvern
+              ? "/wyvern.webp"
+              : mages.includes(id)
+                ? "/mages.webp"
+                : unit
+                  ? "/realms/company-" + unit.full[0] + ".webp"
+                  : specialArt(id)
+                    ? specialAtlas
+                    : dragon
+                      ? "/ashwing-gallery.png"
+                      : "/company-" + Math.floor(id / 4) + ".webp",
           );
         await prepareKnights([id]);
         const src = document.createElement("canvas");
@@ -72,7 +85,11 @@
                     h,
                   );
                 } else {
-                  const cols = unit.face[0] === 3 ? 3 : 4,
+                  const cols = mages.includes(id)
+                      ? 2
+                      : unit.face[0] === 3
+                        ? 3
+                        : 4,
                     size = portrait.width / cols,
                     index = unit.face[1];
                   ctx.drawImage(

@@ -3,6 +3,8 @@ import {
   realmUnits,
   house,
   malrec,
+  mages,
+  wyvern,
   flamus,
   cleared,
   awardPartyXp,
@@ -38,7 +40,7 @@ function towerFoes(s: number) {
   }
   const hero =
     challengers[(band + (s % 10)) % Math.min(challengers.length, 4 + band)];
-  if (s % 10 === 9) return [14, band >= 2 ? malrec : 13, hero, 15];
+  if (s % 10 === 9) return [wyvern, mages[band % mages.length], wyvern];
   if (s % 10 === 7 && band >= 2) return [14, hero, 13, malrec];
   const party = towerParties[s % towerParties.length].slice();
   party[1] = hero;
@@ -92,6 +94,7 @@ export function encounter(save: Save, mode: Mode, s: number) {
     const boss = s % 10 === 9;
     const foes = towerFoes(s);
     if (hard) {
+      if (boss) foes.push(challengers[Math.floor(s / 10)]);
       const reinforcements = [...visitors, ...guards].filter(
         (u) => !foes.includes(u.id),
       );
@@ -120,7 +123,8 @@ export function encounter(save: Save, mode: Mode, s: number) {
 }
 export function gems(s: number, first: boolean, hard = false) {
   const boss = s % 10 === 9;
-  return (hard ? 1.5 : 1) * (first ? (boss ? 300 : 100) : boss ? 20 : 10);
+  if (boss && first) return 500;
+  return (hard ? 1.5 : 1) * (first ? 100 : boss ? 20 : 10);
 }
 export const battleXp = (mode: Mode, lv: number, first: boolean) =>
   campaignXp(lv, first) / (mode === "Campaign" ? 1 : 10);

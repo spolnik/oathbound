@@ -9,6 +9,7 @@ from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 
+import sys
 import numpy as np
 import bpy
 from mathutils import Vector as V
@@ -19,6 +20,7 @@ root = Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 random = Random(311)
+wyvern = "--wyvern" in sys.argv
 
 
 def blender(p):
@@ -166,6 +168,14 @@ def bake(mat):
             + noise
         )
         pigment = np.array([0.575, 0.448, 0.379]) * (1 - 0.38 * y[..., None])
+    if wyvern and mat != keratin:
+        tint = {
+            "DrakeFace": (0.15, 0.44, 0.28),
+            "DrakeScute": (0.68, 0.73, 0.11),
+            "DrakeEmbers": (0.42, 0.87, 0.025),
+            "DrakeRuby": (0.23, 0.49, 0.21),
+        }
+        pigment = np.array(tint[mat.name])
     pixels = np.ones((*x.shape, 4), dtype=np.float32)
     pixels[:, :, :3] = np.clip(color[..., None] * pigment, 0, 1)
     image = bpy.data.images.new(mat.name, width=320, height=320, alpha=False)
@@ -208,6 +218,25 @@ patches = {
     bone: [(393, 83, 446, 127), (359, 90, 405, 123)],
     wing: [(834, 314, 963, 641)],
 }
+if wyvern:
+    patches.update(
+        {
+            hide: [(320, 676, 388, 736), (444, 350, 506, 424)],
+            scale: [
+                (429, 343, 488, 424),
+                (291, 690, 361, 773),
+                (421, 616, 475, 676),
+                (373, 632, 444, 679),
+            ],
+            crest: [(552, 215, 605, 268), (459, 294, 512, 357)],
+            wing: [(815, 381, 925, 484)],
+            bone: [(648, 285, 733, 366), (650, 302, 699, 344)],
+        }
+    )
+    for mat in (eye, fire):
+        shader = mat.node_tree.nodes["Principled BSDF"]
+        shader.inputs["Emission Color"].default_value = (0.53, 1, 0.028, 1)
+        shader.inputs["Base Color"].default_value = (0.31, 0.86, 0.025, 1)
 origins = {}
 parts = defaultdict(lambda: ([], [], []))
 
@@ -540,7 +569,7 @@ for i in range(35):
 for i in (-1, 0, 1):
     tube(
         tail,
-        crest,
+        fire if wyvern and not i else crest,
         (-0.465, 0.104, 1.291, 0.035),
         (-0.548, 0.118, 0.049 * i + 1.336, 0.052 if not i else 0.031),
         (-0.65, 0.134, 0.093 * i + 1.378, 0.031 if not i else 0.018),
@@ -908,45 +937,47 @@ for s in (-1, 1):
         0.012,
     )
     forward = 0.099 if s < 0 else -0.074
-    plated(
-        hips,
-        [
-            (s * 0.206, 1.137, 0.234, 0.099),
-            (s * 0.317, 1.007, 0.275, 0.205),
-            (s * 0.405, 0.894, 0.272, 0.18),
-            (s * 0.461, 0.712, 0.154, 0.139),
-            (s * 0.473, 0.623, 0.117, 0.127),
-        ],
-        7,
-        12,
-        0.022,
-    )
-    plated(
-        hips,
-        [
-            (s * 0.474, 0.699, 0.125, 0.109),
-            (s * 0.473, 0.593, 0.189, 0.137),
-            (s * 0.475, 0.468, 0.316 + forward, 0.132),
-            (s * 0.458, 0.258, 0.481 + forward, 0.091),
-            (s * 0.473, 0.107, 0.558 + forward, 0.079),
-        ],
-        8,
-        11,
-        0.015,
-    )
+    if not wyvern:
+        plated(
+            hips,
+            [
+                (s * 0.206, 1.137, 0.234, 0.099),
+                (s * 0.317, 1.007, 0.275, 0.205),
+                (s * 0.405, 0.894, 0.272, 0.18),
+                (s * 0.461, 0.712, 0.154, 0.139),
+                (s * 0.473, 0.623, 0.117, 0.127),
+            ],
+            7,
+            12,
+            0.022,
+        )
+        plated(
+            hips,
+            [
+                (s * 0.474, 0.699, 0.125, 0.109),
+                (s * 0.473, 0.593, 0.189, 0.137),
+                (s * 0.475, 0.468, 0.316 + forward, 0.132),
+                (s * 0.458, 0.258, 0.481 + forward, 0.091),
+                (s * 0.473, 0.107, 0.558 + forward, 0.079),
+            ],
+            8,
+            11,
+            0.015,
+        )
+        for j in range(4):
+            barb(
+                hips,
+                (s * 0.44, 1.055 - 0.067 * j, 0.245),
+                (s * (0.55 + 0.02 * j), 1.23 - 0.095 * j, 0.022 - j * 0.031),
+                0.059,
+            )
+            barb(
+                hips,
+                (s * 0.558, 0.641 - 0.081 * j, 0.166 + forward + 0.066 * j),
+                (s * 0.646, 0.736 - 0.081 * j, 0.022 + forward + 0.077 * j),
+                0.043,
+            )
     for j in range(4):
-        barb(
-            hips,
-            (s * 0.44, 1.055 - 0.067 * j, 0.245),
-            (s * (0.55 + 0.02 * j), 1.23 - 0.095 * j, 0.022 - j * 0.031),
-            0.059,
-        )
-        barb(
-            hips,
-            (s * 0.558, 0.641 - 0.081 * j, 0.166 + forward + 0.066 * j),
-            (s * 0.646, 0.736 - 0.081 * j, 0.022 + forward + 0.077 * j),
-            0.043,
-        )
         barb(
             leg,
             (s * 0.485, 0.712 - j * 0.081, -0.522),
@@ -954,6 +985,8 @@ for s in (-1, 1):
             0.051,
         )
     for b, x, z in [(hips, 0.475, 0.598 + forward), (foot, 0.526, -0.501)]:
+        if wyvern and b == hips:
+            continue
         orb(b, hide, s * x, 0.094, z, 0.14, 0.093, 0.162)
         for t in [-1.5, -0.5, 0.5, 1.5]:
             px = s * x + 0.079 * t
@@ -1184,6 +1217,28 @@ for s in (-1, 1):
                 (s * 0.018, 0, 0),
             )
 
+if wyvern:
+    # Narrow the chest and lengthen the spines. Shift the ankles forward
+    # to balance the weight over the remaining pair of feet.
+    for (b, mat), (verts, _, _) in parts.items():
+        joint_origin = blender(origins[b])
+        if b in (hips, body):
+            for v in verts:
+                v.x *= 0.86
+                if b == body and mat == crest:
+                    v.y *= 1.08
+        if b.name.startswith("Knee"):
+            for v in verts:
+                v.y -= 0.34 * max(0, 1 - (v.z + joint_origin.z) / 0.42)
+    for s in [-1, 1]:
+        tube(
+            jaw,
+            fire,
+            (s * 0.062, 1.66, 1.051, 0.007),
+            (s * 0.059, 1.59, 1.063, 0.004),
+            (s * 0.053, 1.53 + s * 0.024, 1.07, 0.008),
+            n=7,
+        )
 triangles = 0
 for (b, m), (vertices, faces, coords) in parts.items():
     data = bpy.data.meshes.new(b.name + m.name)
@@ -1202,11 +1257,15 @@ for (b, m), (vertices, faces, coords) in parts.items():
     ob.parent = b
 print("Ashwing", triangles, "triangles")
 bpy.ops.export_scene.gltf(
-    filepath=str(root / "public/knights/16.glb"),
+    filepath=str(
+        root / ("public/knights/64.glb" if wyvern else "public/knights/16.glb")
+    ),
     export_format="GLB",
     export_extras=True,
 )
-painting = bpy.data.images.load(str(root / "public/ashwing-gallery.png"))
+painting = bpy.data.images.load(
+    str(root / ("public/wyvern.webp" if wyvern else "public/ashwing-gallery.png"))
+)
 painting.pack()
 for mat in patches:
     tree = mat.node_tree
@@ -1223,6 +1282,13 @@ for mat in patches:
     bump.inputs["Distance"].default_value = 0.006
     tree.links.new(tex.outputs["Color"], bump.inputs["Height"])
     tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+if wyvern:
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(
+        filepath=str(root / ".cache/Vesperwing.blend"), compress=True
+    )
+    sys.exit(0)
 
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 6

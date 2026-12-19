@@ -89,12 +89,12 @@ test("100 ordered floors and dragon hunts grant party XP alongside their own loo
     expect(encounter(save, "Tower", i).boss).toBe((i + 1) % 10 === 0);
     victory(save, "Tower", i);
   }
-  expect(save.shards).toBe(13200);
+  expect(save.shards).toBe(15200);
   expect(save.xp[0]).toBeGreaterThanOrEqual(1000);
   expect(save.xp.slice(4)).toEqual(fresh().xp.slice(4));
   victory(save, "Tower", 99);
   victory(save, "Tower", 0);
-  expect(save.shards).toBe(13230);
+  expect(save.shards).toBe(15230);
   expect(() => victory(save, "Tower", 100)).toThrow();
   for (let s = 0; s < 15; s++) victory(save, "Dragon", s);
   victory(save, "Dragon", 14);
@@ -103,7 +103,7 @@ test("100 ordered floors and dragon hunts grant party XP alongside their own loo
   expect(save).toMatchObject({
     gold: 1500,
     trainingXp: 0,
-    shards: 13230,
+    shards: 15230,
     cleared: 0,
     dragon: 15,
     tower: 100,

@@ -1,5 +1,13 @@
 import { portrait } from "./art";
-import { Axe, Flame, BowArrow, Cross, Shield } from "lucide-react";
+import {
+  WandSparkles,
+  Bird,
+  Axe,
+  Flame,
+  BowArrow,
+  Cross,
+  Shield,
+} from "lucide-react";
 import {
   roles,
   type Save,
@@ -14,6 +22,8 @@ import {
 export type Update = (fn: (next: Save) => void) => void;
 const symbols = {
   Dragon: Flame,
+  Mage: WandSparkles,
+  Wyvern: Bird,
   Guardian: Shield,
   Ranger: BowArrow,
   Reaver: Axe,

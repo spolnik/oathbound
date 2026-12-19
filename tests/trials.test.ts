@@ -32,7 +32,7 @@ test("Hard is gated per activity, persists separately and pays first and replay 
   victory(s, "Tower", 0);
   victory(s, "Tower", 0);
   expect(s.shards - before).toBe(165);
-  expect(gems(9, true, true)).toBe(450);
+  expect(gems(9, true, true)).toBe(500);
   s.dragon = 15;
   chooseTrial(s, "Dragon", true);
   for (let i = 0; i < 15; i++) {

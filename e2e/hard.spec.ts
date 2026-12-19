@@ -2,9 +2,18 @@ import { test, expect, type Page } from "@playwright/test";
 import { fresh, chapters } from "../src/game";
 import { playOut } from "./battle";
 
-async function profile(page: Page, chapter = 0) {
+async function profile(
+  page: Page,
+  chapter = 0,
+  tower = 100,
+  hardTower?: number,
+) {
   const save = fresh();
-  save.tower = 100;
+  save.tower = tower;
+  if (hardTower !== undefined) {
+    save.hardTower = hardTower;
+    save.towerHard = true;
+  }
   save.dragon = 15;
   save.cleared = chapter * 5;
   save.xp.fill(2900);
@@ -21,6 +30,10 @@ async function profile(page: Page, chapter = 0) {
       subs: [],
     })),
   );
+  if (tower < 100) {
+    save.gear = [];
+    save.xp.fill((4 + Math.floor(tower * 0.45)) * 100);
+  }
   await page.goto("/");
   await page.getByRole("button", { name: "New game" }).waitFor();
   await page.evaluate(async (data) => {
@@ -140,3 +153,49 @@ for (const width of [390, 1366])
       );
       expect(errors).toEqual([]);
     });
+
+for (const [i, effect] of ["burn", "freeze", "shield", "shock"].entries()) {
+  test("Tower wardens · " + effect, async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const hard = i === 3;
+    const floor = i * 10 + 10;
+    await page.setViewportSize(
+      i === 1 ? { width: 390, height: 844 } : { width: 1366, height: 840 },
+    );
+    await page.addInitScript(() => {
+      localStorage.setItem("oathbound.battleSpeed", "1");
+      Math.random = () => 0.42;
+    });
+    await profile(
+      page,
+      0,
+      hard ? 100 : floor - 1,
+      hard ? floor - 1 : undefined,
+    );
+    await page.getByRole("button", { name: "Tower", exact: true }).click();
+    await expect(page.locator(".stageTitle h2")).toContainText(
+      "Floor " + floor,
+    );
+    await expect(page.locator(".foes .face")).toHaveCount(hard ? 6 : 3);
+    await expect(page.locator('.foes [title="Vesperwing"]')).toHaveCount(2);
+    await expect(page.locator(".rewards")).toContainText("500");
+    await page.screenshot({
+      path: info.outputPath(effect + "-map.png"),
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Begin battle", exact: true })
+      .click();
+    await expect(page.locator(".unitHud")).toHaveCount(hard ? 10 : 7, {
+      timeout: 15000,
+    });
+    const badge = page.locator(".unitHud ." + effect).first();
+    await expect(badge).toBeVisible({ timeout: 20000 });
+    if (i === 1 || i === 3) await expect(badge).toHaveClass(/control/);
+    if (i === 2)
+      await expect(page.locator(".unitHud .hpShield").first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath(effect + "-battle.png") });
+    expect(errors).toEqual([]);
+  });
+}

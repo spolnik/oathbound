@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 60 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared the original 60 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -70,3 +70,8 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
 | Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
 | King Mardok | 8.7 | 8.6 | 8.7 | The black crown and red jewel sit high above the tusks. The orange cloak is unmistakable. | The armor needs more chipped edges and soot around the raised spikes. |
+| Veyr | 8.5 | 8.7 | 8.6 | The forked staff, blackened visor and crimson mantle distinguish him from the other wardens. | The tips of the crown are more regular than the flames in the painting. |
+| Nivara | 8.5 | 8.7 | 8.6 | The ice crown and silver eyelights read well on the dark blue silhouette. | The silver locks fall behind the shoulders and lack the loose front curls. |
+| Orren | 8.4 | 8.8 | 8.6 | The antler forks are recognizable from a distance. The bronze rear plates close the helmet. | The foliage is sparser than in the painting. |
+| Zephyra | 8.4 | 8.5 | 8.4 | The wing crests flare out above the violet mantle. | The individual feathers have sharper edges and less curvature than in the illustration. |
+| Vesperwing | 8.8 | 8.8 | 8.8 | Two hooked wings, a serrated jaw and a bright tail barb stand out on the Tower stones. | The neck is thicker and the chest is lower than in the painting. |

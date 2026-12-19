@@ -13,6 +13,7 @@ export type Skill = {
   cleanse?: boolean;
   taunt?: boolean;
   burn?: number;
+  ignite?: boolean;
   weakest?: boolean;
 };
 
@@ -114,6 +115,30 @@ const abilities: Skill[][] = [
     }
     return moves;
   }),
+  [
+    attack("Hot coal"),
+    attack("Flashover", 55, 3, { ignite: true, group: true }),
+    pierce("Molten lance", 175, 3),
+  ],
+  [
+    attack("Rime shard"),
+    pierce("Glacial spike", 164, 3),
+    sweep("Winter flood", 72, 4),
+  ],
+  [
+    attack("Briar"),
+    attack("Toxic bloom", 56, 3, { group: true, poison: 1 }),
+    pierce("Fault line", 163, 4),
+  ],
+  [
+    attack("Static arc"),
+    pierce("Forked bolt", 177, 3),
+    sweep("Cyclone", 74, 4),
+  ],
+  [
+    attack("Venom fang", 82, 0, { poison: 1 }),
+    attack("Acid spray", 39, 4, { group: true, poison: 1 }),
+  ],
 ];
 
 abilities.forEach((moves, id) => moves.push(signatures[id]));
@@ -130,6 +155,8 @@ export function describe(s: Skill) {
   let text = s.healing
     ? `Heals ${who} for ${s.power}% of ATK.`
     : `Hits ${who} for ${s.power}% of ATK.`;
+  if (s.ignite)
+    text += " Immediately triggers Burn on each target and consumes one stack.";
   if (s.taunt)
     text += " Taunts foes until the next round, drawing single attacks.";
   if (s.cleanse) text += " Removes all debuffs, Burn and Poison.";

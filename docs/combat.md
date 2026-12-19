@@ -35,7 +35,7 @@ Use Python 3.12 with kokoro-onnx 0.6.1, numpy, scipy and imageio-ffmpeg. Put kok
 
 Normal Tower and Dragon progress still live in tower and dragon. Each unlocks its own Hard difficulty at the last clear. The optional counters hardTower and hardDragon start at zero. The optional selections towerHard and dragonHard default to false. These fields are independent of Campaign difficulty. Previously collected gear keeps its rolls.
 
-Hard Tower has 100 floors of six defenders. Every tenth floor adds a realm king alongside the Dread King. Hard rewards 150 gems per first clear and 450 on boss floors. Repeat rewards are 15 and 30. The formation, HP bars, targeting, effects panel, damage totals and report use the full enemy side. The player's party still has four slots.
+Hard Tower has 100 floors of six defenders. Every tenth floor adds a rival knight, a visiting fighter and a realm king to the Mage and Wyvern trio. Hard rewards 150 gems per first clear and 500 on boss floors. Repeat rewards are 15 and 30. The formation, HP bars, targeting, effects panel, damage totals and report use the full enemy side. The player's party still has four slots.
 
 Both Dragon tracks award one item on victory. The same [loot table](../src/game.ts) drives the displayed odds and the draw. Each group of three hunts covers all six sets. Star and rarity rolls are independent. At Normal Hunt 15, the chance of Legendary gear is 1.6% and the chance of five stars is 3%. At Hard Hunt 15 the rates are 5.2% Legendary and 12% six stars. Black Ashwing is a Hard form of the existing dragon, with separate materials applied to his rig. His identity stays the same.
 
@@ -46,3 +46,18 @@ Each chapter uses its own seeded terrain and surroundings. [The arenas](../src/a
 Use a skill icon in Gallery to preview its motion and sound. [Motifs](../src/motifs.ts) list each fighter's cooldown skills in book order. A phrase drives the gesture, color, seal geometry, direction and release and impact sounds. The battlefield adds travel and targeting. The solo preview centers the effect on the model. The attack and contact sounds for basic moves follow weapon and armor types.
 
 The original 32-bar battle march loops independently of combat speed. Rebuild public/iron-gates.mp3 with `python art/battle_score.py` using numpy, scipy and imageio-ffmpeg. The page fades the menu and nature mix down during a battle, then restores it at results. Voice playback remains limited to 1× in battle.
+
+## Elemental Tower floors
+
+Normal and Hard each grant 500 gems the first time you beat each Mage floor. Replays grant 20 gems on Normal and 30 on Hard. Floor 10 starts the rotation, which repeats every 40 floors. The four Mages and Vesperwing are enemy-only. Each Wyvern has its own cooldowns, HP, Poison stacks and damage credit.
+
+| Floor | Mage | What to watch for |
+| --- | --- | --- |
+| 10, 50, 90 | Veyr · Fire | Pyre of dawn applies three Burns. Flashover triggers one immediate Burn tick on each burning survivor and removes one stack. Furnace heart restores up to 4% max HP at the start of each turn. |
+| 20, 60, 100 | Nivara · Ice | Still tide freezes one knight. They lose their next action and cannot counter while frozen. Turn-start effects and duration timers still run. |
+| 30, 70 | Orren · Earth | Bastion of roots heals allies and grants each a Shield worth 15% of their own max HP for two turns. It absorbs direct and ongoing damage. Toxic bloom stacks Poison alongside the Wyverns. |
+| 40, 80 | Zephyra · Air | Tempest decree shocks the party. For one turn, each affected knight can only use their basic attack and cannot counter. |
+
+Purple icons identify control effects. Both Freeze and Shock can be resisted or cleansed. Blue segments represent remaining Shield strength. The Effects panel shows the exact amount. Shield refreshes replace remaining protection. Absorbed damage does not count as HP loss in the battle report.
+
+In the Gallery, **Elemental Mages** and **Monsters** open the Enemies list automatically. Choose **3D model → Battle stance** to see a fighter's combat posture, including their weapon alignment. Selecting a skill in the Skills tab plays it in the viewer.

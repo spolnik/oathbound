@@ -1,3 +1,4 @@
+import { wyvern, drake } from "../game";
 import { motif, type Motif } from "../motifs";
 import type { Skill } from "../abilities";
 import type { Knight } from "./knight";
@@ -65,6 +66,11 @@ export const motions = [
   ["hex", 14, -48, -11, 16, -19, 0x9dff61], // Skrit
   ["salute", 30, -24, 13, 17, -21, 0xeb88d4], // Vorga
   ["bash", 33, 42, -12, 24, 19, 0xff6122], // King Mardok
+  ["ascend", 24, 35, -7, 11, 34, 0xff6016],
+  ["weave", 18, -25, 8, 7, -24, 0x89eaff],
+  ["prayer", 32, 30, -12, 6, 9, 0xacdf31],
+  ["vault", 20, -39, -9, 16, 31, 0xc582ff],
+  ["roar", 21, 43, -14, 23, -25, 0xa9f827],
 ] as const;
 const rad = Math.PI / 180;
 function arc(p: number, start: number, end: number) {
@@ -89,6 +95,11 @@ export function perform(
   const settle = arc(p, 0.52, 0.99) * intensity;
   const sweep = arc(p, 0.08, 0.92) * intensity;
   if (style === "roar") {
+    if (id === wyvern) {
+      k.head.rotation.z += 0.28 * (load - settle);
+      k.cape.rotation.y += 0.46 * (load - hit);
+      k.hips.position.y += 0.32 * sweep;
+    }
     k.head.rotation.x += 0.32 * hit - 0.34 * load;
     k.head.rotation.y += 0.21 * (settle - load);
     k.body.rotation.x -= 0.15 * load;
@@ -210,7 +221,7 @@ function gesture(k: Knight, id: number, p: number, m: Motif) {
   const hit = arc(p, 0.34, 0.72);
   const follow = arc(p, 0.47, 0.94);
   const sweep = arc(p, 0.14, 0.83);
-  if (id === 16) {
+  if (drake(id)) {
     if (kind === "fire") {
       k.head.rotation.y += 0.32 * Math.sin((p - 0.48) * 11) * sweep;
       k.arms[1].hand.rotation.x += 0.12 * lift;

@@ -23,6 +23,12 @@ export const houses = [
   "Karth Deep",
   "Cinderclan",
 ];
+// Tower defenders occupy enemy-only IDs after the three royal courts.
+export const mages = [60, 61, 62, 63];
+export const veyr = 60,
+  wyvern = 64;
+export const drake = (id: number) => id === 16 || id === wyvern;
+export const elements = ["Fire", "Ice", "Earth", "Air"];
 export const names = [
   "Aldric",
   "Rowan",
@@ -44,6 +50,11 @@ export const names = [
   "Flamus",
   "Malrec",
   ...realmUnits.map((u) => u.name),
+  "Veyr",
+  "Nivara",
+  "Orren",
+  "Zephyra",
+  "Vesperwing",
 ];
 // IDs are persisted. Enemy-only slots 12–16 stay in place.
 export const flamus = 17,
@@ -70,6 +81,11 @@ export const ranks = [
   5,
   4,
   ...realmUnits.map((u) => u.rank),
+  5,
+  5,
+  5,
+  5,
+  3,
 ];
 export const heroes = [
   0,
@@ -113,6 +129,11 @@ export const house = [
   0,
   -1,
   ...realmUnits.map((u) => (u.race === "Elf" ? 3 : u.race === "Dwarf" ? 4 : 5)),
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
 ];
 export const roles = [
   "Guardian",
@@ -135,8 +156,15 @@ export const roles = [
   "Ranger",
   "Cleric",
   ...realmUnits.map((u) => u.role),
+  "Mage",
+  "Mage",
+  "Mage",
+  "Mage",
+  "Wyvern",
 ];
 export const skills = {
+  Mage: ["Elemental magic", "Commands an element from the Tower."],
+  Wyvern: ["Venom", "Poisons a target for two turns."],
   Dragon: [
     "Furnace breath",
     "Every hit adds Burn. Furnace breath adds two stacks to all foes. Each stack deals 3% of max HP at turn start, then one expires.",
@@ -611,9 +639,13 @@ export function affinity(
         ? 9
         : role === "Reaver"
           ? 5
-          : role === "Dragon"
-            ? 30
-            : 0) +
+          : role === "Mage"
+            ? 11
+            : role === "Wyvern"
+              ? 6
+              : role === "Dragon"
+                ? 30
+                : 0) +
       bonusAcc,
     resistance:
       base + (role === "Guardian" ? 10 : role === "Cleric" ? 7 : 0) + bonusRes,

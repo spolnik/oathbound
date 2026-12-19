@@ -1,7 +1,16 @@
 import * as T from "three";
 import { battleStance } from "./stance";
 export { prepareKnights } from "./company";
-import { proportions, realmUnit, flamus, isHero, malrec } from "../game";
+import {
+  drake,
+  wyvern,
+  mages,
+  proportions,
+  realmUnit,
+  flamus,
+  isHero,
+  malrec,
+} from "../game";
 import { perform } from "./motion";
 import { spells } from "./spells";
 import { kit } from "../abilities";
@@ -92,8 +101,12 @@ export function viewer(
   scene.add(edge);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
   key.shadow.camera.updateProjectionMatrix();
-  if (id === 16 || id === 15) {
-    const forge = new T.PointLight(0xff631e, id === 16 ? 2.4 : 0.95, 4);
+  if (drake(id) || id === 15) {
+    const forge = new T.PointLight(
+      id === wyvern ? 0x96ed38 : 0xff631e,
+      drake(id) ? 2.4 : 0.95,
+      4,
+    );
     forge.position.set(-0.6, 0.32, 1.52);
     scene.add(forge);
     const moon = new T.DirectionalLight(0xb2d1ff, 3);
@@ -117,11 +130,15 @@ export function viewer(
   if (black) obsidian(model.root);
   const { eye, head, body } = proportions(id);
   const short = body < 1;
-  const crowned = (realmUnit(id)?.rank ?? 0) >= 4;
-  if (id === 16) {
+  const crowned = mages.includes(id) || (realmUnit(id)?.rank ?? 0) >= 4;
+  if (drake(id)) {
     // The tongue glows inside the jaw. Bounce a little of that light onto
     // the teeth and lips as Ashwing turns, without lighting the entire head.
-    const heat = new T.PointLight(0xff5a12, 0.102, 0.245);
+    const heat = new T.PointLight(
+      id === wyvern ? 0x96ed38 : 0xff5a12,
+      0.102,
+      0.245,
+    );
     heat.position.set(0, -0.104, 0.298);
     model.arms[1].hand.add(heat);
   }
@@ -141,7 +158,7 @@ export function viewer(
     if (part instanceof T.Mesh && part.castShadow) part.receiveShadow = true;
   });
   pose(model, 0);
-  const footprint = plinth(scene, model.root, id === 16);
+  const footprint = plinth(scene, model.root, drake(id));
   // The original portraits were painted from below the chin. Keep a
   // separate offset for each framing so inspecting a face doesn't tip
   // the base when returning to the full figure.
@@ -149,8 +166,11 @@ export function viewer(
     -7, -13, -11, -14, -13, -12, -14, -7, -13, -15, -10, -9, -4, -13, -8, -9, 0,
     -2, -2,
   ];
-  const initialAngle =
-    id === 16 ? 0.46 : [6, 8, 9, 10].includes(id) ? 0.16 : -0.055;
+  const initialAngle = drake(id)
+    ? 0.46
+    : [6, 8, 9, 10].includes(id)
+      ? 0.16
+      : -0.055;
   const pitch = { portrait: 0, full: 0 };
   const framing = () =>
     canvas.dataset.framing === "portrait" ? "portrait" : "full";
@@ -274,12 +294,12 @@ export function viewer(
     const portrait = canvas.dataset.framing === "portrait";
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
-    if (id !== 16)
+    if (!drake(id))
       for (const { arm, hand } of model.arms) {
         arm.visible = !eyeLevel;
         hand.visible = !portrait;
       }
-    if (id === 16) {
+    if (drake(id)) {
       const close = portrait || zoom > 1;
       camera.position.set(
         0,
@@ -320,7 +340,11 @@ export function viewer(
         0,
         (zoom === 1 ? 1.04 : 1.75) * body,
         (Math.max(
-          id === 0 ? 4.58 : 4.46 * (short ? body + 0.095 : body),
+          mages.includes(id)
+            ? 4.85
+            : id === 0
+              ? 4.58
+              : 4.46 * (short ? body + 0.095 : body),
           (short ? 2.92 : 3.15) / camera.aspect,
         ) *
           (ready
@@ -339,13 +363,13 @@ export function viewer(
         false,
       );
     }
-    if (acting && !portrait && !still && id !== 16) {
+    if (acting && !portrait && !still && !drake(id)) {
       // Give a leaping knight room above the head without moving the plinth.
       const rise = Math.sin(p * Math.PI) ** 2;
       camera.position.z += rise * 1.24;
       camera.lookAt(0, body * 0.985 + (short ? 0.07 : 0) + rise * 0.18, 0);
     }
-    if (import.meta.env.DEV && eyeLevel && id !== 16) {
+    if (import.meta.env.DEV && eyeLevel && !drake(id)) {
       camera.position.set(0, eye + 0.027, 0.93 * head);
       camera.lookAt(0, eye - 0.007, 0);
     }

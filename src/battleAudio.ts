@@ -33,7 +33,7 @@ type Cue = { sound: Sample; slot: number; level: number };
 // Use the visible outer layer on the model. Inventory stat rolls do not
 // change the costume. Both parties can include the same knight in the Tower.
 function surface(id: number): Surface {
-  if (id === 16) return "scales";
+  if (id === 16 || roles[id] === "Wyvern") return "scales";
   if (id === 4 || id === 12) return "leather";
   if (id === 13) return "mail";
   if (id === 18 || id === 6) return "cloth";
@@ -44,10 +44,15 @@ type EventFrame = Pick<
   "actor" | "skill" | "burnTick" | "tick" | "change"
 >;
 function weapon(id: number, frame: EventFrame): Weapon {
+  if (frame.tick === "freeze") return "magic";
   if (frame.tick === "regen") return "heal";
   if (frame.tick || frame.burnTick) return "burn";
   if (frame.skill?.healing) return "heal";
   switch (roles[id]) {
+    case "Wyvern":
+      return "hex";
+    case "Mage":
+      return "magic";
     case "Dragon":
       return "fire";
     case "Cleric":

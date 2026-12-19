@@ -993,3 +993,31 @@ button.autoBattle[aria-checked="true"] i {
     font-size: 9px;
   }
 }
+
+.hpShield {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#fff, #81edff 45%, #1498e2);
+  box-shadow: 1px 0 white;
+}
+.effects .control {
+  background: linear-gradient(#743cae, #35165e);
+  border: 1px solid #d5a4ff;
+  color: #f5ddff;
+}
+.effects .shield.positive {
+  color: #b3f7ff;
+  background: #10507d;
+  border-color: #76dafa;
+}
+.battleEffects .control :is(svg, strong) {
+  color: #dc9bff;
+}
+.roleBadge.Mage {
+  background: #431879;
+  color: #e3b4ff;
+}
+.roleBadge.Wyvern {
+  background: #203911;
+  color: #beff5b;
+}

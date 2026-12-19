@@ -19,6 +19,8 @@ import {
   lootTable,
   rarity,
   names,
+  mages,
+  elements,
   pool,
   sets,
   stages,
@@ -293,6 +295,20 @@ export function Campaign({
               </p>
             )}
           </div>
+          {tower && boss && (
+            <p>
+              {names[foes[1]]} · {elements[mages.indexOf(foes[1])]} Mage with
+              two poison Wyverns.{" "}
+              {
+                [
+                  "Burns and detonates stacks. Heals each turn.",
+                  "Freeze skips a turn.",
+                  "Shields allies and spreads Poison.",
+                  "Shock blocks cooldown skills and counters.",
+                ][mages.indexOf(foes[1])]
+              }
+            </p>
+          )}
         </div>
         <div className="block">
           <div className="between">
@@ -327,7 +343,7 @@ export function Campaign({
                     "."
                   : "Enhance gear to challenge higher levels."
               : tower
-                ? "Every tenth floor has a boss and bonus gems."
+                ? "Every tenth floor awards 500 gems on first clear."
                 : pool(stage)
                     .map((i) => sets[i])
                     .join(" or ") + " set"}

@@ -3,6 +3,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
 import {
   roles,
+  drake,
+  mages,
+  wyvern,
   realmUnit,
   proportions,
   names,
@@ -41,20 +44,31 @@ function sheet(path: string) {
 // geometry and materials, including when a ten-pull contains duplicates.
 async function load(id: number) {
   const unit = realmUnit(id);
+  const mage = mages.includes(id);
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(
-      unit
-        ? "/realms/company-" + unit.full[0] + ".webp"
-        : specialArt(id)
-          ? specialFull
-          : id === 16
-            ? "/ashwing-gallery.png"
-            : "/company-" + Math.floor(id / 4) + ".webp",
+      mage
+        ? "/mages.webp"
+        : id === wyvern
+          ? "/wyvern.webp"
+          : unit
+            ? "/realms/company-" + unit.full[0] + ".webp"
+            : specialArt(id)
+              ? specialFull
+              : id === 16
+                ? "/ashwing-gallery.png"
+                : "/company-" + Math.floor(id / 4) + ".webp",
     ),
-    id === 16 || unit
+    drake(id) || unit
       ? undefined
-      : sheet(specialArt(id) ? specialAtlas : "/knights.webp"),
+      : sheet(
+          mage
+            ? "/faces.webp"
+            : specialArt(id)
+              ? specialAtlas
+              : "/knights.webp",
+        ),
   ]);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
@@ -194,7 +208,7 @@ export async function prepareKnights(ids: number[]) {
           id,
           load(id)
             .catch((e) => {
-              if (id === 16) throw e;
+              if (drake(id)) throw e;
               console.warn("Using the lightweight knight for", id, e);
             })
             .finally(() => loading.delete(id)),
@@ -220,6 +234,15 @@ export function recruit(parent: T.Object3D, id: number) {
     thigh: bone("Thigh" + s),
     knee: bone("Knee" + s),
   }));
+  if (mages.includes(id)) {
+    const map = haze(),
+      color = [0xff5b0d, 0x55caff, 0xb0fe12, 0xc785ff][mages.indexOf(id)];
+    for (const i of [0, 1]) {
+      const aura = glow(arms[i].hand, map, color, i ? 0.52 : 0.32);
+      aura.position.set(0, i ? 0.62 : -0.077, i ? 0 : 0.04);
+      aura.material.opacity = 0.8;
+    }
+  }
   if (id === flamus || id === malrec) {
     const map = haze();
     const flame = id === flamus;
@@ -287,9 +310,10 @@ export function animateRecruit(
   if (down === 1) t = 0;
   const { id, hip, spine } = k.rest;
   // Stagger the idle breath and glance even among units of the same role.
-  const beat = id === 16 ? 2.35 : 1.82 + ((id * 17) % 61) * 0.016;
+  const beat =
+    id === wyvern ? 3.05 : id === 16 ? 2.35 : 1.82 + ((id * 17) % 61) * 0.016;
   const breath = Math.sin(t * beat);
-  if (id === 16) {
+  if (drake(id)) {
     k.hips.position.y = hip - down * 0.39;
     k.body.rotation.x =
       0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing;
@@ -364,10 +388,15 @@ export function animateRecruit(
       arm.rotation.y = (i ? -0.46 : 0.9) * swing;
       elbow.rotation.x = i ? 0 : -0.92 * swing;
       hand.rotation.x = -arm.rotation.x - elbow.rotation.x;
-    } else if (k.role === "Cleric") {
+    } else if (k.role === "Cleric" || k.role === "Mage") {
       if (i) {
         arm.rotation.x = -0.76 * swing;
         hand.rotation.x = 0.93 * swing;
+      } else if (k.role === "Mage") {
+        arm.rotation.x = -0.19 - 0.77 * swing;
+        elbow.rotation.x = -1.24 + 0.83 * swing;
+        arm.rotation.z = -0.2;
+        hand.rotation.y = 0.42;
       }
     } else if (id === 5 ? i === 0 : i === 1) {
       arm.rotation.x = -0.23 * swing;

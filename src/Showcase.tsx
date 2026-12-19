@@ -19,7 +19,7 @@ import {
   stopBattleAudio,
   getVolume,
 } from "./music";
-import { names } from "./game";
+import { names, drake, wyvern } from "./game";
 
 function Illustration({ id }: { id: number }) {
   return (
@@ -27,7 +27,11 @@ function Illustration({ id }: { id: number }) {
       className="fullKnight"
       role="img"
       aria-label={
-        id === 16 ? "Ashwing the red dragon" : names[id] + " in armor"
+        id === wyvern
+          ? "Vesperwing the poison wyvern"
+          : id === 16
+            ? "Ashwing the red dragon"
+            : names[id] + " in armor"
       }
       style={illustration(id)}
     />
@@ -258,8 +262,11 @@ export function Showcase({
           aria-label={names[id] + " artwork"}
           onClick={() => artwork.current?.close()}
         >
-          {id === 16 ? (
-            <img src="/ashwing-gallery.png" alt="Ashwing the red dragon" />
+          {drake(id) ? (
+            <img
+              src={id === wyvern ? "/wyvern.webp" : "/ashwing-gallery.png"}
+              alt={names[id]}
+            />
           ) : (
             <Illustration id={id} />
           )}
@@ -310,7 +317,7 @@ export function Showcase({
         <dialog
           ref={dialog}
           className={
-            id === 16 && !portrait ? "inspectKnight wide" : "inspectKnight"
+            drake(id) && !portrait ? "inspectKnight wide" : "inspectKnight"
           }
           aria-label={names[id] + " comparison"}
           onClose={() => expand(false)}
@@ -337,7 +344,7 @@ export function Showcase({
               {portrait ? (
                 <div
                   className={
-                    id === 16 ? "compareFace dragonPortrait" : "compareFace"
+                    drake(id) ? "compareFace dragonPortrait" : "compareFace"
                   }
                   role="img"
                   aria-label={names[id] + " portrait"}

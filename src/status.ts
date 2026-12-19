@@ -1,5 +1,8 @@
 // Magnitudes are fractions except crit, Accuracy and Resistance, which use points.
 export const effects = {
+  freeze: ["Freeze", "Cannot act or counterattack"],
+  shock: ["Shock", "Only basic attacks are available. Cannot counterattack"],
+  shield: ["Shield", "Absorbs damage equal to 15% of max HP"],
   guard: ["Defense up", "+35% DEF"],
   rend: ["Defense down", "−30% DEF"],
   might: ["Attack up", "+20% ATK"],
@@ -20,9 +23,19 @@ export const effects = {
   burn: ["Burn", "3% max HP per stack at turn start, then one expires"],
 } as const;
 export type Effect = keyof typeof effects;
-export type Status = { kind: Effect; source: number; turns: number };
+export type Status = {
+  kind: Effect;
+  source: number;
+  turns: number;
+  capacity?: number;
+};
 export const isDot = (key: Effect) => key === "poison" || key === "burn";
+export const control = (kind: Effect) => kind === "freeze" || kind === "shock";
+export const shieldHP = (list: Status[]) =>
+  list.find((s) => s.kind === "shield")?.capacity ?? 0;
 export const harmful = new Set<Effect>([
+  "freeze",
+  "shock",
   "rend",
   "weak",
   "blind",

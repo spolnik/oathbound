@@ -1,4 +1,5 @@
 import * as T from "three";
+import { conditionAura } from "./conditions";
 import { battleStance } from "./stance";
 import { obsidian, twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
@@ -11,7 +12,7 @@ export { stoneMaps } from "./court";
 import { spells } from "./spells";
 import { landscape } from "./lands";
 import { court } from "./court";
-import { realmUnit, flamus, malrec } from "../game";
+import { mages, wyvern, realmUnit, flamus, malrec } from "../game";
 import { badges } from "../status";
 import type { LiveBattle } from "../combat";
 
@@ -55,12 +56,18 @@ export function battlefield(
       : landscape(scene, map, zone, maps, fight.hard);
   const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
+  const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : 1;
+  const elemental = fight.ids.some((id) => mages.includes(id));
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
     if (id === 16) {
       unit.root.scale.setScalar(1.65);
       if (fight.hard) obsidian(unit.root);
     }
+    if (id === wyvern) unit.root.scale.setScalar(0.78);
+    if (mages.includes(id)) unit.root.scale.setScalar(1.13);
     if (id === 15 || realmUnit(id)?.rank === 5) unit.root.scale.setScalar(1.25);
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
@@ -79,7 +86,14 @@ export function battlefield(
     else unit.root.add(shadow);
     const aura = ring(scene, 0.83, 0.053, 0xffffff);
     const flash = burst(scene, map);
-    return { unit, circle, flash, shadow, aura };
+    return {
+      unit,
+      circle,
+      flash,
+      shadow,
+      aura,
+      condition: elemental ? conditionAura(scene, scalar) : undefined,
+    };
   });
   const beacon = glow(scene, map, 0xffcd6e, 2.8);
   const pulse = new T.PointLight(0xff9a55, 0, 6);
@@ -105,9 +119,6 @@ export function battlefield(
     glow(scene, map, 0xff5414, 1.05),
   );
   const mouth = new V();
-  const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? 0
-    : 1;
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
   const hud = Array.from(
@@ -158,6 +169,12 @@ export function battlefield(
         return;
       }
       const side = i < 4 ? 1 : -1;
+      if (i >= 4 && fight.ids.length === 7) {
+        const lane = i - 5;
+        if (portrait) v.set(lane * 2.35, 0, lane ? -2.8 : -4.6);
+        else v.set(lane ? 2.54 : 4.65, 0, lane * 2.31);
+        return;
+      }
       if (i >= 4 && fight.ids.length === 10) {
         const lane = Math.floor((i - 4) / 2) - 1;
         const back = i % 2;
@@ -346,7 +363,8 @@ export function battlefield(
     if (fly) canvas.dataset.flight = "true";
     else if (canvas.dataset.flight) delete canvas.dataset.flight;
     const magic =
-      frame.skill?.effect && actor >= 0
+      (frame.skill?.effect || role === "Mage" || role === "Wyvern") &&
+      actor >= 0
         ? motions[fight.ids[actor]][6]
         : fight.ids[actor] === flamus
           ? 0xff4b09
@@ -354,7 +372,13 @@ export function battlefield(
             ? 0x91ff30
             : undefined;
     const ranged =
-      frame.tick || heal || dragon || role === "Ranger" || role === "Cleric";
+      frame.tick ||
+      heal ||
+      dragon ||
+      role === "Mage" ||
+      role === "Wyvern" ||
+      role === "Ranger" ||
+      role === "Cleric";
     const multi = frame.change.filter((v) => v < 0).length > 1;
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
@@ -444,7 +468,7 @@ export function battlefield(
       const swing = axe ? strike * 0.5 * (1 - power) + power : strike;
       pose(
         unit,
-        time + i,
+        resolved.statuses[i].some((s) => s.kind === "freeze") ? 0 : time + i,
         running,
         active ? (ranged ? push : swing) : 0,
         recoil,
@@ -531,6 +555,7 @@ export function battlefield(
         if (multi) unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
       battleStance(unit, fight.ids[i], active && scalar ? p : 0, running, down);
+      rigs[i].condition?.(pos, unit.root.scale.y, resolved.statuses[i], time);
       circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
         beacon.position.copy(pos).setY(0.12);
@@ -650,8 +675,14 @@ export function battlefield(
       shot.material.color.setHex(magic ?? (heal ? 0x56ffae : 0xffcd6c));
       bolt.material.color.setHex(magic ?? 0xffeb9a);
       bolt.position.copy(shot.position);
-      bolt.visible = !heal;
+      bolt.visible = !heal && role !== "Mage" && role !== "Wyvern";
       bolt.quaternion.setFromUnitVectors(up, dir);
+    }
+    if (role === "Wyvern" && shot.visible) {
+      rigs[actor].unit.arms[0].hand.getWorldPosition(mouth);
+      const flight = clamp((p - launch) / (impact - launch));
+      shot.position.copy(mouth).lerp(point.copy(dest).setY(1.13), flight);
+      shot.position.y += 0.46 * Math.sin(pi * flight);
     }
     if (dragon) {
       rigs[actor].unit.arms[0].hand.getWorldPosition(mouth);

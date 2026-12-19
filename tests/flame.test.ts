@@ -75,14 +75,14 @@ it("resets guarantees on an early 0.01% hit, excludes enemy healers and pays dup
   }
 });
 
-it("mixes both factions on every floor with the full hero pool, no changes to the player's collection", () => {
+it("mixes both factions on ordinary floors with the full hero pool, no changes to the player's collection", () => {
   const s = fresh(),
     original = structuredClone(s);
   const seen = new Set<number>();
   for (let i = 0; i < 100; i++) {
-    const { foes } = encounter(s, "Tower", i);
-    expect(foes).toHaveLength(4);
-    expect(foes.some(isHero)).toBe(true);
+    const { foes, boss } = encounter(s, "Tower", i);
+    expect(foes).toHaveLength(boss ? 3 : 4);
+    expect(foes.some(isHero)).toBe(!boss);
     expect(foes.some((id) => !isHero(id))).toBe(true);
     foes.forEach((id) => seen.add(id));
     const battle = simulate(s, i, () => 0.42, "Tower");

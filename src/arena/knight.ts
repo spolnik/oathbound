@@ -26,7 +26,7 @@ export function knight(parent: T.Object3D, id: number) {
   const role = roles[id],
     enemy = !isHero(id),
     hood = role === "Ranger",
-    priest = role === "Cleric";
+    priest = role === "Cleric" || role === "Mage";
   const race = realmUnit(id)?.race;
   const cloth =
       colors[id] ??

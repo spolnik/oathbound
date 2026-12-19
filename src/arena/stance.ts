@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { proportions } from "../game";
+import { proportions, drake } from "../game";
 import { impact } from "../battleAudio";
 import { twoHandedAxe } from "./company";
 import { smooth } from "./effects";
@@ -119,7 +119,7 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
 export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
   const action = p > 0 && p < 1 ? Math.sin(Math.PI * p) ** 2 : 0;
   const ready = (1 - down) * (1 - 0.84 * action);
-  if (id === 16) {
+  if (drake(id)) {
     k.hips.position.y -= 0.054 * ready;
     k.body.rotation.x += 0.047 * ready;
     k.head.rotation.y -= 0.14 * ready;
@@ -131,7 +131,7 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
     return;
   }
   const ranger = k.role === "Ranger",
-    caster = k.role === "Cleric",
+    caster = k.role === "Cleric" || k.role === "Mage",
     reaver = k.role === "Reaver";
   const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
   const flex = (caster ? 0.15 : reaver ? 0.28 : 0.22) + motions[id][1] * 0.002;
@@ -161,6 +161,10 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
     left.elbow.rotation.x -= 0.19 * ready;
     left.hand.rotation.x += (ranger ? 0.72 : 0.42) * ready;
     left.hand.rotation.z -= (ranger ? 0.46 : 0.1) * ready;
+    if (k.role === "Mage") {
+      right.elbow.rotation.y += 0.28 * ready;
+      return;
+    }
     right.arm.rotation.x -= (ranger ? 0.23 : 0.34) * ready;
     right.elbow.rotation.x -= (ranger ? 1.32 : 0.67) * ready;
     right.elbow.rotation.y += 0.61 * ready;

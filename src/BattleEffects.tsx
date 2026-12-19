@@ -1,5 +1,7 @@
 import { useRef } from "react";
 import {
+  Snowflake,
+  CloudLightning,
   ShieldCheck,
   X,
   Layers,
@@ -23,6 +25,8 @@ import {
   Skull,
 } from "lucide-react";
 import {
+  control,
+  shieldHP,
   badges,
   effective,
   effects,
@@ -35,6 +39,9 @@ import type { Frame, LiveBattle } from "./combat";
 import { fighterName } from "./Report";
 
 const icons = {
+  freeze: Snowflake,
+  shock: CloudLightning,
+  shield: ShieldCheck,
   guard: Shield,
   rend: ShieldOff,
   might: Sword,
@@ -86,7 +93,14 @@ export function Effects({ list, taunt }: { list: Status[]; taunt: boolean }) {
         return (
           <span
             key={kind}
-            className={kind + (harmful.has(kind) ? " negative" : " positive")}
+            className={
+              kind +
+              (control(kind)
+                ? " control"
+                : harmful.has(kind)
+                  ? " negative"
+                  : " positive")
+            }
             role="img"
             title={title + " · " + detail}
             aria-label={title}
@@ -142,7 +156,8 @@ export function BattleEffects({
         </header>
         <p>
           Each green section holds up to 250 HP. Heavy dividers mark 1,000 HP.
-          Red borders mark enemies.
+          Red borders mark enemies. Blue shows Shield strength. Purple icons
+          mark control effects.
         </p>
         <p>
           Debuff chance is 90% + attacker Accuracy − target Resistance, limited
@@ -174,7 +189,13 @@ export function BattleEffects({
                   {badges(list).map(([kind, n]) => (
                     <p
                       key={kind}
-                      className={harmful.has(kind) ? "negative" : "positive"}
+                      className={
+                        control(kind)
+                          ? "control"
+                          : harmful.has(kind)
+                            ? "negative"
+                            : "positive"
+                      }
                     >
                       <EffectIcon kind={kind} />
                       <strong>
@@ -183,7 +204,9 @@ export function BattleEffects({
                           ? "×" + n
                           : n + (n === 1 ? " turn" : " turns")}
                       </strong>{" "}
-                      · {effects[kind][1]}
+                      · {effects[kind][1]}{" "}
+                      {kind === "shield" &&
+                        " · " + shieldHP(list) + " HP remaining"}
                     </p>
                   ))}
                 </article>

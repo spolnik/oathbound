@@ -1,3 +1,4 @@
+import { veyr } from "./game";
 import type { Skill } from "./abilities";
 import type { Effect } from "./status";
 
@@ -65,6 +66,11 @@ const moves: [string, Effect, Aim, number, number][] = [
   ["Marsh hex", "rot", "wave", 60, 4], // Skrit
   ["Spite oath", "counter", "party", 40, 4], // Vorga
   ["Cinder crown", "burn", "wave", 46, 4], // King Mardok
+  ["Pyre of dawn", "burn", "wave", 54, 3],
+  ["Still tide", "freeze", "hit", 130, 3],
+  ["Bastion of roots", "shield", "party", 35, 4],
+  ["Tempest decree", "shock", "wave", 52, 4],
+  ["Barbed tail", "poison", "hit", 86, 3],
 ];
 export const signatures: Skill[] = moves.map(
   ([name, effect, aim, power, cooldown], id) => ({
@@ -75,11 +81,14 @@ export const signatures: Skill[] = moves.map(
     group: aim === "wave" || aim === "party",
     healing: aim === "party" || aim === "ally",
     duration:
-      effect === "immortal" || (effect === "counter" && aim === "party")
+      effect === "freeze" ||
+      effect === "shock" ||
+      effect === "immortal" ||
+      (effect === "counter" && aim === "party")
         ? 1
         : 2,
     ...(effect === "burn" || id === 16
-      ? { burn: id === 17 ? 3 : id === 16 ? 1 : 2 }
+      ? { burn: id === 17 || id === veyr ? 3 : id === 16 ? 1 : 2 }
       : {}),
     ...(effect === "poison" ? { poison: aim === "wave" ? 1 : 2 } : {}),
   }),

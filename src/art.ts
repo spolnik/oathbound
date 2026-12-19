@@ -4,10 +4,26 @@ import {
   specialArt,
   specialAtlas,
   specialFull,
+  mages,
+  wyvern,
 } from "./game";
 
 // Source rectangles are in the 1254px atlas shared with Blender.
 export function portrait(id: number) {
+  const idx = mages.indexOf(id);
+  if (idx >= 0)
+    return {
+      backgroundImage: "url(/faces.webp)",
+      backgroundSize: "200% 200%",
+      backgroundPosition:
+        (idx % 2) * 100 + "% " + Math.floor(idx / 2) * 100 + "%",
+    };
+  if (id === wyvern)
+    return {
+      backgroundImage: "url(/wyvern.webp)",
+      backgroundSize: "245% auto",
+      backgroundPosition: "87% 22%",
+    };
   const unit = realmUnit(id);
   if (unit) {
     const [page, cell] = unit.face;
@@ -36,6 +52,21 @@ export function portrait(id: number) {
   };
 }
 export function illustration(id: number, banner = false) {
+  const idx = mages.indexOf(id);
+  if (idx >= 0)
+    return {
+      backgroundImage: "url(/mages.webp)",
+      backgroundSize: banner ? "400% auto" : "400% 100%",
+      backgroundPosition: (idx * 100) / 3 + (banner ? "% top" : "% center"),
+    };
+  if (id === wyvern)
+    return {
+      aspectRatio: "2 / 3",
+      maskImage: "none",
+      backgroundSize: "contain",
+      backgroundImage: "url(/wyvern.webp)",
+      backgroundPosition: "center",
+    };
   const unit = realmUnit(id);
   if (unit) {
     const [page, cell] = unit.full;

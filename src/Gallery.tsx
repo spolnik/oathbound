@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import {
   names,
+  elements,
+  mages,
+  wyvern,
   heroes,
   isHero,
   realmUnit,
@@ -51,11 +54,17 @@ const histories = [
   "Flamus carried a coal from Ironhold’s last forge through seven nights of sleet. At dawn on the eighth day he strung his bow and shot the coal over the walls. Every beacon in the March caught fire at once.",
   "Malrec the Veilbinder, a warlock of the black arts, once tended the wounded below the northern pass. When the king forbade him to spare the enemy, he stitched the shadows of both armies together. Now a single whispered oath closes a hundred wounds.",
   ...realmUnits.map((u) => u.story),
+  "Veyr fed his heart to the furnace beneath the Tower. Each dawn the flames knit a little more of him back together. The wardens still hear his pulse in the bellows.",
+  "Nivara brought the sea up the Tower in a silver cup. She froze the water in the locks behind her and has kept the tide suspended over the stairs ever since.",
+  "Orren planted an acorn in the mortar of his cell. Its roots now hold the fortress together, raising walls of living stone wherever his allies stand.",
+  "Zephyra once measured the distance between lightning and thunder for the royal fleet. At the top of the Tower she learned to steal the silence between them.",
+  "The wardens hatch Vesperwings in pairs. One circles while the other strikes. Their venom turns the silver on a knight’s shield black long before the knight feels the sting.",
 ];
 
 // The original human houses are allegiances, separate from species.
-const monsters = new Set([14, 15, 16]); // Blackguard, Dread King and Ashwing
+const monsters = new Set([14, 15, 16, wyvern]);
 function faction(id: number) {
+  if (mages.includes(id)) return 6;
   return house[id] >= 3 ? house[id] : monsters.has(id) ? 2 : 1;
 }
 const recruits = (realm: number, rank: number) =>
@@ -116,9 +125,10 @@ export function Gallery({
           onChange={(e) => {
             const next = Number(e.target.value);
             setRealm(next);
-            if (next === 2) setFilter(-2);
+            if (next === 2 || next === 6) setFilter(-2);
             else if (
               realm === 2 ||
+              realm === 6 ||
               (!hostile && !recruits(next, filter).length)
             )
               setFilter(-1);
@@ -127,6 +137,7 @@ export function Gallery({
           <option value={0}>All factions</option>
           <option value={1}>Humans</option>
           <option value={2}>Monsters</option>
+          <option value={6}>Elemental Mages</option>
           <option value={3}>Elves</option>
           <option value={4}>Dwarves</option>
           <option value={5}>Goblins &amp; hobgoblins</option>
@@ -227,7 +238,11 @@ export function Gallery({
               <div>
                 <small>
                   {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
-                  {realmUnit(id)?.race ??
+                  {(mages.includes(id)
+                    ? elements[mages.indexOf(id)] + " · Tower"
+                    : id === wyvern
+                      ? "Tower"
+                      : realmUnit(id)?.race) ??
                     (id === 16
                       ? "Dragon hunts"
                       : hostile
@@ -282,9 +297,12 @@ export function Gallery({
             {hostile ? (
               <p>
                 First encounter ·{" "}
-                {id === 16
-                  ? "Dragon hunt 1"
-                  : code(first) + " " + stages[first]}
+                {mages.includes(id) || id === wyvern
+                  ? "Tower floor " +
+                    (id === wyvern ? 10 : 10 * (mages.indexOf(id) + 1))
+                  : id === 16
+                    ? "Dragon hunt 1"
+                    : code(first) + " " + stages[first]}
               </p>
             ) : owned && inspect ? (
               <button className="primary" onClick={() => inspect(id)}>

@@ -478,5 +478,45 @@
       "Seven clans, one king!",
       "Burn their banners!"
     ]
+  },
+  {
+    "name": "Veyr",
+    "voice": "bm_george am_onyx 49 103 83",
+    "lines": [
+      "Feed the furnace!",
+      "Cinders, rise!"
+    ]
+  },
+  {
+    "name": "Nivara",
+    "voice": "bf_lily af_heart 71 91 103",
+    "lines": [
+      "The tide recedes.",
+      "Be still as ice."
+    ]
+  },
+  {
+    "name": "Orren",
+    "voice": "am_fenrir bm_lewis 62 96 76",
+    "lines": [
+      "The roots run deep.",
+      "Stone, shelter us!"
+    ]
+  },
+  {
+    "name": "Zephyra",
+    "voice": "af_kore bf_emma 69 113 108",
+    "lines": [
+      "Ride the wind!",
+      "Thunder, strike!"
+    ]
+  },
+  {
+    "name": "Vesperwing",
+    "voice": "bm_fable am_onyx 42 110 67",
+    "lines": [
+      "Taste my sting!",
+      "Venom in your veins."
+    ]
   }
 ]

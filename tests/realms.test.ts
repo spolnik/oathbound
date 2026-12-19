@@ -19,9 +19,9 @@ import { parseBackup } from "../src/backup";
 import { simulate } from "../src/combat";
 
 test("the three courts defend their castles in chapter order", () => {
-  expect(new Set(names).size).toBe(60);
+  expect(new Set(names).size).toBe(65);
   expect(heroes).toHaveLength(43);
-  expect(names.filter((_, i) => !isHero(i))).toHaveLength(17);
+  expect(names.filter((_, i) => !isHero(i))).toHaveLength(22);
   expect(stages).toHaveLength(30);
   expect(limit("Dragon")).toBe(15);
   expect(limit("Tower")).toBe(100);

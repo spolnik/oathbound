@@ -38,15 +38,15 @@ def render(index, take, line, style):
     audio = resample_poly(raw, 100, rate)
     audio = sosfilt(butter(2, 72, "highpass", fs=sr, output="sos"), audio)
     # A resonating visor, a spectral double or a dragon's rumbling throat.
-    if index in (0, 7, 11, 14, 52):
+    if index in (0, 7, 11, 14, 52, 60, 61, 62, 63):
         audio += 0.29 * np.pad(audio, (257, 0))[:-257]
         audio += 0.16 * np.pad(audio, (401, 0))[:-401]
-    if index in (11, 15, 16, 17, 18, 49, 53, 57, 59):
+    if index in (11, 15, 16, 17, 18, 49, 53, 57, 59, 64):
         echo = resample_poly(audio, 100, 97 if index in (11, 17, 49) else 103)
         audio += 0.34 * np.pad(echo, (770, len(audio)))[: len(audio)]
-    if index == 16:
+    if index in (16, 64):
         t = np.arange(len(audio)) / sr
-        audio *= 1 + 0.32 * np.sin(t * 2 * np.pi * 32)
+        audio *= 1 + 0.32 * np.sin(t * 2 * np.pi * (32 if index == 16 else 49))
         audio += 0.2 * np.tanh(7 * audio)
     audio = np.tanh(audio * min(10, 0.135 / np.sqrt(np.mean(audio**2))))
     aud = np.flatnonzero(abs(audio) > 0.009)

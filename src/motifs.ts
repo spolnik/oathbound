@@ -64,6 +64,11 @@ const chants = [
   "void bells eclipse",
   "ward slash chains",
   "quake fire crown",
+  "fire fangs fire",
+  "frost tide frost",
+  "venom quake wall",
+  "storm gust storm",
+  "venom thorn",
 ];
 export const timbres = {
   wall: [0xe9c384, 98],

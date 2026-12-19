@@ -15,7 +15,7 @@ import { code, scenery } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { Effects, BattleEffects } from "./BattleEffects";
-import { effects as labels } from "./status";
+import { effects as labels, shieldHP } from "./status";
 import { SkillIcon } from "./SkillBook";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
@@ -43,10 +43,12 @@ const hpPerSection = 250;
 // Position cuts against maximum health so damage never moves a boundary.
 function HealthBar({
   hp,
+  shield,
   max,
   label,
 }: {
   hp: number;
+  shield: number;
   max: number;
   label?: string;
 }) {
@@ -61,6 +63,13 @@ function HealthBar({
       )}
       <span className="hpTrail" style={width} />
       <span className="hpFill" style={width} />
+      {shield > 0 && (
+        <span
+          className="hpShield"
+          style={{ width: (100 * shield) / max + "%" }}
+          title={shield + " Shield HP"}
+        />
+      )}
       <span className="hpTicks">
         {Array.from({ length: Math.ceil(max / hpPerSection) - 1 }, (_, i) => (
           <i
@@ -341,6 +350,7 @@ export function Battle({
               <b>{fighterName(ids, i)}</b>
               {effects(i)}
               <HealthBar
+                shield={shieldHP(state.statuses[i])}
                 hp={state.hp[i]}
                 max={frames[0].hp[i]}
                 label={fighterName(ids, i)}
@@ -488,7 +498,11 @@ export function Battle({
             >
               {effects(i)}
 
-              <HealthBar hp={state.hp[i]} max={frames[0].hp[i]} />
+              <HealthBar
+                shield={shieldHP(state.statuses[i])}
+                hp={state.hp[i]}
+                max={frames[0].hp[i]}
+              />
             </span>
           ))}
           {ids.map((_, i) => (
@@ -517,7 +531,7 @@ export function Battle({
             <h2 aria-live="polite">{fighterName(ids, turn.actor)}</h2>
           </div>
           <div className="orderSkills">
-            {turn.options.map(({ skill, remaining, targets }, i) => (
+            {turn.options.map(({ skill, remaining, targets, shocked }, i) => (
               <button
                 key={i}
                 title={describe(skill)}
@@ -532,13 +546,15 @@ export function Battle({
                 <span>
                   {skill.name}
                   <em>
-                    {remaining
-                      ? `Ready in ${remaining} ${remaining === 1 ? "turn" : "turns"}`
-                      : !targets.length
-                        ? "No wounded allies"
-                        : i === 0
-                          ? "Basic attack"
-                          : `Ready · ${skill.cooldown}-turn cooldown`}
+                    {shocked
+                      ? "Shock · Locked"
+                      : remaining
+                        ? `Ready in ${remaining} ${remaining === 1 ? "turn" : "turns"}`
+                        : !targets.length
+                          ? "No wounded allies"
+                          : i === 0
+                            ? "Basic attack"
+                            : `Ready · ${skill.cooldown}-turn cooldown`}
                   </em>
                 </span>
               </button>

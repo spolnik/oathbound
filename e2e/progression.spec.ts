@@ -221,7 +221,7 @@ test("tower rises from the first floor to the summit with a party on every landi
   await page.getByText("Tower", { exact: true }).click();
   const floors = page.locator(".towerFloors");
   await expect(floors.getByRole("button")).toHaveCount(100);
-  await expect(floors.locator(".sentries .face")).toHaveCount(400);
+  await expect(floors.locator(".sentries .face")).toHaveCount(390);
   await expect(floors.locator(".guardian")).toHaveCount(10);
   const current = page.getByRole("button", { name: "Floor 1", exact: true });
   await expect(current).toBeInViewport();

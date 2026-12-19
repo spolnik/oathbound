@@ -63,7 +63,7 @@ test("all combatants have finite rest poses at game scale", async () => {
       }
     });
     expect(joints.size).toBe(15);
-    if (id === 16) {
+    if (id === 16 || id === 64) {
       expect(embedded.has("DrakeFace")).toBe(true);
       expect(embedded.has("DrakeIvory")).toBe(true);
       for (const name of ["DrakeRuby", "DrakeScute", "DrakeEmbers"])
@@ -80,7 +80,8 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (id === 15 || id === 18) expected.push("Cowl");
       if (id === 15) expected.push("BoneDread", "EnamelDread");
       if (realmUnit(id)) expected.push("Complexion", "Iris");
-      if (![7, 14, 15, 18, 39, 44, 56].includes(id)) expected.push("Tresses");
+      if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63].includes(id))
+        expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
       if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");

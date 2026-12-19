@@ -867,6 +867,7 @@ class Fitting:
         # Bake anatomy into both mesh coordinates and joint pivots. Never
         # put a nonuniform scale on a joint that will rotate in combat.
         width, body, head = {
+            "Human": (1, 1, 1),
             "Elf": (0.94, 1, 1),
             "Dwarf": (1.08, 0.72, 1.15),
             "Goblin": (0.78, 0.68, 1.02),
@@ -912,37 +913,42 @@ class Fitting:
         print("Exported", self.name, self.id, flush=True)
 
 
-original = set(k.materials)
-for m in k.materials.values():
-    m.use_fake_user = True
-roster = json.loads((k.BASE / "src/realms.json").read_text(encoding="utf-8-sig"))
-chosen = (
-    set(map(int, sys.argv[sys.argv.index("--") + 1 :])) if "--" in sys.argv else set()
-)
-for realm, races in [
-    ("Lethwyn", ("Elf",)),
-    ("Karth", ("Dwarf",)),
-    ("Cinderclan", ("Goblin", "Hobgoblin")),
-]:
-    group = [
-        u for u in roster if u["race"] in races and (not chosen or u["id"] in chosen)
-    ]
-    if not group:
-        continue
-    for j, u in enumerate(group):
-        Fitting(u).build()
-        k.bones["Root"][0].location.x = (j - (len(group) - 1) / 2) * 1.33
-    if not chosen:
-        bpy.ops.file.pack_all()
-        bpy.ops.wm.save_as_mainfile(
-            filepath=str(k.WORK / (realm + ".blend")), compress=True
-        )
-    for obj in list(bpy.data.objects):
-        bpy.data.objects.remove(obj, do_unlink=True)
-    for collection in list(bpy.data.collections):
-        bpy.data.collections.remove(collection)
-    # Retain shared source materials for the next faction.
-    for key in list(k.materials):
-        if key not in original:
-            del k.materials[key]
-    bpy.ops.outliner.orphans_purge(do_recursive=True)
+if __name__ == "__main__":
+    original = set(k.materials)
+    for m in k.materials.values():
+        m.use_fake_user = True
+    roster = json.loads((k.BASE / "src/realms.json").read_text(encoding="utf-8-sig"))
+    chosen = (
+        set(map(int, sys.argv[sys.argv.index("--") + 1 :]))
+        if "--" in sys.argv
+        else set()
+    )
+    for realm, races in [
+        ("Lethwyn", ("Elf",)),
+        ("Karth", ("Dwarf",)),
+        ("Cinderclan", ("Goblin", "Hobgoblin")),
+    ]:
+        group = [
+            u
+            for u in roster
+            if u["race"] in races and (not chosen or u["id"] in chosen)
+        ]
+        if not group:
+            continue
+        for j, u in enumerate(group):
+            Fitting(u).build()
+            k.bones["Root"][0].location.x = (j - (len(group) - 1) / 2) * 1.33
+        if not chosen:
+            bpy.ops.file.pack_all()
+            bpy.ops.wm.save_as_mainfile(
+                filepath=str(k.WORK / (realm + ".blend")), compress=True
+            )
+        for obj in list(bpy.data.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
+        for collection in list(bpy.data.collections):
+            bpy.data.collections.remove(collection)
+        # Retain shared source materials for the next faction.
+        for key in list(k.materials):
+            if key not in original:
+                del k.materials[key]
+        bpy.ops.outliner.orphans_purge(do_recursive=True)
