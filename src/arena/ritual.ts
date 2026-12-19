@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { battleStance } from "./stance";
+import { ascension } from "./ascension";
 import { sanctum } from "./seal";
 import { ceremonyCue, previewVoice } from "../music";
 import { processional } from "../ceremony";
@@ -9,16 +10,7 @@ import { lights, disposeScene } from "./forge";
 import { patina } from "./patina";
 import { prepareKnights } from "./company";
 import { knight, pose } from "./knight";
-import {
-  haze,
-  flame,
-  sparks,
-  ring,
-  burst,
-  glow,
-  smooth,
-  clamp,
-} from "./effects";
+import { haze, flame, ring, burst, glow, smooth, clamp } from "./effects";
 import { ranks } from "../game";
 
 export async function loadHelm() {
@@ -59,30 +51,13 @@ export function ritual(
   const seal = sanctum(scene, map);
   const helmet = new T.Group();
   scene.add(helmet);
-  // Scale each fragment to the dais so its burst travels in world units.
-  for (const piece of model.children) {
-    piece.scale.multiplyScalar(7.0);
-    piece.position.multiplyScalar(7.0);
-  }
+  const wings = ascension(scene, map);
+  // Treat the relic as a single rigid object throughout the rite.
+  model.scale.multiplyScalar(7);
   helmet.add(model);
-  const shards: {
-    mesh: T.Mesh;
-    start: T.Vector3;
-    velocity: T.Vector3;
-    rotation: T.Euler;
-  }[] = [];
+  const visor = new Set<T.MeshStandardMaterial>();
   model.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
-    const i = shards.length;
-    o.geometry.computeBoundingSphere();
-    const v = o.geometry.boundingSphere.center
-      .clone()
-      .multiply(o.scale)
-      .applyQuaternion(o.quaternion)
-      .add(o.position);
-    v.x += 0.37 * Math.sin(i * 9);
-    v.y += 0.36 * Math.cos(i * 13);
-    v.z *= 0.4;
     if (o.material.name === "Ivory" || o.material.name === "Gold")
       patina(o.material);
     if (o.material.name === "Ivory") {
@@ -98,12 +73,7 @@ export function ritual(
       o.material.emissive.setHex(0xff4205);
       o.material.emissiveIntensity = 0.012;
     }
-    shards.push({
-      mesh: o,
-      start: o.position.clone(),
-      rotation: o.rotation.clone(),
-      velocity: v.normalize().multiplyScalar(5 + (i % 6)),
-    });
+    if (o.material.name === "Shadow") visor.add(o.material);
   });
   const fireLight = new T.PointLight(0xff520c, 8, 7);
   fireLight.position.set(0, 1.3, 1.7);
@@ -125,12 +95,10 @@ export function ritual(
     e.position.set(s * 0.29, 0.08, 0.89);
     return e;
   });
-  const boom = burst(scene, map);
-  const debris = sparks(scene, 230, 0xffd69a, 8);
-  debris.points.material.map = map;
   const arrivals = new T.Group();
   scene.add(arrivals);
   const characters: ReturnType<typeof knight>[] = [];
+  const proportions: T.Vector3[] = [];
   const stations = Array.from({ length: 3 }, () => {
     const shadow = new T.Mesh(
       new T.PlaneGeometry(1.75, 1.1),
@@ -180,6 +148,7 @@ export function ritual(
     disposeScene(arrivals);
     arrivals.clear();
     characters.length = 0;
+    proportions.length = 0;
     show([]);
   }
   async function play(draw: number[]) {
@@ -195,12 +164,13 @@ export function ritual(
       const k = knight(arrivals, id);
       k.root.visible = false;
       characters.push(k);
+      proportions.push(k.root.scale.clone());
     }
     elapsed = 0;
     ceremonyCue("rise");
   }
 
-  const breakAt = 1.86;
+  const openAt = 1.86;
   function draw(ms: number) {
     if (ms - last < 14 || !canvas.clientWidth || document.hidden) return;
     const dt = Math.min(0.085, (ms - last) * 0.001);
@@ -209,12 +179,12 @@ export function ritual(
     if (elapsed >= 0) {
       const before = elapsed;
       elapsed += dt;
-      if (before < breakAt && elapsed >= breakAt) ceremonyCue("break");
+      if (before < openAt && elapsed >= openAt) ceremonyCue("open");
     }
-    const blast = elapsed - breakAt;
-    const unveil = smooth((blast - 0.06) / 0.62);
+    const gateTime = elapsed - openAt;
+    const unveil = smooth((gateTime - 0.06) / 0.62);
     const charge = smooth(elapsed / 1.76) * (1 - unveil);
-    if (blast >= 0.28) {
+    if (gateTime >= 0.52) {
       phase += dt;
       if (wave === -1 || phase >= 1.68) {
         if (wave === waves.length - 1) {
@@ -237,29 +207,31 @@ export function ritual(
     const rank = elapsed < 0 ? 4 : ranks[ids[waves.at(-1)![0]]];
     const color = new T.Color(colors[rank]);
     const impact = phase - 0.56;
-    const shake =
-      clamp(1 - Math.abs(blast) * 3) * 0.06 +
-      clamp(1 - Math.abs(impact) * 5) * 0.045;
+    const shake = wave < 0 ? 0 : clamp(1 - Math.abs(impact) * 6) * 0.024;
     const aspect = camera.aspect;
     const spacing = aspect < 1 ? 1.48 : 1.9;
     const travel = smooth((phase - 0.56) / 2.75);
     const width = group.length * spacing;
     const idle = Math.max(8.65, 7.36 / aspect);
     const close = Math.max(
-      solo ? 6.22 - travel * 1.1 : 6.25,
+      solo ? 7.01 - travel * 0.71 : 6.85,
       (solo ? 3.32 : width * 1.85) / aspect,
     );
-    const distance = idle * (1 - 0.38 * charge) * (1 - unveil) + close * unveil;
+    const open = smooth((elapsed - 1.42) / 0.92);
+    const distance =
+      (idle * (1 - 0.12 * Math.sin(charge * Math.PI)) + 0.42 * charge) *
+        (1 - unveil) +
+      close * unveil;
     const angle =
-      (0.12 * Math.sin(t * 0.44) + 0.26 * charge) * (1 - unveil) +
-      (solo ? -0.25 + 0.51 * travel : 0) * unveil;
-    const y =
-      (1.34 + 0.42 * charge) * (1 - unveil) + (0.84 - travel * 0.025) * unveil;
+      (0.12 * Math.sin(t * 0.44) + 0.26 * Math.sin(charge * Math.PI)) *
+        (1 - unveil) +
+      (solo ? -0.18 + 0.32 * travel : 0) * unveil;
+    const y = 1.38 * (1 - unveil) + (0.83 - 0.055 * travel) * unveil;
     camera.position.set(
       distance * Math.sin(angle) + shake * Math.cos(ms * 0.068),
-      3.12 -
-        1.11 * charge -
-        (solo ? 2.36 : 1.37) * unveil +
+      3.04 -
+        1.2 * charge -
+        (solo ? 2.19 : 1.26) * unveil +
         shake * Math.sin(ms * 0.045),
       distance * Math.cos(angle),
     );
@@ -268,37 +240,31 @@ export function ritual(
       "--group-width",
       Math.min(98, (width * 100) / (close * 0.593 * aspect)) + "%",
     );
-    seal(t, charge, blast, unveil, color, solo);
+    seal(t, charge, gateTime, unveil, color, solo);
     rim.color.copy(color);
     rim.intensity = 2.2 + charge * 4 + unveil * 2;
-    helmet.visible = blast < 0.77;
+    wings(t, elapsed, open, unveil, color, aspect, solo, phase);
+    const ascend = smooth((gateTime - 0.52) / 0.84);
+    helmet.scale.setScalar(1 - 0.8 * open);
     helmet.rotation.set(
-      0.03 + charge * 0.07,
-      Math.sin(t * 0.56) * 0.39 * (1 - charge),
-      0.016 * Math.sin(t * 2) + charge * 0.011 * Math.cos(t * 42),
+      0.03 + 0.16 * open,
+      Math.sin(t * 0.56) * 0.39 * (1 - charge) * (1 - open) +
+        open * 2 * Math.PI,
+      0,
     );
     helmet.position.set(
       0,
-      1.72 + Math.sin(t * 1.6) * 0.064 + 0.065 * charge,
-      0,
+      1.72 + Math.sin(t * 1.6) * 0.064 + 0.86 * open + 6.5 * ascend,
+      -1.34 * open,
     );
-    const scatter = Math.max(0, blast);
-    for (const [i, s] of shards.entries()) {
-      if (
-        s.mesh.material instanceof T.MeshStandardMaterial &&
-        s.mesh.material.name === "Shadow"
-      )
-        s.mesh.material.emissiveIntensity = 0.1 + charge * 4;
-      s.mesh.position.copy(s.start).addScaledVector(s.velocity, scatter);
-      s.mesh.position.y -= scatter * scatter * 5;
-      s.mesh.rotation.copy(s.rotation);
-      s.mesh.rotation.z += scatter * Math.sin(i) * 4;
-      s.mesh.rotation.x += scatter * Math.cos(i * 3) * 6;
+    for (const metal of visor) {
+      metal.emissiveIntensity = 0.1 + charge * 3.1 + unveil * 0.62;
+      metal.emissive.setHex(0xff690d).lerp(color, charge);
     }
     flames.forEach((jet, i) => {
-      const heat = 1 + charge * 1.8;
+      const heat = (1 + charge * 0.6) * (1 - open);
       jet.material.uniforms.time.value = t + i * 17 + charge * 0.42;
-      jet.visible = blast < 0.05;
+      jet.visible = gateTime < 0.05;
       const h = (i < 2 ? 0.36 : i < 5 ? 0.45 : 1.46 + (i % 4) * 0.22) * heat;
       jet.scale.set(i < 5 ? 0.48 * heat : 1.04 * heat, h, 1);
       if (i < 2) {
@@ -313,29 +279,16 @@ export function ritual(
     eyes.forEach((e) => {
       e.scale.set(0.73 + charge, 0.17 + charge * 0.58, 1);
       e.material.opacity = 0.52 + 0.48 * charge;
-      e.visible = blast < 0;
+      e.material.color.copy(color);
+      e.visible = true;
     });
     fireLight.position.set(0, 1.19, 1.64);
     fireLight.intensity =
       (1.22 + charge * 9 + 0.38 * Math.sin(t * 13)) * (1 - unveil);
     aura.material.opacity = (0.8 + 0.2 * charge) * (1 - unveil);
-    blaze.position.y = 1.67;
-    blaze.material.opacity = clamp(1 - Math.abs(blast) * 3.95);
-    boom(blast / 0.94, 0, 1.72, 0, false, 2.1);
-    debris.points.visible = blast > 0 && blast < 1.38;
-    if (debris.points.visible) {
-      debris.points.material.opacity = 1 - smooth(blast / 1.38);
-      for (let i = 0; i < debris.positions.count; i++) {
-        const d = (1 - Math.exp(-blast * 3)) * (1.15 + (i % 13) * 0.38);
-        debris.positions.setXYZ(
-          i,
-          d * Math.cos(i * 1.81),
-          1.68 + d * Math.sin(i * 1.81) - 2.4 * blast ** 2,
-          Math.sin(i * 7) * d * 0.67,
-        );
-      }
-      debris.positions.needsUpdate = true;
-    }
+    blaze.position.y = helmet.position.y;
+    blaze.material.color.copy(color).lerp(new T.Color(0xfff1bb), 0.68);
+    blaze.material.opacity = 0.4 * Math.sin(open * Math.PI);
     if (group.length && !announced && impact > (group.length - 1) * 0.115) {
       announced = true;
       show(group);
@@ -364,11 +317,16 @@ export function ritual(
       const crouch =
         smooth((since + 0.04) / 0.16) * (1 - smooth((since - 0.13) / 0.48));
       const exit = solo ? 0 : smooth((phase - 1.44) / 0.24);
-      const altitude = 3.45 * (1 - (1 - airborne) ** 2);
+      const altitude = 2.64 * (1 - (1 - airborne) ** 2);
       k.root.visible = since >= -0.56;
       k.root.position.set(x, altitude, -airborne * 0.86 - exit * 0.84);
       k.root.rotation.y = -x * 0.09 - 0.08 + airborne * 0.84 + 0.11 * travel;
-      k.root.position.y += exit * 4;
+      k.root.scale
+        .copy(proportions[index])
+        .multiplyScalar(
+          1 - 0.87 * exit - 0.68 * smooth((airborne - 0.31) / 0.69),
+        );
+      k.root.position.y += exit * 2.55;
       pose(k, t + j);
       battleStance(k, id);
       k.hips.position.y -= crouch * 0.205;

@@ -242,7 +242,7 @@ export function playBattleAudio(
   );
 }
 export function ceremonyCue(
-  event: "rise" | "break" | "step" | "crown" | "stop",
+  event: "rise" | "open" | "step" | "crown" | "stop",
   rank = 0,
 ) {
   if (event === "stop") {

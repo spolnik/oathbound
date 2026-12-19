@@ -15,7 +15,7 @@ export function vowAudio(
     setTimeout(() => tail.disconnect(), 300);
     meadow.gain.setTargetAtTime(1, ctx.currentTime, 0.19);
   }
-  function cue(event: "rise" | "break" | "step" | "crown", rank = 0) {
+  function cue(event: "rise" | "open" | "step" | "crown", rank = 0) {
     if (!bus) {
       bus = ctx.createGain();
       bus.connect(output);
@@ -78,18 +78,13 @@ export function vowAudio(
       [146.83, 220, 293.66, 440, 587.33].forEach((f, i) =>
         note(f * 0.985, f, 0.068, 1.68 - i * 0.19, 0.39, i * 0.19),
       );
-    } else if (event === "break") {
-      note(139, 32, 0.61, 1.44);
-      wind(2600, 75, 0.48, 1.6, 0.01);
-      for (let j = 0; j < 12; j++)
-        note(
-          1330 + j * 223,
-          1180 + j * 205,
-          0.026,
-          0.61,
-          0.002,
-          ((j * 7) % 13) * 0.026,
-        );
+    } else if (event === "open") {
+      wind(165, 2400, 0.24, 1.1, 0.36);
+      note(73.42, 110, 0.21, 1.43, 0.17);
+      [293.66, 440, 587.33, 880, 1174.66, 1760].forEach((hz, i) => {
+        note(hz, hz, 0.086 / (1 + i * 0.36), 1.85, 0.024, 0.044 * i);
+        note(hz * 2.013, hz * 2, 0.021, 1.15, 0.016, 0.044 * i);
+      });
     } else {
       const solo = event === "crown";
       note(132, 41, solo ? 0.46 : 0.2, 0.88);
