@@ -75,12 +75,21 @@ export function siegePlan(
     )
   )
     return;
+  return gateStats(w, attacker, ally, at, type === "gate");
+}
+export function gateStats(
+  w: World,
+  attacker: number,
+  ally: number,
+  at: number,
+  capital: boolean,
+): Siege {
   const lord = w.sides[attacker],
     owner = w.map[at].owner,
     d = owner === null ? undefined : w.sides[owner];
-  const rank = type === "gate" && d ? keepTier(d) : 1;
+  const rank = capital && d ? keepTier(d) : 1;
   const max =
-    (type === "gate" ? 120 : 85) +
+    (capital ? 120 : 85) +
     (rank - 1) * 35 +
     (d && hasBranch(d, "Bastion") ? 80 : 0);
   const engine = lord.engine ?? "Ram";

@@ -1,0 +1,148 @@
+.diplomacy {
+  background:
+    linear-gradient(145deg, #19161ad9, #10151dfa),
+    url(/book.webp) center/cover;
+}
+.diplomacy p,
+.treatyTerms {
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  color: #d0c7ba;
+}
+.treatyTerms,
+.embassies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.treatyTerms span {
+  background: #12171f8a;
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+.treatyTerms svg,
+.diplomacy p svg {
+  vertical-align: middle;
+  color: #ddb675;
+}
+.embassies article {
+  border: 1px solid var(--border);
+  border-top-width: 3px;
+  padding: 14px;
+  background: linear-gradient(145deg, #292a30, #12161d);
+  min-width: 0;
+}
+.ambassador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ambassador .face {
+  width: 62px;
+  flex: none;
+}
+.ambassador h3 {
+  color: #f6dfa9;
+  margin: 6px 0;
+  font-size: 17px;
+}
+.ambassador strong {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  color: #d8cab3;
+}
+.ambassador [data-relation="War"] {
+  color: #ff947a;
+}
+.ambassador [data-relation="Alliance"] {
+  color: #78dbb7;
+}
+.ambassador [data-relation="Truce"] {
+  color: #86c9ee;
+}
+.treaties {
+  display: flex;
+  gap: 5px;
+}
+.treaties button,
+.embassies .findCourt {
+  padding: 9px 5px;
+  font-size: 12px;
+  flex: 1;
+  white-space: normal;
+}
+.embassies .findCourt {
+  margin: 12px 0 6px;
+  width: 100%;
+  color: #e5d4b8;
+}
+.embassies details {
+  font-size: 13px;
+  color: #c5baa5;
+  margin-top: 12px;
+}
+.embassies summary {
+  cursor: pointer;
+}
+.embassies details p {
+  margin: 6px 0;
+}
+.mapPlace .courtMark {
+  position: absolute;
+  bottom: 85%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  background: #151317ed;
+  border: 1px solid;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px #000b;
+  font-size: 13px;
+  pointer-events: none;
+}
+.courtMark .face {
+  width: 30px;
+}
+.royalIntro .courtCount {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-block: 10px;
+  font-size: 14px;
+}
+.courtCount select {
+  background: #131720;
+  border: 1px solid var(--border);
+  padding: 7px;
+  color: var(--gold);
+}
+.warOrders .envoys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 6px;
+  color: #d2e7e2;
+  font-size: 12px;
+  padding: 6px 0;
+}
+.mapPlace .tunnelMark {
+  position: absolute;
+  left: 8%;
+  top: 30%;
+  border-radius: 50%;
+  color: #d8b8ff;
+  background: #1f182cf5;
+  padding: 4px;
+  display: grid;
+  pointer-events: none;
+}

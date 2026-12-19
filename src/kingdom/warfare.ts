@@ -1,3 +1,4 @@
+import { hostile } from "./diplomacy";
 import type { World, Lord, Challenge } from "./world";
 import { armies, activeId, companyAt } from "./armies";
 import { home, production, type Side } from "./realms";
@@ -194,7 +195,7 @@ export function trade(
     for (let n = 0; n < convoyPace && c.road.length; n++) {
       const next = c.road[0];
       if (blocked(c.side, b.region[b.at(next)])) break;
-      if (companyAt(w.sides[rival], next)) {
+      if (hostile(w, 0, 1) && companyAt(w.sides[rival], next)) {
         if (!escort(w, c)) note(payCargo(w, c, rival)!);
         break;
       }

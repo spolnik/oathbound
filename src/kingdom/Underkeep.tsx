@@ -1,3 +1,4 @@
+import { protectedSite } from "./diplomacy";
 import { useState } from "react";
 import {
   Pickaxe,
@@ -211,7 +212,8 @@ export function Underkeep({
               onClick={() => exit(false)}
               disabled={
                 active.surface !== d.party!.entry &&
-                !!p.companies?.some((c) => c.position === active.surface)
+                (protectedSite(w, 0, active.surface) ||
+                  !!p.companies?.some((c) => c.position === active.surface))
               }
             >
               Emerge at {active.name}

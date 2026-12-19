@@ -132,7 +132,20 @@ import {
   seasonOrders,
   auguries,
 } from "./tales";
+import {
+  type Court,
+  type Council,
+  foundCouncil,
+  alliedRoad,
+  protectedSite,
+  hostile,
+  flag,
+  foreignAid,
+  nameOf,
+} from "./diplomacy";
+import { courtTurns, frontierBattle, resolveFrontier } from "./frontier";
 export type Lord = {
+  court?: Court;
   contract?: Contract;
   legacy?: Legacy;
   branches?: Record<number, Branch>;
@@ -160,12 +173,14 @@ export type Lord = {
 };
 import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
+  foreign?: number;
+  incoming?: boolean;
   underground?: number;
   ambush?: boolean;
   escort?: boolean;
   attacker: Side;
   at: number;
-  type: "neutral" | "field" | "gate" | "last";
+  type: "neutral" | "field" | "gate" | "last" | "border";
 };
 export type World = {
   depths?: Underground;
@@ -176,7 +191,8 @@ export type World = {
   day: number;
   veteran: boolean;
   map: Place[];
-  sides: [Lord, Lord];
+  sides: [Lord, Lord, ...Lord[]];
+  council?: Council;
   pending?: Challenge;
   rivalQueue?: number[];
   winner?: Side;
@@ -258,6 +274,7 @@ export function siteAt(w: World, id: number): Place | undefined {
 export function usePower(w: World, s: Side, to?: number) {
   const p = w.sides[s],
     from = p.position;
+  if (to !== undefined && protectedSite(w, s, to)) return false;
   if (!invoke(w, s, to)) return false;
   if (p.position !== from) {
     revealArmy(p);
@@ -297,7 +314,7 @@ export function navigation(w: World, s: Side) {
       allowed[board.points[i]] = 0;
       return;
     }
-    if (threatened(w, i, s)) blocked.add(i);
+    if (threatened(w, i, s) || protectedSite(w, s, i)) blocked.add(i);
   });
   const areas = new Set<number>();
   const sites = new Map<number, Place>();
@@ -331,7 +348,7 @@ export function navigation(w: World, s: Side) {
     areas,
   );
   const plan = (id: number) => {
-    if (occupied.has(id)) return;
+    if (occupied.has(id) || protectedSite(w, s, id)) return;
     const itinerary = routes.course(id, left(p), allowance(p));
     if (itinerary)
       while (itinerary.today.length && occupied.has(itinerary.today.at(-1)!))
@@ -362,6 +379,7 @@ export function startWorld(
   bonus = false,
   house: House = native(chapter),
   seed = "",
+  count = 2,
 ): World {
   const c = campaign[chapter];
   function lord(side: Side): Lord {
@@ -399,6 +417,7 @@ export function startWorld(
     log: [],
     patrols: [],
   };
+  foundCouncil(w, count, () => lord(1));
   explore(w, 0);
   explore(w, 1);
   note(w, c.story);
@@ -465,6 +484,9 @@ export function hireBuilders(w: World, s: Side) {
 export function threatened(w: World, i: number, s: Side = 0) {
   const v = siteAt(w, i);
   if (!v) return false;
+  if (w.council && alliedRoad(w, s, i)) return false;
+  if (w.council && (flag(w, i) !== undefined || protectedSite(w, s, i)))
+    return true;
   if (siteBoss(w, i) !== undefined) return true;
   if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
@@ -479,7 +501,9 @@ export function encounterAt(
   s: Side,
   i: number,
 ): Challenge["type"] | undefined {
+  if (protectedSite(w, s, i)) return;
   if (i === home[other(s)]) return "gate";
+  if (w.council && flag(w, i) !== undefined) return "border";
   const enemy = w.sides[other(s)],
     a = companyAt(enemy, i);
   if (a && !hidden(enemy, a.id)) return "field";
@@ -528,6 +552,8 @@ export function gateTeam(p: Lord) {
 }
 export function foes(w: World, challenge: Challenge) {
   const { type, attacker, at } = challenge;
+  if (type === "border")
+    return fieldTeam(w.sides[challenge.foreign ?? flag(w, at)!].save.team);
   if (challenge.underground !== undefined)
     return sentries(challenge.underground);
   const roaming = hunting(w, challenge);
@@ -582,6 +608,15 @@ export function makeBattle(
   random = Math.random,
 ) {
   const { at, type, attacker } = challenge;
+  if (type === "border")
+    return frontierBattle(
+      w,
+      attacker,
+      challenge.foreign ?? flag(w, at)!,
+      at,
+      !!challenge.incoming,
+      random,
+    );
   const duel = rivalFight(w, challenge);
   const ally: Side = duel ? 0 : attacker;
   const lineup = foes(w, challenge);
@@ -608,7 +643,9 @@ export function makeBattle(
     siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
       ...(below ? [] : fieldOrders(w, challenge, ally, duel)),
-      ...seasonOrders(w, challenge, ally, duel),
+      ...seasonOrders(w, ally, duel ? 1 : undefined),
+      ...foreignAid(w, ally, at, true),
+      ...(duel ? foreignAid(w, 1, at, false) : []),
       ...careerOrders(company, save.team, true),
       ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
     ],
@@ -706,6 +743,7 @@ export function emerge(w: World, retreat = false) {
   const exit = retreat ? a.entry : passages(w)[a.node].surface;
   if (
     exit === undefined ||
+    protectedSite(w, 0, exit) ||
     (exit !== a.entry && p.companies?.some((c) => c.position === exit))
   )
     return false;
@@ -719,7 +757,12 @@ export function emerge(w: World, retreat = false) {
       revealArmy(w.sides[1]);
     }
     p.moves = 0;
-    w.pending = { attacker: 0, at: exit, type: enemy ? "field" : "neutral" };
+    w.pending = {
+      attacker: 0,
+      at: exit,
+      type: enemy ? "field" : (encounter ?? "neutral"),
+      ...(encounter === "border" ? { foreign: flag(w, exit) } : {}),
+    };
   } else {
     p.position = exit;
     claim(w, 0, exit);
@@ -732,7 +775,12 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
   const p = w.sides[s],
     nav = navigation(w, s),
     route = nav.plan(to);
-  if (!route?.steps.length || route.days > 0) return false;
+  if (
+    !route?.steps.length ||
+    route.days > 0 ||
+    route.steps.some((i) => protectedSite(w, s, i))
+  )
+    return false;
   revealArmy(p);
   p.moves = (left(p) - route.spent) / stride;
   let walked = 0;
@@ -740,8 +788,9 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
     const defender = other(s),
       enemy = w.sides[defender],
       encounter = encounterAt(w, s, i);
-    const convoy = cargoAt(w, defender, i);
-    const ambush = encounter ? undefined : trap(w, defender, i);
+    const convoy = hostile(w, 0, 1) ? cargoAt(w, defender, i) : undefined;
+    const ambush =
+      encounter || !hostile(w, 0, 1) ? undefined : trap(w, defender, i);
     const guard =
       convoy && !encounter && !ambush ? escort(w, convoy) : undefined;
     const type = ambush || guard ? "field" : encounter;
@@ -757,6 +806,7 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
         attacker: s,
         at: i,
         type,
+        ...(type === "border" ? { foreign: flag(w, i) } : {}),
         ...(ambush ? { ambush: true } : {}),
         ...(guard ? { escort: true } : {}),
       };
@@ -781,6 +831,8 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
 
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
+  if (q.type === "border")
+    return nameOf(w, q.foreign ?? flag(w, q.at)!) + " · " + v.name;
   if (q.underground !== undefined)
     return "Underkeep · " + passages(w)[q.underground].name;
   const boss = hunting(w, q);
@@ -809,6 +861,7 @@ export type Spoils = {
   captured?: string[];
 };
 export function rewards(w: World, q: Challenge): Spoils {
+  if (q.type === "border") return { gold: 180, gems: 65, ore: 6, xp: 135 };
   const v = siteAt(w, q.at)!,
     duel = rivalFight(w, q);
   return {
@@ -825,6 +878,11 @@ export function rewards(w: World, q: Challenge): Spoils {
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const q = w.pending;
   if (!q || fight.turn || w.winner !== undefined) return;
+  if (q.type === "border") {
+    const reward = resolveFrontier(w, q, fight, (t) => note(w, t));
+    if (reward && !q.incoming) claim(w, q.attacker, q.at, true);
+    return reward;
+  }
   const { attacker, at, type } = q;
   const duel = rivalFight(w, q);
   const guards = defendingGate(w, q)
@@ -1051,6 +1109,7 @@ function upkeep(w: World) {
     (s, i) => threatened(w, i, s),
     (text) => note(w, text),
   );
+  courtTurns(w, (t) => note(w, t));
 }
 
 // Recruits enter with half the deployed party's average XP so new arrivals can catch up.
@@ -1062,7 +1121,7 @@ export function catchUp(p: Lord, previous: number[]) {
   for (const id of p.save.roster)
     if (!previous.includes(id)) p.save.xp[id] = xp;
 }
-function govern(w: World, s: Side) {
+export function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
   governEconomy(w, s);
@@ -1279,9 +1338,12 @@ export function endDay(w: World, trace?: number[]) {
   continueRival(w, trace);
 }
 export function finishBattle(w: World, fight: LiveBattle) {
+  const incoming = w.pending?.incoming;
   const defense = w.pending?.attacker === 1;
   const reward = settle(w, fight);
-  if (defense && !w.pending && w.winner === undefined) continueRival(w);
+  if (incoming && !w.pending && w.winner === undefined)
+    courtTurns(w, (t) => note(w, t));
+  else if (defense && !w.pending && w.winner === undefined) continueRival(w);
   return reward;
 }
 export function honours(w: World) {

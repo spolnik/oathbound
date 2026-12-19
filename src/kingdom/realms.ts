@@ -169,7 +169,7 @@ export type Place = {
   links: number[];
   name: string;
   level: number;
-  owner: Side | null;
+  owner: number | null;
   next: number; // 0 is an undefeated site
 };
 export const columns = 9,

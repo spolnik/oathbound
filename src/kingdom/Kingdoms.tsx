@@ -6,6 +6,8 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { DiplomacyPanel } from "./DiplomacyPanel";
+import { flag, nameOf, pact, protectedSite } from "./diplomacy";
 import { MapSeed, SeedLabel, Underkeep } from "./Underkeep";
 import { entrance, descend } from "./depths";
 import { TalesPanel } from "./TalesPanel";
@@ -121,6 +123,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
   const [book, setBook] = useState<Chronicle>();
   const [active, play] = useState<number>();
   const [confirm, ask] = useState<number>();
+  const [count, setCount] = useState(2);
   const [seed, assignSeed] = useState("");
   const [veteran, hard] = useState(false);
   const [house, setHouse] = useState<House>("human");
@@ -315,6 +318,20 @@ export function Kingdoms({ leave }: { leave: () => void }) {
             <p>{campaign[confirm].story}</p>
             <Banners house={house} set={setHouse} />
             <MapSeed seed={seed} set={assignSeed} />
+            <label className="courtCount">
+              Kingdoms on the map
+              <select
+                aria-label="Kingdoms on the map"
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+              >
+                {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 2 ? "2 · Classic" : n + " · Diplomacy"}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="faces">
               {campaign[confirm].team.map((id) => (
                 <Face key={id} id={id} />
@@ -357,6 +374,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
                   !!book.records[confirm],
                   house,
                   seed.trim(),
+                  count,
                 );
                 store({ ...book, games: { ...book.games, [confirm]: next } });
                 play(confirm);
@@ -546,9 +564,11 @@ function Realm({
             )}
             <button className="primary" onClick={() => end(undefined)}>
               {pending
-                ? pending.attacker === 1
-                  ? "Defend the keep"
-                  : "Face the defending army"
+                ? pending.incoming
+                  ? "Defend the border"
+                  : pending.attacker === 1
+                    ? "Defend the keep"
+                    : "Face the defending army"
                 : w.winner !== undefined
                   ? "End campaign"
                   : w.depths?.party
@@ -741,6 +761,16 @@ function Realm({
                     }
                   }}
                 />
+              ) : tab === "Diplomacy" ? (
+                <DiplomacyPanel
+                  w={w}
+                  edit={edit}
+                  locate={(i) => {
+                    navigate("Map");
+                    select(i);
+                    center((n) => n + 1);
+                  }}
+                />
               ) : (
                 <Journal
                   w={w}
@@ -783,6 +813,19 @@ function Realm({
                 {season(w)[0]} ·{" "}
                 {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
               </button>
+              {w.council && (
+                <button
+                  className="envoys"
+                  onClick={() =>
+                    navigate(tab === "Diplomacy" ? "Map" : "Diplomacy")
+                  }
+                >
+                  <Crown size={15} />
+                  {tab === "Diplomacy"
+                    ? "Back to map"
+                    : "Diplomacy · " + w.sides.length + " kingdoms"}
+                </button>
+              )}
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <>
@@ -930,7 +973,12 @@ function Destination({
     p = w.sides[0],
     here = selected === p.position,
     capital = selected === home[1];
-  const known = observed(w, 0, selected) || capital || v?.kind === "P";
+  const foreign = flag(w, selected);
+  const known =
+    observed(w, 0, selected) ||
+    capital ||
+    v?.kind === "P" ||
+    foreign !== undefined;
   const route = navigation(w, 0).plan(selected);
   if (!v) {
     const prize =
@@ -1002,25 +1050,29 @@ function Destination({
   const gate = capital && !ready(w, 0);
   const affordable = !!cost && !route?.days;
   const partial = !!route?.today.length && !affordable;
-  const action = here
-    ? "Company here"
-    : gate
-      ? "Siege locked"
-      : !route
-        ? "Clear the road"
-        : !route.today.length
-          ? "No moves left"
-          : partial
-            ? "March " + route.today.length + " steps"
-            : type === "gate"
-              ? "Begin siege"
-              : type === "field"
-                ? "Attack army"
-                : type
-                  ? "Fight for " + sites[v.kind]
-                  : income && v.owner !== 0
-                    ? "Capture " + sites[v.kind]
-                    : "March here";
+  const action = protectedSite(w, 0, selected)
+    ? foreign !== undefined && pact(w, 0, foreign).status === "Alliance"
+      ? "Allied site"
+      : "Border closed"
+    : here
+      ? "Company here"
+      : gate
+        ? "Siege locked"
+        : !route
+          ? "Clear the road"
+          : !route.today.length
+            ? "No moves left"
+            : partial
+              ? "March " + route.today.length + " steps"
+              : type === "gate"
+                ? "Begin siege"
+                : type === "field"
+                  ? "Attack army"
+                  : type
+                    ? "Fight for " + sites[v.kind]
+                    : income && v.owner !== 0
+                      ? "Capture " + sites[v.kind]
+                      : "March here";
   return (
     <section className="destination">
       <small>
@@ -1029,11 +1081,26 @@ function Destination({
           ? "Company here"
           : v.owner === 0
             ? "Yours"
-            : v.owner === 1
-              ? "Rival"
-              : "Neutral"}
+            : foreign !== undefined
+              ? nameOf(w, foreign)
+              : v.owner === 1
+                ? "Rival"
+                : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {foreign !== undefined && (
+        <p>
+          {nameOf(w, foreign)} · {pact(w, 0, foreign).status}
+          {w.sides[foreign].court?.seat === selected ? " · Capital" : ""}
+        </p>
+      )}
+      {protectedSite(w, 0, selected) && (
+        <p>
+          {foreign !== undefined && pact(w, 0, foreign).status === "Alliance"
+            ? "Allied territory · Travel through the surrounding land without capturing this site."
+            : "This border is closed. Review treaties in Diplomacy."}
+        </p>
+      )}
       {siteBoss(w, selected) !== undefined && (
         <p className="risk">
           Roaming · {names[siteBoss(w, selected)!]} · Win the Solar seal
@@ -1048,7 +1115,10 @@ function Destination({
           armies here through the war council.
         </p>
       )}
-      {(capital || castleTown(w.chapter, selected)) &&
+      {(capital ||
+        (foreign !== undefined && w.sides[foreign].court?.seat === selected) ||
+        castleTown(w.chapter, selected)) &&
+        !protectedSite(w, 0, selected) &&
         v.owner !== 0 &&
         !gate && (
           <div className="siegeChoice">

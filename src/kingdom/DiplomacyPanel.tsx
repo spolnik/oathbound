@@ -1,0 +1,149 @@
+import { Crown, Handshake, Shield, Swords, MapPin } from "lucide-react";
+import { Face } from "../ui";
+import { houses } from "./economy";
+import {
+  seatOf,
+  negotiate,
+  pact,
+  prices,
+  nameOf,
+  allowed,
+  type Treaty,
+} from "./diplomacy";
+import type { World } from "./world";
+import "./diplomacy.css";
+
+export function DiplomacyPanel({
+  w,
+  edit,
+  locate,
+}: {
+  w: World;
+  edit: (fn: (next: World) => void) => void;
+  locate: (i: number) => void;
+}) {
+  const rivals = w.sides.slice(1);
+  return (
+    <section className="royalTown diplomacy">
+      <small>
+        Day {w.day} · {w.sides.filter((p) => !p.court?.fallen).length} crowns
+        still standing
+      </small>
+      <h1>Diplomacy</h1>
+      <p>
+        Take {nameOf(w, 1)} to win the campaign. The story rival can agree to a
+        truce. Defeat any other house at its capital to dissolve its realm.
+      </p>
+      <div className="treatyTerms">
+        <span>
+          <Handshake size={18} /> Allies trade 35 gold daily, open roads, share
+          scouting and grant Defense up and Regeneration in nearby fights.
+        </span>
+        <span>
+          <Shield size={18} /> A truce closes both borders for seven days, then
+          war resumes. Leaving an alliance starts a truce.
+        </span>
+        <span>
+          <Swords size={18} /> At war you can attack armies and capture land.
+          From week three a neutral neighbor may declare war.
+        </span>
+      </div>
+      <div className="embassies">
+        {rivals.map((p, n) => {
+          const i = n + 1,
+            r = pact(w, 0, i),
+            seat = seatOf(w, i),
+            name = nameOf(w, i);
+          const Banner =
+            r.status === "Alliance"
+              ? Handshake
+              : r.status === "War"
+                ? Swords
+                : Shield;
+          const others = w.sides.flatMap((king, k) =>
+            k > 0 &&
+            k !== i &&
+            !king.court?.fallen &&
+            pact(w, i, k).status !== "Neutral"
+              ? [nameOf(w, k) + " · " + pact(w, i, k).status]
+              : [],
+          );
+          return (
+            <article
+              aria-label={name}
+              key={i}
+              style={{ borderTopColor: p.court?.color ?? "#b84740" }}
+            >
+              <div className="ambassador">
+                <Face id={p.save.team[0]} />
+                <div>
+                  <small>
+                    {p.society && houses[p.society.house].name} · {p.wins} wins
+                  </small>
+                  <h3>{name}</h3>
+                  <strong data-relation={r.status}>
+                    <Banner size={15} />
+                    {p.court?.fallen ? "Fallen" : r.status}
+                    {r.expires && " · " + (r.expires - w.day) + " days left"}
+                  </strong>
+                </div>
+              </div>
+              {!p.court?.fallen && (
+                <>
+                  <button className="findCourt" onClick={() => locate(seat)}>
+                    <MapPin size={14} />
+                    {w.map[seat].name} ·{" "}
+                    {w.map.filter((v) => v.owner === i).length} holdings
+                  </button>
+                  <div className="treaties">
+                    {(["Alliance", "Truce", "War"] as Treaty[])
+                      .filter(
+                        (label) =>
+                          label !== r.status &&
+                          (label !== "War" || r.status === "Neutral") &&
+                          (label !== "Alliance" ||
+                            (i !== 1 && r.status !== "War")) &&
+                          (label !== "Truce" || r.status !== "Neutral"),
+                      )
+                      .map((label) => (
+                        <button
+                          key={label}
+                          disabled={!allowed(w, i, label)}
+                          onClick={() =>
+                            edit((next) => negotiate(next, i, label))
+                          }
+                        >
+                          {label === "War"
+                            ? "Declare war"
+                            : label === "Alliance"
+                              ? "Ally"
+                              : r.status === "Alliance"
+                                ? "End alliance"
+                                : "Truce"}
+                          {prices[label] ? " · " + prices[label] + " gold" : ""}
+                        </button>
+                      ))}
+                  </div>
+                  {others.length > 0 && (
+                    <details>
+                      <summary>
+                        Other treaties and wars · {others.length}
+                      </summary>
+                      {others.map((x) => (
+                        <p key={x}>{x}</p>
+                      ))}
+                    </details>
+                  )}
+                </>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <p>
+        <Crown size={16} /> Capital banners show the ruling house. Select a
+        holding above to center it on the map.
+      </p>
+    </section>
+  );
+}

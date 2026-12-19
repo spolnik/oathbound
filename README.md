@@ -28,7 +28,7 @@ Choose **Kingdoms** on the main menu. All six campaigns are available immediatel
 
 1. Tap a site, chest or open ground to preview a route. Tap again to ride. Green arrows show today's path and gold arrows show the rest. Each day grants 250 movement points. Stables raise this to 375, 425 or 475 as they improve. Roads cost 10 per step, open ground 16 and rough ground 23. Diagonals cost about 40% more. Unopposed estates change hands on the way. Chests reveal their contents on arrival. Fighting ends the day's march. Clear defenders before crossing guarded land or a bridge. Both banks have a dragon and all three gear dungeons.
 2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover. A tier III Infirmary reduces that penalty to 10%. In **Castle → Post guards**, choose up to four reserves. The first leads and mercenaries fill any gaps. At home you can swap a full garrison with your marching party. With no posted knights, the militia handles gate defense automatically.
-3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly events benefit both armies. **Chronicle** tracks the rival and explains the rules.
+3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly omens change fights and income across the map. **Chronicle** tracks the rival and explains the rules.
 4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Defeating the rival army captures its equipped gear. Losing a field battle forces a retreat. Your marching party returns to defend the keep if the enemy breaks through your gates. Losing your capital ends the campaign.
 
 ### Field command
@@ -67,6 +67,36 @@ Open **Castle → Plots** to inspect a site and start work, or use the building 
 | Stone citadel | Bring all nine buildings to tier II | 1,450 gold, 16 wood, 22 stone | 7 days |
 
 Each castle upgrade unlocks the next tier for individual buildings. For example, the Town Hall pays 90, 180 and finally 270 gold per day. Previously constructed buildings count as tier I in older campaigns.
+
+### Castle towns and sieges
+
+Two villages in each campaign have their own gates. Capture them to collect 55 extra gold a day and muster new armies there. They continue to count as villages for chapter objectives. A tier II town hall, blacksmith and ramparts each offer a permanent choice of two charters. All six ruling houses have their own animated castle landmarks.
+
+Choose a ram or catapult on the map before attacking a castle. Each round, the engine hits the gate. The ram breaks through faster. The catapult also deals 9% of each defender’s maximum health before shields. Intact walls reduce incoming strikes by 28% and a tower fires at one attacker each round. The gate must fall before the defending ruler fights for the keep.
+
+### Knight legacies
+
+In **Knights → Legacy**, choose Vanguard or Warden at level 3, a discipline at 7 and its oath at 12. The commander in the first slot can use Forced march or Field hospital once per realm each week. Pair bonuses apply while the two knights fight together, starting with +2% health after three shared victories and +2% attack after seven. Four roles and four knights of one faction each grant their own opening buff when anyone has a calling.
+
+A dragon, castle town and equipment dungeon each yield a different legendary artifact on the first win. Equip a single artifact per knight and move it freely. Progress belongs to this campaign and applies to the opposing ruler as well.
+
+### World events and independent orders
+
+From week two, the Chronicle records a new omen each week and the location of a roaming sovereign. Defeat it to claim the Solar seal. A new hunt starts seven days later. The sovereign can raid estates for gold. Militia forts keep it out.
+
+The Candle Court and Iron Choir award weekly patronage according to gem towers and iron mines. Each campaign offers one commission. Pledge supplies or victories, then take gold or a lasting alliance. Follow the marked chart to recover the Moonshard. The rival can take a commission, earn patronage and hunt the same sovereign.
+
+### World seeds and the Underkeep
+
+Leave the seed blank for the original map. To play the same generated layout elsewhere, copy the seed from the Chronicle and enter it for the same campaign. Terrain, roads, resource sites, chest positions and the Underkeep layout repeat. Combat rolls, chest contents and omens remain random.
+
+Descend from the capital or a marked iron mine you hold. Each passage costs 35 movement. The Underkeep remembers explored chambers, cleared sentries and gathered treasure. Return to your entrance freely or emerge at a mine, where any surface army or guards must still be defeated.
+
+### Diplomacy and rival kingdoms
+
+Choose between two and eight rulers when raising a banner. The two-ruler setting keeps the original story duel. Three or more adds a Diplomacy panel, independent capitals, and AI houses that collect income, train, equip their parties, contest territory, and make treaties. They march between neighboring sites every other day after day three. They need a cleared bridge to cross the river. They fight over estates and secondary capitals, while the two story rulers compete for the final siege.
+
+A seven-day truce costs 150 gold. War resumes when the truce expires. Ally with a neutral house for 350 gold to open roads, share scouting, earn 35 gold a day and receive nearby combat support. The story rival accepts truces only and can buy peace from another house after repeated losses. Defeating another house at its capital releases its remaining estates. The original chapter objective and final siege still determine the campaign winner.
 
 ### Campaign objectives
 
@@ -140,33 +170,10 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 
 - `npm run progress` lists completed milestones, active work and next steps from [the roadmap](ROADMAP.md). Update the checklist when planning work and add a commit link after verification.
 - `npm run balance` simulates 300 battles per loadout at each campaign stage and dragon hunt, plus the first floor and each Tower boss. The starter party uses the enemy level up to the level cap unless marked Max level.
+- `npm run kingdoms:balance` simulates 48 Normal campaigns with fixed random streams. Each campaign uses four trials with the original map and two rulers, plus four seeded trials with eight rulers. It reports wins, losses, games still going at day 90 and both castle tiers for finished games. The scripted player favors chapter objectives and does not model human decision making.
 - `npm test` runs the game and save validation tests.
 - `npm run build` type-checks and builds static files in `dist`.
 - `npm run e2e` exercises the game in isolated Microsoft Edge profiles using Playwright.
 - [Game data and rules](src/game.ts) and [skill definitions](src/abilities.ts) feed the [battle simulator](src/combat.ts), which produces frames for the UI. The [3D battlefield](src/arena/battlefield.ts) and portrait mode share the same simulation. Portraits work when WebGL is unavailable. The [Blender knights](art/knights.py) share articulated models across combat, gallery and summons. Three.js animates the joints at runtime and uses [simplified models](src/arena/knight.ts) if a model cannot be loaded. Equipped pieces affect stats and add set materials and ornaments to each knight’s model. Balance is provisional.
 - The [art prompts](docs/art.md) document original generated backgrounds, portraits and loot. Assets and fonts are bundled locally.
 - Open [the packed scene](art/Company.blend) in Blender 5.3 to inspect the models. The [Blender script](art/knights.py) builds the 16 knights and exports Seraph’s winged helm as a separate breakable [model](public/helm.glb). The Dread King is the rightmost figure. [Ashwing](art/Ashwing.blend) has a separate [generator](art/ashwing.py) and uses the gallery painting as a texture. See the [art notes](docs/art.md) to rebuild the meshes. No Blender installation is needed to play.
-
-### Castle towns and sieges
-
-Two villages in each campaign have their own gates. Capture them to collect 55 extra gold a day and muster new armies there. They continue to count as villages for chapter objectives. A tier II town hall, blacksmith and ramparts each offer a permanent choice of two charters. All six ruling houses have their own animated castle landmarks.
-
-Choose a ram or catapult on the map before attacking a castle. Each round, the engine hits the gate. The ram breaks through faster. The catapult also deals 9% of each defender’s maximum health before shields. Intact walls reduce incoming strikes by 28% and a tower fires at one attacker each round. The gate must fall before the defending ruler fights for the keep.
-
-### Knight legacies
-
-In **Knights → Legacy**, choose Vanguard or Warden at level 3, a discipline at 7 and its oath at 12. The commander in the first slot can use Forced march or Field hospital once per realm each week. Pair bonuses apply while the two knights fight together, starting with +2% health after three shared victories and +2% attack after seven. Four roles and four knights of one faction each grant their own opening buff when anyone has a calling.
-
-A dragon, castle town and equipment dungeon each yield a different legendary artifact on the first win. Equip a single artifact per knight and move it freely. Progress belongs to this campaign and applies to the opposing ruler as well.
-
-### World events and independent orders
-
-From week two, the Chronicle records a new omen each week and the location of a roaming sovereign. Defeat it to claim the Solar seal. A new hunt starts seven days later. The sovereign can raid estates for gold. Militia forts keep it out.
-
-The Candle Court and Iron Choir award weekly patronage according to gem towers and iron mines. Each campaign offers one commission. Pledge supplies or victories, then take gold or a lasting alliance. Follow the marked chart to recover the Moonshard. The rival can take a commission, earn patronage and hunt the same sovereign.
-
-### World seeds and the Underkeep
-
-Leave the seed blank for the original map. To play the same generated layout elsewhere, copy the seed from the Chronicle and enter it for the same campaign. Terrain, roads, resource sites, chest positions and the Underkeep layout repeat. Combat rolls, chest contents and omens remain random.
-
-Descend from the capital or a marked iron mine you hold. Each passage costs 35 movement. The Underkeep remembers explored chambers, cleared sentries and gathered treasure. Return to your entrance freely or emerge at a mine, where any surface army or guards must still be defeated.

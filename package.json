@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "e2e": "playwright test",
     "balance": "node scripts/balance.mjs",
+    "kingdoms:balance": "node scripts/kingdoms-balance.mjs",
     "turntable": "node scripts/turntable.mjs",
     "review": "node scripts/review.mjs",
     "progress": "node scripts/progress.mjs"

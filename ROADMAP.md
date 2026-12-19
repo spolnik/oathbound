@@ -148,8 +148,19 @@ Work through these phases in numerical order. Keep the six independent campaigns
 - [x] Phase 10 · Verify branching castle charters, deployment from captured towns, six animated cities and two-sided sieges with rams, catapults and towers ([e14793d](https://github.com/spolnik/oathbound/commit/e14793d)).
 - [x] Phase 11 · Branch knight careers, grant weekly commander powers and equip artifacts. Verify bonds, party composition, mirrored effects and phone saves ([450717e](https://github.com/spolnik/oathbound/commit/450717e)).
 - [x] Phase 12 · Add weekly omens, moving sovereigns and neutral orders. Verify both pledges, patronage, chart navigation and artifact recovery ([7b96067](https://github.com/spolnik/oathbound/commit/7b96067)).
-- [ ] Phase 13 · Explore underground routes and replay procedural maps with shareable seeds alongside hand-authored realms.
+- [x] Phase 13 · Verify replayable map seeds and the Underkeep across all six campaigns, including hidden passages, underground battles, guarded exits and resumed expeditions ([299bbfe](https://github.com/spolnik/oathbound/commit/299bbfe)).
 - [ ] Phase 14 · Support diplomacy, alliances, truces and wars with up to eight kingdoms on the same map.
+
+### Campaign pacing
+
+Run `npm run kingdoms:balance` for four scripted Normal trials per chapter and configuration. The player pursues chapter objectives, forms one alliance in diplomacy games and declares war on the other houses from day eight. The two configurations also use different maps. Treat the results as a pacing check. They cannot isolate the effect of adding kingdoms or predict human win rates.
+
+| Configuration | Wins | Losses | Still active after 90 days | Median finish day | Player at tier III | Story rival at tier III |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two rulers, original maps | 20 | 2 | 2 | 30.5 | 4 of 22 | 6 of 22 |
+| Eight rulers, seeded maps | 18 | 4 | 2 | 48 | 3 of 22 | 6 of 22 |
+
+Finish days and castle tiers cover completed wars only. Two original-map Starfall trials reached the time limit. The seeded trials that reached it were in Briarwatch and Frosthaven.
 
 ## In progress
 
@@ -157,8 +168,8 @@ Work through these phases in numerical order. Keep the six independent campaigns
 
 ## Next
 
-- [ ] Measure which castle tier players and rivals reach before the final siege in each realm. Check how often tier III pays off.
-- [ ] Playtest the six Kingdoms campaigns in order and tune Normal and Veteran pacing. With the new routes, idle companies lost all 24 automated Normal runs in 35–42 days. The objective-first player won 19 of 24, stalled once in Blackwood and lost four in The Cinder Throne. A second strategy that delayed boss fights until eight wins cleared both chapters four times each. Check whether players can tell when they are ready to attempt a dragon lair.
+- [ ] Playtest the value of the stone citadel. The scripted player finished with tier III in 7 of 44 completed wars. Check if players have enough time to use the third army and top-tier building bonuses.
+- [ ] Playtest all six campaigns in order and tune Normal and Veteran pacing. Investigate prolonged wars in Starfall, Briarwatch and Frosthaven, and check whether players can tell when they are ready to attempt a dragon lair.
 
 ## Proposed follow-ups
 

@@ -23,6 +23,9 @@ import {
 import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
+import { Crown, Pickaxe } from "lucide-react";
+import { flag, nameOf } from "./diplomacy";
+import { passages } from "./depths";
 import { Face } from "../ui";
 import { names } from "../game";
 import { tiers } from "./town";
@@ -413,7 +416,10 @@ export function Atlas({
   }, []);
   useLayoutEffect(() => {
     focus(
-      selected === w.portents?.boss?.at || selected === player.contract?.target
+      selected === w.portents?.boss?.at ||
+        selected === player.contract?.target ||
+        w.sides.some((r) => r.court?.seat === selected) ||
+        selected === home[1]
         ? selected
         : p,
     );
@@ -671,6 +677,8 @@ export function Atlas({
           {[...nav.sites].map(([id, v]) => {
             const { x, y } = position(b, id),
               size = sizeOf(v.kind);
+            const foreign = flag(w, id),
+              court = foreign === undefined ? undefined : w.sides[foreign];
             const guard = threatened(w, id),
               owner = v.owner;
             const goal =
@@ -722,6 +730,22 @@ export function Atlas({
                 }}
               >
                 {owner !== null && <span className="pennant" />}
+                {v.kind === "O" &&
+                  passages(w).some((room) => room.surface === id) && (
+                    <span className="tunnelMark" title="Underkeep">
+                      <Pickaxe size={14} />
+                    </span>
+                  )}
+                {court?.court && foreign !== undefined && (
+                  <span
+                    className="courtMark"
+                    style={{ color: court.court.color }}
+                  >
+                    {court.position === id && <Face id={court.save.team[0]} />}
+                    {court.court.seat === id && <Crown size={14} />}
+                    {nameOf(w, foreign)}
+                  </span>
+                )}
                 {v.fortified && (
                   <span className="estateShield">
                     <Shield size={20} />

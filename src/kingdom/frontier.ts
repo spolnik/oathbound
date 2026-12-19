@@ -1,0 +1,327 @@
+import type { World, Challenge, Spoils } from "./world";
+import { production } from "./realms";
+import { createBattle, type LiveBattle } from "../combat";
+import { drop, awardPartyXp, canEquip, equip } from "../game";
+import { careerBonus, careerOrders, shareVictory, trainRival } from "./legacy";
+import { fieldTeam, companyAt, selectArmy } from "./armies";
+import { attackBonus, injuryPenalty, recoverDays } from "./town";
+import { studied, realmOrders } from "./economy";
+import { castleTown, gateStats } from "./citadels";
+import { land } from "./land";
+import { siteBoss, seasonOrders } from "./tales";
+import {
+  seekPeace,
+  foreignAid,
+  hostile,
+  nameOf,
+  seatOf,
+  summit,
+} from "./diplomacy";
+
+type Announce = (t: string) => void;
+export function frontierBattle(
+  w: World,
+  ally: number,
+  enemy: number,
+  at: number,
+  incoming: boolean,
+  random = Math.random,
+) {
+  const a = w.sides[ally],
+    b = w.sides[enemy];
+  const left = { ...a.save, team: fieldTeam(a.save.team) },
+    right = { ...b.save, team: fieldTeam(b.save.team) };
+  const def = incoming ? ally : enemy;
+  const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
+  const health = w.map[at].fortified ? 1.18 : 1;
+  return createBattle(left, 0, random, "Campaign", undefined, {
+    foes: right.team,
+    lv: 1,
+    boss: false,
+    rival: right,
+    siege: siege
+      ? gateStats(w, incoming ? enemy : ally, ally, at, at === seatOf(w, def))
+      : undefined,
+    orders: [
+      ...seasonOrders(w, ally, enemy),
+      ...(ally === 0 || ally === 1 ? realmOrders(w, ally, at, true) : []),
+      ...(enemy === 0 || enemy === 1 ? realmOrders(w, enemy, at, false) : []),
+      ...foreignAid(w, ally, at, true),
+      ...foreignAid(w, enemy, at, false),
+      ...careerOrders(a, left.team, true),
+      ...careerOrders(b, right.team, false),
+    ],
+    bonus: (id, friendly) => {
+      const p = friendly ? a : b;
+      const bonus = careerBonus(p, id, p.save.team);
+      return {
+        health:
+          (1 + bonus.hp) *
+          (friendly === incoming ? health : 1) *
+          ((p.hurt[id] ?? 0) > w.day ? 1 - injuryPenalty(p) / 100 : 1),
+        attack:
+          1 + bonus.attack + attackBonus(p) / 100 + (studied(p, 5) ? 0.08 : 0),
+      };
+    },
+  });
+}
+function seize(w: World, side: number, id: number, notify: Announce) {
+  const v = w.map[id],
+    previous = v.owner;
+  if (!production[v.kind] || previous === side) return;
+  if (previous !== null && previous >= 2 && seatOf(w, previous) === id) {
+    w.sides[previous].court!.fallen = true;
+    for (const land of w.map) if (land.owner === previous) land.owner = null;
+    notify(
+      nameOf(w, side) + " took the capital of " + nameOf(w, previous) + ".",
+    );
+  }
+  v.owner = side;
+  delete v.trap;
+  delete v.fortified;
+  notify(nameOf(w, side) + " claimed " + v.name + ".");
+}
+function prize(w: World, side: number): Spoils {
+  const p = w.sides[side];
+  const gold = 180 + shareVictory(p, p.save.team);
+  const item = drop(Math.min(14, 3 + w.chapter + Math.floor(w.day / 7)));
+  p.wins++;
+  p.save.gold += gold;
+  p.save.shards += 65;
+  p.save.ore = (p.save.ore ?? 0) + 6;
+  p.save.gear.unshift(item);
+  awardPartyXp(p.save, 135);
+  return { gold, xp: 135, gems: 65, ore: 6, item: item.id };
+}
+function outcome(
+  w: World,
+  a: number,
+  b: number,
+  at: number,
+  incoming: boolean,
+  won: boolean,
+  notify: Announce,
+) {
+  const winner = won ? a : b,
+    loser = won ? b : a;
+  const victor = w.sides[winner],
+    defeated = w.sides[loser];
+  const attacking = won !== incoming;
+  if (defeated.position === at || !attacking) {
+    defeated.position = seatOf(w, loser);
+    defeated.moves = 0;
+    delete defeated.destination;
+  }
+  if (attacking) {
+    victor.position = at;
+    seize(w, winner, at, notify);
+  }
+  notify(
+    nameOf(w, winner) +
+      " defeated " +
+      nameOf(w, loser) +
+      " at " +
+      w.map[at].name +
+      ".",
+  );
+  seekPeace(w, winner, loser, notify);
+  const reward = prize(w, winner);
+  if (winner === 0) {
+    const captured = defeated.save.gear.filter(
+      (g) => g.owner !== null && defeated.save.team.includes(g.owner),
+    );
+    defeated.save.gear = defeated.save.gear.filter(
+      (g) => !captured.includes(g),
+    );
+    reward.captured = captured.map((g) => g.id);
+    victor.save.gear.unshift(...captured.map((g) => ({ ...g, owner: null })));
+  }
+  return reward;
+}
+export function resolveFrontier(
+  w: World,
+  q: Challenge,
+  f: LiveBattle,
+  notify: Announce,
+) {
+  delete w.pending;
+  delete w.map[q.at].trap;
+  const hp = f.frames.at(-1)!.hp;
+  for (const [side, k] of [
+    [q.attacker, 0],
+    [q.foreign!, 4],
+  ]) {
+    const p = w.sides[side];
+    p.save.team.forEach((id, j) => {
+      if (!hp[k + j])
+        p.hurt[id] =
+          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
+    });
+  }
+  const reward = outcome(
+    w,
+    q.attacker,
+    q.foreign!,
+    q.at,
+    !!q.incoming,
+    f.won,
+    notify,
+  );
+  return f.won ? reward : undefined;
+}
+function simulate(f: LiveBattle) {
+  while (f.turn) f.advance();
+  return f.won;
+}
+function borderTurn(w: World, i: number, notify: Announce) {
+  const p = w.sides[i];
+  if (p.court?.fallen) return;
+  const count = w.map.filter((v) => v.owner === i).length;
+  p.save.gold += 45 + count * 30;
+  if (p.save.gold >= 420) {
+    p.save.gold -= 220;
+    awardPartyXp(p.save, 40 + count * 10);
+  }
+  for (const item of p.save.gear) {
+    if (item.owner !== null) continue;
+    const target = p.save.team.find(
+      (id) =>
+        canEquip(item, id) &&
+        !p.save.gear.some((g) => g.owner === id && g.slot === item.slot),
+    );
+    if (target !== undefined) equip(p.save, item, target);
+  }
+  trainRival(p);
+  if (w.day <= 3 || w.day % 2 !== i % 2 || !p.moves) {
+    p.moves = 2;
+    return;
+  }
+  const at = p.position;
+  // The additional houses march along the atlas roads. Crossings stay closed until cleared.
+  const board = land(w.chapter, w.seed);
+  const options = w.map[at].links
+    .flatMap((j) => {
+      const v = w.map[j];
+      if (
+        v.kind === "C" ||
+        v.kind === "D" ||
+        v.kind === "F" ||
+        siteBoss(w, j) !== undefined
+      )
+        return [];
+      if (at % 9 > 4 !== j % 9 > 4) {
+        const row = 12 + Math.floor(at / 9) * 10;
+        if (
+          ![...board.extras].some(
+            ([k, t]) => t.kind === "P" && t.z === row && w.clearedSites?.[k],
+          )
+        )
+          return [];
+      }
+      const station = w.sides.findIndex(
+        (r, k) => i !== k && !r.court?.fallen && companyAt(r, j),
+      );
+      const opposed = station >= 0 ? station : v.owner;
+      if (v.owner !== null && v.owner !== i && !hostile(w, i, v.owner))
+        return [];
+      if (opposed !== null && opposed !== i && !hostile(w, i, opposed))
+        return [];
+      const enemy = opposed !== null && opposed !== i ? opposed : undefined;
+      if (enemy !== undefined && w.day < 10 && seatOf(w, enemy) === j)
+        return [];
+      const priority =
+        (enemy !== undefined
+          ? 9
+          : v.owner === null && production[v.kind]
+            ? 7
+            : v.owner === i
+              ? 1
+              : 2) +
+        ((j * 31 + w.day * i) % 7) * 0.25;
+      return [{ j, priority, enemy, station }];
+    })
+    .sort((a, b) => b.priority - a.priority);
+  const next = options[0];
+  if (!next) return;
+  const { j, enemy, station } = next;
+  if (enemy !== undefined) {
+    if (enemy === 0 && station === 0) {
+      const army = companyAt(w.sides[0], j)!;
+      selectArmy(w, 0, army.id);
+      w.pending = {
+        type: "border",
+        at: j,
+        attacker: 0,
+        foreign: i,
+        incoming: true,
+      };
+      return;
+    }
+    if (enemy < 2) {
+      if (w.map[j].fortified) {
+        const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+          foes: [14, 12, 13, 14],
+          lv: 5 + w.chapter,
+          boss: false,
+          bonus: () => ({ health: 1, attack: 1 }),
+        });
+        if (!simulate(f)) {
+          p.position = p.court!.seat;
+          return;
+        }
+      }
+      if (station === 1) {
+        const army = companyAt(w.sides[1], j)!;
+        selectArmy(w, 1, army.id);
+      } else {
+        p.position = j;
+        seize(w, i, j, notify);
+        return;
+      }
+    }
+    outcome(
+      w,
+      i,
+      enemy,
+      j,
+      false,
+      simulate(frontierBattle(w, i, enemy, j, false)),
+      notify,
+    );
+    return;
+  }
+  const v = w.map[j];
+  if (v.owner === null) {
+    if (
+      (!production[v.kind] ? v.next <= w.day : v.level > 1 || v.kind === "T") ||
+      castleTown(w.chapter, j) ||
+      w.patrols.includes(j)
+    ) {
+      const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+        foes: [12, 13, 14],
+        lv: v.level,
+        boss: false,
+        bonus: () => ({ health: 1, attack: 1 }),
+      });
+      if (!simulate(f)) {
+        p.position = p.court!.seat;
+        return;
+      }
+      prize(w, i);
+      if (!production[v.kind]) v.next = w.day + 7;
+      w.patrols = w.patrols.filter((k) => k !== j);
+    }
+    seize(w, i, j, notify);
+  }
+  p.position = j;
+}
+export function courtTurns(w: World, notify: Announce) {
+  const c = w.council;
+  if (!c) return;
+  if (!c.queue) {
+    summit(w, notify);
+    c.queue = w.sides.slice(2).map((_, i) => i + 2);
+  }
+  while (c.queue.length && !w.pending) borderTurn(w, c.queue.shift()!, notify);
+  if (!w.pending) delete c.queue;
+}

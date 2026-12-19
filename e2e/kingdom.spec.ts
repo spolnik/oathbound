@@ -860,3 +860,70 @@ test("Kingdoms restores seeded terrain and an underground expedition", async ({
   await button(page, "Chronicle").click();
   await expect(page.locator(".journal code").first()).toHaveText("Hearth");
 });
+
+test("Kingdoms restores eight rulers, alliances, truces and declarations", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await button(page, "Begin").first().click();
+  await page.getByLabel("Kingdoms on the map").selectOption("8");
+  await button(page, "Raise the banner").click();
+  await button(page, /Diplomacy · 8/).click();
+  const rulers = page.locator(".embassies article");
+  await expect(rulers).toHaveCount(7);
+  await rulers.nth(1).getByRole("button", { name: /Ally/ }).click();
+  await rulers.nth(2).getByRole("button", { name: "Declare war" }).click();
+  await rulers.nth(0).getByRole("button", { name: /Truce/ }).click();
+  await expect(rulers.nth(0)).toContainText("7 days left");
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, /Diplomacy · 8/).click();
+  await expect(rulers.nth(1).locator("strong")).toHaveText("Alliance");
+  await expect(rulers.nth(2).locator("strong")).toHaveText("War");
+  await rulers.nth(2).locator(".findCourt").click();
+  await expect(
+    page.locator(".courtMark").filter({ hasText: "The Ashen Bell" }).first(),
+  ).toBeInViewport();
+  await expect(page.locator(".destination")).toContainText("The Ashen Bell");
+  await button(page, "End turn").click();
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  expect(errors).toEqual([]);
+});
+
+test("Kingdoms can besiege a third ruler and keep fighting the story rival", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(0, false, false, "human", "OATH", 4),
+    p = w.sides[0],
+    book = emptyBook();
+  const seat = w.sides[2].court!.seat;
+  p.position = w.map[seat].links[0];
+  p.moves = 12;
+  p.seen = w.map.map((_, i) => i);
+  p.save.xp.fill(2900);
+  book.games[0] = w;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await seedWorld(page, book);
+  for (const name of ["Kingdoms", "Resume · Day 1", /Diplomacy · 4/])
+    await button(page, name).click();
+  const court = page.locator(".embassies article").nth(1);
+  await court.getByRole("button", { name: "Declare war" }).click();
+  await court.locator(".findCourt").click();
+  await button(page, "Catapult").click();
+  await page.locator(".destination .royalAction").click();
+  await expect(page.locator(".siegeHud")).toContainText("Catapult");
+  await playOut(page);
+  await button(page, "Return to map").click();
+  await button(page, /Diplomacy · 4/).click();
+  await expect(court).toContainText("Fallen");
+  await expect(page.locator(".embassies article").first()).toContainText(
+    "Highcastle",
+  );
+  expect(errors).toEqual([]);
+});

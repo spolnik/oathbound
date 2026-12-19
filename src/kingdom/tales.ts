@@ -166,6 +166,7 @@ export function auguries(
   const safe = (i: number) =>
     !["C", "F", "D", "T"].includes(w.map[i].kind) &&
     !castleTown(w.chapter, i) &&
+    (w.map[i].owner ?? 0) < 2 &&
     !w.map[i].fortified &&
     !w.sides.some((p) => armies(p).some((a) => a.position === i));
   if (!e.boss) {
@@ -199,20 +200,19 @@ export function auguries(
   for (const p of w.sides)
     if (!p.seen.includes(e.boss.at)) p.seen.push(e.boss.at);
 }
-export function seasonOrders(
-  w: World,
-  _q: Challenge,
-  ally: Side,
-  duel: boolean,
-) {
+export function seasonOrders(w: World, ally: number, enemy?: number) {
   const result: FieldOrder[] = [];
   for (const friendly of [true, false]) {
-    const s = friendly ? ally : duel ? 1 : undefined;
+    const s = friendly ? ally : enemy;
     const effects: FieldOrder["effects"] = [];
     switch (w.portents?.index) {
       case 1:
         if (s === undefined) effects.push("regen");
-        else if (readSociety(w, s).house === "undead") effects.push("might");
+        else if (
+          (s < 2 ? readSociety(w, s as Side) : w.sides[s].society)?.house ===
+          "undead"
+        )
+          effects.push("might");
         break;
       case 3:
         effects.push("focus", "frail");

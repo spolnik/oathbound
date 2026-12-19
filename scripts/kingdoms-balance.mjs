@@ -1,0 +1,114 @@
+// A deliberately simple objective-first player for reproducible pacing comparisons.
+// It uses the same economy, combat and routes as the game. It never opens a save.
+import { createServer } from "vite";
+const server = await createServer({
+  configFile: false,
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, hmr: false, watch: null },
+  appType: "custom",
+});
+const original = Math.random;
+try {
+  const world = await server.ssrLoadModule("/src/kingdom/world.ts");
+  const { campaign } = await server.ssrLoadModule("/src/kingdom/realms.ts");
+  const { negotiate } = await server.ssrLoadModule("/src/kingdom/diplomacy.ts");
+  const { randomFor } = await server.ssrLoadModule("/src/kingdom/land.ts");
+  function fight(w) {
+    while (w.pending) {
+      const f = world.makeBattle(w, w.pending);
+      while (f.turn) f.advance();
+      world.finishBattle(w, f);
+    }
+  }
+  function advance(w) {
+    const p = w.sides[0];
+    const routes = world.navigation(w, 0);
+    let best = -Infinity,
+      target;
+    for (const [at, path] of world.paths(w, 0)) {
+      if (!path.length) continue;
+      const v = w.map[at],
+        kind = world.encounterAt(w, 0, at);
+      const goal =
+        v?.kind === campaign[w.chapter].aim &&
+        v.next <= w.day &&
+        !p.seals.includes(at);
+      const priority =
+        (kind === "gate" ? 500 : 0) +
+        (world.ready(w, 0) ? (at % 9) * 13 : 0) +
+        (goal ? 33 : 0) +
+        (kind ? 12 : 0) +
+        (v?.owner === null ? 4 : 0) +
+        (v?.owner === 1 ? 10 : 0) -
+        path.length * 0.2 -
+        (kind && world.difficulty(w, at) > p.wins + 3 ? 22 : 0) +
+        Math.random();
+      if (priority > best) {
+        best = priority;
+        target = at;
+      }
+    }
+    if (target === undefined) return false;
+    const dest = routes.plan(target)?.today.at(-1);
+    if (dest === undefined || !world.march(w, 0, dest)) return false;
+    fight(w);
+    return true;
+  }
+  function run(chapter, count, trial) {
+    const w = world.startWorld(
+      chapter,
+      false,
+      false,
+      undefined,
+      count > 2 ? "Forest" + trial : "",
+      count,
+    );
+    if (w.council) negotiate(w, 2, "Alliance");
+    for (let day = 1; day <= 90 && w.winner === undefined; day++) {
+      world.govern(w, 0);
+      if (w.council && day >= 8)
+        for (let k = 3; k < count; k++) negotiate(w, k, "War");
+      for (
+        let move = 0;
+        move < 3 && w.sides[0].moves && w.winner === undefined;
+        move++
+      )
+        if (!advance(w)) break;
+      if (w.winner === undefined) world.endDay(w);
+      fight(w);
+    }
+    return {
+      day: w.day,
+      won: w.winner,
+      player: w.sides[0].castleTier ?? 1,
+      rival: w.sides[1].castleTier ?? 1,
+    };
+  }
+  const rows = [];
+  for (const crowns of [2, 8]) {
+    for (const [chapter, c] of campaign.entries()) {
+      const games = Array.from({ length: 4 }, (_, trial) => {
+        // Each scenario gets its own random stream. A longer game cannot skew the next one.
+        Math.random = randomFor(782 + chapter * 31 + trial * 7 + crowns * 1000);
+        return run(chapter, crowns, trial);
+      });
+      const finished = games.filter((g) => g.won !== undefined);
+      rows.push({
+        crowns,
+        capital: c.homeland,
+        wins: games.filter((g) => g.won === 0).length,
+        losses: games.filter((g) => g.won === 1).length,
+        unresolved: games.length - finished.length,
+        days: finished.map((g) => g.day).join(", "),
+        tiers: finished.map((g) => g.player + "/" + g.rival).join(", "),
+      });
+    }
+  }
+  console.log(
+    "Normal • four trials per row • 90 days maximum • final tiers shown as player / story rival for completed wars",
+  );
+  console.table(rows);
+} finally {
+  Math.random = original;
+  await server.close();
+}
