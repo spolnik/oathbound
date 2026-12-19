@@ -927,3 +927,99 @@ test("Kingdoms can besiege a third ruler and keep fighting the story rival", asy
   );
   expect(errors).toEqual([]);
 });
+
+test("Kingdoms saves a formation, moves once in a siege and keeps the new rank in portraits", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  p.position = 25;
+  p.seen = w.map.map((_, i) => i);
+  p.seals = [10, 28];
+  p.wins = requiredWins(w);
+  for (const v of w.map) if (production[v.kind]) v.owner = 0;
+  p.save.xp.fill(1000);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const click = (name: string | RegExp) => button(page, name).first().click();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Map animation");
+  await click("Find enemy capital");
+  await click("Formation");
+  await click("Flanks");
+  await click("Save formation");
+  await page.getByRole("switch", { name: "Auto battle" }).click();
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await expect(button(page, "Map animation")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await click("Find enemy capital");
+  await click("Formation");
+  await expect(button(page, /Front center · Empty/)).toBeVisible();
+  await click("Close formation");
+  await click("Begin siege");
+  await expect(page.locator(".orders")).toBeVisible({ timeout: 30000 });
+  const name = await page.locator(".orderHeader h2").innerText();
+  await click("Battle tactics");
+  await click(/Front center · Empty/);
+  await expect(page.locator(".orderHeader h2")).toHaveText(name);
+  await expect(page.locator(".missionBar")).toContainText("Inspect");
+  await click("Portraits");
+  await expect(
+    page.locator(".lineup:not(.enemy) .fighter.active"),
+  ).toHaveAttribute("data-position", "1");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("Battle tactics");
+  await expect(page.locator(".deploymentSheet")).toContainText(
+    "used this round",
+  );
+  await click("Return to battle");
+  await page.locator(".pickTarget").first().click();
+  expect(errors).toEqual([]);
+});
+
+test("Kingdoms recovers queued orders after reload and respects a newer writer", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook();
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const interrupt = async (base: number, day: number) => {
+    w.day = day;
+    await page.evaluate(
+      ({ data, base }) => {
+        sessionStorage.setItem(
+          "oathbound.kingdoms.pending",
+          JSON.stringify({
+            base,
+            record: { writer: "interrupted", revision: base + 3, data },
+          }),
+        );
+      },
+      { data: book, base },
+    );
+    await page.reload();
+    await button(page, "Kingdoms").click();
+  };
+  await interrupt(1, 7);
+  await expect(button(page, "Resume · Day 7")).toBeVisible();
+  await button(page, "Resume · Day 7").click();
+  await button(page, "Formation").click();
+  await button(page, "Save formation").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("oathbound.kingdoms.pending")),
+    )
+    .toBeNull();
+  await interrupt(4, 9);
+  await expect(button(page, "Resume · Day 7")).toBeVisible();
+});

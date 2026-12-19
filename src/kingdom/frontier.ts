@@ -1,4 +1,5 @@
 import type { World, Challenge, Spoils } from "./world";
+import { prepare } from "./tactics";
 import { production } from "./realms";
 import { createBattle, type LiveBattle } from "../combat";
 import { drop, awardPartyXp, canEquip, equip } from "../game";
@@ -35,6 +36,7 @@ export function frontierBattle(
   const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
   const health = w.map[at].fortified ? 1.18 : 1;
   return createBattle(left, 0, random, "Campaign", undefined, {
+    tactics: prepare(w, ally, at, left.team),
     foes: right.team,
     lv: 1,
     boss: false,
@@ -260,6 +262,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
     if (enemy < 2) {
       if (w.map[j].fortified) {
         const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+          tactics: prepare(w, i, j, p.save.team),
           foes: [14, 12, 13, 14],
           lv: 5 + w.chapter,
           boss: false,
@@ -298,6 +301,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
       w.patrols.includes(j)
     ) {
       const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+        tactics: prepare(w, i, j, p.save.team),
         foes: [12, 13, 14],
         lv: v.level,
         boss: false,

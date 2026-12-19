@@ -28,6 +28,7 @@ import {
   type Save,
 } from "../game";
 import { dungeons, spoils } from "../modes";
+import { prepare } from "./tactics";
 import { createBattle, type LiveBattle } from "../combat";
 import { craft } from "../forge";
 import { learn } from "../mastery";
@@ -145,6 +146,7 @@ import {
 } from "./diplomacy";
 import { courtTurns, frontierBattle, resolveFrontier } from "./frontier";
 export type Lord = {
+  formations?: Record<number, number[]>;
   court?: Court;
   contract?: Contract;
   legacy?: Legacy;
@@ -683,6 +685,7 @@ export function makeBattle(
         : fieldTeam(company.save.team),
   };
   return createBattle(save, 0, random, mode, undefined, {
+    tactics: prepare(w, ally, at, save.team, below),
     siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
       ...(below ? [] : fieldOrders(w, challenge, ally, duel)),

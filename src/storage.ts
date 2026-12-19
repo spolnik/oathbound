@@ -175,17 +175,74 @@ export function persist(data: Save) {
 // Kingdoms uses a separate key and revision. Leave Adventure slots and checkpoints alone.
 type Chronicle = import("./kingdom/world").Chronicle;
 const kingdomsKey = "kingdoms-v1";
-let kingdomRevision = 0;
+const pendingKingdoms = "oathbound.kingdoms.pending";
+type KingdomRecord = { data: Chronicle; revision: number; writer?: string };
+let kingdomRevision = 0,
+  committedKingdom = 0;
+
+function readJournal(): { base: number; record: KingdomRecord } | undefined {
+  try {
+    const raw = sessionStorage.getItem(pendingKingdoms);
+    if (!raw) return;
+    const pending = JSON.parse(raw);
+    if (
+      Number.isSafeInteger(pending?.base) &&
+      pending.base >= 0 &&
+      pending.record?.data?.version === 1 &&
+      pending.record.data.games &&
+      typeof pending.record.writer === "string" &&
+      Number.isSafeInteger(pending.record.revision) &&
+      pending.record.revision > pending.base
+    )
+      return pending;
+  } catch {
+    /* IndexedDB is still usable when session storage is disabled. */
+  }
+}
+function clearJournal() {
+  try {
+    sessionStorage.removeItem(pendingKingdoms);
+  } catch {
+    /* Session storage is optional. */
+  }
+}
 export async function readKingdoms(): Promise<Chronicle | undefined> {
   await queue;
-  const stored = await (await db).get("game", kingdomsKey);
+  const journal = readJournal();
+  const tx = (await db).transaction("game", "readwrite");
+  let stored: KingdomRecord | undefined = await tx.store.get(kingdomsKey);
   if (stored && stored.data?.version !== 1)
     throw Error("Unknown kingdom save version.");
-  kingdomRevision = stored?.revision ?? 0;
+  if (journal) {
+    const { base, record } = journal;
+    const current = stored?.revision ?? 0;
+    // A refresh may interrupt any of this tab's queued writes. A competing
+    // writer always wins if it has committed since our last confirmed revision.
+    if (
+      current >= base &&
+      current < record.revision &&
+      (current === base || stored?.writer === record.writer)
+    ) {
+      await tx.store.put(record, kingdomsKey);
+      stored = record;
+    }
+  }
+  await tx.done;
+  if (journal) clearJournal();
+  kingdomRevision = committedKingdom = stored?.revision ?? 0;
   return stored?.data;
 }
 export function writeKingdoms(data: Chronicle) {
   const base = kingdomRevision++;
+  const record = { data, revision: base + 1, writer };
+  try {
+    sessionStorage.setItem(
+      pendingKingdoms,
+      JSON.stringify({ record, base: committedKingdom }),
+    );
+  } catch {
+    clearJournal();
+  }
   queue = queue.then(async () => {
     const tx = (await db).transaction("game", "readwrite");
     const previous = await tx.store.get(kingdomsKey);
@@ -193,8 +250,10 @@ export function writeKingdoms(data: Chronicle) {
       throw Error(
         "Another tab changed these kingdoms. Reload before continuing.",
       );
-    await tx.store.put({ data, revision: base + 1 }, kingdomsKey);
+    await tx.store.put(record, kingdomsKey);
     await tx.done;
+    committedKingdom = record.revision;
+    if (committedKingdom === kingdomRevision) clearJournal();
   });
   return queue;
 }

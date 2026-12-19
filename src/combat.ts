@@ -1,3 +1,11 @@
+import {
+  setup,
+  strikeFactor,
+  moveSlot,
+  valid,
+  type Tactics,
+  type Goal,
+} from "./kingdom/tactics";
 import { approach, present } from "./routes";
 import {
   applyEffect,
@@ -54,6 +62,8 @@ export type Siege = {
   tower: number;
 };
 export type Frame = {
+  slots?: number[];
+  goal?: Goal;
   siege?: Siege;
   volley?: "engine" | "tower";
   wave?: number;
@@ -84,6 +94,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  tactics?: Tactics;
   siege?: Siege;
   orders?: FieldOrder[];
   foes: number[];
@@ -109,6 +120,8 @@ export function createBattle(
     throw Error("Choose a reachable encounter");
   const team = run?.team ?? save.team;
   const ids = [...team, ...(route?.guards ?? []), ...foes];
+  const deployment = field?.tactics ? setup(field.tactics, ids) : undefined;
+  let shifted = 0;
   let wave = route ? 1 : undefined;
   const units = ids.map((id, i) => {
     if (i < 4) {
@@ -386,6 +399,9 @@ export function createBattle(
     extra: Partial<Frame> = {},
   ) {
     frames.push({
+      ...(deployment
+        ? { slots: deployment.slots.slice(), goal: { ...deployment.goal } }
+        : {}),
       ...(siege ? { siege: { ...siege } } : {}),
       wave,
       round,
@@ -513,6 +529,15 @@ export function createBattle(
         power *
         (crit ? attacker.damage / 100 : 1) *
         bonus *
+        (deployment
+          ? strikeFactor(
+              deployment.terrain,
+              deployment.slots,
+              source,
+              i,
+              living(i < 4),
+            )
+          : 1) *
         (0.9 + random() * 0.2)) /
         (100 + stats(i).def),
     );
@@ -782,6 +807,26 @@ export function createBattle(
     });
     aftermath();
   }
+  function checkGoal(end = false) {
+    if (!deployment || deployment.goal.status !== "Open") return;
+    const { goal, slots } = deployment;
+    const survivors = living(true);
+    const broken = goal.type === "Break" && !hp[goal.target];
+    if (!broken && !end) return;
+    const held =
+      goal.type === "Hold" &&
+      survivors.some((i) => slots[i] === goal.target && !has(i, "freeze"));
+    const success = !!survivors.length && (held || broken);
+    goal.status = success ? "Won" : "Lost";
+    if (success) for (const i of survivors) addStatus(i, i, "might", 2);
+    record(
+      -1,
+      success ? "Objective won · Attack up for two turns" : "Objective lost",
+      hp.map(() => 0),
+      success ? survivors : [],
+      { tick: "passive" },
+    );
+  }
   let extraTurn = -1;
   function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
@@ -883,17 +928,29 @@ export function createBattle(
         const { skill, targets: legal } = option;
         if (actor !== boss || actions % 3 !== 2)
           readyAt[actor][options.indexOf(option)] = round + skill.cooldown;
+        const mark = deployment?.goal;
+        const priority =
+          allied &&
+          mark?.status === "Open" &&
+          mark.type === "Break" &&
+          legal.includes(mark.target) &&
+          !skill.healing
+            ? mark.target
+            : undefined;
         const target =
           choice?.target ??
+          priority ??
           (skill.healing
             ? legal.reduce((a, b) => (lost(b) > lost(a) ? b : a))
             : skill.weakest
               ? legal.reduce((a, b) => (hp[b] < hp[a] ? b : a))
               : legal[Math.floor(random() * legal.length)]);
         resolve(actor, skill, skill.group ? legal : [target]);
+        checkGoal();
         if (!living(!allied).length) return allied;
         if (!living(allied).length) return !allied;
       }
+      if (round === 2) checkGoal(true);
     }
     return !living(false).length;
   }
@@ -901,6 +958,7 @@ export function createBattle(
   function* turns(): Generator<Turn, boolean, Choice | undefined> {
     while (true) {
       const won = yield* clash();
+      checkGoal(true);
       // Even an undefended gate must be broken before the keep opens.
       if (
         siege &&
@@ -941,6 +999,23 @@ export function createBattle(
     hard: hardTrial(save, mode),
     mode,
     units,
+    deployment,
+    get canShift() {
+      return !!deployment && !pending.done && shifted !== round;
+    },
+    reposition(cell: number) {
+      if (!deployment || pending.done || shifted === round) return false;
+      const i = pending.value.actor,
+        old = deployment.slots.slice(0, 4);
+      const other = old.indexOf(cell);
+      if (other === i || (other >= 0 && (!hp[other] || has(other, "freeze"))))
+        return false;
+      const next = moveSlot(old, i, cell);
+      if (!valid(next)) return false;
+      deployment.slots.splice(0, 4, ...next);
+      shifted = round;
+      return true;
+    },
     get turn() {
       return pending.done ? undefined : pending.value;
     },

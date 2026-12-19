@@ -6,6 +6,7 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { Formation } from "./Formation";
 import { DiplomacyPanel } from "./DiplomacyPanel";
 import { envoy, flag, nameOf, pact, protectedSite } from "./diplomacy";
 import { MapSeed, SeedLabel, Underkeep } from "./Underkeep";
@@ -874,6 +875,7 @@ function Realm({
                   <button className="link" onClick={() => pick(true)}>
                     Choose party <ChevronRight size={14} />
                   </button>
+                  <Formation w={w} at={selected} edit={edit} />
                   <AutoBattle {...control} />
                 </div>
                 <div className="faces">

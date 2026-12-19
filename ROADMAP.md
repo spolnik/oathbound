@@ -154,7 +154,7 @@ Work through these phases in numerical order. Keep the six independent campaigns
 ### Kingdoms · strategy and battlefield roadmap
 
 - [x] Phase 15 · Coordinate reinforcements, withdrawals, scouting reports and time-limited diplomatic offers ([ff35204](https://github.com/spolnik/oathbound/commit/ff35204)).
-- [ ] Phase 16 · Animate life around settlements, reflect ownership and construction, and show changing seasons and weather on the six campaign maps.
+- [x] Phase 16 · Show evolving holdings, construction, weekly seasons, daily weather and motion controls in all six realms ([2ac0404](https://github.com/spolnik/oathbound/commit/2ac0404)).
 - [ ] Phase 17 · Give players formation and positioning choices, terrain benefits and battlefield objectives with support for both combat views and Auto.
 
 ### Campaign pacing
@@ -163,10 +163,10 @@ Run `npm run kingdoms:balance` for four scripted Normal trials per chapter and c
 
 | Configuration | Wins | Losses | Still active after 90 days | Median finish day | Player at tier III | Story rival at tier III |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Two rulers, original maps | 20 | 2 | 2 | 30.5 | 4 of 22 | 6 of 22 |
-| Eight rulers, seeded maps | 18 | 4 | 2 | 48 | 3 of 22 | 6 of 22 |
+| Two rulers, original maps | 21 | 2 | 1 | 34 | 0 of 23 | 4 of 23 |
+| Eight rulers, seeded maps | 15 | 6 | 3 | 38 | 3 of 21 | 3 of 21 |
 
-Finish days and castle tiers cover completed wars only. Two original-map Starfall trials reached the time limit. The seeded trials that reached it were in Briarwatch and Frosthaven.
+Finish days and castle tiers cover completed wars only. One original-map Starfall trial reached the time limit. Two seeded Ironhold trials and one seeded Briarwatch trial reached it.
 
 ## In progress
 
@@ -174,8 +174,8 @@ Finish days and castle tiers cover completed wars only. Two original-map Starfal
 
 ## Next
 
-- [ ] Playtest the value of the stone citadel. The scripted player finished with tier III in 7 of 44 completed wars. Check if players have enough time to use the third army and top-tier building bonuses.
-- [ ] Playtest all six campaigns in order and tune Normal and Veteran pacing. Investigate prolonged wars in Starfall, Briarwatch and Frosthaven, and check whether players can tell when they are ready to attempt a dragon lair.
+- [ ] Playtest the value of the stone citadel. The scripted player finished with tier III in 3 of 44 completed wars. Check if players have enough time to use the third army and top-tier building bonuses.
+- [ ] Playtest all six campaigns in order and tune Normal and Veteran pacing. Investigate prolonged wars in Starfall, Briarwatch and Ironhold, and check whether players can tell when they are ready to attempt a dragon lair.
 
 ## Proposed follow-ups
 

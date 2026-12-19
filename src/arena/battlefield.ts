@@ -1,3 +1,4 @@
+import { onGround } from "../kingdom/tactics";
 import { siegeScene } from "./siege";
 import { waveOf, present } from "../routes";
 import { span } from "./procession";
@@ -76,6 +77,22 @@ export function battlefield(
     : undefined;
   const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
+  const marks = fight.deployment
+    ? homes.map(() => ring(scene, 0.82, 0.055, 0xf5c766))
+    : [];
+  function ranks(slots: number[]) {
+    homes.forEach((v, i) => {
+      const cell = slots[i],
+        front = cell < 3,
+        lane = (cell % 3) - 1,
+        side = i < 4 ? 1 : -1;
+      const solo = i >= 4 && i % 4 === 0 && i === homes.length - 1;
+      const depth = solo ? 3.2 : front ? 2.18 : 4.7;
+      if (portrait)
+        v.set(lane * 2.52 + (front ? -0.18 : 0.18), 0, side * (depth + 0.15));
+      else v.set(-side * depth, 0, lane * 2.34 + (front ? -0.27 : 0.27));
+    });
+  }
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
     : 1;
@@ -380,6 +397,26 @@ export function battlefield(
     }
     const frame = fight.frames[step],
       actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;
+    if (fight.deployment && frame.slots) {
+      const slots = deciding ? fight.deployment.slots : frame.slots;
+      ranks(slots);
+      marks.forEach((ring, i) => {
+        const objective =
+          frame.goal?.status === "Open" &&
+          (frame.goal.type === "Hold"
+            ? i < 4 && frame.goal.target === slots[i]
+            : frame.goal.target === i);
+        ring.visible =
+          !!frame.hp[i] &&
+          present(i, frame.wave) &&
+          (objective || onGround(fight.deployment!.terrain, slots[i]));
+        ring.position.copy(homes[i]).setY(0.045);
+        ring.material.opacity = objective
+          ? 0.85 + scalar * 0.14 * Math.sin(time * 5)
+          : 0.42;
+        ring.material.color.setHex(objective ? 0xff9437 : 0xffdd80);
+      });
+    }
     const tick = p < 1 && frame.tick;
     const role = tick ? undefined : rigs[actor]?.unit.role;
     const hit = frame.change.findIndex((v) => v !== 0);

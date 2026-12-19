@@ -83,6 +83,8 @@ function HealthBar({
   );
 }
 
+import { BattlePlan } from "./kingdom/Formation";
+import { cells } from "./kingdom/tactics";
 type Props = {
   fight: LiveBattle;
   control: BattleControl;
@@ -370,9 +372,18 @@ export function Battle({
         {ids.slice(start, start ? undefined : 4).map((id, j) => {
           const i = start + j;
           if (!present(i, frame.wave)) return null;
+          const slot = (turn ? fight.deployment?.slots : state.slots)?.[i];
+          const markedGoal =
+            state.goal?.status === "Open" &&
+            (state.goal.type === "Hold"
+              ? i < 4 && state.goal.target === slot
+              : state.goal.target === i);
           return (
             <div
               key={i}
+              data-position={slot}
+              data-objective={markedGoal || undefined}
+              title={slot === undefined ? undefined : cells[slot]}
               className={
                 "fighter " +
                 (marked(i) ? "marked " : "") +
@@ -381,7 +392,15 @@ export function Battle({
             >
               {targetButton(i)}
               <Face id={id} />
-              <b>{fighterName(ids, i)}</b>
+              <b
+                data-rank={
+                  slot === undefined
+                    ? undefined
+                    : (slot < 3 ? "F" : "R") + ((slot % 3) + 1)
+                }
+              >
+                {fighterName(ids, i)}
+              </b>
               {effects(i)}
               <HealthBar
                 shield={shieldHP(state.statuses[i])}
@@ -551,6 +570,14 @@ export function Battle({
           )}
         </button>
       </div>
+      {fight.deployment && (
+        <BattlePlan
+          fight={fight}
+          state={state}
+          manual={!!turn}
+          inspect={inspect}
+        />
+      )}
       {line(4)}
       {!classic && (
         <div className={"field" + (eligible(hover) ? " aiming" : "")}>

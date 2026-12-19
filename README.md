@@ -104,6 +104,14 @@ The story rival can move a supporting company ahead of an assault. Outmatched co
 
 The season changes each week. Daily weather follows your realm, map seed and weekly omen. Pause the visual effects with the season button. Active holdings show workers and hearths. A prosperous estate gains cottages at 60 and 80 prosperity. Workers stop during unrest. Look for ramparts around fortified positions and scaffolding at a capital under construction.
 
+### Formation and battle orders
+
+Select a destination, then open **Formation** beside Choose party. Pick Shield wall, Spearhead or Flanks. Select a knight and a second tile to reposition them. Save the layout for that army or choose Auto by terrain. The four positions follow party slots, so changing a knight keeps the replacement in the same position.
+
+Front knights deal 6% more strike damage. A living front knight reduces strike damage to the ally directly behind them by 20%. Gold tiles grant both armies either 12% more strike damage on high ground and forest edges or 15% strike protection in caverns, on bridges and at battlements. In the portraits, F and R mean front and rear. Columns run from 1 to 3.
+
+Select the objective strip to inspect the field. With Auto off, you can move the acting knight once per round, including a swap with a living, unfrozen ally. You still get to attack. Hold the marked tile with an unfrozen knight at the end of round two or defeat the marked enemy by then, depending on terrain. Success grants two turns of Attack up. A quick victory resolves the objective early, including in the first wave of a dungeon.
+
 ### Campaign objectives
 
 | Realm | Objective | Rival |
