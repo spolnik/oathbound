@@ -79,7 +79,15 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Add 30 summons and 11 opponents, including three kings, with histories, skill kits and tower encounters ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
 - [x] Extend the campaign through chapters IV–VI and verify balance, old saves, difficulty unlocks and the browser UI ([65fe430](https://github.com/spolnik/oathbound/commit/65fe43014472b4dcf787bb719dca98e38d6dbdc3)).
 
+- [x] Add Accuracy, Resistance, 18 effects and 60 signature skills with manual and Auto targeting, save and balance checks ([9125ca9](https://github.com/spolnik/oathbound/commit/9125ca9)).
+- [x] Give every fighter a unique motion and two voice lines with 1× battle playback and Gallery previews ([9125ca9](https://github.com/spolnik/oathbound/commit/9125ca9)).
+- [x] Fly Ashwing over the party and show segmented green health bars and a live effects panel. Verify desktop and mobile battles ([9125ca9](https://github.com/spolnik/oathbound/commit/9125ca9)).
+
 ## In progress
+
+- [ ] Slow Dragon loot progression, publish the odds and add Hard black dragon hunts.
+- [ ] Add 100 Hard Tower floors with six opponents and separate progress.
+- [ ] Crossfade between nature ambience and an original battle score.
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 60 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
