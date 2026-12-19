@@ -1,3 +1,4 @@
+import { vowAudio } from "./vowAudio";
 import { kit } from "./abilities";
 import { motif } from "./motifs";
 import { battleMixer, cues } from "./battleAudio";
@@ -207,6 +208,7 @@ function soundscape(ctx: AudioContext) {
   return {
     ctx,
     battle,
+    vows: vowAudio(ctx, gain, space, air, meadow),
     voices: voiceMixer(ctx, gain),
     effects: battleMixer(ctx, gain, space),
     volume(value: number) {
@@ -238,6 +240,15 @@ export function playBattleAudio(
     frame.actor,
     phase === "impact",
   );
+}
+export function ceremonyCue(
+  event: "rise" | "break" | "step" | "crown" | "stop",
+  rank = 0,
+) {
+  if (event === "stop") {
+    player?.vows.stop();
+    stopVoice();
+  } else if (volume && !document.hidden) player?.vows.cue(event, rank);
 }
 export function stopBattleAudio() {
   player?.effects.stop();
@@ -291,6 +302,7 @@ export function changeVolume(value?: number) {
 function sync() {
   if (document.hidden || !volume) {
     stopBattleAudio();
+    player?.vows.stop();
     if (player) void player.ctx.suspend().catch(() => {});
   } else play();
 }

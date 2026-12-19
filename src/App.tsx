@@ -271,7 +271,13 @@ export function App({
             play={() => navigate("Dragon")}
           />
         ) : page === "Summon" ? (
-          <Summon {...{ save, update }} />
+          <Summon
+            {...{ save, update }}
+            inspect={(id) => {
+              choose(id);
+              go("Knights");
+            }}
+          />
         ) : (
           <Gallery
             save={save}

@@ -1,35 +1,109 @@
 import { Helm } from "./Helm";
-import { useCallback, useState } from "react";
-import { Sparkles, FastForward, Play } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import {
+  Sparkles,
+  FastForward,
+  Play,
+  X,
+  BookOpen,
+  RotateCcw,
+  ChevronRight,
+} from "lucide-react";
 import {
   names,
   mythicalGuarantee,
   ranks,
   rarity,
+  roles,
+  houses,
+  house,
   duplicateXp,
   summon,
   type Save,
 } from "./game";
-import { Currency, Face, type Update } from "./ui";
+import { Currency, RoleBadge, type Update } from "./ui";
+import { illustration, portrait } from "./art";
+import { passives } from "./talents";
 import "./summon.css";
 
-export function Summon({ save, update }: { save: Save; update: Update }) {
-  const [results, reveal] = useState<ReturnType<typeof summon>>([]);
+type Pull = ReturnType<typeof summon>[number];
+function Reward({ pull }: { pull: Pull }) {
+  return (
+    <em>
+      {pull.duplicate
+        ? "+" + duplicateXp(pull.id) + " shared XP"
+        : "New knight"}
+    </em>
+  );
+}
+function Detail({
+  pull,
+  inspect,
+}: {
+  pull: Pull;
+  inspect: (id: number) => void;
+}) {
+  const { id } = pull;
+  return (
+    <div className={"swornKnight r" + ranks[id]}>
+      <div
+        className="oathPainting"
+        style={illustration(id)}
+        role="img"
+        aria-label={names[id] + " in armor"}
+      />
+      <div className="swornText">
+        <small>{rarity[ranks[id]]}</small>
+        <b>{names[id]}</b>
+        <div className="oathRole">
+          <RoleBadge id={id} />
+          {roles[id]} · {houses[house[id]]}
+        </div>
+        <Reward pull={pull} />
+        <h3>{passives[id].name}</h3>
+        <p>{passives[id].text}</p>
+        <button className="link" onClick={() => inspect(id)}>
+          View knight <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+export function Summon({
+  save,
+  update,
+  inspect,
+}: {
+  save: Save;
+  update: Update;
+  inspect: (id: number) => void;
+}) {
+  const [results, reveal] = useState<Pull[]>([]);
   const [sequence, run] = useState<number[] | null>(null);
   const [group, show] = useState<number[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">(
     "loading",
   );
+  const [focus, select] = useState(0);
+  const info = useRef<HTMLDialogElement>(null);
+  const detail = useRef<HTMLDialogElement>(null);
   const finish = useCallback(() => {
     run(null);
     show([]);
   }, []);
   const showing = results.length > 0 && !sequence;
+  const count = results.filter((p) => !p.duplicate).length;
+  const xp = results.reduce(
+    (a, p) => a + (p.duplicate ? duplicateXp(p.id) : 0),
+    0,
+  );
+  const left = mythicalGuarantee - (save.mythical ?? 0);
   function recruit(n: number) {
     if (sequence || save.shards < n * 100) return;
     update((s) => {
       const pulls = summon(s, n);
       reveal(pulls);
+      select(0);
       if (
         status !== "fallback" &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -38,115 +112,177 @@ export function Summon({ save, update }: { save: Save; update: Update }) {
     });
   }
   return (
-    <main className={"chapel " + (showing ? "revealed" : "")}>
-      <div className="chapelHeading">
-        <small>Hall of vows</small>
-        <h1>
-          {showing
-            ? "Summoned knights"
-            : sequence
-              ? results.length
-                ? "The oath is sworn"
-                : "Summon preview"
-              : "Summon knights"}
-        </h1>
-      </div>
+    <main
+      className={
+        "chapel " + (showing ? "revealed" : sequence ? "invoking" : "waiting")
+      }
+    >
       <div className="ritualStage">
         <Helm {...{ sequence, show, status, setStatus }} done={finish} />
         {sequence && group.length > 0 && (
-          <div className="arrivalNames" key={group[0]}>
+          <div
+            className={"arrivalNames" + (group.length === 1 ? " solo" : "")}
+            key={group[0]}
+            aria-live="polite"
+          >
             {group.map((i) => {
               const id = sequence[i];
               return (
                 <div className={"r" + ranks[id]} key={i}>
                   <small>{rarity[ranks[id]]}</small>
                   <h2>{names[id]}</h2>
+                  <span>
+                    {roles[id]}
+                    {group.length === 1 ? " · " + houses[house[id]] : ""}
+                  </span>
                 </div>
               );
             })}
           </div>
         )}
       </div>
+      <div className="chapelHeading">
+        <small>
+          {sequence
+            ? results.length
+              ? "The oath is sworn"
+              : "Free preview"
+            : showing
+              ? "The oath is sworn"
+              : "Summon knights"}
+        </small>
+        {!sequence && (
+          <h1>
+            {showing
+              ? results.length === 1
+                ? "The chosen knight"
+                : "Summoned knights"
+              : "Hall of Vows"}
+          </h1>
+        )}
+        {showing && results.length > 1 && (
+          <p>
+            {count} new · {xp.toLocaleString("en-US")} shared XP
+          </p>
+        )}
+      </div>
       {showing && (
-        <div className="gallery rewardsGrid">
-          {results.map(({ id, duplicate }, i) => (
-            <div
-              className={"card reveal r" + ranks[id]}
-              key={i}
-              style={{ animationDelay: i * 0.055 + "s" }}
-            >
-              <Face id={id} />
-              <b>{names[id]}</b>
-              <em>
-                {duplicate
-                  ? "+" + duplicateXp(id) + " shared XP"
-                  : "New · " + rarity[ranks[id]]}
-              </em>
+        <div className="rewardsGrid">
+          {results.length === 1 ? (
+            <div className="reveal">
+              <Detail pull={results[0]} inspect={inspect} />
             </div>
-          ))}
+          ) : (
+            results.map((pull, i) => {
+              const id = pull.id;
+              return (
+                <button
+                  key={i}
+                  className={"oathCard reveal r" + ranks[id]}
+                  style={{ animationDelay: i * 0.055 + "s" }}
+                  onClick={() => {
+                    select(i);
+                    detail.current?.showModal();
+                  }}
+                >
+                  <span className="oathArt" style={portrait(id)} />
+                  <RoleBadge id={id} />
+                  <small>{rarity[ranks[id]]}</small>
+                  <b>{names[id]}</b>
+                  <Reward pull={pull} />
+                </button>
+              );
+            })
+          )}
         </div>
       )}
-      <div className="altar">
-        {sequence ? (
-          <div className="actions">
-            <button className="secondary" onClick={finish}>
-              Skip <FastForward size={15} />
-            </button>
-          </div>
-        ) : (
-          <>
+      {sequence ? (
+        <button className="skipRite" onClick={finish}>
+          Skip <FastForward size={15} />
+        </button>
+      ) : (
+        <div className="altar">
+          <div className="pity">
             <h3>
               Epic+ in {10 - save.epic} · Legendary in {80 - save.legend} or
               better
             </h3>
-            <div className="actions">
-              {[1, 10].map((n) => (
-                <button
-                  key={n}
-                  className="primary"
-                  disabled={save.shards < n * 100}
-                  onClick={() => recruit(n)}
-                >
-                  <Sparkles size={16} /> Summon ×{n}
-                  <Currency id={7} n={100 * n} />
-                </button>
-              ))}
-            </div>
             <p className="mythicPity">
-              Mythical · Flamus 0.01% · Guaranteed within{" "}
-              {mythicalGuarantee - (save.mythical ?? 0)}{" "}
-              {(save.mythical ?? 0) === mythicalGuarantee - 1
-                ? "summon"
-                : "summons"}
+              Mythical · Flamus 0.01% · Guaranteed within {left}{" "}
+              {left === 1 ? "summon" : "summons"}
             </p>
-            <p>
-              Common 39.99% · Uncommon 35% · Rare 20% · Epic 4% · Legendary 1%
-            </p>
-            <p>Duplicates give shared XP. Earn gems in the Tower.</p>
-            {showing ? (
-              <div className="actions">
-                <button className="link" onClick={() => reveal([])}>
-                  Back to helm
-                </button>
-                {status === "ready" && (
-                  <button
-                    className="link"
-                    onClick={() => run(results.map((d) => d.id))}
-                  >
-                    <Play size={14} /> Replay
-                  </button>
-                )}
-              </div>
-            ) : status === "ready" ? (
-              <button className="link" onClick={() => run([11])}>
-                <Play size={14} /> Free preview
+          </div>
+          <div className="callButtons">
+            {[1, 10].map((n) => (
+              <button
+                key={n}
+                disabled={save.shards < n * 100}
+                onClick={() => recruit(n)}
+              >
+                <Sparkles size={17} /> Summon ×{n}
+                <Currency id={7} n={100 * n} />
               </button>
-            ) : status === "fallback" ? (
-              <p>3D is unavailable. Summons reveal instantly.</p>
-            ) : null}
-          </>
-        )}
-      </div>
+            ))}
+          </div>
+          <div className="vowLinks">
+            {showing && (
+              <button onClick={() => reveal([])}>
+                <RotateCcw size={14} /> Back to helm
+              </button>
+            )}
+            {status === "ready" && (
+              <button
+                onClick={() => run(showing ? results.map((d) => d.id) : [11])}
+              >
+                <Play size={14} />
+                {showing ? "Replay" : "Free preview"}
+              </button>
+            )}
+            <button onClick={() => info.current?.showModal()}>
+              <BookOpen size={15} /> Odds & rules
+            </button>
+          </div>
+          {status === "fallback" && (
+            <p>3D is unavailable. Summons reveal instantly.</p>
+          )}
+        </div>
+      )}
+      <dialog ref={info} className="vowDialog odds" aria-label="Summon odds">
+        <button
+          className="vowClose"
+          aria-label="Close odds"
+          onClick={() => info.current?.close()}
+        >
+          <X />
+        </button>
+        <small>Hall of Vows</small>
+        <h2>Summon odds</h2>
+        {rarity.map((r, i) => (
+          <div key={r} className={"between r" + i}>
+            <span>{r}</span>
+            <strong>{[39.99, 35, 20, 4, 1, 0.01][i]}%</strong>
+          </div>
+        ))}
+        <p>
+          Every 10 summons guarantee an Epic or better. Every 80 guarantee a
+          Legendary or better. Flamus is guaranteed within 1,000. Each counter
+          resets when its requirement is met.
+        </p>
+        <p>
+          Duplicates give shared XP. Earn gems in the Tower. Previews and
+          replays are free.
+        </p>
+      </dialog>
+      <dialog ref={detail} className="vowDialog" aria-label="Summoned knight">
+        <button
+          className="vowClose"
+          aria-label="Close knight"
+          onClick={() => detail.current?.close()}
+        >
+          <X />
+        </button>
+        {results[focus] && <Detail pull={results[focus]} inspect={inspect} />}
+      </dialog>
     </main>
   );
 }

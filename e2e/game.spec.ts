@@ -348,7 +348,7 @@ test("summoning ceremony, replay and reload charge only for draws", async ({
     timeout: 15000,
   });
   await expect(balance).toHaveText("1,100");
-  await page.getByText("Replay").click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
   await page.getByText("Skip").click();
   await expect(balance).toHaveText("1,100");
   await page.getByRole("button", { name: /Summon ×10/ }).click();

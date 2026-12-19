@@ -100,3 +100,25 @@ test("Flamus lands on the guaranteed summon and remains on the roster after relo
   await expect(page.getByRole("heading", { name: "Flamus" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+test("view odds and inspect a knight without repeating the draw", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" }).first();
+  await button("New game").click();
+  await button("Summon").click();
+  await button("Odds & rules").click();
+  await expect(page.getByRole("dialog")).toContainText("0.01%");
+  await button("Close odds").click();
+  await button(/Summon ×10/).click();
+  const card = page.locator(".oathCard").first();
+  const name = await card.locator("b").innerText();
+  await card.click();
+  await expect(page.getByRole("dialog")).toContainText(name);
+  await button("View knight").click();
+  await expect(page.locator(".identity")).toContainText(name);
+  await expect(page.locator("header").getByTitle("Gems")).toHaveText("200");
+});

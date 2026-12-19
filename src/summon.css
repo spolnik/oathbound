@@ -1,158 +1,519 @@
 .chapel {
-  min-height: calc(100dvh - var(--bar));
+  --stage: max(560px, calc(100dvh - var(--bar)));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: var(--stage);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background:
-    linear-gradient(#05091255, transparent 58%, #070b13ed 94%),
-    url(/chapel.webp) center center/cover;
-  position: relative;
-  overflow: hidden;
+  background: #080d15 url(/chapel.webp) center/cover;
 }
-.chapelHeading {
-  padding-top: clamp(14px, 3.8vh, 44px);
-  z-index: 1;
-  pointer-events: none;
-  text-shadow: 0 2px 10px black;
-}
-.chapelHeading h1 {
-  font-size: clamp(26px, 4.7vh, 54px);
-  margin-top: 5px;
-}
-.ritualStage {
-  position: relative;
-  width: 100%;
-  flex: 1;
-  min-height: 320px;
-}
-.ritual {
+.chapel:before,
+.chapel:after,
+.ritualStage,
+.ritual,
+.ritual canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chapel:before,
+.chapel:after {
+  content: "";
+  pointer-events: none;
+}
+.chapel:before {
+  background:
+    radial-gradient(
+      ellipse at center,
+      #04091377 0%,
+      transparent 55%,
+      #04051088
+    ),
+    linear-gradient(#03061280, transparent 32%, #03071066 76%, #04070d);
+}
+.ritualStage {
   display: grid;
   place-items: center;
 }
-.ritual canvas {
-  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
-  display: block;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-}
-.ritual canvas[hidden] {
-  display: none;
+.ritual {
+  display: grid;
+  place-items: center;
 }
 .seraphPortrait {
-  position: absolute;
-  height: 100%;
-  aspect-ratio: 1 / 2;
-  background: url(/company-2.webp) right center / 400% 100%;
+  height: 55%;
+  aspect-ratio: 1/2;
+  background: url(/company-2.webp) right center/400% 100%;
   mask-image: radial-gradient(ellipse 52% 64%, black 73%, transparent);
+  transform: translateY(-9%);
+}
+.chapelHeading,
+.altar,
+.rewardsGrid,
+.skipRite {
+  position: relative;
+}
+.chapelHeading {
+  padding-top: clamp(15px, 3.8vh, 44px);
+  text-shadow:
+    0 2px 6px black,
+    0 1px 18px black;
+}
+.chapelHeading h1 {
+  font-size: clamp(28px, 5.3vh, 59px);
+  color: #fff2d6;
+  line-height: 1.13;
+  margin: 5px 0;
+}
+.chapelHeading small,
+.arrivalNames small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  letter-spacing: 0.28em;
+  color: #ffda90;
+}
+.chapelHeading small:before,
+.chapelHeading small:after,
+.arrivalNames small:before,
+.arrivalNames small:after {
+  content: "";
+  height: 1px;
+  width: clamp(22px, 6vw, 90px);
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.chapelHeading small:after,
+.arrivalNames small:after {
+  transform: rotate(180deg);
+}
+.altar {
+  margin-top: auto;
+  display: grid;
+  justify-items: center;
+  gap: clamp(5px, 1.25vh, 14px);
+  width: 100%;
+  padding: 20px 10px 12px;
+  background: linear-gradient(transparent, #070911b8 24%, #050810e6);
+  text-shadow: 0 2px 6px #000;
+}
+.pity h3 {
+  font-size: clamp(13px, 1.8vh, 18px);
+  color: #fff2d3;
+}
+.mythicPity {
+  color: #ffb982;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.callButtons,
+.vowLinks {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.callButtons button {
+  position: relative;
+  border: 1px solid #d5ac66;
+  min-height: clamp(46px, 6.6vh, 66px);
+  width: clamp(160px, 24vw, 292px);
+  font:
+    700 clamp(16px, 1.4vw, 20px) Cinzel,
+    serif;
+  color: #ffe5b6;
+  background: linear-gradient(160deg, #36333a, #151722 63%, #443427);
+  box-shadow:
+    inset 0 0 0 3px #110c0a99,
+    inset 0 0 0 4px #f4c98955,
+    0 5px 14px #000a;
+  border-radius: 4px;
+}
+.callButtons button:last-child .icon {
+  background-color: #162229;
+  border-radius: 50%;
+}
+.callButtons button:last-child {
+  color: #32180b;
+  background: linear-gradient(160deg, #f9daa1, #e8b464 50%, #b5762e);
+  border-color: #ffdf9a;
+  box-shadow:
+    inset 0 0 0 3px #7f441e8a,
+    inset 0 0 0 4px #ffdfa3,
+    0 0 22px #ff9a1933;
+}
+.callButtons button:enabled:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.13);
+}
+.callButtons button:active:enabled {
+  transform: translateY(1px);
+}
+.callButtons .money {
+  font-size: 14px;
+  padding-left: 10px;
+  border-left: 1px solid #957650;
+}
+.vowLinks {
+  gap: 26px;
+  color: #edce9e;
+  font-size: 14px;
+}
+.vowLinks button {
+  min-height: 34px;
+}
+.invoking:after {
+  box-shadow:
+    inset 0 12px #030509,
+    inset 0 -12px #030509;
+  animation: appear 0.38s both;
+}
+.invoking:before {
+  background: radial-gradient(ellipse, #0d091142, #03050b55 55%, #03050bbd);
+}
+.invoking .chapelHeading {
+  animation: appear 0.42s both;
+}
+.skipRite {
+  align-self: flex-end;
+  margin: auto clamp(15px, 2.5vw, 36px) 25px 0;
+  padding: 10px 18px;
+  background: #0d101bcc;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: #ffdfaa;
 }
 .arrivalNames {
+  pointer-events: none;
   position: absolute;
-  bottom: 1%;
-  left: 0;
-  right: 0;
-  margin: auto;
-  width: var(--group-width, 100%);
+  bottom: 9%;
   display: flex;
-  justify-content: space-evenly;
-  text-shadow: 0 2px 5px #000;
-  animation: appear 0.38s both;
+  width: var(--group-width, 100%);
+  justify-content: center;
+  text-shadow:
+    0 2px 5px #000,
+    0 2px 12px #020308;
+  animation: inscribe 0.42s both;
 }
 .arrivalNames > div {
   flex: 1;
-}
-.arrivalNames h2 {
-  font-size: clamp(16px, 2.4vw, 27px);
-  color: var(--rank);
+  min-width: 0;
+  background: radial-gradient(ellipse, #050613ba, transparent 72%);
+  padding-bottom: 10px;
 }
 .arrivalNames small {
-  font-size: 10px;
+  color: var(--rank);
+  gap: 8px;
+  font-size: 11px;
+}
+.arrivalNames small:before,
+.arrivalNames small:after {
+  width: 12%;
+}
+.arrivalNames h2 {
+  color: #fff2d9;
+  font-size: clamp(18px, 2.45vw, 36px);
+  line-height: 1.25;
+}
+.arrivalNames span,
+.oathRole {
+  color: #eee2ca;
+  font-size: 13px;
+}
+.arrivalNames.solo {
+  width: 100%;
+  bottom: 6%;
+}
+.solo h2 {
+  font-size: clamp(34px, 6.4vh, 74px);
+}
+.solo small {
+  font-size: 14px;
+}
+@keyframes inscribe {
+  from {
+    opacity: 0;
+    transform: translateY(13px);
+    filter: blur(4px);
+  }
+}
+.revealed:before {
+  background: linear-gradient(#07091177, #04070cbc);
 }
 .revealed .ritualStage {
   display: none;
 }
+.revealed .altar {
+  margin-top: 0;
+}
+.revealed .chapelHeading {
+  padding-top: 15px;
+}
+.revealed h1 {
+  font-size: clamp(26px, 4vh, 40px);
+}
 .rewardsGrid {
-  grid-template-columns: repeat(5, 1fr);
   margin: auto;
-  gap: 12px;
-  padding: 24px 12px;
-  max-width: 780px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, 1.2vw, 16px);
+  width: min(94%, 1020px, 112vh);
+  padding: 16px 0;
 }
-.rewardsGrid:has(:only-child.card) {
+.rewardsGrid:has(:only-child.reveal) {
+  display: block;
+  width: min(95%, 630px);
+}
+.oathCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 0.86;
   display: flex;
-  justify-content: center;
-}
-.rewardsGrid:has(:only-child.card) .card {
-  width: 240px;
-}
-.rewardsGrid .card {
-  border-color: var(--rank);
-}
-.altar {
-  display: flex;
+  justify-content: end;
   align-items: center;
   flex-direction: column;
-  gap: 9px;
-  min-height: 126px;
-  padding: 16px 10px 24px;
-  text-shadow: 0 1px 5px #000;
+  gap: 1px;
+  border-radius: 4px;
+  border: 1px solid var(--rank);
+  background: #121219;
+  box-shadow:
+    0 4px 12px #000a,
+    0 0 16px color-mix(in srgb, var(--rank) 18%, transparent);
+  padding: 0 0 8px;
+  text-shadow: 0 1px 5px black;
 }
-.altar .mythicPity {
-  color: #ffae72;
-  font-weight: 600;
+.oathCard:before,
+.oathCard:after,
+.oathArt {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
 }
-.altar .actions {
-  margin: 4px 0;
+.oathArt {
+  background: url(/knights.webp) 0 0/400%;
+  width: 100%;
+  aspect-ratio: 1;
+  bottom: auto;
+  transition: transform 0.28s;
 }
-.altar .primary {
-  padding: 10px 24px;
+.oathCard:before {
+  background:
+    linear-gradient(transparent 35%, #060811ed 77%),
+    linear-gradient(transparent 82%, var(--rank));
+  z-index: 0;
 }
-.altar .primary .money {
-  font-size: 14px;
+.oathCard:after {
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--rank) 55%, transparent);
+  z-index: 0;
 }
-.altar p {
-  color: #d0d1d6;
+.oathCard:hover .oathArt {
+  transform: scale(1.07);
 }
-@media (max-width: 600px) {
+.oathCard .roleBadge {
+  left: 6px;
+  top: 6px;
+}
+.oathCard small,
+.oathCard b,
+.oathCard em {
+  position: relative;
+}
+.oathCard small,
+.swornText small {
+  color: var(--rank);
+}
+.oathCard small {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+.oathCard b,
+.swornText b {
+  font:
+    700 clamp(16px, 1.5vw, 23px) Cinzel,
+    serif;
+  color: #fff4dc;
+}
+.oathCard em,
+.swornText em {
+  color: #ffdb97;
+}
+.vowDialog {
+  width: min(94%, 650px);
+  padding: 18px;
+  background: linear-gradient(130deg, #23232a, #0c1018 55%);
+  color: #f4ede0;
+  border: 1px solid #bb9459;
+  border-radius: 5px;
+  text-align: left;
+}
+.vowDialog::backdrop {
+  background: #010309ce;
+  backdrop-filter: blur(5px);
+}
+.vowClose {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  color: var(--gold);
+  width: 40px;
+  height: 40px;
+  z-index: 1;
+}
+.odds {
+  width: min(94%, 410px);
+  padding: 26px;
+}
+.odds h2 {
+  margin-bottom: 14px;
+}
+.odds .between {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--rank);
+}
+.odds p {
+  margin-top: 14px;
+}
+.swornKnight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  text-align: left;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 38%,
+    color-mix(in srgb, var(--rank) 20%, transparent),
+    transparent 63%
+  );
+}
+.oathPainting {
+  width: min(42%, 24vh);
+  aspect-ratio: 1/2;
+  mask-image: radial-gradient(ellipse 56% 63%, black 67%, transparent);
+}
+.swornText {
+  width: 48%;
+  text-shadow: 0 2px 4px #000;
+}
+.swornText b {
+  display: block;
+  font-size: clamp(25px, 4.7vh, 46px);
+}
+.oathRole {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+}
+.oathRole .roleBadge {
+  position: static;
+  width: 21px;
+}
+.swornText h3 {
+  margin: 18px 0 4px;
+  color: #fff3dc;
+}
+.swornText p {
+  color: #ddd;
+}
+.swornText button {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  margin-top: 9px;
+}
+@media (max-width: 700px) {
+  .chapel {
+    --stage: max(520px, calc(100dvh - var(--bar)));
+  }
   .chapelHeading h1 {
-    font-size: clamp(22px, 7vw, 34px);
+    font-size: clamp(27px, 8vw, 40px);
   }
-  .altar h3 {
-    font-size: 14px;
+  .chapelHeading small {
+    font-size: 10px;
   }
-  .altar p {
-    font-size: 11px;
-  }
-  .altar .actions {
-    gap: 7px;
-  }
-  .altar .primary {
-    font-size: 13px;
-    padding: 10px 9px;
-    gap: 6px;
-    min-height: 48px;
-  }
-  .altar .primary svg {
-    display: none;
-  }
-  .altar .primary .money {
-    font-size: 12px;
-  }
-  .rewardsGrid {
-    grid-template-columns: repeat(3, 1fr);
+  .callButtons {
+    width: 100%;
     gap: 8px;
   }
-  .arrivalNames h2 {
-    font-size: 19px;
+  .callButtons button {
+    width: 48%;
+    font-size: clamp(12px, 3.7vw, 16px);
+    gap: 6px;
+  }
+  .callButtons button > svg,
+  .vowLinks button svg {
+    display: none;
+  }
+  .callButtons .money {
+    font-size: 12px;
+    padding-left: 4px;
+  }
+  .mythicPity {
+    font-size: 11px;
+  }
+  .vowLinks {
+    gap: 17px;
+    font-size: 13px;
+  }
+  .arrivalNames {
+    bottom: 15%;
+  }
+  .arrivalNames.solo {
+    bottom: 10%;
+  }
+  .arrivalNames small {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .solo h2 {
+    font-size: 32px;
+  }
+  .rewardsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .oathCard:last-child {
+    grid-column: 2;
+  }
+  .oathCard b {
+    font-size: 15px;
+  }
+  .oathCard small {
+    font-size: 9px;
+  }
+  .oathCard em {
+    font-size: 10px;
+  }
+  .oathCard .roleBadge {
+    width: 18px;
+  }
+  .swornKnight {
+    gap: 4%;
+  }
+  .swornText {
+    width: 53%;
+  }
+  .swornText b {
+    font-size: 24px;
+  }
+  .swornText p,
+  .oathRole {
+    font-size: 12px;
+  }
+  .vowDialog:not(.odds) {
+    padding: 40px 10px 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rewardsGrid .reveal {
-    animation: none;
+  .chapel *,
+  .chapel:after {
+    animation: none !important;
+    transition: none !important;
   }
 }
