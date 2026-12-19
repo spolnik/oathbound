@@ -83,13 +83,21 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Give every fighter a unique motion and two voice lines with 1× battle playback and Gallery previews ([9125ca9](https://github.com/spolnik/oathbound/commit/9125ca9)).
 - [x] Fly Ashwing over the party and show segmented green health bars and a live effects panel. Verify desktop and mobile battles ([9125ca9](https://github.com/spolnik/oathbound/commit/9125ca9)).
 
+- [x] Slow Dragon loot progression, publish the odds and add Hard black dragon hunts ([8f0b1e9](https://github.com/spolnik/oathbound/commit/8f0b1e9)).
+- [x] Add 100 Hard Tower floors with six opponents and separate progress ([8f0b1e9](https://github.com/spolnik/oathbound/commit/8f0b1e9)).
+- [x] Crossfade between nature ambience and an original battle score ([8f0b1e9](https://github.com/spolnik/oathbound/commit/8f0b1e9)).
+- [x] Build six chapter-specific arenas and a dragon cavern. Keep the original courtyard in Tower ([8f0b1e9](https://github.com/spolnik/oathbound/commit/8f0b1e9)).
+- [x] Give skills individual visual sequences and matching sound effects ([8f0b1e9](https://github.com/spolnik/oathbound/commit/8f0b1e9)).
+
+- [x] Correct axe mounting and strikes, give each class a fighting stance and preview it in Gallery ([f4019ee](https://github.com/spolnik/oathbound/commit/f4019ee)).
+- [x] Add Human and Monster filters to Gallery ([f4019ee](https://github.com/spolnik/oathbound/commit/f4019ee)).
+
+- [x] Add four Mythical elemental Mages and paired poison Wyverns to every tenth Tower floor, with 500 gems on first clear ([03a0423](https://github.com/spolnik/oathbound/commit/03a0423)).
+- [x] Implement Freeze, Shock, Shield, forced Burn ticks and passive fire healing with combat feedback ([03a0423](https://github.com/spolnik/oathbound/commit/03a0423)).
+
 ## In progress
 
-- [ ] Slow Dragon loot progression, publish the odds and add Hard black dragon hunts.
-- [ ] Add 100 Hard Tower floors with six opponents and separate progress.
-- [ ] Crossfade between nature ambience and an original battle score.
-
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 60 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 65 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
 
