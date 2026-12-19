@@ -155,7 +155,11 @@ Work through these phases in numerical order. Keep the six independent campaigns
 
 - [x] Phase 15 · Coordinate reinforcements, withdrawals, scouting reports and time-limited diplomatic offers ([ff35204](https://github.com/spolnik/oathbound/commit/ff35204)).
 - [x] Phase 16 · Show evolving holdings, construction, weekly seasons, daily weather and motion controls in all six realms ([2ac0404](https://github.com/spolnik/oathbound/commit/2ac0404)).
-- [ ] Phase 17 · Give players formation and positioning choices, terrain benefits and battlefield objectives with support for both combat views and Auto.
+- [x] Phase 17 · Deploy formations per army, use terrain and cover, reposition during manual turns and earn battlefield objectives in both views ([e9a0214](https://github.com/spolnik/oathbound/commit/e9a0214)).
+
+Blocked routes can now identify a reachable guard and center the map on that encounter, including Middle Hill outside Winter Throne ([866a05f](https://github.com/spolnik/oathbound/commit/866a05f)). A pending Kingdoms save can recover on refresh without replacing another tab’s newer revision ([e9a0214](https://github.com/spolnik/oathbound/commit/e9a0214)).
+
+Verification covered 223 unit tests, 22 Kingdoms browser scenarios, five additional combat browser scenarios and a production build.
 
 ### Campaign pacing
 
