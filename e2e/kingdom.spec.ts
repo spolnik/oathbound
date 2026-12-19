@@ -439,3 +439,86 @@ test("Kingdoms restores a keep upgrade, then upgrades a working hall in place", 
   await expect(page.locator(".dailyIncome")).toContainText("+235 gold");
   expect(errors).toEqual([]);
 });
+
+test("Kingdoms keeps a visible horse through a WebGL interruption and resumes animating", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype;
+    const original = proto.getContext;
+    // Capture the offscreen renderer without exposing test hooks in the game.
+    Object.defineProperty(proto, "getContext", {
+      configurable: true,
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        const result = Reflect.apply(original, this, args);
+        if (args[0] === "webgl2" && result)
+          Object.assign(window, { mapGL: result });
+        return result;
+      },
+    });
+  });
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await begin(page, 0);
+  const rider = page.locator(".standardBearer").first();
+  const canvas = rider.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const snapshot = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  await page.evaluate(() => {
+    const gl = (window as Window & { mapGL: WebGL2RenderingContext }).mapGL;
+    const ext = gl.getExtension("WEBGL_lose_context")!;
+    Object.assign(window, { resumeRider: () => ext.restoreContext() });
+    return new Promise<void>((resolve) => {
+      gl.canvas.addEventListener("webglcontextlost", () => resolve(), {
+        once: true,
+      });
+      ext.loseContext();
+    });
+  });
+  const frozen = await snapshot();
+  const pixels = await canvas.evaluate((el: HTMLCanvasElement) => {
+    const data = el
+      .getContext("2d")!
+      .getImageData(0, 0, el.width, el.height).data;
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 128) count++;
+    return count;
+  });
+  expect(pixels).toBeGreaterThan(800);
+  expect(pixels).toBeLessThan((300 * 300) / 2);
+  await page.waitForTimeout(250);
+  expect(await snapshot()).toBe(frozen);
+  await page.evaluate(() =>
+    (window as Window & { resumeRider: () => void }).resumeRider(),
+  );
+  await expect.poll(async () => (await snapshot()) !== frozen).toBe(true);
+  expect(errors).toEqual([]);
+});
+test("Kingdoms shows a company flag when WebGL is unavailable from the start", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype,
+      original = proto.getContext;
+    Object.defineProperty(proto, "getContext", {
+      configurable: true,
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (args[0] === "webgl2") {
+          document.documentElement.dataset.blocked = "true";
+          return null;
+        }
+        return Reflect.apply(original, this, args);
+      },
+    });
+  });
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await begin(page, 0);
+  await expect(page.locator("html")).toHaveAttribute("data-blocked", "true");
+  const rider = page.locator(".standardBearer").first();
+  await expect(rider.locator(".footStandard")).toBeVisible();
+  await expect(rider.locator("canvas")).toBeHidden();
+});

@@ -132,11 +132,19 @@ function Rider({
     let live = true,
       frame = 0,
       last = 0;
+    const canvas = ref.current;
     let model: ReturnType<typeof import("./rider").standard> | undefined;
     import("./rider")
       .then(({ standard }) => {
-        if (!live || !ref.current) return;
-        model = standard(ref.current, rival);
+        if (!live || !canvas) return;
+        model = standard(canvas, rival);
+        // A restored 2D surface needs a fresh frame even under reduced motion.
+        canvas.oncontextlost = () => {
+          if (node.current) delete node.current.dataset.mounted;
+        };
+        canvas.oncontextrestored = () => {
+          last = 0;
+        };
         const draw = (now: number) => {
           const el = node.current;
           if (!live || !el || !model) return;
@@ -145,13 +153,15 @@ function Rider({
             !el.hidden &&
             (!last || walk > 0 || (!reduce() && now - last >= 60))
           ) {
-            model.draw(
+            const rendered = model.draw(
               reduce() ? 0 : now / 1000,
               walk,
               Number(el.dataset.angle ?? (rival ? -1.07 : 1.04)),
             );
-            last = now;
-            el.dataset.mounted = "true";
+            if (rendered) {
+              last = now;
+              el.dataset.mounted = "true";
+            }
           }
           frame = requestAnimationFrame(draw);
         };
@@ -163,6 +173,10 @@ function Rider({
     return () => {
       live = false;
       cancelAnimationFrame(frame);
+      if (canvas) {
+        canvas.oncontextlost = null;
+        canvas.oncontextrestored = null;
+      }
       model?.dispose();
     };
   }, [rival, node]);

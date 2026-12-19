@@ -328,6 +328,7 @@
 .enemyStandard .footStandard {
   fill: #b32024;
 }
+.standardBearer:not([data-mounted]) canvas,
 .standardBearer[data-mounted] .footStandard {
   display: none;
 }

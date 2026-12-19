@@ -1,15 +1,35 @@
 import * as T from "three";
 import { Forge, joint, disposeScene } from "../arena/forge";
 
+// Both map markers share one offscreen WebGL context. Only present a finished
+// frame, so a lost context leaves the rider on the map while Three recovers.
+let shared: T.WebGLRenderer | undefined;
+let users = 0;
+function acquireRenderer() {
+  if (!shared) {
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(300, 300, false);
+    shared = renderer;
+  }
+  users++;
+  return shared;
+}
+function releaseRenderer(renderer: T.WebGLRenderer) {
+  if (--users === 0) {
+    shared = undefined;
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+}
+
 // A miniature standard-bearer. The horse faces local +Z, turns with the trail
 // tangent and trots in diagonal pairs. The rider rises in the stirrups on contact.
 export function standard(canvas: HTMLCanvasElement, rival: boolean) {
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-  });
-  renderer.setSize(300, 300, false);
+  canvas.width = canvas.height = 300;
+  const surface = canvas.getContext("2d");
+  if (!surface) throw new Error("Cannot draw map marker");
+  const renderer = acquireRenderer();
+  const gl = renderer.getContext();
   const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 30);
   camera.position.set(0, 7.4, 10);
   camera.lookAt(0, 1.44, 0);
@@ -126,7 +146,8 @@ export function standard(canvas: HTMLCanvasElement, rival: boolean) {
   }
   f.mesh(pennant, mat);
   let yaw = rival ? -1.07 : 1.04;
-  function draw(t: number, walk: number, bearing: number) {
+  const draw = (t: number, walk: number, bearing: number) => {
+    if (gl.isContextLost() || surface.isContextLost?.()) return false;
     const angle = bearing - yaw;
     yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * 0.36;
     root.rotation.y = yaw;
@@ -146,13 +167,16 @@ export function standard(canvas: HTMLCanvasElement, rival: boolean) {
           0.31 * phase * Math.cos(beat));
     }
     renderer.render(scene, camera);
-  }
+    if (gl.isContextLost()) return false;
+    surface.globalCompositeOperation = "copy";
+    surface.drawImage(renderer.domElement, 0, 0);
+    return true;
+  };
   return {
     draw,
     dispose() {
       disposeScene(scene);
-      renderer.dispose();
-      renderer.forceContextLoss();
+      releaseRenderer(renderer);
     },
   };
 }
