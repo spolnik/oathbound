@@ -23,6 +23,7 @@ import {
 import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
+import { Face } from "../ui";
 import { names } from "../game";
 import { tiers } from "./town";
 import { campaign, home, sites, type Side } from "./realms";
@@ -411,7 +412,11 @@ export function Atlas({
     };
   }, []);
   useLayoutEffect(() => {
-    focus(p);
+    focus(
+      selected === w.portents?.boss?.at || selected === player.contract?.target
+        ? selected
+        : p,
+    );
   }, [recenter, p]);
   useLayoutEffect(() => {
     fog(veil.current!, w, nav);
@@ -746,6 +751,16 @@ export function Atlas({
                   </span>
                 )}
                 {goal && <span className="goldStar">✦</span>}
+                {player.contract?.stage === "map" &&
+                  player.contract.target === id && (
+                    <span className="questMark">✕ Treasure</span>
+                  )}
+                {w.portents?.boss?.at === id && (
+                  <span className="huntMark">
+                    <Face id={w.portents.boss.id} />
+                    {names[w.portents.boss.id]}
+                  </span>
+                )}
                 {shown && <span className="mapName">{label}</span>}
               </button>
             );

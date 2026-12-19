@@ -146,7 +146,7 @@ Work through these phases in numerical order. Keep the six independent campaigns
 - [x] Phase 8 · Verify militia forts, reinforcements, forest ambushes, escorted caravans and rival defense. Test capturing shipments in battle ([89a40f5](https://github.com/spolnik/oathbound/commit/89a40f5)).
 - [x] Phase 9 · Six governing factions with distinct powers, markets, taxation, population, loyalty, prosperity and research ([a7f0de0](https://github.com/spolnik/oathbound/commit/a7f0de0)).
 - [x] Phase 10 · Verify branching castle charters, deployment from captured towns, six animated cities and two-sided sieges with rams, catapults and towers ([e14793d](https://github.com/spolnik/oathbound/commit/e14793d)).
-- [ ] Phase 11 · Specialize heroes through branching skills, strategic command abilities, relationships, synergies and legendary artifacts.
+- [x] Phase 11 · Branch knight careers, grant weekly commander powers and equip artifacts. Verify bonds, party composition, mirrored effects and phone saves ([450717e](https://github.com/spolnik/oathbound/commit/450717e)).
 - [ ] Phase 12 · Add dynamic weeks, roaming bosses, independent factions, treasure maps, secret artifacts and branching quests.
 - [ ] Phase 13 · Explore underground routes and replay procedural maps with shareable seeds alongside hand-authored realms.
 - [ ] Phase 14 · Support diplomacy, alliances, truces and wars with up to eight kingdoms on the same map.

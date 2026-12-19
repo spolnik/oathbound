@@ -799,3 +799,37 @@ test("Kingdoms saves the commander’s path, order and artifact on a phone", asy
     }
   }
 });
+
+test("Kingdoms restores a chart and locates a roaming boss", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook();
+  book.games[0] = w;
+  w.day = 8;
+  w.portents = { week: 2, index: 2, boss: { id: 16, at: 1 } };
+  w.sides[0].seen.push(1);
+  await seedWorld(page, book);
+  for (let i = 0; i < 2; i++) {
+    for (const label of ["Kingdoms", "Resume · Day 8", "Chronicle"])
+      await button(page, label).click();
+    if (i === 0) {
+      await button(page, /Pledge 5/)
+        .first()
+        .click();
+      await button(page, "Fulfill pledge").click();
+      await button(page, /Ally ·/).click();
+      await expect(
+        page.getByLabel("Treasure map", { exact: true }),
+      ).toBeVisible();
+      await page.reload();
+    } else {
+      await button(page, /Find .* on the map/).click();
+      await expect(page.locator(".questMark")).toBeInViewport();
+      await button(page, "Chronicle").click();
+      await button(page, /Hunt /).first().click();
+      await expect(page.locator(".huntMark")).toBeInViewport();
+      await expect(page.locator(".destination")).toContainText("Solar seal");
+    }
+  }
+});

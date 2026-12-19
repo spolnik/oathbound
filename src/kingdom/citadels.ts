@@ -92,6 +92,9 @@ export function siegePlan(
     force:
       (engine === "Ram" ? 100 : 47) +
       (hasBranch(lord, "Siege foundry") ? 30 : 0),
-    tower: 6 + rank * 2 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
+    tower:
+      w.portents?.index === 7
+        ? 0
+        : 6 + rank * 2 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
   };
 }

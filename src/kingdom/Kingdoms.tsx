@@ -6,6 +6,8 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { TalesPanel } from "./TalesPanel";
+import { season, siteBoss } from "./tales";
 import { LegacyPanel, CommanderOrder } from "./LegacyPanel";
 import { legends } from "./legacy";
 import {
@@ -731,7 +733,15 @@ function Realm({
                   }}
                 />
               ) : (
-                <Journal w={w} />
+                <Journal
+                  w={w}
+                  edit={edit}
+                  locate={(i) => {
+                    navigate("Map");
+                    select(i);
+                    center((n) => n + 1);
+                  }}
+                />
               )}
             </div>
             <aside className="warOrders">
@@ -756,6 +766,14 @@ function Realm({
                   {left(p)} MP
                 </button>
               </div>
+              <button
+                className="weekBadge"
+                onClick={() => navigate("Chronicle")}
+              >
+                <Sun size={14} />
+                {season(w)[0]} ·{" "}
+                {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
+              </button>
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <>
@@ -1007,6 +1025,14 @@ function Destination({
               : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {siteBoss(w, selected) !== undefined && (
+        <p className="risk">
+          Roaming · {names[siteBoss(w, selected)!]} · Win the Solar seal
+        </p>
+      )}
+      {p.contract?.stage === "map" && p.contract.target === selected && (
+        <p>Buried reliquary · Reach this site for the Moonshard.</p>
+      )}
       {castleTown(w.chapter, selected) && (
         <p>
           <strong>Castle town</strong> · Extra 55 gold each day. Raise new
@@ -1540,7 +1566,15 @@ function Town({
     </section>
   );
 }
-function Journal({ w }: { w: World }) {
+function Journal({
+  w,
+  edit,
+  locate,
+}: {
+  w: World;
+  edit: Edit;
+  locate: (i: number) => void;
+}) {
   const c = campaign[w.chapter],
     r = w.sides[1],
     income = daily(w, 0);
@@ -1551,6 +1585,7 @@ function Journal({ w }: { w: World }) {
         Autosaved locally
       </small>
       <h1>War chronicle</h1>
+      <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>
       <div className="rivalSigil">
         <Face id={c.enemy} />

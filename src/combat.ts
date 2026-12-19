@@ -772,7 +772,7 @@ export function createBattle(
     );
     aftermath();
     const captain = living(!s.friendly)[0];
-    if (!s.gate || captain === undefined) return;
+    if (!s.gate || !s.tower || captain === undefined) return;
     const i = attackers[(round - 1) % attackers.length],
       bolt = hp.map(() => 0);
     bolt[i] = -hurt(captain, i, (units[i].hp * s.tower) / 100, false);

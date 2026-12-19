@@ -158,3 +158,9 @@ Choose a ram or catapult on the map before attacking a castle. Each round, the e
 In **Knights → Legacy**, choose Vanguard or Warden at level 3, a discipline at 7 and its oath at 12. The commander in the first slot can use Forced march or Field hospital once per realm each week. Pair bonuses apply while the two knights fight together, starting with +2% health after three shared victories and +2% attack after seven. Four roles and four knights of one faction each grant their own opening buff when anyone has a calling.
 
 A dragon, castle town and equipment dungeon each yield a different legendary artifact on the first win. Equip a single artifact per knight and move it freely. Progress belongs to this campaign and applies to the opposing ruler as well.
+
+### World events and independent orders
+
+From week two, the Chronicle records a new omen each week and the location of a roaming sovereign. Defeat it to claim the Solar seal. A new hunt starts seven days later. The sovereign can raid estates for gold. Militia forts keep it out.
+
+The Candle Court and Iron Choir award weekly patronage according to gem towers and iron mines. Each campaign offers one commission. Pledge supplies or victories, then take gold or a lasting alliance. Follow the marked chart to recover the Moonshard. The rival can take a commission, earn patronage and hunt the same sovereign.

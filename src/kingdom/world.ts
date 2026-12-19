@@ -122,7 +122,18 @@ import {
   legends,
   type Legacy,
 } from "./legacy";
+import {
+  type Portents,
+  type Contract,
+  siteBoss,
+  hunting,
+  envoyDawn,
+  aiContract,
+  seasonOrders,
+  auguries,
+} from "./tales";
 export type Lord = {
+  contract?: Contract;
   legacy?: Legacy;
   branches?: Record<number, Branch>;
   engine?: "Ram" | "Catapult";
@@ -155,6 +166,7 @@ export type Challenge = {
   type: "neutral" | "field" | "gate" | "last";
 };
 export type World = {
+  portents?: Portents;
   convoys?: Convoy[];
   chapter: number;
   day: number;
@@ -447,6 +459,7 @@ export function hireBuilders(w: World, s: Side) {
 export function threatened(w: World, i: number, s: Side = 0) {
   const v = siteAt(w, i);
   if (!v) return false;
+  if (siteBoss(w, i) !== undefined) return true;
   if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
@@ -509,6 +522,8 @@ export function gateTeam(p: Lord) {
 }
 export function foes(w: World, challenge: Challenge) {
   const { type, attacker, at } = challenge;
+  const roaming = hunting(w, challenge);
+  if (roaming !== undefined) return [roaming];
   const c = campaign[w.chapter],
     v = siteAt(w, at)!,
     d = other(attacker);
@@ -541,6 +556,8 @@ export function foes(w: World, challenge: Challenge) {
 export function difficulty(w: World, i: number) {
   const v = siteAt(w, i);
   if (!v) return week(w);
+  if (siteBoss(w, i) !== undefined)
+    return Math.min(20, 3 + w.chapter + week(w) + (w.veteran ? 3 : 0));
   if (v.fortified) return 4 + week(w) + w.chapter + (w.veteran ? 3 : 0);
   return (
     (v.kind === "C"
@@ -582,6 +599,7 @@ export function makeBattle(
     siege: siegePlan(w, challenge, ally),
     orders: [
       ...fieldOrders(w, challenge, ally, duel),
+      ...seasonOrders(w, challenge, ally, duel),
       ...careerOrders(company, save.team, true),
       ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
     ],
@@ -614,6 +632,16 @@ export function makeBattle(
 function claim(w: World, s: Side, i: number, cleared = false) {
   const v = siteAt(w, i)!,
     p = w.sides[s];
+  if (p.contract?.stage === "map" && p.contract.target === i) {
+    p.contract.stage = "done";
+    findRelic(p, 3);
+    note(w, leader(w, s) + " unearthed the Moonshard.");
+    if (!s && !cleared)
+      (w.opened ??= []).push({
+        id: i,
+        prize: "Moonshard · Equip in Knights → Legacy",
+      });
+  }
   if (production[v.kind] && v.owner !== s) {
     if (v.owner !== null && readSociety(w, s).house === "goblin") {
       const treasury = w.sides[v.owner].save;
@@ -714,6 +742,8 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
 
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
+  const boss = hunting(w, q);
+  if (boss !== undefined) return "Hunt · " + names[boss] + " · " + v.name;
   if (q.ambush) return "Forest ambush · " + locationName(w, q.at);
   if (q.escort) return "Caravan defense · " + locationName(w, q.at);
   if (q.type === "last") return "Last stand · " + v.name;
@@ -741,10 +771,14 @@ export function rewards(w: World, q: Challenge): Spoils {
   const v = siteAt(w, q.at)!,
     duel = rivalFight(w, q);
   return {
-    gold: duel ? 220 : 70 + v.level * 12,
-    xp: duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4,
+    gold:
+      (hunting(w, q) !== undefined ? 440 : duel ? 220 : 70 + v.level * 12) +
+      (w.portents?.index === 2 ? 100 : 0),
+    xp:
+      (duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4) +
+      (w.portents?.index === 6 ? 60 : 0),
     gems: duel ? 80 : v.kind === "T" ? 180 : v.kind === "R" ? 90 : 30,
-    ore: !duel && v.kind === "F" ? 14 : 4,
+    ore: (!duel && v.kind === "F" ? 14 : 4) + (w.portents?.index === 2 ? 6 : 0),
   };
 }
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
@@ -760,6 +794,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const loser = other(victor);
   const v = siteAt(w, at)!;
   const reinforcements = support(w, victor, at);
+  const chart = w.sides[victor].contract;
+  const digging = chart?.stage === "map" && chart.target === at;
   const hp = fight.frames.at(-1)!.hp;
   if (v?.trap && v.owner !== attacker) delete v.trap;
   delete w.pending;
@@ -826,13 +862,23 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   p.wins++;
   const participants = guards && victor !== attacker ? guards : save.team;
   reward.gold += shareVictory(p, participants);
-  const relic = castleTown(w.chapter, at)
-    ? 1
-    : type === "neutral" && v?.kind === "D"
-      ? 0
-      : type === "neutral" && v?.kind === "F"
-        ? 2
-        : undefined;
+  if (w.portents?.index === 5) e.loyalty = Math.min(100, e.loyalty + 5);
+  const hunt = hunting(w, q);
+  if (hunt !== undefined && w.portents) {
+    delete w.portents.boss;
+    w.portents.deadUntil = w.day + 7;
+  }
+  if (digging && p.contract?.stage === "done") reward.relic = 3;
+  const relic =
+    hunt !== undefined
+      ? 4
+      : castleTown(w.chapter, at)
+        ? 1
+        : type === "neutral" && v?.kind === "D"
+          ? 0
+          : type === "neutral" && v?.kind === "F"
+            ? 2
+            : undefined;
   if (relic !== undefined && findRelic(p, relic)) {
     reward.relic = relic;
     note(w, leader(w, victor) + " recovered " + legends[relic].name + ".");
@@ -903,6 +949,7 @@ function upkeep(w: World) {
     }
     const income = daily(w, s);
     civicDawn(w, s);
+    envoyDawn(w, s);
     save.gold += income.gold;
     save.shards += income.gems;
     p.wood += income.wood;
@@ -948,6 +995,7 @@ function upkeep(w: World) {
       }),
     ),
   ].filter((i) => !occupied(i));
+  auguries(w, (t) => note(w, t));
   trade(
     w,
     (s, i) => threatened(w, i, s),
@@ -968,6 +1016,7 @@ function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
   governEconomy(w, s);
+  aiContract(w, s);
   p.engine = hasBranch(w.sides[other(s)], "Bastion") ? "Ram" : "Catapult";
   for (const c of charters)
     if (!p.branches?.[c.id])
@@ -1059,6 +1108,7 @@ function moveRival(w: World, trace?: number[]) {
     const priority = (at: number) => {
       const enemy = companyAt(w.sides[0], at);
       if (cargoAt(w, 0, at)) return 52;
+      if (p.contract?.stage === "map" && at === p.contract.target) return 28;
       if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
       if (enemy && !hidden(w.sides[0], enemy.id)) {
         if (within(w, at, home[1], 15)) return 75;

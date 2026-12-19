@@ -1,0 +1,132 @@
+.omens {
+  margin-block: 20px;
+  padding: clamp(10px, 2vw, 24px);
+  background: linear-gradient(130deg, #23232a, #13161e);
+  border: 1px solid var(--border);
+}
+.omens h2,
+.omens h3 {
+  margin: 8px 0;
+  color: #f6d79d;
+}
+.omens .season,
+.omens .hunt {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+}
+.omens .hunt {
+  background: linear-gradient(120deg, #672e2390, #642a231a);
+  width: 100%;
+  margin: 12px 0 20px;
+  white-space: normal;
+  text-transform: none;
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+}
+.omens svg,
+.omens .face {
+  flex: none;
+  color: #f0bb70;
+}
+.omens b {
+  display: block;
+  color: #ffdea4;
+}
+.neutralOrders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 16px;
+}
+.neutralOrders article {
+  padding: 16px;
+  background: linear-gradient(145deg, #24405175, #11151b);
+  border: 1px solid #49545b;
+}
+.neutralOrders article + article {
+  background: linear-gradient(145deg, #48262d75, #11151b);
+}
+.neutralOrders svg {
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.neutralOrders button,
+.chart button {
+  display: block;
+  width: 100%;
+  padding: 8px 5px;
+  margin-top: 8px;
+  color: #eed39d;
+  font-size: 13px;
+  white-space: normal;
+}
+.chart {
+  text-align: center;
+  margin: 15px auto 0;
+  max-width: 550px;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  background: radial-gradient(ellipse, #f3d9a1, #cd9e65 77%, #9f7640);
+  border: 4px double #6f4a2d;
+}
+.warOrders .weekBadge {
+  width: 100%;
+  font-size: 12px;
+  padding: 5px 8px;
+  min-height: 26px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: #e3c587;
+  background: linear-gradient(90deg, transparent, #3b302b, transparent);
+}
+.mapPlace .questMark,
+.mapPlace .huntMark {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f1d6a1;
+  border: 1px solid #d5ac70;
+  background: #351f19;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 13px;
+  pointer-events: none;
+}
+.mapPlace .huntMark {
+  background: #591e17;
+  border-color: #ef8664;
+  color: #ffe1ce;
+  top: -48px;
+}
+.huntMark .face {
+  width: 34px;
+  height: 34px;
+}
+
+.omens .hunt .face {
+  width: clamp(44px, 6vw, 72px);
+  flex: none;
+}
+.omens .hunt {
+  padding: 10px;
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .omens .hunt {
+    font-size: 12px;
+  }
+  .omens .hunt > svg {
+    display: none;
+  }
+}
