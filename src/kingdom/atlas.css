@@ -1,0 +1,633 @@
+.atlas.worldMap {
+  overflow: hidden;
+  isolation: isolate;
+  background: #151e30;
+  box-shadow: inset 0 0 35px #0e131e66;
+  user-select: none;
+  container-type: inline-size;
+}
+.countryView,
+.wind,
+.overland > canvas,
+.ridePath {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.countryView {
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.countryView:active {
+  cursor: grabbing;
+}
+.overland {
+  transform-origin: 0 0;
+  position: relative;
+  background: radial-gradient(ellipse, #707d54, #233f32);
+}
+.overland > canvas,
+.wind,
+.ridePath,
+.standardBearer {
+  pointer-events: none;
+}
+.wind {
+  background:
+    radial-gradient(ellipse 170px 107px at 37% 45%, #10213937, transparent),
+    radial-gradient(ellipse 280px 130px at 76% 79%, #1522323b, transparent);
+  background-size: 810px 654px;
+  animation: passingCloud 49s linear infinite;
+}
+.wind2,
+.wind5,
+.wind3 {
+  background:
+    radial-gradient(ellipse at 30% 75%, #fff 1px, transparent 2px),
+    radial-gradient(ellipse at 51% 25%, #fff9 1.4px, transparent 2px);
+  background-size:
+    121px 83px,
+    97px 116px;
+  animation: passingFlakes 20s linear infinite;
+}
+.wind3 {
+  background: radial-gradient(ellipse 5px 2px at 42% 71%, #ffb3cf, transparent)
+    0 0/143px 145px;
+}
+.wind5 {
+  background: radial-gradient(
+      circle at 52% 62%,
+      #ffe4ab,
+      #ff620575 2px,
+      transparent 5px
+    )
+    0 0/207px 158px;
+  animation-direction: reverse;
+}
+@keyframes passingCloud {
+  to {
+    background-position: 810px 654px;
+  }
+}
+@keyframes passingFlakes {
+  to {
+    background-position: 151px 524px;
+  }
+}
+.worldMap:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 82px 6px #07111fc9,
+    inset 0 0 0 1px #e1be7640;
+}
+.worldMap .mapPlace {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -100%);
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  outline-offset: 3px;
+}
+.mapPlace:after {
+  position: absolute;
+  content: "";
+  bottom: -12px;
+  left: 8%;
+  width: 84%;
+  height: 27px;
+  border: 2px solid #ffc753;
+  opacity: 0;
+  border-radius: 100%;
+  box-shadow:
+    0 0 14px #ffcd5a,
+    inset 0 0 12px #fff3a786;
+  transition: opacity 0.15s;
+}
+.mapPlace:hover:after,
+.mapPlace[aria-pressed="true"]:after {
+  opacity: 0.93;
+}
+.mapPlace[aria-pressed="true"]:after {
+  border-color: #ffefaf;
+}
+.mapPlace .mapName {
+  position: absolute;
+  bottom: -36px;
+  left: 50%;
+  transform: translateX(-50%) scale(var(--label));
+  padding: 4px 12px;
+  font:
+    700 12px Cinzel,
+    serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: linear-gradient(100deg, #18140ce8, #160f17f5);
+  border: 1px solid #c9ab72aa;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px #0008;
+  color: #ffe7b0;
+  pointer-events: none;
+  z-index: 2;
+}
+.mapPlace.blueKeep .mapName {
+  border-color: #83c4e7;
+  background: #0e2843ee;
+  color: #d4f4ff;
+}
+.mapPlace.redKeep .mapName {
+  border-color: #ea7e60;
+  background: #451721ee;
+}
+.mapPlace .pennant {
+  position: absolute;
+  top: 17%;
+  left: 77%;
+  width: 3px;
+  height: 53px;
+  box-shadow: 1px 1px 3px #312116;
+  background: #cda555;
+}
+.pennant:after {
+  position: absolute;
+  left: 100%;
+  content: "";
+  width: 34px;
+  height: 20px;
+  clip-path: polygon(0 0, 100% 9%, 77% 49%, 100% 95%, 0 87%);
+  background: linear-gradient(90deg, #194484, #4db4fc, #123784);
+  border-block: 2px solid #ffe4a0;
+  transform-origin: left;
+  animation: flyBanner 2.8s ease-in-out infinite alternate;
+}
+.redKeep .pennant:after {
+  background: linear-gradient(90deg, #922122, #fb4638, #7e101b);
+}
+@keyframes flyBanner {
+  to {
+    transform: skewY(9deg) scaleX(0.86);
+  }
+}
+.ward,
+.goldStar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--label));
+  pointer-events: none;
+}
+.ward {
+  gap: 4px;
+  font-weight: bold;
+  font-size: 12px;
+  bottom: 2%;
+  right: 2%;
+  padding: 4px 7px;
+  background: #651f1d;
+  border: 1px solid #ffb677;
+  border-radius: 20px;
+  color: #ffefce;
+  box-shadow: 0 3px 4px #000a;
+}
+.goldStar {
+  color: #fff3a5;
+  text-shadow:
+    0 0 4px #492000,
+    0 0 13px #ff9910,
+    0 0 27px #ffe300;
+  font-size: 36px;
+  left: calc(50% - 13px);
+  top: -24px;
+  filter: drop-shadow(0 0 3px #ffea45);
+}
+.cacheItem {
+  position: absolute;
+  transform: translate(-50%, -68%);
+  width: 47px;
+  height: 47px;
+  overflow: visible;
+  background: transparent url(/atlas/chest.webp) center/contain no-repeat;
+  filter: drop-shadow(2px 6px 3px #151007) drop-shadow(0 0 7px #ffcb5080);
+  z-index: 1;
+}
+.treasureReveal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: absolute;
+  pointer-events: none;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #deb066;
+  background: linear-gradient(125deg, #2c2020fa, #141827fc);
+  z-index: 9;
+  box-shadow:
+    0 12px 40px #100c0fc0,
+    0 0 40px #feac4133;
+  padding: 10px 24px;
+  color: #ffe1a3;
+  font: 700 19px Cinzel;
+  border-radius: 6px;
+  min-width: 225px;
+}
+.treasureReveal i {
+  background: url(/atlas/props.webp) top left/300% auto no-repeat;
+  display: block;
+  width: 70px;
+  height: 60px;
+  filter: drop-shadow(0 0 8px #ffb33477);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .treasureReveal {
+    animation: unseal 0.35s ease-out;
+  }
+  @keyframes unseal {
+    from {
+      transform: translate(-50%, 25px) scale(0.8);
+      opacity: 0;
+    }
+  }
+}
+.rideMeter,
+.mapStatus {
+  pointer-events: none;
+}
+.mapStatus button {
+  pointer-events: auto;
+}
+.cacheItem:hover {
+  filter: brightness(1.48);
+}
+.cacheItem:after {
+  content: "✦";
+  position: absolute;
+  right: -6px;
+  top: -14px;
+  color: #fff4bb;
+  font-size: 18px;
+  text-shadow: 0 0 8px #f6a538;
+  animation: gleam 1.9s alternate infinite;
+}
+@keyframes gleam {
+  to {
+    opacity: 0.24;
+    transform: translateY(-7px);
+  }
+}
+.ridePath {
+  filter: drop-shadow(0 1px 3px #102015);
+  overflow: visible;
+}
+.standardBearer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+.standardBearer canvas {
+  position: absolute;
+  left: -68px;
+  top: -108px;
+  width: 136px;
+  height: 136px;
+  filter: drop-shadow(1px 3px 2px #141214a8);
+}
+.standardBearer i {
+  position: absolute;
+  width: 72px;
+  height: 32px;
+  left: -36px;
+  top: -17px;
+  border-radius: 50%;
+  background: #0d1b2888;
+  border: 2px solid #9de7ff;
+  box-shadow:
+    0 0 12px #60d4ff,
+    inset 0 0 10px #70dcff;
+}
+.enemyStandard i {
+  border-color: #ff8460;
+  box-shadow: 0 0 13px #ff6a48;
+}
+.footStandard {
+  position: absolute;
+  bottom: 2px;
+  left: -19px;
+  width: 38px;
+  height: 45px;
+  color: #fff;
+  fill: #1e66ac;
+}
+.enemyStandard .footStandard {
+  fill: #b32024;
+}
+.standardBearer[data-mounted] .footStandard {
+  display: none;
+}
+.worldMap[data-travel] .mapName,
+.worldMap[data-travel] .ridePath {
+  opacity: 0.2;
+}
+.worldMap[data-travel] .standardBearer:not([hidden]):after {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -10px;
+  width: 40px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: -7px 5px 12px #e4c594a8;
+}
+.surveyTools,
+.mapInset,
+.rideMeter,
+.mapStatus,
+.survey {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid #c9a264;
+  background: linear-gradient(128deg, #192333f7, #0b101bf7);
+  border-radius: 5px;
+  color: #ffe1a6;
+  box-shadow:
+    0 3px 13px #03091aaa,
+    inset 0 0 0 3px #101824,
+    inset 0 0 0 4px #c4975038;
+}
+.survey {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 600 19px Cinzel;
+  animation: appear 0.24s both;
+}
+.surveyTools,
+.mapStatus,
+.rideMeter {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  line-height: 1.35;
+}
+.surveyTools {
+  right: 17px;
+  top: 16px;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px;
+}
+.surveyTools button {
+  height: 40px;
+  width: 38px;
+  border-bottom: 1px solid #bf985337;
+}
+.surveyTools button:hover,
+.surveyTools button[aria-pressed="true"] {
+  background: #e8c38024;
+  color: white;
+}
+.surveyTools svg {
+  width: 19px;
+}
+.rideMeter {
+  top: 16px;
+  left: 17px;
+  font: 700 14px Cinzel;
+  overflow: hidden;
+  padding: 10px 15px;
+}
+.rideMeter i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #a0e584;
+  transition: width 0.34s;
+}
+.mapInset {
+  bottom: 18px;
+  left: 18px;
+  width: clamp(136px, 17cqw, 208px);
+  aspect-ratio: 105/65;
+  cursor: crosshair;
+  touch-action: none;
+  padding: 0;
+  overflow: hidden;
+  outline: 2px solid #111622;
+  outline-offset: 1px;
+}
+.mapInset canvas {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mapInset .locator {
+  position: absolute;
+  border: 1px solid #fff3c9;
+  box-shadow:
+    0 0 5px #000,
+    inset 0 0 4px #fff6;
+  pointer-events: none;
+}
+.mapStatus {
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 15px;
+  gap: 10px;
+  font-size: 13px;
+  width: max-content;
+  max-width: 60%;
+  text-align: center;
+}
+.mapStatus svg {
+  width: 16px;
+  height: 16px;
+}
+.mapStatus button {
+  color: #2c160e;
+  font-weight: 700;
+  background: linear-gradient(#f6d79a, #c89a59);
+  border-radius: 4px;
+  padding: 7px 12px;
+}
+.mapStatus .dayRoute {
+  color: #bcf4a8;
+}
+.warRoom:has(.worldMap) .warOrders {
+  background:
+    linear-gradient(175deg, #142032f7, #101622ed 44%, #0d1320f5),
+    url(/book.webp) center/cover;
+  box-shadow:
+    inset 4px 0 0 #02050a88,
+    inset 5px 0 0 #9c804e50;
+}
+@media (min-width: 921px) {
+  .warRoom:has(.worldMap) {
+    grid-template-columns: minmax(0, 1fr) clamp(285px, 22%, 350px);
+  }
+}
+@media (max-width: 920px) {
+  .atlas.worldMap {
+    height: clamp(360px, 54svh, 640px);
+  }
+}
+@container (max-width:760px) {
+  .mapInset {
+    bottom: 64px;
+    left: 10px;
+    width: 113px;
+  }
+  .rideMeter {
+    left: 10px;
+    top: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .surveyTools {
+    right: 10px;
+    top: 12px;
+  }
+  .surveyTools button {
+    height: 33px;
+    width: 32px;
+  }
+  .mapStatus {
+    bottom: 9px;
+    max-width: 96%;
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+  .mapStatus button {
+    padding: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .worldMap *,
+  .worldMap :after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.mapPlace .guardCount,
+.mapPlace .siteWork {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  position: absolute;
+  left: 8%;
+  top: 32%;
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: #dcf4ff;
+  background: #183650;
+  border: 1px solid #6abded;
+  transform: scale(var(--label));
+  font-weight: 700;
+  font-size: 13px;
+}
+.mapPlace .siteWork {
+  left: 50%;
+  top: 7%;
+  transform: translateX(-50%) scale(var(--label));
+  color: #ffe396;
+  background: #52370c;
+  border-color: #ffc55b;
+  box-shadow: 0 0 18px #ffa51388;
+  white-space: nowrap;
+}
+.gateTorches {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 22px;
+  pointer-events: none;
+}
+.gateTorches:before,
+.gateTorches:after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -2px;
+  background: #fff8ae;
+  border-radius: 90% 30% 50% 50%;
+  width: 7px;
+  height: 12px;
+  box-shadow:
+    0 0 4px #ff8e00,
+    0 0 13px 5px #ff9a25b3;
+  animation: torchLight 0.73s ease-in-out infinite alternate;
+}
+.gateTorches:after {
+  left: calc(100% - 4px);
+  animation-delay: -0.43s;
+}
+@keyframes torchLight {
+  35% {
+    opacity: 0.68;
+    transform: scale(0.7) rotate(-17deg);
+  }
+  67% {
+    opacity: 0.95;
+    transform: scaleY(1.34) rotate(12deg);
+  }
+  to {
+    opacity: 0.83;
+    transform: scale(0.9);
+  }
+}
+.worldMap[data-travel] .surveyTools,
+.worldMap[data-travel] .mapInset {
+  pointer-events: none;
+}
+
+.patrolMarker {
+  position: absolute;
+  bottom: 1%;
+  right: 0;
+  width: 85px;
+  height: 85px;
+  background: url(/atlas/props.webp) 50% 46%/300% auto no-repeat;
+  filter: drop-shadow(0 4px 2px #1a0909bf);
+}
+.riverLight,
+.riverLight i {
+  position: absolute;
+  pointer-events: none;
+}
+.riverLight {
+  inset: 0;
+}
+.riverLight i {
+  width: 24px;
+  height: 3px;
+  box-shadow:
+    0 6px 0 -1px #fffce5dd,
+    0 0 6px #ffffb4;
+  background: #ffffda;
+  border-radius: 100%;
+  opacity: 0;
+  animation: swirl 3s ease-in-out infinite;
+}
+@keyframes swirl {
+  0% {
+    transform: translate(-9px, -7px) scaleX(0.3);
+  }
+  45% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate(-15px, 12px) scaleX(0.85);
+  }
+}

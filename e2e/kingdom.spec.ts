@@ -1,7 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { playOut } from "./battle";
 import { campaign, production } from "../src/kingdom/realms";
-import { emptyBook, startWorld, requiredWins } from "../src/kingdom/world";
+import {
+  emptyBook,
+  startWorld,
+  requiredWins,
+  navigation,
+} from "../src/kingdom/world";
 import { makeGear, weaponFor } from "../src/game";
 
 function button(page: Page, name: string | RegExp) {
@@ -35,11 +40,14 @@ test("Kingdoms saves a company, pending encounter and spoils apart from Adventur
     .filter({ hasText: "Town hall" })
     .click();
   await expect(page.locator(".keepVista")).toContainText("Ready day 3");
+  await expect(page.locator(".buildingNow")).toContainText("2 days left");
   await click("Map");
+  await expect(page.locator(".siteWork")).toHaveText("2d left");
   await click(/^Gold mine · Middle Vale/);
   await click("Capture Gold mine");
   await click("End turn");
   await expect(page.locator(".warTime")).toContainText("Day 2");
+  await expect(page.locator(".workProgress")).toContainText("1 day left");
   await expect(page.getByLabel("Gold 425")).toBeVisible();
   await click("Choose party");
   await click("Select Rowan");
@@ -47,6 +55,7 @@ test("Kingdoms saves a company, pending encounter and spoils apart from Adventur
   await click("Save party");
   await click("End turn");
   await expect(page.locator(".warTime")).toContainText("Day 3");
+  await expect(page.locator(".workProgress")).toHaveCount(0);
   await click(/^Sawmill · Upper Reach/);
   await click("Capture Sawmill");
   await click("End turn");
@@ -130,22 +139,7 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
     })),
   );
   book.games[0] = w;
-  await page.goto("/");
-  await expect(button(page, "Kingdoms")).toBeVisible();
-  await page.evaluate(async (data) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("oathbound");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const tx = db.transaction("game", "readwrite");
-    tx.objectStore("game").put({ data, revision: 1 }, "kingdoms-v1");
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-    });
-    db.close();
-  }, book);
+  await seedWorld(page, book);
   const click = (name: string) => button(page, name).click();
   await click("Kingdoms");
   await click("Resume · Day 1");
@@ -166,4 +160,174 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
   await click("Replace campaign");
   await expect(page.locator(".warGoals")).toContainText("0/20");
   await expect(page.getByLabel("Gold 500")).toBeVisible();
+});
+
+async function seedWorld(page: Page, book: ReturnType<typeof emptyBook>) {
+  await page.goto("/");
+  await expect(button(page, "Kingdoms")).toBeVisible();
+  await page.evaluate(async (data) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("oathbound");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction("game", "readwrite");
+    tx.objectStore("game").put({ data, revision: 1 }, "kingdoms-v1");
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  }, book);
+}
+
+test("Kingdoms hides the chest until arrival, rides the path and preserves the garrison on reload", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook();
+  w.sides[0].save.roster.push(4, 5, 6, 7);
+  book.games[0] = w;
+  const nav = navigation(w, 0);
+  const chest = [...nav.board.finds].find((i) => {
+    const route = nav.plan(i);
+    return route && route.cost > 85 && route.cost < 180 && route.days === 0;
+  });
+  await page.setViewportSize({ width: 1440, height: 840 });
+  await seedWorld(page, book);
+  const click = (name: string) => button(page, name).click();
+  const resume = async () => {
+    await click("Kingdoms");
+    await click("Resume · Day 1");
+    await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  };
+  await resume();
+  await click("Castle");
+  await click("Post guards");
+  const choices = page.locator(".guardPicker button");
+  for (let i = 0; i < 4; i++) await choices.nth(i).click();
+  await click("Swap with marching party");
+  await expect(page.locator(".warParty .faces button").first()).toHaveAttribute(
+    "title",
+    "Finn",
+  );
+  await click("Map");
+  await expect(page.locator(".guardCount")).toHaveText("4");
+  await click("Choose party");
+  await expect(page.getByRole("dialog")).not.toContainText("Aldric");
+  await click("Close party picker");
+  const id = "Treasure chest at " + chest;
+  await click(id);
+  await expect(page.locator(".destination")).toContainText("Ride here to open");
+  await expect(page.locator(".destination")).not.toContainText(
+    /gold|ore\b|wood|gems/i,
+  );
+  await expect(page.locator(".ridePath")).toBeVisible();
+  await click(id);
+  await expect(page.locator("[data-travel=company]")).toBeVisible();
+  await expect(page.locator(".treasureReveal")).toContainText(
+    /gold|ore|wood|gems/,
+  );
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    String(chest),
+  );
+  await page.reload();
+  await resume();
+  await expect(button(page, id)).toHaveCount(0);
+  await expect(page.locator(".guardCount")).toHaveText("4");
+  await click("Castle");
+  await expect(button(page, "Swap with marching party")).toHaveCount(0);
+  await click("Recall all");
+  await expect(page.locator(".garrison")).toContainText("0/4");
+});
+
+test("Kingdoms lets posted defenders fight the siege and take the rival's equipped weapons", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(0),
+    book = emptyBook(),
+    [p, r] = w.sides;
+  p.position = 20;
+  p.garrison = [4, 5, 6, 7];
+  p.save.roster.push(...p.garrison);
+  p.save.xp.fill(2900);
+  p.save.gear = p.garrison.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  r.save.gear = r.save.team.map((owner) => ({
+    ...makeGear(6, 1, 3, 2, weaponFor(owner)),
+    owner,
+    plus: 4,
+  }));
+  w.pending = { attacker: 1, at: 18, type: "gate" };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Garrison defense");
+  await expect(page.locator(".capturedLoot")).toContainText("4 items");
+  await button(page, "Return to map").click();
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    "20",
+  );
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+});
+
+test("Kingdoms resumes a legacy map, rides over open ground and carries a route through dawn", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook(),
+    p = w.sides[0];
+  delete p.scouted;
+  p.seen = w.map.map((_, i) => i);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  const nav = navigation(w, 0),
+    b = nav.board;
+  const tile = b.ids.findIndex(
+    (id, k) =>
+      b.surface[k] === "grass" &&
+      !b.finds.has(id) &&
+      k % 105 === 15 &&
+      Math.floor(k / 105) > 33 &&
+      Math.floor(k / 105) < 37 &&
+      nav.plan(id)?.days === 0,
+  );
+  expect(tile).toBeGreaterThan(0);
+  const rect = (await page.locator(".overland").boundingBox())!;
+  const x = rect.x + (((tile % 105) + 0.5) * rect.width) / 105,
+    y = rect.y + ((Math.floor(tile / 105) + 0.5) * rect.height) / 65;
+  await page.mouse.click(x, y);
+  await expect(page.locator(".destination h2")).toHaveText("Open country");
+  await page.mouse.click(x, y);
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    String(b.ids[tile]),
+  );
+  await button(page, "Find enemy capital").click();
+  await button(page, "Center company").click();
+  await button(page, "Zoom out").click();
+  await button(page, "Zoom out").click();
+  await button(page, "Zoom out").click();
+  await page.locator('.mapPlace[data-site="0"]').click();
+  await expect(page.locator(".mapStatus")).toContainText("Arrival · Day 2");
+  await button(page, "Ride on").click();
+  await expect(button(page, "No moves left")).toBeVisible();
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "End turn").click();
+  await expect(button(page, "Fight for Ruins")).toBeEnabled();
 });

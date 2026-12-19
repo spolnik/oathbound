@@ -1,45 +1,36 @@
-import { useEffect, useRef, useState } from "react";
 import {
-  Castle,
-  Coins,
-  Tent,
-  Trees,
-  Mountain,
-  Hammer,
-  House,
-  Gem,
-  Flame,
-  Skull,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  type PointerEvent,
+} from "react";
+import {
   Plus,
   Minus,
-  Landmark,
-  Heart,
   Focus,
   Swords,
   Compass,
   Flag,
+  Map as MapIcon,
+  MousePointer2,
   Shield,
+  Castle,
 } from "lucide-react";
-import { Face } from "../ui";
-import { campaign, home, sites, type Place } from "./realms";
-import { type World, paths, sight, threatened } from "./world";
-
-const symbols = {
-  C: Castle,
-  G: Coins,
-  W: Trees,
-  S: Mountain,
-  O: Hammer,
-  V: House,
-  T: Gem,
-  D: Flame,
-  F: Skull,
-  B: Tent,
-  H: Heart,
-  R: Landmark,
-};
-const x = (v: Place) => ((v.x + 0.95) / 9.9) * 1000;
-const y = (v: Place) => ((v.z + 1.2) / 6.4) * 520;
+import { campaign, home, sites, type Side } from "./realms";
+import {
+  navigation,
+  observed,
+  left,
+  threatened,
+  locationName,
+  allowance,
+  type World,
+} from "./world";
+import { cell, cols, rows, travel, randomFor, banks } from "./land";
+import { loadArt, position, drawCountry, sizeOf, W, H, haze } from "./paint";
+import "./atlas.css";
 
 function Vista({ w, town = false }: { w: World; town?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -77,284 +68,773 @@ export function CastleView({ w }: { w: World }) {
   return <Vista w={w} town />;
 }
 
+export type Journey = { side: Side; steps: number[]; next: World };
+type Coord = { x: number; y: number };
+// Round bends without cutting across blocked diagonals.
+function along(trail: Coord[], length: number[], distance: number) {
+  let i = 1;
+  while (i < trail.length - 1 && distance > length[i]) i++;
+  const u = (distance - length[i - 1]) / (length[i] - length[i - 1] || 1);
+  const a = trail[i - 2] ?? trail[i - 1],
+    b = trail[i - 1],
+    c = trail[i],
+    d = trail[i + 1] ?? c;
+  function interpolate(axis: "x" | "y") {
+    const delta = c[axis] - b[axis],
+      m0 = (c[axis] - a[axis]) * 0.5,
+      m1 = (d[axis] - b[axis]) * 0.5;
+    return (
+      b[axis] +
+      u * (m0 + u * (3 * delta - 2 * m0 - m1 + u * (m0 + m1 - 2 * delta)))
+    );
+  }
+  return { x: interpolate("x"), y: interpolate("y") };
+}
+const limit = (n: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, n));
+type View = { x: number; y: number; z: number };
+const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function fog(
+  canvas: HTMLCanvasElement,
+  w: World,
+  nav: ReturnType<typeof navigation>,
+) {
+  const ctx = canvas.getContext("2d")!,
+    b = nav.board;
+  const scale = 5;
+  canvas.width = cols * scale;
+  canvas.height = rows * scale;
+  const mask = document.createElement("canvas");
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const g = mask.getContext("2d")!;
+  const r = randomFor(w.chapter + 277);
+  for (let k = 0; k < b.ids.length; k++) {
+    const x = (k % cols) * scale,
+      y = Math.floor(k / cols) * scale;
+    if (nav.allowed[k] === 0) {
+      g.fillStyle = "#10192a";
+      g.fillRect(x, y, scale, scale);
+      g.beginPath();
+      g.arc(x + 2.5, y + 2.5, 3 + r() * 7, 0, Math.PI * 2);
+      g.fill();
+    } else if (!observed(w, 0, b.ids[k]) && b.ids[k] !== home[1]) {
+      g.fillStyle = "#09122a6b";
+      g.fillRect(x, y, scale, scale);
+    }
+  }
+  ctx.filter = "blur(4px)";
+  ctx.drawImage(mask, 0, 0);
+  ctx.filter = "none";
+  ctx.globalCompositeOperation = "source-atop";
+  for (let j = 0; j < 800; j++)
+    haze(
+      ctx,
+      r() * canvas.width,
+      r() * canvas.height,
+      r() * 26 + 3,
+      r() * 16 + 4,
+      j % 3 ? "#61788844" : "#080715ab",
+    );
+}
+function Rider({
+  rival,
+  node,
+}: {
+  rival: boolean;
+  node: React.RefObject<HTMLDivElement | null>;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let live = true,
+      frame = 0,
+      last = 0;
+    let model: ReturnType<typeof import("./rider").standard> | undefined;
+    import("./rider")
+      .then(({ standard }) => {
+        if (!live || !ref.current) return;
+        model = standard(ref.current, rival);
+        const draw = (now: number) => {
+          const el = node.current;
+          if (!live || !el || !model) return;
+          const walk = Number(el.dataset.walk ?? 0);
+          if (
+            !el.hidden &&
+            (!last || walk > 0 || (!reduce() && now - last >= 60))
+          ) {
+            model.draw(
+              reduce() ? 0 : now / 1000,
+              walk,
+              Number(el.dataset.angle ?? (rival ? -1.07 : 1.04)),
+            );
+            last = now;
+            el.dataset.mounted = "true";
+          }
+          frame = requestAnimationFrame(draw);
+        };
+        frame = requestAnimationFrame(draw);
+      })
+      .catch(() => {
+        /* The company standard remains usable without WebGL. */
+      });
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+      model?.dispose();
+    };
+  }, [rival, node]);
+  return (
+    <div
+      ref={node}
+      className={"standardBearer" + (rival ? " enemyStandard" : "")}
+    >
+      <i />
+      <Flag className="footStandard" />
+      <canvas ref={ref} />
+    </div>
+  );
+}
+
 export function Atlas({
   w,
   selected,
-  recenter,
   select,
+  recenter,
+  journey,
+  arrive,
+  order,
 }: {
   w: World;
   selected: number;
-  recenter: number;
   select: (i: number) => void;
+  recenter: number;
+  journey?: Journey;
+  arrive: () => void;
+  order: (to: number) => void;
 }) {
-  const p = w.sides[0],
-    player = p.position,
-    rival = w.sides[1].position;
-  const visible = sight(w, 0),
-    routes = paths(w, 0),
-    path = routes.get(selected) ?? [];
-  const [zoom, setZoom] = useState(1);
-  const [size, resize] = useState(1100);
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{
-    x: number;
-    y: number;
-    l: number;
-    t: number;
-    moved: boolean;
-  } | null>(null);
-  const focus = (id: number) => {
+  const player = w.sides[0],
+    rival = w.sides[1];
+  const nav = useMemo(() => navigation(w, 0), [w]),
+    b = nav.board;
+  const path = nav.plan(selected);
+  const p = player.position,
+    enemy = rival.position;
+  const box = useRef<HTMLDivElement>(null),
+    stage = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLCanvasElement>(null),
+    veil = useRef<HTMLCanvasElement>(null),
+    mini = useRef<HTMLCanvasElement>(null);
+  const our = useRef<HTMLDivElement>(null),
+    their = useRef<HTMLDivElement>(null);
+  const [loaded, show] = useState(false),
+    [overview, toggle] = useState(true);
+  const [hover, inspect] = useState<number>();
+  const [locked, warn] = useState("");
+  const view = useRef<View>({
+    ...position(b, p),
+    z: window.innerWidth < 700 ? 0.565 : 0.83,
+  });
+  const drag = useRef(new Map<number, Coord>());
+  const moved = useRef(false),
+    pinched = useRef(false);
+  const finish = useRef(arrive);
+  useLayoutEffect(() => {
+    finish.current = arrive;
+  });
+  function camera(x = view.current.x, y = view.current.y, z = view.current.z) {
     const el = box.current;
-    if (!el) return;
-    const v = w.map[id];
-    el.scrollTo({
-      left: (x(v) * size * zoom) / 1000 - el.clientWidth / 2,
-      top: (y(v) * size * zoom) / 1000 - el.clientHeight / 2,
-      behavior: "instant",
-    });
-  };
-  useEffect(() => {
+    if (!el || !stage.current) return;
+    const width = el.clientWidth,
+      height = el.clientHeight;
+    z = limit(z, Math.max(0.45, width / W, height / H), 1.95);
+    const dx = width / (2 * z),
+      dy = height / (2 * z);
+    x = limit(x, dx, W - dx);
+    y = limit(y, dy, H - dy);
+    view.current = { x, y, z };
+    const st = stage.current.style;
+    st.transform =
+      "translate3d(" +
+      (width / 2 - x * z) +
+      "px," +
+      (height / 2 - y * z) +
+      "px,0) scale(" +
+      z +
+      ")";
+    st.setProperty("--label", String(limit(1 / z, 0.68, 1.58)));
+    const rect = el.querySelector<HTMLElement>(".locator");
+    if (rect)
+      Object.assign(rect.style, {
+        left: ((x - dx) * 100) / W + "%",
+        top: ((y - dy) * 100) / H + "%",
+        width: (dx * 200) / W + "%",
+        height: (dy * 200) / H + "%",
+      });
+  }
+  function focus(id: number) {
+    const a = position(b, id);
+    camera(a.x, a.y - 64);
+  }
+  function zoom(mult: number, origin?: Coord) {
     const el = box.current!;
-    const obs = new ResizeObserver(() =>
-      resize(Math.max(el.clientWidth, el.clientHeight / 0.52, 960)),
+    const v = view.current;
+    const next = limit(v.z * mult, 0.45, 1.95);
+    const rect = el.getBoundingClientRect();
+    const x = origin ? origin.x - rect.left - rect.width / 2 : 0,
+      y = origin ? origin.y - rect.top - rect.height / 2 : 0;
+    camera(
+      v.x + x * (1 / v.z - 1 / next),
+      v.y + y * (1 / v.z - 1 / next),
+      next,
     );
-    obs.observe(el);
-    return () => obs.disconnect();
+  }
+  function pick(id: number) {
+    if (journey) return;
+    warn("");
+    if (id === selected && id !== p && nav.plan(id)?.today.length) {
+      order(id);
+      return;
+    }
+    select(id);
+  }
+  function target(
+    e: PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
+  ) {
+    const hit = (e.target as HTMLElement).closest<HTMLElement>("[data-site]");
+    if (hit) return Number(hit.dataset.site);
+    const r = stage.current!.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) * cols) / r.width),
+      y = Math.floor(((e.clientY - r.top) * rows) / r.height);
+    const k = cell(x, y);
+    if (x < 0 || x >= cols || y < 0 || y >= rows || !nav.allowed[k]) return;
+    return b.ids[k];
+  }
+  useEffect(() => {
+    let alive = true;
+    loadArt()
+      .then((a) => {
+        if (!alive || !ground.current) return;
+        drawCountry(ground.current, b, a);
+        show(true);
+      })
+      .catch(() => {
+        if (alive) {
+          show(true);
+          warn("Landscape unavailable. Reload to restore the artwork.");
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [b]);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    function wheel(e: WheelEvent) {
+      if (e.ctrlKey || !e.deltaY || el.dataset.travel) return;
+      e.preventDefault();
+      zoom(Math.exp(-limit(e.deltaY, -150, 150) * 0.00165), {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+    let compact = window.innerWidth < 700;
+    const resize = new ResizeObserver(() => {
+      const next = window.innerWidth < 700;
+      if (next !== compact) {
+        compact = next;
+        const pos = position(b, Number(our.current?.dataset.location ?? p));
+        camera(pos.x, pos.y - 64, next ? 0.565 : 0.83);
+      } else camera();
+    });
+    resize.observe(el);
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      resize.disconnect();
+      el.removeEventListener("wheel", wheel);
+    };
   }, []);
-  useEffect(() => focus(selected), [size, zoom, player, recenter]);
-  function choose(i: number) {
-    select(i);
-    const el = box.current!,
-      v = w.map[i],
-      left = (x(v) * size * zoom) / 1000 - el.scrollLeft,
-      top = (y(v) * size * zoom) / 1000 - el.scrollTop;
-    if (
-      left < 65 ||
-      top < 60 ||
-      left > el.clientWidth - 65 ||
-      top > el.clientHeight - 60
-    )
-      focus(i);
+  useLayoutEffect(() => {
+    focus(p);
+  }, [recenter, p]);
+  useLayoutEffect(() => {
+    fog(veil.current!, w, nav);
+    const place = (el: HTMLDivElement, id: number) => {
+      const { x, y } = position(b, id);
+      el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      el.dataset.walk = "0";
+      el.dataset.location = String(id);
+    };
+    place(our.current!, p);
+    place(their.current!, enemy);
+    their.current!.hidden = !observed(w, 0, enemy);
+    camera();
+    if (!mini.current) return;
+    const g = mini.current.getContext("2d")!;
+    g.drawImage(ground.current!, 0, 0, 315, 195);
+    g.drawImage(veil.current!, 0, 0, 315, 195);
+    function marker(id: number, color: string, size: number) {
+      const { x, y } = position(b, id);
+      g.beginPath();
+      g.arc((x * 315) / W, (y * 195) / H, size, 0, 2 * Math.PI);
+      g.fillStyle = color;
+      g.fill();
+      g.strokeStyle = "#121722";
+      g.lineWidth = 1;
+      g.stroke();
+    }
+    for (const id of player.seen) {
+      const v = w.map[id];
+      marker(
+        id,
+        v.owner === 1 ? "#ff6752" : v.owner === 0 ? "#51c6ff" : "#ffe39d",
+        v.kind === "C" ? 6 : 3,
+      );
+    }
+    if (observed(w, 0, enemy)) marker(enemy, "#ff4030", 6);
+    marker(p, "#f8ffff", 6);
+  }, [w, nav, overview, loaded]);
+  useEffect(() => {
+    if (!journey) return;
+    const { side, steps } = journey,
+      node = side ? their.current! : our.current!;
+    if (reduce() || steps.length < 2) {
+      finish.current();
+      return;
+    }
+    const trail = steps.map((id) => position(b, id));
+    const length = [0];
+    for (let j = 1; j < trail.length; j++)
+      length.push(
+        length[j - 1] +
+          Math.hypot(trail[j].x - trail[j - 1].x, trail[j].y - trail[j - 1].y),
+      );
+    const total = length.at(-1)!;
+    const duration = limit(total * (side ? 1.12 : 1.87), 320, 2140);
+    const startView = view.current;
+    let raf = 0,
+      start = 0;
+    function tick(now: number) {
+      if (!start) start = now;
+      const t = Math.min(1, (now - start) / duration),
+        dist = total * (t - Math.sin(t * 2 * Math.PI) * 0.052);
+      const { x, y } = along(trail, length, dist);
+      const a = along(trail, length, Math.max(dist - 14, 0)),
+        d = along(trail, length, Math.min(dist + 24, total));
+      node.hidden = false;
+      node.dataset.walk = String(Math.min(1, t * 9, (1 - t) * 9));
+      node.dataset.angle = String(Math.atan2(d.x - a.x, (d.y - a.y) * 1.31));
+      node.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      // Follow the company from a panned view. Always return after watching a rival.
+      const u = side ? Math.sin(t * Math.PI) ** 2 : Math.min(t * 2.1, 1);
+      const blend = u * u * (3 - 2 * u);
+      camera(
+        startView.x + (x - startView.x) * blend,
+        startView.y + (y - 64 - startView.y) * blend,
+      );
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else finish.current();
+    }
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [journey, b]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        journey ||
+        box.current?.closest("[inert]") ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey
+      )
+        return;
+      if ((e.target as HTMLElement).closest("input,dialog,select")) return;
+      const v = view.current;
+      const delta = (
+        {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        } as Record<string, number[]>
+      )[e.key];
+      if (delta) {
+        e.preventDefault();
+        camera(v.x + (delta[0] * 52) / v.z, v.y + (delta[1] * 52) / v.z);
+      }
+      if (e.key === "Escape") {
+        select(p);
+        warn("");
+      }
+      if (e.key === "Home") {
+        e.preventDefault();
+        focus(p);
+      }
+      if (
+        e.key === "Enter" &&
+        !(e.target as HTMLElement).closest("button") &&
+        selected !== p
+      )
+        pick(selected);
+      if (e.key === "+" || e.key === "=") zoom(1.2);
+      if (e.key === "-") zoom(0.83);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const pointers = drag.current,
+      prev = pointers.get(e.pointerId);
+    if (!prev) {
+      if (e.pointerType !== "touch") inspect(target(e));
+      return;
+    }
+    const next = { x: e.clientX, y: e.clientY };
+    if (pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== e.pointerId)![1];
+      const dist = (q: Coord) =>
+        Math.max(1, Math.hypot(q.x - other.x, q.y - other.y));
+      zoom(dist(next) / dist(prev), {
+        x: (other.x + next.x) / 2,
+        y: (other.y + next.y) / 2,
+      });
+      pinched.current = true;
+    } else {
+      const dx = next.x - prev.x,
+        dy = next.y - prev.y;
+      if (!moved.current && Math.hypot(dx, dy) < 5) return;
+      const v = view.current;
+      camera(v.x - dx / v.z, v.y - dy / v.z, v.z);
+    }
+    inspect(undefined);
+    moved.current = true;
+    pointers.set(e.pointerId, next);
+  }
+  const route = path?.steps ?? [];
+  const siteName = (id: number) =>
+    b.finds.has(id) && !w.taken?.includes(id)
+      ? "Treasure chest"
+      : w.map[id]
+        ? sites[w.map[id].kind] + " · " + w.map[id].name
+        : locationName(w, id);
+  const cursor = hover === undefined ? undefined : nav.plan(hover);
+  function jump(e: PointerEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    camera(
+      ((e.clientX - rect.left) / rect.width) * W,
+      ((e.clientY - rect.top) / rect.height) * H,
+    );
   }
   return (
-    <div className="atlas">
+    <div
+      className="atlas worldMap"
+      data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
+      ref={box}
+    >
       <div
-        className="atlasScroll"
-        ref={box}
+        className="countryView"
+        tabIndex={0}
+        role="region"
+        aria-label="Explore the realm"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (!journey) {
+            select(p);
+            warn("");
+          }
+        }}
         onPointerDown={(e) => {
-          drag.current = null;
-          if (e.pointerType !== "mouse") return;
-          const el = e.currentTarget;
-          drag.current = {
-            x: e.clientX,
-            y: e.clientY,
-            l: el.scrollLeft,
-            t: el.scrollTop,
-            moved: false,
-          };
+          if (journey || e.button !== 0) return;
+          if (!drag.current.size) {
+            moved.current = pinched.current = false;
+          }
+          drag.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          e.currentTarget.setPointerCapture(e.pointerId);
         }}
-        onPointerMove={(e) => {
-          const d = drag.current,
-            el = e.currentTarget;
-          if (!d || !e.buttons) return;
-          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) {
-            d.moved = true;
-            el.setPointerCapture(e.pointerId);
+        onPointerMove={move}
+        onPointerLeave={() => inspect(undefined)}
+        onPointerCancel={(e) => drag.current.delete(e.pointerId)}
+        onPointerUp={(e) => {
+          if (
+            !drag.current.delete(e.pointerId) ||
+            moved.current ||
+            pinched.current ||
+            journey
+          )
+            return;
+          const hit = document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest<HTMLElement>("[data-site]");
+          const id = hit ? Number(hit.dataset.site) : target(e);
+          if (id === undefined) {
+            warn("Unexplored land · scout closer");
+            return;
           }
-          if (d.moved) {
-            el.scrollLeft = d.l + d.x - e.clientX;
-            el.scrollTop = d.t + d.y - e.clientY;
+          if (!travel[b.surface[b.at(id)]]) {
+            warn(locationName(w, id) + " · impassable");
+            return;
           }
-        }}
-        onClickCapture={(e) => {
-          if (drag.current?.moved && e.detail) {
-            e.stopPropagation();
-            drag.current = null;
-          }
+          pick(id);
         }}
       >
         <div
-          className="atlasStage"
-          style={{ width: size * zoom, height: size * zoom * 0.52 }}
+          className="atlasStage overland"
+          ref={stage}
+          style={{ width: W, height: H }}
         >
-          <Vista w={w} />
-          <svg className="fog" viewBox="0 0 1000 520" aria-hidden>
-            <defs>
-              <mask id="roadEnds">
-                <rect width="1000" height="520" fill="white" />
-                {p.seen.map((i) => (
-                  <circle
-                    key={i}
-                    cx={x(w.map[i])}
-                    cy={y(w.map[i]) - 6}
-                    r={home.includes(i) ? 36 : 21}
-                    fill="black"
-                  />
-                ))}
-              </mask>
-              <filter id="softFog">
-                <feGaussianBlur stdDeviation="17" />
-              </filter>
-              <mask id="knownLands">
-                <rect width="1000" height="520" fill="white" />
-                <g filter="url(#softFog)">
-                  {p.seen.map((i) => (
-                    <circle
-                      key={i}
-                      cx={x(w.map[i])}
-                      cy={y(w.map[i])}
-                      r={visible.has(i) ? 95 : 74}
-                      fill={
-                        visible.has(i) || home.includes(i) ? "black" : "#555"
-                      }
-                    />
-                  ))}
-                </g>
-              </mask>
-            </defs>
-            <g mask="url(#roadEnds)">
-              {w.map.map((v, i) =>
-                v.links
-                  .filter((j) => j > i)
-                  .map((j) => (
-                    <line
-                      key={i + "-" + j}
-                      x1={x(v)}
-                      y1={y(v)}
-                      x2={x(w.map[j])}
-                      y2={y(w.map[j])}
-                      stroke="#f1da9b"
-                      strokeOpacity=".64"
-                      strokeWidth="2"
-                      strokeDasharray="3 4"
-                    />
-                  )),
-              )}
-            </g>
-            <rect
-              width="1000"
-              height="520"
-              fill="#071328"
-              opacity=".8"
-              mask="url(#knownLands)"
-            />
-            {path.length > 0 && (
-              <polyline
-                points={[player, ...path]
-                  .map((i) => x(w.map[i]) + "," + y(w.map[i]))
-                  .join(" ")}
-                stroke="#ffe296"
-                strokeWidth="4"
-                fill="none"
-                strokeDasharray="7 3"
-              />
-            )}
-          </svg>
-          {w.map.map((v, i) => {
-            if (!p.seen.includes(i)) return null;
-            const here = player === i,
-              enemy = rival === i && visible.has(i),
-              cost = routes.get(i)?.length;
-            const near = !!cost && cost <= p.moves;
-            const Icon = symbols[v.kind];
-            const text = v.kind === "C" ? v.name : sites[v.kind];
-            const danger = threatened(w, i) || enemy;
-            const aim =
-              v.next <= w.day &&
+          <canvas className="country" ref={ground} />
+          <div className={"wind wind" + w.chapter} />
+          <div className="riverLight" aria-hidden="true">
+            {Array.from({ length: rows }, (_, j) => {
+              if (b.crossings.some((k) => Math.abs(k - j) < 2)) return null;
+              const { center, width } = banks(w.chapter, j);
+              return (
+                <i
+                  key={j}
+                  style={{
+                    left:
+                      ((center + 0.5 + Math.sin(j * 12.7) * width * 0.61) * W) /
+                      cols,
+                    top: ((j + 0.5) * H) / rows,
+                    animationDelay: -((j * 3.93) % 3) + "s",
+                  }}
+                />
+              );
+            })}
+          </div>
+          <canvas className="mist" ref={veil} />
+          {w.map.map((v, id) => {
+            if (!player.seen.includes(id)) return null;
+            const { x, y } = position(b, id),
+              size = sizeOf(v.kind);
+            const guard = threatened(w, id),
+              owner = v.owner;
+            const goal =
               v.kind === campaign[w.chapter].aim &&
-              !p.seals.includes(i);
-            const label =
-              (v.kind === "C" ? text : text + " · " + v.name) +
-              (here
-                ? " · Your company"
-                : enemy
-                  ? " · Rival army"
-                  : near
-                    ? " · " + cost + " moves"
-                    : "");
+              !player.seals.includes(id) &&
+              w.day >= v.next;
+            const label = v.kind === "C" ? v.name : sites[v.kind];
+            const shown =
+              selected === id ||
+              hover === id ||
+              id === p ||
+              v.kind === "C" ||
+              goal;
             return (
               <button
-                key={i}
+                key={id}
                 className={
-                  "estate " +
-                  (near ? "near " : "") +
-                  (here ? "here " : "") +
-                  (v.owner === 0 ? "allied" : v.owner === 1 ? "hostile" : "")
+                  "mapPlace " +
+                  (guard ? "hostile " : "") +
+                  (owner === null ? "" : owner ? "redKeep" : "blueKeep")
                 }
-                style={{ left: x(v) / 10 + "%", top: y(v) / 5.2 + "%" }}
-                title={label}
-                aria-label={label}
-                aria-pressed={selected === i}
-                onClick={() => choose(i)}
+                style={{ left: x, top: y, width: size, height: size * 0.93 }}
+                data-site={id}
+                aria-label={
+                  (v.kind === "C" ? v.name : siteName(id)) +
+                  (p === id ? " · Your company" : "")
+                }
+                aria-pressed={selected === id}
+                onClick={(e) => {
+                  if (e.detail === 0) pick(id);
+                }}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) focus(id);
+                }}
               >
-                <span className="siteMark">
-                  <Icon size={16} />
-                </span>
-                {danger && <Swords size={14} className="guardMark" />}
-                {aim && <span className="sealMark">✦</span>}
-                {(here || enemy) && (
-                  <span className={"bannerPawn " + (enemy ? "red" : "")}>
-                    <Face
-                      id={here ? p.save.team[0] : w.sides[1].save.team[0]}
-                    />
+                {owner !== null && <span className="pennant" />}
+                {id === home[0] && !!player.garrison?.length && (
+                  <span className="guardCount">
+                    <Shield size={15} />
+                    {player.garrison.length}
                   </span>
                 )}
-                {(selected === i || v.kind === "C" || near || enemy) && (
-                  <em>{enemy ? "Rival army" : text}</em>
+                {id === home[0] && player.work && (
+                  <span className="siteWork">
+                    {player.work.ready - w.day}d left
+                  </span>
                 )}
+                {["C", "F", "D"].includes(v.kind) && (
+                  <span className="gateTorches" />
+                )}
+                {w.patrols.includes(id) && <i className="patrolMarker" />}
+                {guard && (
+                  <span className="ward">
+                    <Swords size={16} />
+                    {w.patrols.includes(id) ? "Patrol" : v.level}
+                  </span>
+                )}
+                {goal && <span className="goldStar">✦</span>}
+                {shown && <span className="mapName">{label}</span>}
               </button>
             );
           })}
+          {[...b.finds].map((id) => {
+            if (w.taken?.includes(id) || !nav.allowed[b.at(id)]) return null;
+            const { x, y } = position(b, id);
+            return (
+              <button
+                key={id}
+                data-site={id}
+                className="cacheItem"
+                aria-label={"Treasure chest at " + id}
+                style={{ left: x, top: y }}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) focus(id);
+                }}
+                onClick={(e) => {
+                  if (!e.detail) pick(id);
+                }}
+              ></button>
+            );
+          })}
+          {route.length > 0 && (
+            <svg className="ridePath" width={W} height={H} aria-hidden="true">
+              {route.map((id, j) => {
+                const { x, y } = position(b, id),
+                  a = position(b, route[j - 1] ?? p);
+                const color = j < path!.today.length ? "#aafd78" : "#ffcb71";
+                const stop = path!.ends.indexOf(id);
+                return (
+                  <g key={id} transform={"translate(" + x + " " + y + ")"}>
+                    {j === route.length - 1 ? (
+                      <ellipse
+                        rx="25"
+                        ry="14"
+                        stroke={color}
+                        fill={color + "55"}
+                        strokeWidth={3}
+                      />
+                    ) : (
+                      <path
+                        d="M-10 -9 L10 0 -10 9 -5 0Z"
+                        fill={color}
+                        stroke="#112423"
+                        strokeWidth="1.6"
+                        transform={
+                          "rotate(" +
+                          (Math.atan2(y - a.y, x - a.x) * 180) / Math.PI +
+                          ")"
+                        }
+                      />
+                    )}
+                    {stop >= 0 && (
+                      <g>
+                        <circle r="14" fill="#192034" stroke="gold" />
+                        <text y="5" textAnchor="middle" fill="white">
+                          {w.day + stop}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+          <Rider node={our} rival={false} />
+          <Rider node={their} rival={true} />
         </div>
       </div>
-      <div className="atlasHud">
-        <div className="atlasKey">
-          <span>
-            <Flag size={14} /> Yours
-          </span>
-          <span>
-            <Shield size={14} /> Rival
-          </span>
-          <span>
-            <Swords size={14} /> Guarded
-          </span>
-          <span>✦ Goal</span>
+      {!loaded && <div className="survey">Surveying the realm…</div>}
+      <div className="surveyTools">
+        <button
+          onClick={() => {
+            select(p);
+            focus(p);
+            warn("");
+          }}
+          aria-label="Center company"
+          title="Find company · Home"
+        >
+          <Focus />
+        </button>
+        <button
+          onClick={() => {
+            select(home[0]);
+            focus(home[0]);
+            warn("");
+          }}
+          aria-label="Find home castle"
+          title="Find home castle"
+        >
+          <Castle />
+        </button>
+        <button
+          onClick={() => {
+            select(home[1]);
+            focus(home[1]);
+            warn("");
+          }}
+          aria-label="Find enemy capital"
+          title="Find enemy capital"
+        >
+          <Compass />
+        </button>
+        <button onClick={() => zoom(1.23)} aria-label="Zoom in">
+          <Plus />
+        </button>
+        <button onClick={() => zoom(0.82)} aria-label="Zoom out">
+          <Minus />
+        </button>
+        <button
+          onClick={() => toggle(!overview)}
+          aria-label="Toggle minimap"
+          aria-pressed={overview}
+        >
+          <MapIcon />
+        </button>
+      </div>
+      {overview && (
+        <div
+          className="mapInset"
+          aria-label="Minimap"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            jump(e);
+          }}
+          onPointerMove={(e) => {
+            if (e.buttons === 1) jump(e);
+          }}
+        >
+          <canvas width={315} height={195} ref={mini} />
+          <i className="locator" />
         </div>
-        <div className="atlasTools">
-          <button
-            onClick={() => {
-              choose(player);
-              focus(player);
-            }}
-            aria-label="Center company"
-          >
-            <Focus />
-          </button>
-          <button
-            onClick={() => {
-              choose(home[1]);
-              focus(home[1]);
-            }}
-            aria-label="Find enemy capital"
-          >
-            <Compass />
-          </button>
-          <button
-            onClick={() => setZoom(Math.min(2.5, zoom + 0.5))}
-            disabled={zoom >= 2.5}
-            aria-label="Zoom in"
-          >
-            <Plus />
-          </button>
-          <button
-            onClick={() => setZoom(Math.max(1, zoom - 0.5))}
-            disabled={zoom <= 1}
-            aria-label="Zoom out"
-          >
-            <Minus />
-          </button>
-        </div>
+      )}
+      <div className="mapStatus" aria-live="polite">
+        {journey ? (
+          <>
+            <Flag />
+            {journey.side
+              ? "Rival marching"
+              : "Riding to " + locationName(w, journey.steps.at(-1)!)}
+          </>
+        ) : locked ? (
+          <span>{locked}</span>
+        ) : selected !== p && path ? (
+          <>
+            <span className="dayRoute">{path.spent} today</span>
+            {path.days > 0 && <span>Arrival · Day {w.day + path.days}</span>}
+            <button
+              disabled={!path.today.length}
+              onClick={() => order(selected)}
+            >
+              {path.days ? "Ride on" : "Confirm"} <Flag size={14} />
+            </button>
+          </>
+        ) : hover !== undefined && hover !== p ? (
+          <span>
+            {siteName(hover)} · {cursor ? cursor.cost + " MP" : "Blocked"}
+          </span>
+        ) : (
+          <>
+            <MousePointer2 /> Select a destination · Tap again to ride
+          </>
+        )}
+      </div>
+      <div className="rideMeter">
+        <Flag size={16} />
+        {left(player)} / {allowance(player)} MP
+        <i style={{ width: (left(player) / allowance(player)) * 100 + "%" }} />
       </div>
     </div>
   );

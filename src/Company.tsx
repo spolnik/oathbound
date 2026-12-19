@@ -59,6 +59,7 @@ type Props = {
   initial: string;
   play: () => void;
   kingdom?: boolean;
+  garrison?: number[];
 };
 
 function Roster({
@@ -207,7 +208,8 @@ function KnightInfo({
   knight,
   open,
   update,
-}: Pick<Props, "save" | "knight" | "open" | "update">) {
+  garrison,
+}: Pick<Props, "save" | "knight" | "open" | "update" | "garrison">) {
   const [swap, setSwap] = useState(false);
   const skill = kit(knight)[1];
   const worn = save.gear.filter((g) => g.owner === knight);
@@ -258,6 +260,11 @@ function KnightInfo({
           <p>
             <Check size={15} /> {names[knight]} is in your party.
           </p>
+        ) : garrison?.includes(knight) ? (
+          <p>
+            <Shield size={15} /> On castle duty. Recall in Castle to join your
+            party.
+          </p>
         ) : swap ? (
           <p>Choose a knight to replace.</p>
         ) : (
@@ -283,7 +290,7 @@ function KnightInfo({
             ),
           )}
         </div>
-        {!save.team.includes(knight) && (
+        {!save.team.includes(knight) && !garrison?.includes(knight) && (
           <button className="secondary" onClick={() => setSwap(!swap)}>
             <Users size={16} />
             {swap ? "Cancel" : "Add to party"}
@@ -431,6 +438,7 @@ export function Company({
   initial,
   play,
   kingdom,
+  garrison,
 }: Props) {
   const [filters, apply] = useState(unfiltered);
   const ids = rosterMatches(save, filters);
@@ -717,7 +725,10 @@ export function Company({
             ) : showSkills ? (
               <SkillBook id={knight} />
             ) : (
-              <KnightInfo key={knight} {...{ save, knight, update, open }} />
+              <KnightInfo
+                key={knight}
+                {...{ save, knight, update, open, garrison }}
+              />
             )}
           </aside>
         </div>

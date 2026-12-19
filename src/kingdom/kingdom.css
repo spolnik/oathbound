@@ -91,9 +91,7 @@
 .warResources,
 .warResources span,
 .warTime,
-.warTime h2,
-.atlasKey,
-.atlasKey span {
+.warTime h2 {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -197,195 +195,12 @@
   min-height: 0;
   height: 100%;
 }
-.atlasScroll {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  cursor: grab;
-  scrollbar-width: thin;
-  scrollbar-color: #826441 #121b1f;
-  overscroll-behavior: contain;
-}
-.atlasScroll:active {
-  cursor: grabbing;
-}
-.atlasStage {
-  position: relative;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 30% 45%, #75815a, #1e3331);
-  user-select: none;
-}
-.atlasStage canvas,
-.keepVista canvas,
-.fog {
+.keepVista canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.atlasStage canvas {
-  z-index: -1;
-}
-.fog {
-  box-shadow: inset 0 0 74px #09111fc9;
-}
-.estate {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 48px;
-  height: 53px;
-  overflow: visible;
-}
-.estate .siteMark {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  top: 54%;
-  border-radius: 50%;
-  background: #151823e8;
-  border: 1.5px solid #e8c68a;
-  color: #ffe0a6;
-  width: 26px;
-  height: 26px;
-  box-shadow: 0 2px 6px 2px #0008;
-}
-.estate.near:before,
-.estate[aria-pressed="true"]:before,
-.estate:hover:before {
-  content: "";
-  position: absolute;
-  top: 22%;
-  width: 54px;
-  height: 33px;
-  border: 2px solid #ffdc80;
-  border-radius: 50%;
-  box-shadow:
-    0 0 6px #fff0a878,
-    inset 0 0 7px #ffc342;
-}
-.estate[aria-pressed="true"]:before {
-  border-color: white;
-  background: #f8ca6c3b;
-  box-shadow: 0 0 14px #ffae00;
-}
-.estate[aria-pressed="true"],
-.estate:hover {
-  z-index: 2;
-}
-.estate.allied .siteMark {
-  background: #16446b;
-  border-color: #afeaff;
-  color: white;
-}
-.estate.hostile .siteMark {
-  background: #852f23;
-  border-color: #ffae7e;
-  color: white;
-}
-.guardMark,
-.sealMark {
-  position: absolute;
-  right: -2px;
-  top: 10%;
-  color: #ffe9b9;
-  background: #732924;
-  border-radius: 50%;
-  padding: 2px;
-  width: 19px;
-  height: 19px;
-  box-shadow: 0 1px 3px #0009;
-}
-.sealMark {
-  left: -1px;
-  top: 10%;
-  background: #482563;
-  font-size: 16px;
-  line-height: 14px;
-  color: #ffdf82;
-}
-.estate em {
-  font-size: 11px;
-  color: #fff4d8;
-  background: #080e18de;
-  border: 1px solid #d8b27b7a;
-  padding: 1px 5px;
-  line-height: 1.4;
-  border-radius: 4px;
-  position: absolute;
-  top: calc(100% + 3px);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.estate.here em,
-.estate[aria-pressed="true"] em {
-  background: #ffdf9c;
-  color: #241618;
-  font-weight: 600;
-}
-.bannerPawn {
-  position: absolute;
-  bottom: 54%;
-  background: #154f78;
-  box-shadow: 0 3px 8px #000c;
-  border: 2px solid #8ce2ff;
-  padding: 2px;
-  border-radius: 6px;
-  pointer-events: none;
-}
-.bannerPawn.red {
-  border-color: #ff966d;
-  background: #922d21;
-}
-.bannerPawn .face {
-  width: 34px;
-  display: block;
-}
-.bannerPawn .roleBadge {
-  display: none;
-}
-.atlasKey,
-.atlasTools {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  padding: 9px 13px;
-  border-radius: 6px;
-  background: #0a101cf0;
-  border: 1px solid var(--border);
-  font-size: 12px;
-  box-shadow: 0 2px 14px #0006;
-  gap: 14px;
-  pointer-events: none;
-}
-.atlasKey span {
-  gap: 4px;
-}
-.atlasKey span:nth-child(1) {
-  color: #9fe0ff;
-}
-.atlasKey span:nth-child(2) {
-  color: #ff9676;
-}
-.atlasKey span:nth-child(4) {
-  color: #ffde92;
-}
-.atlasTools {
-  display: flex;
-  align-items: center;
-  bottom: 18px;
-  top: auto;
-  padding: 2px;
-  pointer-events: auto;
-  gap: 0;
-}
-.atlasTools button {
-  height: 38px;
-  width: 40px;
-  color: #ffdf97;
-}
-.atlasTools svg {
-  width: 18px;
 }
 .warOrders,
 .royalTown {
@@ -515,10 +330,12 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: url(/keep.webp) center/cover;
+  background: url(/keep.webp) center 26% / cover;
 }
 .keepVista > div {
-  background: linear-gradient(90deg, #090f19f0, #0d1017a0 33%, transparent 69%);
+  background:
+    linear-gradient(90deg, #090f19fa, #0a121dbf 37%, transparent 80%),
+    linear-gradient(0deg, #02050bc9, transparent 50%);
   padding: 24px;
   position: absolute;
   inset: 0;
@@ -636,21 +453,6 @@
   .royalTown {
     height: auto;
   }
-  .atlasKey {
-    font-size: 10px;
-    gap: 8px;
-    top: 6px;
-    left: 8px;
-    padding: 6px;
-  }
-  .atlasTools {
-    bottom: 9px;
-    left: 8px;
-  }
-  .atlasTools button {
-    width: 34px;
-    height: 32px;
-  }
   .warResources svg {
     width: 14px;
   }
@@ -662,9 +464,6 @@
   }
   .realmGrid h2 {
     font-size: 21px;
-  }
-  .estate em {
-    font-size: 10px;
   }
 }
 @media (max-width: 660px) {
@@ -702,14 +501,6 @@
   }
   .warResources {
     gap: 6px;
-  }
-  .atlasStage .bannerPawn .face {
-    width: 27px;
-  }
-  .estate.near:before,
-  .estate[aria-pressed="true"]:before {
-    width: 46px;
-    height: 30px;
   }
   .warSession .result {
     width: 100%;
@@ -762,7 +553,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bannerPawn,
   .warTime {
     animation: raiseStandard 0.34s ease-out;
   }
@@ -774,48 +564,194 @@
   }
 }
 
-@media (max-width: 920px) {
-  .atlas {
-    height: clamp(335px, 46vh, 520px);
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) 40px;
-  }
-  .atlasHud {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #0a101c;
-    border-top: 1px solid var(--border);
-  }
-  .atlasHud .atlasKey,
-  .atlasHud .atlasTools {
-    position: static;
-    box-shadow: none;
-    padding: 0 6px;
-    border: 0;
-  }
-  .atlasKey span {
-    gap: 2px;
-  }
-  .atlasTools button {
-    height: 37px;
-    width: 35px;
-  }
-}
-@media (max-width: 365px) {
-  .atlasHud .atlasKey {
-    gap: 4px;
-  }
-  .atlasKey svg {
-    width: 10px;
-  }
-  .atlasTools button {
-    width: 31px;
-  }
-}
 .honours {
   font-size: 12px;
   color: #ffdfa9;
   text-shadow: 0 2px 3px #000;
   line-height: 1.55;
+}
+
+.warSession header nav button {
+  position: relative;
+}
+.buildBadge {
+  border-radius: 8px;
+  background: #ffcd75;
+  color: #28180f;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  position: absolute;
+  top: 3px;
+  right: 2px;
+}
+.construction button.buildingNow:disabled,
+.warOrders .workProgress {
+  border: 1px solid #ffc458;
+  background: linear-gradient(115deg, #614221, #372513);
+  box-shadow:
+    inset 0 0 20px #ec96281f,
+    0 0 11px #d3973c36;
+  color: #ffe8b7;
+  opacity: 1;
+}
+.construction button.buildingNow small {
+  letter-spacing: 0.07em;
+  color: #ffda8b;
+  font-weight: 800;
+}
+.construction progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #ffc253;
+}
+.warOrders .workProgress {
+  border-radius: 4px;
+  padding: 8px;
+}
+.capturedLoot {
+  margin: 12px 0;
+  width: 100%;
+  font-size: 13px;
+  color: #ffdf92;
+}
+.capturedLoot summary {
+  cursor: pointer;
+}
+.capturedLoot > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
+  gap: 7px;
+  max-height: 23vh;
+  overflow: auto;
+  padding: 7px;
+}
+.capturedLoot .item {
+  margin: 0;
+  text-align: left;
+}
+@media (max-width: 920px) {
+  .warSession header nav button .buildBadge {
+    font-size: 9px;
+    right: -2px;
+    top: 0;
+  }
+}
+
+.garrison {
+  padding: 16px;
+  border: 1px solid #99743f;
+  border-radius: 6px;
+  background: linear-gradient(112deg, #253645, #131921 64%);
+  box-shadow: inset 0 0 16px #09131d95;
+}
+.gateRow,
+.guardActions,
+.guardPicker > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gateRow {
+  justify-content: space-between;
+}
+.gateRow h3 {
+  margin: 4px 0;
+}
+
+.guardSlot {
+  width: 48px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #e2bd8985;
+  border-radius: 4px;
+  color: #cebf9b93;
+}
+.garrison p {
+  margin: 10px 0 0;
+  color: #d3d4d7;
+  font-size: 14px;
+}
+.guardPicker,
+.guardActions {
+  margin-top: 12px;
+}
+.guardPicker > div {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.guardPicker button {
+  background: #0e151d;
+  border: 1px solid #7d858e77;
+  border-radius: 4px;
+  padding: 8px;
+  gap: 12px;
+  text-align: left;
+  justify-content: start;
+}
+.guardPicker button[aria-pressed="true"] {
+  background: #19423d;
+  border-color: #85e6c6;
+}
+.guardPicker em {
+  display: block;
+  color: #ecd5a6;
+  font-size: 12px;
+}
+.hiredGuard {
+  opacity: 0.6;
+  filter: grayscale(0.8);
+}
+.guardActions {
+  justify-content: flex-end;
+}
+
+.gateRow .faces {
+  gap: 7px;
+  display: flex;
+  width: auto;
+  margin: 0;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gateRow .faces > span,
+.guardPicker button .face {
+  display: block;
+  width: 48px;
+  flex-shrink: 0;
+}
+.gateRow .faces > .guardSlot {
+  display: grid;
+  height: 48px;
+}
+.guardPicker button .face {
+  width: 42px;
+}
+.keepVista .townMode {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: #0b1524dd;
+  border-color: #c1995d;
+}
+
+@media (max-width: 640px) {
+  .guardPicker > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .guardPicker button {
+    padding: 7px;
+    font-size: 12px;
+    gap: 7px;
+  }
+  .guardPicker button .face {
+    width: 32px;
+  }
+  .keepVista p {
+    max-width: 65%;
+  }
 }

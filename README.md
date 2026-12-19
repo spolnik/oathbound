@@ -26,10 +26,10 @@ The first click or key starts the original Web Audio score with wind, flowing wa
 
 Choose **Kingdoms** on the main menu. All six campaigns are available immediately. Each has a separate local autosave, company, castle, treasury and calendar. Use **Kingdoms → Resume** to return to a war. Refreshing during combat restarts the pending encounter. The original game's Continue, checkpoints and JSON backups only cover the original mode.
 
-1. Select a gold-ringed site and confirm the march. Each road costs one move. Unopposed estates along the route change hands. Fighting uses the rest of the day's movement.
-2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover.
+1. Tap a site, chest or open ground to preview a route. Tap again to ride. Green arrows show today's path and gold arrows show the rest. Each day grants 250 movement points, or 375 with Stables. Roads cost 10 per step, open ground 16 and rough ground 23. Diagonals cost about 40% more. Unopposed estates change hands on the way. Chests reveal their contents on arrival. Fighting ends the day's march.
+2. Build in **Castle**, spend gems in **Summon**, and train, craft and equip in **Knights**. These actions leave your movement available. Wounded knights fight with 30% less health as they recover. In **Castle → Post guards**, choose up to four reserves. The first leads and mercenaries fill any gaps. At home you can swap a full garrison with your marching party. With no posted knights, the militia handles gate defense automatically.
 3. **End turn** lets the rival act, then advances the calendar and pays income. Normal gives you a head start while the rival musters every second day. Weekly events benefit both armies. **Chronicle** tracks the rival and explains the rules.
-4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Losing a field battle forces a retreat. Losing your capital ends the campaign.
+4. Hold five estates, win the required battles and complete your chapter objective. March on the enemy capital, defeat its garrison and win the last stand against the rival's equipped army. Defeating the rival army captures its equipped gear. Losing a field battle forces a retreat. Your marching party returns to defend the keep if the enemy breaks through your gates. Losing your capital ends the campaign.
 
 | Realm | Objective | Rival |
 | --- | --- | --- |

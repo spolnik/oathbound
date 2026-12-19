@@ -11,6 +11,12 @@ import {
   endDay,
   march,
   paths,
+  navigation,
+  allowance,
+  left,
+  postGuards,
+  swapCompanies,
+  gateTeam,
   reach,
   build,
   daily,
@@ -53,10 +59,12 @@ describe("Kingdoms", () => {
       p = w.sides[0];
     expect(march(w, 0, 26)).toBe(false);
     expect(march(w, 0, 24)).toBe(false);
+    const plan = navigation(w, 0).plan(20)!;
+    expect(plan.steps).toContain(19);
     expect(march(w, 0, 20)).toBe(true);
     expect(holdings(w, 0)).toEqual(2);
     expect(daily(w, 0)).toMatchObject({ gold: 145, ore: 3 });
-    expect(p.moves).toBe(0);
+    expect(left(p)).toBe(allowance(p) - plan.spent);
     expect(march(w, 0, 19)).toBe(false);
     expect(build(w, 0, 0)).toBe(true);
     expect(build(w, 0, 1)).toBe(false);
@@ -67,6 +75,98 @@ describe("Kingdoms", () => {
     expect(p.save.gold).toBe(660);
     expect(build(w, 0, 0)).toBe(false);
     expect(p.built).toEqual([0]);
+  });
+  it("saves a ride across days, with honest terrain costs and a chest rolled only once on arrival", () => {
+    const w = startWorld(0),
+      p = w.sides[0],
+      nav = navigation(w, 0);
+    delete p.scouted;
+    const route = nav.plan(0)!;
+    expect(route.days).toBe(1);
+    expect(route.ends[0]).toBe(route.today.at(-1));
+    expect(march(w, 0, route.ends[0])).toBe(true);
+    const copy = structuredClone(w);
+    endDay(copy);
+    expect(march(copy, 0, 0)).toBe(true);
+    expect(copy.pending?.at).toBe(0);
+    const game = startWorld(0),
+      n = navigation(game, 0);
+    const chest = [...n.board.finds].find((i) => n.plan(i)?.days === 0)!;
+    const plan = n.plan(chest)!;
+    expect(game.taken ?? []).toEqual([]);
+    expect(game.opened).toBeUndefined();
+    const before = game.sides[0].save.gold;
+    vi.mocked(Math.random).mockReturnValue(0);
+    expect(march(game, 0, chest)).toBe(true);
+    expect(game.opened?.at(-1)).toEqual({ id: chest, prize: "120 gold" });
+    expect(game.sides[0].save.gold).toBeGreaterThanOrEqual(before + 120);
+    const again = structuredClone(game);
+    delete again.opened;
+    again.sides[0].position = plan.steps.at(-2)!;
+    again.sides[0].moves = 2;
+    expect(march(again, 0, chest)).toBe(true);
+    expect(again.opened).toBeUndefined();
+  });
+  it("posts separate guards, swaps at home and fights a real rival siege with the guards' gear", () => {
+    const w = startWorld(0),
+      [p, r] = w.sides;
+    const guards = [4, 5, 6, 7];
+    p.save.roster.push(...guards);
+    expect(postGuards(w, [0])).toBe(false);
+    expect(postGuards(w, [8])).toBe(false);
+    expect(postGuards(w, [4, 4])).toBe(false);
+    expect(postGuards(w, [4])).toBe(true);
+    expect(gateTeam(p)).toEqual([4, 14, 13, 12]);
+    expect(swapCompanies(w)).toBe(false);
+    postGuards(w, guards);
+    expect(swapCompanies(w)).toBe(true);
+    trainVeterans(w);
+    p.save.xp.fill(1000);
+    swapCompanies(w);
+    p.built = [6];
+    p.position = 20;
+    expect(swapCompanies(w)).toBe(false);
+    r.position = 19;
+    r.wins = requiredWins(w);
+    r.seals = [10, 28];
+    for (const v of w.map) if (production[v.kind]) v.owner = 1;
+    r.seen = w.map.map((_, i) => i);
+    endDay(w);
+    expect(w.pending).toEqual({ type: "gate", at: 18, attacker: 1 });
+    expect(postGuards(w, [])).toBe(false);
+    const copy = structuredClone(w);
+    const f = fight(copy);
+    expect(f.ids.slice(0, 4)).toEqual(guards);
+    expect(f.units[0].hp).toBe(
+      Math.round(partyStats(p.save, 4, guards).hp * 1.25),
+    );
+    expect(f.gear[0]).toHaveLength(7);
+    expect(f.won).toBe(true);
+    const [player, rival] = copy.sides;
+    expect(player.position).toBe(20);
+    expect(player.save.xp[4]).toBe(1150);
+    expect(player.save.xp[0]).toBe(1000);
+    expect(rival.position).toBe(26);
+    expect(copy.day).toBe(2);
+    expect(copy.pending).toBeUndefined();
+    expect(postGuards(copy, [])).toBe(true);
+  });
+  it("calls the marching party home only after a breach and wounds only the posted knights", () => {
+    const w = startWorld(0),
+      [p, r] = w.sides;
+    p.save.roster.push(4);
+    postGuards(w, [4]);
+    p.position = 20;
+    p.destination = 9;
+    r.save.xp.fill(2900);
+    w.pending = { type: "gate", attacker: 1, at: 18 };
+    expect(fight(w).won).toBe(false);
+    expect(w.pending?.type).toBe("last");
+    expect(p.position).toBe(18);
+    expect(p.destination).toBeUndefined();
+    expect(Object.keys(p.hurt)).toEqual(["4"]);
+    expect(w.day).toBe(1);
+    expect(makeBattle(w, w.pending!).ids.slice(0, 4)).toEqual(p.save.team);
   });
   it("holds the day for a field battle and applies each side's own gear, injuries and castle bonuses", () => {
     const w = startWorld(0),
@@ -88,7 +188,14 @@ describe("Kingdoms", () => {
     endDay(w);
     expect(w.day).toBe(1);
     while (f.turn) f.advance();
-    expect(finishBattle(w, f)).toBeDefined();
+    const kept = { ...makeGear(1, 2, 3, 2), owner: null };
+    const spare = { ...makeGear(3, 3, 4, 1), owner: 10 };
+    const equipped = r.save.gear.map((g) => ({ ...g, owner: null }));
+    r.save.gear.push(kept, spare);
+    const spoils = finishBattle(w, f);
+    expect(spoils?.captured).toEqual(equipped.map((g) => g.id));
+    expect(r.save.gear).toEqual([kept, spare]);
+    expect(p.save.gear).toEqual(expect.arrayContaining(equipped));
     expect(finishBattle(w, f)).toBeUndefined();
     expect(p.wins).toBe(1);
     expect(r.position).toBe(26);
@@ -150,6 +257,16 @@ describe("Kingdoms", () => {
       it("has connected roads, valid sites, enough goals and independent companies", () => {
         const w = startWorld(chapter);
         expect(w.map).toHaveLength(45);
+        const { board } = navigation(w, 0);
+        const reachable = new Set([board.points[18]]);
+        for (const k of reachable)
+          for (const edge of board.exits[k]) reachable.add(edge.cell);
+        expect(board.points.every((i) => reachable.has(i))).toBe(true);
+        expect(board.crossings.length).toBe(c.passes.length);
+        expect(
+          [...board.finds].every((id) => reachable.has(board.at(id))),
+        ).toBe(true);
+        expect(board.finds.size).toBe(62);
         expect(reach(w.map, [18], 45).size).toBe(45);
         expect(
           w.map.filter((v) => v.kind === c.aim).length,

@@ -1,0 +1,385 @@
+import { campaign, createMap, home } from "./realms";
+
+// Stable site numbers remain the save keys. Higher numbers are ordinary ground.
+export const cols = 105,
+  rows = 65,
+  offset = 45;
+export const cell = (x: number, y: number) => x + y * cols;
+export const xy = (i: number) => ({ x: i % cols, y: Math.floor(i / cols) });
+export const range = (a: number, b: number) =>
+  Math.hypot(
+    (a % cols) - (b % cols),
+    Math.floor(a / cols) - Math.floor(b / cols),
+  );
+export type Ground =
+  "road" | "bridge" | "grass" | "heath" | "wood" | "rock" | "water" | "wall";
+export const travel: Record<Ground, number> = {
+  road: 10,
+  bridge: 10,
+  grass: 16,
+  heath: 23,
+  wood: 0,
+  rock: 0,
+  water: 0,
+  wall: 0,
+};
+export const terrainNames: Record<Ground, string> = {
+  road: "King's highway",
+  bridge: "River crossing",
+  grass: "Open country",
+  heath: "Rough country",
+  wood: "Dense forest",
+  rock: "Cliffs",
+  water: "River",
+  wall: "Fortifications",
+};
+export type Find = "coffer" | "crystal" | "timber" | "supplies";
+export const bounty: Record<Find, string> = {
+  coffer: "120 gold",
+  crystal: "50 gems",
+  timber: "4 wood",
+  supplies: "6 ore",
+};
+export function randomFor(seed: number) {
+  return () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+export function noise(x: number, y: number, seed: number) {
+  return (
+    Math.sin(x * 0.45 + y * 0.25 + seed) +
+    0.72 * Math.cos(y * 0.66 - x * 0.18 + seed * 3) +
+    0.48 * Math.sin(x * 0.92 - y * 0.38 + seed * 2) +
+    0.32 * Math.sin(x * 1.45 + y * 1.2)
+  );
+}
+export function banks(chapter: number, y: number) {
+  const center =
+    57 +
+    Math.sin(y * 0.28 + chapter) * 1.5 +
+    Math.sin(y * 0.55 + chapter * 2) * 0.52;
+  return { center, width: 1.55 + 0.48 * Math.cos(y * 0.37 + chapter) };
+}
+function build(chapter: number) {
+  const rng = randomFor(7286 + chapter * 973);
+  const map = createMap(chapter);
+  const points = map.map((v, i) => {
+    const col = i % 9,
+      row = Math.floor(i / 9);
+    const shift = () => Math.round((rng() - 0.5) * 4.5);
+    const x = 12 + col * 10 + (col === 4 ? -1 : col === 5 ? 1 : shift());
+    const y = 12 + row * 10 + shift();
+    return cell(x, y);
+  });
+  // Spacious capitals and an accessible opening loop on the river road.
+  points[18] = cell(12, 32);
+  points[26] = cell(92, 32);
+  if (chapter === 0)
+    for (const [i, x, y] of [
+      [0, 12, 12],
+      [9, 9, 22],
+      [10, 20, 20],
+      [19, 22, 31],
+      [20, 32, 33],
+      [27, 10, 42],
+      [28, 22, 44],
+    ])
+      points[i] = cell(x, y);
+  const ids = Array.from({ length: cols * rows }, (_, i) => i + offset);
+  points.forEach((v, i) => {
+    ids[v] = i;
+  });
+  const at = (id: number) => (id < offset ? points[id] : id - offset);
+  const surface: Ground[] = ids.map((_, i) => {
+    const { x, y } = xy(i),
+      river = banks(chapter, y);
+    if (Math.abs(x - river.center) < river.width) return "water";
+    const n = noise(x, y, chapter);
+    if (x < 5 + n || x > 99 + n || y < 5 + n || y > 59 + n)
+      return n > 0 || chapter > 3 ? "rock" : "wood";
+    if (n > (chapter === 1 ? 0.36 : 0.78))
+      return Math.sin(y * 0.4 + chapter + x * 0.15) >
+        (chapter > 3 ? -0.15 : 0.68)
+        ? "rock"
+        : "wood";
+    return n < -1.32 ? "heath" : "grass";
+  });
+  const water = surface.map((g) => g === "water");
+  const crossings: number[] = [];
+  const roads: number[][] = [];
+  const tracks: { x: number; y: number }[][] = [];
+  const paint = (x: number, y: number, kind: Ground) => {
+    const k = cell(Math.round(x), Math.round(y));
+    if (!water[k]) surface[k] = kind;
+    return k;
+  };
+  // Each pass has one horizontal bridge. No other road is allowed to fill in a stream.
+  for (const row of campaign[chapter].passes) {
+    const y = 12 + row * 10;
+    crossings.push(y);
+    for (let x = 53; x <= 61; x++)
+      surface[cell(x, y)] = water[cell(x, y)] ? "bridge" : "road";
+  }
+  for (const [a, site] of map.entries())
+    for (const b of site.links) {
+      if (b <= a) continue;
+      const start = xy(points[a]),
+        end = xy(points[b]);
+      const cross = a % 9 === 4 && b === a + 1;
+      const mid = 12 + Math.floor(a / 9) * 10;
+      const bend = (rng() - 0.5) * 4.2;
+      const chain: number[] = [];
+      if (
+        !cross &&
+        ((b - a === 10 && a !== 9) ||
+          (b - a === 9 &&
+            a % 9 !== 0 &&
+            a % 9 !== 8 &&
+            (a + chapter) % 3 === 1))
+      )
+        continue;
+      const track: { x: number; y: number }[] = [];
+      const dx = end.x - start.x,
+        dy = end.y - start.y,
+        len = Math.hypot(dx, dy);
+      // A through-road skirts the buildings above each gate.
+      const swing =
+        dy > 5 && Math.abs(dx) < 6
+          ? dx > 0
+            ? -1
+            : dx < 0
+              ? 1
+              : a % 2
+                ? 1
+                : -1
+          : 0;
+      const steps = Math.ceil(len * 10);
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps,
+          wave = Math.sin(t * Math.PI);
+        let x = start.x + t * dx - (wave * bend * dy) / len;
+        let y = start.y + t * dy + (wave * bend * dx) / len;
+        if (swing) {
+          const radius = home.includes(b) ? 4.2 : 2.5;
+          const tx = end.x + swing * radius;
+          if (t < 0.68) {
+            const u = t / 0.68;
+            x =
+              start.x +
+              (tx - start.x) * u * (2 - u) +
+              bend * Math.sin(u * Math.PI) ** 2 * 0.36;
+            y = start.y + (dy - 1.6) * u;
+          } else {
+            const u = (t - 0.68) / 0.32;
+            x = tx + (end.x - tx) * u * u;
+            y = end.y - 1.6 * (1 - u) ** 3;
+          }
+        } else if (!cross && dy > 4) {
+          x = start.x + dx * t + Math.sin(Math.PI * t) * bend * 0.3;
+          y = start.y + dy * (1 - (1 - t) ** 2);
+        } else if (!cross) {
+          const side = home.includes(a) || home.includes(b);
+          y =
+            start.y +
+            dy * t * t * (3 - 2 * t) +
+            Math.sin(Math.PI * t) ** 2 *
+              (side ? Math.abs(bend) * 0.45 : bend * 0.75);
+          x = start.x + dx * t;
+        }
+        if (cross) {
+          x = start.x + t * dx;
+          y =
+            mid +
+            (start.y - mid) * Math.max(0, 1 - t * 5) +
+            (end.y - mid) * Math.max(0, t * 5 - 4);
+        }
+        track.push({ x, y });
+        const k = paint(x, y, "road");
+        if (chain.at(-1) !== k) chain.push(k);
+      }
+      roads.push(chain);
+      tracks.push(track);
+    }
+  // Gate clearings, then impassable building footprints. Highway detours remain open.
+  for (const [id, k] of points.entries()) {
+    const { x, y } = xy(k);
+    const r = home.includes(id) ? 4 : 2;
+    for (let j = -r - 1; j <= 2; j++)
+      for (let i = -r; i <= r; i++) {
+        const u = cell(x + i, y + j);
+        if (!water[u] && surface[u] !== "road") surface[u] = "grass";
+      }
+    for (let j = -r; j < 0; j++)
+      for (let i = 1 - r; i < r; i++) {
+        const u = cell(x + i, y + j);
+        if (!water[u]) surface[u] = "wall";
+      }
+    surface[k] = "road";
+  }
+  // Brush away shoulder vegetation, leaving dense groves as physical obstacles.
+  for (const path of roads)
+    for (const k of path)
+      for (const n of [k + 1, k - 1, k + cols, k - cols]) {
+        if (surface[n] === "wood" || surface[n] === "rock")
+          surface[n] = "grass";
+      }
+  const exits = ids.map((_, i) => {
+    const edges: { cell: number; cost: number }[] = [];
+    const { x, y } = xy(i);
+    if (!travel[surface[i]]) return edges;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (
+          !(dx || dy) ||
+          x + dx < 0 ||
+          x + dx >= cols ||
+          y + dy < 0 ||
+          y + dy >= rows
+        )
+          continue;
+        const j = cell(x + dx, y + dy);
+        if (!travel[surface[j]]) continue;
+        if (
+          dx &&
+          dy &&
+          (!travel[surface[i + dx]] || !travel[surface[i + cols * dy]])
+        )
+          continue;
+        edges.push({
+          cell: j,
+          cost: Math.round(travel[surface[j]] * (dx && dy ? 1.4 : 1)),
+        });
+      }
+    return edges;
+  });
+  const finds = new Set<number>();
+  const connected = new Set([points[18]]);
+  for (const i of connected) for (const e of exits[i]) connected.add(e.cell);
+  for (let n = 0; n < 2000 && finds.size < 62; n++) {
+    const k = Math.floor(rng() * ids.length);
+    if (!connected.has(k) || !["grass", "heath"].includes(surface[k])) continue;
+    if (
+      points.some(
+        (i, j) =>
+          range(i, k) < 3.4 ||
+          (Math.abs((i % cols) - (k % cols)) < (home.includes(j) ? 4 : 2.6) &&
+            i > k &&
+            i - k < cols * (home.includes(j) ? 9 : 7)),
+      ) ||
+      [...finds.keys()].some((i) => range(at(i), k) < 5)
+    )
+      continue;
+    finds.add(ids[k]);
+  }
+  return {
+    chapter,
+    points,
+    at,
+    ids,
+    surface,
+    roads,
+    tracks,
+    crossings,
+    exits,
+    finds,
+  };
+}
+export type Land = ReturnType<typeof build>;
+const cache = new Map<number, Land>();
+export function land(chapter: number) {
+  let board = cache.get(chapter);
+  if (!board) {
+    board = build(chapter);
+    cache.set(chapter, board);
+  }
+  return board;
+}
+
+export type Itinerary = {
+  steps: number[];
+  cost: number;
+  today: number[];
+  spent: number;
+  days: number;
+  ends: number[];
+};
+// Weighted eight-way paths. A binary heap keeps full-map route previews inexpensive.
+export function search(
+  board: Land,
+  start: number,
+  allowed: Uint8Array,
+  stops: Set<number>,
+  forbidden: number,
+) {
+  const dist = new Float64Array(board.ids.length).fill(Infinity);
+  const parent = new Int32Array(dist.length).fill(-1);
+  const first = board.at(start);
+  dist[first] = 0;
+  const heap = [{ cell: first, cost: 0 }];
+  while (heap.length) {
+    const node = heap[0],
+      last = heap.pop()!;
+    if (heap.length) {
+      let pos = 0;
+      while (pos * 2 + 1 < heap.length) {
+        let j = pos * 2 + 1;
+        if (j + 1 < heap.length && heap[j + 1].cost < heap[j].cost) j++;
+        if (heap[j].cost >= last.cost) break;
+        heap[pos] = heap[j];
+        pos = j;
+      }
+      heap[pos] = last;
+    }
+    if (
+      node.cost !== dist[node.cell] ||
+      (node.cell !== first && stops.has(board.ids[node.cell]))
+    )
+      continue;
+    for (const e of board.exits[node.cell]) {
+      const k = e.cell,
+        cost = node.cost + e.cost;
+      if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])
+        continue;
+      dist[k] = cost;
+      parent[k] = node.cell;
+      let pos = heap.length;
+      while (pos > 0) {
+        const j = (pos - 1) >> 1;
+        if (heap[j].cost <= cost) break;
+        heap[pos] = heap[j];
+        pos = j;
+      }
+      heap[pos] = { cell: k, cost };
+    }
+  }
+  function course(
+    to: number,
+    left: number,
+    full: number,
+  ): Itinerary | undefined {
+    const end = board.at(to);
+    if (!Number.isFinite(dist[end]) || board.ids[end] !== to) return;
+    const steps: number[] = [];
+    for (let i = end; i !== first; i = parent[i]) steps.push(board.ids[i]);
+    steps.reverse();
+    const today: number[] = [],
+      ends: number[] = [];
+    let spent = 0,
+      days = 0;
+    for (const id of steps) {
+      const k = board.at(id),
+        cost = dist[k] - dist[parent[k]];
+      if (cost > left) {
+        days++;
+        left = full;
+        ends.push(board.ids[parent[k]]);
+      }
+      left -= cost;
+      if (!days) {
+        today.push(id);
+        spent += cost;
+      }
+    }
+    return { steps, today, cost: dist[end], spent, days, ends };
+  }
+  return { dist, course };
+}

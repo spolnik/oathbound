@@ -34,8 +34,13 @@ import { useAutoBattle, AutoBattle } from "../AutoBattle";
 import { Face, Item, type Update } from "../ui";
 import { campaign, home, objective, sites, production, weekly } from "./realms";
 import {
+  postGuards,
+  swapCompanies,
+  gateTeam,
   startWorld,
-  paths,
+  navigation,
+  left,
+  locationName,
   foes,
   encounterAt,
   difficulty,
@@ -56,7 +61,7 @@ import {
   requiredWins,
   ready,
   catchUp,
-  moves,
+  observed,
   wounded,
   endDay,
   march,
@@ -64,8 +69,9 @@ import {
   type Chronicle,
   type Spoils,
 } from "./world";
-import { Atlas, CastleView } from "./Atlas";
+import { Atlas, CastleView, type Journey } from "./Atlas";
 import "./kingdom.css";
+import { land } from "./land";
 
 export function Kingdoms({ leave }: { leave: () => void }) {
   const [book, setBook] = useState<Chronicle>();
@@ -265,9 +271,9 @@ export function Kingdoms({ leave }: { leave: () => void }) {
               {book.records[confirm] && <Face id={campaign[confirm].bonus} />}
             </div>
             <p>
-              Select a gold-ringed site, then march. Each road costs one move. A
-              battle ends your march. Build at your castle and press End turn to
-              let your rival act.
+              Select a site or open ground. Tap again to ride. Roads cost less
+              movement than open ground. A battle ends your march. Build at your
+              castle and press End turn to let your rival act.
             </p>
             <p>
               <strong>{objective(confirm)}.</strong> Hold five estates and earn{" "}
@@ -334,7 +340,7 @@ function Realm({
     p = w.sides[0],
     save = p.save;
   const [tab, go] = useState<string>("Map");
-  const [selected, select] = useState(p.position);
+  const [selected, select] = useState(p.destination ?? p.position);
   const [recenter, center] = useState(0);
   const [knight, choose] = useState(save.team[0]);
   const [inventory, gear] = useState(false);
@@ -363,12 +369,59 @@ function Realm({
     showItem("");
     gear(false);
   }
-  function act(fn: (w: World) => void) {
-    edit((next) => {
-      fn(next);
-      select(next.sides[0].position);
-    });
+  function selectLocation(id: number) {
+    select(id);
+    if (id === p.position && p.destination !== undefined) {
+      edit((next) => {
+        delete next.sides[0].destination;
+      });
+    }
   }
+  const [journey, ride] = useState<Journey>();
+  const [treasure, reveal] = useState<string>();
+  useEffect(() => {
+    if (!treasure) return;
+    const timer = setTimeout(() => reveal(undefined), 3500);
+    return () => clearTimeout(timer);
+  }, [treasure]);
+  function done(next: World) {
+    const who = next.sides[0];
+    if (next.opened?.length) {
+      reveal(next.opened.map((o) => o.prize).join(" · "));
+      delete next.opened;
+    }
+    select(who.destination ?? who.position);
+    ride(undefined);
+    commit(next);
+  }
+  function order(to: number) {
+    if (journey) return;
+    const plan = navigation(w, 0).plan(to);
+    const stop = plan?.today.at(-1);
+    if (stop === undefined) return;
+    const next = structuredClone(w),
+      steps = [p.position];
+    if (!march(next, 0, stop, steps)) return;
+    if (stop !== to && !next.pending) next.sides[0].destination = to;
+    else delete next.sides[0].destination;
+    ride({ side: 0, steps, next });
+  }
+  function endTurn() {
+    if (journey) return;
+    const next = structuredClone(w),
+      trace = [w.sides[1].position];
+    endDay(next, trace);
+    // Never draw a straight ride between two separate glimpses through the fog.
+    const steps: number[] = [];
+    for (const id of trace) {
+      if (observed(w, 0, id)) steps.push(id);
+      else if (steps.length > 1) break;
+      else steps.length = 0;
+    }
+    if (steps.length > 1 && tab === "Map") ride({ side: 1, steps, next });
+    else done(next);
+  }
+
   const pending = w.pending;
   if (result) {
     const reward = result.reward;
@@ -394,17 +447,35 @@ function Realm({
                   · +{reward.xp} XP
                 </strong>
                 {loot && <Item g={loot} />}
+                {!!reward.captured?.length && (
+                  <details className="capturedLoot" open>
+                    <summary>
+                      Captured from the rival · {reward.captured.length} items
+                    </summary>
+                    <div>
+                      {save.gear
+                        .filter((g) => reward.captured?.includes(g.id))
+                        .map((g) => (
+                          <Item key={g.id} g={g} />
+                        ))}
+                    </div>
+                  </details>
+                )}
               </>
             ) : (
               <p>
                 {w.winner === 1
                   ? "The rival army has claimed your capital."
-                  : "Your company retreats to the capital. The fallen will recover."}
+                  : pending?.type === "last"
+                    ? "The gates have fallen. Your marching party returns to defend the keep."
+                    : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
             <button className="primary" onClick={() => end(undefined)}>
               {pending
-                ? "Face the defending army"
+                ? pending.attacker === 1
+                  ? "Defend the keep"
+                  : "Face the defending army"
                 : w.winner !== undefined
                   ? "End campaign"
                   : "Return to map"}
@@ -489,7 +560,7 @@ function Realm({
       }}
     >
       {!party && <VersionNotice />}
-      <div inert={party}>
+      <div inert={party || !!journey}>
         <header>
           <button className="realmBack" onClick={back} aria-label="Campaigns">
             <ArrowLeft size={17} />
@@ -505,6 +576,11 @@ function Realm({
               >
                 <Symbol />
                 {t}
+                {t === "Castle" && p.work && (
+                  <em className="buildBadge" title={timeLeft(w)}>
+                    {p.work.ready - w.day}d
+                  </em>
+                )}
               </button>
             ))}
           </nav>
@@ -533,6 +609,7 @@ function Realm({
         {tab === "Knights" ? (
           <Company
             kingdom
+            garrison={p.garrison}
             {...{ save, update, knight, choose, inventory }}
             initial={item}
             open={gear}
@@ -554,8 +631,21 @@ function Realm({
         ) : (
           <main className="warRoom">
             <div className="warWorkspace">
+              {treasure && (
+                <div className="treasureReveal" role="status">
+                  <i />
+                  <span>
+                    <small>Chest opened</small>
+                    <br />+{treasure}
+                  </span>
+                </div>
+              )}
               {tab === "Map" ? (
-                <Atlas {...{ w, selected, select, recenter }} />
+                <Atlas
+                  select={selectLocation}
+                  {...{ w, selected, recenter, journey, order }}
+                  arrive={() => journey && done(journey.next)}
+                />
               ) : tab === "Castle" ? (
                 <Town w={w} edit={edit} />
               ) : (
@@ -581,14 +671,11 @@ function Realm({
                   title="Find company"
                 >
                   <Flag size={16} />
-                  {p.moves}/{moves(p)} moves
+                  {left(p)} MP
                 </button>
               </div>
               {tab === "Map" ? (
-                <Destination
-                  {...{ w, selected }}
-                  marchTo={(i) => act((next) => march(next, 0, i))}
-                />
+                <Destination {...{ w, selected }} marchTo={order} />
               ) : (
                 <Goals w={w} />
               )}
@@ -643,13 +730,13 @@ function Realm({
                   className="link workProgress"
                   onClick={() => navigate("Castle")}
                 >
-                  {buildings[p.work.id][0]} · Ready day {p.work.ready}
+                  <Hammer size={16} /> {buildings[p.work.id][0]} · {timeLeft(w)}
                 </button>
               )}
               <button
                 className="primary endTurn"
                 onClick={() => {
-                  act(endDay);
+                  endTurn();
                 }}
               >
                 End turn <ChevronRight size={19} />
@@ -660,7 +747,10 @@ function Realm({
       </div>
       {party && (
         <Party
-          save={save}
+          save={{
+            ...save,
+            roster: save.roster.filter((id) => !p.garrison?.includes(id)),
+          }}
           initial={0}
           close={() => pick(false)}
           apply={(ids) => {
@@ -719,9 +809,64 @@ function Destination({
     p = w.sides[0],
     here = selected === p.position,
     capital = selected === home[1];
-  const known = p.seen.includes(selected);
-  const route = paths(w, 0).get(selected);
-  const cost = route?.length ?? 0;
+  const known = observed(w, 0, selected) || capital;
+  const route = navigation(w, 0).plan(selected);
+  if (!v) {
+    const prize =
+      land(w.chapter).finds.has(selected) && !w.taken?.includes(selected);
+    const rival = w.sides[1].position === selected && observed(w, 0, selected);
+    return (
+      <section className="destination">
+        <small>
+          {here
+            ? "Your company"
+            : rival
+              ? "Rival army"
+              : prize
+                ? "Unopened"
+                : "Wilderness"}
+        </small>
+        <h2>{prize ? "Treasure chest" : locationName(w, selected)}</h2>
+        {here ? (
+          <Goals w={w} />
+        ) : (
+          <>
+            {rival && (
+              <div className="faces">
+                {w.sides[1].save.team.map((id) => (
+                  <Face key={id} id={id} save={w.sides[1].save} />
+                ))}
+              </div>
+            )}
+            {prize && <p>Ride here to open the chest.</p>}
+            <p>
+              {route
+                ? route.cost + " movement points · Day " + (w.day + route.days)
+                : "Scout closer or find another crossing."}
+            </p>
+            <button
+              className="secondary royalAction"
+              disabled={!route?.today.length}
+              onClick={() => marchTo(selected)}
+            >
+              {!route
+                ? "No route"
+                : !route.today.length
+                  ? "No moves left"
+                  : route.days
+                    ? "Continue march"
+                    : rival
+                      ? "Attack army"
+                      : prize
+                        ? "Open chest"
+                        : "Ride here"}
+            </button>
+          </>
+        )}
+      </section>
+    );
+  }
+  const cost = route?.cost ?? 0;
   const type = known ? encounterAt(w, 0, selected) : undefined;
   const q = type ? { at: selected, attacker: 0 as const, type } : undefined;
   const opponents = q ? foes(w, q) : [];
@@ -730,18 +875,18 @@ function Destination({
   const income = production[v.kind];
   const active = weekly.includes(v.kind) && v.next > w.day;
   const gate = capital && !ready(w, 0);
-  const affordable = !!cost && p.moves >= cost;
-  const partial = !!cost && !affordable && p.moves > 0;
+  const affordable = !!cost && !route?.days;
+  const partial = !!route?.today.length && !affordable;
   const action = here
     ? "Company here"
     : gate
       ? "Siege locked"
       : !route
         ? "Clear the road"
-        : !p.moves
+        : !route.today.length
           ? "No moves left"
           : partial
-            ? "March " + p.moves + " steps"
+            ? "March " + route.today.length + " steps"
             : type === "gate"
               ? "Begin siege"
               : type === "field"
@@ -768,7 +913,7 @@ function Destination({
         <>
           <p>
             {p.moves
-              ? "Choose a gold-ringed site to march. Each road costs one move. Battles use the rest of the day."
+              ? "Ride on roads to save movement. Green arrows show today’s ride. Gold marks the next days."
               : "Movement spent. Manage your company or end the turn to collect income and move again."}
           </p>
           <Goals w={w} />
@@ -782,7 +927,23 @@ function Destination({
           )}
           {active && <p>Cleared · Returns on day {v.next}</p>}
           {gate ? (
-            <Goals w={w} />
+            <>
+              <Goals w={w} />
+              <p className="risk">
+                Before the siege ·{" "}
+                {[
+                  campaign[w.chapter].target > p.seals.length &&
+                    campaign[w.chapter].target -
+                      p.seals.length +
+                      " more chapter sites",
+                  holdings(w, 0) < 5 && 5 - holdings(w, 0) + " more estates",
+                  p.wins < requiredWins(w) &&
+                    requiredWins(w) - p.wins + " more victories",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </>
           ) : (
             <>
               {opponents.length > 0 && (
@@ -816,18 +977,16 @@ function Destination({
               <p>
                 {route
                   ? cost +
-                    " road" +
-                    (cost === 1 ? "" : "s") +
-                    " away" +
+                    " movement points" +
                     (type ? " · Battle ends movement" : "")
-                  : "Defeat the guards on the way here first."}
+                  : "Scout closer or clear a path through the guards first."}
               </p>
             </>
           )}
           <button
             className="secondary royalAction"
             disabled={!affordable && !partial}
-            onClick={() => marchTo(route![Math.min(cost, p.moves) - 1])}
+            onClick={() => marchTo(selected)}
           >
             {type && !partial ? <Swords size={16} /> : <Flag size={16} />}
             {action}
@@ -864,22 +1023,156 @@ function Goals({ w }: { w: World }) {
     </div>
   );
 }
+function timeLeft(w: World) {
+  const days = (w.sides[0].work?.ready ?? w.day) - w.day;
+  return days + (days === 1 ? " day left" : " days left");
+}
+function Garrison({ w, edit }: { w: World; edit: Edit }) {
+  const p = w.sides[0],
+    save = p.save,
+    guards = p.garrison ?? [];
+  const reserves = save.roster.filter((id) => !save.team.includes(id));
+  const [choosing, choose] = useState(false);
+  const lineup = guards.length ? gateTeam(p) : [];
+  return (
+    <section className="garrison" aria-label="Castle garrison">
+      <div className="gateRow">
+        <div>
+          <small>Gate defense · {guards.length}/4</small>
+          <h3>Castle garrison</h3>
+        </div>
+        <div className="faces">
+          {Array.from({ length: 4 }, (_, i) => {
+            const id = lineup[i];
+            return id === undefined ? (
+              <span key={i} className="guardSlot">
+                <Castle size={18} />
+              </span>
+            ) : (
+              <span
+                key={i}
+                title={(i >= guards.length ? "Mercenary · " : "") + names[id]}
+                className={i >= guards.length ? "hiredGuard" : ""}
+              >
+                <Face id={id} save={save} />
+              </span>
+            );
+          })}
+        </div>
+        <button
+          className="secondary"
+          disabled={!reserves.length}
+          onClick={() => choose(!choosing)}
+        >
+          {choosing ? "Done" : guards.length ? "Manage guards" : "Post guards"}
+        </button>
+      </div>
+      <p>
+        {!reserves.length
+          ? "Summon a reserve knight to command the gate. The militia defends automatically until then."
+          : guards.length
+            ? "Your guards fight first if besieged. " +
+              (guards.length < 4 ? "Mercenaries fill empty slots. " : "") +
+              (guards.length === 4 && p.position !== home[0]
+                ? "Return home to exchange parties."
+                : "")
+            : "Choose up to four reserves to fight at the gate. Your marching party returns if the gate falls."}
+      </p>
+      {choosing && (
+        <div className="guardPicker">
+          <small>First guard leads · Select again to recall</small>
+          <div>
+            {reserves.map((id) => {
+              const active = guards.includes(id);
+              const days = wounded(w, 0, id);
+              return (
+                <button
+                  key={id}
+                  disabled={!active && guards.length === 4}
+                  aria-pressed={active}
+                  onClick={() =>
+                    edit((next) =>
+                      postGuards(
+                        next,
+                        active
+                          ? guards.filter((i) => i !== id)
+                          : [...guards, id],
+                      ),
+                    )
+                  }
+                >
+                  <Face id={id} save={save} />
+                  <span>
+                    {names[id]}
+                    <em>
+                      {days
+                        ? days + "d wounded"
+                        : guards[0] === id
+                          ? "Captain"
+                          : active
+                            ? "On duty"
+                            : "Reserve"}
+                    </em>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {guards.length > 0 && (
+        <div className="guardActions">
+          <button
+            className="link"
+            onClick={() => edit((next) => postGuards(next, []))}
+          >
+            Recall all
+          </button>
+          {guards.length === 4 && p.position === home[0] && (
+            <button className="secondary" onClick={() => edit(swapCompanies)}>
+              Swap with marching party
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 function Town({ w, edit }: { w: World; edit: Edit }) {
+  const [model, showModel] = useState(false);
   const p = w.sides[0],
     income = daily(w, 0);
   return (
     <section className="royalTown">
-      <div className="keepVista">
-        <CastleView w={w} />
+      <div
+        className="keepVista"
+        style={{ backgroundImage: "url(/" + scenery[w.chapter] + ".webp)" }}
+      >
+        {model && <CastleView w={w} />}
         <div>
-          <small>Your capital</small>
+          <small>
+            Your capital · {p.built.length}/{buildings.length} built
+          </small>
           <h1>{campaign[w.chapter].homeland}</h1>
           <p>
             {p.work
-              ? buildings[p.work.id][0] + " · Ready day " + p.work.ready
-              : "Choose a building to begin construction."}
+              ? buildings[p.work.id][0] +
+                " · " +
+                timeLeft(w) +
+                " · Ready day " +
+                p.work.ready
+              : p.built.length === buildings.length
+                ? "All buildings complete."
+                : "Choose a building to begin construction."}
           </p>
         </div>
+        <button
+          className="secondary townMode"
+          onClick={() => showModel(!model)}
+        >
+          <Castle size={16} />
+          {model ? "Landscape" : "3D town"}
+        </button>
       </div>
       <div className="dailyIncome">
         <strong>Daily income</strong>{" "}
@@ -889,13 +1182,16 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
           </span>
         ))}
       </div>
+      <Garrison w={w} edit={edit} />
       <div className="construction">
         {buildings.map(([label, benefit, gold, wood, stone, time], i) => {
           const done = p.built.includes(i);
           return (
             <button
               key={i}
-              className={done ? "finished" : ""}
+              className={
+                done ? "finished" : p.work?.id === i ? "buildingNow" : ""
+              }
               disabled={!canBuild(p, i)}
               onClick={() => edit((next) => build(next, 0, i))}
             >
@@ -903,15 +1199,23 @@ function Town({ w, edit }: { w: World; edit: Edit }) {
                 {done
                   ? "Built"
                   : p.work?.id === i
-                    ? "Building"
+                    ? "Building · " + timeLeft(w)
                     : "Build · " + time + "d"}
               </small>
               <h3>{label}</h3>
               <p>{benefit}</p>
-              {!done && (
-                <em>
-                  {gold} gold · {wood} wood · {stone} stone
-                </em>
+              {p.work?.id === i ? (
+                <progress
+                  aria-label={label + " progress"}
+                  max={time}
+                  value={time - (p.work.ready - w.day)}
+                />
+              ) : (
+                !done && (
+                  <em>
+                    {gold} gold · {wood} wood · {stone} stone
+                  </em>
+                )
               )}
             </button>
           );
@@ -959,16 +1263,25 @@ function Journal({ w }: { w: World }) {
           : "The rival spends alternate days mustering reserves early in the campaign."}
       </p>
       <p>
-        Explore misty roads to reveal sites. Capture mines and villages to fund
-        your castle. Each crown needs five estates, the chapter objective and{" "}
-        {requiredWins(w)} victories to siege. Both sides must break the gate and
-        beat the returning army.
+        Tap a location twice to ride. Roads and bridges cost 10 movement points,
+        open ground 16 and rough ground 23. Diagonal steps cost about 40% more.
+        Unspent movement expires at dawn. Stables add 125 points each day.
+        Explore the mist to reveal sites and caches. Capture mines and villages
+        to fund your castle. Each crown needs five estates, the chapter
+        objective and {requiredWins(w)} victories to siege. Both sides must
+        break the gate and beat the returning army.
       </p>
       <p>
-        Fight at camps, shrines, ruins, dungeons and lairs for fresh spoils
-        every seven days. Towers pay gems daily. Patrols leave war camps at the
-        start of the week. Defeat sends the company home. Fallen units recover
-        over three days.
+        Defeating the rival army gives you every piece of equipment its four
+        fighters wore. Fight at camps, shrines, ruins, dungeons and lairs for
+        fresh spoils every seven days. Towers pay gems daily. Patrols leave war
+        camps at the start of the week. Defeat sends the company home. Fallen
+        units recover over three days.
+      </p>
+      <p>
+        In Castle, post up to four reserve knights at the gate. The first leads.
+        Hirelings fill empty positions. If the garrison holds, the marching
+        party stays in the field. At home you can swap two full parties.
       </p>
       <p>
         New recruits start with half your party’s average XP. Duplicate summons
