@@ -1,5 +1,6 @@
 export const sites = {
   C: "Capital",
+  P: "Bridge",
   G: "Gold mine",
   W: "Sawmill",
   S: "Quarry",
@@ -160,6 +161,7 @@ export const campaign = [
 
 export type Place = {
   kind: Kind;
+  dungeon?: number;
   x: number;
   z: number;
   links: number[];

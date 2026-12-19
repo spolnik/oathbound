@@ -1,4 +1,5 @@
-import { campaign, createMap, home } from "./realms";
+import { halls } from "../modes";
+import { campaign, createMap, home, type Place } from "./realms";
 
 // Stable site numbers remain the save keys. Higher numbers are ordinary ground.
 export const cols = 105,
@@ -59,6 +60,54 @@ export function banks(chapter: number, y: number) {
     Math.sin(y * 0.55 + chapter * 2) * 0.52;
   return { center, width: 1.55 + 0.48 * Math.cos(y * 0.37 + chapter) };
 }
+// The original 45 sites and every terrain ID retain their saved coordinates.
+// Extra encounters occupy open ground. The third value indexes the gear halls,
+// with -1 for a dragon. Keep these coordinates stable across saves.
+const outposts = [
+  [
+    [26, 17, 2],
+    [86, 18, -1],
+    [88, 56, 0],
+    [78, 47, 1],
+    [72, 46, 2],
+  ],
+  [
+    [37, 21, 0],
+    [29, 38, 1],
+    [77, 30, 0],
+    [77, 47, 1],
+    [76, 10, 2],
+  ],
+  [
+    [27, 49, 1],
+    [75, 56, -1],
+    [78, 27, 0],
+    [76, 47, 2],
+  ],
+  [
+    [27, 28, 0],
+    [46, 26, 2],
+    [78, 47, -1],
+    [77, 16, 0],
+    [88, 17, 1],
+  ],
+  [
+    [37, 55, 0],
+    [36, 17, 1],
+    [77, 19, -1],
+    [78, 9, 0],
+    [88, 18, 1],
+  ],
+  [
+    [28, 56, 1],
+    [28, 27, 2],
+    [77, 40, 1],
+    [76, 30, 2],
+  ],
+] as const;
+export const hallIndex = (chapter: number, id: number, site: Place) =>
+  site.dungeon ?? (chapter + id) % 3;
+
 function build(chapter: number) {
   const rng = randomFor(7286 + chapter * 973);
   const map = createMap(chapter);
@@ -238,6 +287,8 @@ function build(chapter: number) {
           continue;
         const j = cell(x + dx, y + dy);
         if (!travel[surface[j]]) continue;
+        if (dy && (surface[i] === "bridge" || surface[j] === "bridge"))
+          continue;
         if (
           dx &&
           dy &&
@@ -270,7 +321,63 @@ function build(chapter: number) {
       continue;
     finds.add(ids[k]);
   }
+  const extras = new Map<number, Place>();
+  for (const [x, y, index] of outposts[chapter]) {
+    const kind = index === -1 ? "D" : "F",
+      dungeon = index === -1 ? undefined : index;
+    const name =
+      (x < 57 ? "West " : "East ") +
+      (dungeon === undefined ? "Drake Hollow" : halls[dungeon]);
+    extras.set(ids[cell(x, y)], {
+      kind,
+      dungeon,
+      name,
+      x,
+      z: y,
+      links: [],
+      next: 0,
+      owner: null,
+      level: 5 + Math.floor(chapter / 2),
+    });
+  }
+  for (const y of crossings) {
+    const x = Math.round(banks(chapter, y).center);
+    extras.set(ids[cell(x, y)], {
+      kind: "P",
+      name: (y < 32 ? "North" : y > 32 ? "South" : "Central") + " Crossing",
+      x,
+      z: y,
+      links: [],
+      owner: null,
+      level: 9 + chapter,
+      next: 0,
+    });
+  }
+
+  // Flood outward along walkable ground. A road and the fields alongside it
+  // belong to the same guard post, even where the road bends around the gate.
+  const region = new Int32Array(ids.length).fill(-1);
+  const queue = [...points, ...[...extras.keys()].map(at)];
+  for (const k of queue) region[k] = ids[k];
+  for (let j = 0; j < queue.length; j++) {
+    const k = queue[j];
+    if (surface[k] === "bridge") continue;
+    for (const edge of exits[k]) {
+      if (region[edge.cell] !== -1 || surface[edge.cell] === "bridge") continue;
+      region[edge.cell] = region[k];
+      queue.push(edge.cell);
+    }
+  }
+  for (const [id, v] of extras)
+    if (v.kind === "P") {
+      for (let x = 51; x <= 63; x++) {
+        const k = cell(x, v.z);
+        if (surface[k] === "bridge") region[k] = id;
+      }
+    }
   return {
+    extras,
+    region,
     chapter,
     points,
     at,
@@ -309,6 +416,7 @@ export function search(
   allowed: Uint8Array,
   stops: Set<number>,
   forbidden: number,
+  guarded: Set<number> = new Set(),
 ) {
   const dist = new Float64Array(board.ids.length).fill(Infinity);
   const parent = new Int32Array(dist.length).fill(-1);
@@ -339,6 +447,8 @@ export function search(
         cost = node.cost + e.cost;
       if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])
         continue;
+      const area = board.region[node.cell];
+      if (guarded.has(area) && area !== board.region[k]) continue;
       dist[k] = cost;
       parent[k] = node.cell;
       let pos = heap.length;
@@ -358,6 +468,12 @@ export function search(
   ): Itinerary | undefined {
     const end = board.at(to);
     if (!Number.isFinite(dist[end]) || board.ids[end] !== to) return;
+    if (
+      guarded.has(board.region[end]) &&
+      to !== board.region[end] &&
+      !stops.has(to)
+    )
+      return;
     const steps: number[] = [];
     for (let i = end; i !== first; i = parent[i]) steps.push(board.ids[i]);
     steps.reverse();
@@ -368,7 +484,12 @@ export function search(
     for (const id of steps) {
       const k = board.at(id),
         cost = dist[k] - dist[parent[k]];
-      if (cost > left) {
+      // Wait at the frontier if this day's movement cannot finish the assault.
+      const enter =
+        guarded.has(board.region[k]) &&
+        board.region[k] !== board.region[parent[k]];
+      const approach = dist[end] - dist[parent[k]];
+      if (cost > left || (enter && approach > left && approach <= full)) {
         days++;
         left = full;
         ends.push(board.ids[parent[k]]);

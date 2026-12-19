@@ -13,6 +13,7 @@ export const position = (b: Land, id: number) => point(b.at(id));
 export const sizeOf = (kind: string) =>
   (
     ({
+      P: 100,
       C: 241,
       W: 123,
       V: 157,
@@ -418,7 +419,9 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
       }
     }
   }
-  map.forEach((v, i) => {
+  const locations = new Map([...map.entries(), ...b.extras]);
+  locations.forEach((v, i) => {
+    if (v.kind === "P") return;
     const { x, y } = position(b, i),
       w = sizeOf(v.kind);
     const tex = (

@@ -28,7 +28,8 @@ import {
   allowance,
   type World,
 } from "./world";
-import { cell, cols, rows, travel, randomFor, banks } from "./land";
+import { halls } from "../modes";
+import { cell, cols, rows, travel, randomFor, banks, hallIndex } from "./land";
 import { loadArt, position, drawCountry, sizeOf, W, H, haze } from "./paint";
 import "./atlas.css";
 
@@ -101,6 +102,23 @@ function fog(
       r() * 16 + 4,
       j % 3 ? "#61788844" : "#080715ab",
     );
+  ctx.globalCompositeOperation = "source-over";
+  for (let k = 0; k < b.ids.length; k++) {
+    const area = b.region[k];
+    if (!nav.allowed[k] || !nav.areas.has(area) || !nav.sites.has(area))
+      continue;
+    const x = (k % cols) * scale,
+      y = Math.floor(k / cols) * scale;
+    ctx.fillStyle = "#a52b241f";
+    ctx.fillRect(x, y, scale, scale);
+    ctx.fillStyle = "#ec8b5569";
+    for (const delta of [-1, 1]) {
+      if (b.region[k + delta] !== area)
+        ctx.fillRect(x + (delta > 0 ? scale - 1 : 0), y, 1, scale);
+      if (b.region[k + delta * cols] !== area)
+        ctx.fillRect(x, y + (delta > 0 ? scale - 1 : 0), scale, 1);
+    }
+  }
 }
 function Rider({
   rival,
@@ -256,6 +274,14 @@ export function Atlas({
   function pick(id: number) {
     if (journey) return;
     warn("");
+    const guard = b.region[b.at(id)];
+    if (id !== p && guard !== id && nav.areas.has(guard) && id !== enemy) {
+      if (nav.sites.has(guard)) {
+        select(guard);
+        warn("Guarded · Defeat the defenders at " + locationName(w, guard));
+      } else warn("Guarded ground · Scout the perimeter");
+      return;
+    }
     if (id === selected && id !== p && nav.plan(id)?.today.length) {
       order(id);
       return;
@@ -347,8 +373,7 @@ export function Atlas({
       g.lineWidth = 1;
       g.stroke();
     }
-    for (const id of player.seen) {
-      const v = w.map[id];
+    for (const [id, v] of nav.sites) {
       marker(
         id,
         v.owner === 1 ? "#ff6752" : v.owner === 0 ? "#51c6ff" : "#ffe39d",
@@ -478,8 +503,8 @@ export function Atlas({
   const siteName = (id: number) =>
     b.finds.has(id) && !w.taken?.includes(id)
       ? "Treasure chest"
-      : w.map[id]
-        ? sites[w.map[id].kind] + " · " + w.map[id].name
+      : nav.sites.has(id)
+        ? sites[nav.sites.get(id)!.kind] + " · " + locationName(w, id)
         : locationName(w, id);
   const cursor = hover === undefined ? undefined : nav.plan(hover);
   function jump(e: PointerEvent<HTMLDivElement>) {
@@ -567,8 +592,7 @@ export function Atlas({
             })}
           </div>
           <canvas className="mist" ref={veil} />
-          {w.map.map((v, id) => {
-            if (!player.seen.includes(id)) return null;
+          {[...nav.sites].map(([id, v]) => {
             const { x, y } = position(b, id),
               size = sizeOf(v.kind);
             const guard = threatened(w, id),
@@ -577,12 +601,23 @@ export function Atlas({
               v.kind === campaign[w.chapter].aim &&
               !player.seals.includes(id) &&
               w.day >= v.next;
-            const label = v.kind === "C" ? v.name : sites[v.kind];
+            const label =
+              v.kind === "F"
+                ? halls[hallIndex(w.chapter, id, v)]
+                : v.kind === "P"
+                  ? guard
+                    ? "Guarded bridge"
+                    : "Open bridge"
+                  : v.kind === "C"
+                    ? v.name
+                    : sites[v.kind];
             const shown =
               selected === id ||
               hover === id ||
               id === p ||
               v.kind === "C" ||
+              v.kind === "P" ||
+              v.kind === "F" ||
               goal;
             return (
               <button
@@ -621,7 +656,9 @@ export function Atlas({
                 {["C", "F", "D"].includes(v.kind) && (
                   <span className="gateTorches" />
                 )}
-                {w.patrols.includes(id) && <i className="patrolMarker" />}
+                {(w.patrols.includes(id) || (v.kind === "P" && guard)) && (
+                  <i className="patrolMarker" />
+                )}
                 {guard && (
                   <span className="ward">
                     <Swords size={16} />

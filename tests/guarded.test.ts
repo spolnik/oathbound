@@ -1,0 +1,119 @@
+import { it, expect, describe } from "vitest";
+import {
+  startWorld,
+  makeBattle,
+  finishBattle,
+  navigation,
+  siteAt,
+  threatened,
+  march,
+  encounterAt,
+  type World,
+} from "../src/kingdom/world";
+import { campaign, home } from "../src/kingdom/realms";
+import { land, cell, hallIndex } from "../src/kingdom/land";
+import { spoils, dungeons } from "../src/modes";
+function unguard(w: World) {
+  for (const v of w.map) v.next = 500;
+  w.clearedSites = {};
+  for (const [id, v] of land(w.chapter).extras)
+    if (v.kind !== "P") w.clearedSites[id] = 500;
+  for (const p of w.sides) p.seen = w.map.map((_, i) => i);
+}
+for (const [chapter, c] of campaign.entries())
+  describe(c.homeland, () => {
+    it("has the dragon and all gear halls on each side before any crossing", () => {
+      const w = startWorld(chapter),
+        b = land(chapter);
+      for (const side of [0, 1] as const) {
+        const reach = new Set([b.points[home[side]]]);
+        for (const k of reach)
+          for (const e of b.exits[k])
+            if (b.surface[e.cell] !== "bridge") reach.add(e.cell);
+        const modes = new Set<string>();
+        for (const k of reach) {
+          const at = b.ids[k],
+            v = siteAt(w, at);
+          if (v?.kind !== "F" && v?.kind !== "D") continue;
+          expect(b.finds.has(at)).toBe(false);
+          expect(encounterAt(w, side, at)).toBe("neutral");
+          const f = makeBattle(w, { type: "neutral", attacker: side, at });
+          expect(f.route?.guards).toHaveLength(8);
+          modes.add(f.mode);
+        }
+        expect(modes).toEqual(new Set(["Dragon", ...dungeons]));
+      }
+    });
+    it("blocks both armies at all bridges and opens a crossing only after victory", () => {
+      const w = startWorld(chapter),
+        b = land(chapter);
+      unguard(w);
+      const posts = [...b.extras].filter(([, v]) => v.kind === "P");
+      expect(posts).toHaveLength(c.passes.length);
+      for (const [at, v] of posts) {
+        const west = b.ids[cell(53, v.z)],
+          east = b.ids[cell(61, v.z)];
+        expect(b.surface[b.at(at)]).toBe("bridge");
+        for (const side of [0, 1] as const) {
+          const copy = structuredClone(w),
+            p = copy.sides[side];
+          p.position = side ? east : west;
+          const goal = side ? west : east;
+          const n = navigation(copy, side);
+          expect(n.plan(goal)).toBeUndefined();
+          expect(march(copy, side, goal)).toBe(false);
+          expect(march(copy, side, at)).toBe(true);
+          expect(copy.pending).toEqual({ attacker: side, type: "neutral", at });
+        }
+        const game = structuredClone(w);
+        game.sides[0].position = west;
+        game.sides[0].save.xp.fill(2900);
+        expect(march(game, 0, at)).toBe(true);
+        const f = makeBattle(game, game.pending!, () => 0.4);
+        expect(f.ids).toHaveLength(8);
+        while (f.turn) f.advance();
+        expect(f.won).toBe(true);
+        finishBattle(game, f);
+        game.day += 10;
+        expect(threatened(game, at)).toBe(false);
+        expect(threatened(w, at)).toBe(true);
+        game.sides[0].position = west;
+        expect(navigation(game, 0).plan(east)?.steps).toContain(at);
+      }
+    });
+    it("cannot use a free tile to walk through undefeated territory", () => {
+      const w = startWorld(chapter),
+        b = land(chapter);
+      unguard(w);
+      const id = w.map.findIndex((v) => v.kind === "B");
+      w.map[id].next = 0;
+      const near = b.exits[b.at(id)][0].cell;
+      const p = w.sides[0];
+      p.position = b.ids[near];
+      const nav = navigation(w, 0);
+      expect(nav.plan(id)).toBeDefined();
+      expect(nav.plan(home[0])).toBeUndefined();
+      expect(march(w, 0, id)).toBe(true);
+      expect(w.pending?.at).toBe(id);
+    });
+  });
+it("keeps dungeon loot tied to its hall and respects seven-day clears on the new sites", () => {
+  const w = startWorld(0),
+    b = land(0);
+  for (const [at, v] of b.extras) {
+    if (v.kind !== "F") continue;
+    const game = structuredClone(w);
+    game.sides[0].save.xp.fill(2900);
+    game.pending = { at, attacker: 0, type: "neutral" };
+    const fight = makeBattle(game, game.pending, () => 0.46);
+    while (fight.turn) fight.advance();
+    expect(fight.won).toBe(true);
+    finishBattle(game, fight);
+    expect(spoils[hallIndex(0, at, v)]).toContain(
+      game.sides[0].save.gear[0].set,
+    );
+    expect(threatened(game, at)).toBe(false);
+    game.day += 7;
+    expect(threatened(game, at)).toBe(true);
+  }
+});

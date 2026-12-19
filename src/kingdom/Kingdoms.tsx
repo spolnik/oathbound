@@ -37,6 +37,7 @@ import {
   postGuards,
   swapCompanies,
   gateTeam,
+  siteAt,
   startWorld,
   navigation,
   left,
@@ -72,7 +73,9 @@ import {
 import { Atlas, type Journey } from "./Atlas";
 import { CastleView } from "./CastleView";
 import "./kingdom.css";
-import { land } from "./land";
+import { halls, spoils } from "../modes";
+import { sets } from "../game";
+import { land, hallIndex } from "./land";
 
 export function Kingdoms({ leave }: { leave: () => void }) {
   const [book, setBook] = useState<Chronicle>();
@@ -807,11 +810,11 @@ function Destination({
   selected: number;
   marchTo: (i: number) => void;
 }) {
-  const v = w.map[selected],
+  const v = siteAt(w, selected),
     p = w.sides[0],
     here = selected === p.position,
     capital = selected === home[1];
-  const known = observed(w, 0, selected) || capital;
+  const known = observed(w, 0, selected) || capital || v?.kind === "P";
   const route = navigation(w, 0).plan(selected);
   if (!v) {
     const prize =
@@ -911,6 +914,21 @@ function Destination({
               : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {v.kind === "F" && (
+        <p>
+          <strong>{halls[hallIndex(w.chapter, selected, v)]}</strong> ·{" "}
+          {spoils[hallIndex(w.chapter, selected, v)]
+            .map((i) => sets[i])
+            .join(" · ")}
+        </p>
+      )}
+      {v.kind === "P" && (
+        <p>
+          {v.next
+            ? "Crossing open to both armies."
+            : "Elite bridge guard · Defeat this patrol to open the crossing for both armies."}
+        </p>
+      )}
       {here ? (
         <>
           <p>
@@ -1273,6 +1291,11 @@ function Journal({ w }: { w: World }) {
         {w.veteran
           ? "The rival marches every day."
           : "The rival spends alternate days mustering reserves early in the campaign."}
+      </p>
+      <p>
+        Red territory blocks travel until its defenders fall. Elite guards hold
+        each bridge. Defeating them opens that crossing for both armies. Both
+        banks have dragon lairs and all three gear dungeons.
       </p>
       <p>
         Tap a location twice to ride. Roads and bridges cost 10 movement points,
