@@ -833,3 +833,30 @@ test("Kingdoms restores a chart and locates a roaming boss", async ({
     }
   }
 });
+
+test("Kingdoms restores seeded terrain and an underground expedition", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await button(page, "Begin").first().click();
+  await page.getByLabel("Map seed").fill("Hearth");
+  await button(page, "Raise the banner").click();
+  await button(page, "Enter Underkeep").click();
+  await page.locator("[data-node='6']").click();
+  await button(page, /Explore · 35/).click();
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(page.locator(".belowHeading")).toContainText("215 MP");
+  await expect(page.locator("[data-node='6']")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button(page, "Return to entrance").click();
+  await expect(
+    page.locator(".atlasStage canvas[data-terrain=ready]"),
+  ).toBeVisible();
+  await button(page, "Chronicle").click();
+  await expect(page.locator(".journal code").first()).toHaveText("Hearth");
+});

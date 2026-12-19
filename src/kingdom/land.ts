@@ -1,5 +1,5 @@
 import { halls } from "../modes";
-import { campaign, createMap, home, type Place } from "./realms";
+import { campaign, createMap, seedKey, home, type Place } from "./realms";
 
 // Stable site numbers remain the save keys. Higher numbers are ordinary ground.
 export const cols = 105,
@@ -108,9 +108,10 @@ const outposts = [
 export const hallIndex = (chapter: number, id: number, site: Place) =>
   site.dungeon ?? (chapter + id) % 3;
 
-function build(chapter: number) {
+function build(chapter: number, seed = "", attempt = 0) {
   const rng = randomFor(7286 + chapter * 973);
-  const map = createMap(chapter);
+  const map = createMap(chapter, seed);
+  const salt = seed ? (seedKey(seed) + attempt * 311) >>> 0 : 0;
   const points = map.map((v, i) => {
     const col = i % 9,
       row = Math.floor(i / 9);
@@ -142,7 +143,7 @@ function build(chapter: number) {
     const { x, y } = xy(i),
       river = banks(chapter, y);
     if (Math.abs(x - river.center) < river.width) return "water";
-    const n = noise(x, y, chapter);
+    const n = noise(x, y, chapter + (salt % 65413));
     if (x < 5 + n || x > 99 + n || y < 5 + n || y > 59 + n)
       return n > 0 || chapter > 3 ? "rock" : "wood";
     if (n > (chapter === 1 ? 0.36 : 0.78))
@@ -154,6 +155,7 @@ function build(chapter: number) {
   });
   const water = surface.map((g) => g === "water");
   const crossings: number[] = [];
+  const twist = randomFor(salt);
   const roads: number[][] = [];
   const tracks: { x: number; y: number }[][] = [];
   const paint = (x: number, y: number, kind: Ground) => {
@@ -175,7 +177,7 @@ function build(chapter: number) {
         end = xy(points[b]);
       const cross = a % 9 === 4 && b === a + 1;
       const mid = 12 + Math.floor(a / 9) * 10;
-      const bend = (rng() - 0.5) * 4.2;
+      const bend = ((seed ? twist() : rng()) - 0.5) * 4.2;
       const chain: number[] = [];
       if (
         !cross &&
@@ -271,6 +273,15 @@ function build(chapter: number) {
         if (surface[n] === "wood" || surface[n] === "rock")
           surface[n] = "grass";
       }
+  if (seed)
+    for (const [x, y] of outposts[chapter]) {
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dy = -2; dy <= 2; dy++) {
+          const k = cell(x + dx, y + dy);
+          if (surface[k] === "rock" || surface[k] === "wood")
+            surface[k] = "grass";
+        }
+    }
   const exits = ids.map((_, i) => {
     const edges: { cell: number; cost: number }[] = [];
     const { x, y } = xy(i);
@@ -305,8 +316,11 @@ function build(chapter: number) {
   const finds = new Set<number>();
   const connected = new Set([points[18]]);
   for (const i of connected) for (const e of exits[i]) connected.add(e.cell);
+  const chests = seed ? twist : rng;
   for (let n = 0; n < 2000 && finds.size < 62; n++) {
-    const k = Math.floor(rng() * ids.length);
+    const k = Math.floor(chests() * ids.length);
+    if (seed && outposts[chapter].some(([x, y]) => range(cell(x, y), k) < 3.5))
+      continue;
     if (!connected.has(k) || !["grass", "heath"].includes(surface[k])) continue;
     if (
       points.some(
@@ -376,6 +390,7 @@ function build(chapter: number) {
       }
     }
   return {
+    seed,
     extras,
     region,
     chapter,
@@ -391,12 +406,27 @@ function build(chapter: number) {
   };
 }
 export type Land = ReturnType<typeof build>;
-const cache = new Map<number, Land>();
-export function land(chapter: number) {
-  let board = cache.get(chapter);
+const cache = new Map<string, Land>();
+function linked(b: Land) {
+  const seen = new Set([b.points[home[0]]]);
+  for (const k of seen) for (const e of b.exits[k]) seen.add(e.cell);
+  return (
+    b.points.every((k) => seen.has(k)) &&
+    [...b.extras.keys()].every((id) => seen.has(b.at(id)))
+  );
+}
+export function land(chapter: number, seed = "") {
+  const key = chapter + "-" + seed;
+  let board = cache.get(key);
   if (!board) {
-    board = build(chapter);
-    cache.set(chapter, board);
+    board = build(chapter, seed);
+    if (seed) {
+      for (let i = 1; i <= 12 && !linked(board); i++)
+        board = build(chapter, seed, i);
+      if (!linked(board)) board = { ...build(chapter), seed };
+    }
+    if (cache.size >= 12) cache.delete(cache.keys().next().value!);
+    cache.set(key, board);
   }
   return board;
 }

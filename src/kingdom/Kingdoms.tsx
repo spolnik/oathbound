@@ -6,6 +6,8 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { MapSeed, SeedLabel, Underkeep } from "./Underkeep";
+import { entrance, descend } from "./depths";
 import { TalesPanel } from "./TalesPanel";
 import { season, siteBoss } from "./tales";
 import { LegacyPanel, CommanderOrder } from "./LegacyPanel";
@@ -119,6 +121,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
   const [book, setBook] = useState<Chronicle>();
   const [active, play] = useState<number>();
   const [confirm, ask] = useState<number>();
+  const [seed, assignSeed] = useState("");
   const [veteran, hard] = useState(false);
   const [house, setHouse] = useState<House>("human");
   const [error, warn] = useState("");
@@ -311,6 +314,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
             <h2>{chapters[confirm]}</h2>
             <p>{campaign[confirm].story}</p>
             <Banners house={house} set={setHouse} />
+            <MapSeed seed={seed} set={assignSeed} />
             <div className="faces">
               {campaign[confirm].team.map((id) => (
                 <Face key={id} id={id} />
@@ -352,6 +356,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
                   veteran,
                   !!book.records[confirm],
                   house,
+                  seed.trim(),
                 );
                 store({ ...book, games: { ...book.games, [confirm]: next } });
                 play(confirm);
@@ -546,9 +551,11 @@ function Realm({
                   : "Face the defending army"
                 : w.winner !== undefined
                   ? "End campaign"
-                  : "Return to map"}
+                  : w.depths?.party
+                    ? "Return underground"
+                    : "Return to map"}
             </button>
-            {!pending && w.winner === undefined && loot && (
+            {!pending && !w.depths?.party && w.winner === undefined && loot && (
               <button
                 className="link"
                 onClick={() => {
@@ -580,6 +587,8 @@ function Realm({
         }}
       />
     );
+  if (w.depths?.party && w.winner === undefined)
+    return <Underkeep w={w} apply={done} />;
   if (w.winner !== undefined)
     return (
       <main
@@ -1086,6 +1095,11 @@ function Destination({
               ? "Ride on roads to save movement. Green arrows show today’s ride. Gold marks the next days."
               : "Movement spent. Manage your company or end the turn to collect income and move again."}
           </p>
+          {entrance(w) && (
+            <button className="secondary" onClick={() => edit(descend)}>
+              Enter Underkeep
+            </button>
+          )}
           <CommanderOrder {...{ w, edit }} />
           <Goals w={w} />
         </>
@@ -1585,6 +1599,7 @@ function Journal({
         Autosaved locally
       </small>
       <h1>War chronicle</h1>
+      <SeedLabel w={w} />
       <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>
       <div className="rivalSigil">

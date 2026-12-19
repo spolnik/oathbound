@@ -176,7 +176,12 @@ export const columns = 9,
   rows = 5;
 export const river = (chapter: number, z: number) =>
   4.5 + 0.13 * Math.sin(z * 3 + chapter);
-export function createMap(chapter: number) {
+export function seedKey(seed = "") {
+  let hash = 0;
+  for (const c of seed) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0;
+  return hash;
+}
+export function createMap(chapter: number, seed = "") {
   const c = campaign[chapter];
   const map: Place[] = c.rows
     .join("")
@@ -228,6 +233,29 @@ export function createMap(chapter: number) {
     if (z < 4 && x < 8 && x !== 4 && (i + chapter * 2) % 7 === 2)
       road(i, i + 10);
   });
+  if (seed) {
+    let state = seedKey(seed) + chapter;
+    const next = () =>
+      (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+    // Keep every guaranteed dungeon, both strongholds and the opening mines.
+    for (const east of [false, true]) {
+      const slots = map.filter(
+        (v, i) =>
+          i % 9 > 4 === east &&
+          !["C", "V", "D", "F"].includes(v.kind) &&
+          i !== 19 &&
+          i !== 25,
+      );
+      for (let i = slots.length - 1; i > 0; i--) {
+        const other = slots[Math.floor(next() * (i + 1))];
+        const kind = slots[i].kind;
+        slots[i].kind = other.kind;
+        other.kind = kind;
+      }
+    }
+    for (let i = 0; i < 36; i++)
+      if (!map[i].links.includes(i + 9) && next() < 0.55) road(i, i + 9);
+  }
   return map;
 }
 export function objective(chapter: number) {

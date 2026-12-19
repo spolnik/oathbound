@@ -136,7 +136,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
   const g = canvas.getContext("2d", { alpha: false })!;
   const c = b.chapter,
     r = randomFor(991 + c * 131),
-    map = createMap(c);
+    map = createMap(c, b.seed);
   canvas.width = W;
   canvas.height = H;
   g.fillStyle = [

@@ -164,3 +164,9 @@ A dragon, castle town and equipment dungeon each yield a different legendary art
 From week two, the Chronicle records a new omen each week and the location of a roaming sovereign. Defeat it to claim the Solar seal. A new hunt starts seven days later. The sovereign can raid estates for gold. Militia forts keep it out.
 
 The Candle Court and Iron Choir award weekly patronage according to gem towers and iron mines. Each campaign offers one commission. Pledge supplies or victories, then take gold or a lasting alliance. Follow the marked chart to recover the Moonshard. The rival can take a commission, earn patronage and hunt the same sovereign.
+
+### World seeds and the Underkeep
+
+Leave the seed blank for the original map. To play the same generated layout elsewhere, copy the seed from the Chronicle and enter it for the same campaign. Terrain, roads, resource sites, chest positions and the Underkeep layout repeat. Combat rolls, chest contents and omens remain random.
+
+Descend from the capital or a marked iron mine you hold. Each passage costs 35 movement. The Underkeep remembers explored chambers, cleared sentries and gathered treasure. Return to your entrance freely or emerge at a mine, where any surface army or guards must still be defeated.

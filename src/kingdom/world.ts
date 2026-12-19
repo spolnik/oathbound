@@ -158,7 +158,9 @@ export type Lord = {
   wins: number;
   seals: number[];
 };
+import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
+  underground?: number;
   ambush?: boolean;
   escort?: boolean;
   attacker: Side;
@@ -166,6 +168,8 @@ export type Challenge = {
   type: "neutral" | "field" | "gate" | "last";
 };
 export type World = {
+  depths?: Underground;
+  seed?: string;
   portents?: Portents;
   convoys?: Convoy[];
   chapter: number;
@@ -224,7 +228,7 @@ export function reach(map: Place[], start: number[], steps: number) {
 }
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
-    board = land(w.chapter),
+    board = land(w.chapter, w.seed),
     k = board.at(i);
   return (
     range(k, board.at(p.position)) <= sightRadius(p) ||
@@ -239,7 +243,7 @@ export function sight(w: World, s: Side) {
 }
 function explore(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter);
+    board = land(w.chapter, w.seed);
   p.seen = [...new Set([...p.seen, ...sight(w, s)])];
   const marks = (p.scouted ??= []);
   if (!marks.some((i) => range(i, board.at(p.position)) < 5))
@@ -248,7 +252,7 @@ function explore(w: World, s: Side) {
 export function siteAt(w: World, id: number): Place | undefined {
   const original = w.map[id];
   if (original) return original;
-  const extra = land(w.chapter).extras.get(id);
+  const extra = land(w.chapter, w.seed).extras.get(id);
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
 export function usePower(w: World, s: Side, to?: number) {
@@ -262,12 +266,12 @@ export function usePower(w: World, s: Side, to?: number) {
   return true;
 }
 export function locationName(w: World, id: number) {
-  const b = land(w.chapter);
+  const b = land(w.chapter, w.seed);
   return siteAt(w, id)?.name ?? terrainNames[b.surface[b.at(id)]];
 }
 export function navigation(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter),
+    board = land(w.chapter, w.seed),
     allowed = new Uint8Array(board.ids.length);
   const light = (k: number, r: number) => {
     const { x, y } = xy(k);
@@ -357,6 +361,7 @@ export function startWorld(
   veteran = false,
   bonus = false,
   house: House = native(chapter),
+  seed = "",
 ): World {
   const c = campaign[chapter];
   function lord(side: Side): Lord {
@@ -388,7 +393,8 @@ export function startWorld(
     chapter,
     day: 1,
     veteran,
-    map: createMap(chapter),
+    ...(seed ? { seed } : {}),
+    map: createMap(chapter, seed),
     sides: [lord(0), lord(1)],
     log: [],
     patrols: [],
@@ -522,6 +528,8 @@ export function gateTeam(p: Lord) {
 }
 export function foes(w: World, challenge: Challenge) {
   const { type, attacker, at } = challenge;
+  if (challenge.underground !== undefined)
+    return sentries(challenge.underground);
   const roaming = hunting(w, challenge);
   if (roaming !== undefined) return [roaming];
   const c = campaign[w.chapter],
@@ -577,6 +585,7 @@ export function makeBattle(
   const duel = rivalFight(w, challenge);
   const ally: Side = duel ? 0 : attacker;
   const lineup = foes(w, challenge);
+  const below = challenge.underground !== undefined;
   const mode =
     duel || type === "gate"
       ? "Campaign"
@@ -596,21 +605,21 @@ export function makeBattle(
         : fieldTeam(company.save.team),
   };
   return createBattle(save, 0, random, mode, undefined, {
-    siege: siegePlan(w, challenge, ally),
+    siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
-      ...fieldOrders(w, challenge, ally, duel),
+      ...(below ? [] : fieldOrders(w, challenge, ally, duel)),
       ...seasonOrders(w, challenge, ally, duel),
       ...careerOrders(company, save.team, true),
       ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
     ],
     foes: lineup,
-    lv: difficulty(w, at),
+    lv: below ? 5 + w.chapter + (w.veteran ? 4 : 0) : difficulty(w, at),
     boss: type === "gate",
     rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
     bonus: (id, friendly) => {
       const s = friendly ? ally : duel ? 1 : defender;
       const lord = w.sides[s];
-      const walls = at === home[s] ? wallBonus(lord) : 0;
+      const walls = !below && at === home[s] ? wallBonus(lord) : 0;
       const army = friendly || duel;
       const bonus = army
         ? careerBonus(lord, id, friendly ? save.team : lineup)
@@ -671,7 +680,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
   explore(w, s);
 }
 function collect(w: World, s: Side, id: number) {
-  if (!land(w.chapter).finds.has(id) || w.taken?.includes(id)) return;
+  if (!land(w.chapter, w.seed).finds.has(id) || w.taken?.includes(id)) return;
   const item = (["coffer", "timber", "crystal", "supplies"] as const)[
     Math.floor(Math.random() * 4)
   ];
@@ -688,7 +697,37 @@ function collect(w: World, s: Side, id: number) {
   );
   if (!s) (w.opened ??= []).push({ id, prize: bounty[item] });
 }
+export function emerge(w: World, retreat = false) {
+  const p = w.sides[0],
+    d = w.depths,
+    a = d?.party;
+  if (!a || w.pending || w.winner !== undefined || activeId(p) !== a.id)
+    return false;
+  const exit = retreat ? a.entry : passages(w)[a.node].surface;
+  if (
+    exit === undefined ||
+    (exit !== a.entry && p.companies?.some((c) => c.position === exit))
+  )
+    return false;
+  delete d.party;
+  if (exit === a.entry) return true;
+  const encounter = encounterAt(w, 0, exit);
+  if (encounter || companyAt(w.sides[1], exit)) {
+    const enemy = companyAt(w.sides[1], exit);
+    if (enemy) {
+      selectArmy(w, 1, enemy.id);
+      revealArmy(w.sides[1]);
+    }
+    p.moves = 0;
+    w.pending = { attacker: 0, at: exit, type: enemy ? "field" : "neutral" };
+  } else {
+    p.position = exit;
+    claim(w, 0, exit);
+  }
+  return true;
+}
 export function march(w: World, s: Side, to: number, trace?: number[]) {
+  if (w.depths?.party) return false;
   if (w.pending || w.winner !== undefined) return false;
   const p = w.sides[s],
     nav = navigation(w, s),
@@ -732,7 +771,7 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
         });
     }
     p.position = i;
-    if (i < offset || land(w.chapter).extras.has(i)) claim(w, s, i);
+    if (i < offset || land(w.chapter, w.seed).extras.has(i)) claim(w, s, i);
     else if (!nav.areas.has(nav.board.region[nav.board.at(i)]))
       collect(w, s, i);
     if (i === to || (i >= offset && ++walked % 4 === 0)) explore(w, s);
@@ -742,6 +781,8 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
 
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
+  if (q.underground !== undefined)
+    return "Underkeep · " + passages(w)[q.underground].name;
   const boss = hunting(w, q);
   if (boss !== undefined) return "Hunt · " + names[boss] + " · " + v.name;
   if (q.ambush) return "Forest ambush · " + locationName(w, q.at);
@@ -793,11 +834,13 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const victor = attackingWin ? attacker : other(attacker);
   const loser = other(victor);
   const v = siteAt(w, at)!;
-  const reinforcements = support(w, victor, at);
+  const reinforcements =
+    q.underground === undefined ? support(w, victor, at) : [];
   const chart = w.sides[victor].contract;
   const digging = chart?.stage === "map" && chart.target === at;
   const hp = fight.frames.at(-1)!.hp;
-  if (v?.trap && v.owner !== attacker) delete v.trap;
+  if (q.underground !== undefined) clearChamber(w, q.underground, attackingWin);
+  else if (v?.trap && v.owner !== attacker) delete v.trap;
   delete w.pending;
   for (const s of [0, 1] as const) {
     if (!duel && s !== attacker) continue;
@@ -821,10 +864,16 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     if (v?.fortified) note(w, "The defenders held " + v.name + ".");
     return;
   }
-  const caravan = cargoAt(w, loser, at);
+  const caravan =
+    q.underground === undefined ? cargoAt(w, loser, at) : undefined;
   if (caravan) note(w, payCargo(w, caravan, victor)!);
   const p = w.sides[victor];
-  if (type === "last" && attackingWin) {
+  if (q.underground !== undefined) {
+    note(
+      w,
+      "The passage through " + passages(w)[q.underground].name + " is open.",
+    );
+  } else if (type === "last" && attackingWin) {
     w.winner = victor;
     v.owner = victor;
     p.position = at;
@@ -927,7 +976,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   }
   save.gear.unshift(item);
   reward.item = item.id;
-  note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
+  if (q.underground === undefined)
+    note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
   return reward;
 }
 
@@ -1051,7 +1101,7 @@ function govern(w: World, s: Side) {
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
   );
-  const b = land(w.chapter);
+  const b = land(w.chapter, w.seed);
   const danger = (id: number) =>
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id))));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7)
@@ -1215,6 +1265,7 @@ function continueRival(w: World, trace?: number[]) {
   }
 }
 export function endDay(w: World, trace?: number[]) {
+  if (w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
   selectArmy(w, 1, 0);
   govern(w, 1);

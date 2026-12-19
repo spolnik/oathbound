@@ -41,7 +41,7 @@ export function fortify(w: World, s: Side, i: number) {
   return true;
 }
 export function woodland(w: World, id: number) {
-  const b = land(w.chapter),
+  const b = land(w.chapter, w.seed),
     k = b.at(id);
   if (
     id < offset ||
@@ -55,7 +55,7 @@ export function woodland(w: World, id: number) {
 }
 // Measure proximity on foot. A cliff face or a river is not a shortcut.
 export function within(w: World, a: number, b: number, steps: number) {
-  const board = land(w.chapter),
+  const board = land(w.chapter, w.seed),
     start = board.at(a),
     target = board.at(b);
   if (start === target) return true;
@@ -188,7 +188,7 @@ export function trade(
   blocked: (s: Side, id: number) => boolean,
   note: (text: string) => void,
 ) {
-  const b = land(w.chapter);
+  const b = land(w.chapter, w.seed);
   for (const c of [...(w.convoys ?? [])]) {
     const rival = c.side ? 0 : 1;
     for (let n = 0; n < convoyPace && c.road.length; n++) {
