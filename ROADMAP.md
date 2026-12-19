@@ -105,6 +105,10 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Remember Portrait or 3D across the Knights roster, Armory and browser reloads ([220566b](https://github.com/spolnik/oathbound/commit/220566b)).
 
+- [x] Rebuild the Hall of Vows with a 3D helmet burst, timed sound, a featured arrival and inspectable results ([2ce6512](https://github.com/spolnik/oathbound/commit/2ce6512)).
+- [x] Advance along a moving path through two waves of four guards before the boss in Dragon and all three equipment dungeons ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
+- [x] Guarantee an Epic or higher within 20 summons, preserving counter progress and backup compatibility ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
+
 ## In progress
 
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
