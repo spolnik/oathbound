@@ -110,7 +110,8 @@ test.describe("Touch controls", () => {
     const button = (name: RegExp) => page.getByRole("button", { name });
     await page.goto("/");
     await button(/^New game$/).click();
-    await button(/^Dragon$/).click();
+    await button(/^Dungeons$/).click();
+    await button(/Dragon’s Lair/).click();
     await button(/^Begin battle/).click();
     const arena = page.locator(".arena");
     const auto = arena.getByRole("switch", { name: "Auto battle" });
@@ -149,7 +150,8 @@ test("manual play tracks cooldowns and cannot target later defenders", async ({
   await page.goto("/");
   const button = (name: RegExp) => page.getByRole("button", { name }).first();
   await button(/^New game$/).click();
-  await button(/^Dragon$/).click();
+  await button(/^Dungeons$/).click();
+  await button(/Dragon’s Lair/).click();
   await page.locator(".routePreview summary").click();
   await expect(page.locator(".routePreview .face")).toHaveCount(9);
   await page.getByRole("switch", { name: "Auto battle" }).click();

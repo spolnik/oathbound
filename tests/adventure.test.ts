@@ -1,5 +1,13 @@
 import { test, expect } from "vitest";
-import { attributes, fresh, names, makeGear, equip, sets } from "../src/game";
+import {
+  attributes,
+  fresh,
+  names,
+  weaponFor,
+  makeGear,
+  equip,
+  sets,
+} from "../src/game";
 import { parseBackup } from "../src/backup";
 import { partyStats, passives, synergies } from "../src/talents";
 import { availablePoints, learn, investment } from "../src/mastery";
@@ -187,7 +195,7 @@ test("all crossings can be cleared, saved, restored and claimed exactly once", (
   s.xp.fill(2900);
   s.gear = s.team.flatMap((owner) =>
     [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
-      ...makeGear(slot, set, 6, 5),
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
       plus: 16,
       owner,
       main: set,
@@ -322,7 +330,7 @@ test("dungeon phase changes and every snapshot balance after triggered damage an
     s.xp.fill(2000);
     s.gear = s.team.flatMap((owner) =>
       [11, 11, 13, 13, 12, 12, 1].map((set, slot) => ({
-        ...makeGear(slot, set, 3, 5),
+        ...makeGear(slot, set, 3, 5, weaponFor(owner)),
         owner,
         main: 1,
         subs: [],

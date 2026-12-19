@@ -55,7 +55,8 @@ test("voice clips are exclusive to 1x and changing speed stops the speaker", asy
   });
   await page.goto("/");
   await page.getByRole("button", { name: "New game" }).click();
-  await page.getByRole("button", { name: "Dragon", exact: true }).click();
+  await page.getByRole("button", { name: "Dungeons", exact: true }).click();
+  await page.getByRole("button", { name: "Dragon’s Lair" }).click();
   await page.getByRole("button", { name: /^Begin battle/ }).click();
   const speed = page.getByTitle("Battle speed");
   await expect(speed).toHaveText("2×");
@@ -89,7 +90,8 @@ for (const width of [1366, 390])
       );
       await page.goto("/");
       await page.getByRole("button", { name: "New game" }).click();
-      await page.getByRole("button", { name: "Dragon", exact: true }).click();
+      await page.getByRole("button", { name: "Dungeons", exact: true }).click();
+      await page.getByRole("button", { name: "Dragon’s Lair" }).click();
       await page.getByRole("button", { name: /^Begin battle/ }).click();
       const arena = page.locator(".arena");
       const field = arena.locator("canvas");

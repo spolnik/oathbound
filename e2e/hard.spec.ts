@@ -76,7 +76,10 @@ for (const width of [390, 1366])
       const button = (name: string) =>
         page.getByRole("button", { name, exact: true });
       await profile(page);
-      await button(mode).click();
+      if (mode === "Dragon") {
+        await button("Dungeons").click();
+        await button("Dragon’s Lair").click();
+      } else await button("Tower").click();
       await button("Hard").click();
       await expect(button("Hard")).toHaveAttribute("aria-pressed", "true");
       if (mode === "Tower") {
@@ -142,7 +145,10 @@ for (const width of [390, 1366])
       await button(mode === "Tower" ? "Next floor" : "Next hunt").click();
       await page.reload();
       await button("Continue").click();
-      await button(mode).click();
+      if (mode === "Dragon") {
+        await button("Dungeons").click();
+        await button("Dragon’s Lair").click();
+      } else await button("Tower").click();
       await expect(button("Hard")).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator(".stageTitle h2")).toContainText(
         mode === "Tower" ? "Floor 2" : "Hunt 2",

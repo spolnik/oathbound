@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from "react";
+import { ForgeCatalog } from "./ForgeCatalog";
 import { Anvil, ShieldCheck, X } from "lucide-react";
 import {
   names,
-  rarity,
+  weaponOf,
+  weaponSlot,
+  weaponFor,
+  weaponNames,
+  canEquip,
+  gearName,
   sets,
-  slots,
   stats,
   type Save,
   type Gear,
 } from "./game";
 import {
-  craft,
   dismantle,
   reroll,
   storeKit,
   wearKit,
-  setText,
-  recipes,
   oreValue,
   protectedItem,
 } from "./forge";
@@ -62,24 +64,27 @@ function Smith({
     d.showModal();
     return () => d.close();
   }, []);
-  const [kit, setKit] = useState("A"),
-    [set, choose] = useState(item?.set ?? 0),
-    [slot, equip] = useState(item?.slot ?? 6),
-    [recipe, plan] = useState(0);
+  const [kit, setKit] = useState("A");
+  const [rework, switchPage] = useState(false);
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
   const [key, pick] = useState(item?.id);
   const g =
     save.gear.find((t) => t.id === key) ??
     (key === undefined ? save.gear[0] : undefined);
-  const r = recipes[recipe],
-    ore = save.ore ?? 0;
+  const ore = save.ore ?? 0;
   const kitIds = save.loadouts?.[id]?.[kit] ?? [];
   const stored = save.gear.filter((g) => kitIds.includes(g.id));
+  const mismatch = stored.find((g) => !canEquip(g, id));
   const blocked = stored.find((g) => g.owner !== null && g.owner !== id);
   const worn = save.gear.filter((g) => g.owner === id);
   return (
-    <dialog ref={ref} aria-label={page} className="workshop" onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-label={page}
+      className={"workshop" + (page === "Forge" && !rework ? " catalog" : "")}
+      onCancel={close}
+    >
       <div className="workshopTop">
         <button aria-label="Close workshop" onClick={close}>
           <X size={20} />
@@ -92,76 +97,39 @@ function Smith({
       {notice && <p role="status">{notice}</p>}
       {page === "Forge" ? (
         <>
-          <h3>Craft equipment</h3>
-          <div className="forgeFields">
-            <label>
-              Set
-              <select value={set} onChange={(e) => choose(+e.target.value)}>
-                {sets.map((x, i) => (
-                  <option key={i} value={i}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Slot
-              <select value={slot} onChange={(e) => equip(+e.target.value)}>
-                {slots.map((x, i) => (
-                  <option key={i} value={i}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Quality
-              <select value={recipe} onChange={(e) => plan(+e.target.value)}>
-                {recipes.map(({ rank, tier }, i) => (
-                  <option key={i} value={i}>
-                    {tier}★ {rarity[rank]}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="kitBar">
+            <button
+              aria-pressed={!rework}
+              onClick={() => {
+                switchPage(false);
+                ask("");
+                tell("");
+              }}
+            >
+              Equipment catalog
+            </button>
+            <button
+              aria-pressed={rework}
+              disabled={!save.gear.length}
+              onClick={() => {
+                switchPage(true);
+                ask("");
+                tell("");
+              }}
+            >
+              Rework & dismantle
+            </button>
           </div>
-          <p>
-            Two pieces · {setText(set)}.{" "}
-            {set >= 8 ? "This effect does not stack." : ""}{" "}
-            {r.rank === 5
-              ? "Everflame grants 5% damage and life steal."
-              : r.rank === 4
-                ? "Royal steel grants 3% damage."
-                : ""}
-          </p>
-          <button
-            className="primary"
-            disabled={ore < r.ore || save.gold < r.gold}
-            onClick={() => {
-              update((s) => {
-                const made = craft(s, set, slot, recipe);
-                if (made) {
-                  select(made.id);
-                  pick(made.id);
-                  ask("");
-                  tell(
-                    "Crafted " +
-                      sets[set] +
-                      " " +
-                      slots[slot] +
-                      ". Selected below.",
-                  );
-                }
-              });
-            }}
-          >
-            Craft · {r.ore} ore · {r.gold} gold
-          </button>
-          <p>
-            Earn ore in dungeons, especially the Ancient Forge, or dismantle
-            spare items.
-          </p>
-          {save.gear.length > 0 && (
+          {!rework ? (
+            <ForgeCatalog
+              {...{ save, update, id, item }}
+              made={(made) => {
+                select(made.id);
+                pick(made.id);
+                ask("");
+              }}
+            />
+          ) : (
             <>
               <h3>Rework an item</h3>
               <select
@@ -176,7 +144,7 @@ function Smith({
                 {!g && <option value="">Select gear</option>}
                 {save.gear.map((t, i) => (
                   <option key={t.id} value={t.id}>
-                    #{save.gear.length - i} · {sets[t.set]} {slots[t.slot]} +
+                    #{save.gear.length - i} · {sets[t.set]} {gearName(t)} +
                     {t.plus} · {t.owner === null ? "Spare" : names[t.owner]}
                   </option>
                 ))}
@@ -227,7 +195,7 @@ function Smith({
                           "Dismantled " +
                             sets[g.set] +
                             " " +
-                            slots[g.slot] +
+                            gearName(g) +
                             " · +" +
                             oreValue(g) +
                             " ore",
@@ -288,17 +256,30 @@ function Smith({
               : "Save loadout " + kit}{" "}
             · {worn.length} pieces
           </button>
-          {blocked && (
+          {stored.some((g) => g.slot === weaponSlot && !weaponOf(g)) && (
             <p>
-              Unequip {slots[blocked.slot]} from {names[blocked.owner!]} before
-              restoring.
+              Restoring this loadout permanently sets the unbound weapon’s type
+              to {weaponNames[weaponFor(id)!]}.
             </p>
+          )}
+          {mismatch ? (
+            <p>
+              {names[id]} cannot wield this {gearName(mismatch)}. Save a
+              compatible loadout to replace this one.
+            </p>
+          ) : (
+            blocked && (
+              <p>
+                Unequip {gearName(blocked)} from {names[blocked.owner!]} before
+                restoring.
+              </p>
+            )
           )}
           {stored.length > 0 && (
             <>
               <button
                 className="secondary"
-                disabled={!!blocked}
+                disabled={!!blocked || !!mismatch}
                 onClick={() => {
                   update((s) => wearKit(s, id, kit));
                   ask("");

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fresh, makeGear } from "../src/game";
+import { fresh, makeGear, weaponFor } from "../src/game";
 import { playOut } from "./battle";
 
 async function setup(page: Page) {
@@ -11,7 +11,7 @@ async function setup(page: Page) {
   s.xp.fill(2900);
   s.gear = s.team.slice(1).flatMap((owner) =>
     [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
-      ...makeGear(slot, set, 6, 5),
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
       plus: 16,
       owner,
       main: set,
@@ -54,18 +54,17 @@ for (const width of [390, 1366])
     await click("Mastery");
     await click(/Keen edge/);
     await expect(page.locator(".mastery")).toContainText("5 / 6");
-    await click("Armory");
+    await click("Gear");
     await click("Forge");
     const dialog = page.getByRole("dialog", { name: "Forge" });
     await dialog
       .getByRole("combobox", { name: "Set", exact: true })
       .selectOption("11");
-    await dialog
-      .getByRole("combobox", { name: "Slot", exact: true })
-      .selectOption("6");
+    await click("Sword");
     await dialog.getByLabel("Quality").selectOption("3");
     await click(/Craft ·/);
-    await expect(dialog).toContainText("Crafted Bloodmoon Weapon");
+    await expect(dialog).toContainText("Crafted Bloodmoon Sword");
+    await click("Rework & dismantle");
     await click(/Reroll ·/);
     await expect(dialog).toContainText("Rerolled");
     await page.screenshot({ path: info.outputPath("smith.png") });
@@ -84,9 +83,7 @@ for (const width of [390, 1366])
     await click("Equip loadout A");
     await click("Close workshop");
     await click("Forge");
-    await dialog
-      .getByRole("combobox", { name: "Slot", exact: true })
-      .selectOption("0");
+    await click("Helm");
     await click(/Craft ·/);
     await click("Close workshop");
     await click(/^Equip · Aldric/);
@@ -103,15 +100,17 @@ for (const width of [390, 1366])
     await expect(page.locator("canvas")).toHaveAttribute("data-gear", "0,6");
     await page.reload();
     await click("Continue");
-    await click("Armory");
+    await click("Knights");
+    await click("Gear");
     await expect(page.locator(".slot .gearTile:not(.vacant)")).toHaveCount(7);
     await click("Knights");
     await click("Mastery");
     await expect(page.locator(".mastery")).toContainText("6 / 6");
-    await click("Armory");
+    await click("Gear");
     await click("Forge");
     await dialog.getByLabel("Quality").selectOption("0");
     await click(/Craft ·/);
+    await click("Rework & dismantle");
     await click(/^Dismantle/);
     await click(/^Confirm dismantle/);
     await expect(dialog).toContainText("Dismantled");
@@ -250,3 +249,58 @@ test("the three sovereigns have a rig, a stance and both local voice lines", asy
   }
   expect(errors).toEqual([]);
 });
+for (const width of [390, 1366]) {
+  test(
+    "Forge catalog and weapon restrictions at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+      const errors = await setup(page);
+      const button = (name: string | RegExp) =>
+        page.getByRole("button", { name, exact: typeof name === "string" });
+      await expect(page.locator("nav button")).toHaveCount(7);
+      await button("Dungeons").click();
+      await button("Dragon’s Lair").click();
+      await expect(page.locator("nav [aria-current]")).toHaveText("Dungeons");
+      await button("Back to Dungeons").click();
+      await expect(button("Dragon’s Lair")).toBeVisible();
+      await button("Knights").click();
+      await button("Forge").click();
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      await expect(dialog.locator(".patterns button")).toHaveCount(12);
+      await expect(dialog.locator(".setPicker option")).toHaveCount(18);
+      await button("Previous set").click();
+      await expect(dialog).toContainText("Siege Sword");
+      await expect(dialog).toContainText("Ancient Forge");
+      await button("Mage staff").click();
+      await expect(dialog).toContainText("Enemy only");
+      await expect(button(/^Craft ·/)).toHaveCount(0);
+      await button("Bow").click();
+      await expect(dialog).toContainText("Sword required");
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: info.outputPath("catalog.png") });
+      await button(/^Craft ·/).click();
+      await expect(dialog).toContainText("Crafted Siege Bow");
+      await button("Close workshop").click();
+      await expect(button("Sword required")).toBeDisabled();
+      await page.getByRole("checkbox", { name: /Only gear/ }).check();
+      await expect(
+        page.locator(".stash").getByRole("button", { name: /Siege Bow/ }),
+      ).toHaveCount(0);
+      await button(/^Rowan Ranger/).click();
+      await button("Equip · Rowan").click();
+      await page.getByRole("checkbox", { name: /Only gear/ }).uncheck();
+      await button(/^Aldric Guardian/).click();
+      await expect(button("Sword required")).toBeDisabled();
+      await button(/^Finn Ranger/).click();
+      await button("Transfer · Finn").click();
+      await page.reload();
+      await button("Continue").click();
+      await button("Knights").click();
+      await button(/^Finn Ranger/).click();
+      await expect(button(/^Bow · Siege/)).toBeVisible();
+      expect(errors).toEqual([]);
+    },
+  );
+}

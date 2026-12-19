@@ -1,6 +1,6 @@
 import { portrait } from "./art";
 import {
-  Sword,
+  Swords,
   WandSparkles,
   Bird,
   Axe,
@@ -17,7 +17,10 @@ import {
   knightLevel,
   ranks,
   rarity,
-  slots,
+  weaponSlot,
+  type Weapon,
+  weaponOf,
+  gearName,
   sets,
 } from "./game";
 export type Update = (fn: (next: Save) => void) => void;
@@ -56,9 +59,30 @@ export function Face({ id, save }: { id: number; save?: Save }) {
     </span>
   );
 }
-export function Icon({ id, gear = false }: { id: number; gear?: boolean }) {
-  if (gear && id === 6)
-    return <Sword className="weaponIcon" size={28} color="#ffdd91" />;
+export function Icon({
+  id,
+  gear = false,
+  weapon,
+}: {
+  id: number;
+  gear?: boolean;
+  weapon?: Weapon;
+}) {
+  if (gear && id === weaponSlot) {
+    return weapon ? (
+      <svg
+        className="weaponIcon"
+        width="38"
+        height="38"
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+      >
+        <use href={"/weapons.svg#" + weapon} />
+      </svg>
+    ) : (
+      <Swords className="weaponIcon" size={28} color="#ffdd91" />
+    );
+  }
   return (
     <span
       aria-hidden
@@ -73,12 +97,12 @@ export function Icon({ id, gear = false }: { id: number; gear?: boolean }) {
 export function Item({ g }: { g: Gear }) {
   return (
     <span className={"item r" + g.rank}>
-      <Icon id={g.slot} gear />
+      <Icon id={g.slot} weapon={weaponOf(g)} gear />
       <span>
         <small>
           {rarity[g.rank]} · {"★".repeat(g.tier)}
         </small>
-        {sets[g.set]} {slots[g.slot]} +{g.plus}
+        {sets[g.set]} {gearName(g)} +{g.plus}
         {g.owner !== null && <em> · {names[g.owner]}</em>}
       </span>
     </span>

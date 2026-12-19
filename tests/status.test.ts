@@ -40,6 +40,7 @@ test("old and new equipment round trip with separate point bonuses", () => {
   const save = fresh();
   const base = attributes(save, 1);
   const item = drop(0);
+  if (item.weapon) item.weapon = "bow";
   item.owner = 1;
   item.subs = [];
   save.gear.push(item);

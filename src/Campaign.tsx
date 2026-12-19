@@ -54,6 +54,7 @@ export function Campaign({
   stage,
   mode,
   difficulty,
+  backToDungeons,
   select,
   battle,
   edit,
@@ -63,6 +64,7 @@ export function Campaign({
   stage: number;
   mode: Mode;
   difficulty: (index: number) => void;
+  backToDungeons: () => void;
   select: (i: number) => void;
   battle: () => void;
   edit: (slot: number) => void;
@@ -191,7 +193,13 @@ export function Campaign({
           <>
             <Showcase id={16} hunt black={hard} />
             <div className="heading">
-              <small>Equipment hunts</small>
+              <button
+                aria-label="Back to Dungeons"
+                className="backDungeons"
+                onClick={backToDungeons}
+              >
+                <ChevronLeft size={15} /> Dungeons
+              </button>
               <h1>{hard ? "The Black Dragon" : "Dragon’s Hoard"}</h1>
               <div className="progress">
                 <Flag size={16} /> {completed} / {limit(mode)} hunts cleared

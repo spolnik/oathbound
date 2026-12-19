@@ -101,7 +101,9 @@ test("mixed parties retain gear and XP across backup and can fight their own cou
   const save = fresh();
   save.team = [27, 37, 43, 48];
   save.roster.push(...save.team);
-  save.gear = [{ ...drop(8), owner: 48 }];
+  const item = drop(8);
+  if (item.weapon) item.weapon = "axe";
+  save.gear = [{ ...item, owner: 48 }];
   awardPartyXp(save, 2600.5);
   const restored = parseBackup(JSON.stringify(save));
   expect(restored).toEqual(save);

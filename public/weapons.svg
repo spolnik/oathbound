@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gold">
+      <stop stop-color="#84411e"/><stop offset=".24" stop-color="#f8bf5d"/><stop offset=".4" stop-color="#fff5c3"/>
+      <stop offset=".62" stop-color="#b36726"/><stop offset=".85" stop-color="#efb254"/><stop offset="1" stop-color="#754221"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="1" y2=".4">
+      <stop stop-color="#e2efff"/><stop offset=".26" stop-color="#7889a1"/><stop offset=".5" stop-color="#eaf7ff"/>
+      <stop offset=".51" stop-color="#55647c"/><stop offset=".85" stop-color="#9fb4ca"/><stop offset="1" stop-color="#34445a"/>
+    </linearGradient>
+    <radialGradient id="gem" cx=".35" cy=".25">
+      <stop stop-color="#efffff"/><stop offset=".42" stop-color="#6ce8ff"/><stop offset="1" stop-color="#264993"/>
+    </radialGradient>
+    <g id="haft">
+      <rect x="45" y="12" width="10" height="92" rx="3" fill="url(#gold)" stroke="#41261c" stroke-width="2"/>
+      <path d="M47 58h6v42h-6z" fill="#6e301d"/>
+      <path d="M45 62l10 4m-10 5 10 4m-10 5 10 4m-10 5 10 4" stroke="#efb264" stroke-width="2"/>
+      <path d="M50 113l-8-12 8-5 8 5z" fill="url(#gold)" stroke="#ffd584"/>
+    </g>
+    <g id="wing">
+      <path d="M46 8Q28 21 18 2Q-2 28 18 56Q24 35 46 37Z" fill="url(#steel)" stroke="#e0e5e9" stroke-width="2"/>
+      <path d="M46 16Q25 23 19 13Q14 31 20 41Q26 29 46 30Z" fill="#37475d" stroke="url(#gold)" stroke-width="3"/>
+      <path d="M46 24L21 28L37 19Z" fill="url(#gold)"/>
+    </g>
+  </defs>
+  <symbol id="sword" viewBox="0 0 100 100">
+    <g transform="rotate(43 50 50) translate(0 -8)">
+      <use href="#haft"/>
+      <path d="M50-4L60 14L58 74H42L40 14Z" fill="url(#steel)" stroke="#fff9df" stroke-width="2"/>
+      <path d="M50 8V68" stroke="#293646" stroke-width="2"/>
+      <path d="M50 44L54 64L50 74L46 64Z" fill="url(#gold)"/>
+      <path d="M50 65L74 74L81 69L78 82L50 77L22 82L19 69L26 74Z" fill="url(#gold)" stroke="#ffc972" stroke-width="2"/>
+      <path d="M50 62L59 73L50 84L41 73Z" fill="#a71c22" stroke="url(#gold)" stroke-width="4"/>
+    </g>
+  </symbol>
+  <symbol id="axe" viewBox="0 0 100 100">
+    <g transform="rotate(40 50 50) translate(0 -5)">
+      <use href="#haft"/><use href="#wing"/><use href="#wing" transform="translate(100) scale(-1 1)"/>
+      <path d="M50-2L60 21L50 48L40 21Z" fill="url(#gold)" stroke="#ffe0a2"/>
+      <path d="M50 12L55 22L50 33L45 22Z" fill="#882121"/>
+    </g>
+  </symbol>
+  <symbol id="shield" viewBox="0 0 100 100">
+    <path d="M50 3Q67 14 92 14Q94 76 50 97Q6 76 8 14Q33 14 50 3Z" fill="url(#steel)" stroke="#fdd888" stroke-width="3"/>
+    <path d="M50 14Q65 23 82 22Q82 67 50 86Q18 67 18 22Q35 23 50 14Z" fill="#742323" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M50 14L58 36L79 33L76 49L57 45L50 83L43 45L24 49L21 33L42 36Z" fill="url(#gold)"/>
+    <circle cx="50" cy="41" r="10" fill="url(#steel)" stroke="#ffd185" stroke-width="3"/>
+  </symbol>
+  <symbol id="bow" viewBox="0 0 100 100">
+    <g transform="rotate(42 50 50)">
+      <path d="M-9 68L50 91L109 68" fill="none" stroke="#f7ede1" stroke-width="2"/>
+      <path d="M-9 65C7 80 2 15 50 24C98 15 93 80 109 65" fill="none" stroke="url(#gold)" stroke-width="9"/>
+      <path d="M-8 66C7 78 2 13 50 23C98 13 93 78 108 66" fill="none" stroke="#fff4b8" stroke-width="2"/>
+      <path d="M35 21L65 21" stroke="#75422e" stroke-width="9"/>
+      <path d="M50-3V98" stroke="#f9ce79" stroke-width="5"/>
+      <path d="M50-10L60 10L50 6L40 10ZM40 76L50 83L60 76V94L50 101L40 94Z" fill="url(#steel)" stroke="#e2f6ff" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="clericStaff" viewBox="0 0 100 100">
+    <g transform="rotate(42 50 50) translate(0 -5)">
+      <use href="#haft"/>
+      <circle cx="50" cy="23" r="20" stroke="url(#gold)" stroke-width="6" fill="#662627"/>
+      <path d="M50-4L57 16L77 22L57 29L50 53L43 29L23 22L43 16Z" fill="url(#steel)" stroke="#ffdb85" stroke-width="3"/>
+      <circle cx="50" cy="22" r="7" fill="url(#gem)" stroke="#ffdb85" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="mageStaff" viewBox="0 0 100 100">
+    <g transform="rotate(38 50 50) translate(0 -5)">
+      <use href="#haft"/>
+      <circle cx="50" cy="17" r="19" fill="url(#gem)" stroke="#98d4ff" stroke-width="2"/>
+      <path d="M23 7Q28 31 50 33Q72 31 77 7Q80 37 58 41L50 57L42 41Q20 37 23 7Z" fill="url(#gold)" stroke="#ffdd99" stroke-width="2"/>
+    </g>
+  </symbol>
+</svg>

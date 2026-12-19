@@ -36,23 +36,34 @@
 @media (max-width: 550px) {
   .game nav {
     display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     height: 47px;
   }
   .game nav button {
-    font-size: 0;
+    font-size: clamp(8px, 2.25vw, 11px);
+    padding-inline: 0;
   }
   .game nav button svg {
     width: 20px;
     height: 20px;
   }
   .game nav .current {
-    font-size: 9px;
-    overflow: visible;
+    color: #ffdd91;
   }
   .game nav button {
     color: #eed6a9;
   }
+}
+.game .backDungeons {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: #ffda96;
+  padding: 6px 10px 6px 5px;
+  border: 1px solid #deb36a87;
+  background: #100e0cd9;
+  border-radius: 4px;
+  pointer-events: auto;
 }
 .underworld,
 .journey,
@@ -490,15 +501,13 @@
   }
 }
 .forgeLinks,
-.kitBar,
-.forgeFields {
+.kitBar {
   display: flex;
   gap: 7px;
   flex-wrap: wrap;
 }
 .forgeLinks button,
-.kitBar button,
-.forgeFields label {
+.kitBar button {
   flex: 1;
 }
 .forgeLinks button {
@@ -580,8 +589,9 @@
   position: static;
   background: none;
   border: 0;
-  width: 54%;
+  width: 72%;
   height: auto;
+  filter: grayscale(1);
   opacity: 0.5;
   color: #bbb;
 }
@@ -635,14 +645,14 @@
   cursor: grabbing;
 }
 .game .forgeLinks {
-  margin-bottom: 18px;
+  margin: 15px clamp(16px, 1.8vw, 32px) 0;
 }
 .gearTile .weaponIcon {
   position: static;
   background: none;
   border: none;
-  height: 57%;
-  width: 57%;
+  height: 74%;
+  width: 74%;
   padding: 0;
 }
 .game .bag .gearFilter {

@@ -1,0 +1,210 @@
+.game dialog.workshop.catalog {
+  width: min(94vw, 900px);
+}
+.workshop {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workshopTop {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+}
+.workshop .kitBar button {
+  min-width: 0;
+  font-size: clamp(12px, 2.9vw, 14px);
+}
+.blueprints {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 18px;
+}
+.blueprints section {
+  min-width: 0;
+}
+.setPicker {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  gap: 6px;
+}
+.setPicker button,
+.patterns button,
+.patternDetail {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #0b0f17;
+}
+.setPicker button {
+  color: var(--gold);
+}
+.game .setPicker select {
+  text-align: center;
+  font-weight: 600;
+  color: #ffe2ae;
+}
+.blueprints .between {
+  margin: 12px 0 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.patterns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.patterns button {
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  min-height: 77px;
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--enamel) 20%, transparent),
+      transparent 80%
+    ),
+    #0a0e16;
+}
+.patterns button[aria-pressed="true"] {
+  border-color: #ffcf77;
+  box-shadow:
+    inset 0 0 16px #f4aa462e,
+    inset 0 0 0 2px #090e17,
+    inset 0 0 0 3px #fec16b54;
+  color: #ffdf9a;
+}
+.patterns b,
+.patterns .patternLock {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: #dab574;
+  font-size: 11px;
+}
+.patterns .icon,
+.patternTitle .icon {
+  mask-image: radial-gradient(closest-side, black 74%, transparent);
+}
+.patterns .icon,
+.patterns .weaponIcon {
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 3px 4px #000);
+}
+.patternDetail {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--enamel) 16%, transparent),
+      transparent 33%
+    ),
+    #0a0f17;
+}
+.patternTitle {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.patternTitle .icon,
+.patternTitle svg {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+.patternTitle h3 {
+  font-size: 20px;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+.game .workshop .eligible {
+  color: #92d8ab;
+}
+.eligible svg {
+  vertical-align: middle;
+}
+.game .workshop .wrongWeapon,
+.game .equipmentDetails .wrongWeapon {
+  color: #ffb691;
+}
+.patternDetail p span {
+  display: block;
+  color: #b9c1cf;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.patternDetail summary {
+  font-size: 13px;
+  color: var(--gold);
+  cursor: pointer;
+}
+.patternDetail label {
+  margin-top: auto;
+}
+.patternDetail em {
+  text-align: center;
+  font-size: 12px;
+}
+.game .workshop .patternDetail p {
+  line-height: 1.4;
+  font-size: 13px;
+}
+.compatibleOnly {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--gold);
+  font-size: 13px;
+  margin-top: 12px;
+  cursor: pointer;
+  accent-color: var(--gold);
+}
+@media (max-width: 720px) {
+  .blueprints {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .patterns button {
+    font-size: 12px;
+    min-height: 56px;
+    gap: 2px;
+  }
+  .patterns .icon,
+  .patterns .weaponIcon {
+    width: 32px;
+    height: 32px;
+  }
+  .game dialog.workshop {
+    padding: 12px;
+    gap: 9px;
+    max-height: 95dvh;
+  }
+  .workshopTop {
+    padding: 10px;
+  }
+  .workshopTop small {
+    font-size: 10px;
+  }
+  .patternDetail {
+    padding: 12px;
+    gap: 8px;
+  }
+  .patternTitle h3 {
+    font-size: 17px;
+  }
+  .workshop .kitBar {
+    flex-wrap: nowrap;
+  }
+  .blueprints .between {
+    margin: 8px 0 4px;
+  }
+  .blueprints em {
+    font-size: 11px;
+  }
+}

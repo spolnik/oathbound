@@ -244,7 +244,7 @@ export const stats = [
   "Resistance",
 ];
 export const setBonus = [15, 15, 15, 10, 12, 30, 25, 25];
-const mains = [
+export const mains = [
   [2, 0],
   [0, 2, 5],
   [2, 0, 1],
@@ -402,7 +402,32 @@ export const bounty = (s: number, first: boolean, d = 0) => ({
 });
 // Each trio of dragon hunts offers all six sets at the same star tier.
 export const pool = (s: number) => [(s % 3) * 2, (s % 3) * 2 + 1];
+export const weaponSlot = 6;
+export const weaponNames = {
+  sword: "Sword",
+  axe: "Axe",
+  bow: "Bow",
+  shield: "Shield",
+  clericStaff: "Cleric staff",
+  mageStaff: "Mage staff",
+} as const;
+export type Weapon = keyof typeof weaponNames;
+export const weapons = Object.keys(weaponNames) as Weapon[];
+// Match the grips in art/knights.py. Osric fights with his shield alone.
+const roleWeapon: Record<string, Weapon | undefined> = {
+  Guardian: "sword",
+  Reaver: "axe",
+  Ranger: "bow",
+  Cleric: "clericStaff",
+  Mage: "mageStaff",
+};
+export const weaponFor = (id: number): Weapon | undefined =>
+  id === 5 ? "shield" : roleWeapon[roles[id]];
+export const obtainableWeapons = weapons.filter((w) =>
+  heroes.some((id) => weaponFor(id) === w),
+);
 export type Gear = {
+  weapon?: Weapon;
   id: string;
   slot: number;
   set: number;
@@ -413,6 +438,25 @@ export type Gear = {
   subs: [number, number][];
   owner: number | null;
 };
+// Pre-type weapons retain their wearer. Old spares bind on first equip.
+export const weaponOf = (g: Gear) =>
+  g.slot === weaponSlot
+    ? (g.weapon ?? (g.owner === null ? undefined : weaponFor(g.owner)))
+    : undefined;
+export const gearName = (g: Gear) => {
+  const w = weaponOf(g);
+  return w
+    ? weaponNames[w]
+    : g.slot === weaponSlot
+      ? "Unbound weapon"
+      : slots[g.slot];
+};
+export function canEquip(g: Gear, id: number) {
+  const w = weaponOf(g);
+  return (
+    g.slot !== weaponSlot || (!!weaponFor(id) && (!w || w === weaponFor(id)))
+  );
+}
 export type Save = {
   version: 1;
   gold: number;
@@ -446,8 +490,23 @@ export type Save = {
   legend: number;
   mythical?: number;
 };
+export function bindWornWeapons(s: Save): Save {
+  if (
+    !s.gear.some((g) => g.slot === weaponSlot && !g.weapon && g.owner !== null)
+  )
+    return s;
+  return {
+    ...s,
+    gear: s.gear.map((g) =>
+      g.slot === weaponSlot && !g.weapon && g.owner !== null
+        ? { ...g, weapon: weaponFor(g.owner) }
+        : g,
+    ),
+  };
+}
 // Older saves can have four starters and no reserve to pick from.
-export function withReserves(save: Save): Save {
+export function withReserves(initial: Save): Save {
+  const save = bindWornWeapons(initial);
   if (save.roster.length > 4) return save;
   const reserves = [4, 5, 0, 1, 2, 3]
     .filter((id) => !save.roster.includes(id))
@@ -588,8 +647,12 @@ export function makeGear(
   set: number,
   tier: number,
   rank: number,
+  weapon?: Weapon,
 ) {
   const item: Gear = {
+    ...(slot === weaponSlot
+      ? { weapon: weapon ?? pick(obtainableWeapons) }
+      : {}),
     slot,
     set,
     tier,
@@ -611,9 +674,14 @@ export function enhance(save: Save, item: Gear) {
   if (item.plus % 4 === 0) rollSub(item);
 }
 export function equip(save: Save, item: Gear, id: number | null) {
-  if (id !== null && !save.roster.includes(id)) return;
-  for (const g of save.gear)
-    if (g.owner === id && g.slot === item.slot) g.owner = null;
+  if (id !== null && (!save.roster.includes(id) || !canEquip(item, id))) return;
+  const holder = item.owner ?? id;
+  if (item.slot === weaponSlot && holder !== null)
+    item.weapon ??= weaponFor(holder);
+  if (id !== null) {
+    for (const g of save.gear)
+      if (g.owner === id && g.slot === item.slot) equip(save, g, null);
+  }
   item.owner = id;
 }
 export function awardPartyXp(save: Save, xp: number) {

@@ -1,7 +1,13 @@
 import { names, isHero } from "../src/game";
 import { playOut } from "./battle";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 test.setTimeout(90000);
+// These tests transfer gear across weapon classes. Fix the reward roll after combat starts.
+async function rollArmor(page: Page) {
+  await page.evaluate(() => {
+    Math.random = () => 0.35;
+  });
+}
 for (const [width, height] of [
   [1440, 900],
   [390, 844],
@@ -30,16 +36,19 @@ for (const [width, height] of [
       await click(/Pause/);
       await playOut(page);
       await click(/Next stage/);
-      await click(/^Dragon$/);
+      await click(/^Dungeons$/);
+      await click(/Dragon’s Lair/);
       await click(/Begin battle/);
+      await rollArmor(page);
       await playOut(page);
-      await click(/View in armory/);
+      await click(/View in Knights/);
       await click(/Enhance/);
       await click(/^Equip · Aldric/);
       await page.reload();
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByText("Watch Hill")).toBeVisible();
-      await click(/^Armory$/);
+      await click(/^Knights$/);
+      await click(/^Gear$/);
       await expect(page.getByText("Unequip · Aldric")).toBeVisible();
       await click(/^Summon$/);
       await expect(page.getByText(/Legendary in 80/)).toBeVisible();
@@ -179,10 +188,12 @@ for (const width of [390, 1366]) {
     await click(/^Elara Rare/);
     await click(/^View in Knights/);
     await expect(page.getByRole("heading", { name: "Elara" })).toBeVisible();
-    await click(/^Dragon$/);
+    await click(/^Dungeons$/);
+    await click(/Dragon’s Lair/);
     await click(/Begin battle/i);
+    await rollArmor(page);
     await playOut(page);
-    await click(/View in armory/);
+    await click(/View in Knights/);
     await click(/^Equip · Elara/);
     await expect(page.locator(".slot .gearTile:not(.vacant)")).toHaveCount(1);
     await page.screenshot({

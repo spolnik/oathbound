@@ -1,5 +1,14 @@
 import { blessings, length, bosses, type Run } from "./expedition";
-import { names, sets, slots, rarity } from "./game";
+import {
+  names,
+  sets,
+  slots,
+  rarity,
+  weaponSlot,
+  weapons,
+  canEquip,
+  bindWornWeapons,
+} from "./game";
 import { availablePoints } from "./mastery";
 import {
   expandSave,
@@ -171,6 +180,8 @@ export function parseBackup(text: string): Save {
       !integer(g.tier, 6, 1) ||
       !integer(g.plus, 16) ||
       !integer(g.slot, slots.length - 1) ||
+      (g.weapon !== undefined &&
+        (g.slot !== weaponSlot || !weapons.includes(g.weapon))) ||
       !integer(g.rank, rarity.length - 1) ||
       !integer(g.main, 5) ||
       !integer(g.set, sets.length - 1) ||
@@ -192,7 +203,11 @@ export function parseBackup(text: string): Save {
     ids.add(g.id);
     if (g.owner === null) continue;
     const key = g.owner + "-" + g.slot;
-    if (!s.roster.includes(g.owner) || occupied.has(key))
+    if (
+      !s.roster.includes(g.owner) ||
+      !canEquip(g, g.owner) ||
+      occupied.has(key)
+    )
       throw Error("Invalid owner");
     occupied.add(key);
   }
@@ -235,6 +250,6 @@ export function parseBackup(text: string): Save {
     hardCleared: 0,
     nightmareCleared: 0,
     difficulty: 0,
-    ...s,
+    ...bindWornWeapons(s),
   };
 }

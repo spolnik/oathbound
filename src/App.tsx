@@ -12,13 +12,11 @@ import { useState, useRef, useEffect } from "react";
 import {
   Map,
   Users,
-  Shield,
   Sparkles,
   BookOpen,
   Settings,
   X,
   Castle,
-  Flame,
 } from "lucide-react";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
@@ -61,23 +59,19 @@ import { Battle } from "./Battle";
 const pages = [
   "Campaign",
   "Tower",
-  "Dragon",
   "Dungeons",
   "Expedition",
   "Knights",
-  "Armory",
   "Summon",
   "Gallery",
 ] as const;
-type Page = (typeof pages)[number];
+type Page = (typeof pages)[number] | "Dragon";
 const icons = {
   Campaign: Map,
   Tower: Castle,
-  Dragon: Flame,
   Dungeons: Mountain,
   Expedition: Compass,
   Knights: Users,
-  Armory: Shield,
   Summon: Sparkles,
   Gallery: BookOpen,
 };
@@ -98,6 +92,8 @@ export function App({
   const [slot, edit] = useState<number>();
   const [error, warn] = useState("");
   const [page, go] = useState<Page>("Campaign");
+  const activeTab = page === "Dragon" ? "Dungeons" : page;
+  const [inventory, openGear] = useState(false);
   const [settings, show] = useState(false);
   const [item, selectItem] = useState("");
   const [stage, select] = useState(frontier(initial, "Campaign"));
@@ -107,6 +103,7 @@ export function App({
   const { title, chapter } = encounter(save, mode, stage);
   function navigate(i: Page, data = save) {
     go(i);
+    openGear(false);
     select(frontier(data, i === "Dungeons" ? hall : gameMode(i)));
     selectItem("");
   }
@@ -166,7 +163,8 @@ export function App({
   function openItem(id: string) {
     selectItem(id);
     select(frontier(save, "Campaign"));
-    go("Armory");
+    openGear(true);
+    go("Knights");
     end(undefined);
   }
   const travel = {
@@ -220,8 +218,8 @@ export function App({
                 <button
                   key={p}
                   title={p}
-                  className={page === p ? "current" : ""}
-                  aria-current={page === p ? "page" : undefined}
+                  className={activeTab === p ? "current" : ""}
+                  aria-current={activeTab === p ? "page" : undefined}
                   onClick={() => {
                     navigate(p);
                   }}
@@ -259,14 +257,15 @@ export function App({
         ) : page === "Dragon" && fight ? null : page === mode ? (
           <Campaign
             {...{ save, stage, select, mode, difficulty, control }}
+            backToDungeons={() => navigate("Dungeons")}
             battle={() => start(createBattle(save, stage, Math.random, mode))}
             edit={edit}
           />
-        ) : page === "Knights" || page === "Armory" ? (
+        ) : page === "Knights" ? (
           <Company
             {...{ save, update, knight, choose }}
-            inventory={page === "Armory"}
-            open={(gear) => go(gear ? "Armory" : "Knights")}
+            inventory={inventory}
+            open={openGear}
             initial={item}
             play={() => navigate("Dragon")}
           />
@@ -358,7 +357,7 @@ export function App({
                     onClick={() => openItem(save.gear[0].id)}
                   >
                     <Item g={save.gear[0]} />+{dungeonOre(mode, stage)} ore ·
-                    View in armory
+                    View in Knights
                   </button>
                 )}
                 {(mode === "Dragon" || mode === "Tower") &&

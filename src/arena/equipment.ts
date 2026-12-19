@@ -1,11 +1,7 @@
 import * as T from "three";
 import { proportions, sets, type Gear } from "../game";
 
-const enamel = [
-  0x6399d9, 0xec6b42, 0x55ca89, 0x5edde9, 0xcf83e9, 0xf4af42, 0x9a7aff,
-  0x4994f2, 0xa5ecff, 0xffeee0, 0x58ccc8, 0xce2649, 0xb581e9, 0x7dcb37,
-  0xff531e, 0xe68c34, 0x7565ec, 0xffc763,
-];
+import { enamel } from "../enamel";
 const rim = [0x9e9c97, 0x78b681, 0x69beff, 0xbd82fa, 0xffc660, 0xff6540];
 const tint = (g: Gear) =>
   new T.Color(enamel[g.set]).lerp(new T.Color(rim[g.rank]), 0.22);

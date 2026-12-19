@@ -5,6 +5,10 @@ import {
   sets,
   setBonus,
   slots,
+  weaponSlot,
+  obtainableWeapons,
+  type Weapon,
+  canEquip,
   makeGear,
   equip,
 } from "./game";
@@ -56,10 +60,17 @@ function spend(s: Save, ore: number, gold: number) {
   s.gold -= gold;
   return true;
 }
-export function craft(s: Save, set: number, slot: number, recipe: number) {
+export function craft(
+  s: Save,
+  set: number,
+  slot: number,
+  recipe: number,
+  weapon: Weapon = "sword",
+) {
+  if (slot === weaponSlot && !obtainableWeapons.includes(weapon)) return;
   const r = recipes[recipe];
   if (!r || !sets[set] || !slots[slot] || !spend(s, r.ore, r.gold)) return;
-  const item = makeGear(slot, set, r.tier, r.rank);
+  const item = makeGear(slot, set, r.tier, r.rank, weapon);
   s.gear.unshift(item);
   return item;
 }
@@ -95,9 +106,9 @@ export function wearKit(s: Save, id: number, name: string) {
   const items = s.gear.filter((g) => ids.includes(g.id));
   if (
     items.length !== ids.length ||
-    items.some((g) => g.owner !== null && g.owner !== id)
+    items.some((g) => !canEquip(g, id) || (g.owner !== null && g.owner !== id))
   )
     return;
-  for (const g of s.gear) if (g.owner === id) g.owner = null;
+  for (const g of s.gear) if (g.owner === id) equip(s, g, null);
   for (const g of items) equip(s, g, id);
 }

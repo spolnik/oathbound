@@ -26,6 +26,13 @@ import {
   stats,
   sets,
   slots,
+  weaponSlot,
+  weaponNames,
+  weaponFor,
+  weaponOf,
+  gearName,
+  canEquip,
+  type Weapon,
   knightLevel,
   trainingQuote,
   train,
@@ -113,10 +120,18 @@ function Roster({
   );
 }
 
-function GearTile({ gear, slot }: { gear?: Gear; slot: number }) {
+function GearTile({
+  gear,
+  slot,
+  weapon,
+}: {
+  gear?: Gear;
+  slot: number;
+  weapon?: Weapon;
+}) {
   return (
     <span className={"gearTile " + (gear ? "r" + gear.rank : "vacant")}>
-      <Icon id={slot} gear />
+      <Icon id={slot} gear weapon={gear ? weaponOf(gear) : weapon} />
       {gear ? (
         <>
           <span className="starCount">★{gear.tier}</span>
@@ -285,6 +300,8 @@ function EquipmentDetails({
   g,
 }: Pick<Props, "save" | "knight" | "update"> & { g: Gear }) {
   const wearing = g.owner === knight;
+  const compatible = canEquip(g, knight);
+  const required = weaponNames[weaponFor(knight)!];
   const old = save.gear.find(
     (t) => t.owner === knight && t.slot === g.slot && t.id !== g.id,
   );
@@ -315,7 +332,22 @@ function EquipmentDetails({
         )}
       </p>
       {relic(g) && <p className="affix">{relic(g)}</p>}
-      {old && (
+      {!compatible && (
+        <p className="wrongWeapon">
+          {names[knight]} · {required} required.{" "}
+          {save.roster
+            .filter((i) => canEquip(g, i))
+            .map((i) => names[i])
+            .join(", ") || "No one in your roster"}{" "}
+          can wield this {gearName(g)}.
+        </p>
+      )}
+      {g.slot === weaponSlot && !weaponOf(g) && (
+        <p>
+          Equipping this older weapon permanently sets its type to {required}.
+        </p>
+      )}
+      {compatible && old && (
         <p className="replaces">
           <ArrowLeftRight size={14} /> Replaces {sets[old.set]} +{old.plus} (
           {stats[old.main]} +{mainValue(old)}%).
@@ -323,6 +355,7 @@ function EquipmentDetails({
       )}
       <button
         className="primary"
+        disabled={!compatible}
         onClick={() => {
           sell(false);
           update((s) =>
@@ -334,8 +367,11 @@ function EquipmentDetails({
           );
         }}
       >
-        {wearing ? "Unequip" : g.owner === null ? "Equip" : "Transfer"} ·{" "}
-        {names[knight]}
+        {compatible
+          ? (wearing ? "Unequip" : g.owner === null ? "Equip" : "Transfer") +
+            " · " +
+            names[knight]
+          : required + " required"}
       </button>
       <button
         className="secondary"
@@ -401,6 +437,7 @@ export function Company({
     if (knight !== selected) choose(knight);
   }, [knight, selected, choose]);
   const [showSkills, setSkills] = useState<boolean | "mastery">(false);
+  const [fitsOnly, setFitsOnly] = useState(false);
   const [group, setGroup] = useState(-1);
   const [filter, filterBy] = useState(-1);
   const [item, select] = useState(initial);
@@ -409,7 +446,9 @@ export function Company({
   const worn = save.gear.filter((g) => g.owner === knight);
   const items = save.gear.filter(
     (g) =>
-      (filter === -1 || g.slot === filter) && (group === -1 || g.set === group),
+      (!fitsOnly || canEquip(g, knight)) &&
+      (filter === -1 || g.slot === filter) &&
+      (group === -1 || g.set === group),
   );
   const current =
     items.find((g) => g.id === item) ??
@@ -482,7 +521,9 @@ export function Company({
                 gear={worn}
                 active={inventory || worn.length > 0}
               />
-              {slots.map((label, i) => {
+              {slots.map((slot, i) => {
+                const weapon = i === weaponSlot ? weaponFor(knight) : undefined;
+                const label = weapon ? weaponNames[weapon] : slot;
                 const g = worn.find((t) => t.slot === i);
                 const description = g ? sets[g.set] + " +" + g.plus : "Empty";
                 return (
@@ -494,7 +535,7 @@ export function Company({
                     aria-pressed={inventory && i === filter}
                     onClick={() => showGear(i)}
                   >
-                    <GearTile gear={g} slot={i} />
+                    <GearTile gear={g} slot={i} weapon={weapon} />
                     {label}
                   </button>
                 );
@@ -548,20 +589,25 @@ export function Company({
                 Gear
               </button>
             </div>
+            {(inventory || !showSkills) && (
+              <Workshop
+                {...{ save, update }}
+                item={inventory ? current : undefined}
+                id={knight}
+                select={(id) => {
+                  select(id);
+                  open(true);
+                  tools.current?.scrollTo(0, 0);
+                  setFitsOnly(false);
+                  filterBy(-1);
+                  setGroup(-1);
+                }}
+              />
+            )}
             {inventory ? (
               <section className="bag" aria-label="Equipment inventory">
-                <Workshop
-                  {...{ save, update }}
-                  item={current}
-                  id={knight}
-                  select={(id) => {
-                    select(id);
-                    filterBy(-1);
-                    setGroup(-1);
-                  }}
-                />
                 <div className="between">
-                  <h3>Armory · {items.length}</h3>
+                  <h3>Gear · {items.length}</h3>
                   <select
                     aria-label="Filter slot"
                     value={filter}
@@ -593,17 +639,28 @@ export function Company({
                     })}
                   </select>
                 )}
+                {save.gear.some((g) => g.slot === weaponSlot) && (
+                  <label className="compatibleOnly">
+                    <input
+                      type="checkbox"
+                      checked={fitsOnly}
+                      onChange={(e) => setFitsOnly(e.target.checked)}
+                    />
+                    Only gear for {names[knight]} ·{" "}
+                    {weaponNames[weaponFor(knight)!]}
+                  </label>
+                )}
                 {items.length ? (
                   <div className="stash">
                     {items.map((g) => (
                       <button
                         key={g.id}
                         aria-pressed={g === current}
-                        title={sets[g.set] + " " + slots[g.slot]}
+                        title={sets[g.set] + " " + gearName(g)}
                         aria-label={[
                           rarity[g.rank],
                           sets[g.set],
-                          slots[g.slot],
+                          gearName(g),
                           "+" + g.plus,
                           g.owner === null ? "Unequipped" : names[g.owner],
                         ].join(" ")}
@@ -620,16 +677,15 @@ export function Company({
                   <div className="noGear">
                     <Icon id={8} />
                     <h3>
-                      {save.gear.length
-                        ? "No matching gear"
-                        : "Your armory is empty"}
+                      {save.gear.length ? "No matching gear" : "No gear yet"}
                     </h3>
-                    <p>Defeat Ashwing to earn equipment.</p>
-                    {(filter !== -1 || group !== -1) &&
+                    <p>Craft gear in the Forge or win it in Dungeons.</p>
+                    {(fitsOnly || filter !== -1 || group !== -1) &&
                       save.gear.length > 0 && (
                         <button
                           className="secondary"
                           onClick={() => {
+                            setFitsOnly(false);
                             setGroup(-1);
                             showGear(-1);
                           }}

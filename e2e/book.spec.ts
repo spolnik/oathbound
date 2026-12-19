@@ -44,7 +44,7 @@ for (const width of [1366, 390]) {
       await expect(page.locator(".fullKnight.fitted")).toBeVisible();
       await canvas.press("ArrowRight");
       await page.screenshot({ path: info.outputPath("knight3D.png") });
-      await button("Armory").click();
+      await button("Gear").click();
       await button("Portrait").click();
       await expect(canvas).toHaveCount(0);
       await expect(
@@ -53,7 +53,8 @@ for (const width of [1366, 390]) {
       await page.screenshot({ path: info.outputPath("portrait.png") });
       await page.reload();
       await button("Continue").click();
-      await button("Armory").click();
+      await button("Knights").click();
+      await button("Gear").click();
       await expect(button("Portrait")).toHaveAttribute("aria-pressed", "true");
       await expect(canvas).toHaveCount(0);
     },
