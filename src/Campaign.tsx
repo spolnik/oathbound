@@ -290,8 +290,8 @@ export function Campaign({
             ))}
             {mode === "Dragon" && (
               <p>
-                Breath can Burn the party twice every third round. Scorching
-                gale dives on one knight and can lower Defense.
+                Furnace breath adds two Burns. Cleanse before Ignition every
+                third action. Ashwing gains 15% attack below half HP.
               </p>
             )}
           </div>
@@ -346,7 +346,10 @@ export function Campaign({
                 ? "Every tenth floor awards 500 gems on first clear."
                 : pool(stage)
                     .map((i) => sets[i])
-                    .join(" or ") + " set"}
+                    .join(" or ") +
+                  " set · " +
+                  (1 + Math.floor(stage / 3)) +
+                  " ore"}
           </p>
           {odds && (
             <details className="dropOdds" key={stage + "-" + hard}>

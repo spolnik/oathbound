@@ -17,6 +17,7 @@ import {
 import {
   names,
   elements,
+  isSovereign,
   mages,
   wyvern,
   heroes,
@@ -63,6 +64,9 @@ const histories = [
   "Orren planted an acorn in the mortar of his cell. Its roots now hold the fortress together, raising walls of living stone wherever his allies stand.",
   "Zephyra once measured the distance between lightning and thunder for the royal fleet. At the top of the Tower she learned to steal the silence between them.",
   "The wardens hatch Vesperwings in pairs. One circles while the other strikes. Their venom turns the silver on a knight’s shield black long before the knight feels the sting.",
+  "The Ice Queen sealed the cathedral doors on the night of her coronation. The choir still sings beneath the blue ice. Every third bell, the snow answers.",
+  "The Lich Emperor collects a tithe from the living to pay his fallen sentries. Green fire burns in the old city wherever a debt remains.",
+  "The last of the mountain smiths struck his hammer into the heart of a volcano. The Titan woke, and the forge has never cooled.",
 ];
 
 // Each entry occupies a fixed spread, even when the index is filtered.
@@ -86,6 +90,8 @@ const label = (id: number) =>
         ? "Boss"
         : "Enemy";
 function encounter(id: number) {
+  if (isSovereign(id))
+    return ["Frozen Cathedral", "Necropolis", "Ancient Forge"][id - 65];
   if (mages.includes(id) || id === wyvern)
     return "Tower floor " + (id === wyvern ? 10 : 10 * (mages.indexOf(id) + 1));
   if (id === 16) return "Dragon hunt 1";
@@ -367,7 +373,11 @@ export function Gallery({
       {skill ? (
         <article className="biography" aria-label="Knight history">
           <div className="plate">
-            <Showcase id={id} preview={preview} />
+            <Showcase
+              id={id}
+              gear={save?.gear.filter((g) => g.owner === id)}
+              preview={preview}
+            />
             <div className="gallerySteps">
               <button
                 disabled={sequence.length < 2}
@@ -398,11 +408,13 @@ export function Gallery({
               <h2>{names[id]}</h2>
               <small>
                 {ranks[id] >= 4 && <Crown size={15} />} {label(id)} ·{" "}
-                {(mages.includes(id)
-                  ? elements[mages.indexOf(id)] + " · Tower"
-                  : id === wyvern
-                    ? "Tower"
-                    : realmUnit(id)?.race) ??
+                {(isSovereign(id)
+                  ? "Dungeon"
+                  : mages.includes(id)
+                    ? elements[mages.indexOf(id)] + " · Tower"
+                    : id === wyvern
+                      ? "Tower"
+                      : realmUnit(id)?.race) ??
                   (id === 16
                     ? "Dragon hunts"
                     : !isHero(id)

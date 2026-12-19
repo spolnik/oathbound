@@ -139,6 +139,17 @@ const abilities: Skill[][] = [
     attack("Venom fang", 82, 0, { poison: 1 }),
     attack("Acid spray", 39, 4, { group: true, poison: 1 }),
   ],
+  [
+    attack("Shardfall"),
+    pierce("Crystal lance", 155),
+    sweep("Polar wind", 70, 4),
+  ],
+  [
+    attack("Mortuary flame"),
+    attack("Corpse bloom", 52, 3, { group: true, poison: 1 }),
+    pierce("Sepulchral rite", 146, 4),
+  ],
+  [attack("Sledge"), sweep("Anvil song", 72), pierce("Hammer of suns", 161, 4)],
 ];
 
 abilities.forEach((moves, id) => moves.push(signatures[id]));

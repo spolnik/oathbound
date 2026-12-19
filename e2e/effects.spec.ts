@@ -136,7 +136,7 @@ test("manual play can bless a healthy party from the battlefield", async ({
   await page.getByRole("button", { name: "Battle effects" }).click();
   const panel = page.getByRole("dialog");
   await expect(panel).toContainText("Accuracy up");
-  await expect(panel).toContainText("610 / 610 HP");
+  await expect(panel).toContainText("656 / 656 HP");
   await page.keyboard.press("Escape");
   await page.screenshot({ path: info.outputPath("blessing.png") });
 });

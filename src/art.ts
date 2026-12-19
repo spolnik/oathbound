@@ -4,12 +4,19 @@ import {
   specialArt,
   specialAtlas,
   specialFull,
+  isSovereign,
   mages,
   wyvern,
 } from "./game";
 
 // Source rectangles are in the 1254px atlas shared with Blender.
 export function portrait(id: number) {
+  if (isSovereign(id))
+    return {
+      backgroundImage: "url(/sovereigns.webp)",
+      backgroundSize: "300% 300%",
+      backgroundPosition: (id - 65) * 50 + "% top",
+    };
   const idx = mages.indexOf(id);
   if (idx >= 0)
     return {
@@ -52,6 +59,12 @@ export function portrait(id: number) {
   };
 }
 export function illustration(id: number, banner = false) {
+  if (isSovereign(id))
+    return {
+      backgroundImage: "url(/sovereigns.webp)",
+      backgroundSize: banner ? "300% auto" : "300% 150%",
+      backgroundPosition: (id - 65) * 50 + (banner ? "% 47%" : "% bottom"),
+    };
   const idx = mages.indexOf(id);
   if (idx >= 0)
     return {

@@ -160,6 +160,27 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
   });
   if (!("rest" in k)) return;
   const [right, left] = k.arms;
+  if (id === 67) {
+    // Unlike the hanging axes, the titan holds an upright, left-handed maul.
+    const wind = smooth((p - 0.04) / 0.28) * (1 - smooth((p - 0.32) / 0.21));
+    const slam =
+      smooth((p - 0.33) / (impact - 0.33)) * (1 - smooth((p - 0.62) / 0.33));
+    left.arm.rotation.x -= 0.4 * ready + 0.95 * wind + 0.52 * slam;
+    left.elbow.rotation.x -= 0.32 * ready + 0.22 * wind;
+    left.arm.rotation.z += 0.25 * ready;
+    right.elbow.rotation.x -= 0.72 * ready;
+    right.arm.rotation.z -= 0.32 * ready;
+    k.body.rotation.x += 0.22 * slam;
+    const pitch =
+      0.25 - 0.91 * wind + (Math.PI / 2 - 0.25) * slam + 1.25 * down;
+    left.hand.quaternion
+      .copy(k.body.quaternion)
+      .multiply(left.arm.quaternion)
+      .multiply(left.elbow.quaternion)
+      .invert()
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch));
+    return;
+  }
   if (reaver) {
     readyAxe(k, id, p, down);
     if (twoHandedAxe(id)) return;

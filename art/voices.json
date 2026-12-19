@@ -518,5 +518,29 @@
       "Taste my sting!",
       "Venom in your veins."
     ]
+  },
+  {
+    "name": "Ice Queen",
+    "voice": "bf_emma af_kore 73 94 93",
+    "lines": [
+      "Kneel in the snow.",
+      "Let the last bell freeze."
+    ]
+  },
+  {
+    "name": "Lich Emperor",
+    "voice": "bm_fable am_onyx 56 93 79",
+    "lines": [
+      "The grave remembers.",
+      "Rise, my legion!"
+    ]
+  },
+  {
+    "name": "Magma Titan",
+    "voice": "am_onyx bm_fable 79 101 68",
+    "lines": [
+      "Into the furnace!",
+      "Break upon my anvil!"
+    ]
   }
 ]

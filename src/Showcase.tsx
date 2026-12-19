@@ -42,11 +42,13 @@ export function Showcase({
   id,
   hunt = false,
   black = false,
+  gear = [],
   preview,
 }: {
   id: number;
   hunt?: boolean;
   black?: boolean;
+  gear?: import("./game").Gear[];
   preview?: React.Ref<(index: number) => void>;
 }) {
   const take = useRef(0);
@@ -106,7 +108,7 @@ export function Showcase({
       .then(async ({ viewer, prepareKnights }) => {
         await prepareKnights([id]);
         if (!disposed) {
-          stop = viewer(canvas.current!, id, undefined, black);
+          stop = viewer(canvas.current!, id, undefined, black, gear);
           setPending(false);
           if (request.current !== null)
             perform(request.current, undefined, true);
@@ -125,7 +127,7 @@ export function Showcase({
       cancel();
       stop();
     };
-  }, [id, mode, compare, black]);
+  }, [id, mode, compare, black, gear.map((g) => g.id).join(",")]);
 
   const model = (
     <div className="artViewport">

@@ -69,6 +69,9 @@ const chants = [
   "venom quake wall",
   "storm gust storm",
   "venom thorn",
+  "frost tide gust",
+  "venom void eclipse",
+  "quake fire chains",
 ];
 export const timbres = {
   wall: [0xe9c384, 98],
@@ -125,5 +128,5 @@ const books = names.map((_, id) =>
 );
 export function motif(id: number, skill?: Skill): Motif | undefined {
   if (!skill?.cooldown) return;
-  return books[id]?.[kit(id).indexOf(skill) - 1];
+  return books[id]?.[Math.max(0, kit(id).indexOf(skill) - 1)];
 }

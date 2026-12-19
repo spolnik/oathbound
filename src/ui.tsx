@@ -1,5 +1,6 @@
 import { portrait } from "./art";
 import {
+  Sword,
   WandSparkles,
   Bird,
   Axe,
@@ -55,7 +56,9 @@ export function Face({ id, save }: { id: number; save?: Save }) {
     </span>
   );
 }
-export function Icon({ id }: { id: number }) {
+export function Icon({ id, gear = false }: { id: number; gear?: boolean }) {
+  if (gear && id === 6)
+    return <Sword className="weaponIcon" size={28} color="#ffdd91" />;
   return (
     <span
       aria-hidden
@@ -70,7 +73,7 @@ export function Icon({ id }: { id: number }) {
 export function Item({ g }: { g: Gear }) {
   return (
     <span className={"item r" + g.rank}>
-      <Icon id={g.slot} />
+      <Icon id={g.slot} gear />
       <span>
         <small>
           {rarity[g.rank]} · {"★".repeat(g.tier)}

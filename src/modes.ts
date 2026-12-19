@@ -16,7 +16,20 @@ import {
   drop,
 } from "./game";
 
-export type Mode = "Campaign" | "Tower" | "Dragon";
+import { runLevel } from "./expedition";
+export const dungeons = ["Cathedral", "Necropolis", "Forge"] as const;
+export const halls = ["Frozen Cathedral", "Necropolis", "Ancient Forge"];
+export type Dungeon = (typeof dungeons)[number];
+export type Mode = "Campaign" | "Tower" | "Dragon" | Dungeon | "Expedition";
+export const dungeon = (mode: Mode) => dungeons.indexOf(mode as Dungeon);
+export const spoils = [
+  [7, 8, 9, 10],
+  [11, 12, 13, 6],
+  [14, 15, 16, 17],
+];
+export function dungeonOre(mode: Mode, stage: number) {
+  return (mode === "Forge" ? 5 : 1) + Math.floor(stage / 3);
+}
 // Alternate pressure on the party with ranged, cleave and taunt lineups.
 const towerParties = [
   [12, 13, 13, 12],
@@ -49,7 +62,15 @@ function towerFoes(s: number) {
   return party;
 }
 export const limit = (mode: Mode) =>
-  mode === "Tower" ? 100 : mode === "Dragon" ? 15 : stages.length;
+  dungeon(mode) >= 0
+    ? 10
+    : mode === "Expedition"
+      ? 3
+      : mode === "Tower"
+        ? 100
+        : mode === "Dragon"
+          ? 15
+          : stages.length;
 export function hardUnlocked(save: Save, mode: Mode) {
   return mode === "Dragon"
     ? save.dragon === limit(mode)
@@ -62,12 +83,17 @@ export function hardTrial(save: Save, mode: Mode) {
   );
 }
 export function chooseTrial(save: Save, mode: Mode, hard: boolean) {
-  if (mode === "Campaign" || (hard && !hardUnlocked(save, mode)))
+  if (
+    (mode !== "Dragon" && mode !== "Tower") ||
+    (hard && !hardUnlocked(save, mode))
+  )
     throw Error("Difficulty locked");
   if (mode === "Dragon") save.dragonHard = hard;
   else save.towerHard = hard;
 }
 export function progress(save: Save, mode: Mode) {
+  if (dungeon(mode) >= 0) return save.depths?.[dungeon(mode)] ?? 0;
+  if (mode === "Expedition") return 0;
   if (hardTrial(save, mode))
     return (mode === "Tower" ? save.hardTower : save.hardDragon) ?? 0;
   return mode === "Tower"
@@ -82,6 +108,30 @@ export function encounter(save: Save, mode: Mode, s: number) {
   if (!Number.isInteger(s) || s < 0 || s >= limit(mode))
     throw Error("Unknown encounter");
   const hard = hardTrial(save, mode);
+  const h = dungeon(mode);
+  if (h >= 0)
+    return {
+      title: halls[h] + " · Depth " + (s + 1),
+      chapter: h + 6,
+      foes: h === 1 ? [66, 14, 12] : [65 + h],
+      // Six introductory depths, then require gear and a deliberate party.
+      lv: [3, 7, 11, 15, 19, 24, 31, 40, 50, 62][s],
+      boss: true,
+    };
+  if (mode === "Expedition") {
+    const r = save.run,
+      n = r?.map[r.floor][s];
+    return {
+      title:
+        r && n
+          ? "Crossing " + (r.floor + 1) + " · " + n.kind
+          : "Eternal Expedition",
+      chapter: 9,
+      foes: n?.foes ?? [],
+      lv: r ? runLevel(r) : 1,
+      boss: n?.kind === "Boss",
+    };
+  }
   if (mode === "Dragon")
     return {
       title: (hard ? "Black Ashwing" : "Ashwing") + " · Hunt " + (s + 1),
@@ -137,13 +187,22 @@ export function victory(save: Save, mode: Mode, s: number) {
     s > progress(save, mode)
   )
     throw Error("Stage unavailable");
+  if (mode === "Expedition") throw Error("Expeditions resolve on the route");
   if (mode === "Campaign") return reward(save, s);
   const hard = hardTrial(save, mode);
   if (mode === "Tower") {
     save.shards += gems(s, first, hard);
     if (first) save[hard ? "hardTower" : "tower"] = s + 1;
+  } else if (dungeon(mode) >= 0) {
+    const h = dungeon(mode);
+    const item = drop(s >= 7 ? (s - 7) * 7 : s * 2, s >= 7);
+    item.set = spoils[h][Math.floor(Math.random() * 4)];
+    save.gear.unshift(item);
+    save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
+    if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;
   } else {
     save.gear.unshift(drop(s, hard));
+    save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) save[hard ? "hardDragon" : "dragon"] = s + 1;
   }
   return awardPartyXp(save, battleXp(mode, encounter(save, mode, s).lv, first));

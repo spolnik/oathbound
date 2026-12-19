@@ -85,3 +85,89 @@
   box-sizing: content-box;
   border: 1px solid #aa8655;
 }
+.innate,
+.mastery {
+  padding: 16px;
+  background: linear-gradient(115deg, #c59a4517, transparent);
+  border-top: 1px solid #97774966;
+}
+.innate h3,
+.mastery h2 {
+  margin: 5px 0;
+}
+.innate b,
+.command b {
+  color: var(--gold);
+}
+.innate p + p {
+  margin-top: 7px;
+}
+.command {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid #93734d66;
+  padding-top: 10px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.command button,
+.mastery section button {
+  padding: 7px;
+  border: 1px solid #b99451aa;
+  background: #332818;
+  color: #f6d590;
+  border-radius: 4px;
+}
+.mastery p,
+.mastery section button {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.mastery h3,
+.mastery section button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mastery h3 {
+  margin: 18px 0 5px;
+  color: #f6c480;
+}
+.mastery section:nth-of-type(2) h3 {
+  color: #8ed8eb;
+}
+.mastery section:nth-of-type(3) h3 {
+  color: #9edba7;
+}
+.mastery section button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 4px;
+}
+.mastery b {
+  display: block;
+  color: white;
+}
+.mastery button[aria-pressed="true"] {
+  background: #153129;
+  color: #91ddbc;
+  opacity: 1;
+  border-color: #40816a;
+}
+.mastery section button:disabled:not([aria-pressed="true"]) {
+  background: #121822;
+  border-color: #4e4e53;
+  opacity: 0.72;
+  color: #bac5cd;
+}
+.mastery > button {
+  margin-top: 12px;
+}
+.gearTools .toolTabs button {
+  font-size: clamp(11px, 1vw, 14px);
+}
+@media (max-width: 1450px) {
+  .gearTools .toolTabs button svg {
+    display: none;
+  }
+}

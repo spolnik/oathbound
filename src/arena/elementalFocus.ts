@@ -1,6 +1,6 @@
 import * as T from "three";
 import { glow, haze } from "./effects";
-import { mages } from "../game";
+import { focusElement } from "../game";
 
 export const elementalColors = [0xff5311, 0x55cdff, 0xa0f619, 0xbc69ff];
 const tau = 2 * Math.PI;
@@ -196,7 +196,7 @@ export function animateFoci(
   arms: { hand: T.Object3D }[],
   map: T.Texture = haze(),
 ) {
-  const element = mages.indexOf(id);
+  const element = focusElement(id);
   const color = elementalColors[element];
   const updates = arms.map(({ hand }, index) => {
     const anchor = hand.userData.focus;

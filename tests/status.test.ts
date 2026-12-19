@@ -156,6 +156,10 @@ test("immortality floors fatal damage until the protected unit acts", () => {
   expect(breath?.hp.slice(1, 4)).toEqual([0, 0, 0]);
   expect(b.frames.at(-1)?.hp[0]).toBe(1);
   b.advance({ skill: 0, target: 4 });
+  expect(
+    b.frames.some((f) => f.log.includes("Grace of dawn") && f.hp[1] > 0),
+  ).toBe(true);
+  while (b.turn && b.turn.round <= 2) b.advance({ skill: 0, target: 4 });
   expect(b.frames.at(-1)?.hp[0]).toBe(0);
 });
 test("Auto credits actual healing and damage across encounters and never repeats turns", () => {
@@ -224,7 +228,14 @@ test("Auto uses every signature across mixed parties and all encounters", () => 
     const save = fresh();
     save.difficulty = n % difficulties.length;
     save.xp.fill(2 * n * xpPerLevel);
-    for (const mode of ["Campaign", "Tower", "Dragon"] as const) {
+    for (const mode of [
+      "Campaign",
+      "Tower",
+      "Dragon",
+      "Cathedral",
+      "Necropolis",
+      "Forge",
+    ] as const) {
       for (let stage = 0; stage < limit(mode); stage++) {
         save.team = Array.from(
           { length: 4 },

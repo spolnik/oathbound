@@ -1,3 +1,4 @@
+import { masteryBonus } from "./mastery";
 import recruits from "./realms.json" with { type: "json" };
 export const realmUnits = recruits;
 export const realmUnit = (id: number) =>
@@ -25,6 +26,11 @@ export const houses = [
 ];
 // Tower defenders occupy enemy-only IDs after the three royal courts.
 export const mages = [60, 61, 62, 63];
+export const sovereigns = [65, 66, 67];
+export const isSovereign = (id: number) => sovereigns.includes(id);
+export const focusElement = (id: number) =>
+  id === 65 ? 1 : id === 66 ? 2 : mages.indexOf(id);
+export const hasFocus = (id: number) => focusElement(id) >= 0;
 export const veyr = 60,
   wyvern = 64;
 export const drake = (id: number) => id === 16 || id === wyvern;
@@ -55,6 +61,9 @@ export const names = [
   "Orren",
   "Zephyra",
   "Vesperwing",
+  "Ice Queen",
+  "Lich Emperor",
+  "Magma Titan",
 ];
 // IDs are persisted. Enemy-only slots 12–16 stay in place.
 export const flamus = 17,
@@ -86,6 +95,9 @@ export const ranks = [
   5,
   5,
   3,
+  5,
+  5,
+  5,
 ];
 export const heroes = [
   0,
@@ -134,6 +146,9 @@ export const house = [
   -1,
   -1,
   -1,
+  -1,
+  -1,
+  -1,
 ];
 export const roles = [
   "Guardian",
@@ -161,6 +176,9 @@ export const roles = [
   "Mage",
   "Mage",
   "Wyvern",
+  "Mage",
+  "Mage",
+  "Reaver",
 ];
 export const skills = {
   Mage: ["Elemental magic", "Commands an element from the Tower."],
@@ -192,6 +210,7 @@ export const slots = [
   "Gauntlets",
   "Greaves",
   "Boots",
+  "Weapon",
 ];
 export const sets = [
   "Vanguard",
@@ -200,6 +219,18 @@ export const sets = [
   "Windrider",
   "Marksman",
   "Executioner",
+  "Oracle",
+  "Glacier",
+  "Hoarfrost",
+  "Purity",
+  "Aegis",
+  "Bloodmoon",
+  "Revenant",
+  "Viper",
+  "Inferno",
+  "Ravager",
+  "Tempest",
+  "Siege",
 ];
 export const stats = [
   "DEF",
@@ -211,7 +242,7 @@ export const stats = [
   "Accuracy",
   "Resistance",
 ];
-export const setBonus = [15, 15, 15, 10, 12, 30];
+export const setBonus = [15, 15, 15, 10, 12, 30, 25, 25];
 const mains = [
   [2, 0],
   [0, 2, 5],
@@ -219,6 +250,7 @@ const mains = [
   [1, 4, 5],
   [2, 0, 1],
   [3, 2, 1],
+  [1, 4, 5],
 ];
 export const chapters = [
   "The King's Road",
@@ -229,7 +261,18 @@ export const chapters = [
   "The Cinder Throne",
 ];
 export const numerals = ["I", "II", "III", "IV", "V", "VI"];
-export const scenery = ["road", "wood", "keep", "lethwyn", "karth", "cinder"];
+export const scenery = [
+  "road",
+  "wood",
+  "keep",
+  "lethwyn",
+  "karth",
+  "cinder",
+  "ice",
+  "crypt",
+  "forge",
+  "eternal",
+];
 export const stages = [
   "Outrider Camp",
   "Watch Hill",
@@ -391,6 +434,12 @@ export type Save = {
   xp: number[];
   // Preserve the integer XP field in version 1 saves. Each remainder is 0–9.
   xpTenths?: number[];
+  ore?: number;
+  loadouts?: Record<number, Record<string, string[]>>;
+  depths?: number[];
+  expeditions?: number;
+  run?: import("./expedition").Run;
+  mastery?: Record<number, number[]>;
   gear: Gear[];
   epic: number;
   legend: number;
@@ -527,13 +576,21 @@ function rollSub(item: Gear) {
   sub[1] += Math.ceil((item.tier + 1) * (0.35 + Math.random() * 0.65));
 }
 export function drop(s: number, hard = false): Gear {
-  const slot = pick([0, 1, 2, 3, 4, 5]);
+  const slot = pick([0, 1, 2, 3, 4, 5, 6]);
   const odds = lootTable(s, hard);
   const rank = weightedIndex(odds.rarities);
   const tier = weightedIndex(odds.tiers) + 1;
+  return makeGear(slot, pick(pool(s)), tier, rank);
+}
+export function makeGear(
+  slot: number,
+  set: number,
+  tier: number,
+  rank: number,
+) {
   const item: Gear = {
     slot,
-    set: pick(pool(s)),
+    set,
     tier,
     rank,
     plus: 0,
@@ -542,7 +599,7 @@ export function drop(s: number, hard = false): Gear {
     subs: [],
     owner: null,
   };
-  for (let i = 0; i < rank; i++) rollSub(item);
+  for (let i = 0; i < Math.min(4, rank); i++) rollSub(item);
   return item;
 }
 export const cost = (item: Gear) => 50 * (item.plus + 1);
@@ -602,6 +659,7 @@ export function attributes(save: Save, id: number) {
     bonuses[g.main] += mainValue(g);
     for (const [k, v] of g.subs) bonuses[k] += v;
   }
+  masteryBonus(save, id, bonuses);
   const scale = 1 + (knightLevel(save, id) - 1) * 0.095 + ranks[id] * 0.065;
   const guardian = roles[id] === "Guardian";
   const base = [

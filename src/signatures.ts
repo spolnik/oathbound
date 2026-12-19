@@ -71,6 +71,9 @@ const moves: [string, Effect, Aim, number, number][] = [
   ["Bastion of roots", "shield", "party", 35, 4],
   ["Tempest decree", "shock", "wave", 52, 4],
   ["Barbed tail", "poison", "hit", 86, 3],
+  ["Winter edict", "slow", "wave", 52, 4],
+  ["Pale harvest", "rot", "wave", 52, 4],
+  ["Shatter steel", "rend", "wave", 56, 4],
 ];
 export const signatures: Skill[] = moves.map(
   ([name, effect, aim, power, cooldown], id) => ({

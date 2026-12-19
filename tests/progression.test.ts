@@ -212,6 +212,9 @@ test("Burn adds stacks, ticks before an action, decays and credits only lost HP 
             false,
           );
         }
+      } else if (frame.actor === 4 && frame.tick === "passive" && victim >= 0) {
+        expect(frame.log).toContain("Last sentinel");
+        expect(frame.burn[0]).toBe(frame.hp[0] ? prev.burn[0] : 0);
       } else if (frame.actor === 4) {
         for (let i = 0; i < 4; i++) {
           if (frame.change[i] < 0 && frame.hp[i]) {

@@ -10,7 +10,7 @@ import {
   Swords,
   Target,
 } from "lucide-react";
-import { veyr } from "./game";
+import { Passive } from "./MasteryPanel";
 import { describe, kit, type Skill } from "./abilities";
 import { EffectIcon } from "./BattleEffects";
 import "./skills.css";
@@ -77,18 +77,7 @@ export function SkillBook({
           </div>
         </div>
       ))}
-      {id === veyr && (
-        <div className="skillEntry">
-          <span>
-            <Flame size={20} />
-          </span>
-          <div>
-            <small>Passive</small>
-            <h3>Furnace heart</h3>
-            <p>Restores 4% of max HP at the start of each turn.</p>
-          </div>
-        </div>
-      )}
+      <Passive id={id} />
       {kit(id).some((s) => s.burn) && (
         <p>
           Each Burn stack deals 3% of max HP at the start of the target’s turn.

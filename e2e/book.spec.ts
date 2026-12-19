@@ -13,7 +13,7 @@ for (const width of [1366, 390]) {
       await expect(cards).toHaveCount(4);
       await expect(page.locator(".bioHeader")).toContainText("Veyr");
       await button("Previous character").click();
-      await expect(page.locator(".bioHeader")).toContainText("Vesperwing");
+      await expect(page.locator(".bioHeader")).toContainText("Magma Titan");
       await page.keyboard.press("ArrowRight");
       await expect(page.locator(".bioHeader")).toContainText("Veyr");
       await page.getByLabel("Search gallery").fill("NIV");
@@ -22,7 +22,7 @@ for (const width of [1366, 390]) {
       await page.getByLabel("Search gallery").fill("unknown");
       await expect(page.getByText("No matching entries")).toBeVisible();
       await button("Show all characters").click();
-      await expect(cards).toHaveCount(65);
+      await expect(cards).toHaveCount(68);
       await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
     },
   );

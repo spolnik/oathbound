@@ -88,7 +88,7 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (id === 15 || id === 18) expected.push("Cowl");
       if (id === 15) expected.push("BoneDread", "EnamelDread");
       if (realmUnit(id)) expected.push("Complexion", "Iris");
-      if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63].includes(id))
+      if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63, 65, 66, 67].includes(id))
         expected.push("Tresses");
       if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
       if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
@@ -501,7 +501,20 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
     };
     const guard = ready(0);
     expect(guard.every(Number.isFinite), names[id]).toBe(true);
-    if (roles[id] === "Reaver") {
+    if (id === 67) {
+      // The Titan's upright maul is on GripL. Check the shaft and hammer
+      // face in the same world axes used by the right-handed axes below.
+      const grip = rig.arms[1].hand;
+      const axis = (v: Vector3) =>
+        grip
+          .localToWorld(v)
+          .sub(grip.getWorldPosition(new Vector3()))
+          .normalize();
+      expect(axis(new Vector3(0, 1, 0)).y).toBeGreaterThan(0.67);
+      ready(0.53);
+      expect(axis(new Vector3(0, 1, 0)).z).toBeGreaterThan(0.94);
+      expect(axis(new Vector3(0, 0, 1)).y).toBeLessThan(-0.94);
+    } else if (roles[id] === "Reaver") {
       const cant =
         id === 2 || id === 44
           ? Math.atan2(0.93, 0.36)

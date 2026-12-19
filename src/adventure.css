@@ -1,0 +1,699 @@
+/* Adventure maps */
+.game > div > header {
+  padding-inline: 1.55vw;
+}
+.game nav {
+  gap: 0.15vw;
+}
+.game nav button {
+  padding-inline: 0.64vw;
+  gap: 5px;
+  font-size: clamp(11px, 1vw, 15px);
+}
+.game .brand {
+  gap: 7px;
+}
+@media (min-width: 921px) and (max-width: 1220px) {
+  .game .brand {
+    font-size: 0;
+  }
+  .game nav button {
+    padding-inline: 0.65vw;
+    font-size: 12px;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (max-width: 920px) {
+  .game nav button {
+    padding: 0 2px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: clamp(9px, 1.9vw, 13px);
+  }
+}
+@media (max-width: 550px) {
+  .game nav {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    height: 47px;
+  }
+  .game nav button {
+    font-size: 0;
+  }
+  .game nav button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .game nav .current {
+    font-size: 9px;
+    overflow: visible;
+  }
+  .game nav button {
+    color: #eed6a9;
+  }
+}
+.underworld,
+.journey,
+.voyageIntro {
+  min-height: calc(100dvh - var(--bar));
+  display: grid;
+  grid-template-columns: minmax(210px, 21%) minmax(0, 1fr) clamp(
+      340px,
+      31%,
+      510px
+    );
+  align-items: center;
+  gap: 2vw;
+  padding: clamp(19px, 3vw, 54px) 4vw;
+  background: linear-gradient(90deg, #050912dc, transparent 55%, #050912a6);
+  position: relative;
+}
+.game .underworld h1,
+.game .voyageIntro h1 {
+  font-size: clamp(31px, 3.2vw, 64px);
+  line-height: 1.12;
+  margin: 7px 0 16px;
+}
+.game .voyageIntro h1 {
+  font-size: clamp(52px, 6.6vw, 134px);
+  color: #ffe8b3;
+  text-shadow: 0 5px 27px #190e06;
+}
+.voyageIntro {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 34%);
+  background: linear-gradient(80deg, #0d0915eb, transparent 90%);
+  padding-inline: 8vw;
+}
+.game .voyageIntro > div p {
+  max-width: 460px;
+  line-height: 1.65;
+  font-size: clamp(16px, 1.25vw, 22px);
+  color: #f9eddf;
+}
+.voyageCard,
+.caravan,
+.workshop {
+  padding: clamp(16px, 1.7vw, 32px);
+  border: 1px solid #b19357;
+  background: linear-gradient(135deg, #24232aee, #0c1019f7 65%);
+  border-radius: 8px;
+  box-shadow:
+    0 20px 46px #000a,
+    inset 0 0 0 4px #0f1016,
+    inset 0 0 0 5px #ab854647;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.game .voyageCard h2,
+.game .caravan h2 {
+  color: #ffdc95;
+  line-height: 1.12;
+  font-size: clamp(23px, 2.1vw, 40px);
+  margin: 0;
+}
+.voyageCard p,
+.caravan p,
+.game .workshop p {
+  color: #c7c9d0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.voyageCard .big {
+  width: 100%;
+  margin: 0;
+}
+.lootLine {
+  border-block: 1px solid #af90614f;
+  padding: 12px 0;
+}
+.lootLine p,
+.voyageCard b,
+.affix {
+  color: #ffd590 !important;
+}
+.dungeonIndex button {
+  margin: 10px 0;
+  width: 100%;
+  min-height: clamp(72px, 12vh, 132px);
+  background-size: cover;
+  background-position: center 38%;
+  box-shadow: inset 0 -60px 48px #070914ce;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px;
+  border: 1px solid #806c4a;
+  color: #fff4d5;
+  font:
+    600 clamp(14px, 1.3vw, 22px) Cinzel,
+    serif;
+  text-shadow: 1px 2px 3px #000;
+  border-radius: 6px;
+  transition: box-shadow 0.3s;
+}
+.dungeonIndex button[aria-pressed="true"],
+.dungeonIndex button:hover {
+  border-color: #ffdd91;
+  box-shadow:
+    inset 0 -48px 45px #0f101acc,
+    0 0 0 2px #c79d597a,
+    0 6px 21px #01030588;
+}
+.dungeonIndex em {
+  font:
+    12px Inter,
+    sans-serif;
+  display: block;
+  margin-top: 6px;
+}
+.bossPainting {
+  width: min(100%, 45vh);
+  aspect-ratio: 1/2;
+  justify-self: center;
+  mask-image: radial-gradient(ellipse, #000 38%, #000b 58%, transparent 73%);
+  filter: drop-shadow(0 10px 18px #040508);
+}
+.depths {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.depths button,
+.kitBar button,
+.forgeLinks button {
+  min-height: 34px;
+  border: 1px solid #91724260;
+  background: #131720;
+  border-radius: 4px;
+  gap: 5px;
+  font-size: 14px;
+}
+.depths button[aria-pressed="true"],
+.kitBar button[aria-pressed="true"] {
+  border-color: #fdcd77;
+  background: #624525;
+  color: #fff;
+}
+.depths svg {
+  color: #caa862;
+}
+.voyageCard .opposition {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.game .voyageCard .opposition .face {
+  width: 42px;
+}
+.march {
+  display: grid;
+  gap: 10px;
+}
+.game .march .faces {
+  width: 100%;
+  margin: 0;
+  justify-content: space-between;
+}
+.game .march .face {
+  width: clamp(42px, 4.2vw, 65px);
+}
+.march > span,
+.game .march .link,
+.game .march .faces button > span:last-child {
+  font-size: 12px;
+  color: #edcc91;
+}
+.journey {
+  grid-template-columns: clamp(205px, 20%, 340px) minmax(0, 1fr) clamp(
+      304px,
+      28%,
+      450px
+    );
+  padding-block: 0;
+  background: linear-gradient(90deg, #110d1ce3, #0e0a1c77, #130e1cdd);
+}
+.caravan,
+.waypoint {
+  margin-block: 20px;
+}
+.caravan {
+  padding: 18px;
+  gap: 11px;
+}
+.travellers > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 9px 0;
+}
+.travellers span + span {
+  flex: 1;
+  font-size: 13px;
+}
+.travellers b {
+  float: right;
+  color: #c9bb9d;
+  font-size: 12px;
+}
+.game .travellers .face {
+  width: 45px;
+}
+.travellers meter {
+  width: 100%;
+  display: block;
+  accent-color: #58d096;
+}
+.caravan summary {
+  cursor: pointer;
+  color: #ffdd91;
+  font-size: 14px;
+}
+.caravan details p {
+  font-size: 12px;
+}
+.pathScroll {
+  height: calc(100dvh - var(--bar));
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b08b59 transparent;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(transparent, black 7%, black 93%, transparent);
+  padding: 56px 0 54px 25px;
+}
+.crossing {
+  display: flex;
+  height: 126px;
+  position: relative;
+  align-items: center;
+  text-align: center;
+  isolation: auto;
+}
+.crossing > div {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.crossing button {
+  width: 54px;
+  height: 54px;
+  border: 1px solid #b9a875;
+  background: radial-gradient(#303344, #141421);
+  color: #ded0a5;
+  border-radius: 50%;
+  margin: auto;
+  box-shadow:
+    0 0 0 4px #100f17,
+    0 0 0 5px #806440;
+}
+.crossing button:disabled {
+  opacity: 1;
+  color: #827f8b;
+}
+.crossing button.reachable {
+  background: radial-gradient(#775331, #392114);
+  color: #ffe6b4;
+}
+.crossing button.visited {
+  background: #18333a;
+  color: #98e9d4;
+}
+.crossing button[aria-pressed="true"],
+.crossing button.reachable:hover {
+  background: #ffc76d;
+  color: #391e0b;
+  box-shadow:
+    0 0 0 4px #3e2509,
+    0 0 0 6px #ffe0ac,
+    0 0 37px #ff9a17;
+}
+.crossing span {
+  position: absolute;
+  top: calc(100% + 11px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  color: #f6e5c4;
+  background: #090913dd;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.crossing small {
+  position: absolute;
+  left: -24px;
+}
+.crossing svg[viewBox="0 0 600 100"] {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.crossing line {
+  stroke: #c6a57999;
+  stroke-dasharray: 6 5;
+  stroke-width: 2;
+}
+.crossing line.lit {
+  stroke: #ffcf80;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.pathScroll {
+  isolation: isolate;
+}
+.waypoint .between b {
+  font-size: 13px;
+}
+.blessing {
+  padding: 12px;
+  border: 1px solid #957b56;
+  background: linear-gradient(100deg, #41352777, #0c0c1322);
+  color: #cfccd1;
+  text-align: left;
+  display: grid;
+  justify-content: start;
+  font-size: 13px;
+  line-height: 1.4;
+  border-radius: 5px;
+}
+.blessing:hover {
+  border-color: #ffe9ac;
+  background: #6c4a2455;
+}
+.prophecy {
+  color: #ffdb91;
+  text-align: center;
+  background: #29171c;
+  font-size: clamp(11px, 1vw, 15px);
+  padding: 4px;
+  width: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+@media (max-width: 1000px) {
+  .underworld,
+  .journey,
+  .voyageIntro {
+    padding: 18px 2.4vw;
+    gap: 14px;
+  }
+  .journey {
+    grid-template-columns: 1fr 1fr;
+  }
+  .caravan {
+    grid-column: span 2;
+    margin: 0;
+  }
+  .travellers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  .pathScroll {
+    height: 560px;
+  }
+}
+@media (max-width: 800px) {
+  .underworld,
+  .voyageIntro {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dungeonIndex {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .game .dungeonIndex h1,
+  .dungeonIndex > small {
+    display: none;
+  }
+  .dungeonIndex button {
+    margin: 0;
+    min-height: 70px;
+  }
+  .game .voyageIntro h1 {
+    font-size: 6.5vw;
+  }
+}
+@media (max-width: 670px) {
+  .underworld,
+  .journey,
+  .voyageIntro {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+  .bossPainting {
+    width: 210px;
+    height: 232px;
+    align-self: center;
+    background-size: 300% auto !important;
+    background-position-y: 50% !important;
+    margin-block: -15px;
+  }
+  .game .voyageIntro h1 {
+    font-size: 11vw;
+  }
+  .voyageIntro > div {
+    padding: 24px 8px;
+  }
+  .pathScroll {
+    height: 315px;
+  }
+  .crossing {
+    height: 102px;
+  }
+  .waypoint,
+  .caravan {
+    margin: 0;
+  }
+  .travellers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .caravan {
+    order: 3;
+  }
+  .caravan .travellers > div {
+    margin: 0;
+  }
+  .prophecy {
+    font-size: 10px;
+  }
+}
+.forgeLinks,
+.kitBar,
+.forgeFields {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.forgeLinks button,
+.kitBar button,
+.forgeFields label {
+  flex: 1;
+}
+.forgeLinks button {
+  color: #f3c883;
+}
+.game dialog.workshop {
+  width: min(94vw, 560px);
+  max-height: 91dvh;
+  overflow: auto;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  background: #111720;
+  color: #efe9dd;
+  gap: 12px;
+}
+.workshop:not([open]) {
+  display: none;
+}
+.workshop::backdrop {
+  background: #030408d9;
+  backdrop-filter: blur(4px);
+}
+.workshopTop {
+  background:
+    linear-gradient(90deg, #090e17ee, #100b076b),
+    url(/forge.webp) center 45% / cover;
+  border-radius: 4px;
+  padding: 17px;
+}
+.workshopTop button {
+  float: right;
+  color: #ffe4a3;
+  background: #120d0b99;
+  border: 1px solid #ca9759;
+  padding: 5px;
+  border-radius: 5px;
+}
+.workshopTop h2 {
+  color: #ffe1a3;
+}
+.workshop h3 {
+  margin-top: 7px;
+}
+.workshop label {
+  display: grid;
+  gap: 6px;
+  color: #dcbb83;
+  font-size: 13px;
+}
+.game .workshop select {
+  font-size: 14px;
+  color: #f1ece2;
+  background: #090e17;
+  padding: 10px 6px;
+  border: 1px solid #7d613d;
+  border-radius: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+.game .workshop p[role="status"] {
+  color: #98ddae;
+}
+.rework {
+  gap: 7px;
+  font-size: 13px;
+}
+.rework .secondary {
+  font-size: 12px;
+  padding: 9px;
+}
+.game .slot .gearTile {
+  width: min(17cqw, 17cqh, 87px);
+}
+.game .slot {
+  gap: 4px;
+}
+.game .vacant svg.weaponIcon {
+  position: static;
+  background: none;
+  border: 0;
+  width: 54%;
+  height: auto;
+  opacity: 0.5;
+  color: #bbb;
+}
+.game .bossPainting {
+  width: min(100%, 40vh);
+}
+@media (min-width: 1001px) and (max-height: 820px) {
+  .underworld {
+    padding-block: 14px;
+  }
+  .depthCard {
+    padding: 16px;
+    gap: 10px;
+  }
+  .game .bossPainting {
+    width: min(100%, 38vh);
+  }
+}
+@media (min-width: 1221px) and (max-width: 1450px) {
+  .game .brand {
+    font-size: 1.55vw;
+  }
+  .game nav button {
+    padding-inline: 0.5vw;
+  }
+}
+@media (max-width: 670px) {
+  .pathScroll {
+    padding-bottom: 104px;
+  }
+  .game .bossPainting {
+    width: 215px;
+  }
+  .game .workshop small {
+    letter-spacing: 1px;
+  }
+}
+.game .fullKnight.fitted {
+  width: 69%;
+  height: 100%;
+  mask-image: none;
+  aspect-ratio: auto;
+}
+.fullKnight canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.fullKnight canvas:active {
+  cursor: grabbing;
+}
+.game .forgeLinks {
+  margin-bottom: 18px;
+}
+.gearTile .weaponIcon {
+  position: static;
+  background: none;
+  border: none;
+  height: 57%;
+  width: 57%;
+  padding: 0;
+}
+.game .bag .gearFilter {
+  max-width: 100%;
+  margin-top: 12px;
+  width: 100%;
+}
+.game .caravan h2 {
+  font-size: clamp(18px, 1.55vw, 28px);
+}
+.game .mastery section button {
+  justify-content: flex-start;
+}
+.game .mastery section button + button {
+  position: relative;
+}
+.mastery section button + button:before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  border-left: 2px solid #b19357;
+  height: 6px;
+}
+.game .depthCard .opposition {
+  color: #d7c6ae;
+}
+.game .depthCard .opposition b {
+  margin-left: 3px;
+}
+.game .gearTools .toolTabs button {
+  padding-inline: 3px;
+}
+
+.battleEffects details {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #dab87b;
+  cursor: pointer;
+}
+@media (min-width: 921px) and (max-width: 1080px) {
+  .game nav button {
+    font-size: 11px;
+    padding-inline: 0.46vw;
+  }
+}
+@media (max-width: 550px) {
+  .game nav button {
+    position: relative;
+  }
+  .game nav button:focus-visible {
+    outline: 2px solid var(--gold);
+  }
+}

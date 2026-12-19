@@ -187,6 +187,7 @@ export function landscape(
   zone: number,
   [paving, wall]: T.Texture[],
   dark: boolean,
+  region = zone,
 ) {
   let seed = 501 + zone;
   const random = () =>
@@ -589,6 +590,116 @@ export function landscape(
     if (zone === 4)
       for (let i = 0; i < 4; i++)
         stone.box(color, 0, 0.18 * i, -4.2 - i * 0.57, 3.46, 0.38, 0.59);
+  }
+  // Keep the walkable lanes clear in both camera orientations.
+  if (region === 6 && ice) {
+    // Ribbed nave with gilded bases and inset blue glass.
+    const marble = 0x94a9c1;
+    for (const side of [-1, 1]) {
+      const x = side * 6.28;
+      for (let j = 0; j < 4; j++) {
+        const z = -4.4 + j * 2.85;
+        const height = j === 3 ? 1.32 : 3.58;
+        for (const y of [0.12, 0.4, height - 0.18])
+          stone.plate(marble, x, y, z, 0.61, 0.66, 0.23, 1, 0, 0, 8);
+        stone.plate(marble, x, height / 2, z, 0.36, 0.45, height, 1, 0, 0, 8);
+        for (const y of [0.54, height - 0.36])
+          details.plate(brass, x, y, z, 0.48, 0.48, 0.09);
+        for (let l = 0; l < 8; l++)
+          details.rod(
+            0xe9f3ff,
+            [
+              x + 0.4 * Math.sin((l * pi) / 4),
+              0.38,
+              z + 0.4 * Math.cos((l * pi) / 4),
+            ],
+            [
+              x + 0.34 * Math.sin((l * pi) / 4),
+              height - 0.18,
+              z + 0.34 * Math.cos((l * pi) / 4),
+            ],
+            0.064,
+          );
+        if (j >= 2) continue;
+        for (const d of [1, -1]) {
+          const arc = (t: number) => [
+            x,
+            1.67 + 2.6 * Math.sin(t),
+            z + 1.425 + d * 1.425 * Math.cos(t),
+          ];
+          for (let l = 0; l < 12; l++)
+            stone.rod(
+              marble,
+              arc((l * pi) / 24),
+              arc(((l + 1) * pi) / 24),
+              0.146,
+            );
+        }
+        for (let l = -2; l <= 2; l++) {
+          const h = 3.35 - 0.32 * Math.abs(l);
+          details.box(
+            l % 2 ? 0x1767ac : 0x50cfff,
+            x + side * 0.12,
+            h / 2,
+            z + 1.425 + l * 0.38,
+            0.09,
+            h,
+            0.34,
+          );
+          details.rod(
+            brass,
+            [x, 0, z + 1.61 + l * 0.38],
+            [x, h, z + 1.61 + l * 0.38],
+            0.032,
+          );
+        }
+      }
+    }
+  }
+  if (region === 7) {
+    const granite = 0x424750;
+    for (const side of [-1, 1])
+      for (let row = 0; row < 5; row++) {
+        const x = side * (6.36 + random() * 0.23),
+          z = -4.2 + row * 2.1,
+          h = 1.05 + random() * 0.59;
+        stone.box(granite, x, 0.15, z, 1.3, 0.32, 1.8);
+        stone.box(0x736d63, x, 0.36, z, 1.08, 0.14, 1.52);
+        stone.box(granite, x, h * 0.5, z - 0.53, 0.82, h, 0.29);
+        stone.orb(granite, x, h, z - 0.53, 0.41, 0.42, 0.152);
+        details.box(0xc5cbbc, x, h, z - 0.37, 0.12, 0.65, 0.07);
+        details.box(0xc5cbbc, x, h + 0.09, z - 0.37, 0.45, 0.11, 0.08);
+        const mist = glow(rear, map, 0x24ffad, 1.65);
+        mist.position.set(x, 0.64, z + 0.3);
+        glows.push(mist);
+      }
+  }
+  if (region === 8) {
+    for (const side of [-1, 1]) {
+      const x = 6.1 * side;
+      for (const z of [-3.6, 0.24, 3.8]) {
+        stone.plate(0x512925, x, 0.46, z, 0.6, 0.87, 0.94, 1, 0, 0, 8);
+        details.box(0x332832, x, 1.14, z, 0.62, 0.56, 0.63);
+        details.box(0x704031, x, 1.52, z, 1.35, 0.27, 0.68);
+        details.rod(
+          0xff9827,
+          [x - side * 0.62, 1.54, z],
+          [x - side * 1.2, 1.64, z],
+          0.18,
+          0.014,
+        );
+        for (let t = 0; t < 9; t++)
+          details.add(
+            new T.TorusGeometry(0.117, 0.044, 6, 12).scale(1, 1.7, 1),
+            t % 2 ? 0x553535 : 0x977363,
+            x + side * 0.49,
+            1.7 + t * 0.31,
+            z,
+            0,
+            t % 2 ? pi / 2 : 0,
+          );
+      }
+    }
   }
   // Render eroded stone rather than repeating masonry on the cliffs.
   if (cave || ice || forest || zone === 0) {

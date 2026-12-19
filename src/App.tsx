@@ -1,3 +1,9 @@
+import { Journey } from "./Journey";
+import { Dungeons } from "./Dungeons";
+import { dungeon, dungeonOre, type Dungeon } from "./modes";
+import { settle, prize } from "./expedition";
+import { Mountain, Compass } from "lucide-react";
+import "./adventure.css";
 import { Party } from "./Party";
 import { Report } from "./Report";
 import { SettingsPanel } from "./Settings";
@@ -56,6 +62,8 @@ const pages = [
   "Campaign",
   "Tower",
   "Dragon",
+  "Dungeons",
+  "Expedition",
   "Knights",
   "Armory",
   "Summon",
@@ -66,13 +74,17 @@ const icons = {
   Campaign: Map,
   Tower: Castle,
   Dragon: Flame,
+  Dungeons: Mountain,
+  Expedition: Compass,
   Knights: Users,
   Armory: Shield,
   Summon: Sparkles,
   Gallery: BookOpen,
 };
 const gameMode = (page: Page): Mode =>
-  page === "Tower" || page === "Dragon" ? page : "Campaign";
+  page === "Tower" || page === "Dragon" || page === "Expedition"
+    ? page
+    : "Campaign";
 export function App({
   initial,
   home,
@@ -89,12 +101,13 @@ export function App({
   const [settings, show] = useState(false);
   const [item, selectItem] = useState("");
   const [stage, select] = useState(frontier(initial, "Campaign"));
-  const mode = gameMode(page);
+  const [hall, changeHall] = useState<Dungeon>("Cathedral");
+  const mode = page === "Dungeons" ? hall : gameMode(page);
   const d = save.difficulty ?? 0;
   const { title, chapter } = encounter(save, mode, stage);
   function navigate(i: Page, data = save) {
     go(i);
-    select(frontier(data, gameMode(i)));
+    select(frontier(data, i === "Dungeons" ? hall : gameMode(i)));
     selectItem("");
   }
   const hard = hardTrial(save, mode);
@@ -115,6 +128,7 @@ export function App({
   const [fight, start] = useState<LiveBattle>();
   const [result, end] = useState<{
     fight: Fight;
+    title: string;
     first: boolean;
     earned: number[];
   }>();
@@ -130,11 +144,23 @@ export function App({
   function finish() {
     if (!fight) return;
     let earned: number[] = [];
-    if (fight.won)
+    if (mode === "Expedition") {
+      const last = fight.frames.at(-1)!;
+      update((s) => {
+        earned = settle(
+          s,
+          stage,
+          fight.won,
+          last.hp,
+          fight.units.map((u) => u.hp),
+          fight.spent,
+        );
+      });
+    } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
       });
-    end({ fight, first: stage === progress(save, mode), earned });
+    end({ fight, title, first: stage === progress(save, mode), earned });
     start(undefined);
   }
   function openItem(id: string) {
@@ -143,8 +169,19 @@ export function App({
     go("Armory");
     end(undefined);
   }
+  const travel = {
+    save,
+    control,
+    update,
+    edit,
+    battle: (lane: number) => {
+      select(lane);
+      start(createBattle(save, lane, Math.random, mode));
+    },
+  };
   const gains = bounty(stage, !!result?.first, d);
-  const last = stage === limit(mode) - 1;
+  const journey = mode === "Expedition";
+  const last = journey ? !save.run : stage === limit(mode) - 1;
   const unlock =
     mode === "Campaign" &&
     last &&
@@ -158,10 +195,13 @@ export function App({
       className={
         "game " +
         (hard ? (mode === "Tower" ? "hardTower " : "blackDragon ") : "") +
-        (page !== mode || fight ? "dim" : "")
+        ((page !== mode && page !== "Dungeons") || fight ? "dim" : "")
       }
       style={
         {
+          ...(page === "Dungeons" || journey
+            ? { backgroundSize: "cover", backgroundPosition: "center" }
+            : {}),
           backgroundImage: "url(/" + scenery[chapter] + ".webp)",
           "--scene": "url(/" + scenery[chapter] + ".webp)",
         } as React.CSSProperties
@@ -179,6 +219,7 @@ export function App({
               return (
                 <button
                   key={p}
+                  title={p}
                   className={page === p ? "current" : ""}
                   aria-current={page === p ? "page" : undefined}
                   onClick={() => {
@@ -199,7 +240,23 @@ export function App({
             </button>
           </div>
         </header>
-        {page === "Dragon" && fight ? null : page === mode ? (
+        {page === "Dungeons" ? (
+          <Dungeons
+            {...travel}
+            mode={hall}
+            change={(m) => {
+              if (m === "Dragon") navigate(m);
+              else {
+                changeHall(m);
+                select(frontier(save, m));
+              }
+            }}
+            stage={stage}
+            select={select}
+          />
+        ) : page === "Expedition" ? (
+          <Journey {...travel} lane={stage} select={select} />
+        ) : page === "Dragon" && fight ? null : page === mode ? (
           <Campaign
             {...{ save, stage, select, mode, difficulty, control }}
             battle={() => start(createBattle(save, stage, Math.random, mode))}
@@ -265,7 +322,7 @@ export function App({
               {mode === "Campaign"
                 ? difficulties[d]
                 : (hard ? "Hard " : "") + mode}{" "}
-              · {title}
+              · {result.title}
             </small>
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
             <Report fight={result.fight} />
@@ -276,6 +333,14 @@ export function App({
                     <Currency id={6} n={gains.gold} />
                     {unlock && <strong>{difficulties[d + 1]} unlocked</strong>}
                   </div>
+                ) : journey ? (
+                  <p>
+                    {last
+                      ? "Expedition complete · " + prize
+                      : save.run?.pending
+                        ? "Crossing secured · Choose a blessing on the map"
+                        : "Crossing secured"}
+                  </p>
                 ) : mode === "Tower" ? (
                   <div className="actions">
                     <Currency id={7} n={gems(stage, result.first, hard)} /> Gems{" "}
@@ -286,15 +351,16 @@ export function App({
                     className="prize"
                     onClick={() => openItem(save.gear[0].id)}
                   >
-                    <Item g={save.gear[0]} />
+                    <Item g={save.gear[0]} />+{dungeonOre(mode, stage)} ore ·
                     View in armory
                   </button>
                 )}
-                {mode !== "Campaign" && last && result.first && !hard && (
-                  <strong>Hard {mode} unlocked</strong>
-                )}
+                {(mode === "Dragon" || mode === "Tower") &&
+                  last &&
+                  result.first &&
+                  !hard && <strong>Hard {mode} unlocked</strong>}
                 <div className="xpReport">
-                  {save.team.map((id, i) => (
+                  {result.fight.ids.slice(0, 4).map((id, i) => (
                     <div key={id}>
                       {names[id]}
                       <strong>
@@ -309,37 +375,49 @@ export function App({
               </>
             ) : (
               <p>
-                Train in Knights, earn XP in Campaign or hunt the Dragon for
-                gear.
+                {journey
+                  ? "Expedition lost. The party returns home without its blessings."
+                  : "Train in Knights, earn XP in Campaign or hunt the Dragon for gear."}
               </p>
             )}
             <button
               className="primary"
               onClick={() => {
                 end(undefined);
-                if (unlock) difficulty(d + 1);
+                if (journey) select(0);
+                else if (unlock) difficulty(d + 1);
                 else if (result.fight.won && !last) select(stage + 1);
               }}
             >
-              {unlock
-                ? "Begin " + difficulties[d + 1]
-                : result.fight.won && !last
-                  ? mode === "Campaign"
-                    ? "Next stage"
-                    : mode === "Tower"
-                      ? "Next floor"
-                      : "Next hunt"
-                  : "Back to map"}
+              {journey
+                ? last
+                  ? "Return home"
+                  : save.run?.pending
+                    ? "Choose blessing"
+                    : "Return to route"
+                : unlock
+                  ? "Begin " + difficulties[d + 1]
+                  : result.fight.won && !last
+                    ? mode === "Campaign"
+                      ? "Next stage"
+                      : mode === "Tower"
+                        ? "Next floor"
+                        : mode === "Dragon"
+                          ? "Next hunt"
+                          : "Next depth"
+                    : "Back to map"}
             </button>
-            <button
-              className="link"
-              onClick={() => {
-                end(undefined);
-                start(createBattle(save, stage, Math.random, mode));
-              }}
-            >
-              Fight again
-            </button>
+            {!journey && (
+              <button
+                className="link"
+                onClick={() => {
+                  end(undefined);
+                  start(createBattle(save, stage, Math.random, mode));
+                }}
+              >
+                Fight again
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -349,7 +427,10 @@ export function App({
           save={save}
           close={() => show(false)}
           restore={(data) => {
-            update((s) => Object.assign(s, withReserves(data)));
+            update((s) => {
+              for (const key of Object.keys(s)) Reflect.deleteProperty(s, key);
+              Object.assign(s, withReserves(data));
+            });
             choose(data.team[0]);
             navigate("Campaign", data);
             show(false);

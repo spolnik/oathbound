@@ -1,5 +1,6 @@
+import { aura, passives, partyStats, synergies } from "./talents";
 import { illustration } from "./art";
-import { kit, describe } from "./abilities";
+import { kit } from "./abilities";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
@@ -50,7 +51,7 @@ export function Party({
   const base = attributes(save, selected);
   const reserves = save.roster.filter((id) => !team.includes(id));
   const total = (ids: number[], stat: "hp" | "atk" | "def") =>
-    ids.reduce((sum, id) => sum + attributes(save, id)[stat], 0);
+    ids.reduce((sum, id) => sum + partyStats(save, id, ids)[stat], 0);
   const changes = team.filter((id, i) => save.team[i] !== id).length;
   useEffect(() => {
     const dialog = panel.current!;
@@ -126,8 +127,33 @@ export function Party({
               ))}
             </div>
             <p>
-              <b>{kit(selected)[1].name}</b> {describe(kit(selected)[1])}
+              <b>{passives[selected].name}</b> {passives[selected].text}
             </p>
+            <div className="command">
+              <b>
+                ♛ {names[team[0]]} · {aura(team[0])[0]} for all
+              </b>
+              <span>
+                {synergies(team)
+                  .map((x) => x.label)
+                  .join(" / ") || "Pair faction members for a bond"}
+              </span>
+              {slot !== 0 && (
+                <button
+                  onClick={() => {
+                    record([...history, { team, slot }]);
+                    setTeam(
+                      team.map((id, i) =>
+                        i === 0 ? selected : i === slot ? team[0] : id,
+                      ),
+                    );
+                    choose(0);
+                  }}
+                >
+                  Make leader · {aura(selected)[0]}
+                </button>
+              )}
+            </div>
           </div>
         </section>
         <section className="bench">

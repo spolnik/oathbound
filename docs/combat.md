@@ -61,3 +61,23 @@ Normal and Hard each grant 500 gems the first time you beat each Mage floor. Rep
 Purple icons identify control effects. Both Freeze and Shock can be resisted or cleansed. Blue segments represent remaining Shield strength. The Effects panel shows the exact amount. Shield refreshes replace remaining protection. Absorbed damage does not count as HP loss in the battle report.
 
 In the Gallery, **Elemental Mages** and **Monsters** open the Enemies list automatically. Choose **3D model → Battle stance** to see a fighter's combat posture, including their weapon alignment. Selecting a skill in the Skills tab plays it in the viewer.
+
+## Party builds and reactions
+
+A knight’s sheet includes permanent training, equipped stats, matching stat pairs and mastery. Deployment adds the first knight's role aura to the player party and a faction bonus for every other member of the same faction. Only then does an active expedition apply its temporary bonuses. Enemy copies use the same skills and passive with independent combat slots, cooldowns and trigger history. They cannot inherit the player's gear, aura, mastery or blessings.
+
+The combat engine resolves skills and shields first, then interceptions, death effects, revivals, life steal, forced ticks, counters and follow-up arrows. Additional hits never queue another wave of arrows. Interception saves a target of direct damage once, while periodic damage can still finish them. Revives record actual healing. A newly revived knight may act if they have not used their turn yet. Red pursuit can grant a second action once per round and leaves cooldowns tied to the round.
+
+### Equipment pairs
+
+The first eight sets provide stacking stats. Vanguard, Marauder, Vitality, Windrider, Marksman and Executioner come from Ashwing. Oracle and Glacier add Accuracy and Resistance. Each remaining set grants a single combat effect when at least two pieces are equipped. Effects that inflict debuffs also check Accuracy against Resistance.
+
+| Source | Special effects |
+| --- | --- |
+| Frozen Cathedral | Hoarfrost can Freeze with a critical hit. Purity cleanses every third round. Aegis opens the fight with a shield. |
+| Necropolis | Bloodmoon heals the wearer on strikes. Revenant allows one revival per battle. Viper can inflict Poison. |
+| Ancient Forge | Inferno can inflict Burn. Ravager increases damage at low health. Tempest opens with Haste. Siege increases damage against targets above half health. |
+
+### Expedition
+
+The save stores the generated map, chosen lanes, unspent crowns, party IDs, remaining HP fractions, blessings and any pending offer. Completing a fight settles only that crossing. A reload before choosing a blessing restores the same options. Phoenix Feather charges stay spent between encounters. Fallen knights begin the next fight at zero and cannot act or be targeted by ordinary healing. A lost run clears the temporary state. Finishing the last boss clears it and grants the completion prize in the same save update.

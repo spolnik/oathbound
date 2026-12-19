@@ -18,6 +18,9 @@ try {
   );
   for (const [mode, d] of [
     ...difficulties.map((_, i) => ["Campaign", i]),
+    ["Cathedral", 0],
+    ["Necropolis", 0],
+    ["Forge", 0],
     ["Tower", 0],
     ["Dragon", 0],
     ["Tower", 1],

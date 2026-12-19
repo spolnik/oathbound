@@ -1,6 +1,6 @@
 # Oathbound
 
-A single-player, browser-based medieval knight collector. Lead four knights across three campaign difficulties, 100 Tower floors and 15 Dragon hunts on each of Normal and Hard.
+A single-player, browser-based medieval knight collector. Lead four knights across three campaign difficulties, 100 Tower floors and 15 Dragon hunts on each of Normal and Hard, three additional dungeons and the Eternal Expedition.
 
 ## Play online
 
@@ -38,12 +38,23 @@ Older saves keep the difficulties unlocked at Winter Throne. The additional stag
 | --- | --- |
 | Campaign | Gold for enhancements and XP for the four deployed knights. Clear all 30 stages on Normal to unlock Hard, then Hard to unlock Nightmare. Each difficulty keeps its own progress. First clears grant 100 XP at enemy level 1 and another 25 XP for each 15 levels after that. Replays grant less XP. |
 | Tower | Normal pays 100 gems for a new floor and 500 at each tenth-floor boss, for 14,000 total. Replays pay 10 and 20. Clear floor 100 to unlock a separate 100-floor Hard climb against six enemies. Hard pays 150 and 500 on first clear, then 15 and 30 on a replay. |
-| Dragon | One random gear drop per victory, including replays. Every three hunts cover all six sets. Normal begins with 1–2 stars and ends with 3–5 stars. Clear Hunt 15 for 15 Hard hunts against Black Ashwing and a chance at 6 stars. Select Drop rates to inspect the two independent rolls. |
+| Dragon | One random gear drop and ore per victory, including replays. Every three hunts cover all six original sets. Normal begins with 1–2 stars and ends with 3–5 stars. Clear Hunt 15 for 15 Hard hunts against Black Ashwing and a chance at 6 stars. Select Drop rates to inspect the two independent rolls. |
+| Dungeons | Each of three halls has ten depths and four exclusive drop sets. The Ancient Forge also pays extra ore. |
+| Eternal Expedition | Complete all twelve crossings to take home 500 gems, 2,500 gold, 45 ore and a six-star Legendary item. |
 | Summon | Spend 100 gems per draw. New campaigns start with 1,200 gems. New recruits start at a level based on campaign progress. Duplicates grant 100 to 600 shared XP by rarity. |
 
-Each deployed knight also earns 10% of the Campaign XP for the same enemy level and clear type in Tower and Dragon. For example, a level 1 first clear gives 10 XP and a replay gives 3.5 XP. Fractional XP carries over between fights.
+Each deployed knight also earns 10% of the Campaign XP for the same enemy level and clear type in Tower, Dragon, dungeons and expeditions. Expedition encounters use first-clear XP. For example, a level 1 first clear gives 10 XP and a replay gives 3.5 XP. Fractional XP carries over between fights.
 
 Select an owned knight and choose Train. Each level takes 100 XP. Level up spends only what remains for the next level. Max buys as many full levels as possible up to level 30. Above enemy level 30, enhanced equipment and matching sets matter more.
+
+## Builds and expeditions
+
+- In **Choose party**, select a knight and use **Make leader**. Guardians grant the party 10% defense, Reavers 7% attack, Rangers 6 critical chance and Clerics 15 resistance. Each additional member of the same faction adds a bonus to that faction’s members. Humans gain 2.5% HP, elves 2% speed, dwarves 5% defense and goblins 2.5% attack. The party totals include these bonuses.
+- **Knights → Mastery** gives one point at recruitment and another every six levels. Learn nodes in order within any of three paths. Reset for free. Read the passive in **Skills** or open **Effects** during combat.
+- **Armory → Forge** lets you choose a set, slot and quality. Rework an item to reroll one substat without losing its magnitude. Dismantle spare items for ore. **Loadouts** saves three arrangements per knight. Remove a piece from any other wearer before restoring. Clear unused loadouts to release protected pieces for sale or dismantling.
+- Your knight keeps their own weapon type and silhouette in 3D. Set colors, enamel, stones and metal trim reflect equipped pieces in the Armory, Gallery and battle. These fittings do not change the original paintings.
+- **Dungeons** links to Dragon’s Lair and three new halls. Watch the warning above the battlefield. Ashwing punishes accumulated Burn. Resist the Ice Queen’s Freeze, cleanse before the Lich Emperor collects his tithe and use direct hits to vent the Magma Titan’s furnace. Each changes tactics at half health.
+- In **Expedition**, choose a team before departure. The four travelers stay together even if you later change your campaign party. Pick connected stops and face a different guardian every third crossing. Surviving knights carry their remaining health percentage forward. Defeat or abandonment ends the run. Crowns and blessings expire, while earned XP stays. Use the merchant or shrine to revive a fallen knight. Leaving the page between encounters keeps the route, party, blessing offers and remaining Phoenix Feather charges.
 
 ## Play
 
@@ -56,10 +67,10 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 - Choose Effects during battle for exact HP, Accuracy, Resistance and active status details. Each green bar section represents up to 250 HP. Enemy bars have red outlines. See the [combat guide](docs/combat.md) for debuffs, Poison, Burn, counters and healing.
 - Battle voices play at 1× speed. Try both lines and the signature motion with Battle cry in the Gallery's 3D view. Select a skill icon under Skills to audition that particular move.
 - On the Dragon screen, switch between the gallery illustration and a live 3D preview. Drag to turn Ashwing or double-click to zoom. Scorching gale flies over the party and can reduce Defense. Ashwing can apply one Burn stack with a strike and two per target with Furnace breath. At the start of each affected knight’s turn, each stack deals 3% of maximum HP. One stack then expires. The damage counts toward Ashwing’s total.
-- Open the armory from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
+- Open the armory from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Stat bonuses stack. Special set effects activate once per wearer. Gear has six star tiers and six rarities. Legendary Royal steel adds 3% strike damage per piece. Mythical Everflame adds 5% damage and 5% life steal per piece and is available through crafting. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Epic or better is guaranteed within ten summons, Legendary or better within eighty, and Mythical Flamus within 1,000. Each draw has a 0.01% base chance for Flamus. Drawing him resets all three counters. Older saves start the new counter at zero.
-- Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the six slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
-- Gallery includes all 43 recruits and a separate Enemies filter for 16 campaign opponents and Ashwing. Choose Elves, Dwarves or Goblins & hobgoblins to narrow either list. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
+- Knights and Armory share a roster of owned knights. Choose a knight on the left. Overview shows their skill, set bonuses and party controls. Choose any of the seven slots to filter the inventory and equip, enhance or transfer items. Gear stays with its wearer when changing the party.
+- Gallery includes all 43 recruits and a separate Enemies filter for 25 opponents including Ashwing, the Tower wardens and the three dungeon sovereigns. Choose Elves, Dwarves or Goblins & hobgoblins to narrow either list. Enemy pages show where they first appear. Filter by rarity to read their stories, inspect their skills and switch between full-length artwork and a rotatable 3D model. Use the split view button beside 3D model to compare both at a larger size. Select Portrait for a close-up of the face and shoulders.
 - Try Free preview in Summon to see Seraph’s helmet break apart and Seraph land without spending gems. You can skip or replay a reveal. Reduced motion skips the ceremony for actual draws.
 
 ## Development

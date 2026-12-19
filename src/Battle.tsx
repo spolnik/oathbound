@@ -11,7 +11,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { fighterName, sideTotal } from "./Report";
-import { code, scenery, mages } from "./game";
+import { code, scenery, hasFocus } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { Effects, BattleEffects } from "./BattleEffects";
@@ -241,11 +241,7 @@ export function Battle({
     const choosing = waiting && !auto;
     // While aiming, only the presentation clock advances. Throttle the
     // idle Tower scene and keep the current turn, targets and camera.
-    if (
-      choosing &&
-      (classic || reduced.current || !ids.some((id) => mages.includes(id)))
-    )
-      return;
+    if (choosing && (classic || reduced.current || !ids.some(hasFocus))) return;
     let id = 0,
       last = performance.now();
     const c = clock.current;
@@ -369,7 +365,7 @@ export function Battle({
               <HealthBar
                 shield={shieldHP(state.statuses[i])}
                 hp={state.hp[i]}
-                max={frames[0].hp[i]}
+                max={fight.units[i].hp}
                 label={fighterName(ids, i)}
               />
               <span className="liveDamage">
@@ -416,7 +412,7 @@ export function Battle({
           }}
         >
           <small>
-            {mode} · {stage + 1}
+            {mode === "Expedition" ? title : mode + " · " + (stage + 1)}
           </small>
           <h1>{title}</h1>
           <div className="battleMatchup">
@@ -440,11 +436,19 @@ export function Battle({
           </button>
         </div>
       )}
+      {state.warning && (
+        <div className="prophecy" role="status">
+          {state.warning}
+        </div>
+      )}
       <div className="battleBar">
         <small>
           {mode === "Campaign"
             ? code(stage)
-            : (fight.hard ? "Hard " : "") + mode}{" "}
+            : (fight.hard ? "Hard " : "") +
+              (["Forge", "Cathedral", "Necropolis"].includes(mode)
+                ? "Dungeon"
+                : mode)}{" "}
           · {title}
         </small>
         <BattleEffects
@@ -518,7 +522,7 @@ export function Battle({
               <HealthBar
                 shield={shieldHP(state.statuses[i])}
                 hp={state.hp[i]}
-                max={frames[0].hp[i]}
+                max={fight.units[i].hp}
               />
             </span>
           ))}

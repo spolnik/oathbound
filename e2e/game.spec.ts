@@ -164,7 +164,7 @@ for (const width of [390, 1366]) {
     const click = (name: RegExp) => page.getByRole("button", { name }).click();
     await click(/^Knights$/);
     await expect(page.locator(".rosterKnight")).toHaveCount(6);
-    await expect(page.locator(".slot")).toHaveCount(6);
+    await expect(page.locator(".slot")).toHaveCount(7);
     await click(/^Rowan Ranger/);
     await click(/^Boots · Empty/);
     await expect(page.getByLabel("Filter slot")).toHaveValue("5");
@@ -409,7 +409,7 @@ test("campaign enemies have artwork and animated models", async ({
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByText("Gallery", { exact: true }).click();
   await page.getByRole("button", { name: /Enemies/ }).click();
-  await expect(page.locator(".archive .card")).toHaveCount(22);
+  await expect(page.locator(".archive .card")).toHaveCount(25);
   await expect(page.locator(".fullKnight")).toBeVisible();
   await page.getByText("3D model").click();
   for (const name of names.filter((_, id) => !isHero(id))) {

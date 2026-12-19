@@ -29,9 +29,11 @@ export function knight(parent: T.Object3D, id: number) {
     priest = role === "Cleric" || role === "Mage";
   const race = realmUnit(id)?.race;
   const cloth =
+      [0x1b3562, 0x195039, 0x6b1814][id - 65] ??
       colors[id] ??
       (race === "Elf" ? 0x225d4b : race === "Dwarf" ? 0x84292c : 0x5b3432),
     steel =
+      [0xbdd9ec, 0x846e49, 0x49332b][id - 65] ??
       plates[id] ??
       (race === "Elf" ? 0xd4c597 : race === "Dwarf" ? 0xab8152 : 0x6a5752),
     edge = enemy ? 0x9b7361 : id === 4 ? 0xbb9774 : 0xe9b257;

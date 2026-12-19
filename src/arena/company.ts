@@ -5,6 +5,8 @@ import { glow, haze } from "./effects";
 import {
   roles,
   drake,
+  isSovereign,
+  hasFocus,
   mages,
   wyvern,
   realmUnit,
@@ -49,26 +51,30 @@ async function load(id: number) {
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(
-      mage
-        ? "/mages.webp"
-        : id === wyvern
-          ? "/wyvern.webp"
-          : unit
-            ? "/realms/company-" + unit.full[0] + ".webp"
-            : specialArt(id)
-              ? specialFull
-              : id === 16
-                ? "/ashwing-gallery.png"
-                : "/company-" + Math.floor(id / 4) + ".webp",
+      isSovereign(id)
+        ? "/sovereigns.webp"
+        : mage
+          ? "/mages.webp"
+          : id === wyvern
+            ? "/wyvern.webp"
+            : unit
+              ? "/realms/company-" + unit.full[0] + ".webp"
+              : specialArt(id)
+                ? specialFull
+                : id === 16
+                  ? "/ashwing-gallery.png"
+                  : "/company-" + Math.floor(id / 4) + ".webp",
     ),
     drake(id) || unit
       ? undefined
       : sheet(
-          mage
-            ? "/faces.webp"
-            : specialArt(id)
-              ? specialAtlas
-              : "/knights.webp",
+          isSovereign(id)
+            ? "/sovereigns.webp"
+            : mage
+              ? "/faces.webp"
+              : specialArt(id)
+                ? specialAtlas
+                : "/knights.webp",
         ),
   ]);
   scene.traverse((node) => {
@@ -235,7 +241,7 @@ export function recruit(parent: T.Object3D, id: number) {
     thigh: bone("Thigh" + s),
     knee: bone("Knee" + s),
   }));
-  const focus = mages.includes(id) ? animateFoci(id, arms) : undefined;
+  const focus = hasFocus(id) ? animateFoci(id, arms) : undefined;
   if (id === flamus || id === malrec) {
     const map = haze();
     const flame = id === flamus;
@@ -372,6 +378,9 @@ export function animateRecruit(
       arm.rotation.x -= down * 0.05;
       elbow.rotation.x = -down * (i ? 0.31 : 0.16);
       hand.rotation.y = down * s * 0.65;
+    } else if (id === 67) {
+      if (i) hand.rotation.x = 1.28 * swing;
+      else arm.rotation.x = -0.24 * swing;
     } else if (axe) {
       // The blade starts near the floor. Lift the shoulders together
       // and roll the haft forward, keeping both wrists on its axis.

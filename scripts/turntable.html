@@ -6,6 +6,7 @@
       import { viewer, prepareKnights } from "/src/arena/viewer.ts";
       import {
         names,
+        isSovereign,
         mages,
         wyvern,
         realmUnit,
@@ -36,17 +37,19 @@
           ));
         const dragon = id === 16 || id === wyvern,
           ref = await img(
-            id === wyvern
-              ? "/wyvern.webp"
-              : mages.includes(id)
-                ? "/mages.webp"
-                : unit
-                  ? "/realms/company-" + unit.full[0] + ".webp"
-                  : specialArt(id)
-                    ? specialAtlas
-                    : dragon
-                      ? "/ashwing-gallery.png"
-                      : "/company-" + Math.floor(id / 4) + ".webp",
+            isSovereign(id)
+              ? "/sovereigns.webp"
+              : id === wyvern
+                ? "/wyvern.webp"
+                : mages.includes(id)
+                  ? "/mages.webp"
+                  : unit
+                    ? "/realms/company-" + unit.full[0] + ".webp"
+                    : specialArt(id)
+                      ? specialAtlas
+                      : dragon
+                        ? "/ashwing-gallery.png"
+                        : "/company-" + Math.floor(id / 4) + ".webp",
           );
         await prepareKnights([id]);
         const src = document.createElement("canvas");
@@ -70,7 +73,20 @@
             ctx.fillStyle = i % 2 ? "#191f29" : "#141a22";
             ctx.fillRect(x, y, w, h);
             if (angle === "Art") {
-              if (unit) {
+              if (isSovereign(id)) {
+                const body = mode === "body";
+                ctx.drawImage(
+                  ref,
+                  (id - 65) * 418,
+                  body ? 418 : 0,
+                  418,
+                  body ? 836 : 418,
+                  x,
+                  y,
+                  w,
+                  h,
+                );
+              } else if (unit) {
                 if (mode === "body") {
                   const width = ref.height / 2;
                   ctx.drawImage(

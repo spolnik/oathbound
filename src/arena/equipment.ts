@@ -1,0 +1,215 @@
+import * as T from "three";
+import { proportions, sets, type Gear } from "../game";
+
+const enamel = [
+  0x6399d9, 0xec6b42, 0x55ca89, 0x5edde9, 0xcf83e9, 0xf4af42, 0x9a7aff,
+  0x4994f2, 0xa5ecff, 0xffeee0, 0x58ccc8, 0xce2649, 0xb581e9, 0x7dcb37,
+  0xff531e, 0xe68c34, 0x7565ec, 0xffc763,
+];
+const rim = [0x9e9c97, 0x78b681, 0x69beff, 0xbd82fa, 0xffc660, 0xff6540];
+const tint = (g: Gear) =>
+  new T.Color(enamel[g.set]).lerp(new T.Color(rim[g.rank]), 0.22);
+function circlet(head: T.Object3D, id: number, g: Gear) {
+  const mount = new T.Group();
+  mount.name = sets[g.set] + " helm";
+  mount.scale.setScalar(proportions(id).head);
+  head.add(mount);
+  const gold = new T.MeshStandardMaterial({
+    color: rim[g.rank],
+    metalness: 0.68,
+    roughness: 0.29,
+  });
+  const stone = new T.MeshStandardMaterial({
+    color: tint(g),
+    emissive: tint(g),
+    emissiveIntensity: 0.48 + g.rank * 0.15,
+    metalness: 0.38,
+  });
+  for (const y of [0.221, 0.253]) {
+    const band = new T.Mesh(new T.TorusGeometry(0.144, 0.009, 6, 36), gold);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = y;
+    band.scale.y = 1.07;
+    mount.add(band);
+  }
+  const band = new T.Mesh(
+    new T.CylinderGeometry(0.144, 0.144, 0.03, 36, 1, true),
+    new T.MeshStandardMaterial({
+      color: tint(g),
+      side: T.DoubleSide,
+      metalness: 0.56,
+      roughness: 0.34,
+    }),
+  );
+  band.scale.z = 1.07;
+  band.position.y = 0.237;
+  mount.add(band);
+  for (let j = 0; j < 12; j++) {
+    const a = (j * Math.PI) / 6;
+    const pin = new T.Mesh(
+      new T.OctahedronGeometry(j === 0 ? 0.025 : 0.014),
+      j % 2 ? gold : stone,
+    );
+    pin.position.set(0.144 * Math.sin(a), 0.24, 0.155 * Math.cos(a));
+    pin.scale.y = j % 2 ? 1.5 : 1.9;
+    pin.rotation.y = a;
+    mount.add(pin);
+  }
+}
+// Locate an actual chisel point on the fitted mesh rather than assuming
+// human limb lengths. A dwarf's boot and a goblin's bow use different pivots.
+function fittings(root: T.Object3D, gear: Gear[]) {
+  const worn = (slot: number) => gear.find((g) => g.slot === slot);
+  function socket(mesh: T.Mesh, slot: number, center: number, size: number) {
+    const item = worn(slot);
+    if (!item) return;
+    const p = mesh.geometry.attributes.position;
+    mesh.geometry.computeBoundingBox();
+    const bounds = mesh.geometry.boundingBox!;
+    const target = bounds.getCenter(new T.Vector3());
+    target.y = T.MathUtils.lerp(bounds.min.y, bounds.max.y, center);
+    let best = -Infinity,
+      point = new T.Vector3();
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        y = p.getY(j),
+        z = p.getZ(j);
+      const score =
+        slot === 6
+          ? z * 0.22 - Math.abs(Math.hypot(x, y, z) - 0.29)
+          : z - 1.6 * Math.abs(target.x - x) - 1.4 * Math.abs(target.y - y);
+      if (score > best) {
+        best = score;
+        point.set(x, y, z);
+      }
+    }
+    const badge = new T.Group();
+    badge.name = sets[item.set] + " inlay";
+    badge.position.copy(point);
+    const rays = 4 + (item.set % 4);
+    const setting = new T.Mesh(
+      new T.CylinderGeometry(size * 0.76, size, size * 0.46, rays),
+      new T.MeshStandardMaterial({
+        color: rim[item.rank],
+        metalness: 0.78,
+        roughness: 0.27,
+      }),
+    );
+    setting.rotation.x = Math.PI / 2;
+    setting.scale.z = 1.28;
+    badge.add(setting);
+    const gem = new T.Mesh(
+      new T.OctahedronGeometry(size * 0.64),
+      new T.MeshStandardMaterial({
+        color: tint(item),
+        emissive: tint(item),
+        emissiveIntensity: 0.3 + item.rank * 0.14,
+        roughness: 0.25,
+      }),
+    );
+    gem.scale.y = 1.45;
+    gem.position.z = size * 0.22;
+    badge.add(gem);
+    mesh.add(badge);
+  }
+  let longest = 0.35,
+    weapon: T.Mesh | undefined;
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh) || !o.parent) return;
+    const joint = o.parent.name,
+      name = o.material.name;
+    if (joint === "Spine" && name.startsWith("Cuirass"))
+      socket(o, 2, 0.66, 0.054);
+    if (/^Arm/.test(joint) && /^(Spaulder|Chainmail)/.test(name))
+      socket(o, 1, 0.62, 0.042);
+    if (/^Elbow/.test(joint) && name.startsWith("Harness"))
+      socket(o, 3, 0.44, 0.03);
+    if (/^Knee/.test(joint) && name.startsWith("Harness")) {
+      socket(o, 4, 0.72, 0.036);
+      socket(o, 5, 0.11, 0.025);
+    }
+    if (/^Grip/.test(joint) && !name.startsWith("Ivory")) {
+      o.geometry.computeBoundingBox();
+      const dim = o.geometry.boundingBox!.getSize(new T.Vector3());
+      const span = Math.max(dim.x, dim.y, dim.z);
+      if (span > longest) {
+        longest = span;
+        weapon = o;
+      }
+    }
+  });
+  if (weapon) socket(weapon, 6, 0.5, 0.036);
+}
+// Refinish the knight's own weapon and fitted armor. A shared mesh can span
+// the knee and the boot, so split the coating in joint space. Never write
+// colors or equipment back into the cached, unequipped Blender template.
+export function dress(root: T.Object3D, id: number, gear: Gear[]) {
+  if (!gear.length) return;
+  const worn = (slot: number) => gear.find((g) => g.slot === slot);
+  const { body } = proportions(id);
+  fittings(root, gear);
+  const head = root.getObjectByName("Head");
+  if (worn(0) && head) circlet(head, id, worn(0)!);
+  root.traverse((obj) => {
+    if (
+      !(obj instanceof T.Mesh) ||
+      !(obj.material instanceof T.MeshStandardMaterial)
+    )
+      return;
+    const joint = obj.parent?.name ?? "",
+      m = obj.material;
+    const grip = joint.startsWith("Grip"),
+      leg = joint.startsWith("Knee");
+    const weapon = grip && !/^(Harness|Leather|Shadow|Ivory)/.test(m.name);
+    const slot = weapon
+      ? 6
+      : grip || joint.startsWith("Elbow")
+        ? 3
+        : joint.startsWith("Arm")
+          ? 1
+          : joint === "Spine"
+            ? 2
+            : joint.startsWith("Thigh") || leg
+              ? 4
+              : -1;
+    const g = worn(slot) ?? (leg ? worn(5) : undefined);
+    if (
+      !g ||
+      /^(Skin|Hair|Flesh|Complexion|Shadow|Brocade|Tresses|Pelt|Portrait)/.test(
+        m.name,
+      )
+    )
+      return;
+    const material = m.clone();
+    obj.material = material;
+    material.name = sets[g.set] + " " + m.name;
+    material.roughness = 0.38;
+    material.metalness = 0.54;
+    if (leg) {
+      const geo = obj.geometry.clone(),
+        p = geo.attributes.position;
+      const colors = new T.Float32BufferAttribute(
+        new Float32Array(p.count * 3),
+        3,
+      );
+      for (let j = 0; j < p.count; j++) {
+        const part = worn(p.getY(j) < -0.46 * body ? 5 : 4);
+        const c = part ? tint(part).multiplyScalar(1.7) : new T.Color(1, 1, 1);
+        colors.setXYZ(j, c.r, c.g, c.b);
+      }
+      geo.setAttribute("color", colors);
+      obj.geometry = geo;
+      material.vertexColors = true;
+    } else {
+      const color =
+        /^(Brass|Gold)/.test(m.name) && !weapon
+          ? new T.Color(rim[g.rank])
+          : tint(g);
+      material.color
+        .lerp(color, weapon ? 0.68 : 0.74)
+        .multiplyScalar(m.map ? 1.35 : 1.08);
+      material.emissive.copy(color);
+      material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
+    }
+  });
+}

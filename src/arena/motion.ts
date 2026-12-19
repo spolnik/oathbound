@@ -71,6 +71,9 @@ export const motions = [
   ["prayer", 32, 30, -12, 6, 9, 0xacdf31],
   ["vault", 20, -39, -9, 16, 31, 0xc582ff],
   ["roar", 21, 43, -14, 23, -25, 0xa9f827],
+  ["weave", 24, 31, 12, 14, -38, 0x86eaff],
+  ["hex", 27, -43, -15, 11, 34, 0x66ff9d],
+  ["bash", 38, 49, 18, 21, -22, 0xff6a12],
 ] as const;
 const rad = Math.PI / 180;
 function arc(p: number, start: number, end: number) {
@@ -128,6 +131,10 @@ export function perform(
   const right = k.arms[0],
     left = k.arms[1];
   // The two hands are locked to a single haft in the base animation.
+  if (id === 67) {
+    k.body.rotation.x += 0.27 * hit - 0.24 * load;
+    return;
+  }
   if (twoHandedAxe(id)) {
     k.body.rotation.x += rad * flair * (hit - 0.5 * load);
     k.body.rotation.z += stride * (style === "reap" ? hit : -load);

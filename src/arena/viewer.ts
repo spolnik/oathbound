@@ -1,3 +1,4 @@
+import { dress } from "./equipment";
 import * as T from "three";
 import { elementalColors } from "./elementalFocus";
 import { battleStance } from "./stance";
@@ -5,6 +6,9 @@ export { prepareKnights } from "./company";
 import {
   drake,
   wyvern,
+  isSovereign,
+  hasFocus,
+  focusElement,
   mages,
   proportions,
   realmUnit,
@@ -66,6 +70,7 @@ export function viewer(
   id: number,
   inspect?: (capture: Capture) => void,
   black = false,
+  gear: import("../game").Gear[] = [],
 ) {
   let eyeLevel = false;
   const scene = new T.Scene();
@@ -125,13 +130,16 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
+  dress(model.root, id, gear);
+  canvas.dataset.gear = gear.map((g) => g.slot).join(",");
   const previewCast = spells(scene, castGlow());
   const spotlight = [new T.Vector3()];
   const signature = { skill: kit(id).at(-1), affected: [0], resisted: [] };
   if (black) obsidian(model.root);
   const { eye, head, body } = proportions(id);
   const short = body < 1;
-  const crowned = mages.includes(id) || (realmUnit(id)?.rank ?? 0) >= 4;
+  const crowned =
+    isSovereign(id) || mages.includes(id) || (realmUnit(id)?.rank ?? 0) >= 4;
   if (drake(id)) {
     // The tongue glows inside the jaw. Bounce a little of that light onto
     // the teeth and lips as Ashwing turns, without lighting the entire head.
@@ -143,13 +151,13 @@ export function viewer(
     heat.position.set(0, -0.104, 0.298);
     model.arms[1].hand.add(heat);
   }
-  if (mages.includes(id)) {
+  if (hasFocus(id)) {
     // Colored bounce lights follow both orbs in the Gallery. Keep the
     // battle renderer on emissive geometry for the larger group scenes.
     for (const { hand } of model.arms) {
       if (!hand.userData.focus) continue;
       const light = new T.PointLight(
-        elementalColors[mages.indexOf(id)],
+        elementalColors[focusElement(id)],
         0.082,
         0.63,
       );
@@ -355,7 +363,7 @@ export function viewer(
         0,
         (zoom === 1 ? 1.04 : 1.75) * body,
         (Math.max(
-          mages.includes(id)
+          hasFocus(id)
             ? 4.98
             : id === 0
               ? 4.58

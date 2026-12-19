@@ -1,3 +1,4 @@
+import { passives } from "./talents";
 import { useRef } from "react";
 import {
   Snowflake,
@@ -183,6 +184,10 @@ export function BattleEffects({
                         : "Fallen"}
                     </span>
                   </div>
+                  <details>
+                    <summary>{passives[fight.ids[i]].name} · Passive</summary>
+                    <p>{passives[fight.ids[i]].text}</p>
+                  </details>
                   {taunting.includes(i) && (
                     <p>Taunt · Draws attacks until next round</p>
                   )}

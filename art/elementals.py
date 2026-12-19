@@ -420,6 +420,9 @@ class Mage(Fitting):
         # Project the matching portrait over the cheek plates and visor.
         cx = 313 + 627 * (self.col % 2)
         cy = 282 + 627 * (self.col // 2)
+        if self.id >= 65:
+            cx = 209 + (self.id - 65) * 418
+            cy = [199, 189, 190][self.id - 65]
         rows = []
         for y, w, d, z in [
             (36, 1, 1, 0),
@@ -443,8 +446,8 @@ class Mage(Fitting):
                         x,
                         y + ridge * 3,
                         z + d * cos(a) + ridge * 7,
-                        cx + x * 2.8,
-                        cy + (y - 101) * 2.34,
+                        cx + x * (1.92 if self.id >= 65 else 2.8),
+                        cy + (y - 101) * (1.8 if self.id >= 65 else 2.34),
                     )
                 )
             rows.append(row)
@@ -499,7 +502,7 @@ class Mage(Fitting):
                     ],
                     [1, 1.7, 1.38, 0.33],
                 )
-            if self.col == 0:
+            if self.id == 60:
                 for j in range(3):
                     self.shard(
                         (s * (18 + 9 * j), 84, 40 - j * 15),
@@ -933,19 +936,180 @@ class Mage(Fitting):
             )
 
 
+class Sovereign(Mage):
+    """Body and face samples both reference the three columns of sovereigns.webp."""
+
+    def __init__(self, id, name, metal, cloak, gem):
+        super().__init__([61, 62, 60][id - 65], name, metal, cloak, gem)
+        self.id = id
+        self.sheet = "sovereigns.webp"
+        self.cx, self.breast, self.belt = [(88, 81, 109), (84, 80, 110), (92, 83, 111)][
+            id - 65
+        ]
+        self.u = lambda x: 1774 * (id - 65 + x / 160) / 3
+        self.v = lambda y: 887 * (1 + y / 160) / 3
+        self.w = lambda x: 1774 * x / 480
+        if id == 67:
+            self.casting_hand = None
+            self.trim = solid("Hematite", "814735", 0.7)
+            self.role = "Reaver"
+        if id == 66:
+            self.facet = solid("Malachite", "14ab65", 0.4)
+            self.inlay = solid("Onyx", "0c4436", 0.3)
+
+    def crown(self, s):
+        if self.id == 65:
+            super().crown(s)
+            for i in range(3):
+                x = s * (39 + i * 5)
+                k.cord(
+                    self.trim, [(x, 80, -6 * i), (x + s * 3, 122 + i * 8, -7 * i)], 0.8
+                )
+                self.shard(
+                    (x + s * 3, 122 + i * 8, -7 * i),
+                    (x + s * 3, 148 + i * 8, -8 * i),
+                    4,
+                )
+        elif self.id == 66:
+            for j in range(8):
+                a = (j + 0.5) * pi / 8
+                x = s * sin(a)
+                z = cos(a)
+                h = 54 - (j % 2) * 18
+                k.cord(
+                    self.trim,
+                    [
+                        (45 * x, 78, 48 * z),
+                        (49 * x, 53, 52 * z),
+                        (55 * x, 53 - h, 57 * z),
+                    ],
+                    [7, 4, 0.2],
+                    9,
+                )
+                k.orb(self.jewel, 48 * x, 62, 53 * z, 3, 7, 3)
+            for h in (59, 66, 74):
+                k.ring(self.trim, 0, h, 0, 47, 51, 2.4)
+            for i in range(5):
+                x = s * (3 + 5 * i)
+                k.cord(
+                    k.DARK,
+                    [(x, 119, 57 - i * 2), (x * 0.82, 145 - 2 * i, 55 - i * 2)],
+                    [2, 1.3],
+                    7,
+                )
+            k.cord(
+                self.trim, [(s * 45, 78, 15), (s * 58, 156, 18), (s * 63, 226, 56)], 1.9
+            )
+            k.orb(self.jewel, s * 63, 226, 56, 4, 10, 5)
+        else:
+            curve = [
+                (s * (37 + 53 * sin(2.6 * t)), 85 - 96 * t**1.55, 3 - 18 * t)
+                for t in (i / 20 for i in range(21))
+            ]
+            k.cord(
+                self.alloy,
+                curve,
+                [19 * (1 - i / 20) ** 0.7 + 0.2 for i in range(21)],
+                12,
+            )
+            for j in range(1, 18, 3):
+                r = 19 * (1 - j / 20) ** 0.7 + 1
+                k.cord(self.trim, curve[j : j + 2], r, 12)
+            k.cord(
+                self.jewel,
+                [(0, 61, 45), (s * 6, 85, 54), (s * 2, 111, 58), (s * 3, 151, 53)],
+                [1.3, 1, 2, 0.8],
+            )
+
+    def staff(self, x, y, z):
+        if self.id != 67:
+            super().staff(x, y, z)
+            return
+        k.cord(self.alloy, [(x, 112, z), (x, 625, z)], 11, 14)
+        for t in range(240, 630, 32):
+            k.orb(self.trim, x, t, z, 13, 6, 13, n=14)
+        for h, w, d in [(145, 92, 47), (142, 76, 51), (141, 48, 54)]:
+            k.loft(
+                self.alloy if w != 76 else self.trim,
+                [
+                    (h - 62, w - 10, d - 9, x, z),
+                    (h - 50, w, d, x, z),
+                    (h + 50, w, d, x, z),
+                    (h + 62, w - 10, d - 9, x, z),
+                ],
+                n=8,
+            )
+        for s in (-1, 1):
+            k.cord(
+                self.jewel,
+                [
+                    (x, 81, z + 48 * s),
+                    (x + 18, 125, z + 55 * s),
+                    (x - 12, 158, z + 55 * s),
+                    (x + 7, 200, z + 51 * s),
+                ],
+                2.3,
+            )
+            for side in (-1, 1):
+                k.cord(
+                    self.jewel,
+                    [
+                        (x + 38 * side, 100, z + 51 * s),
+                        (x + 28 * side, 122, z + 55 * s),
+                        (x + 4, 131, z + 56 * s),
+                    ],
+                    1.5,
+                )
+
+    def regalia(self):
+        if self.id != 67:
+            super().regalia()
+            return
+        for s in (-1, 1):
+            k.part = "Arm" + ("R" if s < 0 else "L")
+            for j in range(3):
+                self.shard(
+                    (s * (103 + 18 * j), 190 + j * 8, 0),
+                    (s * (142 + 32 * j), 126 + j * 24, 3),
+                    17,
+                )
+            k.part = "Spine"
+            k.cord(
+                self.jewel,
+                [(s * 62, 210, 56), (s * 29, 240, 74), (s * 38, 252, 76), (0, 275, 79)],
+                2.1,
+            )
+            k.cord(
+                self.jewel,
+                [(s * 41, 272, 73), (s * 10, 301, 72), (s * 16, 312, 71), (0, 334, 69)],
+                1.6,
+            )
+
+
+bosses = "--sovereigns" in sys.argv
+sovereigns = [
+    ("Ice Queen", "aec6e8", "163467", "38dfff"),
+    ("Lich Emperor", "594839", "0e4939", "39ff89"),
+    ("Magma Titan", "3e3030", "711817", "ff5609"),
+]
 solid("Ivy", "6d8d27")
 for i, unit in enumerate(
-    [
+    sovereigns
+    if bosses
+    else [
         ("Veyr", "321d1c", "711511", "ff690a"),
         ("Nivara", "8d9fbd", "183572", "53dbff"),
         ("Orren", "594529", "27371a", "abff19"),
         ("Zephyra", "766287", "5b3376", "c07aff"),
     ]
 ):
-    m = Mage(60 + i, *unit)
+    m = Sovereign(65 + i, *unit) if bosses else Mage(60 + i, *unit)
     m.build()
     k.bones["Root"][0].location.x = (i - 1.5) * 1.75
-    image = bpy.data.images.load(str(k.BASE / "public/faces.webp"), check_existing=True)
+    image = bpy.data.images.load(
+        str(k.BASE / ("public/sovereigns.webp" if bosses else "public/faces.webp")),
+        check_existing=True,
+    )
     for obj in k.collection.objects:
         if obj.type == "MESH" and obj.active_material == k.materials[k.VISAGE]:
             mat = obj.active_material.copy()
@@ -957,4 +1121,7 @@ for i, unit in enumerate(
             )
             obj.active_material = mat
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str(k.WORK / "Elementals.blend"), compress=True)
+bpy.ops.wm.save_as_mainfile(
+    filepath=str(k.WORK / ("Sovereigns.blend" if bosses else "Elementals.blend")),
+    compress=True,
+)

@@ -1,3 +1,4 @@
+import { dress } from "./equipment";
 import * as T from "three";
 import { conditionAura } from "./conditions";
 import { battleStance } from "./stance";
@@ -12,7 +13,15 @@ export { stoneMaps } from "./court";
 import { spells } from "./spells";
 import { landscape } from "./lands";
 import { court } from "./court";
-import { mages, wyvern, realmUnit, flamus, malrec } from "../game";
+import {
+  isSovereign,
+  hasFocus,
+  mages,
+  wyvern,
+  realmUnit,
+  flamus,
+  malrec,
+} from "../game";
 import { badges } from "../status";
 import type { LiveBattle } from "../combat";
 
@@ -35,6 +44,9 @@ export function battlefield(
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
+  // Dungeons reuse the ice, overgrown ruins and volcanic terrain palettes.
+  const region = chapter;
+  if (chapter >= 6) chapter = [2, 3, 5, 1][chapter - 6];
   lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
   scene.fog = new T.Fog(
     [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
@@ -45,27 +57,31 @@ export function battlefield(
   const map = haze();
   const zone = fight.mode === "Dragon" ? 6 : chapter;
   canvas.dataset.arena =
-    fight.mode === "Tower"
-      ? "tower"
-      : zone === 6
-        ? "cavern"
-        : "chapter-" + (chapter + 1);
+    region >= 6
+      ? fight.mode.toLowerCase()
+      : fight.mode === "Tower"
+        ? "tower"
+        : zone === 6
+          ? "cavern"
+          : "chapter-" + (chapter + 1);
   const ambient =
     fight.mode === "Tower"
       ? court(scene, map, chapter, maps)
-      : landscape(scene, map, zone, maps, fight.hard);
+      : landscape(scene, map, zone, maps, fight.hard, region);
   const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
     : 1;
-  const elemental = fight.ids.some((id) => mages.includes(id));
+  const elemental = fight.ids.some(hasFocus);
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
+    dress(unit.root, id, fight.gear[i]);
     if (id === 16) {
       unit.root.scale.setScalar(1.65);
       if (fight.hard) obsidian(unit.root);
     }
+    if (isSovereign(id)) unit.root.scale.setScalar(id === 67 ? 1.52 : 1.28);
     if (id === wyvern) unit.root.scale.setScalar(0.78);
     if (mages.includes(id)) unit.root.scale.setScalar(1.13);
     if (id === 15 || realmUnit(id)?.rank === 5) unit.root.scale.setScalar(1.25);
@@ -164,13 +180,13 @@ export function battlefield(
     camera.top = width / aspect / 2;
     camera.bottom = -camera.top;
     homes.forEach((v, i) => {
-      if (fight.ids[i] === 16) {
+      if (fight.ids[i] === 16 || (i === 4 && fight.ids.length === 5)) {
         v.set(portrait ? 0 : 3.18, 0, portrait ? -3 : 0);
         return;
       }
       const side = i < 4 ? 1 : -1;
       if (i >= 4 && fight.ids.length === 7) {
-        const lane = i - 5;
+        const lane = fight.ids[4] === 66 ? [0, -1, 1][i - 4] : i - 5;
         if (portrait) v.set(lane * 2.35, 0, lane ? -2.8 : -4.6);
         else v.set(lane ? 2.54 : 4.65, 0, lane * 2.31);
         return;
@@ -435,7 +451,14 @@ export function battlefield(
           frame.change[i] > 0 ||
           (heal && !!frame.skill?.effect && frame.affected.includes(i));
       const dead = frame.hp[i] === 0;
-      const down = dead ? (hitNow ? smooth(after * 1.15) : 1) : 0;
+      const rising = healed && step > 0 && fight.frames[step - 1].hp[i] === 0;
+      const down = dead
+        ? hitNow
+          ? smooth(after * 1.15)
+          : 1
+        : rising && scalar
+          ? 1 - smooth(p * 1.12)
+          : 0;
       const recoil =
         hitNow && after >= 0
           ? Math.sin(pi * clamp(after * 1.4)) * (1 - down)
@@ -535,7 +558,7 @@ export function battlefield(
           shield.arm.rotation.x -= 0.83 * power;
           shield.hand.rotation.x += 0.83 * power;
         }
-        unit.body.rotation.y -= power * 0.81;
+        if (fight.ids[i] !== 67) unit.body.rotation.y -= power * 0.81;
         // Blender weapons hang point down at rest. Bring the blade
         // forward at contact, keeping both hands on the long axes.
         if ("rest" in unit) {
@@ -552,7 +575,8 @@ export function battlefield(
           unit.arms[0].arm.rotation.x -= 0.62 * power;
           unit.arms[0].hand.rotation.x += 0.66 * power;
         }
-        if (multi) unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
+        if (multi && fight.ids[i] !== 67)
+          unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
       battleStance(unit, fight.ids[i], active && scalar ? p : 0, running, down);
       rigs[i].condition?.(pos, unit.root.scale.y, resolved.statuses[i], time);

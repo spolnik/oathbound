@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 65 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -77,3 +77,6 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
 | Zephyra | 9.2 | 9.4 | 9.3 | Curved feather vanes extend from the temples to the shoulders. Violet discharges travel around the staff and palm. | The painted silk has more movement at the hem. |
 | Vesperwing | 8.8 | 8.8 | 8.8 | Two hooked wings, a serrated jaw and a bright tail barb stand out on the Tower stones. | The neck is thicker and the chest is lower than in the painting. |
+| Ice Queen | 9.0 | 9.2 | 9.1 | The ice diadem and cold blue gaze read from the side as well as the front. | The silver locks carry more volume than the painted fur collar. |
+| Lich Emperor | 8.9 | 8.9 | 8.9 | The grille, crown and luminous emerald staff give the silhouette a strong center. | The spikes are more regular than the original crown. |
+| Magma Titan | 8.7 | 9.2 | 8.9 | The swept horns and glowing fissures stay legible in profile. The hammer clearly sets him apart. | The cloak is cleaner and the torso narrower than in the painting. |

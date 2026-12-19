@@ -1,3 +1,6 @@
+import { blessings, length, bosses, type Run } from "./expedition";
+import { names, sets, slots, rarity } from "./game";
+import { availablePoints } from "./mastery";
 import {
   expandSave,
   isHero,
@@ -21,6 +24,65 @@ function knights(list: number[]) {
     list.every((id) => integer(id) && isHero(id))
   );
 }
+const list = (xs: number[], max: number) =>
+  Array.isArray(xs) && distinct(xs) && xs.every((i) => integer(i, max));
+function validRun(r: Run, s: Save) {
+  if (
+    !r ||
+    !knights(r.team) ||
+    r.team.length !== 4 ||
+    !r.team.every((id) => s.roster.includes(id)) ||
+    !Array.isArray(r.health) ||
+    r.health.length !== 4 ||
+    !r.health.some((h) => h > 0) ||
+    !r.health.every((h) => Number.isFinite(h) && h >= 0 && h <= 1) ||
+    !list(r.spent, 3) ||
+    !integer(r.coins) ||
+    !integer(r.level, 30, 1) ||
+    !integer(r.floor, length - 1) ||
+    !Array.isArray(r.route) ||
+    r.route.length !== r.floor ||
+    !list(r.blessings, blessings.length - 1) ||
+    !Array.isArray(r.map) ||
+    r.map.length !== length ||
+    (r.pending !== undefined &&
+      (!list(r.pending, blessings.length - 1) ||
+        !r.pending.length ||
+        r.pending.length > 3 ||
+        r.pending.some((i) => r.blessings.includes(i)) ||
+        !r.floor))
+  )
+    return false;
+  return r.map.every((row, i) => {
+    const boss = i % 3 === 2;
+    if (
+      !Array.isArray(row) ||
+      row.length !== (boss ? 1 : 3) ||
+      (i < r.floor &&
+        (!integer(r.route[i], row.length - 1) ||
+          (i % 3 === 1 && Math.abs(r.route[i] - r.route[i - 1]) > 1)))
+    )
+      return false;
+    return row.every(
+      (n) =>
+        n &&
+        integer(n.event, 2) &&
+        list(n.offers, blessings.length - 1) &&
+        n.offers.length === 3 &&
+        Array.isArray(n.foes) &&
+        n.foes.every((id) => integer(id, names.length - 1)) &&
+        (boss
+          ? n.kind === "Boss" &&
+            [1, 3].includes(n.foes.length) &&
+            n.foes.some((id) => bosses.includes(id))
+          : n.kind === "Battle"
+            ? n.foes.length === 4
+            : ["Merchant", "Treasure", "Mystery"].includes(n.kind) &&
+              !n.foes.length),
+    );
+  });
+}
+
 export function parseBackup(text: string): Save {
   const raw: Save = JSON.parse(text);
   if (
@@ -75,16 +137,42 @@ export function parseBackup(text: string): Save {
   ) {
     throw Error("Invalid save");
   }
+  if (
+    s.mastery !== undefined &&
+    (!s.mastery ||
+      typeof s.mastery !== "object" ||
+      Array.isArray(s.mastery) ||
+      Object.entries(s.mastery).some(
+        ([id, levels]) =>
+          String(+id) !== id ||
+          !s.roster.includes(+id) ||
+          !Array.isArray(levels) ||
+          levels.length !== 3 ||
+          !levels.every((n) => integer(n, 3)) ||
+          availablePoints(s, +id) < 0,
+      ))
+  )
+    throw Error("Invalid masteries");
+  if (
+    !integer(s.ore ?? 0) ||
+    !integer(s.expeditions ?? 0) ||
+    (s.depths !== undefined &&
+      (!Array.isArray(s.depths) ||
+        s.depths.length !== 3 ||
+        !s.depths.every((n) => integer(n, 10)))) ||
+    (s.run !== undefined && !validRun(s.run, s))
+  )
+    throw Error("Invalid journey");
   const occupied = new Set<string>();
   const ids = new Set<string>();
   for (const g of s.gear) {
     if (
       !integer(g.tier, 6, 1) ||
       !integer(g.plus, 16) ||
-      !integer(g.slot, 5) ||
-      !integer(g.rank, 4) ||
+      !integer(g.slot, slots.length - 1) ||
+      !integer(g.rank, rarity.length - 1) ||
       !integer(g.main, 5) ||
-      !integer(g.set, 5) ||
+      !integer(g.set, sets.length - 1) ||
       typeof g.id !== "string" ||
       !g.id ||
       ids.has(g.id) ||
@@ -106,6 +194,37 @@ export function parseBackup(text: string): Save {
     if (!s.roster.includes(g.owner) || occupied.has(key))
       throw Error("Invalid owner");
     occupied.add(key);
+  }
+  if (s.loadouts !== undefined) {
+    if (
+      !s.loadouts ||
+      typeof s.loadouts !== "object" ||
+      Array.isArray(s.loadouts)
+    )
+      throw Error("Invalid loadouts");
+    for (const [id, presets] of Object.entries(s.loadouts)) {
+      if (
+        !s.roster.includes(+id) ||
+        String(+id) !== id ||
+        !presets ||
+        typeof presets !== "object" ||
+        Array.isArray(presets)
+      )
+        throw Error("Invalid knight");
+      for (const [key, items] of Object.entries(presets)) {
+        if (
+          !["A", "B", "C"].includes(key) ||
+          !Array.isArray(items) ||
+          !items.length ||
+          items.length > slots.length ||
+          !items.every((item) => ids.has(item)) ||
+          !distinct(
+            items.map((item) => s.gear.find((g) => g.id === item)!.slot),
+          )
+        )
+          throw Error("Invalid loadout");
+      }
+    }
   }
   return {
     xpTenths: undefined,
