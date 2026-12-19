@@ -109,6 +109,7 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 - [x] Advance along a moving path through two waves of four guards before the boss in Dragon and all three equipment dungeons ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
 - [x] Guarantee an Epic or higher within 20 summons, preserving counter progress and backup compatibility ([5016456](https://github.com/spolnik/oathbound/commit/5016456)).
 - [x] Browse all 18 sets in the Forge, check drop chances and craft weapons for compatible wielders. Find gear under Knights and dragon hunts under Dungeons ([92aad32](https://github.com/spolnik/oathbound/commit/92aad32)).
+- [x] Show new releases between battles, wait for autosave before refresh and let players defer the reminder for ten minutes ([21d6a14](https://github.com/spolnik/oathbound/commit/21d6a14)).
 
 ## In progress
 
