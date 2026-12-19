@@ -99,9 +99,13 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 - [x] Correct Blackguard’s gauntlets in battle stance and refit all four Tower mages with cupped hands, anchored orbs and continuously animated elemental staves ([1bb68f2](https://github.com/spolnik/oathbound/commit/1bb68f2)).
 
+- [x] Give all 68 characters individual passives and add three mastery paths, leader auras and faction bonds ([c40403c](https://github.com/spolnik/oathbound/commit/c40403c)).
+- [x] Add the Frozen Cathedral, Necropolis and Ancient Forge alongside Dragon hunts. Expand to 18 sets, seven gear slots, visible equipment, crafting, salvage, rerolls and saved loadouts ([c40403c](https://github.com/spolnik/oathbound/commit/c40403c)).
+- [x] Build the Eternal Expedition with 12 branching crossings, persistent wounds, revivals, blessings, four guardians and permanent completion rewards ([c40403c](https://github.com/spolnik/oathbound/commit/c40403c)).
+
 ## In progress
 
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 65 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
 
@@ -109,5 +113,4 @@ Run `npm run progress` for the current snapshot. Update these checklists as work
 
 These ideas are excluded from the milestone count. Move an idea to Next with an unchecked box when planned.
 
-- Show equipped weapons and armor on the 3D models in the armory, gallery and battles.
 - Measure frame times on a physical phone and tune shadows and particles for slower devices.
