@@ -43,6 +43,8 @@ import { halls } from "../modes";
 import { cell, cols, rows, travel, randomFor, banks, hallIndex } from "./land";
 import { loadArt, position, drawCountry, sizeOf, W, H, haze } from "./paint";
 import "./atlas.css";
+import { Hamlet, Skies } from "./LivingMap";
+import { district, climate } from "./climate";
 
 export type Journey = { side: Side; steps: number[]; next: World };
 type Coord = { x: number; y: number };
@@ -277,6 +279,9 @@ export function Atlas({
   const [loaded, show] = useState(false),
     [overview, toggle] = useState(true);
   const [hover, inspect] = useState<number>();
+  const [playing, play] = useState(
+    () => !reduce() && localStorage.getItem("oathbound-map-motion") !== "off",
+  );
   const [locked, warn] = useState("");
   const view = useRef<View>({
     ...position(b, p),
@@ -600,6 +605,7 @@ export function Atlas({
   return (
     <div
       className="atlas worldMap"
+      data-paused={!playing || undefined}
       data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
       ref={box}
     >
@@ -655,7 +661,7 @@ export function Atlas({
           style={{ width: W, height: H }}
         >
           <canvas className="country" ref={ground} />
-          <div className={"wind wind" + w.chapter} />
+          <div className="wind" />
           <div className="riverLight" aria-hidden="true">
             {Array.from({ length: rows }, (_, j) => {
               if (b.crossings.some((k) => Math.abs(k - j) < 2)) return null;
@@ -674,6 +680,25 @@ export function Atlas({
               );
             })}
           </div>
+          {w.map.map((v, id) => {
+            if (v.owner === null || !observed(w, 0, id)) return null;
+            const site = district(w, id);
+            if (!site) return null;
+            const { x, y } = position(b, id);
+            return (
+              <div
+                key={id}
+                style={{
+                  position: "absolute",
+                  left: x,
+                  top: y,
+                  pointerEvents: "none",
+                }}
+              >
+                <Hamlet id={id} site={site} width={sizeOf(v.kind)} />
+              </div>
+            );
+          })}
           <canvas className="mist" ref={veil} />
           {[...nav.sites].map(([id, v]) => {
             const { x, y } = position(b, id),
@@ -941,6 +966,14 @@ export function Atlas({
           )}
         </div>
       </div>
+      <Skies
+        sky={climate(w)}
+        playing={playing}
+        toggle={() => {
+          localStorage.setItem("oathbound-map-motion", playing ? "off" : "on");
+          play(!playing);
+        }}
+      />
       {!loaded && <div className="survey">Surveying the realm…</div>}
       <div className="surveyTools">
         <button

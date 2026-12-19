@@ -100,6 +100,10 @@ A seven-day truce costs 150 gold. War resumes when the truce expires. Ally with 
 
 The story rival can move a supporting company ahead of an assault. Outmatched commanders can retreat along friendly routes when a stronger army is in sight. Scouts report visible maneuvers for two days. In games with extra kingdoms, a neighbor facing a common enemy may offer a free alliance, and a losing house may request a truce. Accept or decline in Diplomacy within three days.
 
+### Life on the map
+
+The season changes each week. Daily weather follows your realm, map seed and weekly omen. Pause the visual effects with the season button. Active holdings show workers and hearths. A prosperous estate gains cottages at 60 and 80 prosperity. Workers stop during unrest. Look for ramparts around fortified positions and scaffolding at a capital under construction.
+
 ### Campaign objectives
 
 | Realm | Objective | Rival |

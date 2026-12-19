@@ -49,7 +49,7 @@ export function loadArt() {
       throw e;
     }));
 }
-function stamp(
+export function stamp(
   g: Context,
   art: Art,
   s: Sheet,

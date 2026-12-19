@@ -1,0 +1,155 @@
+.realmSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    122deg,
+    var(--light, #fff6c516),
+    transparent 52%,
+    var(--shade, #12382b11)
+  );
+}
+.realmSky[data-season="Autumn"] {
+  --light: #ff9e443c;
+  --shade: #60351833;
+}
+.realmSky[data-season="Summer"] {
+  --light: #fff5932d;
+}
+.realmSky[data-weather="Snow"] {
+  --light: #c5e1fc39;
+  --shade: #5f8ccd30;
+}
+.realmSky[data-weather="Rain"] {
+  background: linear-gradient(#1b33504a, #31496d1f);
+}
+.realmSky[data-weather="Blood moon"],
+.realmSky[data-weather="Ashfall"] {
+  --light: #d149353d;
+  --shade: #43171444;
+}
+.realmSky[data-weather="Starfall"],
+.realmSky[data-weather="Eclipse"] {
+  --light: #28235169;
+  --shade: #07163650;
+}
+.worldMap .almanac {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffe4a8;
+  font: 600 13px Cinzel;
+  background: linear-gradient(100deg, #0b1423ce, #1a2131fa, #0b1423ce);
+  border: 1px solid #dcb87599;
+  box-shadow: 0 3px 14px #09142773;
+  border-radius: 4px;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+.almanac:hover {
+  border-color: var(--gold);
+  color: white;
+}
+@container (max-width:600px) {
+  .worldMap .almanac {
+    top: 52px;
+    left: 10px;
+    transform: none;
+    font-size: 11px;
+    padding: 6px;
+    gap: 5px;
+  }
+}
+.hamlet,
+.hamlet * {
+  pointer-events: none;
+  position: absolute;
+}
+.hamlet canvas {
+  top: -130px;
+  left: -190px;
+}
+.hearth i {
+  width: 26px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(#ffeacfca, transparent 70%);
+  animation: chimney 4.05s ease-out infinite;
+}
+.hearth.unrest i {
+  background: radial-gradient(#20191a, transparent 70%);
+}
+@keyframes chimney {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  24% {
+    opacity: 0.83;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(40px, -78px) scale(2.5);
+  }
+}
+.hearthLight {
+  height: 5px;
+  width: 4px;
+  background: #ffeda8;
+  box-shadow:
+    0 0 5px 2px orange,
+    0 0 17px 7px #ff832277;
+  animation: lampGlow 2s infinite alternate;
+}
+@keyframes lampGlow {
+  50% {
+    opacity: 0.6;
+  }
+  73% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.5;
+  }
+}
+.workers {
+  top: 4px;
+}
+.workers i {
+  width: 5px;
+  height: 8px;
+  border-radius: 4px 4px 1px 1px;
+  box-shadow:
+    0 -4px 0 -1px #e1b580,
+    1px 2px 0 #302315,
+    3px 4px 3px #241709cc;
+  animation:
+    townErrand 9s linear infinite alternate,
+    footsteps 0.23s steps(2) infinite alternate;
+}
+@keyframes townErrand {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes footsteps {
+  to {
+    transform: translateY(-2px);
+  }
+}
+.worldMap[data-paused] :is(.wind, .riverLight i, .hamlet *, .gateTorches) {
+  animation-play-state: paused;
+}
+.worldMap[data-paused] .pennant:after {
+  animation-play-state: paused;
+}
