@@ -936,3 +936,60 @@ button.autoBattle[aria-checked="true"] i {
   font-size: clamp(11px, 1.1vw, 17px);
   white-space: nowrap;
 }
+
+.sixFoes .lineup.enemy {
+  gap: 1vw;
+  width: 100%;
+}
+.sixFoes .enemy .fighter {
+  width: min(14.5vw, 195px);
+  min-width: 0;
+}
+.sixFoes .enemy .fighter b {
+  font-size: clamp(10px, 1vw, 14px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.sixFoes .battleMatchup .face {
+  width: min(7vw, 62px);
+}
+@media (max-width: 1000px) {
+  .sixFoes .enemy .fighter {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sixFoes .enemy .fighter .face {
+    width: clamp(28px, 8.5vw, 43px);
+  }
+  .sixFoes .enemy .fighter b {
+    font-size: 10px;
+    display: grid;
+    place-items: center;
+    min-height: 22px;
+  }
+  .sixFoes .enemy .fighter .liveDamage {
+    font-size: 9px;
+  }
+  .sixFoes .enemy .effects {
+    width: 46px;
+  }
+}
+@media (max-height: 610px) {
+  .theater.sixFoes .lineup.enemy {
+    width: 74px;
+    gap: 3px;
+    top: 39px;
+  }
+  .theater.sixFoes .lineup.enemy .fighter {
+    width: 69px;
+    gap: 1px;
+  }
+  .theater.sixFoes .lineup.enemy .face {
+    width: 24px;
+  }
+  .theater.sixFoes .lineup.enemy b {
+    min-height: 0;
+    font-size: 9px;
+  }
+}

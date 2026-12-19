@@ -21,7 +21,9 @@ export function sideTotal(
   start: number,
   key: keyof Totals = "dealt",
 ) {
-  return totals.slice(start, start + 4).reduce((sum, t) => sum + t[key], 0);
+  return totals
+    .slice(start, start ? undefined : 4)
+    .reduce((sum, t) => sum + t[key], 0);
 }
 export function Report({ fight }: { fight: Fight }) {
   const [metric, select] = useState<keyof Totals>("dealt");
@@ -47,7 +49,7 @@ export function Report({ fight }: { fight: Fight }) {
               <span>{start ? "Enemies" : "Your party"}</span>
               <b>{format(sideTotal(totals, start, metric))}</b>
             </div>
-            {ids.slice(start, start + 4).map((id, j) => {
+            {ids.slice(start, start ? undefined : 4).map((id, j) => {
               const i = start + j;
               const value = totals[i][metric];
               return (

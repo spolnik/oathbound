@@ -1,3 +1,5 @@
+import { phrase } from "./skillAudio";
+import type { Motif } from "./motifs";
 import type { Frame } from "./combat";
 import { flamus, malrec, roles } from "./game";
 
@@ -351,7 +353,20 @@ export function battleMixer(
 ) {
   const samples = new Map<Sample, AudioBuffer>();
   const playing = new Set<AudioBufferSourceNode>();
-  function play(events: Cue[]) {
+  const accents = new Map<number, AudioBuffer>();
+  function play(events: Cue[], theme?: Motif, actor = 0, hit = false) {
+    if (theme) {
+      const key = 2 * theme.key + Number(hit);
+      let clip = accents.get(key);
+      if (!clip) {
+        const data = phrase(theme, hit);
+        clip = ctx.createBuffer(1, data.length, rate);
+        clip.getChannelData(0).set(data);
+        if (accents.size >= 40) accents.delete(accents.keys().next().value!);
+        accents.set(key, clip);
+      }
+      emit(clip, actor, hit ? 0.83 : 0.55, 1);
+    }
     for (const { sound, slot, level } of events) {
       let buffer = samples.get(sound);
       if (!buffer) {
@@ -360,20 +375,28 @@ export function battleMixer(
         buffer.getChannelData(0).set(data);
         samples.set(sound, buffer);
       }
-      const node = ctx.createBufferSource(),
-        gain = ctx.createGain(),
-        pan = ctx.createStereoPanner();
-      node.buffer = buffer;
-      node.playbackRate.value = 0.94 + Math.random() * 0.12;
-      gain.gain.value = 0.38 * level;
-      pan.pan.value = slot < 4 ? -0.26 : 0.26;
-      node.connect(gain).connect(pan);
-      pan.connect(master);
-      pan.connect(room);
-      playing.add(node);
-      node.onended = () => playing.delete(node);
-      node.start();
+      emit(buffer, slot, level, 0.94 + Math.random() * 0.12);
     }
+  }
+  function emit(
+    buffer: AudioBuffer,
+    slot: number,
+    level: number,
+    speed: number,
+  ) {
+    const node = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner();
+    node.buffer = buffer;
+    node.playbackRate.value = speed;
+    gain.gain.value = 0.38 * level;
+    pan.pan.value = slot < 4 ? -0.26 : 0.26;
+    node.connect(gain).connect(pan);
+    pan.connect(master);
+    pan.connect(room);
+    playing.add(node);
+    node.onended = () => playing.delete(node);
+    node.start();
   }
   function stop() {
     for (const node of playing) node.stop();

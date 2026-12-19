@@ -17,7 +17,7 @@ export async function stoneMaps() {
 
 // Project stone by world dimensions so arch blocks, stairs and walls
 // share the same masonry scale even after they are batched together.
-function stonework(f: Forge, scene: T.Object3D, map: T.Texture) {
+export function stonework(f: Forge, scene: T.Object3D, map: T.Texture) {
   const mesh = f.mesh(
     scene,
     new T.MeshStandardMaterial({

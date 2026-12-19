@@ -50,6 +50,12 @@ export function parseBackup(text: string): Save {
     !integer(s.cleared, stages.length) ||
     !integer(s.tower ?? 0, 100) ||
     !integer(s.dragon ?? 0, 15) ||
+    !integer(s.hardDragon ?? 0, 15) ||
+    !integer(s.hardTower ?? 0, 100) ||
+    (s.dragonHard != null && typeof s.dragonHard !== "boolean") ||
+    (s.towerHard != null && typeof s.towerHard !== "boolean") ||
+    (!!(s.dragonHard || s.hardDragon) && s.dragon !== 15) ||
+    (!!(s.towerHard || s.hardTower) && s.tower !== 100) ||
     !integer(s.trainingXp ?? 0, Number.MAX_SAFE_INTEGER - 10000) ||
     !integer(s.hardCleared ?? 0, stages.length) ||
     !integer(s.nightmareCleared ?? 0, stages.length) ||

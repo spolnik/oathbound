@@ -253,7 +253,44 @@ export const unlocked = (save: Save, d: number) =>
 export function changeDifficulty(save: Save, d: number) {
   if (unlocked(save, d)) save.difficulty = d;
 }
-export const gearTier = (s: number) => 1 + Math.floor(s / 3);
+// Every trio offers all six sets. Star weights and rarity weights are
+// independent, in thousandths. Both the loot preview and the draw use these.
+const stars = [
+  [845, 155, 0, 0, 0, 0],
+  [570, 395, 35, 0, 0, 0],
+  [0, 735, 265, 0, 0, 0],
+  [0, 510, 430, 60, 0, 0],
+  [0, 0, 735, 235, 30, 0],
+  [0, 0, 565, 370, 60, 5],
+  [0, 0, 440, 440, 105, 15],
+  [0, 0, 300, 490, 175, 35],
+  [0, 0, 120, 540, 275, 65],
+  [0, 0, 0, 480, 400, 120],
+];
+export function lootTable(s: number, hard = false) {
+  const step = s + (hard ? 15 : 0);
+  const legend = 2 + step + (hard ? Math.floor((s + 1) * 1.4) : 0);
+  const epic = 20 + step * 3;
+  const rare = 95 + step * 6;
+  const uncommon = 290 + step;
+  const common = 1000 - legend - epic - rare - uncommon;
+  const tiers = stars[Math.floor(step / 3)];
+  return {
+    tiers,
+    rarities: [common, uncommon, rare, epic, legend],
+    min: tiers.findIndex((n) => n > 0) + 1,
+    max: tiers.length - [...tiers].reverse().findIndex((n) => n > 0),
+  };
+}
+export const gearTier = (s: number) => lootTable(s).min;
+export function weightedIndex(weights: number[], random = Math.random) {
+  let roll = Math.floor(random() * 1000);
+  for (const [index, chance] of weights.entries()) {
+    if (roll < chance) return index;
+    roll -= chance;
+  }
+  throw Error("Invalid drop weights");
+}
 // The outer patrols include local recruits. The royal guard and kings
 // are enemy-only. Each castle holds its king until the fifth stage.
 export const royalRoad = [
@@ -314,6 +351,10 @@ export type Save = {
   legacyUnlock?: number;
   tower?: number;
   dragon?: number;
+  hardTower?: number;
+  hardDragon?: number;
+  towerHard?: boolean;
+  dragonHard?: boolean;
   hardCleared?: number;
   nightmareCleared?: number;
   trainingXp?: number;
@@ -457,12 +498,11 @@ function rollSub(item: Gear) {
       : item.subs.at(-1)!;
   sub[1] += Math.ceil((item.tier + 1) * (0.35 + Math.random() * 0.65));
 }
-export function drop(s: number): Gear {
+export function drop(s: number, hard = false): Gear {
   const slot = pick([0, 1, 2, 3, 4, 5]);
-  const roll = Math.random() + s * 0.018;
-  const rank =
-    roll > 0.98 ? 4 : roll > 0.85 ? 3 : roll > 0.55 ? 2 : roll > 0.2 ? 1 : 0;
-  const tier = gearTier(s) + pick([0, 1]);
+  const odds = lootTable(s, hard);
+  const rank = weightedIndex(odds.rarities);
+  const tier = weightedIndex(odds.tiers) + 1;
   const item: Gear = {
     slot,
     set: pick(pool(s)),

@@ -99,7 +99,7 @@ test("100 ordered floors and dragon hunts grant party XP alongside their own loo
   for (let s = 0; s < 15; s++) victory(save, "Dragon", s);
   victory(save, "Dragon", 14);
   expect(save.gear).toHaveLength(16);
-  expect(save.gear[0].tier).toBeGreaterThanOrEqual(5);
+  expect(save.gear[0].tier).toBeGreaterThanOrEqual(3);
   expect(save).toMatchObject({
     gold: 1500,
     trainingXp: 0,
@@ -145,7 +145,7 @@ test("every gear set can drop at every star tier", () => {
   for (let group = 0; group < 5; group++) {
     const stages = [0, 1, 2].map((n) => group * 3 + n);
     expect(stages.flatMap(pool)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(stages.map(gearTier)).toEqual([group + 1, group + 1, group + 1]);
+    expect(stages.map(gearTier)).toEqual(Array(3).fill([1, 1, 2, 2, 3][group]));
   }
 });
 test("rejects impossible progress and corrupt shared XP", () => {

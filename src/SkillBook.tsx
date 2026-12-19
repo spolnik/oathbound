@@ -1,4 +1,5 @@
 import {
+  Play,
   Axe,
   BowArrow,
   Cross,
@@ -37,14 +38,32 @@ export function SkillIcon({ skill: s }: { skill: Skill }) {
   return <Icon size={20} aria-hidden="true" />;
 }
 
-export function SkillBook({ id }: { id: number }) {
+export function SkillBook({
+  id,
+  preview,
+}: {
+  id: number;
+  preview?: (index: number) => void;
+}) {
   return (
     <section className="skillBook" aria-label="Combat skills">
       {kit(id).map((skill, i) => (
         <div key={skill.name} className="skillEntry">
-          <span>
-            <SkillIcon skill={skill} />
-          </span>
+          {preview ? (
+            <button
+              className="skillPreview"
+              aria-label={"Preview " + skill.name}
+              title="Preview skill in 3D"
+              onClick={() => preview(i)}
+            >
+              <SkillIcon skill={skill} />
+              <Play size={11} fill="currentColor" />
+            </button>
+          ) : (
+            <span>
+              <SkillIcon skill={skill} />
+            </span>
+          )}
           <div>
             <small>
               {i === 0

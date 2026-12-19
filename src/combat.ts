@@ -12,7 +12,7 @@ import {
 import { affinity, attributes, names, roles, ranks, type Save } from "./game";
 
 import { kit, type Skill } from "./abilities";
-import { encounter, type Mode } from "./modes";
+import { hardTrial, encounter, type Mode } from "./modes";
 export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
 export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
@@ -365,6 +365,8 @@ export function createBattle(
   return {
     frames,
     ids,
+    hard: hardTrial(save, mode),
+    mode,
     units,
     get turn() {
       return pending.done ? undefined : pending.value;

@@ -31,6 +31,9 @@ import {
   bounty,
 } from "./game";
 import {
+  chooseTrial,
+  hardTrial,
+  hardUnlocked,
   encounter,
   limit,
   progress,
@@ -94,7 +97,16 @@ export function App({
     select(frontier(data, gameMode(i)));
     selectItem("");
   }
+  const hard = hardTrial(save, mode);
   function difficulty(index: number) {
+    if (mode !== "Campaign") {
+      if (index === 1 && !hardUnlocked(save, mode)) return;
+      const next = { ...save };
+      chooseTrial(next, mode, index === 1);
+      update((s) => chooseTrial(s, mode, index === 1));
+      select(frontier(next, mode));
+      return;
+    }
     if (!unlocked(save, index)) return;
     update((s) => changeDifficulty(s, index));
     select(frontier({ ...save, difficulty: index }, "Campaign"));
@@ -143,7 +155,11 @@ export function App({
   return (
     <div
       ref={screen}
-      className={"game " + (page !== mode || fight ? "dim" : "")}
+      className={
+        "game " +
+        (hard ? (mode === "Tower" ? "hardTower " : "blackDragon ") : "") +
+        (page !== mode || fight ? "dim" : "")
+      }
       style={
         {
           backgroundImage: "url(/" + scenery[chapter] + ".webp)",
@@ -246,7 +262,10 @@ export function App({
               <X size={21} />
             </button>
             <small>
-              {mode === "Campaign" ? difficulties[d] : mode} · {title}
+              {mode === "Campaign"
+                ? difficulties[d]
+                : (hard ? "Hard " : "") + mode}{" "}
+              · {title}
             </small>
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
             <Report fight={result.fight} />
@@ -259,7 +278,7 @@ export function App({
                   </div>
                 ) : mode === "Tower" ? (
                   <div className="actions">
-                    <Currency id={7} n={gems(stage, result.first)} /> Gems{" "}
+                    <Currency id={7} n={gems(stage, result.first, hard)} /> Gems{" "}
                     {last && "· Tower complete"}
                   </div>
                 ) : (
@@ -270,6 +289,9 @@ export function App({
                     <Item g={save.gear[0]} />
                     View in armory
                   </button>
+                )}
+                {mode !== "Campaign" && last && result.first && !hard && (
+                  <strong>Hard {mode} unlocked</strong>
                 )}
                 <div className="xpReport">
                   {save.team.map((id, i) => (

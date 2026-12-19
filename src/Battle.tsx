@@ -21,7 +21,12 @@ import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
 import { release, impact } from "./battleAudio";
-import { playBattleAudio, stopBattleAudio, stopVoice } from "./music";
+import {
+  battleScore,
+  playBattleAudio,
+  stopBattleAudio,
+  stopVoice,
+} from "./music";
 import "./battle.css";
 
 const actionKey = "oathbound.actionCamera";
@@ -87,6 +92,10 @@ export function Battle({
   control,
 }: Props) {
   const { frames, ids } = fight;
+  useEffect(() => {
+    battleScore(true);
+    return () => battleScore(false);
+  }, []);
   const { auto } = control;
   const [waiting, wait] = useState(false);
   const [skillIndex, selectSkill] = useState(0);
@@ -316,7 +325,7 @@ export function Battle({
   function line(start: number) {
     return (
       <div className={"lineup " + (start ? "enemy" : "")}>
-        {ids.slice(start, start + 4).map((id, j) => {
+        {ids.slice(start, start ? undefined : 4).map((id, j) => {
           const i = start + j;
           return (
             <div
@@ -358,6 +367,7 @@ export function Battle({
     <div
       className={
         "veil arena " +
+        (ids.length === 10 ? "sixFoes " : "") +
         (auto ? "" : "manual ") +
         (classic ? "classic" : "theater")
       }
@@ -386,7 +396,7 @@ export function Battle({
             {[0, 4].map((start) => (
               <div key={start}>
                 {start === 4 && <Swords size={28} />}{" "}
-                {ids.slice(start, start + 4).map((id, i) => (
+                {ids.slice(start, start ? undefined : 4).map((id, i) => (
                   <Face key={i} id={id} />
                 ))}
               </div>
@@ -405,7 +415,10 @@ export function Battle({
       )}
       <div className="battleBar">
         <small>
-          {mode === "Campaign" ? code(stage) : mode} · {title}
+          {mode === "Campaign"
+            ? code(stage)
+            : (fight.hard ? "Hard " : "") + mode}{" "}
+          · {title}
         </small>
         <BattleEffects
           fight={fight}

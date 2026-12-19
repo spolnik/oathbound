@@ -97,3 +97,37 @@ test("battle mixes weapon and armor on impact and stops on pause", async ({
   await page.getByLabel("Play", { exact: true }).click();
   await expect.poll(count).toBeGreaterThan(stopped + 2);
 });
+
+test("battle music starts and fades back to the menu after combat", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  await page.addInitScript(() => {
+    localStorage.setItem("oathbound.battleSpeed", "4");
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (
+      this: AudioBufferSourceNode,
+      ...args: number[]
+    ) {
+      if (this.loop && this.buffer && this.buffer.duration > 50) {
+        document.body.dataset.march = "playing";
+        this.addEventListener(
+          "ended",
+          () => (document.body.dataset.march = "ended"),
+        );
+      }
+      return Reflect.apply(start, this, args);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  const body = page.locator("body");
+  await expect(body).not.toHaveAttribute("data-march", "playing");
+  await page.getByText("Begin battle").click();
+  await expect(body).toHaveAttribute("data-march", "playing", {
+    timeout: 12000,
+  });
+  await page.getByText("Portraits", { exact: true }).click();
+  await expect(page.locator(".result")).toBeVisible({ timeout: 30000 });
+  await expect(body).toHaveAttribute("data-march", "ended");
+});

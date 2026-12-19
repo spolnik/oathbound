@@ -2,6 +2,10 @@ import * as T from "three";
 export { prepareKnights } from "./company";
 import { proportions, realmUnit, flamus, isHero, malrec } from "../game";
 import { perform } from "./motion";
+import { spells } from "./spells";
+import { kit } from "../abilities";
+import { haze as castGlow } from "./effects";
+import { obsidian } from "./company";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
@@ -50,6 +54,7 @@ export function viewer(
   canvas: HTMLCanvasElement,
   id: number,
   inspect?: (capture: Capture) => void,
+  black = false,
 ) {
   let eyeLevel = false;
   const scene = new T.Scene();
@@ -105,6 +110,10 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
+  const previewCast = spells(scene, castGlow());
+  const spotlight = [new T.Vector3()];
+  const signature = { skill: kit(id).at(-1), affected: [0], resisted: [] };
+  if (black) obsidian(model.root);
   const { eye, head, body } = proportions(id);
   const short = body < 1;
   const crowned = (realmUnit(id)?.rank ?? 0) >= 4;
@@ -226,7 +235,9 @@ export function viewer(
     camera.lookAt(target);
   }
   let start = -Infinity;
-  function preview() {
+  function preview(e: Event) {
+    signature.skill = kit(id).at((e as CustomEvent<number>).detail ?? -1);
+    canvas.dataset.skill = signature.skill?.name;
     start = performance.now();
     reset();
   }
@@ -246,7 +257,13 @@ export function viewer(
     const p = (ms - start) / 1850;
     const acting = p >= 0 && p < 1;
     pose(model, t, 0, acting ? Math.sin(p * Math.PI) ** 2 : 0);
-    if (acting) perform(model, id, p);
+    if (acting)
+      perform(
+        model,
+        id,
+        p,
+        signature.skill?.effect ? 1 : signature.skill?.cooldown ? 0.64 : 0.42,
+      );
     if (acting) canvas.dataset.performing = "true";
     else if (canvas.dataset.performing) delete canvas.dataset.performing;
     const portrait = canvas.dataset.framing === "portrait";
@@ -312,13 +329,20 @@ export function viewer(
     if (acting && !portrait && !still && id !== 16) {
       // Give a leaping knight room above the head without moving the plinth.
       const rise = Math.sin(p * Math.PI) ** 2;
-      camera.position.z += rise * 0.8;
+      camera.position.z += rise * 1.24;
       camera.lookAt(0, body * 0.985 + (short ? 0.07 : 0) + rise * 0.18, 0);
     }
     if (import.meta.env.DEV && eyeLevel && id !== 16) {
       camera.position.set(0, eye + 0.027, 0.93 * head);
       camera.lookAt(0, eye - 0.007, 0);
     }
+    previewCast.draw(
+      id,
+      signature,
+      acting && !still ? p : 0,
+      spotlight[0],
+      spotlight,
+    );
     renderer.render(scene, camera);
   }
   draw(0);
@@ -345,6 +369,7 @@ export function viewer(
     canvas.removeEventListener("resetview", reset);
     observer.disconnect();
     scene.environment?.dispose();
+    previewCast.dispose();
     disposeScene(scene);
     renderer.dispose();
     if (import.meta.env.DEV && inspect) renderer.forceContextLoss();

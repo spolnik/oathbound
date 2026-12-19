@@ -36,7 +36,7 @@ test("voice clips are exclusive to 1x and changing speed stops the speaker", asy
     const decode = AudioContext.prototype.decodeAudioData;
     AudioContext.prototype.decodeAudioData = async function (data) {
       const result = await decode.call(this, data);
-      decoded.add(result);
+      if (result.numberOfChannels === 1) decoded.add(result);
       return result;
     };
     const start = AudioBufferSourceNode.prototype.start;
@@ -139,4 +139,25 @@ test("manual play can bless a healthy party from the battlefield", async ({
   await expect(panel).toContainText("610 / 610 HP");
   await page.keyboard.press("Escape");
   await page.screenshot({ path: info.outputPath("blessing.png") });
+});
+
+test("Gallery skill icons switch from artwork to a chosen performance", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Gallery", exact: true }).click();
+  await page.getByRole("button", { name: /^Mythical/ }).click();
+  await page.getByRole("button", { name: "Skills", exact: true }).click();
+  const canvas = page.locator(".showcase canvas");
+  for (const name of [
+    "Phoenix volley",
+    "Heart of the forge",
+    "Sunfire brand",
+  ]) {
+    await page.getByRole("button", { name: "Preview " + name }).click();
+    await expect(canvas).toHaveAttribute("data-skill", name);
+    await expect(canvas).toHaveAttribute("data-performing", "true");
+    await page.waitForTimeout(760);
+    await page.screenshot({ path: info.outputPath(name + ".png") });
+  }
 });

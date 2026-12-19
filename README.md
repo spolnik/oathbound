@@ -1,6 +1,6 @@
 # Oathbound
 
-A single-player, browser-based medieval knight collector. Lead four knights across three campaign difficulties, a 100-floor tower and 15 dragon hunts.
+A single-player, browser-based medieval knight collector. Lead four knights across three campaign difficulties, 100 Tower floors and 15 Dragon hunts on each of Normal and Hard.
 
 ## Play online
 
@@ -18,7 +18,7 @@ Keep using the same browser profile and address. The game stores your progress i
 
 On startup, Continue resumes the last active campaign. New game always creates another local autosave. Settings → Save game keeps a named checkpoint. Settings → Main menu returns to the title. Load game opens an existing campaign or starts a separate copy of a checkpoint. Export and import apply to the active campaign only.
 
-The first click or key starts the original Web Audio score with wind, flowing water and birdsong. Use the speaker on the title or gallery screen to mute it. Settings → Music & nature adjusts the volume for this browser. Sound pauses when the page is hidden.
+The first click or key starts the original Web Audio score with wind, flowing water and birdsong. Use the speaker on the title or gallery screen to mute it. Settings → Music & nature adjusts the volume for this browser. An original orchestral march takes over in combat and fades out on the results screen. Sound pauses when the page is hidden.
 
 ## The three castles
 
@@ -37,8 +37,8 @@ Older saves keep the difficulties unlocked at Winter Throne. The additional stag
 | Activity | Rewards |
 | --- | --- |
 | Campaign | Gold for enhancements and XP for the four deployed knights. Clear all 30 stages on Normal to unlock Hard, then Hard to unlock Nightmare. Each difficulty keeps its own progress. First clears grant 100 XP at enemy level 1 and another 25 XP for each 15 levels after that. Replays grant less XP. |
-| Tower | 100 gems for a new floor, 300 at each tenth-floor boss. Replays pay 10 and 20 respectively. All 100 first clears grant 12,000 gems in total. |
-| Dragon | One random gear drop per victory, including replays. Every three hunts cover all six sets. Hunts 1–3 drop 1–2 stars and hunts 13–15 drop 5–6 stars. |
+| Tower | 100 gems for a new floor, 300 at each tenth-floor boss. Replays pay 10 and 20 respectively. Normal first clears grant 12,000 gems in total. Clear floor 100 to unlock a separate 100-floor Hard climb against six enemies. Hard pays 50% more gems. |
+| Dragon | One random gear drop per victory, including replays. Every three hunts cover all six sets. Normal begins with 1–2 stars and ends with 3–5 stars. Clear Hunt 15 for 15 Hard hunts against Black Ashwing and a chance at 6 stars. Select Drop rates to inspect the two independent rolls. |
 | Summon | Spend 100 gems per draw. New campaigns start with 1,200 gems. New recruits start at a level based on campaign progress. Duplicates grant 100 to 600 shared XP by rarity. |
 
 Each deployed knight also earns 10% of the Campaign XP for the same enemy level and clear type in Tower and Dragon. For example, a level 1 first clear gives 10 XP and a replay gives 3.5 XP. Fractional XP carries over between fights.
@@ -51,10 +51,10 @@ Select an owned knight and choose Train. Each level takes 100 XP. Level up spend
 - Turn Auto off before a battle or during play to take command on the next ally turn. Choose a skill, then tap a unit directly on the battlefield to attack or heal immediately. You can also tap the overhead HP bar or portrait. Drag to pan while zoomed in. Single attacks must respect Taunt. Group moves select all eligible targets. Switching Auto on hands decisions back to the game. Your browser remembers the setting. Auto starts on by default.
 - Each fighter has an unlimited basic attack and two cooldown skills. Legendary and Mythical fighters have three cooldown skills. Check the Skills tab in Knights or the Gallery for targeting, effects and cooldowns. Using a three-turn skill on turn 1 makes it available again on turn 4.
 - Pause or select 1×, 2× or 4× speed. Your browser remembers the speed across fights and saves. The report compares damage dealt, damage taken and healing using actual HP lost or restored.
-- Choose Overhead or Diagonal in the castle courtyard. Zoom with the buttons or mouse wheel, then drag to pan. Zoom all the way out to recenter. Blood on the stones scales with the fraction of health lost and has no gameplay effect.
+- Choose Overhead or Diagonal. Each campaign chapter has its own arena. Tower uses the castle courtyard and Dragon uses a volcanic cavern. Zoom with the buttons or mouse wheel, then drag to pan. Zoom all the way out to recenter. Blood on the stones scales with the fraction of health lost and has no gameplay effect.
 - In Tower of Oaths, scroll up to inspect higher floors and their defenders, or jump ten floors at a time. Every floor mixes rival knights with enemies. Every tenth floor has a boss. Current floor returns you to the next challenge.
 - Choose Effects during battle for exact HP, Accuracy, Resistance and active status details. Each green bar section represents up to 250 HP. Enemy bars have red outlines. See the [combat guide](docs/combat.md) for debuffs, Poison, Burn, counters and healing.
-- Battle voices play at 1× speed. Try both lines and the signature motion with Battle cry in the Gallery's 3D view.
+- Battle voices play at 1× speed. Try both lines and the signature motion with Battle cry in the Gallery's 3D view. Select a skill icon under Skills to audition that particular move.
 - On the Dragon screen, switch between the gallery illustration and a live 3D preview. Drag to turn Ashwing or double-click to zoom. Scorching gale flies over the party and can reduce Defense. Ashwing can apply one Burn stack with a strike and two per target with Furnace breath. At the start of each affected knight’s turn, each stack deals 3% of maximum HP. One stack then expires. The damage counts toward Ashwing’s total.
 - Open the armory from a Dragon victory to equip or enhance a drop. Each pair of matching items activates a set bonus. Gear has six star tiers and five rarities. Every fourth upgrade adds or improves a random substat. Enhancement caps at +16.
 - Epic or better is guaranteed within ten summons, Legendary or better within eighty, and Mythical Flamus within 1,000. Each draw has a 0.01% base chance for Flamus. Drawing him resets all three counters. Older saves start the new counter at zero.

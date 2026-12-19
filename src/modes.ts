@@ -48,7 +48,26 @@ function towerFoes(s: number) {
 }
 export const limit = (mode: Mode) =>
   mode === "Tower" ? 100 : mode === "Dragon" ? 15 : stages.length;
+export function hardUnlocked(save: Save, mode: Mode) {
+  return mode === "Dragon"
+    ? save.dragon === limit(mode)
+    : mode === "Tower" && save.tower === limit(mode);
+}
+export function hardTrial(save: Save, mode: Mode) {
+  return (
+    hardUnlocked(save, mode) &&
+    !!(mode === "Dragon" ? save.dragonHard : save.towerHard)
+  );
+}
+export function chooseTrial(save: Save, mode: Mode, hard: boolean) {
+  if (mode === "Campaign" || (hard && !hardUnlocked(save, mode)))
+    throw Error("Difficulty locked");
+  if (mode === "Dragon") save.dragonHard = hard;
+  else save.towerHard = hard;
+}
 export function progress(save: Save, mode: Mode) {
+  if (hardTrial(save, mode))
+    return (mode === "Tower" ? save.hardTower : save.hardDragon) ?? 0;
   return mode === "Tower"
     ? (save.tower ?? 0)
     : mode === "Dragon"
@@ -60,21 +79,34 @@ export const frontier = (save: Save, mode: Mode) =>
 export function encounter(save: Save, mode: Mode, s: number) {
   if (!Number.isInteger(s) || s < 0 || s >= limit(mode))
     throw Error("Unknown encounter");
+  const hard = hardTrial(save, mode);
   if (mode === "Dragon")
     return {
-      title: "Ashwing · Hunt " + (s + 1),
+      title: (hard ? "Black Ashwing" : "Ashwing") + " · Hunt " + (s + 1),
       chapter: 1,
       foes: [16],
-      lv: 1 + 3 * s,
+      lv: hard ? 44 + s * 2 : 1 + 3 * s,
       boss: true,
     };
   if (mode === "Tower") {
     const boss = s % 10 === 9;
+    const foes = towerFoes(s);
+    if (hard) {
+      const reinforcements = [...visitors, ...guards].filter(
+        (u) => !foes.includes(u.id),
+      );
+      foes.push(reinforcements[(s * 7) % reinforcements.length].id);
+      foes.push(
+        boss
+          ? [51, 55, 59][Math.floor(s / 10) % 3]
+          : reinforcements[(s * 7 + 11) % reinforcements.length].id,
+      );
+    }
     return {
       title: "Floor " + (s + 1),
       chapter: 2,
-      foes: towerFoes(s),
-      lv: 1 + Math.floor((s * 44) / 99),
+      foes,
+      lv: hard ? 35 + Math.floor((s * 20) / 99) : 1 + Math.floor((s * 44) / 99),
       boss,
     };
   }
@@ -86,9 +118,9 @@ export function encounter(save: Save, mode: Mode, s: number) {
     boss: s % 5 === 4,
   };
 }
-export function gems(s: number, first: boolean) {
+export function gems(s: number, first: boolean, hard = false) {
   const boss = s % 10 === 9;
-  return first ? (boss ? 300 : 100) : boss ? 20 : 10;
+  return (hard ? 1.5 : 1) * (first ? (boss ? 300 : 100) : boss ? 20 : 10);
 }
 export const battleXp = (mode: Mode, lv: number, first: boolean) =>
   campaignXp(lv, first) / (mode === "Campaign" ? 1 : 10);
@@ -102,12 +134,13 @@ export function victory(save: Save, mode: Mode, s: number) {
   )
     throw Error("Stage unavailable");
   if (mode === "Campaign") return reward(save, s);
+  const hard = hardTrial(save, mode);
   if (mode === "Tower") {
-    save.shards += gems(s, first);
-    if (first) save.tower = s + 1;
+    save.shards += gems(s, first, hard);
+    if (first) save[hard ? "hardTower" : "tower"] = s + 1;
   } else {
-    save.gear.unshift(drop(s));
-    if (first) save.dragon = s + 1;
+    save.gear.unshift(drop(s, hard));
+    if (first) save[hard ? "hardDragon" : "dragon"] = s + 1;
   }
   return awardPartyXp(save, battleXp(mode, encounter(save, mode, s).lv, first));
 }

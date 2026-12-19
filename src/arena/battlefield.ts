@@ -1,5 +1,5 @@
 import * as T from "three";
-import { twoHandedAxe } from "./company";
+import { obsidian, twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
 import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
@@ -7,6 +7,8 @@ import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
 import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
+import { spells } from "./spells";
+import { landscape } from "./lands";
 import { court } from "./court";
 import { realmUnit, flamus, malrec } from "../game";
 import { badges } from "../status";
@@ -31,7 +33,7 @@ export function battlefield(
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  lights(scene, chapter);
+  lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
   scene.fog = new T.Fog(
     [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
     23,
@@ -39,11 +41,25 @@ export function battlefield(
   );
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
-  const ambient = court(scene, map, chapter, maps);
+  const zone = fight.mode === "Dragon" ? 6 : chapter;
+  canvas.dataset.arena =
+    fight.mode === "Tower"
+      ? "tower"
+      : zone === 6
+        ? "cavern"
+        : "chapter-" + (chapter + 1);
+  const ambient =
+    fight.mode === "Tower"
+      ? court(scene, map, chapter, maps)
+      : landscape(scene, map, zone, maps, fight.hard);
+  const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
-    if (id === 16) unit.root.scale.setScalar(1.65);
+    if (id === 16) {
+      unit.root.scale.setScalar(1.65);
+      if (fight.hard) obsidian(unit.root);
+    }
     if (id === 15 || realmUnit(id)?.rank === 5) unit.root.scale.setScalar(1.25);
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
@@ -141,6 +157,14 @@ export function battlefield(
         return;
       }
       const side = i < 4 ? 1 : -1;
+      if (i >= 4 && fight.ids.length === 10) {
+        const lane = Math.floor((i - 4) / 2) - 1;
+        const back = i % 2;
+        if (portrait)
+          v.set(lane * 2.56 + (back ? 0.4 : -0.4), 0, back ? -4.72 : -2.1);
+        else v.set(back ? 4.85 : 2.08, 0, lane * 2.28 + (back ? 0.41 : -0.41));
+        return;
+      }
       const j = i % 4;
       if (portrait) {
         const span = Math.min(3.9, Math.max(3.64, 3.2 / aspect));
@@ -674,6 +698,13 @@ export function battlefield(
       slash.material.opacity = Math.max(0, 1 - Math.abs(p - 0.53) * 5.5);
       slash.scale.setScalar(multi ? 1 + (p - 0.37) * 10 : 1.18);
     }
+    magicEffects.draw(
+      fight.ids[frame.actor],
+      frame,
+      scalar ? p : 0,
+      rigs[frame.actor]?.unit.root.position ?? origin,
+      homes,
+    );
     renderer.render(scene, camera);
   }
   return {
@@ -686,6 +717,7 @@ export function battlefield(
       canvas.removeEventListener("pointercancel", release);
       canvas.removeEventListener("pointerleave", leave);
       observer.disconnect();
+      magicEffects.dispose();
       disposeScene(scene);
       renderer.dispose();
     },

@@ -1,5 +1,6 @@
 import { illustration, portrait as portraitStyle } from "./art";
-import { useEffect, useRef, useState } from "react";
+import { kit } from "./abilities";
+import { useImperativeHandle, useEffect, useRef, useState } from "react";
 import {
   Volume2,
   Rotate3D,
@@ -11,7 +12,12 @@ import {
   Box,
   Image,
 } from "lucide-react";
-import { previewVoice, stopVoice, getVolume } from "./music";
+import {
+  previewSkill,
+  previewVoice,
+  stopBattleAudio,
+  getVolume,
+} from "./music";
 import { names } from "./game";
 
 function Illustration({ id }: { id: number }) {
@@ -27,11 +33,21 @@ function Illustration({ id }: { id: number }) {
   );
 }
 
-export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
+export function Showcase({
+  id,
+  hunt = false,
+  black = false,
+  preview,
+}: {
+  id: number;
+  hunt?: boolean;
+  black?: boolean;
+  preview?: React.Ref<(index: number) => void>;
+}) {
   const take = useRef(0);
   useEffect(() => {
     take.current = 0;
-    return stopVoice;
+    return stopBattleAudio;
   }, [id]);
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
@@ -40,6 +56,34 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const request = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
+  function cancel() {
+    timers.current.forEach((n) => window.clearTimeout(n));
+    timers.current = [];
+    request.current = null;
+    stopBattleAudio();
+  }
+  function perform(index: number, cry?: number, loaded = false) {
+    cancel();
+    crop(false);
+    rotate(false);
+    if (!loaded && (!mode || pending)) {
+      request.current = index;
+      change(true);
+      return;
+    }
+    const el = canvas.current;
+    el?.scrollIntoView({ block: "center", inline: "nearest" });
+    el?.dispatchEvent(new CustomEvent("perform", { detail: index }));
+    const skill = kit(id)[index];
+    if (skill.cooldown) previewVoice(id, cry ?? Number(!!skill.effect));
+    timers.current = [
+      window.setTimeout(() => previewSkill(id, index, false), 425),
+      window.setTimeout(() => previewSkill(id, index, true), 980),
+    ];
+  }
+  useImperativeHandle(preview, () => (index) => perform(index));
   const [zoomed, zoom] = useState(false);
   useEffect(() => {
     if (zoomed) artwork.current?.showModal();
@@ -56,8 +100,10 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
       .then(async ({ viewer, prepareKnights }) => {
         await prepareKnights([id]);
         if (!disposed) {
-          stop = viewer(canvas.current!, id);
+          stop = viewer(canvas.current!, id, undefined, black);
           setPending(false);
+          if (request.current !== null)
+            perform(request.current, undefined, true);
         }
       })
       .catch((e) => {
@@ -70,9 +116,10 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
       });
     return () => {
       disposed = true;
+      cancel();
       stop();
     };
-  }, [id, mode, compare]);
+  }, [id, mode, compare, black]);
 
   const model = (
     <div className="artViewport">
@@ -104,7 +151,11 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
         {mode ? (
           model
         ) : (
-          <img src="/ashwing-gallery.png" alt="Ashwing" className="huntArt" />
+          <img
+            src="/ashwing-gallery.png"
+            alt={black ? "Black Ashwing" : "Ashwing"}
+            className="huntArt"
+          />
         )}
         <button
           className="huntToggle"
@@ -233,14 +284,7 @@ export function Showcase({ id, hunt = false }: { id: number; hunt?: boolean }) {
             }
             aria-label="Battle cry"
             onClick={() => {
-              crop(false);
-              rotate(false);
-              canvas.current?.scrollIntoView({
-                block: "center",
-                inline: "nearest",
-              });
-              canvas.current?.dispatchEvent(new Event("perform"));
-              previewVoice(id, take.current++ % 2);
+              perform(kit(id).length - 1, take.current++ % 2);
             }}
           >
             <Volume2 size={16} /> <span>Battle cry</span>

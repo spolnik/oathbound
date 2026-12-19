@@ -34,8 +34,9 @@ function Summary({ slot }: { slot: Slot }) {
       <b>{slot.name}</b>
       <span>
         {difficulties[s.difficulty ?? 0]} {cleared(s)}/{stages.length} · Tower{" "}
-        {s.tower ?? 0}
-        /100 · Dragon {s.dragon ?? 0}/15
+        {s.towerHard ? "Hard " + (s.hardTower ?? 0) : (s.tower ?? 0)}/100 ·
+        Dragon {s.dragonHard ? "Hard " + (s.hardDragon ?? 0) : (s.dragon ?? 0)}
+        /15
       </span>
       <span>
         {s.roster.length} knights · {totalCleared(s)} stages cleared

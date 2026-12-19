@@ -387,3 +387,39 @@ export function animateRecruit(
     lower.position.z = upper.position.z - gap * Math.sin(turn);
   }
 }
+
+// Preserve the scale relief and warm mouth of the red rig. Only this instance
+// gets obsidian plates, blue-black wing membranes and pale horn tips.
+export function obsidian(root: T.Object3D) {
+  const variants = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>();
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const original = o.material as T.MeshStandardMaterial;
+    if (!/^(Wyrm|DrakeRuby|DrakeScute|DrakeFace)/.test(original.name)) return;
+    let material = variants.get(original);
+    if (!material) {
+      material = original.clone();
+      variants.set(original, material);
+      const horn = material.name === "WyrmHorn";
+      const wing = material.name === "WyrmWing";
+      material.color.set(horn ? 0xb8b3ab : wing ? 0x40394d : 0x273041);
+      material.emissiveMap = null;
+      material.emissive.set(wing ? 0x100813 : 0x03050a);
+      material.metalness = horn ? 0.2 : 0.48;
+      material.roughness = wing ? 0.57 : 0.36;
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          `
+       #ifdef USE_MAP
+         vec3 scales=texture2D(map,vMapUv).rgb;
+         float relief=dot(scales,vec3(.69,.24,.07));
+         diffuseColor.rgb*=.16+1.9*relief;
+       #endif
+     `,
+        );
+      };
+    }
+    o.material = material;
+  });
+}

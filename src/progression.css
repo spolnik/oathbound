@@ -249,3 +249,122 @@ header nav button {
     font-size: 11px;
   }
 }
+
+.trialSwitch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.trialSwitch .challenge {
+  margin: 0;
+}
+.trialSwitch button {
+  padding: 7px 12px;
+}
+.trialSwitch span {
+  font-size: 12px;
+  color: #dfcaaa;
+  line-height: 1.35;
+}
+.dropOdds {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.dropOdds summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.dropOdds > div {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+  background: #0b0f18;
+  padding: 8px 12px;
+  border: 1px solid #78613d;
+  border-radius: 4px;
+}
+.dropOdds span {
+  display: flex;
+  justify-content: space-between;
+  color: #d9e3f0;
+  padding-block: 2px;
+}
+.dropOdds b {
+  color: #ffe1ab;
+  font-variant-numeric: tabular-nums;
+}
+.blackDragon .huntArt,
+.blackDragon .face[title="Ashwing"],
+.blackDragon .battleLoading {
+  filter: grayscale(1) brightness(0.77) contrast(1.18) sepia(0.18)
+    hue-rotate(174deg);
+}
+.blackDragon .dragonMap:before,
+.blackDragon .huntView.live {
+  background: radial-gradient(ellipse at 60% 38%, #54416a, #191423 70%);
+}
+.blackDragon .huntView:not(.live):after {
+  background:
+    linear-gradient(90deg, #0b0a15b8, transparent 58%),
+    linear-gradient(0deg, #221424b8, transparent 45%),
+    radial-gradient(ellipse at 64% 68%, #fa682b52, transparent 32%);
+}
+.hardTower .landing .sentries {
+  gap: 3px;
+}
+.hardTower .landing .sentries .face {
+  width: clamp(23px, 2.1vw, 31px);
+}
+.hardTower .sentries .roleBadge {
+  width: 12px;
+}
+.hardTower .block .foes {
+  gap: 4px;
+}
+.hardTower .block .foes .face {
+  width: 15%;
+}
+@media (max-width: 440px) {
+  .trialSwitch button {
+    padding: 7px 9px;
+  }
+  .hardTower .landing .sentries .face {
+    width: clamp(18px, 5.6vw, 24px);
+  }
+  .hardTower .landing .sentries {
+    gap: 2px;
+  }
+  .hardTower .landing {
+    gap: 5px;
+  }
+}
+
+@media (min-width: 921px) {
+  :is(.dragonMap, .towerMap) + .dossier {
+    overflow-y: auto;
+    justify-content: safe space-evenly;
+    scrollbar-width: thin;
+  }
+  :is(.dragonMap, .towerMap) + .dossier > * {
+    flex-shrink: 0;
+  }
+  .dragonMap + .dossier .stageTitle h2 {
+    font-size: clamp(20px, 1.72vw, 32px);
+  }
+  .dragonMap + .dossier .block {
+    padding-block: clamp(10px, 1.6vh, 26px);
+  }
+  .dragonMap + .dossier .dropOdds {
+    position: relative;
+  }
+  .dragonMap + .dossier .dropOdds[open] > div {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    box-shadow: 0 12px 26px #000b;
+    z-index: 3;
+  }
+}

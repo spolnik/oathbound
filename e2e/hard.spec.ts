@@ -1,0 +1,142 @@
+import { test, expect, type Page } from "@playwright/test";
+import { fresh, chapters } from "../src/game";
+import { playOut } from "./battle";
+
+async function profile(page: Page, chapter = 0) {
+  const save = fresh();
+  save.tower = 100;
+  save.dragon = 15;
+  save.cleared = chapter * 5;
+  save.xp.fill(2900);
+  save.gear = save.team.flatMap((owner) =>
+    [2, 0, 1, 1, 2, 3].map((main, slot) => ({
+      owner,
+      slot,
+      main,
+      id: owner + "-" + slot,
+      plus: 16,
+      tier: 6,
+      rank: 4,
+      set: [2, 2, 1, 1, 0, 0][slot],
+      subs: [],
+    })),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).waitFor();
+  await page.evaluate(async (data) => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open("oathbound");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction("game", "readwrite");
+    tx.objectStore("game").put({ data, revision: 1 }, "profile");
+    await new Promise<void>((resolve) => (tx.oncomplete = () => resolve()));
+    db.close();
+  }, save);
+  await page.reload();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+for (const [chapter, name] of chapters.entries())
+  test(name + " loads its own battlefield", async ({ page }, info) => {
+    await profile(page, chapter);
+    await page.getByRole("button", { name: /^Begin battle/ }).click();
+    await expect(page.locator(".field canvas")).toHaveAttribute(
+      "data-arena",
+      "chapter-" + (chapter + 1),
+      { timeout: 15000 },
+    );
+    await expect(page.locator(".unitHud").first()).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("chapter" + chapter + ".png"),
+    });
+  });
+for (const width of [390, 1366])
+  for (const mode of ["Tower", "Dragon"] as const)
+    test("Hard " + mode + " at " + width, async ({ page }, info) => {
+      test.setTimeout(80000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await profile(page);
+      await button(mode).click();
+      await button("Hard").click();
+      await expect(button("Hard")).toHaveAttribute("aria-pressed", "true");
+      if (mode === "Tower") {
+        await expect(
+          page.locator(".landing[aria-pressed=true] .face"),
+        ).toHaveCount(6);
+        await expect(page.locator(".foes .face")).toHaveCount(6);
+        await page.getByRole("switch", { name: "Auto battle" }).click();
+      } else {
+        await expect(page.locator(".huntArt")).toHaveAttribute(
+          "alt",
+          "Black Ashwing",
+        );
+        await page.getByText(/^Drop rates/).click();
+        await expect(page.locator(".dropOdds")).toContainText("Legendary");
+      }
+      await page.screenshot({
+        path: info.outputPath(mode + "map" + width + ".png"),
+        fullPage: true,
+      });
+      if (mode === "Dragon") {
+        await button("3D model").click();
+        await expect(page.locator(".huntView canvas")).toHaveAttribute(
+          "data-model",
+          "blender",
+        );
+        await page.waitForTimeout(350);
+        await page.screenshot({
+          path: info.outputPath("black" + width + ".png"),
+          fullPage: true,
+        });
+      }
+      await button("Begin battle").click();
+      const arena = page.locator(".arena");
+      await expect(arena.locator("canvas")).toHaveAttribute(
+        "data-arena",
+        mode === "Tower" ? "tower" : "cavern",
+        { timeout: 15000 },
+      );
+      await expect(arena.locator(".unitHud.hostile:visible")).toHaveCount(
+        mode === "Tower" ? 6 : 1,
+      );
+      if (mode === "Tower") {
+        await expect(arena.locator(".orders")).toBeVisible({ timeout: 15000 });
+        await expect(arena.locator(".enemy .fighter")).toHaveCount(6);
+      }
+      await page.screenshot({ path: info.outputPath(mode + width + ".png") });
+      if (mode === "Tower") {
+        const target = arena.locator(".unitHud.hostile").last();
+        const box = await target.boundingBox();
+        await page.mouse.click(box!.x + box!.width / 2, box!.y + 6);
+        await expect(arena.locator(".enemy meter").last()).not.toHaveAttribute(
+          "value",
+          (await arena.locator(".enemy meter").last().getAttribute("max"))!,
+        );
+        await arena.getByRole("switch", { name: "Auto battle" }).click();
+      }
+      await playOut(page);
+      await expect(page.locator(".opposition .score")).toHaveCount(
+        mode === "Tower" ? 6 : 1,
+      );
+      await expect(page.locator(".result h1")).toHaveText("Victory");
+      await button(mode === "Tower" ? "Next floor" : "Next hunt").click();
+      await page.reload();
+      await button("Continue").click();
+      await button(mode).click();
+      await expect(button("Hard")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".stageTitle h2")).toContainText(
+        mode === "Tower" ? "Floor 2" : "Hunt 2",
+      );
+      await button("Normal").click();
+      await expect(page.locator(".stageTitle h2")).toContainText(
+        mode === "Tower" ? "Floor 100" : "Hunt 15",
+      );
+      expect(errors).toEqual([]);
+    });

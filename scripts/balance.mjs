@@ -20,12 +20,21 @@ try {
     ...difficulties.map((_, i) => ["Campaign", i]),
     ["Tower", 0],
     ["Dragon", 0],
+    ["Tower", 1],
+    ["Dragon", 1],
   ]) {
     const steps = Array.from({ length: limit(mode) }, (_, s) => s).filter(
       (s) => mode !== "Tower" || s === 0 || s % 10 === 9,
     );
     const save = fresh();
-    save.difficulty = d;
+    if (mode === "Campaign") save.difficulty = d;
+    else if (d)
+      Object.assign(save, {
+        tower: 100,
+        dragon: 15,
+        towerHard: true,
+        dragonHard: true,
+      });
     function wins(s, lv, gear) {
       save.xp.fill((Math.min(maxLevel, lv) - 1) * xpPerLevel);
       save.gear =
@@ -52,7 +61,9 @@ try {
         if (simulate(save, s, roll, mode).won) won++;
       return Math.round((100 * won) / trials);
     }
-    console.log(mode === "Campaign" ? difficulties[d] : mode);
+    console.log(
+      mode === "Campaign" ? difficulties[d] : (d ? "Hard " : "") + mode,
+    );
     console.log(
       "Stage     ",
       steps.map((s) => String(s + 1).padStart(3)).join(" "),

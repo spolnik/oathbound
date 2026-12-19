@@ -16,14 +16,24 @@ import {
   code,
   difficulties,
   unlocked,
-  gearTier,
+  lootTable,
+  rarity,
   names,
   pool,
   sets,
   stages,
   type Save,
 } from "./game";
-import { battleXp, encounter, progress, limit, gems, type Mode } from "./modes";
+import {
+  hardUnlocked,
+  hardTrial,
+  battleXp,
+  encounter,
+  progress,
+  limit,
+  gems,
+  type Mode,
+} from "./modes";
 import { Currency, Face, Icon } from "./ui";
 import { Showcase } from "./Showcase";
 
@@ -60,6 +70,8 @@ export function Campaign({
   const base = chapter * 5;
   const completed = progress(save, mode),
     d = save.difficulty ?? 0;
+  const hard = hardTrial(save, mode);
+  const odds = mode === "Dragon" ? lootTable(stage, hard) : undefined;
   const first = stage >= completed;
   const xp = battleXp(mode, lv, first);
   const locked = stage > completed;
@@ -166,13 +178,18 @@ export function Campaign({
             </div>
           </>
         ) : tower ? (
-          <Tower save={save} stage={stage} select={select} />
+          <Tower
+            key={hard ? "hard" : "normal"}
+            save={save}
+            stage={stage}
+            select={select}
+          />
         ) : (
           <>
-            <Showcase id={16} hunt />
+            <Showcase id={16} hunt black={hard} />
             <div className="heading">
               <small>Equipment hunts</small>
-              <h1>Dragon’s Hoard</h1>
+              <h1>{hard ? "The Black Dragon" : "Dragon’s Hoard"}</h1>
               <div className="progress">
                 <Flag size={16} /> {completed} / {limit(mode)} hunts cleared
               </div>
@@ -229,9 +246,34 @@ export function Campaign({
       </div>
       <aside className="dossier panel">
         <div className="stageTitle">
+          {!campaign && (
+            <div className="trialSwitch">
+              <div className="challenge" aria-label={mode + " difficulty"}>
+                <button aria-pressed={!hard} onClick={() => difficulty(0)}>
+                  Normal
+                </button>
+                <button
+                  aria-pressed={hard}
+                  disabled={!hardUnlocked(save, mode)}
+                  onClick={() => difficulty(1)}
+                >
+                  {!hardUnlocked(save, mode) && <LockKeyhole size={13} />}Hard
+                </button>
+              </div>
+              <span>
+                {!hardUnlocked(save, mode)
+                  ? "Clear " + noun + " " + limit(mode) + " to unlock Hard"
+                  : tower
+                    ? "Six defenders on Hard"
+                    : "Black dragon on Hard"}
+              </span>
+            </div>
+          )}
           <small>
             {boss ? "Boss · " : ""}
-            {campaign ? difficulties[d] + " · Stage " + code(stage) : mode}
+            {campaign
+              ? difficulties[d] + " · Stage " + code(stage)
+              : (hard ? "Hard " : "") + mode}
           </small>
           <h2>{title}</h2>
         </div>
@@ -246,9 +288,8 @@ export function Campaign({
             ))}
             {mode === "Dragon" && (
               <p>
-                Every hit adds Burn. Every third round, breath adds 2 stacks to
-                all. Each stack deals 3% of max HP at turn start, then one
-                expires.
+                Breath can Burn the party twice every third round. Scorching
+                gale dives on one knight and can lower Defense.
               </p>
             )}
           </div>
@@ -263,12 +304,12 @@ export function Campaign({
               <Currency id={6} n={bounty(stage, first, d).gold} />
             ) : tower ? (
               <span className="money">
-                <Currency id={7} n={gems(stage, first)} /> Gems
+                <Currency id={7} n={gems(stage, first, hard)} /> Gems
               </span>
             ) : (
               <span className="money">
                 <Icon id={8} />
-                Gear ×1 · {gearTier(stage)}–{gearTier(stage) + 1}★
+                Gear ×1 · {odds?.min}–{odds?.max}★
               </span>
             )}
             <strong>+{xp} XP per knight</strong>
@@ -291,6 +332,24 @@ export function Campaign({
                     .map((i) => sets[i])
                     .join(" or ") + " set"}
           </p>
+          {odds && (
+            <details className="dropOdds" key={stage + "-" + hard}>
+              <summary>Drop rates · {odds.rarities[4] / 10}% Legendary</summary>
+              <div>
+                {[odds.rarities, odds.tiers].map((weights, index) => (
+                  <div key={index}>
+                    {weights.map((w, i) =>
+                      w > 0 ? (
+                        <span key={i}>
+                          {index ? i + 1 + "★" : rarity[i]} <b>{w / 10}%</b>
+                        </span>
+                      ) : null,
+                    )}
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
         </div>
         <div className="block">
           <div className="between">

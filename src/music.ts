@@ -1,3 +1,5 @@
+import { kit } from "./abilities";
+import { motif } from "./motifs";
 import { battleMixer, cues } from "./battleAudio";
 import type { Frame } from "./combat";
 
@@ -35,10 +37,53 @@ function readVolume() {
 }
 
 import { voiceMixer } from "./voices";
+let fighting = false;
+export function battleScore(on: boolean) {
+  fighting = on;
+  player?.battle(on);
+}
 function soundscape(ctx: AudioContext) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
   gain.connect(ctx.destination);
+  const meadow = ctx.createGain(),
+    march = ctx.createGain();
+  meadow.connect(gain);
+  march.connect(gain);
+  march.gain.value = 0;
+  let track: Promise<AudioBuffer> | undefined;
+  let source: AudioBufferSourceNode | undefined;
+  let revision = 0;
+  function battle(on: boolean) {
+    const token = ++revision;
+    const fade = (level: number) => {
+      meadow.gain.setTargetAtTime(1 - level, ctx.currentTime, 0.18);
+      march.gain.setTargetAtTime(0.62 * level, ctx.currentTime, 0.15);
+    };
+    if (!on) {
+      fade(0);
+      source?.stop(ctx.currentTime + 0.85);
+      source = undefined;
+      return;
+    }
+    track ??= fetch("/iron-gates.mp3")
+      .then((res) => res.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes));
+    void track
+      .then((buffer) => {
+        if (token !== revision || ctx.state === "closed" || source) return;
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(march);
+        source.start();
+        fade(1);
+      })
+      .catch(() => {
+        track = undefined;
+      });
+  }
+  if (fighting) battle(true);
   const noise = (seconds: number, decay: number) => {
     const buffer = ctx.createBuffer(
       2,
@@ -60,6 +105,7 @@ function soundscape(ctx: AudioContext) {
   wet.gain.value = 0.38;
   space.connect(wet).connect(gain);
 
+  meadow.connect(space);
   const air = noise(6, 0);
   for (const [center, rate, depth, level] of [
     [320, 0.068, 135, 0.19],
@@ -81,7 +127,7 @@ function soundscape(ctx: AudioContext) {
     swell.start();
     const volume = ctx.createGain();
     volume.gain.value = level;
-    source.connect(wind).connect(volume).connect(gain);
+    source.connect(wind).connect(volume).connect(meadow);
     source.start(0, Math.random() * 5);
   }
   function voice(
@@ -101,8 +147,7 @@ function soundscape(ctx: AudioContext) {
     env.gain.linearRampToValueAtTime(level, at + attack);
     env.gain.exponentialRampToValueAtTime(0.00001, at + duration);
     tone.connect(env).connect(stereo);
-    stereo.connect(gain);
-    stereo.connect(space);
+    stereo.connect(meadow);
     tone.start(at);
     tone.stop(at + duration + 0.01);
     return tone.frequency;
@@ -161,6 +206,7 @@ function soundscape(ctx: AudioContext) {
   const timer = window.setInterval(schedule, 420);
   return {
     ctx,
+    battle,
     voices: voiceMixer(ctx, gain),
     effects: battleMixer(ctx, gain, space),
     volume(value: number) {
@@ -186,7 +232,12 @@ export function playBattleAudio(
     return;
   if (speed === 1 && phase === "release" && frame.skill?.cooldown)
     void player.voices.play(ids[frame.actor], frame.skill.effect ? 1 : 0);
-  player.effects.play(cues(ids, frame, phase));
+  player.effects.play(
+    cues(ids, frame, phase),
+    motif(ids[frame.actor], frame.skill),
+    frame.actor,
+    phase === "impact",
+  );
 }
 export function stopBattleAudio() {
   player?.effects.stop();
@@ -199,6 +250,18 @@ export function previewVoice(id: number, take: number) {
   if (!volume || document.hidden) return;
   play();
   void player?.voices.play(id, take, true);
+}
+export function previewSkill(id: number, index: number, hit: boolean) {
+  if (!volume || document.hidden) return;
+  play();
+  const skill = kit(id)[index];
+  const event = { actor: 0, skill, change: [0, skill.healing ? 1 : -1] };
+  player?.effects.play(
+    cues([id, 0], event, hit ? "impact" : "release"),
+    motif(id, skill),
+    0,
+    hit,
+  );
 }
 export function getVolume() {
   return volume;

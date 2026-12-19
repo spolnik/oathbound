@@ -60,6 +60,7 @@ export function Gallery({
   save?: Save;
   inspect?: (id: number) => void;
 }) {
+  const preview = useRef<((index: number) => void) | null>(null);
   const [filter, setFilter] = useState(-1);
   const [selected, select] = useState(save?.team[0] ?? 0);
   const detail = useRef<HTMLElement>(null);
@@ -193,7 +194,7 @@ export function Gallery({
           className={"panel biography " + tone(id)}
           aria-label="Knight history"
         >
-          <Showcase id={id} />
+          <Showcase id={id} preview={preview} />
           {ids.length > 1 && (
             <div className="gallerySteps">
               <button onClick={() => step(-1)} aria-label="Previous character">
@@ -246,7 +247,10 @@ export function Gallery({
               </button>
             </div>
             {showSkills ? (
-              <SkillBook id={id} />
+              <SkillBook
+                id={id}
+                preview={(index) => preview.current?.(index)}
+              />
             ) : (
               <>
                 <p className="story">{histories[id]}</p>

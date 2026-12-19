@@ -151,7 +151,7 @@ export function BattleEffects({
         {[0, 4].map((start) => (
           <section key={start}>
             <h3>{start ? "Enemies" : "Your party"}</h3>
-            {fight.ids.slice(start, start + 4).map((_, offset) => {
+            {fight.ids.slice(start, start ? undefined : 4).map((_, offset) => {
               const i = start + offset;
               const list = state.statuses[i];
               const stats = effective(fight.units[i], list);
