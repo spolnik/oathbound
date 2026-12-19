@@ -2,6 +2,7 @@ import { illustration, portrait as portraitStyle } from "./art";
 import { kit } from "./abilities";
 import { useImperativeHandle, useEffect, useRef, useState } from "react";
 import {
+  Swords,
   Volume2,
   Rotate3D,
   RotateCcw,
@@ -52,6 +53,7 @@ export function Showcase({
   const [mode, change] = useState(false);
   const [compare, expand] = useState(false);
   const [portrait, crop] = useState(false);
+  const [stance, setStance] = useState(false);
   const [rotating, rotate] = useState(false);
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
@@ -125,6 +127,7 @@ export function Showcase({
     <div className="artViewport">
       <canvas
         data-framing={portrait ? "portrait" : "full"}
+        data-stance={stance && !portrait}
         data-rotating={rotating}
         onPointerDown={() => rotate(false)}
         onKeyDown={(e) => {
@@ -138,6 +141,16 @@ export function Showcase({
           " in 3D. Drag or use arrow keys to rotate and tilt. Home resets the view."
         }
       />
+      {!hunt && !portrait && (
+        <button
+          type="button"
+          className="stanceToggle"
+          aria-pressed={stance}
+          onClick={() => setStance(!stance)}
+        >
+          <Swords size={16} /> Battle stance
+        </button>
+      )}
       {pending && (
         <small className="loadingModel" role="status">
           Loading {names[id]}…

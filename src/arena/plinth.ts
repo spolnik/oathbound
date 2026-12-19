@@ -2,7 +2,7 @@ import * as T from "three";
 import { texture } from "./effects";
 import { Forge, pi } from "./forge";
 
-// The Gallery only turns the idle pose. Bake the contact footprint once
+// Bake a contact footprint for each resting pose once
 // in model space, including the tip of a planted weapon and the dragon's tail.
 function contact(root: T.Object3D, radius: number) {
   const size = 256;
@@ -67,6 +67,7 @@ function contact(root: T.Object3D, radius: number) {
   shade.rotation.x = -pi / 2;
   shade.position.y = 0.002;
   root.add(shade);
+  return shade;
 }
 
 function stone() {
@@ -166,5 +167,18 @@ export function plinth(scene: T.Scene, root: T.Object3D, dragon: boolean) {
   base.add(top);
   const scale = dragon ? 1.72 : 1;
   base.scale.set(scale, 1, scale);
-  contact(root, 0.78 * scale);
+  const idle = contact(root, 0.78 * scale);
+  let guard: typeof idle | undefined;
+  return (ready: boolean) => {
+    if (ready && !guard) {
+      // Contact is baked in the neutral root orientation, then follows
+      // the turntable. The user can change pose at any rotation.
+      const angle = root.rotation.y;
+      root.rotation.y = 0;
+      guard = contact(root, 0.78 * scale);
+      root.rotation.y = angle;
+    }
+    idle.visible = !ready;
+    if (guard) guard.visible = ready;
+  };
 }

@@ -53,6 +53,17 @@ const histories = [
   ...realmUnits.map((u) => u.story),
 ];
 
+// The original human houses are allegiances, separate from species.
+const monsters = new Set([14, 15, 16]); // Blackguard, Dread King and Ashwing
+function faction(id: number) {
+  return house[id] >= 3 ? house[id] : monsters.has(id) ? 2 : 1;
+}
+const recruits = (realm: number, rank: number) =>
+  heroes.filter(
+    (id) =>
+      (!realm || faction(id) === realm) && (rank === -1 || ranks[id] === rank),
+  );
+
 export function Gallery({
   save,
   inspect,
@@ -65,14 +76,12 @@ export function Gallery({
   const [selected, select] = useState(save?.team[0] ?? 0);
   const detail = useRef<HTMLElement>(null);
   const [realm, setRealm] = useState(0);
-  const local = (k: number) => !realm || house[k] === realm;
+  const local = (k: number) => !realm || faction(k) === realm;
   const hostile = filter === -2;
   const opponents = names.flatMap((_, i) =>
     !isHero(i) && local(i) ? [i] : [],
   );
-  const ids = hostile
-    ? opponents
-    : heroes.filter((i) => local(i) && (filter === -1 || filter === ranks[i]));
+  const ids = hostile ? opponents : recruits(realm, filter);
   const id = ids.includes(selected) ? selected : ids[0];
   const owned = !hostile && save?.roster.includes(id);
   const first = hostile
@@ -105,11 +114,19 @@ export function Gallery({
           aria-label="Filter by faction"
           value={realm}
           onChange={(e) => {
-            setRealm(Number(e.target.value));
-            if (filter === 5) setFilter(-1);
+            const next = Number(e.target.value);
+            setRealm(next);
+            if (next === 2) setFilter(-2);
+            else if (
+              realm === 2 ||
+              (!hostile && !recruits(next, filter).length)
+            )
+              setFilter(-1);
           }}
         >
           <option value={0}>All factions</option>
+          <option value={1}>Humans</option>
+          <option value={2}>Monsters</option>
           <option value={3}>Elves</option>
           <option value={4}>Dwarves</option>
           <option value={5}>Goblins &amp; hobgoblins</option>
@@ -125,23 +142,20 @@ export function Gallery({
         aria-label="Filter knights by rarity or show enemies"
         className="rarityFilters"
       >
-        {["All knights", ...rarity].map((r, i) => (
-          <button
-            key={r}
-            disabled={!!realm && i === 6}
-            className={"r" + (i - 1)}
-            aria-pressed={filter === i - 1}
-            onClick={() => setFilter(i - 1)}
-          >
-            {r}{" "}
-            <span>
-              {i === 0
-                ? heroes.filter(local).length
-                : heroes.filter((id) => local(id) && ranks[id] === i - 1)
-                    .length}
-            </span>
-          </button>
-        ))}
+        {["All knights", ...rarity].map((r, i) => {
+          const count = recruits(realm, i - 1).length;
+          return (
+            <button
+              key={r}
+              disabled={!count}
+              className={"r" + (i - 1)}
+              aria-pressed={filter === i - 1}
+              onClick={() => setFilter(i - 1)}
+            >
+              {r} <span>{count}</span>
+            </button>
+          );
+        })}
         <button
           className="enemyRank"
           aria-pressed={hostile}

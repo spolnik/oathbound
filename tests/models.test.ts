@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { battleStance } from "../src/arena/stance";
+import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
 import { animateRecruit } from "../src/arena/company";
 import { names, roles, proportions, realmUnit, realmUnits } from "../src/game";
@@ -293,6 +295,13 @@ test.each([10, 15, 38, 54])(
       perform(rig, id, 0.33);
       expect(offset().distanceTo(initial)).toBeLessThan(1e-6);
     }
+    for (let frame = 0; frame <= 100; frame++) {
+      const p = frame / 100;
+      animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+      perform(rig, id, p, 1, kit(id).at(-1));
+      battleStance(rig, id, p);
+      expect(offset().distanceTo(initial), "grip at " + p).toBeLessThan(1e-6);
+    }
   },
 );
 
@@ -472,6 +481,45 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
         ...values.slice(-3),
       ];
     };
+    const ready = (p: number) => {
+      animateRecruit(rig, 1, 0, 0, 0, 0);
+      perform(rig, id, p, 1, kit(id).at(-1));
+      battleStance(rig, id, p);
+      return [...joints.values()].flatMap((j) => [
+        ...j.quaternion.toArray(),
+        ...j.position.toArray(),
+      ]);
+    };
+    const guard = ready(0);
+    expect(guard.every(Number.isFinite), names[id]).toBe(true);
+    if (roles[id] === "Reaver") {
+      const cant =
+        id === 2 || id === 44
+          ? Math.atan2(0.93, 0.36)
+          : id === 13
+            ? Math.atan2(0.32, 0.94)
+            : 0;
+      const direction = (x: number, y: number) => {
+        const grip = rig.arms[0].hand;
+        const tip = grip.localToWorld(new Vector3(x, y, 0));
+        return tip.sub(grip.getWorldPosition(new Vector3())).normalize();
+      };
+      expect(
+        direction(Math.sin(cant), -Math.cos(cant)).y,
+        names[id],
+      ).toBeGreaterThan(0.67);
+      ready(0.53);
+      expect(
+        direction(Math.sin(cant), -Math.cos(cant)).z,
+        names[id],
+      ).toBeGreaterThan(0.94);
+      expect(
+        direction(-Math.cos(cant), -Math.sin(cant)).y,
+        names[id],
+      ).toBeLessThan(-0.94);
+    }
+    ready(0.42);
+    expect(ready(0), names[id]).toEqual(guard);
     const base = sample(0);
     const pose = sample(0.28);
     expect(sample(0.28)).toEqual(pose);

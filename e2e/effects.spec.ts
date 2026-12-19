@@ -161,3 +161,37 @@ test("Gallery skill icons switch from artwork to a chosen performance", async ({
     await page.screenshot({ path: info.outputPath(name + ".png") });
   }
 });
+
+test("Gallery filters each faction safely and carries the chosen stance between models", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Gallery", exact: true }).click();
+  const faction = page.getByLabel("Filter by faction");
+  const cards = page.locator(".archive .card");
+  await faction.selectOption({ label: "Humans" });
+  await expect(cards).toHaveCount(13);
+  await page.getByRole("button", { name: /^Mythical/ }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Flamus");
+  await page.getByText("3D model", { exact: true }).click();
+  const stance = page.getByRole("button", { name: "Battle stance" });
+  await stance.click();
+  const model = page.locator(".showcase canvas");
+  await expect(model).toHaveAttribute("data-stance", "true");
+  await faction.selectOption({ label: "Monsters" });
+  await expect(
+    page.getByRole("button", { name: /^All knights/ }),
+  ).toBeDisabled();
+  await page.locator("#gallery-15").click();
+  await expect(model).toHaveAttribute("data-model", "blender");
+  await expect(stance).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: info.outputPath("dread-stance.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await faction.selectOption({ label: "Elves" });
+  await expect(cards).toHaveCount(10);
+  await expect(stance).toBeVisible();
+  await stance.click();
+  await expect(model).toHaveAttribute("data-stance", "false");
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
+});

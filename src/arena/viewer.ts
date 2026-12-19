@@ -1,4 +1,5 @@
 import * as T from "three";
+import { battleStance } from "./stance";
 export { prepareKnights } from "./company";
 import { proportions, realmUnit, flamus, isHero, malrec } from "../game";
 import { perform } from "./motion";
@@ -140,7 +141,7 @@ export function viewer(
     if (part instanceof T.Mesh && part.castShadow) part.receiveShadow = true;
   });
   pose(model, 0);
-  plinth(scene, model.root, id === 16);
+  const footprint = plinth(scene, model.root, id === 16);
   // The original portraits were painted from below the chin. Keep a
   // separate offset for each framing so inspecting a face doesn't tip
   // the base when returning to the full figure.
@@ -263,7 +264,11 @@ export function viewer(
         id,
         p,
         signature.skill?.effect ? 1 : signature.skill?.cooldown ? 0.64 : 0.42,
+        signature.skill,
       );
+    const ready = canvas.dataset.stance === "true";
+    if (acting || ready) battleStance(model, id, acting ? p : 0);
+    if (!acting) footprint(ready);
     if (acting) canvas.dataset.performing = "true";
     else if (canvas.dataset.performing) delete canvas.dataset.performing;
     const portrait = canvas.dataset.framing === "portrait";
@@ -314,10 +319,18 @@ export function viewer(
       camera.position.set(
         0,
         (zoom === 1 ? 1.04 : 1.75) * body,
-        Math.max(
+        (Math.max(
           id === 0 ? 4.58 : 4.46 * (short ? body + 0.095 : body),
           (short ? 2.92 : 3.15) / camera.aspect,
-        ) / zoom,
+        ) *
+          (ready
+            ? id === 15
+              ? 1.32
+              : model.role === "Reaver"
+                ? 1.19
+                : 1.09
+            : 1)) /
+          zoom,
       );
       frame(
         0,

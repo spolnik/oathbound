@@ -307,21 +307,34 @@ export function landscape(
           6,
         );
       } else if (forest || elven) {
+        const crown = 0.95 + random() * 1.7;
         wood.rod(
           forest ? 0x463723 : 0x756858,
           [x, 0, z],
-          [x + 0.36, 3.8, z],
-          0.41,
-          0.2,
+          [x + 0.13, crown, z],
+          0.21,
+          0.085,
         );
-        for (let k = 0; k < 4; k++)
+        const greens = elven
+          ? [0x345f4b, 0x467766, 0x73a87a]
+          : [0x243b20, 0x3c582a, 0x62823a];
+        for (let k = 0; k < 8; k++) {
+          const a = k * 2.4;
+          const radius = (1 - k / 9) * 0.8;
           leaves.add(
-            new T.IcosahedronGeometry(0.42 + random() * 0.9, 1),
-            elven ? 0x55885e : 0x335126,
-            x + random() - 0.5,
-            random() * 2.6,
-            z + random() - 0.5,
+            new T.DodecahedronGeometry(0.45 + random() * 0.34).scale(
+              1,
+              0.58,
+              0.85,
+            ),
+            greens[k < 4 ? 0 : k < 7 ? 1 : 2],
+            x + Math.sin(a) * radius,
+            crown - 0.42 + 0.13 * k,
+            z + Math.cos(a) * radius,
+            random() * 0.45,
+            a,
           );
+        }
       } else if (zone === 0) {
         wood.plate(
           0x653814,
@@ -603,11 +616,29 @@ export function landscape(
   } else stonework(stone, rear, wall);
   if (zone !== 0 && !forest && !elven) paving.dispose();
   if (zone === 0 || forest || elven) stonework(wood, rear, paving);
-  if (forest || elven)
-    leaves.mesh(
-      rear,
-      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }),
-    );
+  if (forest || elven) {
+    const clusters = texture(512, (c) => {
+      c.fillStyle = "#777";
+      c.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 18000; i++) {
+        c.fillStyle = ["#343831", "#687569", "#a4afa4", "#eaf8dd"][i % 4];
+        c.beginPath();
+        c.ellipse(
+          random() * 512,
+          random() * 512,
+          2 + random() * 6,
+          1 + random() * 2,
+          random() * pi,
+          0,
+          tau,
+        );
+        c.fill();
+      }
+    });
+    clusters.wrapS = clusters.wrapT = T.RepeatWrapping;
+    clusters.repeat.setScalar(1.7);
+    stonework(leaves, rear, clusters);
+  }
   if (!forest)
     details.mesh(
       rear,

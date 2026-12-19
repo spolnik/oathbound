@@ -1,4 +1,5 @@
 import * as T from "three";
+import { battleStance } from "./stance";
 import { obsidian, twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
 import { motions, perform } from "./motion";
@@ -455,6 +456,7 @@ export function battlefield(
           fight.ids[i],
           p,
           frame.skill?.effect ? 1 : frame.skill?.cooldown ? 0.64 : 0.42,
+          frame.skill,
         );
       const airborne = fly && active;
       if (fight.ids[i] === 16) {
@@ -514,14 +516,13 @@ export function battlefield(
         // forward at contact, keeping both hands on the long axes.
         if ("rest" in unit) {
           if (
-            (unit.role === "Reaver" && !axe) ||
-            (unit.role === "Guardian" &&
-              unit.rest.id !== 5 &&
-              !frame.skill?.taunt)
+            unit.role === "Guardian" &&
+            unit.rest.id !== 5 &&
+            !frame.skill?.taunt
           ) {
             const grip = unit.arms[0];
             grip.arm.rotation.x -= 0.67 * power;
-            grip.hand.rotation.x -= (unit.rest.id === 2 ? 0.18 : 0.82) * power;
+            grip.hand.rotation.x -= 0.82 * power;
           }
         } else {
           unit.arms[0].arm.rotation.x -= 0.62 * power;
@@ -529,6 +530,7 @@ export function battlefield(
         }
         if (multi) unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
+      battleStance(unit, fight.ids[i], active && scalar ? p : 0, running, down);
       circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
         beacon.position.copy(pos).setY(0.12);

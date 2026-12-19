@@ -781,3 +781,24 @@
 .showcase > .artViewport:has(canvas[data-framing="portrait"]) {
   mask-image: linear-gradient(black 88%, transparent);
 }
+
+.artViewport .stanceToggle {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #8a7854;
+  border-radius: 5px;
+  background: #10141bed;
+  font-size: 12px;
+  padding: 7px 10px;
+  color: #e4d7bf;
+}
+.artViewport .stanceToggle[aria-pressed="true"] {
+  border-color: #f3be6c;
+  box-shadow: inset 0 0 11px #d494421f;
+  color: #ffd790;
+  background: #382511f2;
+}

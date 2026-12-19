@@ -1,0 +1,182 @@
+import { Matrix4, Quaternion, Vector3 } from "three";
+import { proportions } from "../game";
+import { impact } from "../battleAudio";
+import { twoHandedAxe } from "./company";
+import { smooth } from "./effects";
+import type { Knight } from "./knight";
+import { motions } from "./motion";
+
+// Solve the elbow triangle in spine space. The grip is a child of the
+// forearm, so both gauntlets follow the haft without stretching either arm.
+function reach(
+  { arm, elbow, hand }: Knight["arms"][number],
+  target: Vector3,
+  side: number,
+  orientation: Quaternion,
+) {
+  const a = elbow.position.length(),
+    b = hand.position.length();
+  const axis = target.clone().sub(arm.position);
+  const d = axis.length();
+  axis.normalize();
+  const along = (d * d + a * a - b * b) / (2 * d);
+  const pole = new Vector3(side, -1, -0.38).projectOnPlane(axis).normalize();
+  const joint = pole
+    .multiplyScalar(Math.sqrt(Math.max(0, a * a - along * along)))
+    .addScaledVector(axis, along);
+  const fore = target.sub(arm.position).sub(joint);
+  arm.quaternion.setFromUnitVectors(
+    elbow.position.clone().normalize(),
+    joint.normalize(),
+  );
+  const inv = arm.quaternion.clone().invert();
+  elbow.quaternion.setFromUnitVectors(
+    hand.position.clone().normalize(),
+    fore.normalize().applyQuaternion(inv),
+  );
+  hand.quaternion
+    .copy(elbow.quaternion)
+    .invert()
+    .multiply(inv)
+    .multiply(orientation);
+}
+
+const zAxis = new Vector3(0, 0, 1);
+function readyAxe(k: Knight, id: number, p: number, down: number) {
+  const two = twoHandedAxe(id);
+  const [right, left] = k.arms;
+  const scale = proportions(id).body;
+  const load = smooth((p - 0.04) / 0.28) * (1 - smooth((p - 0.32) / 0.2));
+  const strike =
+    smooth((p - 0.32) / (impact - 0.32)) * (1 - smooth((p - 0.59) / 0.35));
+  const follow = smooth((p - impact) / 0.13) * (1 - smooth((p - 0.66) / 0.29));
+  // +Z is the attack direction. Turn the cutting edge from forward
+  // to downward as the haft swings through the impact plane.
+  const angle = 0.49 - 0.88 * load + 1.01 * strike + 0.6 * follow + 1.24 * down;
+  const shaft = new Vector3(
+    (two ? 0.59 : -0.24) * (1 - strike),
+    Math.cos(angle),
+    Math.sin(angle),
+  ).normalize();
+  const edge = new Vector3(0, -Math.sin(angle), Math.cos(angle));
+  const toSpine = k.body.quaternion.clone().invert();
+  const q = new Quaternion().setFromRotationMatrix(
+    new Matrix4().makeBasis(
+      edge.clone().negate(),
+      shaft.clone().negate(),
+      edge.cross(shaft),
+    ),
+  );
+  // Gareth, Ghor and the Raider have a diagonal grip in the painting.
+  const cant =
+    id === 2 || id === 44
+      ? Math.atan2(0.93, 0.36)
+      : id === 13
+        ? Math.atan2(0.32, 0.94)
+        : 0;
+  q.multiply(new Quaternion().setFromAxisAngle(zAxis, -cant));
+  q.premultiply(toSpine);
+  if (two) {
+    const gap = 53 * 0.00265 * scale;
+    // Restore the left forearm's length before solving a new swing.
+    left.hand.position.y = right.hand.position.y - gap;
+    left.hand.position.z = right.hand.position.z;
+    const mid = new Vector3(
+      -0.052 * load,
+      (0.07 + 0.33 * load + 0.06 * strike - 0.16 * follow) * scale,
+      0.42 + 0.13 * strike - 0.05 * load,
+    );
+    const delta = shaft.applyQuaternion(toSpine).multiplyScalar(gap * 0.5);
+    // Pull the shared midpoint in when the leading wrist reaches full
+    // extension. Clamping either hand alone would break contact.
+    for (const [i, { arm, elbow, hand }] of k.arms.entries()) {
+      const offset = mid
+        .clone()
+        .sub(arm.position)
+        .addScaledVector(delta, i ? 1 : -1);
+      const length = elbow.position.length() + hand.position.length() - 0.002;
+      const forward = Math.sqrt(
+        Math.max(0, length ** 2 - offset.x ** 2 - offset.y ** 2),
+      );
+      mid.z -= Math.max(0, offset.z - forward);
+    }
+    reach(right, mid.clone().sub(delta), -1, q);
+    reach(left, mid.add(delta), 1, q);
+  } else {
+    right.arm.rotation.x = -0.19 - 0.71 * load - 0.86 * strike + 0.3 * follow;
+    right.arm.rotation.z = -0.19 - 0.27 * load - 0.28 * down;
+    right.elbow.rotation.x = -0.54 - 0.37 * load + 0.31 * strike;
+    right.hand.quaternion
+      .copy(right.arm.quaternion)
+      .multiply(right.elbow.quaternion)
+      .invert()
+      .multiply(q);
+  }
+}
+
+// Sample only after the neutral pose and the fighter's individual gesture.
+// Stand with a staggered base, flexed knees and eyes on the opponent.
+export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
+  const action = p > 0 && p < 1 ? Math.sin(Math.PI * p) ** 2 : 0;
+  const ready = (1 - down) * (1 - 0.84 * action);
+  if (id === 16) {
+    k.hips.position.y -= 0.054 * ready;
+    k.body.rotation.x += 0.047 * ready;
+    k.head.rotation.y -= 0.14 * ready;
+    k.arms[1].hand.rotation.x += 0.076 * ready;
+    k.arms.forEach(({ arm, elbow }, i) => {
+      arm.rotation.z += (i ? 1 : -1) * 0.19 * ready;
+      elbow.rotation.y += (i ? 1 : -1) * 0.15 * ready;
+    });
+    return;
+  }
+  const ranger = k.role === "Ranger",
+    caster = k.role === "Cleric",
+    reaver = k.role === "Reaver";
+  const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
+  const flex = (caster ? 0.15 : reaver ? 0.28 : 0.22) + motions[id][1] * 0.002;
+  const twist = ranger ? -0.52 : caster ? -0.19 : reaver ? 0.19 : -0.34;
+  const lean = (caster ? 0.095 : reaver ? 0.265 : 0.195) * ready;
+  k.hips.position.y -=
+    weight * proportions(id).body * (0.051 + flex * flex * 0.5);
+  k.body.rotation.x += lean;
+  k.body.rotation.y += twist * ready;
+  k.head.rotation.x -= lean * 0.78;
+  k.head.rotation.y -= twist * ready * 0.88;
+  k.cape.rotation.x += 0.14 * ready;
+  k.legs.forEach(({ thigh, knee }, i) => {
+    const lead = i ? 1 : -1;
+    thigh.rotation.x -= (flex + 0.29 * lead) * weight;
+    thigh.rotation.z += lead * 0.16 * weight;
+    knee.rotation.x += 2 * flex * weight;
+  });
+  if (!("rest" in k)) return;
+  const [right, left] = k.arms;
+  if (reaver) {
+    readyAxe(k, id, p, down);
+    if (twoHandedAxe(id)) return;
+  }
+  if (ranger || caster) {
+    left.arm.rotation.x -= (ranger ? 0.51 : 0.23) * ready;
+    left.elbow.rotation.x -= 0.19 * ready;
+    left.hand.rotation.x += (ranger ? 0.72 : 0.42) * ready;
+    left.hand.rotation.z -= (ranger ? 0.46 : 0.1) * ready;
+    right.arm.rotation.x -= (ranger ? 0.23 : 0.34) * ready;
+    right.elbow.rotation.x -= (ranger ? 1.32 : 0.67) * ready;
+    right.elbow.rotation.y += 0.61 * ready;
+  } else if (reaver || id === 5) {
+    left.arm.rotation.z += 0.28 * ready;
+    left.elbow.rotation.x -= 0.94 * ready;
+    left.elbow.rotation.y -= 0.46 * ready;
+  } else {
+    right.arm.rotation.z -= 0.44 * ready;
+    right.elbow.rotation.x -= 0.56 * ready;
+    right.hand.rotation.x -= 1.57 * ready;
+  }
+  if (k.role === "Guardian") {
+    const shield = id === 5 ? right : left;
+    shield.arm.rotation.x -= 0.49 * ready;
+    shield.hand.rotation.x += 0.42 * ready;
+    shield.hand.rotation.y += 0.25 * ready;
+  }
+}

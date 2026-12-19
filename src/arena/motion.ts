@@ -1,3 +1,5 @@
+import { motif, type Motif } from "../motifs";
+import type { Skill } from "../abilities";
 import type { Knight } from "./knight";
 import { twoHandedAxe } from "./company";
 
@@ -71,8 +73,16 @@ function arc(p: number, start: number, end: number) {
 }
 // Additive over a freshly sampled rig pose. Use normalized action time so
 // feet, grip, projectiles and the damage frame remain synchronized at 4x.
-export function perform(k: Knight, id: number, p: number, intensity = 1) {
+export function perform(
+  k: Knight,
+  id: number,
+  p: number,
+  intensity = 1,
+  skill?: Skill,
+) {
   if (p <= 0 || p >= 1) return;
+  const m = motif(id, skill);
+  if (m) gesture(k, id, p, m);
   const [style, bend, coil, lean, step, flair] = motions[id];
   const load = arc(p, 0, 0.49 + step * 0.003) * intensity;
   const hit = arc(p, 0.3, 0.76) * intensity;
@@ -188,6 +198,97 @@ export function perform(k: Knight, id: number, p: number, intensity = 1) {
       left.arm.rotation.x -= 1.21 * sweep;
       left.hand.rotation.y += 0.85 * (load - settle);
       k.head.rotation.x += stride * (load + settle);
+      break;
+  }
+}
+
+// Shift the weight, aim and recovery with each move. Only rotate the
+// torso on shared haft rigs so neither hand can slide off the shaft.
+function gesture(k: Knight, id: number, p: number, m: Motif) {
+  const { kind, key, turn } = m;
+  const lift = arc(p, 0.05, 0.58 + (key % 5) * 0.021);
+  const hit = arc(p, 0.34, 0.72);
+  const follow = arc(p, 0.47, 0.94);
+  const sweep = arc(p, 0.14, 0.83);
+  if (id === 16) {
+    if (kind === "fire") {
+      k.head.rotation.y += 0.32 * Math.sin((p - 0.48) * 11) * sweep;
+      k.arms[1].hand.rotation.x += 0.12 * lift;
+    } else {
+      k.head.rotation.x += 0.21 * hit;
+      k.cape.rotation.y += 0.36 * turn * (lift - follow);
+    }
+    return;
+  }
+  const hand = k.arms[0],
+    off = k.arms[1];
+  const free = !twoHandedAxe(id);
+  k.body.rotation.z += turn * (0.027 + 0.009 * (key % 6)) * (lift - follow);
+  switch (kind) {
+    case "wall":
+    case "ward":
+      // Set the shield, then push through from the back leg.
+      k.body.rotation.x += 0.19 * hit - 0.09 * lift;
+      k.legs[1].knee.rotation.x += 0.33 * sweep;
+      k.legs[1].thigh.rotation.x -= 0.21 * sweep;
+      if (free) (id === 5 ? hand : off).arm.rotation.x -= 0.48 * lift;
+      break;
+    case "rain":
+    case "sight":
+      // Loft volleys over the line. A marked shot stays at eye level.
+      k.body.rotation.x -= (kind === "rain" ? 0.34 : 0.105) * lift;
+      k.head.rotation.x -= 0.14 * lift;
+      if (free) {
+        hand.elbow.rotation.x -= 0.38 * lift;
+        hand.arm.rotation.y += 0.45 * follow;
+        off.arm.rotation.x -= 0.17 * sweep;
+      }
+      break;
+    case "bells":
+    case "light":
+    case "crown":
+    case "wings":
+      k.head.rotation.x -= 0.22 * lift;
+      k.body.rotation.x -= 0.19 * sweep;
+      if (free) {
+        off.arm.rotation.x -= 0.42 * sweep;
+        hand.arm.rotation.z -= 0.59 * sweep;
+        hand.arm.rotation.x -= 0.43 * lift;
+      }
+      break;
+    case "slash":
+    case "gust":
+    case "fangs":
+    case "chains":
+      k.body.rotation.y += turn * (0.51 * lift - 0.58 * follow);
+      k.head.rotation.y -= turn * 0.22 * lift;
+      if (free) hand.arm.rotation.z -= 0.4 * hit;
+      break;
+    case "storm":
+    case "quake":
+    case "frost":
+      k.body.rotation.x += 0.31 * hit - 0.24 * lift;
+      k.hips.position.y -= 0.088 * hit;
+      for (const leg of k.legs) {
+        leg.thigh.rotation.x -= 0.35 * hit;
+        leg.knee.rotation.x += 0.74 * hit;
+      }
+      if (free) hand.arm.rotation.x -= 0.41 * lift;
+      break;
+    case "void":
+    case "eclipse":
+    case "venom":
+    case "dust":
+      k.body.rotation.y -= turn * 0.42 * sweep;
+      k.head.rotation.z += turn * 0.15 * lift;
+      if (free) off.arm.rotation.y += turn * 0.36 * (lift - follow);
+      break;
+    case "thorn":
+    case "tide":
+    case "fire":
+      k.body.rotation.x += 0.23 * hit - 0.17 * lift;
+      k.head.rotation.x += 0.085 * follow;
+      if (free) off.arm.rotation.z += 0.37 * lift;
       break;
   }
 }

@@ -5904,20 +5904,19 @@ def axe(x, y, z):
     for j in range(7):
         a = j * length / 7
         cord(BRASS, [p(0, a), p(0, a + 5)], 12, 10)
-    mid = length - 94 if idx != 7 else 85
+    mid = length - 94
     cord(BRASS, [p(0, mid - 48), p(0, mid + 48)], 15, 10)
     for s in (-1,) if idx in (2, 13) else (-1, 1):
         rows = []
         for j in range(17):
             t = j / 16
             r = 2 * t - 1
-            base = length - 94 if idx != 7 else 85
             end = 88 - r * r * 27
             start = 4 + 38 * (abs(r) ** 2.4)
             row = []
             for i in range(7):
                 u = i / 6
-                v = base + r * (39 + u * 50)
+                v = mid + r * (39 + u * 50)
                 row.append(
                     p(mix(start, end, u) * s, v, 9 * sin(pi * u))
                     + ((ch + (u - 0.5) * 53, belt - 66 + r * 40))

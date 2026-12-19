@@ -4,6 +4,8 @@ I compared all 60 exported models with their paintings in the Gallery renderer. 
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
+I rechecked the axe mounts on Corvin, Talan, Sylra, Durgan, Runa, Rakka, Rhaz and King Durgrim after moving their double blades to the far end of each handle. They now rest blade-down just above the plinth. The Gallery’s Battle stance turns the cutting edge forward. The earlier likeness scores still refer to the neutral pose.
+
 Run `npm run turntable` with the local game on port 5180 to reproduce the inspection sheets. Full figures and portraits turn in 45° steps. The eye-level inspection includes both profiles, both 35° and 65° views, front and back. On humanoids it hides the arms so equipment cannot mask defects. The dragon keeps its jaw and wings. The [workshop](../.agents/skills/oathbound-characters/SKILL.md) explains how to rebuild and compare models.
 
 | Character | Figure | Head | Overall | What stands out | Remaining work |
