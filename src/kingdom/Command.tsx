@@ -13,6 +13,7 @@ import {
   reserves,
   selectArmy,
 } from "./armies";
+import { strongholds } from "./citadels";
 import { home } from "./realms";
 import { keepTier, tiers, tierNames } from "./town";
 import { locationName, wounded, type World } from "./world";
@@ -78,6 +79,8 @@ export function Council({
   const original = list.find((a) => a.id === editing);
   const [team, set] = useState(original?.team ?? []);
   const choices = [...(original?.team ?? []), ...reserves(p)];
+  const [seat, deploy] = useState(home[0]);
+  const castles = strongholds(w, 0);
   const [confirm, ask] = useState(false);
   const commander = team[0];
   function choose(id?: number) {
@@ -87,7 +90,7 @@ export function Council({
   }
   function submit() {
     const next = structuredClone(w);
-    if (!muster(next, 0, team, editing)) return;
+    if (!muster(next, 0, team, editing, seat)) return;
     const id =
       editing ?? armies(next.sides[0]).find((a) => a.team[0] === commander)!.id;
     selectArmy(next, 0, id);
@@ -146,11 +149,23 @@ export function Council({
           Complete the {tierNames[limit + 1]} to field {limit + 1} armies.
         </p>
       )}
+      {!original && castles.length > 1 && (
+        <label>
+          Raise army at{" "}
+          <select value={seat} onChange={(e) => deploy(Number(e.target.value))}>
+            {castles.map((i) => (
+              <option key={i} value={i}>
+                {w.map[i].name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <section className="companyLine">
         <small>
           {original
             ? "Army " + tiers[original.id + 1]
-            : "Muster at " + w.map[home[0]].name}{" "}
+            : "Muster at " + w.map[seat].name}{" "}
           · {team.length}/4 knights
         </small>
         <div>

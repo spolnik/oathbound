@@ -1,3 +1,4 @@
+import { siegeScene } from "./siege";
 import { waveOf, present } from "../routes";
 import { span } from "./procession";
 import { dress } from "./equipment";
@@ -70,6 +71,9 @@ export function battlefield(
     fight.mode === "Tower"
       ? court(scene, map, chapter, maps)
       : landscape(scene, map, zone, maps, fight.hard, region);
+  const siege = fight.frames[0].siege
+    ? siegeScene(scene, fight.frames[0].siege)
+    : undefined;
   const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
   const scalar = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -169,7 +173,7 @@ export function battlefield(
     fieldHeight = h;
     const width = portrait
       ? Math.max(9.4, aspect * 11.6)
-      : Math.max(14.2, aspect * 8.45);
+      : Math.max(14.2, aspect * (fight.frames[0].siege ? 10.3 : 8.45));
     hud.forEach((bar, i) => {
       const base = portrait
         ? Math.max(46, Math.min(72, w * 0.15, (1.88 * w) / width - 5))
@@ -422,6 +426,7 @@ export function battlefield(
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
     ambient(time, portrait, distanceAlong);
+    siege?.(frame, scalar ? p : 1, portrait, homes, impact);
     blood(step, after, distanceAlong, portrait);
     // Manual panning takes priority until the view is recentered.
     // Status and passive frames update the HUD without replaying an attack.

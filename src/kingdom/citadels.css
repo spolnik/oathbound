@@ -1,0 +1,66 @@
+.charters {
+  margin: 18px 0;
+  padding: 16px;
+  background: linear-gradient(125deg, #2c2420ad, #12151b);
+  border: 1px solid var(--border);
+}
+.charters > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 16px;
+}
+.charters h3 {
+  margin: 14px 0 6px;
+}
+.charters button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  margin-top: 5px;
+  text-transform: none;
+  font-size: 15px;
+  gap: 3px;
+  padding: 8px 12px;
+}
+.charters span,
+.charters p {
+  font:
+    13px/1.4 Inter,
+    sans-serif;
+  color: var(--muted);
+}
+.charters p {
+  margin: 14px 0 0;
+}
+.siegeChoice {
+  border-block: 1px solid var(--border);
+  padding: 10px 0;
+}
+.siegeChoice small {
+  display: block;
+  margin-bottom: 8px;
+}
+.siegeChoice button {
+  width: 48%;
+  font-size: 13px;
+  margin: 1%;
+  padding: 6px;
+}
+.siegeChoice button[aria-pressed="true"],
+.charters button[aria-pressed="true"] {
+  background: #42341f;
+  border-color: #deb56e;
+  color: #ffe4ad;
+  opacity: 1;
+}
+.siegeHud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(90deg, #18141a, #472d23, #18141a);
+}
+.siegeHud progress {
+  width: clamp(38px, 18vw, 220px);
+  accent-color: #e4b25c;
+}

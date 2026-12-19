@@ -1,4 +1,5 @@
 import { type Land, cols, rows, randomFor, banks, cell, noise } from "./land";
+import { castleTown } from "./citadels";
 import { createMap, home } from "./realms";
 
 export const tw = 38,
@@ -429,7 +430,13 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
         Record<string, number>
       >
     )[v.kind];
-    const castle = i === home[1] ? c : i === home[0] && c >= 3 ? c : -1;
+    const castle = castleTown(c, i)
+      ? c
+      : i === home[1]
+        ? c
+        : i === home[0] && c >= 3
+          ? c
+          : -1;
     const index =
       castle >= 0
         ? castle

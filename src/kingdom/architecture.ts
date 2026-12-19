@@ -12,8 +12,20 @@ const ashlar = 0xffecd0,
   iron = 0x2d303c,
   shadow = 0x19141a,
   light = 0xffc15b;
-const roofs = [0x254677, 0x236058, 0x43628e, 0x137668, 0x923926, 0x782737];
-const stones = [ashlar, 0xddd4c6, 0xe3efff, 0xfff9d4, 0xb7b5af, 0x927678];
+const roofs = [
+  0x254677, 0x236058, 0x43628e, 0x137668, 0x923926, 0x782737, 0x563672,
+  0x1689a2,
+];
+const stones = [
+  ashlar,
+  0xddd4c6,
+  0xe3efff,
+  0xfff9d4,
+  0xb7b5af,
+  0x927678,
+  0x827993,
+  0xd1e4fd,
+];
 export type Animation = (seconds: number) => void;
 
 // Batch masonry separately so mortar courses keep the same scale on every wall.

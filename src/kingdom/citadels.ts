@@ -1,0 +1,97 @@
+import type { World, Lord, Challenge } from "./world";
+import { keepTier, buildingLevel } from "./town";
+import { home, type Side } from "./realms";
+import type { Siege } from "../combat";
+
+// Existing village identifiers still count towards chapter objectives and production.
+const seats = [
+  [28, 15],
+  [27, 16],
+  [29, 25],
+  [29, 17],
+  [27, 24],
+  [29, 15],
+];
+export function castleTown(chapter: number, id: number) {
+  return seats[chapter]?.includes(id) ?? false;
+}
+export function strongholds(w: World, s: Side) {
+  return [home[s], ...seats[w.chapter].filter((i) => w.map[i].owner === s)];
+}
+
+export const charters = [
+  {
+    id: 0,
+    paths: [
+      ["Royal mint", "+100 daily gold"],
+      ["Jewellers", "+20 daily gems"],
+    ],
+  },
+  {
+    id: 3,
+    paths: [
+      ["Siege foundry", "+30 gate damage per strike"],
+      ["Steelworks", "+6 daily ore"],
+    ],
+  },
+  {
+    id: 6,
+    paths: [
+      ["Bastion", "+80 gate strength"],
+      ["Fire arrows", "+6% tower damage"],
+    ],
+  },
+] as const;
+export type Branch = (typeof charters)[number]["paths"][number][0];
+export const hasBranch = (p: Lord, b: Branch) =>
+  Object.values(p.branches ?? {}).includes(b);
+export function specializeTown(w: World, s: Side, id: number, branch: Branch) {
+  const p = w.sides[s];
+  if (
+    w.pending ||
+    w.winner !== undefined ||
+    buildingLevel(p, id) < 2 ||
+    p.branches?.[id] ||
+    !charters
+      .find((c) => c.id === id)
+      ?.paths.some(([label]) => label === branch)
+  )
+    return false;
+  (p.branches ??= {})[id] = branch;
+  return true;
+}
+export function siegePlan(
+  w: World,
+  q: Challenge,
+  ally: Side,
+): Siege | undefined {
+  const { attacker, at, type } = q;
+  if (
+    type !== "gate" &&
+    !(
+      (type === "neutral" || type === "field") &&
+      castleTown(w.chapter, at) &&
+      w.map[at].owner !== attacker
+    )
+  )
+    return;
+  const lord = w.sides[attacker],
+    owner = w.map[at].owner,
+    d = owner === null ? undefined : w.sides[owner];
+  const rank = type === "gate" && d ? keepTier(d) : 1;
+  const max =
+    (type === "gate" ? 120 : 85) +
+    (rank - 1) * 35 +
+    (d && hasBranch(d, "Bastion") ? 80 : 0);
+  const engine = lord.engine ?? "Ram";
+  return {
+    friendly: attacker === ally,
+    engine,
+    gate: max,
+    max,
+    force:
+      (engine === "Ram" ? 100 : 47) +
+      (hasBranch(lord, "Siege foundry") ? 30 : 0),
+    tower: 6 + rank * 2 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
+  };
+}

@@ -103,7 +103,18 @@ import {
   governEconomy,
   invoke,
 } from "./economy";
+import {
+  castleTown,
+  strongholds,
+  hasBranch,
+  charters,
+  specializeTown,
+  siegePlan,
+  type Branch,
+} from "./citadels";
 export type Lord = {
+  branches?: Record<number, Branch>;
+  engine?: "Ram" | "Catapult";
   society?: Society;
   ambushes?: number[];
   command?: number;
@@ -375,11 +386,17 @@ export function daily(w: World, s: Side) {
       c.gold +
       buildingLevel(p, 0) * yields.gold +
       90 * count("G") +
-      45 * count("V"),
+      45 * count("V") +
+      55 * (strongholds(w, s).length - 1) +
+      (hasBranch(p, "Royal mint") ? 100 : 0),
     wood: 1 + c.wood + 3 * count("W") + count("V"),
     stone: 1 + c.stone + 3 * count("S") + count("V"),
-    ore: c.ore + 3 * count("O") + buildingLevel(p, 3) * yields.ore,
-    gems: 12 * count("T"),
+    ore:
+      c.ore +
+      3 * count("O") +
+      buildingLevel(p, 3) * yields.ore +
+      (hasBranch(p, "Steelworks") ? 6 : 0),
+    gems: 12 * count("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
     xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
 }
@@ -419,6 +436,7 @@ export function hireBuilders(w: World, s: Side) {
 export function threatened(w: World, i: number, s: Side = 0) {
   const v = siteAt(w, i);
   if (!v) return false;
+  if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
   if (v.kind === "C") return false;
@@ -500,7 +518,7 @@ export function foes(w: World, challenge: Challenge) {
       ? [65]
       : [lord, ...(d ? c.guards : c.team.slice(1)).slice(0, 3)];
   }
-  if (v.fortified) return [14, 12, 13, 14];
+  if (v.fortified || castleTown(w.chapter, at)) return [14, 12, 13, 14];
   if (v.kind === "P") return [14, c.guards[0], 13, 18];
   if (v.kind === "D") return [16];
   if (v.kind === "F")
@@ -550,6 +568,7 @@ export function makeBattle(
         : fieldTeam(company.save.team),
   };
   return createBattle(save, 0, random, mode, undefined, {
+    siege: siegePlan(w, challenge, ally),
     orders: fieldOrders(w, challenge, ally, duel),
     foes: lineup,
     lv: difficulty(w, at),
@@ -914,6 +933,10 @@ function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
   governEconomy(w, s);
+  p.engine = hasBranch(w.sides[other(s)], "Bastion") ? "Ram" : "Catapult";
+  for (const c of charters)
+    if (!p.branches?.[c.id])
+      specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
   const nextBuild = [...order, keepId].find((i) => project(p, i).available);
   if (nextBuild !== undefined) build(w, s, nextBuild);
@@ -999,6 +1022,7 @@ function moveRival(w: World, trace?: number[]) {
     const priority = (at: number) => {
       const enemy = companyAt(w.sides[0], at);
       if (cargoAt(w, 0, at)) return 52;
+      if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
       if (enemy && !hidden(w.sides[0], enemy.id)) {
         if (within(w, at, home[1], 15)) return 75;
         if (

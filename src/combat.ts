@@ -45,7 +45,17 @@ export type Turn = {
   options: Option[];
   taunting: number[];
 };
+export type Siege = {
+  friendly: boolean;
+  engine: "Ram" | "Catapult";
+  gate: number;
+  max: number;
+  force: number;
+  tower: number;
+};
 export type Frame = {
+  siege?: Siege;
+  volley?: "engine" | "tower";
   wave?: number;
   advancing?: boolean;
   totals: Totals[];
@@ -73,6 +83,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  siege?: Siege;
   orders?: FieldOrder[];
   foes: number[];
   lv: number;
@@ -353,6 +364,7 @@ export function createBattle(
   }
   const statuses: Status[][] = ids.map(() => []);
   const totals: Totals[] = ids.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
+  const siege = field?.siege ? { ...field.siege } : undefined;
   const frames: Frame[] = [];
   const readyAt = ids.map((id) => kit(id).map(() => 1));
   const stats = (slot: number) => effective(units[slot], statuses[slot]);
@@ -373,6 +385,7 @@ export function createBattle(
     extra: Partial<Frame> = {},
   ) {
     frames.push({
+      ...(siege ? { siege: { ...siege } } : {}),
       wave,
       round,
       actor,
@@ -472,6 +485,12 @@ export function createBattle(
     if (crit && primary) crits.add(i);
     const { damage, pairs } = perks[source];
     let bonus = 1 + damage;
+    if (
+      siege?.gate &&
+      source < 4 === siege.friendly &&
+      i < 4 !== siege.friendly
+    )
+      bonus *= 0.72;
     if (pairs[15] && hp[source] * 2 < units[source].hp) bonus += 0.15;
     if (pairs[17] && hp[i] * 2 > units[i].hp) bonus += 0.12;
     if (ids[source] === 17)
@@ -729,10 +748,45 @@ export function createBattle(
     }
   }
 
+  // Engines fire before units move. Tower fire and shrapnel are credited to the surviving captains.
+  function bombard(s: Siege) {
+    const attackers = living(s.friendly),
+      defenders = living(!s.friendly);
+    if (!s.gate || !attackers.length) return;
+    const change = hp.map(() => 0);
+    s.gate = Math.max(0, s.gate - s.force);
+    const targets = s.engine === "Catapult" ? defenders : [];
+    for (const i of targets)
+      change[i] = -hurt(attackers[0], i, units[i].hp * 0.09, false);
+    record(
+      attackers[0],
+      s.engine +
+        (s.gate ? " · Gate " + s.gate + "/" + s.max : " · Gate breached"),
+      change,
+      targets,
+      { tick: "passive", volley: "engine" },
+    );
+    aftermath();
+    const captain = living(!s.friendly)[0];
+    if (!s.gate || captain === undefined) return;
+    const i = attackers[(round - 1) % attackers.length],
+      bolt = hp.map(() => 0);
+    bolt[i] = -hurt(captain, i, (units[i].hp * s.tower) / 100, false);
+    record(captain, "Watchtower · " + names[ids[i]], bolt, [i], {
+      tick: "passive",
+      volley: "tower",
+    });
+    aftermath();
+  }
   let extraTurn = -1;
   function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
       taunts.fill(-1);
+      if (siege?.gate) {
+        bombard(siege);
+        if (!living(false).length || !living(true).length)
+          return !!living(true).length;
+      }
       const pending = ids.map((_, i) => i).filter((i) => present(i, wave));
       while (pending.length || extraTurn >= 0) {
         // Reorder only the remaining turns. Haste cannot grant a second action.
@@ -841,7 +895,18 @@ export function createBattle(
   }
 
   function* turns(): Generator<Turn, boolean, Choice | undefined> {
-    while (yield* clash()) {
+    while (true) {
+      const won = yield* clash();
+      // Even an undefended gate must be broken before the keep opens.
+      if (
+        siege &&
+        won === siege.friendly &&
+        living(won).length &&
+        !living(!won).length
+      ) {
+        while (siege.gate > 0 && siege.force > 0) bombard(siege);
+      }
+      if (!won) return false;
       if (!living(true).length) return false;
       if (!route || !wave || wave === 3) return true;
       if (round >= maxRounds) return false;

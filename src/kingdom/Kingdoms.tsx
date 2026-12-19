@@ -1,5 +1,14 @@
 import {
+  castleTown,
+  charters,
+  hasBranch,
+  specializeTown,
+  strongholds,
+} from "./citadels";
+import "./citadels.css";
+import {
   keepId,
+  buildingLevel,
   keepTier,
   project,
   tiers,
@@ -741,7 +750,7 @@ function Realm({
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <>
-                  <Destination {...{ w, selected }} marchTo={order} />
+                  <Destination {...{ w, selected, edit }} marchTo={order} />
                   <FieldOrders w={w} at={selected} edit={edit} />
                 </>
               ) : (
@@ -871,12 +880,14 @@ function WarBattle({
 }
 
 function Destination({
+  edit,
   w,
   selected,
   marchTo,
 }: {
   w: World;
   selected: number;
+  edit: Edit;
   marchTo: (i: number) => void;
 }) {
   const v = siteAt(w, selected),
@@ -987,6 +998,37 @@ function Destination({
               : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {castleTown(w.chapter, selected) && (
+        <p>
+          <strong>Castle town</strong> · Extra 55 gold each day. Raise new
+          armies here through the war council.
+        </p>
+      )}
+      {(capital || castleTown(w.chapter, selected)) &&
+        v.owner !== 0 &&
+        !gate && (
+          <div className="siegeChoice">
+            <small>Siege engine</small>
+            {(["Ram", "Catapult"] as const).map((engine) => (
+              <button
+                key={engine}
+                aria-pressed={(p.engine ?? "Ram") === engine}
+                onClick={() => edit((next) => (next.sides[0].engine = engine))}
+              >
+                {engine}
+              </button>
+            ))}
+            <p>
+              {(p.engine === "Catapult" ? 47 : 100) +
+                (hasBranch(p, "Siege foundry") ? 30 : 0)}{" "}
+              gate damage
+              {p.engine === "Catapult"
+                ? " and 9% max HP to all defenders."
+                : ". Breach quickly to silence towers."}{" "}
+              Walls block 28% of strikes until breached.
+            </p>
+          </div>
+        )}
       {v.kind === "F" && (
         <p>
           <strong>{halls[hallIndex(w.chapter, selected, v)]}</strong> ·{" "}
@@ -1390,6 +1432,45 @@ function Town({
         <Flag size={16} />
         Field command · {armies(p).length}/{tier} armies
       </button>
+      <section className="charters">
+        <small>
+          Castle charters · Choose once per campaign at building tier II
+        </small>
+        <div>
+          {charters.map(({ id, paths }) => {
+            const chosen = p.branches?.[id];
+            return (
+              <article key={id}>
+                <h3>{buildings[id][0]}</h3>
+                {paths.map(
+                  ([label, benefit]) =>
+                    (!chosen || chosen === label) && (
+                      <button
+                        key={label}
+                        disabled={!!chosen || buildingLevel(p, id) < 2}
+                        aria-pressed={chosen === label}
+                        onClick={() =>
+                          edit((next) => specializeTown(next, 0, id, label))
+                        }
+                      >
+                        {label}
+                        <span>{benefit}</span>
+                      </button>
+                    ),
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <p>
+          Castle towns ·{" "}
+          {strongholds(w, 0)
+            .slice(1)
+            .map((i) => w.map[i].name)
+            .join(" · ") ||
+            "Capture a fortified village to raise armies there."}
+        </p>
+      </section>
       <Garrison w={w} edit={edit} />
       <div className="construction">
         {buildings.map((_, i) => {

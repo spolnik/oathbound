@@ -144,7 +144,9 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
   await click("Kingdoms");
   await click("Resume · Day 1");
   await click("Find enemy capital");
+  await click("Catapult");
   await click("Begin siege");
+  await expect(page.locator(".siegeHud")).toContainText("Catapult");
   await playOut(page);
   await click("Face the defending army");
   await playOut(page);
@@ -727,4 +729,34 @@ test("Kingdoms chooses a banner, uses the market and keeps its research and poli
   await expect(button(page, "Tribute")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".studies")).toContainText("Learned");
   expect(errors).toEqual([]);
+});
+
+test("Kingdoms restores a tier II charter and renders the ruling faction", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  p.built = [0];
+  p.castleTier = 2;
+  p.upgrades = { 0: 2 };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  for (let i = 0; i < 2; i++) {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await button(page, "Castle").click();
+    await expect(
+      page.locator(".capitalView canvas[data-house=human][data-terrain=ready]"),
+    ).toBeVisible();
+    const mint = page.getByRole("button", { name: /Royal mint/ });
+    if (!i) {
+      await mint.click();
+      await expect(mint).toBeDisabled();
+      await page.reload();
+    } else {
+      await expect(mint).toBeDisabled();
+      await expect(page.getByText("Jewellers")).toHaveCount(0);
+    }
+  }
 });

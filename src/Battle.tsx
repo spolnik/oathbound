@@ -460,7 +460,28 @@ export function Battle({
           </button>
         </div>
       )}
-      {fight.route && frame.wave ? (
+      {state.siege ? (
+        <div className="prophecy siegeHud" role="status">
+          <span>
+            {state.siege.friendly ? "Attacking" : "Defending"} ·{" "}
+            {state.siege.engine}
+          </span>
+          <progress
+            aria-label="Gate strength"
+            max={state.siege.max}
+            value={state.siege.gate}
+          />
+          {state.siege.gate
+            ? "Gate " +
+              state.siege.gate +
+              "/" +
+              state.siege.max +
+              " · Tower " +
+              state.siege.tower +
+              "%"
+            : "Gate breached · Towers silent"}
+        </div>
+      ) : fight.route && frame.wave ? (
         <div
           className="prophecy waveProgress"
           role="status"

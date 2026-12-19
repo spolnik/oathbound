@@ -1,5 +1,7 @@
 import * as T from "three";
 import { disposeScene, joint } from "../arena/forge";
+import { readSociety } from "./economy";
+import { skyline, styleOf } from "./skyline";
 import { keepId } from "./town";
 import { capitalPlots, keepPlot, type Plot } from "./capital";
 import { keep, buildPlot, worksite, type Animation } from "./architecture";
@@ -30,6 +32,9 @@ export function capitalScene(
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-12, 12, 6, -6, 0.05, 95);
+  const house = readSociety(w, 0).house,
+    city = styleOf[house];
+  canvas.dataset.house = house;
   const chapter = w.chapter,
     palette = campaign[chapter].land;
   scene.background = new T.Color(
@@ -106,8 +111,10 @@ export function capitalScene(
       const root = joint(scene, p.x, 0, p.z),
         motions: Animation[] = [];
       root.name = p.name + (p.active ? " worksite" : "");
-      if (p.id === keepId) keep(root, chapter, wall, motions, p.level);
-      else if (p.complete) buildPlot(root, p, chapter, wall, motions);
+      if (p.id === keepId) {
+        keep(root, city, wall, motions, p.level);
+        skyline(root, house, motions);
+      } else if (p.complete) buildPlot(root, p, city, wall, motions);
       if (p.active) {
         const scaffold =
           p.id === keepId ? joint(root, -1.7, 0.1, -0.67) : joint(root);

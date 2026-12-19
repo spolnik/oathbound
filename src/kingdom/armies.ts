@@ -1,5 +1,6 @@
 import type { World, Lord } from "./world";
 import { keepTier, extraMovement } from "./town";
+import { strongholds } from "./citadels";
 import { home, type Side } from "./realms";
 
 // The selected command stays in the original save fields so old saves, routes,
@@ -64,7 +65,13 @@ export function selectArmy(w: World, s: Side, id: number) {
   activate(p, a);
   return true;
 }
-export function muster(w: World, s: Side, team: number[], id?: number) {
+export function muster(
+  w: World,
+  s: Side,
+  team: number[],
+  id?: number,
+  at = home[s],
+) {
   const p = w.sides[s];
   if (
     w.pending ||
@@ -88,11 +95,11 @@ export function muster(w: World, s: Side, team: number[], id?: number) {
   const vacant = [0, 1, 2].find(
     (k) => k < keepTier(p) && !list.some((a) => a.id === k),
   );
-  if (vacant === undefined) return false;
+  if (vacant === undefined || !strongholds(w, s).includes(at)) return false;
   (p.companies ??= []).push({
     id: vacant,
     team: [...team],
-    position: home[s],
+    position: at,
     moves: moves(p),
   });
   return true;

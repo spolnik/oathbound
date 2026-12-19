@@ -144,7 +144,7 @@ Work through these phases in numerical order. Keep the six independent campaigns
 
 - [x] Phase 7 · Field up to three companies per ruler, manage commanders and speed construction. Verify separate routes, reloading, garrisons, rival orders and interceptions ([c0d5f78](https://github.com/spolnik/oathbound/commit/c0d5f78)).
 - [x] Phase 8 · Verify militia forts, reinforcements, forest ambushes, escorted caravans and rival defense. Test capturing shipments in battle ([89a40f5](https://github.com/spolnik/oathbound/commit/89a40f5)).
-- [ ] Phase 9 · Give Humans, Elves, Dwarves, Goblins, Undead and Elementals distinctive economics, faction powers, research, markets, population, prosperity and loyalty.
+- [x] Phase 9 · Six governing factions with distinct powers, markets, taxation, population, loyalty, prosperity and research ([a7f0de0](https://github.com/spolnik/oathbound/commit/a7f0de0)).
 - [ ] Phase 10 · Branch castle upgrades, capture secondary castles and give factions distinct animated towns. Fight sieges with walls, gates, towers and siege weapons.
 - [ ] Phase 11 · Specialize heroes through branching skills, strategic command abilities, relationships, synergies and legendary artifacts.
 - [ ] Phase 12 · Add dynamic weeks, roaming bosses, independent factions, treasure maps, secret artifacts and branching quests.

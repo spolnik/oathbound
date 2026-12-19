@@ -1,3 +1,4 @@
+import { castleTown } from "./citadels";
 import {
   useEffect,
   useLayoutEffect,
@@ -671,8 +672,9 @@ export function Atlas({
               v.kind === campaign[w.chapter].aim &&
               !player.seals.includes(id) &&
               w.day >= v.next;
-            const label =
-              v.kind === "F"
+            const label = castleTown(w.chapter, id)
+              ? "Castle town"
+              : v.kind === "F"
                 ? halls[hallIndex(w.chapter, id, v)]
                 : v.kind === "P"
                   ? guard
@@ -684,6 +686,7 @@ export function Atlas({
             const shown =
               selected === id ||
               hover === id ||
+              castleTown(w.chapter, id) ||
               id === p ||
               v.kind === "C" ||
               v.kind === "P" ||
@@ -700,8 +703,10 @@ export function Atlas({
                 style={{ left: x, top: y, width: size, height: size * 0.93 }}
                 data-site={id}
                 aria-label={
-                  (v.kind === "C" ? v.name : siteName(id)) +
-                  (p === id ? " · Your company" : "")
+                  (v.kind === "C"
+                    ? v.name
+                    : (castleTown(w.chapter, id) ? "Castle town · " : "") +
+                      siteName(id)) + (p === id ? " · Your company" : "")
                 }
                 aria-pressed={selected === id}
                 onClick={(e) => {
