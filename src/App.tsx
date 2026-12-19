@@ -1,3 +1,4 @@
+import { VersionNotice } from "./VersionNotice";
 import { Journey } from "./Journey";
 import { Dungeons } from "./Dungeons";
 import { dungeon, dungeonOre, type Dungeon } from "./modes";
@@ -205,6 +206,9 @@ export function App({
         } as React.CSSProperties
       }
     >
+      {!fight && !result && slot === undefined && !settings && !error && (
+        <VersionNotice />
+      )}
       <div inert={!!(fight || result || settings || slot !== undefined)}>
         <header>
           <div className="brand">

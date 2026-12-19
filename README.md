@@ -6,6 +6,8 @@ A single-player, browser-based medieval knight collector. Lead four knights acro
 
 [Play Oathbound](https://oathbound-inky.vercel.app/). Use this address to keep playing with the same browser save across releases. Localhost and deployment-specific URLs have separate saves.
 
+When **New version available** appears, **Refresh** waits for your autosave, then reloads the main menu. Choose **Continue** to resume. **Later** hides that release for ten minutes. The game checks once a minute while visible and when you return to the tab. Checks pause during combat and resume after you leave battle results.
+
 To copy progress from localhost, choose **Settings → Export save** there. On the live site, start a new game, then choose **Settings → Import a backup** and select the exported file. Confirm **Replace current save** in the new game.
 
 The [Vercel project](https://vercel.com/jacek-projects/oathbound) builds from the root of `spolnik/oathbound` with Vite. Pushing to `main` triggers a production deployment. Check the commit and build status in [Deployments](https://vercel.com/jacek-projects/oathbound/deployments).

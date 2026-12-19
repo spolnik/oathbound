@@ -1,0 +1,112 @@
+.versionNotice {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid #d5ab69;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #30251f, #131a24 40%, #0c111b);
+  box-shadow:
+    0 10px 38px #000b,
+    inset 0 0 0 3px #100f10,
+    inset 0 0 0 4px #d4ad623b;
+  text-align: left;
+}
+.versionNotice img {
+  width: 35px;
+}
+.versionNotice strong {
+  font-family: Cinzel, Georgia, serif;
+  color: #ffe2aa;
+  font-size: 16px;
+}
+.versionNotice p {
+  font-size: 13px;
+  margin: 3px 0 0;
+  color: #ddd6c9;
+}
+.versionNotice button {
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.versionNotice button:last-child {
+  color: #e4cda9;
+}
+@media (max-width: 560px) {
+  .versionNotice {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .versionNotice div {
+    grid-column: span 2;
+  }
+  .versionNotice .primary {
+    grid-column: span 2;
+  }
+  .versionNotice strong {
+    font-size: 14px;
+  }
+  .versionNotice p {
+    font-size: 12px;
+  }
+}
+
+/* Leave the full play area clickable, even when a phone is scrolled to battle controls. */
+.game:has(> .versionNotice) {
+  --notice-height: 54px;
+  --bar: calc(var(--nav-height) + var(--notice-height));
+  scroll-padding-top: var(--notice-height);
+}
+.game > .versionNotice {
+  position: sticky;
+  inset: 0 0 auto;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  height: var(--notice-height);
+  display: flex;
+  justify-content: center;
+  padding: 5px 8px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: linear-gradient(90deg, #0d111a, #3a291d 50%, #0d111a);
+  box-shadow: 0 3px 12px #0006;
+}
+.game > .versionNotice img {
+  width: 27px;
+}
+.game > .versionNotice p {
+  font-size: 12px;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .game > .versionNotice p {
+    display: none;
+  }
+  .game > .versionNotice button {
+    font-size: 13px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .game > .versionNotice strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .game > .versionNotice img {
+    display: none;
+  }
+}
+.mainMenu:has(.versionNotice) {
+  padding-bottom: 150px;
+}

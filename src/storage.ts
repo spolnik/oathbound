@@ -147,6 +147,10 @@ export async function checkpoint(data: Save, label: string) {
   };
   await (await db).add("game", record, "slot:" + crypto.randomUUID());
 }
+// A refresh must wait for the last queued IndexedDB transaction to commit.
+export function pendingSaves() {
+  return queue;
+}
 export function persist(data: Save) {
   const key = slot;
   const record = {

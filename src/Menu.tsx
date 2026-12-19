@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { VersionNotice } from "./VersionNotice";
 import { Sound } from "./Sound";
 import { listen } from "./music";
 import {
@@ -79,11 +80,13 @@ export function Menu({ initial }: { initial: Library }) {
           Main menu
         </button>
         <Gallery save={current?.data} />
+        <VersionNotice />
       </div>
     );
   if (game) return <App initial={game} home={home} />;
   return (
     <main className="mainMenu">
+      {!busy && <VersionNotice />}
       <Sound compact />
       <section className={listing ? "saveLibrary" : "titleMenu"}>
         <div className="titleCrest">

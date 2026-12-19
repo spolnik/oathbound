@@ -10,7 +10,8 @@
   --gold: #e9c287;
   --border: #b4976455;
   --muted: #bcbcb9;
-  --bar: 76px;
+  --nav-height: 76px;
+  --bar: var(--nav-height);
   --panel: clamp(335px, 27vw, 428px);
 }
 button,
@@ -136,7 +137,7 @@ nav,
   align-items: center;
 }
 header {
-  height: var(--bar);
+  height: var(--nav-height);
   justify-content: space-between;
   padding: 0 2.5vw;
   background: linear-gradient(#151a21, #0c1016);
@@ -678,11 +679,11 @@ meter {
 }
 @media (max-width: 920px) {
   :root {
-    --bar: 105px;
+    --nav-height: 105px;
   }
   header {
     flex-wrap: wrap;
-    height: var(--bar);
+    height: var(--nav-height);
     padding-top: 6px;
   }
   nav {
