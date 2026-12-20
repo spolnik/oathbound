@@ -51,6 +51,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { CrownProgress, CrownPanel } from "./CrownPanel";
+import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
@@ -374,6 +375,7 @@ function Realm({
             <small>{result.title}</small>
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
             <Report fight={result.fight} />
+            <ParleyPanel w={w} edit={edit} />
             {reward && result.fight.won ? (
               <>
                 <strong>
@@ -435,7 +437,15 @@ function Realm({
                   ? "The rival army has claimed your capital."
                   : pending?.type === "last"
                     ? "The gates have fallen. Your marching party returns to defend the keep."
-                    : "Your company retreats to the capital. The fallen will recover."}
+                    : reward?.routed
+                      ? "Routed to " +
+                        w.map[reward.routed.at].name +
+                        ". Lost " +
+                        reward.routed.lost +
+                        " equipped items. The quartermaster fitted " +
+                        reward.routed.fitted +
+                        " replacements. Check your reserves in Knights."
+                      : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
             <button className="primary" onClick={() => end(undefined)}>
@@ -742,6 +752,7 @@ function Realm({
                         : "")}
                 </button>
               )}
+              {!journey && <ParleyPanel w={w} edit={edit} />}
               {!journey && (
                 <TavernPanel
                   w={w}
@@ -1292,6 +1303,12 @@ function Destination({
                       : ""}{" "}
                     · {loot!.xp} XP · {loot!.gems} gems · gear
                   </p>
+                  {w.grand && type === "field" && (
+                    <p className="risk">
+                      The winner takes all equipped gear from the routed
+                      company. Each knight can claim one emergency kit.
+                    </p>
+                  )}
                 </>
               )}
               {!visible && !capital && (
@@ -1871,6 +1888,14 @@ function Journal({
         Both sides must break the gate and beat the returning army.
       </p>
       <p>
+        {w.grand && (
+          <>
+            Losing a field battle costs the defeated party its equipment. They
+            retreat to the nearest free stronghold. The quartermaster equips
+            spare weapons and chestplates, issuing a basic kit once per stripped
+            knight if needed.{" "}
+          </>
+        )}
         Defeating the rival army gives you every piece of equipment its four
         fighters wore. Fight at camps, shrines, ruins, dungeons and lairs for
         fresh spoils every seven days. Towers pay gems daily. Patrols leave war

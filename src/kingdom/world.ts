@@ -1,3 +1,4 @@
+import { parley, refit, refuge, type Parley } from "./aftermath";
 import { supplyLines } from "./supply";
 import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
@@ -136,6 +137,7 @@ import {
 } from "./diplomacy";
 import { courtTurns, frontierBattle, resolveFrontier } from "./frontier";
 export type Lord = {
+  levy?: number[];
   grand?: boolean;
   firstClears?: number[];
   formations?: Record<number, number[]>;
@@ -202,6 +204,8 @@ import {
   roadDawn,
 } from "./ironhold";
 export type World = {
+  parley?: Parley;
+  spared?: number[];
   opening?: Opening;
   road?: Succession;
   hall?: Hall;
@@ -1006,6 +1010,7 @@ export type Spoils = {
   ore: number;
   item?: string;
   captured?: string[];
+  routed?: { at: number; lost: number; fitted: number };
 };
 export function rewards(w: World, q: Challenge): Spoils {
   if (q.type === "border") return { gold: 180, gems: 65, ore: 6, xp: 135 };
@@ -1064,12 +1069,16 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     });
   }
   if (!attackingWin || type === "field") {
-    w.sides[loser].position = home[loser];
+    w.sides[loser].position =
+      type === "field" ? refuge(w, loser, at) : home[loser];
     w.sides[loser].moves = 0;
     delete w.sides[loser].destination;
     note(
       w,
-      leader(w, loser) + " fell back to " + w.map[home[loser]].name + ".",
+      leader(w, loser) +
+        " fell back to " +
+        w.map[w.sides[loser].position].name +
+        ".",
     );
   }
   if (!attackingWin && !duel) {
@@ -1178,8 +1187,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     const pool = spoils[hallIndex(w.chapter, at, v)];
     item.set = pool[Math.floor(Math.random() * pool.length)];
   }
-  if (duel && victor === 0) {
-    const rival = w.sides[1].save;
+  if (duel && (victor === 0 || (w.grand && type === "field"))) {
+    const rival = w.sides[loser].save;
     const taken = rival.gear.filter(
       (g) =>
         g.owner !== null &&
@@ -1187,17 +1196,27 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     );
     const pieces = new Set(taken);
     rival.gear = rival.gear.filter((g) => !pieces.has(g));
-    reward.captured = taken.map((g) => g.id);
+    if (victor === 0) reward.captured = taken.map((g) => g.id);
     save.gear.unshift(...taken.map((g) => ({ ...g, owner: null })));
     if (taken.length)
       note(
         w,
-        "Captured " +
+        leader(w, victor) +
+          " captured " +
           taken.length +
           " equipped items from " +
-          leader(w, 1) +
+          leader(w, loser) +
           ".",
       );
+    if (w.grand && type === "field" && w.winner === undefined) {
+      const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
+      if (victor === 1)
+        reward.routed = { at: w.sides[0].position, lost: taken.length, fitted };
+      else {
+        const report = parley(w);
+        if (report) note(w, report);
+      }
+    }
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), p.wins === 1);
   save.gear.unshift(item);
@@ -1209,6 +1228,10 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
 
 function upkeep(w: World) {
   w.day++;
+  if (w.parley && w.day > w.parley.until) {
+    note(w, names[w.parley.id] + " returned to the rival camp without terms.");
+    delete w.parley;
+  }
   roadDawn(w);
   refreshHall(w);
   const monday = w.day % 7 === 1,

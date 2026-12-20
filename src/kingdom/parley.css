@@ -1,0 +1,58 @@
+.captainOffer {
+  background: linear-gradient(115deg, #273140ed, #131722e6 55%, #332820d9);
+  border: 1px solid #dcb07471;
+  padding: 14px;
+  text-align: left;
+  margin: 8px 0;
+  color: #efe8dd;
+  width: 100%;
+  box-sizing: border-box;
+}
+.captainOffer header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.captainOffer h3 {
+  margin: 4px 0;
+  font-size: 21px;
+}
+.captainOffer small {
+  font-size: 11px;
+  color: #edc894;
+}
+.captainOffer p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 9px 0 12px;
+  color: #d4d0ca;
+}
+.captainOffer > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.captainOffer > div > button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-size: 14px;
+  padding: 8px;
+  min-height: 44px;
+  background: #0d1523aa;
+  border: 1px solid #bba47575;
+  border-radius: 4px;
+}
+.captainOffer > div > button:hover:enabled {
+  background: #5b4127;
+  border-color: #dfa968;
+}
+.captainOffer > div > button:disabled {
+  opacity: 0.5;
+}
+.captainOffer > div > button small {
+  white-space: nowrap;
+  letter-spacing: 0;
+}

@@ -1362,3 +1362,29 @@ test("Kingdoms commissions a village reserve and locates a cut supply road", asy
     .click();
   await expect(page.locator(".lostSupply")).toContainText("30 gold daily");
 });
+
+test("Kingdoms restores a defeated captain's offer and pays the ransom once", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "Highroad", 2, true),
+    book = emptyBook();
+  w.parley = { id: 7, shaken: false, until: 3 };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+  };
+  await resume();
+  await expect(page.locator(".captainOffer")).toContainText("Spare");
+  await button(page, /Ransom.*450 gold/).click();
+  await expect(page.locator(".captainOffer")).toHaveCount(0);
+  await page.reload();
+  await resume();
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  await expect(page.locator(".captainOffer")).toHaveCount(0);
+  await button(page, "Chronicle").click();
+  await expect(page.locator(".journal")).toContainText(
+    "450 gold from the rival treasury",
+  );
+});
