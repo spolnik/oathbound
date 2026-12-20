@@ -1,0 +1,238 @@
+.openWarBook {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: normal;
+}
+.warBookModal {
+  background: #101a25;
+  color: #f4dfb8;
+  width: min(976px, 96vw);
+  max-width: none;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #bc9159;
+  overflow: hidden;
+  box-shadow: 0 24px 70px #000b;
+}
+.warBookModal::backdrop {
+  background: #03060be6;
+  backdrop-filter: blur(6px);
+}
+.warBookClose {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  color: #efd29a;
+  z-index: 2;
+}
+.warBook {
+  width: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: linear-gradient(180deg, #1d2732, #0d1620 80%);
+  max-height: 94dvh;
+  text-align: center;
+}
+.warBook header {
+  height: auto;
+  flex-wrap: nowrap;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 4vw, 48px);
+  padding: 13px 41px;
+  border-bottom: 1px solid #dbb57566;
+}
+.warBook h2,
+.warBook h3,
+.warBook p {
+  margin: 0;
+}
+.warBook small,
+.warBook footer {
+  font: 600 10px/1.4 Inter;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e4c990;
+}
+.warBook h2 {
+  color: #f9e4c0;
+  font:
+    600 clamp(17px, 3vw, 26px)/1.2 Cinzel,
+    serif;
+}
+.warBook header button {
+  display: grid;
+  place-items: center;
+  border: 1px solid #bb945d70;
+  color: #edcb93;
+  background: #151d25;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+.warBook button:enabled:hover,
+.warBookClose:hover {
+  background: #4b3b27;
+  border-color: #ffc97f;
+}
+.warBookScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.warBook article {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+}
+.warBookPlate {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  min-height: 344px;
+  background: #0e151d;
+  overflow: hidden;
+}
+.warBookPlate .valleyScene {
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-size: 201% 402%;
+}
+.warBookPlate > div + div {
+  padding: 80px clamp(16px, 3vw, 36px) 25px;
+  z-index: 1;
+  position: relative;
+  background: linear-gradient(transparent, #0f151eef 42%, #0e151d);
+  text-shadow: 0 2px 6px #000;
+  color: #d5c7b2;
+}
+.warBookPlate h3 {
+  margin: 4px 0 7px;
+  font:
+    600 clamp(20px, 3vw, 32px)/1.2 Cinzel,
+    serif;
+  color: #fff4d9;
+}
+.warBookText {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: clamp(18px, 3.8vw, 40px);
+  color: #322318;
+  background:
+    linear-gradient(90deg, #89684055, transparent 6%),
+    radial-gradient(ellipse at 42% 42%, #fff5d8, #dcc79e);
+  box-shadow: inset 0 0 35px #814a212e;
+}
+.warBook .warBookText p {
+  font:
+    clamp(16px, 1.52vw, 19px)/1.49 Georgia,
+    serif;
+  color: #342617;
+}
+.warBookText strong {
+  color: #77421e;
+  text-align: center;
+  border-block: 1px solid #89613570;
+  padding: 10px 0;
+  font:
+    600 15px/1.3 Cinzel,
+    serif;
+}
+.warBookText aside {
+  font:
+    italic 15px/1.38 Georgia,
+    serif;
+  color: #67411f;
+}
+.folioRibbon {
+  display: flex;
+  gap: 7px;
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-top: 1px solid #dbb57569;
+  padding: 13px;
+  scrollbar-width: thin;
+  scrollbar-color: #916b3c transparent;
+}
+.folioRibbon button {
+  flex: 0 0 84px;
+  padding: 0;
+  border: 1px solid #8a795f;
+  opacity: 0.62;
+  overflow: hidden;
+}
+.folioRibbon button:first-child {
+  margin-left: auto;
+}
+.folioRibbon button:last-child {
+  margin-right: auto;
+}
+.folioRibbon button[aria-current],
+.folioRibbon button:hover {
+  opacity: 1;
+  border-color: #edc782;
+  box-shadow: 0 0 0 2px #c6965559;
+}
+.folioRibbon .valleyScene {
+  width: 100%;
+  background-size: 201% 402%;
+}
+.warBook footer {
+  padding: 0 12px 12px;
+}
+@media (max-width: 720px) {
+  .warBook article {
+    grid-template-columns: 100%;
+  }
+  .warBookPlate {
+    min-height: 0;
+  }
+  .warBookPlate .valleyScene {
+    position: relative;
+  }
+  .warBookPlate > div + div {
+    padding: 55px 20px 14px;
+    margin-top: -104px;
+  }
+  .warBook header {
+    padding: 8px 42px 8px 6px;
+    justify-content: space-evenly;
+  }
+  .warBook header button {
+    width: 37px;
+    height: 37px;
+  }
+  .warBookText {
+    gap: 11px;
+  }
+  .folioRibbon {
+    padding: 10px;
+  }
+  .folioRibbon button {
+    flex-basis: 72px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .warBook article {
+    animation: openFolio 0.32s ease-out;
+  }
+  @keyframes openFolio {
+    from {
+      opacity: 0.55;
+      transform: translateX(6px);
+    }
+  }
+}

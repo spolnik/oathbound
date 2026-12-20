@@ -27,7 +27,8 @@ import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
 import { stories, destination } from "./valleys";
-import { BookOpen } from "lucide-react";
+import { addresses, knownLetters } from "./letters";
+import { BookOpen, Mail } from "lucide-react";
 import { roadBadge } from "./ironhold";
 import { Wheat, Tent, Crown, Pickaxe, Anchor, Coins } from "lucide-react";
 import { flag, nameOf } from "./diplomacy";
@@ -303,6 +304,10 @@ export function Atlas({
       ),
     [w],
   );
+  const post = useMemo(
+    () => new Set(knownLetters(w).flatMap((e) => addresses(w, e))),
+    [w],
+  );
   const W = tw * cols,
     H = th * rows,
     cell = (x: number, y: number) => x + y * cols;
@@ -513,6 +518,7 @@ export function Atlas({
         (nav.sites.has(selected) ||
           roadBadge(w, selected) ||
           storySites.has(selected) ||
+          post.has(selected) ||
           selected === w.opening?.report?.at ||
           selected === w.opening?.mill ||
           selected === w.opening?.payroll ||
@@ -980,10 +986,16 @@ export function Atlas({
                     <span className="roadBadge relayPost">Relay</span>
                   )
                 )}
-                {storySites.has(id) && (
-                  <span className="districtMark" title="Local story">
-                    <BookOpen size={15} />
+                {post.has(id) ? (
+                  <span className="districtMark postMark" title="Local letter">
+                    <Mail size={15} />
                   </span>
+                ) : (
+                  storySites.has(id) && (
+                    <span className="districtMark" title="Local story">
+                      <BookOpen size={15} />
+                    </span>
+                  )
                 )}
                 {tag && !nav.supply.isolated.includes(id) && (
                   <span className="roadBadge">

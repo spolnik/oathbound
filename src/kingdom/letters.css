@@ -1,0 +1,295 @@
+.mapPlace .districtMark.postMark {
+  background: linear-gradient(150deg, #284550, #132735);
+  color: #d5faff;
+  border-color: #81bec8;
+  box-shadow: 0 0 10px #6dd5ed70;
+}
+.letterHeader,
+.taleChapter h3,
+.letterDecision,
+.letterSeal .sealCaption small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.letterHeader,
+.taleChapter h3 {
+  justify-content: space-between;
+}
+.letterHeader {
+  flex-wrap: wrap;
+}
+.letterHeader h2 {
+  margin: 0;
+}
+.letterHeader select {
+  color: #f4d293;
+  background: #131d2b;
+  border: 1px solid #c6a06680;
+  padding: 10px 12px;
+  border-radius: 4px;
+  max-width: 100%;
+}
+.regionBook > .taleChapters {
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(302px, 100%), 1fr));
+}
+.taleChapter {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border-top: 1px solid #d6ae6e6e;
+  padding: 12px 0;
+  background: linear-gradient(#cda9640e, transparent);
+}
+.taleChapter h3 {
+  padding: 0 9px;
+  margin: 0 0 5px;
+  color: #edce9d;
+  font:
+    600 16px Cinzel,
+    serif;
+}
+.taleChapter h3 small {
+  font: 600 11px Inter;
+  color: #c1caca;
+}
+.taleChapter .unwritten {
+  min-height: 54px;
+  padding: 8px;
+  font-size: 12px;
+}
+.postFavours {
+  color: #ebc78e;
+  margin: 12px 0 16px;
+  font-size: 13px;
+}
+.postFavours summary {
+  cursor: pointer;
+}
+.postFavours p {
+  margin: 5px 0;
+}
+.letterSeal .sealCaption small {
+  color: #a7d2e0;
+}
+.letterSeal .valleyScene,
+.letterPage > .valleyScene {
+  background-size: 201% 402%;
+}
+.letterSeal {
+  min-height: 87px;
+}
+.letterSeal[data-active="true"] {
+  border-color: #87cabc9c;
+  box-shadow: inset 0 0 18px #76ded315;
+}
+.letterRoutes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(202px, 100%), 1fr));
+  gap: 10px;
+}
+.letterRoutes article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(135deg, #203447, #121c28);
+  border: 1px solid #80b4cf70;
+  border-radius: 4px;
+}
+.letterRoutes article small {
+  color: #b0d7e8;
+}
+.letterRoutes article[data-ready="true"] {
+  background: linear-gradient(135deg, #463222, #231b18);
+  border-color: #d6a86a;
+}
+.letterRoutes article strong,
+.letterReceipt strong {
+  color: #fff3dc;
+  font:
+    600 17px/1.26 Georgia,
+    serif;
+}
+.letterRoutes article span,
+.letterReceipt span,
+.letterRoutes article em {
+  color: #ccd7e4;
+  font: 13px/1.45 Inter;
+}
+.letterRoutes article em {
+  color: #ffcb9c;
+}
+.letterRoutes article button,
+.letterDecision {
+  margin-top: auto;
+  white-space: normal;
+  justify-content: center;
+  min-height: 44px;
+  font: 600 13px/1.3 Inter;
+}
+.letterDecision {
+  width: 100%;
+  border: 1px solid #e8ba74;
+  background: linear-gradient(#f5d399, #d9a761);
+  color: #281c13;
+  padding: 10px;
+  border-radius: 3px;
+}
+.letterPage button svg {
+  flex-shrink: 0;
+}
+.letterReceipt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 11px;
+  background: linear-gradient(100deg, #a4e8bd1a, transparent);
+  border-block: 1px solid #91cfad57;
+  color: #a8e7c7;
+}
+.letterReceipt > div {
+  display: grid;
+  gap: 6px;
+}
+.letterReceipt > svg,
+.letterReceipt .gearArt {
+  flex-shrink: 0;
+}
+.letterReceipt .gearArt {
+  width: 72px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letterReceipt > svg,
+  .letterReceipt .gearArt {
+    animation: findTreasure 0.72s ease-out;
+  }
+}
+.taleChapter .unwritten {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+  border-style: solid;
+  border-color: #99866135;
+  background: linear-gradient(110deg, #172434, #0d1621);
+}
+.taleChapter .unwritten > div {
+  padding: 10px 8px 10px 84px;
+  position: relative;
+  color: #c8c8c6;
+  font:
+    italic 15px/1.26 Georgia,
+    serif;
+  align-self: center;
+}
+.taleChapter .unwritten small {
+  display: block;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  font: 600 10px Inter;
+  letter-spacing: 0.12em;
+  color: #a59b8c;
+}
+.taleChapter .unwritten .valleyScene {
+  position: absolute;
+  left: -24px;
+  height: 100%;
+  opacity: 0.72;
+  filter: saturate(0.6);
+  mask-image: linear-gradient(90deg, black 36%, transparent 77%);
+}
+.letterRoutes .letterMiles {
+  color: #bcdacf;
+  font-size: 12px;
+}
+.letterPage .remembered {
+  padding: 7px 10px;
+  border-left: 2px solid #e8ba74;
+  background: #ddbd7812;
+  color: #f1d6a4;
+}
+.letterPage .letterRoutes button.valleyTarget {
+  padding: 10px 6px;
+}
+.letterPage .letterRoutes button.valleyTarget svg {
+  flex-shrink: 0;
+}
+.letterPage .letterRoutes article {
+  min-width: 0;
+}
+.letterPage .letterRoutes button {
+  min-width: 0;
+}
+@media (min-width: 540px) {
+  .valleyPage.letterPage {
+    width: min(590px, 94vw);
+  }
+}
+
+.royalMail {
+  margin: 12px 0 15px;
+  border: 1px solid #8cc4cd61;
+  background: #112433ab;
+  padding: 12px;
+  color: #d0dde0;
+}
+.royalMail summary {
+  cursor: pointer;
+  color: #abddd6;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.royalMail > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 10px;
+}
+.royalMail article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  border: 1px solid #c5a15e63;
+  background: #0d1822;
+  padding: 10px;
+}
+.royalMail article strong {
+  color: #f2d394;
+  font:
+    600 16px Cinzel,
+    serif;
+}
+.royalMail article > span {
+  display: block;
+  color: #cad5d8;
+  font: 13px/1.45 Inter;
+}
+.royalMail article > span + span {
+  border-top: 1px solid #c5a15e42;
+  padding-top: 7px;
+}
+.royalMail article .valleyScene {
+  margin: -10px -10px 0;
+  background-size: 201% 402%;
+}
+.royalMail .letterDecision:disabled {
+  opacity: 0.5;
+}
+.pendingFavour {
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-left: 2px solid #6ed6b0;
+  background: #6eddad13;
+  color: #cbe2d7;
+  font: 13px/1.45 Inter;
+}
+.pendingFavour strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #99e3c3;
+}

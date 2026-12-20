@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Oathbound · Tales of Ironhold</title>
+    <link rel="icon" href="/crest.svg" />
+    <style>
+      body {
+        margin: 0;
+        background: #09121c;
+      }
+      #root {
+        min-height: 100dvh;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 12px;
+        padding: 12px;
+        background:
+          linear-gradient(#050a12b8, #050a12eb),
+          url(/court.webp) center/cover fixed;
+      }
+      #root .compare {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      #root .compare span {
+        display: block;
+        color: #ccb889;
+        font-size: 13px;
+        margin: 0 12px;
+        text-align: center;
+      }
+      #root .compare button {
+        border: 1px solid #bca27870;
+        background: #17222e;
+        color: #ffe7bd;
+        padding: 9px 14px;
+      }
+      #root .compare button[aria-pressed="true"] {
+        color: #231b13;
+        background: #e8c385;
+      }
+      #root .warBook {
+        width: min(976px, calc(100vw - 24px));
+        max-height: calc(100dvh - 110px);
+        border: 1px solid #b6986c;
+        box-shadow: 0 16px 70px #000b;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./letters-review.tsx"></script>
+  </body>
+</html>

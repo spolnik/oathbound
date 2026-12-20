@@ -1,5 +1,6 @@
 import { buildingLevel } from "./town";
 import { lastWatch, siegeCamp } from "./relief";
+import { battleFavour } from "./letters";
 import { rallyField } from "./rally";
 import { localService } from "./valleys";
 import { supplyLines } from "./supply";
@@ -138,6 +139,14 @@ export function watchAt(w: World, at: number): Side | undefined {
 }
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
   const orders: FieldOrder[] = [];
+  const favour = battleFavour(w, q);
+  if (favour)
+    orders.push({
+      friendly: ally === 0,
+      label: favour.e.title,
+      effects: favour.g.buffs,
+      turns: 2,
+    });
   if (q.type === "field" && w.road) {
     const side = watchAt(w, q.at);
     if (side !== undefined)

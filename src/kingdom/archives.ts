@@ -84,6 +84,24 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
+  if (
+    w.letters !== undefined &&
+    (!w.letters ||
+      typeof w.letters !== "object" ||
+      Array.isArray(w.letters) ||
+      Object.values(w.letters).some(
+        (a) =>
+          !a ||
+          !Number.isSafeInteger(a.taken) ||
+          (a.choice !== undefined && a.choice !== 0 && a.choice !== 1) ||
+          (a.delivered !== undefined && !Number.isSafeInteger(a.delivered)) ||
+          (a.used !== undefined &&
+            (!Number.isSafeInteger(a.used) || a.used < 0)) ||
+          (a.receipt !== undefined && typeof a.receipt !== "string") ||
+          (a.memory !== undefined && typeof a.memory !== "string"),
+      ))
+  )
+    return damaged();
   for (const p of w.sides) {
     const s = p.save;
     if (

@@ -156,6 +156,8 @@ import { sets } from "../game";
 import { land, hallIndex } from "./land";
 
 import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
+import { readyLetter, royalPost } from "./letters";
+import { FavourPreview } from "./LetterPage";
 import { stories, optionsFor } from "./valleys";
 import { AtCrossroads, RoadStories } from "./RoadStories";
 import { CampaignMap, remember } from "./CampaignMap";
@@ -333,6 +335,7 @@ function Realm({
     title: string;
   }>();
   const control = useAutoBattle();
+  const post = royalPost(w);
   const edit: Edit = (fn) => {
     const next = structuredClone(w);
     fn(next);
@@ -920,14 +923,18 @@ function Realm({
                 <Sun size={14} />
                 {season(w)[0]} ·{" "}
                 {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
-                {w.regions &&
+                {readyLetter(w) ||
+                (w.regions &&
                   stories(w).some(
                     (e) =>
                       w.regions?.[e.key] &&
                       !w.regions[e.key]?.close &&
                       optionsFor(w, e).length,
-                  ) &&
-                  " · Story ready"}
+                  ))
+                  ? " · Story ready"
+                  : post && !post.next
+                    ? " · Royal mail"
+                    : null}
               </button>
               {w.council && (
                 <button
@@ -1336,6 +1343,12 @@ function Destination({
               </div>
             )}
             {rival && <Scouting w={w} at={selected} />}
+            {rival && (
+              <FavourPreview
+                w={w}
+                q={{ attacker: 0, type: "field", at: selected }}
+              />
+            )}
             {prize && <p>Ride here to open the chest.</p>}
             {provisions}
             {redirect || (
@@ -1489,6 +1502,8 @@ function Destination({
         )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       <AtEstate {...{ w, selected, locate, edit }} />
+      {q && <FavourPreview w={w} q={q} />}
+      {q?.type === "gate" && <FavourPreview w={w} q={{ ...q, type: "last" }} />}
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&
         w.hall.rescued === undefined && (

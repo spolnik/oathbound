@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -34,20 +34,19 @@ import {
   localService,
   type Story,
 } from "./valleys";
+import { knownLetters, letters, addresses } from "./letters";
+import { LetterSeal, outcome, letterArt, RoyalMail } from "./LetterPage";
+import { scene } from "./Epilogue";
 import "./valleyBook.css";
+import "./letters.css";
 
 type Props = {
   w: World;
   locate: (id: number) => void;
   edit: (change: (next: World) => void) => void;
+  reading?: (open: boolean) => void;
 };
-function scene(e: Story) {
-  const i = episodes.indexOf(e);
-  return {
-    backgroundPosition:
-      (i % 2 ? "100%" : "0") + " " + (Math.floor(i / 2) * 100) / 3 + "%",
-  };
-}
+export { RegionEnding } from "./Epilogue";
 const numerals = ["I", "II", "III"];
 function summary(w: World, e: Story) {
   const a = w.regions?.[e.key],
@@ -88,6 +87,7 @@ export function RegionalTale({
   e,
   edit,
   locate,
+  reading,
   compact = false,
 }: Props & { e: Story; compact?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -116,7 +116,10 @@ export function RegionalTale({
       <button
         className={"storySeal" + (compact ? " nearby" : "")}
         data-active={ready}
-        onClick={() => ref.current?.showModal()}
+        onClick={() => {
+          reading?.(true);
+          ref.current?.showModal();
+        }}
       >
         <span className="valleyScene" style={scene(e)} />
         <span className="sealCaption">
@@ -137,6 +140,7 @@ export function RegionalTale({
         className="valleyPage"
         aria-label={e.title}
         onClose={() => {
+          reading?.(false);
           if (ref.current) ref.current.scrollTop = 0;
         }}
       >
@@ -296,53 +300,141 @@ export function AtEstate(props: Props & { selected: number }) {
       destination(w, e) === selected ||
       (e.errand === selected && w.regions?.[e.key]?.answered === w.day),
   );
-  return e ? <RegionalTale {...props} e={e} compact /> : null;
-}
-export function RegionBook(props: Props) {
-  const w = props.w;
-  if (!w.road) return null;
-  const known = stories(w);
-  const count = known.filter((e) => w.regions?.[e.key]?.close).length;
+  const mail = knownLetters(w).filter((letter) => {
+    const a = w.letters?.[letter.id];
+    return (
+      letter.from === selected ||
+      addresses(w, letter).includes(selected) ||
+      (a?.choice !== undefined &&
+        letter.paths[a.choice].at === selected &&
+        a.delivered === w.day)
+    );
+  });
   return (
-    <section className="regionBook">
-      <h2>
-        <BookOpen /> Tales of Ironhold
-      </h2>
-      <p>
-        Eight districts · {count} {count === 1 ? "story" : "stories"} settled. A
-        local service lasts while you hold its home.
-      </p>
-      <div>
-        {episodes.map((e) =>
-          known.includes(e) ? (
-            <RegionalTale key={e.key} e={e} {...props} />
-          ) : (
-            <div key={e.key} className="unwritten">
-              <Flag size={16} />
-              {regionName(w, e)} · Explore to discover
-            </div>
-          ),
-        )}
-      </div>
-    </section>
+    <>
+      {mail.map((letter) => (
+        <LetterSeal key={letter.id} {...props} e={letter} compact />
+      ))}
+      {e && <RegionalTale {...props} e={e} compact />}
+    </>
   );
 }
-export function RegionEnding({ w }: { w: World }) {
-  const resolved = stories(w).filter((e) => w.regions?.[e.key]?.close);
-  if (!resolved.length) return null;
+
+export function RegionBook(props: Props) {
+  const { w } = props;
+  const [chapter, choose] = useState("all");
+  // Keep the active chapter mounted until its ending has been read.
+  const [reading, keep] = useState("");
+  if (!w.road) return null;
+  const known = stories(w),
+    mail = knownLetters(w);
+  const completed = mail.filter((l) => w.letters?.[l.id]?.choice !== undefined);
+  const count =
+    known.filter((e) => w.regions?.[e.key]?.close).length + completed.length;
+  const active = mail.filter(
+    (e) => w.letters?.[e.id] && w.letters[e.id]?.choice === undefined,
+  );
+  const favours = completed.flatMap((e) => {
+    const a = w.letters![e.id]!;
+    const g = e.paths[a.choice!].reward;
+    return g.kind === "orders" && (a.used ?? 0) < g.charges ? [{ e, a }] : [];
+  });
+  const chapters = episodes.filter(
+    (e) =>
+      chapter === "all" ||
+      chapter === e.key ||
+      (chapter === "active" &&
+        (reading === e.key ||
+          (w.regions?.[e.key] && !w.regions[e.key]?.close) ||
+          active.some((l) => l.district === e.key))),
+  );
   return (
-    <details className="pastChoices districtEnding">
-      <summary>Tales of Ironhold · {resolved.length} of 8 settled</summary>
-      {resolved.map((e) => (
-        <p key={e.key}>
-          <b>{regionName(w, e)} · </b>
-          {w.regions![e.key]!.award ??
-            e.service[0] +
-              (localService(w, e.key)
-                ? " survived the war"
-                : " fell to the enemy")}
+    <section className="regionBook">
+      <header className="letterHeader">
+        <h2>
+          <BookOpen /> Tales of Ironhold
+        </h2>
+        <select
+          value={chapter}
+          aria-label="Story districts"
+          onChange={(ev) => choose(ev.target.value)}
+        >
+          <option value="all">All districts</option>
+          <option value="active">With active stories</option>
+          {episodes.map((e) => (
+            <option key={e.key} value={e.key}>
+              {regionName(w, e)}
+            </option>
+          ))}
+        </select>
+      </header>
+      <p>
+        {count} {count === 1 ? "story" : "stories"} settled out of{" "}
+        {episodes.length + letters.length} · {active.length}{" "}
+        {active.length === 1 ? "letter" : "letters"} carried
+      </p>
+      <RoyalMail {...props} />
+      {favours.length > 0 && (
+        <details className="postFavours">
+          <summary>Battle favours · {favours.length} in reserve</summary>
+          {favours.map(({ e, a }) => (
+            <p key={e.id}>
+              <b>{e.title}</b> · {outcome(e, a)}
+            </p>
+          ))}
+        </details>
+      )}
+      {!chapters.length && (
+        <p>
+          No open stories. Choose a district to find a letter or a local
+          commission.
         </p>
-      ))}
-    </details>
+      )}
+      <div className="taleChapters">
+        {chapters.map((e) => {
+          const pair = letters.filter((l) => l.district === e.key);
+          const visible = (open: boolean) => keep(open ? e.key : "");
+          const settled =
+            Number(!!w.regions?.[e.key]?.close) +
+            pair.filter((l) => completed.includes(l)).length;
+          return (
+            <section
+              className="taleChapter"
+              key={e.key}
+              aria-label={regionName(w, e)}
+            >
+              <h3>
+                {regionName(w, e)}
+                <small>{settled} / 3</small>
+              </h3>
+              {known.includes(e) ? (
+                <RegionalTale key={e.key} e={e} {...props} reading={visible} />
+              ) : (
+                <div className="unwritten">
+                  <span className="valleyScene" style={scene(e)} />
+                  <div>
+                    <small>Rumour</small>Seek the{" "}
+                    {e.voice.split(" · ")[1].toLowerCase()}
+                  </div>
+                </div>
+              )}
+              {pair.map((l) =>
+                mail.includes(l) ? (
+                  <LetterSeal key={l.id} e={l} {...props} reading={visible} />
+                ) : (
+                  <div key={l.id} className="unwritten">
+                    <span className="valleyScene" style={letterArt(l)} />
+                    <div>
+                      <small>Unopened letter</small>
+                      {l.hint}
+                    </div>
+                  </div>
+                ),
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
   );
 }

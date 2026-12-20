@@ -153,3 +153,41 @@ console.log(
 console.log("| --- | ---: | ---: | ---: | ---: |");
 for (const [title, metric] of table)
   console.log("| " + title + " | " + columns.map(metric).join(" | ") + " |");
+
+if ([...second.values()].some((r) => r.letters)) {
+  const wars = [...second.values()];
+  assert(
+    wars.every((r) => r.letters),
+    "Missing letters in some trials",
+  );
+  const counts = new Map();
+  let total = 0,
+    settled = 0,
+    charges = 0,
+    memories = 0,
+    intercepts = 0;
+  for (const w of wars) {
+    for (const [id, a] of Object.entries(w.letters)) {
+      const row = counts.get(id) ?? [0, 0, 0];
+      row[0]++;
+      counts.set(id, row);
+      total++;
+      if (a.choice !== undefined) {
+        row[a.choice + 1]++;
+        settled++;
+      }
+      charges += a.used ?? 0;
+      if (a.intercepted) intercepts++;
+      if (a.memory) memories++;
+    }
+  }
+  console.log(
+    "\nLetters collected | Delivered | Intercepted | Opening bonuses | Favours spent",
+  );
+  console.log("---: | ---: | ---: | ---: | ---:");
+  console.log([total, settled, intercepts, memories, charges].join(" | "));
+  console.log("\nStory key | Collected | Ending I | Ending II");
+  console.log("--- | ---: | ---: | ---:");
+  for (const [key, row] of [...counts].sort())
+    console.log([key, ...row].join(" | "));
+}

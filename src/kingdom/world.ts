@@ -1,4 +1,5 @@
 import { intercept } from "./interception";
+import { type Postbag, spendFavour } from "./letters";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
 import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
@@ -259,6 +260,7 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 export type World = {
   regions?: Accounts;
+  letters?: Postbag;
   sightings?: Sighting[];
   inheritance?: Settlement;
   dispatches?: Dispatch[];
@@ -1468,6 +1470,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     return reward;
   }
   const duel = rivalFight(w, q);
+  spendFavour(w, q);
   if (q.type === "field")
     for (const lord of w.sides.slice(0, 2))
       if (lord.retreats) delete lord.retreats[activeId(lord)];

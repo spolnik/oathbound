@@ -9,7 +9,10 @@ const v = await createServer({
 });
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
-const regional = process.argv.includes("--stories");
+const mail = process.argv.includes("--letters");
+const regional = mail || process.argv.includes("--stories");
+const { royalPost, interceptLetter, takeLetter, deliverLetter, knownLetters } =
+  await load("letters");
 const limit = process.argv.includes("--extended") ? 180 : 90;
 const {
   stories,
@@ -104,6 +107,27 @@ function trial(seed, veteran, strategy) {
     blockade = strategy === "Blockader";
   function visitDistricts() {
     if (!regional) return;
+    const post = mail && royalPost(w);
+    if (post && !post.next) {
+      const preferred = raid ? "range" : diplomat ? "hart" : "pie";
+      interceptLetter(
+        w,
+        post.available.find((e) => e.id === preferred)?.id ??
+          post.available[0].id,
+      );
+    }
+    if (mail)
+      for (const e of knownLetters(w)) {
+        if (e.from === p.position) takeLetter(w, e.id);
+        if (!w.letters?.[e.id] || w.letters[e.id].choice !== undefined)
+          continue;
+        for (const [i, r] of e.paths.entries()) {
+          if (r.at !== p.position) continue;
+          if (r.needs === "fort") fortify(w, 0, r.at);
+          if (r.needs === "pledge") promiseSeat(w, 0, r.at);
+          deliverLetter(w, e.id, i);
+        }
+      }
     for (const e of stories(w)) {
       const opt = optionsFor(w, e).filter((c) => !c.reason);
       if (!opt.length) continue;
@@ -264,6 +288,27 @@ function trial(seed, veteran, strategy) {
             .map((e) => storyGoal(w, e))
         : [],
     );
+    const letterStops = new Map();
+    if (mail)
+      for (const e of knownLetters(w)) {
+        const a = w.letters?.[e.id];
+        if (!a)
+          letterStops.set(e.from, Math.max(28, letterStops.get(e.from) ?? 0));
+        else if (a.choice === undefined)
+          for (const r of e.paths) {
+            const prefer = raid
+              ? r.reward.kind === "gear"
+              : diplomat
+                ? r.needs === "pledge"
+                : blockade
+                  ? r.reward.kind === "orders"
+                  : r.reward.kind === "stores";
+            letterStops.set(
+              r.at,
+              Math.max(prefer ? 76 : 49, letterStops.get(r.at) ?? 0),
+            );
+          }
+      }
     const barns =
       regional && blockade
         ? stories(w).find((e) => e.key === "estates")
@@ -287,7 +332,9 @@ function trial(seed, veteran, strategy) {
           ? royal
           : [home[1]];
     let best = 0,
-      target;
+      target,
+      patrol,
+      lowest = Infinity;
     for (const [id, path] of targets) {
       if (!path.length || !n.plan(id)?.today.length) continue;
       const site = world.siteAt(w, id);
@@ -356,6 +403,7 @@ function trial(seed, veteran, strategy) {
               : 4
             : 0) +
         (calls.has(id) && !tough ? 96 : 0) +
+        (!tough && w.day > 3 ? (letterStops.get(id) ?? 0) : 0) +
         (w.day === 1 && turn1 === id ? 420 : 0) +
         (w.hall.rescueAt === id && !w.hall.freed && w.hall.rescued === undefined
           ? 125
@@ -377,11 +425,26 @@ function trial(seed, veteran, strategy) {
           : 0) -
         (tough ? 24 : 0) -
         n.dist[b.at(id)] / 38;
+      // The expedition can find itself surrounded by slightly tougher
+      // camps after following a letter. Try the weakest instead of idling.
+      if (
+        mail &&
+        type === "neutral" &&
+        left(p) >= 250 &&
+        ["B", "R", "H"].includes(kind)
+      ) {
+        const danger = world.difficulty(w, id);
+        if (danger <= level + 3 && danger < lowest) {
+          lowest = danger;
+          patrol = id;
+        }
+      }
       if (value > best) {
         best = value;
         target = id;
       }
     }
+    target ??= patrol;
     if (target === undefined) return false;
     const dest = n.plan(target).today.at(-1);
     if (!world.march(w, 0, dest)) return false;
@@ -442,6 +505,7 @@ function trial(seed, veteran, strategy) {
           ),
         }
       : {}),
+    ...(mail ? { letters: w.letters ?? {} } : {}),
     appeals: [!!c.appeals?.[0], !!c.appeals?.[1]],
     escorts: Object.keys(c.escorts ?? {}).length,
     payroll: o.purse,

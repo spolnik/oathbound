@@ -21,6 +21,7 @@ import { MapSeed } from "./Underkeep";
 import { Banners } from "./RealmCouncil";
 import { startWorld, type World, type Chronicle } from "./world";
 import { project } from "./town";
+import { RegionEnding } from "./Epilogue";
 import "./campaign-map.css";
 
 const coordinates = [
@@ -229,6 +230,7 @@ export function CampaignMap({
                 {record.best}d
               </div>
             )}
+            {w?.winner !== undefined && <RegionEnding key={id} w={w} />}
             <button className="primary" onClick={play}>
               {w
                 ? w.road?.terms === "unsigned"

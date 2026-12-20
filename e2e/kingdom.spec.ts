@@ -2651,3 +2651,254 @@ for (const width of [390, 1366])
       );
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Ironhold letters offer two endings and keep the chosen fort after reload at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook(),
+        p = w.sides[0];
+      book.games[0] = w;
+      p.position = 19;
+      p.seen.push(19);
+      w.map[19].owner = 0;
+      await seedWorld(page, book);
+      const title = "Three knocks for daylight",
+        dialog = page.getByRole("dialog", { name: title });
+      const resume = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 1").click();
+        await button(page, "Chronicle").click();
+      };
+      await resume();
+      const chapter = page.locator(".regionBook"),
+        filter = chapter.getByLabel("Story districts");
+      await expect(chapter.locator(".taleChapter")).toHaveCount(8);
+      await expect(chapter.locator(".storySeal,.unwritten")).toHaveCount(24);
+      await chapter
+        .locator(".letterHeader h2")
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: ".cache/post-book-" + width + ".jpg" });
+      await chapter.getByRole("button", { name: new RegExp(title) }).click();
+      await button(page, "Take the letter").click();
+      await expect(dialog.locator("article")).toHaveCount(2);
+      await dialog.locator(".valleyScene").evaluate(async (el) => {
+        const img = new Image();
+        img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+        await img.decode();
+      });
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: ".cache/post-paths-" + width + ".jpg" });
+      await button(page, "Close letter").click();
+      await filter.selectOption("active");
+      await expect(chapter.locator(".taleChapter")).toHaveCount(1);
+      await page.reload();
+      await resume();
+      await chapter.getByRole("button", { name: new RegExp(title) }).click();
+      await button(page, "Foxbridge · Show on map").click();
+      for (const id of [87, 93])
+        await expect(
+          page.locator('.mapPlace[data-site="' + id + '"] .postMark'),
+        ).toBeVisible();
+      await page.screenshot({ path: ".cache/post-map-" + width + ".jpg" });
+      const spot = page.locator(".destination");
+      await spot.getByRole("button", { name: "Capture Gold mine" }).click();
+      await expect(spot).toContainText("Company here");
+      await spot.getByRole("button", { name: new RegExp(title) }).click();
+      await button(page, "Deliver at Foxbridge").click();
+      await expect(dialog.getByRole("status")).toContainText(
+        "Foxbridge fortified",
+      );
+      await button(page, "Close letter").click();
+      await expect(
+        page.locator('.mapPlace[data-site="93"] .postMark'),
+      ).toHaveCount(0);
+      await page.reload();
+      await resume();
+      await expect(chapter).toContainText("1 story settled out of 24");
+      await filter.selectOption("courier");
+      await chapter.getByRole("button", { name: new RegExp(title) }).click();
+      await expect(dialog.getByRole("status")).toContainText(
+        "Foxbridge fortified",
+      );
+      await expect(
+        dialog.getByRole("button", { name: /^Deliver/ }),
+      ).toHaveCount(0);
+      await expect(dialog).toContainText("The sheriff rides out");
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Ironhold intercepts one royal dispatch and delivers the opening bonus at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook(),
+        p = w.sides[0];
+      book.games[0] = w;
+      w.day = 19;
+      p.position = 113;
+      p.seen.push(113);
+      w.hall!.freed = true;
+      w.map[84].owner = 0;
+      if (production[w.map[113].kind]) w.map[113].owner = 0;
+      else w.map[113].next = 25;
+      await seedWorld(page, book);
+      const resume = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 19").click();
+        await button(page, "Chronicle").click();
+        await page.locator(".royalMail summary").click();
+      };
+      await resume();
+      const post = page.locator(".royalMail");
+      await expect(post.locator("article")).toHaveCount(3);
+      await post.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: ".cache/dispatches-" + width + ".jpg" });
+      await button(page, "Intercept A knife in the king’s pie").click();
+      const dialog = page.getByRole("dialog", {
+        name: "A knife in the king’s pie",
+      });
+      await expect(dialog).toContainText("Intercepted on day 19");
+      await expect(dialog).toContainText("Two former captives");
+      await expect(dialog).toContainText("+80 gems");
+      await expect(dialog).toContainText("Company here");
+      await dialog.getByRole("button", { name: /^Deliver at/ }).click();
+      await expect(dialog).toContainText("2 left");
+      await expect(dialog).toContainText("Eleven cells swing open");
+      await page.screenshot({
+        path: ".cache/dispatch-result-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await page.reload();
+      await resume();
+      await expect(post).toContainText("Next on day 22");
+      await expect(post.locator("button:disabled")).toHaveCount(2);
+      await page.locator(".postFavours summary").click();
+      await expect(page.locator(".postFavours")).toContainText(
+        "Counterattack + Regeneration",
+      );
+      expect(
+        await page
+          .locator(".regionBook")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await button(page, "Map").click();
+      const gate = page.locator('.mapPlace[data-site="26"]');
+      await gate.focus();
+      await gate.press("Enter");
+      await expect(
+        page.getByRole("region", { name: "Battle favour" }),
+      ).toContainText("Inside the keep · 2 left");
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Ironhold illustrated book compares all endings without writing a save at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      await page.goto("/scripts/letters-review.html");
+      await expect(page.locator(".warBook")).toBeVisible({ timeout: 6000 });
+      const pages = page.locator(".folioRibbon button");
+      await expect(pages).toHaveCount(24);
+      await button(page, "Next tale").click();
+      await expect(page.locator(".warBookText")).toContainText(
+        "Shore up the lower gallery",
+      );
+      await button(page, "Ending II").click();
+      await expect(page.locator(".warBookText")).toContainText(
+        "Put the miners on the toll road",
+      );
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator(".warBook footer")).toContainText(
+        "Page 2 of 24",
+      );
+      await pages.nth(1).focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator(".warBook footer")).toContainText(
+        "Page 3 of 24",
+      );
+      for (let i = 0; i < 24; i++) {
+        await pages.nth(i).click();
+        await expect(page.locator(".warBookPlate h3")).toHaveText(
+          (await pages.nth(i).getAttribute("title"))!,
+        );
+        expect(
+          await page
+            .locator(".warBook")
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThan(2);
+      }
+      await expect(button(page, "Next tale")).toBeDisabled();
+      await button(page, "A knife in the king’s pie").click();
+      await button(page, "Ending I").click();
+      await expect(page.locator(".warBookText")).toContainText(
+        "Two former captives",
+      );
+      await page.screenshot({
+        path: ".cache/folio-" + width + ".jpg",
+        animations: "disabled",
+      });
+      expect(
+        await page.evaluate(async () =>
+          (await indexedDB.databases()).map((x) => x.name),
+        ),
+      ).not.toContain("oathbound");
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms reopens a finished Ironhold history in delivery order at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true);
+      const book = emptyBook();
+      w.day = 25;
+      w.winner = 1;
+      w.road!.ending = "Coronation";
+      w.letters = {
+        seam: { taken: 2, choice: 0, delivered: 5 },
+        stag: { taken: 1, choice: 1, delivered: 4 },
+      };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      const open = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, /Tales of Ironhold · 2 of 24/).click();
+      };
+      await open();
+      const dialog = page.getByRole("dialog", { name: "Tales of Ironhold" });
+      await expect(dialog).toContainText("The flag in the poppies");
+      await button(page, "Next tale").click();
+      await expect(dialog).toContainText("Three knocks for daylight");
+      await page.screenshot({
+        path: ".cache/finished-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await button(page, "Close endings").click();
+      await expect(dialog).toBeHidden();
+      await page.reload();
+      await open();
+      await expect(dialog).toContainText("Page 1 of 2");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    },
+  );

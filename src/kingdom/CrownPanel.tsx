@@ -534,6 +534,12 @@ export function CrownPanel({
             </div>
           ))}
           <div className="grainPact">
+            <h3>Royal dispatches</h3>
+            <p>
+              Hold an eastern council pledge or either Highcastle grain village
+              to intercept one letter each week in Chronicle. Ride out to
+              deliver it.
+            </p>
             <h3>Emergency grain</h3>
             {estates && w.regions?.estates?.close !== "gear" && (
               <p className="echo">
