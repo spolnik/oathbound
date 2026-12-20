@@ -190,7 +190,16 @@ import {
   siegeRight,
   successionDawn,
 } from "./crown";
+import {
+  type Opening,
+  ferryPassage,
+  holdingPrisoners,
+  startRoad,
+  roadArrival,
+  roadDawn,
+} from "./ironhold";
 export type World = {
+  opening?: Opening;
   road?: Succession;
   hall?: Hall;
   seenScenes?: number[];
@@ -370,6 +379,7 @@ export function navigation(w: World, s: Side) {
     blocked,
     ready(w, s) ? -1 : gate,
     areas,
+    ferryPassage(w, s, board),
   );
   const plan = (id: number) => {
     if (occupied.has(id) || protectedSite(w, s, id)) return;
@@ -403,6 +413,8 @@ export function roadblock(
     nav.allowed,
     new Set(),
     ready(w, 0) ? -1 : home[1],
+    new Set(),
+    ferryPassage(w, 0, b),
   ).course(to, left(p), allowance(p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
@@ -516,6 +528,7 @@ export function startWorld(
     })
     .sort((a, b) => a.priority - b.priority);
   w.hall!.rescueAt = stops[0]?.id;
+  startRoad(w);
   note(w, c.story);
   return w;
 }
@@ -583,7 +596,7 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (w.council && alliedRoad(w, s, i)) return false;
   if (w.council && (flag(w, i) !== undefined || protectedSite(w, s, i)))
     return true;
-  if (siteBoss(w, i) !== undefined) return true;
+  if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
   if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
@@ -674,6 +687,7 @@ export function foes(w: World, challenge: Challenge) {
       ? [65]
       : [lord, ...(d ? c.guards : c.team.slice(1)).slice(0, 3)];
   }
+  if (holdingPrisoners(w, at)) return [14, 12, 13, 12];
   if (v.fortified || castleTown(w.chapter, at)) return [14, 12, 13, 14];
   if (v.kind === "P") return [14, c.guards[0], 13, 18];
   if (v.kind === "D") return [16];
@@ -686,6 +700,7 @@ export function foes(w: World, challenge: Challenge) {
 export function difficulty(w: World, i: number) {
   const v = siteAt(w, i);
   if (!v) return week(w);
+  if (holdingPrisoners(w, i)) return 3 + Number(w.veteran);
   if (siteBoss(w, i) !== undefined)
     return Math.min(20, 3 + w.chapter + week(w) + (w.veteran ? 3 : 0));
   if (v.fortified) return 4 + week(w) + w.chapter + (w.veteran ? 3 : 0);
@@ -811,9 +826,15 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     !w.hall.freed &&
     w.hall.rescued === undefined
   ) {
+    if (holdingPrisoners(w, i)) {
+      p.save.shards += 180;
+      p.save.ore = (p.save.ore ?? 0) + 12;
+      note(w, "The paymaster surrendered 180 gems and 12 ore.");
+    }
     w.hall.freed = true;
     note(w, "The captives are safe. Choose an Epic knight at the tavern.");
   }
+  roadArrival(w, s, i);
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
   if (cleared && v.kind === "P") {
     v.next = w.day;
@@ -1171,6 +1192,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
 
 function upkeep(w: World) {
   w.day++;
+  roadDawn(w);
   refreshHall(w);
   const monday = w.day % 7 === 1,
     c = campaign[w.chapter];

@@ -1,0 +1,120 @@
+.roadStories,
+.roadDecision {
+  margin: 12px 0;
+  border-block: 1px solid #bc975848;
+  padding: 10px 0;
+}
+.roadStories h3,
+.roadDecision h3 {
+  margin: 0 0 8px;
+  font: 700 15px Cinzel;
+  color: #f5ce92;
+}
+.roadStories button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: 5px;
+  text-align: left;
+  gap: 8px;
+  white-space: normal;
+  color: #ffdeaa;
+  min-height: 51px;
+  background:
+    linear-gradient(90deg, #181529d6, #151626ef 65%, #30232ccc),
+    url(/atlas/chronicles.png) left 3% / 200% auto;
+  border: 1px solid #b0925a55;
+  padding: 7px 9px;
+}
+.roadStories button:nth-of-type(2) {
+  background-position:
+    center,
+    left 60%;
+}
+.roadStories button:nth-of-type(3) {
+  background-position:
+    center,
+    right 54%;
+}
+.roadStories svg {
+  height: 17px;
+  width: 17px;
+  flex-shrink: 0;
+}
+.roadStories button span {
+  font: 600 14px Cinzel;
+  flex: 1;
+}
+.roadStories button b {
+  font-size: 11px;
+  color: #edce9b;
+}
+.roadStories button small {
+  display: block;
+  text-transform: none;
+  font: 12px/1.4 Inter;
+  letter-spacing: 0;
+  color: #d7d4d0;
+  padding-top: 2px;
+}
+.roadDecision .secondary {
+  width: 100%;
+  font-size: 13px;
+  margin: 3px 0;
+  white-space: normal;
+  padding: 9px;
+}
+.roadDecision .link {
+  font-size: 13px;
+  gap: 4px;
+  padding: 5px;
+}
+.roadDecision p {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.mapPlace .roadBadge {
+  position: absolute;
+  top: -29px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #fad586;
+  color: #ffe9b7;
+  background: linear-gradient(#533922, #221b18);
+  border-radius: 4px;
+  font-size: 13px;
+  padding: 3px 6px;
+  pointer-events: none;
+}
+.mapPlace .roadBadge:has(~ .questMark),
+.mapPlace .roadBadge:has(~ .huntMark) {
+  top: -86px;
+}
+.journal .roadStories {
+  max-width: 560px;
+}
+
+.warOrders > .roadStories {
+  margin: 0;
+  padding: 8px 0;
+}
+.warOrders > .roadStories button {
+  min-height: 46px;
+}
+.warOrders:has(> .roadStories) {
+  gap: 10px;
+}
+@media (min-width: 921px) {
+  .warRoom:has(.worldMap) .warOrders:has(.roadDecision) .weekBadge {
+    display: none;
+  }
+}
+
+.mapPlace :is(.roadBadge, .rescueMark, .questMark, .huntMark) {
+  transform: translateX(-50%) scale(var(--label));
+  transform-origin: bottom center;
+}

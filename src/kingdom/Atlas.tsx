@@ -23,7 +23,8 @@ import {
 import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
-import { Crown, Pickaxe } from "lucide-react";
+import { roadBadge } from "./ironhold";
+import { Crown, Pickaxe, Anchor, Coins } from "lucide-react";
 import { flag, nameOf } from "./diplomacy";
 import { passages } from "./depths";
 import { Face } from "../ui";
@@ -291,7 +292,12 @@ export function Atlas({
   const [locked, warn] = useState("");
   const view = useRef<View>({
     ...position(b, p),
-    z: window.innerWidth < 700 ? 0.565 : 0.83,
+    z:
+      w.opening && p === home[0] && w.day === 1
+        ? limit((window.innerHeight - 80) / 1250, 0.45, 0.83)
+        : window.innerWidth < 700
+          ? 0.565
+          : 0.83,
   });
   const drag = useRef(new Map<number, Coord>());
   const moved = useRef(false),
@@ -437,7 +443,11 @@ export function Atlas({
   useLayoutEffect(() => {
     focus(
       (recenter > 0 &&
-        (nav.areas.has(selected) ||
+        (roadBadge(w, selected) ||
+          selected === w.opening?.report?.at ||
+          selected === w.opening?.mill ||
+          selected === w.opening?.payroll ||
+          nav.areas.has(selected) ||
           w.road?.seats.includes(selected) ||
           w.road?.supply.flat().includes(selected))) ||
         selected === w.portents?.boss?.at ||
@@ -741,6 +751,7 @@ export function Atlas({
                   : v.kind === "C"
                     ? v.name
                     : sites[v.kind];
+            const tag = roadBadge(w, id);
             const shown =
               selected === id ||
               hover === id ||
@@ -820,6 +831,16 @@ export function Atlas({
                   </span>
                 )}
                 {goal && <span className="goldStar">✦</span>}
+                {tag && (
+                  <span className="roadBadge">
+                    {tag === "Ferry" || tag === "Mill" ? (
+                      <Anchor size={13} />
+                    ) : (
+                      <Coins size={13} />
+                    )}
+                    {tag}
+                  </span>
+                )}
                 {w.hall?.rescueAt === id &&
                   !w.hall.freed &&
                   w.hall.rescued === undefined && (

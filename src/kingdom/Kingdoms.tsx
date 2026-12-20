@@ -126,6 +126,7 @@ import { halls, spoils } from "../modes";
 import { sets } from "../game";
 import { land, hallIndex } from "./land";
 
+import { AtCrossroads, RoadStories } from "./RoadStories";
 import { CampaignMap, remember } from "./CampaignMap";
 export function Kingdoms({
   leave,
@@ -699,6 +700,20 @@ function Realm({
                   {left(p)} MP
                 </button>
               </div>
+              {tab === "Map" &&
+                p.position === home[0] &&
+                selected === home[0] &&
+                w.opening &&
+                w.day <= 14 &&
+                !journey && (
+                  <RoadStories
+                    w={w}
+                    locate={(id) => {
+                      select(id);
+                      center((n) => n + 1);
+                    }}
+                  />
+                )}
               <button
                 className="weekBadge"
                 onClick={() => navigate("Chronicle")}
@@ -1066,6 +1081,7 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      <AtCrossroads {...{ w, selected, locate, edit }} />
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&
         w.hall.rescued === undefined && (
@@ -1173,7 +1189,7 @@ function Destination({
               Enter Underkeep
             </button>
           )}
-          {selected === home[0] && w.day <= 7 && w.hall && (
+          {selected === home[0] && !w.opening && w.day <= 7 && w.hall && (
             <>
               {w.hall.rescueAt !== undefined &&
                 !w.hall.freed &&
@@ -1755,6 +1771,7 @@ function Journal({
       </small>
       <h1>War chronicle</h1>
       <SeedLabel w={w} />
+      <RoadStories w={w} locate={locate} />
       <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>
       <StoryShelf w={w} />

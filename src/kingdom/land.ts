@@ -487,6 +487,7 @@ export type Itinerary = {
   days: number;
   ends: number[];
 };
+export type Passage = { a: number; z: number; cost: number; budget: number };
 // Weighted eight-way paths. A binary heap keeps full-map route previews inexpensive.
 export function search(
   board: Land,
@@ -495,6 +496,7 @@ export function search(
   stops: Set<number>,
   forbidden: number,
   guarded: Set<number> = new Set(),
+  passage?: Passage,
 ) {
   const dist = new Float64Array(board.ids.length).fill(Infinity);
   const parent = new Int32Array(dist.length).fill(-1);
@@ -520,7 +522,21 @@ export function search(
       (node.cell !== first && stops.has(board.ids[node.cell]))
     )
       continue;
-    for (const e of board.exits[node.cell]) {
+    let edges = board.exits[node.cell];
+    if (
+      passage &&
+      node.cost + passage.cost <= passage.budget &&
+      (node.cell === passage.a || node.cell === passage.z)
+    ) {
+      edges = [
+        ...edges,
+        {
+          cell: node.cell === passage.a ? passage.z : passage.a,
+          cost: passage.cost,
+        },
+      ];
+    }
+    for (const e of edges) {
       const k = e.cell,
         cost = node.cost + e.cost;
       if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])

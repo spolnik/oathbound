@@ -1289,3 +1289,47 @@ test("Kingdoms downloads a named turn and imports an independent branch", async 
   await expect(page.locator(".warTime")).toContainText("Day 1");
   await expect(page.getByLabel("Campaign story")).toHaveCount(0);
 });
+
+test("Kingdoms Ironhold opens and resolves the payroll road, and preserves the choice", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await button(page, "Customize").click();
+  await page.getByLabel("Map size").selectOption("grand");
+  await page.getByLabel("Map seed").fill("Highroad");
+  await button(page, "Raise the banner").click();
+  await button(page, "Skip story").click();
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  await expect(page.locator(".roadStories button")).toHaveCount(3);
+  await page.screenshot({
+    path: ".cache/three-roads.jpg",
+    animations: "disabled",
+  });
+  await page
+    .locator(".roadStories")
+    .getByRole("button", { name: /The gold train/ })
+    .click();
+  await button(page, "Capture Gold mine").click();
+  await button(page, /Break the seal/).click();
+  await expect(page.locator(".warNews")).toContainText("520 gold");
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(button(page, /Break the seal/)).toHaveCount(0);
+  await button(page, "Chronicle").click();
+  await expect(page.locator(".roadStories")).toContainText("520 gold taken");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: ".cache/three-roads-phone.jpg",
+    animations: "disabled",
+  });
+  await page
+    .locator(".roadStories")
+    .getByRole("button", { name: /The abbey prisoners/ })
+    .click();
+  await button(page, /Trail the escort/).click();
+  await expect(page.locator(".roadDecision")).toContainText(
+    "The paymaster’s camp",
+  );
+});

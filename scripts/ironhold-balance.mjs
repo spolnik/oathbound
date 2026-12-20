@@ -1,0 +1,214 @@
+// Pair the three opening strategies on identical maps and random streams.
+// Use normal game rules, including losses, fog, available funds and rival turns.
+import { createServer } from "vite";
+const v = await createServer({
+  configFile: false,
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, hmr: false, watch: null, ws: false },
+  appType: "custom",
+});
+const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
+const world = await load("world");
+const { armies, selectArmy, left, activeId } = await load("armies");
+const { production, home } = await load("realms");
+const { randomFor, range } = await load("land");
+const { ranks, knightLevel } = await v.ssrLoadModule("/src/game.ts");
+const { enlist, rescue } = await load("tavern");
+const { chooseRoad } = await load("ironhold");
+const { promiseSeat, proclaim } = await load("crown");
+const { keepTier } = await load("town");
+const original = Math.random;
+
+function trial(seed, veteran, strategy) {
+  Math.random = randomFor(9862 + seed * 7129);
+  const w = world.startWorld(
+    0,
+    veteran,
+    false,
+    undefined,
+    seed ? "Highroad" + seed : "",
+    2,
+    true,
+  );
+  const [p, r] = w.sides,
+    c = w.road,
+    o = w.opening;
+  const stats = {
+    seed,
+    strategy,
+    veteran,
+    contact: null,
+    invasion: null,
+    epic: null,
+    legend: null,
+    second: null,
+    third: null,
+    stone: null,
+    firstLoss: null,
+    losses: 0,
+    dragon: null,
+    dragonWon: null,
+    idle: 0,
+    travel: 0,
+  };
+  const raid = strategy === "Raider",
+    diplomat = strategy === "Diplomat";
+  function decisions() {
+    if (w.winner !== undefined || w.pending) return;
+    if (p.position === o.mill && !o.millChoice)
+      chooseRoad(w, diplomat ? "repair" : "lumber");
+    if (p.position === o.payroll && !o.purse)
+      chooseRoad(w, diplomat ? "escort" : "seize");
+    if (w.hall.freed || w.day >= 7) enlist(w, "rescue", rescue(w)[0]);
+    for (const id of w.hall.oaths ?? []) enlist(w, "oath", id);
+    for (const id of c.seats)
+      if (diplomat || w.day >= 21) promiseSeat(w, 0, id);
+    proclaim(w, 0);
+  }
+  function resolve() {
+    while (w.pending) {
+      const q = w.pending,
+        day = w.day;
+      const dragon = q.type === "neutral" && w.map[q.at]?.kind === "D";
+      const f = world.makeBattle(w, q);
+      while (f.turn) f.advance();
+      if (!f.won) {
+        stats.losses++;
+        stats.firstLoss ??= day;
+      }
+      if (dragon) {
+        stats.dragon ??= day;
+        if (f.won) stats.dragonWon ??= day;
+      }
+      if (q.type === "field") stats.contact ??= day;
+      if (q.attacker === 1) stats.invasion ??= day;
+      world.finishBattle(w, f);
+    }
+    decisions();
+  }
+  function record() {
+    if (armies(r).some((a) => world.observed(w, 0, a.position)))
+      stats.contact ??= w.day;
+    if (p.save.roster.some((i) => ranks[i] >= 3 && !initial.includes(i)))
+      stats.epic ??= w.day;
+    if (p.save.roster.some((i) => ranks[i] >= 4 && !initial.includes(i)))
+      stats.legend ??= w.day;
+    if (armies(p).length >= 2) stats.second ??= w.day;
+    if (armies(p).length >= 3) stats.third ??= w.day;
+    if (keepTier(p) === 3) stats.stone ??= w.day;
+  }
+  function ride() {
+    const n = world.navigation(w, 0),
+      b = n.board;
+    const targets = world.paths(w, 0, n);
+    const level =
+      p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) / 4;
+    const royal = c.seats.filter((id) => w.map[id].owner !== 0);
+    const destination = diplomat && royal.length ? royal : [home[1]];
+    let best = 0,
+      target;
+    for (const [id, path] of targets) {
+      if (!path.length || !n.plan(id)?.today.length) continue;
+      const site = world.siteAt(w, id);
+      const kind = site?.kind,
+        type = world.encounterAt(w, 0, id);
+      const econ = production[kind] && site.owner !== 0;
+      const front =
+        id < w.map.length
+          ? [...world.reach(w.map, [id], 2)].filter((x) => !p.seen.includes(x))
+              .length
+          : 0;
+      const close = Math.min(
+        ...destination.map((x) => range(b.at(id), b.at(x), b.cols)),
+      );
+      const from = Math.min(
+        ...destination.map((x) => range(b.at(p.position), b.at(x), b.cols)),
+      );
+      const forward = from - close;
+      const tough = type && world.difficulty(w, id) > level + 1;
+      const turn1 = raid ? o.payroll : diplomat ? o.abbey : o.mill;
+      const value =
+        (type === "gate"
+          ? 470
+          : type === "field"
+            ? p.wins >= 6
+              ? 140
+              : 4
+            : 0) +
+        (w.day === 1 && turn1 === id ? 420 : 0) +
+        (w.hall.rescueAt === id && !w.hall.freed && w.hall.rescued === undefined
+          ? 125
+          : 0) +
+        (id === o.payroll && !o.purse && w.day <= 7 ? 116 : 0) +
+        (id === o.mill && !o.millChoice && w.day <= 6 ? 92 : 0) +
+        (id === c.seats[0] && o.purse === "escort" ? 110 : 0) +
+        (royal.includes(id) ? (diplomat ? 82 : 36) : 0) +
+        (c.pledges[1].includes(id) && c.ceremony?.side === 1 ? 150 : 0) +
+        (c.supply[1].includes(id) && site.owner !== 0 ? 45 : 0) +
+        (econ ? (raid || diplomat ? 14 : 33) : 0) +
+        (kind === "O" && econ && !world.ready(w, 0) ? 46 : 0) +
+        (type ? 14 : 0) +
+        (kind === "P" && type && p.wins >= 7 ? 16 : 0) +
+        (kind === "D" && type && level >= 6 ? 35 : 0) +
+        front * 1.6 +
+        (p.wins > 5 ? Math.max(-8, forward) * (raid ? 1.35 : 0.8) : 0) -
+        (tough ? 24 : 0) -
+        n.dist[b.at(id)] / 38;
+      if (value > best) {
+        best = value;
+        target = id;
+      }
+    }
+    if (target === undefined) return false;
+    const dest = n.plan(target).today.at(-1);
+    if (!world.march(w, 0, dest)) return false;
+    resolve();
+    return true;
+  }
+  const initial = [...p.save.roster];
+  if (diplomat) chooseRoad(w, "trail");
+  for (let day = 1; day <= 90 && w.winner === undefined; day++) {
+    decisions();
+    if (!raid && day === 1) world.build(w, 0, diplomat ? 1 : 0);
+    world.govern(w, 0);
+    let moved = false;
+    const before = p.wins + world.holdings(w, 0) + p.save.roster.length;
+    for (const a of armies(p)) {
+      if (w.winner !== undefined) break;
+      if (activeId(p) !== a.id && !selectArmy(w, 0, a.id)) continue;
+      for (let i = 0; i < 4 && left(p) > 0 && w.winner === undefined; i++) {
+        if (!ride()) break;
+        moved = true;
+      }
+    }
+    if (!moved) stats.idle++;
+    else if (before === p.wins + world.holdings(w, 0) + p.save.roster.length)
+      stats.travel++;
+    record();
+    if (w.winner === undefined) {
+      selectArmy(w, 0, 0);
+      world.endDay(w);
+      resolve();
+    }
+    record();
+  }
+  return {
+    ...stats,
+    won: w.winner ?? "timeout",
+    day: w.day,
+    ending: c.ending ?? "unresolved",
+    payroll: o.purse,
+    mill: o.millChoice,
+    stoneDays: stats.stone ? w.day - stats.stone : 0,
+  };
+}
+try {
+  const trials = Number(process.argv[2] ?? 4);
+  for (let seed = 0; seed < trials; seed++)
+    for (const veteran of [false, true])
+      for (const strategy of ["Builder", "Raider", "Diplomat"])
+        console.log(JSON.stringify(trial(seed, veteran, strategy)));
+} finally {
+  Math.random = original;
+  await v.close();
+}
