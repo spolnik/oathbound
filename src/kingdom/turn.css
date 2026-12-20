@@ -75,8 +75,48 @@
 }
 .warOrders .turnDock .endTurn {
   position: static;
-  grid-column: 1/-1;
+  padding-inline: 4px;
   width: 100%;
+}
+.turnDock .castleRecall {
+  gap: 8px;
+  padding: 4px;
+  font-size: 13px;
+  text-align: left;
+  color: #c1e9ff;
+  border: 1px solid #598aac8a;
+  background: linear-gradient(120deg, #1d4058, #0f1d2c);
+}
+.turnDock .castleRecall small {
+  display: block;
+  color: #b7d5ed;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-size: 11px;
+}
+.turnDock .castleRecall:disabled {
+  opacity: 0.68;
+}
+.turnDock .castleRecall:hover:enabled {
+  border-color: #bdeaff;
+}
+.turnDock .recallConfirm {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.turnDock .recallConfirm strong,
+.turnDock .recallConfirm span {
+  grid-column: 1/-1;
+}
+.turnDock .recallConfirm strong {
+  color: var(--gold);
+}
+.turnDock .recallConfirm button {
+  min-height: 40px;
 }
 .turnVeil {
   position: fixed;

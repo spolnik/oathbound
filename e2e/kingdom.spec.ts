@@ -3125,3 +3125,232 @@ test("Grand Blackwood saves a caravan mid-journey and shelters it on return", as
   ).toContainText("Families 1/2");
   expect(errors).toEqual([]);
 });
+
+for (const width of [390, 1366])
+  test(
+    "Frozen Pass forecasts the crossings, opens the pass and loads the same order at " +
+      width,
+    async ({ page }) => {
+      const w = startWorld(2, false, false, undefined, "", 2, true),
+        book = emptyBook();
+      w.seenScenes = [0, 1, 2];
+      w.sides[0].wood = 10;
+      w.sides[0].stone = 9;
+      book.last = 2;
+      book.games[2] = w;
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height: 844 });
+      page.setDefaultTimeout(7500);
+      await seedWorld(page, book);
+      const click = (label: string | RegExp) => button(page, label).click();
+      const open = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 1");
+        await click("Pass forecast");
+      };
+      await open();
+      const modal = page.getByRole("dialog", { name: "The last crossing" });
+      await expect(modal.getByLabel("Southwatch day 1 closed")).toBeVisible();
+      await expect(modal.getByLabel("Abbey day 4 closed")).toBeVisible();
+      await expect(modal.getByLabel("Southwatch day 7 open")).toBeVisible();
+      expect(
+        await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({
+        path: ".cache/forecast-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await modal
+        .getByRole("button", { name: "Southwatch", exact: true })
+        .click();
+      await expect(page.locator(".destination")).toContainText("Reopens day 4");
+      await expect(
+        page.locator(".destination .royalAction").last(),
+      ).toBeDisabled();
+      await page.screenshot({
+        path: ".cache/ice-map-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await page.locator(".destination .iceEngineers").click();
+      await expect(page.locator(".destination")).toContainText("Closes day 3");
+      await page.reload();
+      await open();
+      await expect(modal.getByLabel("Southwatch day 1 open")).toBeVisible();
+      await expect(modal.getByLabel("Southwatch day 3 closed")).toBeVisible();
+      await expect(modal.locator(".iceEngineers")).toHaveCount(0);
+      expect(errors).toEqual([]);
+    },
+  );
+test("Frozen Pass sends sleds, recruits a guide and records an Exodus without besieging the Queen", async ({
+  page,
+}) => {
+  const w = startWorld(2, false, false, undefined, "", 2, true),
+    book = emptyBook(),
+    p = w.sides[0];
+  w.day = 7;
+  w.seenScenes = [0, 1, 2];
+  book.last = 2;
+  book.games[2] = w;
+  const lanes = w.winter!.lanes;
+  w.clearedSites = {};
+  for (const lane of lanes) {
+    p.seals.push(...lane.beacons);
+    w.map[lane.village].owner = 0;
+    w.clearedSites[lane.bridge] = 3;
+  }
+  lanes[0].stage = 3;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await seedWorld(page, book);
+  page.setDefaultTimeout(10000);
+  const click = (label: string | RegExp) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 7");
+  await click("Pass forecast");
+  await click(/Recruit Brynja/);
+  await expect(page.locator(".winterGuides")).toContainText(
+    "Brynja has joined",
+  );
+  await click(/Send sleds from Lower Ridge/);
+  await click("Close forecast");
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 8");
+  await click("Pass forecast");
+  await expect(page.locator(".iceRoutes")).toContainText("Across the river");
+  await click("Close forecast");
+  await click("End turn");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The red lantern comes home");
+  await page.screenshot({ path: ".cache/exodus.jpg", animations: "disabled" });
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText(
+    "Both valleys reached Frosthaven",
+  );
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Keeper of the pass");
+  expect(errors).toEqual([]);
+});
+test("Frozen Pass opens the two-part siege at thaw and records Winterbreaker", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(2, false, false, undefined, "", 2, true),
+    book = emptyBook(),
+    p = w.sides[0];
+  w.day = 7;
+  w.seenScenes = [0, 1, 2];
+  book.last = 2;
+  book.games[2] = w;
+  p.position = w.map[26].links[0];
+  p.moves = 6;
+  p.wins = 18;
+  p.seen = w.map.map((_, i) => i);
+  p.seals = w.winter!.lanes[0].beacons.slice();
+  for (const v of w.map) if (production[v.kind]) v.owner = 0;
+  p.save.xp.fill(xpAtLevel(p.save, 50));
+  p.save.gear = p.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await seedWorld(page, book);
+  page.setDefaultTimeout(9000);
+  const click = (label: string | RegExp) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 7");
+  await click("Find enemy capital");
+  await click("Begin siege");
+  await playOut(page);
+  await click("Face the defending army");
+  await playOut(page);
+  await click("End campaign");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The shutters of Winter Throne");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("Winter Throne fell");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Winterbreaker");
+  expect(errors).toEqual([]);
+});
+test("Frozen Pass starts a new Grand campaign from the campaign book", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (label: string) => button(page, label).click();
+  await click("Kingdoms");
+  await page.locator(".paintedRealms button").nth(2).click();
+  await click("Customize");
+  await page.getByLabel("Map size").selectOption("grand");
+  await click("Raise the banner");
+  await click("Skip story");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  await click("Pass forecast");
+  await expect(page.getByLabel("Southwatch day 1 closed")).toBeVisible();
+});
+for (const width of [390, 1366])
+  test(
+    "Weekly castle recall confirms, returns and survives reload at " + width,
+    async ({ page }) => {
+      const w = startWorld(0),
+        book = emptyBook();
+      w.seenScenes = [0, 1, 2];
+      w.sides[0].position = 19;
+      w.sides[0].moves = 0;
+      book.last = 0;
+      book.games[0] = w;
+      await page.setViewportSize({ width, height: 844 });
+      await seedWorld(page, book);
+      const click = (name: string | RegExp) => button(page, name).click();
+      const open = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 1");
+      };
+      await open();
+      await click(/Castle recall/);
+      await click("Cancel");
+      await click(/Castle recall/);
+      await click("Teleport");
+      const dock = page.locator(".turnDock");
+      await expect(dock).toContainText("Ready day 8");
+      await expect(dock).toContainText("0 MP");
+      await expect(dock.locator(".castleRecall")).toBeDisabled();
+      await expect(button(page, "End turn")).toBeEnabled();
+      await dock.screenshot({ path: ".cache/recall-" + width + ".jpg" });
+      await page.reload();
+      await open();
+      await expect(dock).toContainText("Ready day 8");
+    },
+  );
+test("End turn forces a neighboring hostile company into a field battle", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const w = startWorld(2, false, false, undefined, "", 2, true),
+    book = emptyBook();
+  w.seenScenes = [0, 1, 2];
+  w.sides[0].position = 13978;
+  w.sides[1].position = 13768;
+  book.last = 2;
+  book.games[2] = w;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "End turn").click();
+  await expect(page.locator(".arena")).toBeVisible({ timeout: 10000 });
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Hold the line");
+  await button(page, "Return to map").click();
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  expect(errors).toEqual([]);
+});

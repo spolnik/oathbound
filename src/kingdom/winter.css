@@ -1,0 +1,419 @@
+.winterTrigger,
+.winterPin,
+.iceEngineers,
+.sendSleds,
+.winterGuides button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 10px 12px;
+  color: #f9eacc;
+  background: #122331;
+  border: 1px solid #7396a850;
+  border-radius: 4px;
+}
+.winterTrigger {
+  background:
+    linear-gradient(95deg, #102232f7, #102333d6),
+    url(/atlas/winter-pass.webp) center top / 100% auto;
+  border-color: #81a9c7a6;
+  color: #b9e8ff;
+  font-size: 13px;
+}
+.winterTrigger span,
+.winterPin span,
+.winterGuides span {
+  flex: 1;
+}
+.winterTrigger b,
+.iceStop strong,
+.iceBanner b,
+.winterBook h3,
+.winterHero h2 {
+  font:
+    600 16px Cinzel,
+    serif;
+  color: #ffdea3;
+}
+.winterBook em,
+.winterTrigger em {
+  display: block;
+  color: #b7cfdc;
+  font-size: 12px;
+  line-height: 1.55;
+  font-style: normal;
+}
+.winterBook {
+  width: min(900px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #f4ede3;
+  scrollbar-color: #7c9eb5 #091824;
+  background: linear-gradient(175deg, #173b56, #0d1d2c 46%, #07111d);
+  border: 1px solid #87b0c9;
+  box-shadow: 0 12px 96px #000b;
+}
+.winterBook::backdrop {
+  background: #010710d9;
+  backdrop-filter: blur(4px);
+}
+.winterHero {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  aspect-ratio: 4;
+  min-height: 145px;
+}
+.winterHero > div:first-child,
+.winterHero:before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.winterHero:before {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(transparent 27%, #10213459 55%, #14304a),
+    linear-gradient(80deg, #08162384, transparent 55%);
+}
+.winterHero > div:last-child {
+  padding: 10px clamp(14px, 3vw, 30px) 2px;
+  text-shadow: 0 1px 5px #000;
+}
+.winterHero small {
+  color: #ffd69a;
+  letter-spacing: 2px;
+}
+.winterHero h2 {
+  color: #fff7e2;
+  font-size: clamp(23px, 4vw, 36px);
+  margin: 2px 0;
+}
+.winterHero button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff4d8;
+  background: #081526db;
+  border: 1px solid #d5bd85aa;
+}
+.winterBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px clamp(12px, 3vw, 30px) 28px;
+}
+.winterBody p,
+.iceStop p {
+  color: #c8d6e0;
+  line-height: 1.55;
+  font-size: 14px;
+  margin: 0;
+}
+.iceForecast {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(108px, 1.3fr) repeat(8, 1fr);
+  align-items: stretch;
+}
+.iceRow {
+  display: contents;
+}
+.iceForecast span,
+.iceForecast strong,
+.iceForecast button {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  min-height: 30px;
+}
+.iceForecast span {
+  justify-content: center;
+  color: #bed3e5;
+  border-radius: 2px;
+  font-feature-settings: "tnum";
+}
+.iceForecast button {
+  justify-content: space-between;
+  color: #ffe1a6;
+  font-weight: 600;
+}
+.iceForecast [data-open="false"] {
+  background: #354a66;
+  color: #acd8ff;
+}
+.iceForecast [data-open="true"] {
+  color: #87f0dc;
+  background: #194443;
+}
+.iceForecast [data-thaw="true"] {
+  color: #ffe28d;
+  background: #533d28;
+}
+.iceForecast [data-now="true"] {
+  box-shadow: inset 0 0 0 1px #ffdb91;
+  color: #fff;
+}
+.iceKey,
+.iceKey span,
+.evacTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.iceKey,
+.evacTitle {
+  justify-content: space-between;
+}
+.iceKey {
+  font-size: 12px;
+  color: #c7e4ff;
+}
+.iceKey span:first-child {
+  color: #8bf3db;
+}
+.iceKey span:last-child,
+.evacTitle b {
+  color: #ffe3a3;
+}
+.winterBook h3 {
+  margin: 0;
+  font-size: clamp(17px, 2vw, 21px);
+}
+.evacTitle {
+  border-top: 1px solid #88a6bf44;
+  padding-top: 16px;
+  margin-top: 3px;
+}
+.evacTitle b,
+.thawGate strong {
+  font-size: 13px;
+}
+.iceRoutes,
+.winterPins {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.iceRoutes section,
+.thawGate,
+.winterGuides,
+.iceStop {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  border: 1px solid #7d9bb54f;
+  background: #071420a8;
+  padding: 10px;
+}
+.iceRoutes section p {
+  color: #b4eddf;
+  padding: 0 4px;
+}
+.iceStop {
+  margin: 10px 0;
+}
+.winterPins {
+  gap: 5px;
+}
+.winterPin,
+.winterGuides button {
+  min-width: 0;
+  font-size: 14px;
+}
+.winterPin[data-done="true"] {
+  background: #122e33;
+  color: #9be0ca;
+}
+.winterPin svg,
+.winterTrigger svg {
+  flex: none;
+}
+.iceBanner {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  min-height: 82px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 8px;
+  aspect-ratio: 4;
+  text-shadow: 0 2px 4px black;
+}
+.iceBanner:before {
+  content: "";
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(transparent 20%, #071420d9);
+}
+.iceBanner b {
+  font-size: 18px;
+  color: #fff3dc;
+}
+.iceBanner span {
+  font-size: 12px;
+  color: #c9ecff;
+}
+.thawGate .iceBanner {
+  aspect-ratio: 7;
+}
+.iceEngineers,
+.sendSleds {
+  background: #23445c;
+  color: #ccedff;
+  justify-content: center;
+  font-size: 13px;
+  text-align: center;
+}
+.sendSleds:enabled {
+  color: #2c1a08;
+  background: #f1c682;
+  font-weight: 600;
+}
+.winterBook button:disabled,
+.iceStop button:disabled {
+  opacity: 1;
+  color: #b9c9d5;
+  background: #0d1924;
+}
+.winterGuides .face {
+  width: 53px;
+}
+:is(.winterBook, .iceStop) button:enabled:hover,
+.winterTrigger:hover {
+  filter: brightness(1.25);
+  border-color: #ffdaa0;
+}
+.mapPlace .winterMark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -3px;
+  left: 2%;
+  pointer-events: none;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #9ed5ff;
+  color: #c3e6ff;
+  border-radius: 50%;
+  background: #102039;
+  box-shadow: 0 2px 5px #000;
+}
+.mapPlace .winterMark[data-lit="true"] {
+  color: #ffdc84;
+  border-color: #ffc478;
+  background: #743619;
+}
+.mapPlace .winterMark[data-blocked="true"] {
+  background: #57262c;
+  color: #ffe3cf;
+  border-color: #ff816f;
+}
+.iceShelf,
+.signalLight {
+  pointer-events: none;
+  position: absolute;
+}
+.iceShelf {
+  left: -21%;
+  top: -19%;
+  width: 142%;
+  aspect-ratio: 1;
+  background: url(/atlas/winter-landmarks.webp) 0% 100% / 300% 300% no-repeat;
+  filter: drop-shadow(0 6px 6px #00162c);
+}
+.signalLight {
+  inset: -11% 22% 58%;
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    #fff5b1 5%,
+    #ffa830 16%,
+    #ff610a8a 33%,
+    transparent 60%
+  );
+  filter: drop-shadow(0 0 6px #ff7212);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas:not([data-paused]) .signalLight {
+    animation: lightIce 1.4s infinite alternate ease-in-out;
+  }
+  @keyframes lightIce {
+    to {
+      transform: scale(0.88, 1.2);
+      opacity: 0.8;
+    }
+  }
+}
+@media (max-width: 740px) {
+  .iceRoutes {
+    grid-template-columns: 1fr;
+  }
+  .iceForecast {
+    gap: 2px;
+    grid-template-columns: 87px repeat(8, minmax(0, 1fr));
+  }
+  .iceForecast button,
+  .iceForecast span {
+    font-size: 12px;
+  }
+  .iceForecast button svg,
+  .winterPin svg:last-child {
+    display: none;
+  }
+  .iceForecast button {
+    padding: 0;
+  }
+  .iceRoutes section,
+  .thawGate {
+    padding: 7px;
+  }
+  .winterPin {
+    padding: 8px 5px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .winterBody p,
+  .iceStop p {
+    font-size: 13px;
+  }
+  .iceKey {
+    font-size: 11px;
+  }
+  .iceBanner {
+    aspect-ratio: auto;
+  }
+  .iceBanner b {
+    font-size: 16px;
+  }
+}
+
+.winterThreat summary {
+  color: #f3ce91;
+  cursor: pointer;
+  font-size: 14px;
+}
+.winterThreat p {
+  margin: 8px 0;
+}
+.winterThreat[open] {
+  border-left: 2px solid #e7a258;
+  padding-left: 10px;
+}

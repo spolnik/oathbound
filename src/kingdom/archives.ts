@@ -1,3 +1,4 @@
+import { validWinter } from "./winter";
 import { createBells } from "./blackwood";
 import { chapters, names } from "../game";
 import { land, travel } from "./land";
@@ -85,6 +86,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
+  if (w.winter !== undefined && !validWinter(w, b)) return damaged();
   if (w.bells !== undefined) {
     const bells = w.bells;
     if (!bells || w.chapter !== 1 || !w.grand) return damaged();
@@ -161,6 +163,10 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     const s = p.save;
     if (
       !valid(p.position) ||
+      (p.recalledWeek !== undefined &&
+        (!Number.isInteger(p.recalledWeek) ||
+          p.recalledWeek < 1 ||
+          p.recalledWeek > Math.ceil(w.day / 7))) ||
       p.seen.some((i) => !w.map[i]) ||
       !Array.isArray(p.built) ||
       !Array.isArray(p.seals) ||

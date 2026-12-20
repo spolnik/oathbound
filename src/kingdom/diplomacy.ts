@@ -102,6 +102,9 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
           w.road &&
           ((v.x < 2 && v.z >= 3 && v.z <= 5) || (v.x === 8 && v.z === 5))
         ) &&
+        !w.winter?.lanes.some(
+          (l) => l.village === i || l.beacons.includes(i),
+        ) &&
         !w.road?.seats.includes(i) &&
         !w.road?.supply.flat().includes(i) &&
         i !== 19 &&

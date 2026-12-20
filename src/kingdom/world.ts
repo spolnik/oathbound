@@ -9,6 +9,15 @@ import {
   blackwoodPriority,
   bellLevel,
 } from "./blackwood";
+import {
+  type Winter,
+  createWinter,
+  winterRoads,
+  dusk,
+  siegeWeather,
+  winterPriority,
+  winterCamp,
+} from "./winter";
 import { intercept } from "./interception";
 import { type Postbag, spendFavour } from "./letters";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
@@ -107,6 +116,7 @@ import {
   trap,
   conceal,
   revealArmy,
+  roadGuard,
   within,
   fieldOrders,
   watchAt,
@@ -181,6 +191,7 @@ import {
   resolveFrontier,
 } from "./frontier";
 export type Lord = {
+  recalledWeek?: number;
   retreats?: Partial<Record<number, Retreat>>;
   nextRally?: number;
   fieldHealth?: Partial<Record<number, number>>;
@@ -272,6 +283,7 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 export type World = {
   bells?: Bells;
+  winter?: Winter;
   regions?: Accounts;
   letters?: Postbag;
   sightings?: Sighting[];
@@ -333,11 +345,12 @@ export const holdings = (w: World, side: Side) =>
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
   16 + w.chapter + (w.veteran ? 4 : 0);
 export const siegeWins = (w: World, s: Side) =>
-  requiredWins(w) - (w.bells && s === 0 ? 5 : 0);
+  requiredWins(w) + (w.winter && s === 1 ? 5 : w.bells && s === 0 ? -5 : 0);
 export const ready = (w: World, s: Side) =>
   w.road
     ? siegeRight(w, s)
-    : (!w.bells || s !== 0 || w.bells.rescued.length >= 2) &&
+    : siegeWeather(w, s) &&
+      (!w.bells || s !== 0 || w.bells.rescued.length >= 2) &&
       w.sides[s].wins >= siegeWins(w, s) &&
       holdings(w, s) >= 5 &&
       w.sides[s].seals.length >= campaign[w.chapter].target;
@@ -432,6 +445,25 @@ export function siteAt(w: World, id: number): Place | undefined {
   const extra = land(w.chapter, w.seed, w.grand).extras.get(id);
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
+export function recallToCastle(w: World) {
+  const p = w.sides[0];
+  if (
+    w.winner !== undefined ||
+    w.pending ||
+    w.rivalQueue ||
+    w.depths?.party ||
+    p.position === home[0] ||
+    p.recalledWeek === week(w)
+  )
+    return false;
+  p.recalledWeek = week(w);
+  p.position = home[0];
+  delete p.destination;
+  revealArmy(p);
+  explore(w, 0);
+  note(w, "The castle beacon brought your company home.");
+  return true;
+}
 export function usePower(w: World, s: Side, to?: number) {
   const p = w.sides[s],
     from = p.position;
@@ -487,6 +519,7 @@ export function navigation(w: World, s: Side) {
   for (const id of board.extras.keys()) {
     if (observed(w, s, id)) light(board.at(id), 6);
   }
+  for (const lane of w.winter?.lanes ?? []) light(board.at(lane.bridge), 4);
   const known = new Set(p.seen);
   const blocked = new Set<number>();
   w.map.forEach((v, i) => {
@@ -521,10 +554,11 @@ export function navigation(w: World, s: Side) {
   blocked.add(gate);
   const supply = supplies(w, s);
   const supplied = provisioned(w, s, supply);
+  const roads = winterRoads(w, board, allowed);
   const routes = search(
     board,
     p.position,
-    allowed,
+    roads,
     blocked,
     ready(w, s) ? -1 : gate,
     areas,
@@ -549,6 +583,7 @@ export function navigation(w: World, s: Side) {
     board,
     plan,
     allowed,
+    roads,
     dist: routes.dist,
     areas,
     sites,
@@ -576,7 +611,7 @@ export function roadblock(
   const direct = search(
     b,
     p.position,
-    nav.allowed,
+    nav.roads,
     new Set(),
     ready(w, side) ? -1 : home[other(side)],
     new Set(),
@@ -607,7 +642,7 @@ export function forwardPost(
   s: Side = 0,
 ) {
   const stops = route.forage;
-  if ((!w.road && !w.bells) || !stops?.length) return;
+  if ((!w.road && !w.bells && !w.winter) || !stops?.length) return;
   const b = nav.board,
     counts = new Map<number, number>();
   for (const id of stops) {
@@ -668,7 +703,7 @@ export function startWorld(
     const save = {
       ...fresh(),
       kingdom: true,
-      ...(grand && (chapter === 0 || chapter === 1)
+      ...(grand && (chapter === 0 || chapter === 1 || chapter === 2)
         ? { xpCurve: "ironhold" as const }
         : {}),
       shards: 200,
@@ -722,6 +757,18 @@ export function startWorld(
           27,
           16,
           35,
+        ]),
+      ];
+  }
+  if (grand && chapter === 2) {
+    const winter = (w.winter = createWinter(land(chapter, seed, true)));
+    for (const side of w.sides)
+      side.seen = [
+        ...new Set([
+          ...side.seen,
+          19,
+          29,
+          ...winter.lanes.flatMap((l) => [l.village, ...l.beacons]),
         ]),
       ];
   }
@@ -1084,7 +1131,7 @@ export function makeBattle(
   };
   return createBattle(save, 0, random, mode, undefined, {
     initialHealth:
-      type === "field" && (w.road || w.bells)
+      type === "field" && (w.road || w.bells || w.winter)
         ? [...save.team, ...lineup].map(
             (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
           )
@@ -1154,6 +1201,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     if (cleared && v.owner !== null) v.repairsUntil = w.day + 2;
     delete v.trap;
     v.owner = s;
+    winterCamp(w, i);
     reconcile(w, (t) => note(w, t));
     delete v.fortified;
     note(w, leader(w, s) + " took " + sites[v.kind] + " · " + v.name + ".");
@@ -1244,6 +1292,32 @@ export function emerge(w: World, retreat = false) {
   }
   return true;
 }
+function engageGuard(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  from: number,
+  trace?: number[],
+) {
+  const a = roadGuard(w, 1, from, nav.roads, nav.areas);
+  if (!a || encounterAt(w, 1, a.position) !== "field") return false;
+  const enemy = w.sides[1];
+  if (enemy.position !== from) trace?.push(from);
+  trace?.push(a.position);
+  enemy.moves = 0;
+  delete enemy.destination;
+  revealArmy(enemy);
+  selectArmy(w, 0, a.id);
+  w.pending = { attacker: 1, at: a.position, type: "field" };
+  note(
+    w,
+    "Your company intercepted " +
+      leader(w, 1) +
+      " at " +
+      locationName(w, a.position) +
+      ".",
+  );
+  return true;
+}
 // A route through previously explored country may cross an army that is
 // outside today's line of sight. Pause on the first legal tile in sight,
 // before committing the player (or a rival company) to a field battle.
@@ -1267,6 +1341,7 @@ export function march(
     return false;
   scoutRoads(w);
   revealArmy(p);
+  if (s === 1 && engageGuard(w, nav, p.position, trace)) return true;
   const budget = left(p);
   const ahead = w.grand
     ? route.steps.find(
@@ -1282,6 +1357,7 @@ export function march(
     const defender = other(s),
       enemy = w.sides[defender],
       encounter = encounterAt(w, s, i);
+    if (s === 1 && !encounter && engageGuard(w, nav, i, trace)) break;
     const convoy = hostile(w, 0, 1) ? cargoAt(w, defender, i) : undefined;
     const ambush =
       encounter || !hostile(w, 0, 1) ? undefined : trap(w, defender, i);
@@ -1345,7 +1421,9 @@ export function battleTitle(w: World, q: Challenge) {
     return "The risen · " + v.name;
   if (q.replay) return "Gear hunt · " + v.name;
   if (q.type === "border")
-    return nameOf(w, q.foreign ?? flag(w, q.at)!) + " · " + v.name;
+    return (
+      nameOf(w, q.foreign ?? flag(w, q.at)!) + " · " + locationName(w, q.at)
+    );
   if (q.underground !== undefined)
     return "Underkeep · " + passages(w)[q.underground].name;
   const boss = hunting(w, q);
@@ -1360,7 +1438,9 @@ export function battleTitle(w: World, q: Challenge) {
   if (q.type === "gate") return "Siege of " + v.name;
   if (q.type === "field")
     return (
-      (q.attacker ? "Ambush" : "Intercept") + " · " + locationName(w, q.at)
+      (q.attacker ? "Hold the line" : "Intercept") +
+      " · " +
+      locationName(w, q.at)
     );
   return sites[v.kind] + " · " + v.name;
 }
@@ -1396,7 +1476,7 @@ export function rewards(w: World, q: Challenge): Spoils {
   let xp = repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4;
   let outgrown = false;
   if (
-    (w.road || w.bells) &&
+    (w.road || w.bells || w.winter) &&
     q.type === "neutral" &&
     !repeat &&
     q.underground === undefined &&
@@ -1539,7 +1619,10 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       attackingWin,
       hp.some((h, i) => h === 0 && fight.ids[i] >= 0),
     );
-  if ((type === "field" || type === "last") && (w.road || w.bells)) {
+  if (
+    (type === "field" || type === "last") &&
+    (w.road || w.bells || w.winter)
+  ) {
     // Winning a skirmish does not refresh the company before a follow-up
     // attack. Track actual participants, never the transient battle slots.
     const holding = (w.sides[victor].fieldHealth ??= {});
@@ -1596,6 +1679,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   } else if (type === "last" && attackingWin) {
     w.winner = victor;
     if (w.road) w.road.ending = "Conquest";
+    if (w.winter && victor === 0) w.winter.ending = "Thaw";
     v.owner = victor;
     p.position = at;
     note(w, leader(w, victor) + " won the war for " + v.name + ".");
@@ -1612,7 +1696,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     selectArmy(w, other(attacker), 0);
     revealArmy(w.sides[other(attacker)]);
     w.pending = { attacker, at, type: "last" };
-    if (w.road || w.bells) {
+    if (w.road || w.bells || w.winter) {
       // Against automatic militia the invaders always occupy the first four slots.
       const offset = duel ? attacker * 4 : 0;
       const camp = siegeCamp(w, attacker);
@@ -1745,6 +1829,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
 }
 
 function* upkeep(w: World) {
+  dusk(w);
+  if (w.winner !== undefined) return;
   w.day++;
   delete w.sides[0].fieldHealth;
   if (w.parley && w.day > w.parley.until) {
@@ -1929,7 +2015,7 @@ export function govern(w: World, s: Side) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
     const guard = reserves(p);
-    if (!w.road && !w.bells) p.garrison = guard.slice(0, 4);
+    if (!w.road && !w.bells && !w.winter) p.garrison = guard.slice(0, 4);
     else {
       // A posted squad replaces the entire gate militia, even if only one knight is sent.
       const strength = (id: number) =>
@@ -2174,6 +2260,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           (detached?.supply[1].includes(at) ? 0 : crownPriority(w, at)) +
           localPriority(w, at) +
           blackwoodPriority(w, at) +
+          winterPriority(w, at) +
           (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
           nav.dist[nav.board.at(at)] / 40,
       };
@@ -2190,6 +2277,7 @@ function moveRival(w: World, trace?: number[]) {
       return;
     }
     const nav = navigation(w, 1);
+    if (turn === 0 && engageGuard(w, nav, p.position, trace)) return;
     const tactic =
       turn === 0 &&
       !(activeId(p) === 0 && cutRoads(w, 1).length) &&
@@ -2206,7 +2294,7 @@ function moveRival(w: World, trace?: number[]) {
     if (!target) break;
     let trip = nav.plan(target.at);
     if (
-      (w.road || w.bells) &&
+      (w.road || w.bells || w.winter) &&
       trip?.forage &&
       p.stone >= 9 &&
       p.wood >= 9 &&
@@ -2314,11 +2402,16 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   delete w.sides[1].fieldHealth;
   govern(w, 1);
   const p = w.sides[1];
-  if (
-    !w.veteran &&
-    w.day % 2 === 0 &&
-    w.day <= (w.road || w.bells ? 4 : 32 - w.chapter * 2)
-  ) {
+  const musterUntil = w.winter
+    ? w.veteran
+      ? 10
+      : 14
+    : w.veteran
+      ? 0
+      : w.road || w.bells
+        ? 4
+        : 32 - w.chapter * 2;
+  if (w.day % 2 === 0 && w.day <= musterUntil) {
     note(w, leader(w, 1) + " mustered reserves.");
     yield* upkeep(w);
     return;
@@ -2344,15 +2437,19 @@ export function honours(w: World) {
   const p = w.sides[0];
   return [
     w.winner === 0 &&
-      (w.bells?.ending === "Silence"
-        ? "Bell breaker"
-        : w.bells?.ending === "Coalition"
-          ? "Voice of the living"
-          : w.road?.ending === "Coronation"
-            ? "Crowned by council"
-            : w.road?.ending === "Surrender"
-              ? "Peacemaker"
-              : "Conqueror"),
+      (w.winter?.ending === "Exodus"
+        ? "Keeper of the pass"
+        : w.winter?.ending === "Thaw"
+          ? "Winterbreaker"
+          : w.bells?.ending === "Silence"
+            ? "Bell breaker"
+            : w.bells?.ending === "Coalition"
+              ? "Voice of the living"
+              : w.road?.ending === "Coronation"
+                ? "Crowned by council"
+                : w.road?.ending === "Surrender"
+                  ? "Peacemaker"
+                  : "Conqueror"),
     w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
     w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
     w.winner === 0 && w.veteran && "Veteran",

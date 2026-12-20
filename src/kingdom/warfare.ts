@@ -1,3 +1,4 @@
+import { winterOrders } from "./winter";
 import { bellOrders } from "./blackwood";
 import { buildingLevel } from "./town";
 import { lastWatch, siegeCamp } from "./relief";
@@ -104,6 +105,35 @@ export function conceal(w: World, s: Side) {
   (p.ambushes ??= []).push(activeId(p));
   return true;
 }
+// A field company controls each walkable edge around it, including diagonals.
+// A capital has its own siege rules. Concealed companies use the ambush rules.
+export function roadGuard(
+  w: World,
+  hostileSide: number,
+  from: number,
+  roads: Uint8Array,
+  guarded?: Set<number>,
+) {
+  if (!hostile(w, 0, hostileSide)) return;
+  const b = land(w.chapter, w.seed, w.grand);
+  const k = b.at(from);
+  if (!roads[k]) return;
+  const p = w.sides[0];
+  const defenders = armies(p).filter(
+    (a) => a.position !== home[0] && !hidden(p, a.id),
+  );
+  return (
+    defenders.find((a) => a.position === from) ??
+    defenders.find((a) => {
+      const to = b.at(a.position);
+      return (
+        roads[to] &&
+        b.exits[k].some((e) => e.cell === to) &&
+        (b.region[k] === b.region[to] || !guarded?.has(b.region[k]))
+      );
+    })
+  );
+}
 export function trap(w: World, s: Side, at: number) {
   const p = w.sides[s];
   if (!p.ambushes?.length) return;
@@ -139,7 +169,9 @@ export function watchAt(w: World, at: number): Side | undefined {
   if (side !== undefined && lastWatch(w, side).length === 2) return side;
 }
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
-  const orders: FieldOrder[] = bellOrders(w, q);
+  const orders: FieldOrder[] = w.winter
+    ? winterOrders(w, q, ally)
+    : bellOrders(w, q);
   const favour = battleFavour(w, q);
   if (favour)
     orders.push({

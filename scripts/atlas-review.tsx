@@ -52,6 +52,13 @@ function survey(chapter: number, tier: number) {
     episodes.forEach((e, i) => sites.set(seatOfStory(w, e), labels[i]));
     sites.set(w.opening!.payroll, "Repair crew");
   }
+  if (w.winter)
+    for (const [k, l] of w.winter.lanes.entries()) {
+      sites.set(l.beacons[0], "West beacon " + k);
+      sites.set(l.beacons[1], "East beacon " + k);
+      sites.set(l.village, "Sled camp " + k);
+      p.seals.push(l.beacons[0]);
+    }
   if (w.bells) {
     sites.set(w.bells.source, "Buried bell");
     sites.set(w.bells.shrines[0], "Sanctuary");

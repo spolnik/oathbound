@@ -1,7 +1,7 @@
 import type { Decoration } from "./atlasDetail";
 import { type Land, randomFor, banks, noise } from "./land";
 import { castleTown } from "./citadels";
-import { landmarks, paintLandmark, type BellSites } from "./landmarks";
+import { landmarks, paintLandmark, type LandmarkSites } from "./landmarks";
 import { home } from "./realms";
 
 export const tw = 38,
@@ -138,10 +138,10 @@ export function drawCountry(
   a: Art,
   illustrations?: HTMLImageElement,
   liveCapital = false,
-  bells?: BellSites,
+  sites?: LandmarkSites,
 ) {
   const special = illustrations
-    ? landmarks(b, bells)
+    ? landmarks(b, sites)
     : new Map<number, number>();
   const g = canvas.getContext("2d", { alpha: false })!;
   const c = b.chapter,

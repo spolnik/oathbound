@@ -54,7 +54,7 @@ export function refreshHall(w: World) {
   }
   // Lock the candidates to their particular contracts.
   if (w.day >= 8 && !h.oaths) h.oaths = options(w, [4], 197);
-  if ((w.road || w.bells) && w.day >= 8) {
+  if ((w.road || w.bells || w.winter) && w.day >= 8) {
     const rival = (w.rivalHall ??= {});
     rival.oaths ??= options(w, [4], 197, undefined, 1);
   }
@@ -143,7 +143,12 @@ export function enlist(w: World, kind: Offer, id: number, side: Side = 0) {
 // The rival can pay the same late ransom or fulfill one estate or battle oath.
 // He cannot use the player's prisoners, dungeon progress or recruitment slots.
 export function rivalContracts(w: World) {
-  if ((!w.road && !w.bells) || w.pending || w.winner !== undefined || w.day < 7)
+  if (
+    (!w.road && !w.bells && !w.winter) ||
+    w.pending ||
+    w.winner !== undefined ||
+    w.day < 7
+  )
     return false;
   const hall = (w.rivalHall ??= {});
   const save = w.sides[1].save;

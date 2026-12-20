@@ -8,7 +8,10 @@ import { fieldTeam, companyAt, selectArmy } from "./armies";
 import { attackBonus, injuryPenalty, recoverDays } from "./town";
 import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
-import { land } from "./land";
+import { land, search } from "./land";
+import { roadGuard } from "./warfare";
+import { winterRoads } from "./winter";
+import { home } from "./realms";
 import { siteBoss, seasonOrders } from "./tales";
 import {
   seekPeace,
@@ -34,7 +37,7 @@ export function frontierBattle(
     right = { ...b.save, team: fieldTeam(b.save.team) };
   const def = incoming ? ally : enemy;
   const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
-  const health = w.map[at].fortified ? 1.18 : 1;
+  const health = w.map[at]?.fortified ? 1.18 : 1;
   return createBattle(left, 0, random, "Campaign", undefined, {
     tactics: prepare(w, ally, at, left.team),
     foes: right.team,
@@ -116,7 +119,7 @@ function outcome(
     defeated.moves = 0;
     delete defeated.destination;
   }
-  if (attacking) {
+  if (attacking && w.map[at]) {
     victor.position = at;
     seize(w, winner, at, notify);
   }
@@ -125,7 +128,7 @@ function outcome(
       " defeated " +
       nameOf(w, loser) +
       " at " +
-      w.map[at].name +
+      (w.map[at]?.name ?? "the crossing") +
       ".",
   );
   seekPeace(w, winner, loser, notify);
@@ -149,7 +152,7 @@ export function resolveFrontier(
   notify: Announce,
 ) {
   delete w.pending;
-  delete w.map[q.at].trap;
+  if (w.map[q.at]) delete w.map[q.at].trap;
   const hp = f.frames.at(-1)!.hp;
   for (const [side, k] of [
     [q.attacker, 0],
@@ -250,6 +253,34 @@ function borderTurn(w: World, i: number, notify: Announce) {
   const next = options[0];
   if (!next) return;
   const { j, enemy, station } = next;
+  // Lesser houses travel one road at a time. Check its actual path before
+  // awarding the far estate, including when a defender is on open ground.
+  if (hostile(w, 0, i)) {
+    const roads = winterRoads(
+      w,
+      board,
+      new Uint8Array(board.ids.length).fill(1),
+    );
+    const route = search(board, at, roads, new Set(home), -1).course(
+      j,
+      Infinity,
+      Infinity,
+    );
+    if (!route) return;
+    for (const step of [at, ...route.steps]) {
+      const guard = roadGuard(w, i, step, roads);
+      if (!guard) continue;
+      selectArmy(w, 0, guard.id);
+      w.pending = {
+        type: "border",
+        at: guard.position,
+        attacker: 0,
+        foreign: i,
+        incoming: true,
+      };
+      return;
+    }
+  }
   if (enemy !== undefined) {
     if (enemy === 0 && station === 0) {
       const army = companyAt(w.sides[0], j)!;

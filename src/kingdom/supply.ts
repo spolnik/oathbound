@@ -1,3 +1,4 @@
+import { openPass } from "./winter";
 import { districtFire } from "./blackwood";
 import { pact } from "./diplomacy";
 import type { World } from "./world";
@@ -41,6 +42,8 @@ function network(w: World, s: Side, guarded: (id: number) => boolean) {
         if (blocked.has(from)) return { at: from, reason: "Blockade" };
       } else {
         const bridge = bridges.get(Math.floor(b.points[from] / b.cols));
+        if (bridge !== undefined && !openPass(w, bridge))
+          return { at: bridge, reason: "Snowbound crossing" };
         if (bridge === undefined || !w.clearedSites?.[bridge])
           return { at: bridge ?? from, reason: "Bridge watch" };
       }
@@ -159,8 +162,15 @@ export function supplyRoute(lines: Supply, at: number) {
 // Columns at home can requisition grain from the surrounding countryside.
 // Beyond it the company must carry provisions or forage on the road.
 export function provisioned(w: World, s: Side, lines: Supply) {
-  if (!w.road && !w.bells) return;
+  if (!w.road && !w.bells && !w.winter) return;
   const posts = new Set<number>();
+  for (const lane of w.winter?.lanes ?? []) {
+    for (const beacon of lane.beacons)
+      if (w.sides[s].seals.includes(beacon)) {
+        posts.add(beacon);
+        for (const to of w.map[beacon].links) posts.add(to);
+      }
+  }
   // Graves carry the king's armies. Dawn flames feed the living.
   const unquiet = new Set(w.bells?.risen.map((id) => districtFire(w, id)));
   for (const [id, v] of w.map.entries()) {

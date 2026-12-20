@@ -1,3 +1,5 @@
+import { WinterMark } from "./WinterWatch";
+import { openPass } from "./winter";
 import { BellMark } from "./BellCouncil";
 import { WarTable } from "./WarTable";
 import { trotRate } from "../hoofbeats";
@@ -331,6 +333,10 @@ export function Atlas({
   // A new world object is saved after every move. Only changing the fixed
   // shrine or bell sites warrants repainting the full terrain.
   const source = w.bells?.source;
+  const [abbeyWest, abbeyEast, southWest, southEast] =
+    w.winter?.lanes.flatMap((l) => l.beacons) ?? [];
+  const [upperVillage, lowerVillage] =
+    w.winter?.lanes.map((l) => l.village) ?? [];
   const [west, north, east] = w.bells?.shrines ?? [];
   const [table, openTable] = useState(false);
   const [loaded, show] = useState(false),
@@ -453,24 +459,31 @@ export function Atlas({
     let alive = true;
     Promise.all([
       loadArt(),
-      b.chapter === 0 || (b.chapter === 1 && source !== undefined)
+      b.chapter === 0 ||
+      (b.chapter === 1 && source !== undefined) ||
+      (b.chapter === 2 && abbeyWest !== undefined)
         ? loadLandmarks(b.chapter)
         : undefined,
       ironhold ? loadWard() : undefined,
     ])
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
-        const bells =
-          source !== undefined
-            ? { source, shrines: [west, north, east] }
-            : undefined;
+        const sites =
+          abbeyWest !== undefined
+            ? {
+                beacons: [abbeyWest, abbeyEast, southWest, southEast],
+                villages: [upperVillage, lowerVillage],
+              }
+            : source !== undefined
+              ? { source, shrines: [west, north, east] }
+              : undefined;
         const painted = drawCountry(
           ground.current,
           b,
           a,
           landmarks,
           !!sheet,
-          bells,
+          sites,
         );
         detail.current = atlasDetail(scenery.current!, painted, ground.current);
         camera();
@@ -487,7 +500,20 @@ export function Atlas({
       alive = false;
       detail.current = null;
     };
-  }, [b, ironhold, source, west, north, east]);
+  }, [
+    b,
+    ironhold,
+    source,
+    west,
+    north,
+    east,
+    abbeyWest,
+    abbeyEast,
+    southWest,
+    southEast,
+    upperVillage,
+    lowerVillage,
+  ]);
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () =>
@@ -884,8 +910,21 @@ export function Atlas({
             const grain =
               w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
             const camp = grain >= 0 && owner === 1 - grain && v.fortified;
-            const landmarkName =
-              source === id
+            const winterLane = w.winter?.lanes.find(
+              (l) =>
+                l.bridge === id || l.village === id || l.beacons.includes(id),
+            );
+            const landmarkName = winterLane
+              ? winterLane.bridge === id
+                ? openPass(w, id)
+                  ? v.name
+                  : "Snowbound"
+                : winterLane.village === id
+                  ? v.name
+                  : player.seals.includes(id)
+                    ? "Beacon lit"
+                    : "Signal tower"
+              : source === id
                 ? "Buried bell"
                 : w.bells?.shrines.includes(id)
                   ? "Sanctuary"
@@ -911,6 +950,7 @@ export function Atlas({
                           : sites[v.kind];
             const tag = roadBadge(w, id);
             const shown =
+              !!winterLane ||
               grain >= 0 ||
               seat ||
               selected === id ||
@@ -933,6 +973,7 @@ export function Atlas({
                 data-site={id}
                 data-important={
                   !!(
+                    winterLane ||
                     (w.bells &&
                       (w.bells.shrines.includes(id) ||
                         w.bells.risen.includes(id) ||
@@ -980,6 +1021,7 @@ export function Atlas({
                   </span>
                 )}
                 {w.bells && <BellMark w={w} id={id} />}
+                {winterLane && <WinterMark w={w} id={id} />}
                 {v.fortified && (
                   <span className="estateShield">
                     <Shield size={20} />

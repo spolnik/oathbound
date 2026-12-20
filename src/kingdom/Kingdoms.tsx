@@ -1,3 +1,14 @@
+import { WinterWatch, AtPass } from "./WinterWatch";
+import {
+  iceWarning,
+  campStatus,
+  campDay,
+  nextThaw,
+  openPass,
+  thaw,
+  switchDay,
+  occupiedValleys,
+} from "./winter";
 import { survivorAid } from "./blackwood";
 import { AtBell, BellCouncil } from "./BellCouncil";
 import { Forage } from "./Forage";
@@ -106,7 +117,7 @@ import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
 import { RealmCouncil } from "./RealmCouncil";
 import { houses, readSociety } from "./economy";
-import { usePower } from "./world";
+import { recallToCastle, usePower } from "./world";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
@@ -318,6 +329,8 @@ function Realm({
   const [tab, go] = useState<string>("Map");
   const [selected, select] = useState(p.destination ?? p.position);
   const [recenter, center] = useState(0);
+  const [recall, askRecall] = useState<World>();
+  const spentRecall = p.recalledWeek === week(w);
   const [knight, choose] = useState(save.team[0]);
   const [inventory, gear] = useState(false);
   const [item, showItem] = useState("");
@@ -345,6 +358,7 @@ function Realm({
   }>();
   const control = useAutoBattle();
   const post = royalPost(w);
+  const ChapterPanel = w.winter ? WinterWatch : BellCouncil;
   const edit: Edit = (fn) => {
     const next = structuredClone(w);
     fn(next);
@@ -622,7 +636,9 @@ function Realm({
                 ? pending.incoming
                   ? "Defend the border"
                   : pending.attacker === 1
-                    ? "Defend the keep"
+                    ? pending.type === "field"
+                      ? "Hold the line"
+                      : "Defend the keep"
                     : "Face the defending army"
                 : w.winner !== undefined
                   ? w.road?.terms === "unsigned"
@@ -714,13 +730,17 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.bells?.ending === "Silence"
-                ? "The bell is broken. Briar Hold opened its gates. "
-                : w.bells?.ending === "Coalition"
-                  ? "The survivors took Briar Hold. "
-                  : w.road?.ending
-                    ? w.road.ending + " secured your claim. "
-                    : c.citadel + " has fallen. ") +
+            ? (w.winter?.ending === "Exodus"
+                ? "Both valleys reached Frosthaven. "
+                : w.winter?.ending === "Thaw"
+                  ? "Winter Throne fell in the thaw. "
+                  : w.bells?.ending === "Silence"
+                    ? "The bell is broken. Briar Hold opened its gates. "
+                    : w.bells?.ending === "Coalition"
+                      ? "The survivors took Briar Hold. "
+                      : w.road?.ending
+                        ? w.road.ending + " secured your claim. "
+                        : c.citadel + " has fallen. ") +
               "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
@@ -953,8 +973,8 @@ function Realm({
                     ? " · Royal mail"
                     : null}
               </button>
-              {w.bells && tab === "Map" && !journey && !turn && (
-                <BellCouncil
+              {(w.bells || w.winter) && tab === "Map" && !journey && !turn && (
+                <ChapterPanel
                   w={w}
                   edit={edit}
                   locate={(i) => {
@@ -1069,7 +1089,14 @@ function Realm({
                         " · " +
                         delegates(w, 1).length +
                         "/3 votes"
-                      : w.sides[1].seals.length + "/" + c.target + " goals"}
+                      : w.winter && occupiedValleys(w).length
+                        ? campStatus(
+                            w,
+                            occupiedValleys(w).sort(
+                              (a, b) => campDay(w, a) - campDay(w, b),
+                            )[0],
+                          )
+                        : w.sides[1].seals.length + "/" + c.target + " goals"}
                     {w.scouts && w.scouts.day >= w.day - 2 && (
                       <div style={{ color: "var(--gold)" }}>
                         Day {w.scouts.day} · {w.scouts.intent} ·{" "}
@@ -1150,13 +1177,60 @@ function Realm({
                   <small>Movement</small>
                 </button>
                 <GearHunts w={w} apply={commit} />
-                <button
-                  className="primary endTurn"
-                  disabled={!!turn || !!journey}
-                  onClick={endTurn}
-                >
-                  End turn <ChevronRight size={17} />
-                </button>
+                {recall === w && !turn && !journey ? (
+                  <div className="recallConfirm">
+                    <strong>Teleport to {w.map[home[0]].name}?</strong>
+                    <span>
+                      {names[save.team[0]]}’s company keeps its MP. All armies
+                      share one return per week.
+                    </span>
+                    <button onClick={() => askRecall(undefined)}>Cancel</button>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        const next = structuredClone(w);
+                        askRecall(undefined);
+                        if (recallToCastle(next)) takeCommand(next);
+                      }}
+                    >
+                      Teleport
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      className="castleRecall"
+                      disabled={
+                        !!journey ||
+                        !!turn ||
+                        spentRecall ||
+                        p.position === home[0] ||
+                        !!w.depths?.party
+                      }
+                      title="Teleport the selected company to your castle once per week. Costs no MP."
+                      onClick={() => askRecall(w)}
+                    >
+                      <Castle size={18} />
+                      <span>
+                        Castle recall
+                        <small>
+                          {spentRecall
+                            ? "Ready day " + (week(w) * 7 + 1)
+                            : p.position === home[0]
+                              ? "At home"
+                              : "Free · 1 left"}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      className="primary endTurn"
+                      disabled={!!turn || !!journey}
+                      onClick={endTurn}
+                    >
+                      End turn <ChevronRight size={17} />
+                    </button>
+                  </>
+                )}
               </div>
             </aside>
           </main>
@@ -1313,8 +1387,13 @@ function Destination({
     foreign !== undefined;
   const nav = navigation(w, 0);
   const route = nav.plan(selected);
+  const warning = iceWarning(w, nav.board, route);
+  const closed = v?.kind === "P" && !openPass(w, selected);
   const provisions = (
-    <Forage w={w} nav={nav} at={selected} route={route} edit={edit} />
+    <>
+      {warning && <p className="risk">{warning}</p>}
+      <Forage w={w} nav={nav} at={selected} route={route} edit={edit} />
+    </>
   );
   const block = here
     ? nav.trappedBy
@@ -1434,32 +1513,34 @@ function Destination({
   const gate = capital && !ready(w, 0);
   const affordable = !!cost && !route?.days;
   const partial = !!route?.today.length && !affordable;
-  const action = protectedSite(w, 0, selected)
-    ? foreign !== undefined && pact(w, 0, foreign).status === "Alliance"
-      ? "Allied site"
-      : "Border closed"
-    : here
-      ? "Company here"
-      : gate
-        ? "Siege locked"
-        : !route
-          ? "Clear the road"
-          : !route.today.length
-            ? "No moves left"
-            : partial
-              ? "March " + route.today.length + " steps"
-              : type === "gate"
-                ? "Begin siege"
-                : type === "field"
-                  ? "Attack army"
-                  : type
-                    ? "Fight for " +
-                      (castleTown(w.chapter, selected)
-                        ? "Castle Town"
-                        : sites[v.kind])
-                    : income && v.owner !== 0
-                      ? "Capture " + sites[v.kind]
-                      : "March here";
+  const action = closed
+    ? "Snowbound · Day " + switchDay(w, selected)
+    : protectedSite(w, 0, selected)
+      ? foreign !== undefined && pact(w, 0, foreign).status === "Alliance"
+        ? "Allied site"
+        : "Border closed"
+      : here
+        ? "Company here"
+        : gate
+          ? "Siege locked"
+          : !route
+            ? "Clear the road"
+            : !route.today.length
+              ? "No moves left"
+              : partial
+                ? "March " + route.today.length + " steps"
+                : type === "gate"
+                  ? "Begin siege"
+                  : type === "field"
+                    ? "Attack army"
+                    : type
+                      ? "Fight for " +
+                        (castleTown(w.chapter, selected)
+                          ? "Castle Town"
+                          : sites[v.kind])
+                      : income && v.owner !== 0
+                        ? "Capture " + sites[v.kind]
+                        : "March here";
   return (
     <section className="destination">
       <small>
@@ -1536,6 +1617,7 @@ function Destination({
       <AtCrossroads {...{ w, selected, locate, edit }} />
       <AtEstate {...{ w, selected, locate, edit }} />
       {w.bells && <AtBell {...{ w, selected, locate, edit }} />}
+      {w.winter && <AtPass {...{ w, selected, edit }} />}
       {q && <FavourPreview w={w} q={q} />}
       {q?.type === "gate" && <FavourPreview w={w} q={{ ...q, type: "last" }} />}
       {w.hall?.rescueAt === selected &&
@@ -1706,6 +1788,9 @@ function Destination({
                   <>
                     Before the siege ·{" "}
                     {[
+                      w.winter &&
+                        !thaw(w.day) &&
+                        "Thaw on day " + nextThaw(w.day),
                       w.bells &&
                         w.bells.rescued.length < 2 &&
                         2 - w.bells.rescued.length + " more evacuations",
@@ -1768,7 +1853,9 @@ function Destination({
                     ? cost +
                       " movement points" +
                       (type ? " · Battle ends movement" : "")
-                    : "Scout closer or clear a path through the guards first."}
+                    : closed
+                      ? "A storm has sealed this crossing."
+                      : "Scout closer or clear a path through the guards first."}
                 </p>
               )}
             </>
@@ -1816,6 +1903,16 @@ function Goals({ w }: { w: World }) {
           {p.wins}/{siegeWins(w, 0)}
         </strong>
       </p>
+      {w.winter && (
+        <p>
+          {thaw(w.day)
+            ? "Siege window open"
+            : "Next thaw · Day " + nextThaw(w.day)}
+          <strong>
+            {w.winter.lanes.filter((l) => l.stage === 3).length}/2 safe
+          </strong>
+        </p>
+      )}
       {ready(w, 1) && (
         <p className="risk">The rival can now besiege your capital.</p>
       )}
@@ -2361,7 +2458,11 @@ function Journal({
         Unspent movement expires at dawn. Stables add 125, 175 or 225 points
         each day as they improve. Explore the mist to reveal sites and caches.
         Capture mines and villages to fund your castle.{" "}
-        {w.bells ? (
+        {w.winter ? (
+          "Use Pass forecast to guide the two villages to safety or attack Winter Throne during the thaw with five estates, two claimed towers and " +
+          siegeWins(w, 0) +
+          " victories. The Ice Queen needs a western foothold and can attack in a freeze."
+        ) : w.bells ? (
           "To break the bell, light all three sanctuaries and clear one ruin in each parish. For a siege, evacuate two villages, hold five estates, clear three ruins and win " +
           siegeWins(w, 0) +
           " battles. The king needs " +
@@ -2402,6 +2503,13 @@ function Journal({
         fresh spoils every seven days. Towers pay gems daily. Patrols leave war
         camps at the start of the week. Defeat sends the company home. Fallen
         units recover over three days.
+      </p>
+      <p>
+        A hostile army marching beside your field company must fight it.
+        Diagonal steps count if the ground is passable. A castle uses its own
+        siege rules. Choose Castle recall beside End turn to teleport the
+        selected company home for free. Your companies share one use each week,
+        even at zero MP.
       </p>
       <p>
         In Castle, post up to four reserve knights at the gate. The first leads.

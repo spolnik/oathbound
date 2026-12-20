@@ -1,3 +1,4 @@
+import { winterPainting } from "./WinterWatch";
 import { bellPainting } from "./BellCouncil";
 import { debt } from "./blackwood";
 import { useEffect, useRef, useState } from "react";
@@ -175,6 +176,20 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.winter && scene === 3) {
+    if (w.winter.ending === "Exodus")
+      return [
+        "The red lantern comes home",
+        "At Frosthaven the last sled rattles under the arch. The woman carrying the red lantern turns to count the tracks. Across the valley her sister raises a second light. For the first time in a winter, the two lights stand still.",
+        "Take the doors off the great hall. We’ll need every table tonight.",
+      ];
+    if (w.winter.ending === "Thaw")
+      return [
+        "The shutters of Winter Throne",
+        "At the broken gate Aldric hears a knock from the other side. The Ice Queen stands there with a lamp and a list of names. When he lowers his sword she shows him where the missing families sleep beneath the stone.",
+        "We came for a crown. We left it on the step and carried the children down.",
+      ];
+  }
   if (w.bells && scene === 3) {
     const borrowed = debt(w.bells);
     if (w.bells.ending === "Silence")
@@ -277,25 +292,37 @@ export function Story({
           aria-hidden
           className="storyVista"
           style={
-            w.bells
-              ? bellPainting(
+            w.winter
+              ? winterPainting(
                   scene === 3
-                    ? w.bells.ending === "Silence"
-                      ? 2
-                      : 1
+                    ? w.winter.ending === "Thaw"
+                      ? 3
+                      : 2
                     : scene === 1
                       ? 1
-                      : scene === 4
-                        ? 3
+                      : scene === 2
+                        ? 2
                         : 0,
                 )
-              : {
-                  backgroundPosition:
-                    (chapter % 2) * 100 +
-                    "% " +
-                    Math.floor(chapter / 2) * 50 +
-                    "%",
-                }
+              : w.bells
+                ? bellPainting(
+                    scene === 3
+                      ? w.bells.ending === "Silence"
+                        ? 2
+                        : 1
+                      : scene === 1
+                        ? 1
+                        : scene === 4
+                          ? 3
+                          : 0,
+                  )
+                : {
+                    backgroundPosition:
+                      (chapter % 2) * 100 +
+                      "% " +
+                      Math.floor(chapter / 2) * 50 +
+                      "%",
+                  }
           }
         />
         <div aria-hidden className="storyWeather">
@@ -339,9 +366,11 @@ export function Story({
         <span>
           {line === 1 && scene < 3
             ? scene === 2
-              ? w.bells
-                ? "Choose the bell or Briar Hold"
-                : "Prepare the siege of " + c.citadel
+              ? w.winter
+                ? "Guide the sleds or strike in the thaw"
+                : w.bells
+                  ? "Choose the bell or Briar Hold"
+                  : "Prepare the siege of " + c.citadel
               : objective(chapter)
             : ""}
         </span>

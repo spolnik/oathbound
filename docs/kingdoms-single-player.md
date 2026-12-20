@@ -4,6 +4,10 @@ Design and playtest targets for phases 18–26. See the [roadmap](../ROADMAP.md)
 
 Grand Blackwood adds [The buried bell](blackwood.md), a choice between breaking the curse and leading a survivors’ coalition into Briar Hold.
 
+Grand Frozen Pass adds [The last crossing](frozen-pass.md). Race the weather to evacuate two villages or break Winter Throne during a thaw.
+
+Field companies intercept hostile marches on neighboring walkable tiles. Castle recall brings one company home for free each game week. Changing companies preserves the shared cooldown.
+
 ## How to check the current prototype
 
 Run `node scripts/grand.mjs` to check 100 layouts per realm, including the authored opening. It checks walkable connectivity, the river barrier, the first three destinations and rescue availability. These are geometry and recruitment checks. They do not measure party strength, player retention or device frame rates.
