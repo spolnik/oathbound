@@ -583,6 +583,8 @@ function levelForXp(save: Save, xp: number) {
 }
 export const knightLevel = (save: Save, id: number) =>
   levelForXp(save, save.xp[id] ?? 0);
+export const highestLevelFirst = (save: Save) => (a: number, b: number) =>
+  knightLevel(save, b) - knightLevel(save, a);
 export const duplicateXp = (id: number) => xpPerLevel * (ranks[id] + 1);
 export function trainingQuote(save: Save, id: number, max = false) {
   const current = knightLevel(save, id);

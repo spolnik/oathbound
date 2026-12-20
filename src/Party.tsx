@@ -20,6 +20,7 @@ import {
   rarity,
   attributes,
   knightLevel,
+  highestLevelFirst,
   type Save,
 } from "./game";
 import { Face, RoleBadge } from "./ui";
@@ -49,7 +50,9 @@ export function Party({
   const [slot, choose] = useState(initial);
   const selected = team[slot];
   const base = attributes(save, selected);
-  const reserves = save.roster.filter((id) => !team.includes(id));
+  const reserves = save.roster
+    .filter((id) => !team.includes(id))
+    .sort(highestLevelFirst(save));
   const total = (ids: number[], stat: "hp" | "atk" | "def") =>
     ids.reduce((sum, id) => sum + partyStats(save, id, ids)[stat], 0);
   const changes = team.filter((id, i) => save.team[i] !== id).length;

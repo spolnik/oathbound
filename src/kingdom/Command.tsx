@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Crown, Flag, Plus, X } from "lucide-react";
-import { names } from "../game";
+import { highestLevelFirst, names } from "../game";
 import { Face } from "../ui";
 import {
   activeId,
@@ -80,7 +80,10 @@ export function Council({
   );
   const original = list.find((a) => a.id === editing);
   const [team, set] = useState(original?.team ?? []);
-  const choices = [...(original?.team ?? []), ...reserves(p)];
+  const choices = [
+    ...(original?.team ?? []),
+    ...reserves(p).sort(highestLevelFirst(p.save)),
+  ];
   const castles = recruitingTowns(w, 0);
   const [seat, deploy] = useState(castles[0] ?? home[0]);
   const reserve = w.grand && keepTier(p) === 1;

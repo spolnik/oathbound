@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { faction, factions } from "./factions";
 import {
   heroes,
+  highestLevelFirst,
   knightLevel,
   maxLevel,
   names,
@@ -42,7 +43,7 @@ export const unfiltered = {
   party: "",
   gear: "",
   level: "",
-  sort: "",
+  sort: "Highest level",
 };
 type Filters = typeof unfiltered;
 
@@ -68,12 +69,9 @@ export function rosterMatches(save: Save, f: Filters) {
   if (f.sort === "Name A–Z")
     matches.sort((a, b) => names[a].localeCompare(names[b]));
   if (f.sort === "Highest rarity") matches.sort((a, b) => ranks[b] - ranks[a]);
-  if (f.sort === "Highest level" || f.sort === "Lowest level")
-    matches.sort(
-      (a, b) =>
-        (knightLevel(save, a) - knightLevel(save, b)) *
-        (f.sort === "Highest level" ? -1 : 1),
-    );
+  if (f.sort === "Highest level") matches.sort(highestLevelFirst(save));
+  if (f.sort === "Lowest level")
+    matches.sort((a, b) => knightLevel(save, a) - knightLevel(save, b));
   return matches;
 }
 
@@ -89,7 +87,9 @@ export function RosterFilters({
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(filters);
   const count = rosterMatches(save, draft).length;
-  const active = Object.values(filters).filter(Boolean).length;
+  const active = (Object.keys(filters) as (keyof Filters)[]).filter(
+    (key) => filters[key] !== unfiltered[key],
+  ).length;
   return (
     <>
       <div className="rosterFilterBar">

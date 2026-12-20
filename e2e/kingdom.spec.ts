@@ -2902,3 +2902,43 @@ for (const width of [390, 1366])
       await expect(dialog).toBeHidden();
     },
   );
+
+test("Kingdoms sorts by highest level without changing recruitment or party order", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook(),
+    s = w.sides[0].save;
+  s.roster.push(4, 5);
+  for (const [id, level] of [2, 3, 7, 2, 4, 8].entries())
+    s.xp[id] = xpAtLevel(s, level);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const click = (label: string) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Choose party");
+  await expect(page.locator(".candidateName b")).toHaveText(["Osric", "Finn"]);
+  await expect(
+    page.locator(".deployed button[aria-label^=Select]").first(),
+  ).toHaveAttribute("aria-label", "Select Aldric");
+  await click("Close party picker");
+  await click("Knights");
+  const list = page.locator(".rosterName");
+  const highest = ["Osric", "Gareth", "Finn", "Rowan", "Aldric", "Elara"].map(
+    (name) => new RegExp("^" + name),
+  );
+  await expect(list).toHaveText(highest);
+  await expect(button(page, "Clear knight filters")).toHaveCount(0);
+  await click("Filter knights");
+  await expect(page.getByLabel("Sort by")).toHaveValue("Highest level");
+  await page.getByLabel("Sort by").selectOption({ label: "Recruitment order" });
+  await click("Show 6 knights");
+  await expect(list.first()).toContainText("Aldric");
+  await click("Clear knight filters");
+  await expect(list).toHaveText(highest);
+  await click("Filter knights");
+  await page.getByLabel("Sort by").selectOption({ label: "Lowest level" });
+  await click("Reset all");
+  await expect(page.getByLabel("Sort by")).toHaveValue("Highest level");
+});

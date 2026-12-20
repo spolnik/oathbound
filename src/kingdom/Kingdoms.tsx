@@ -77,7 +77,14 @@ import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
-import { chapters, fresh, names, numerals, scenery } from "../game";
+import {
+  chapters,
+  fresh,
+  highestLevelFirst,
+  names,
+  numerals,
+  scenery,
+} from "../game";
 import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
 import { VersionNotice } from "../VersionNotice";
 import { type LiveBattle } from "../combat";
@@ -1781,9 +1788,11 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
   const p = w.sides[0],
     save = p.save,
     guards = p.garrison ?? [];
-  const reserves = save.roster.filter(
-    (id) => !save.team.includes(id) && !deployedElsewhere(p).includes(id),
-  );
+  const reserves = save.roster
+    .filter(
+      (id) => !save.team.includes(id) && !deployedElsewhere(p).includes(id),
+    )
+    .sort(highestLevelFirst(save));
   const [choosing, choose] = useState(false);
   const lineup = guards.length ? gateTeam(p) : [];
   return (
