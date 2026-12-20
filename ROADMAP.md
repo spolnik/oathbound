@@ -226,6 +226,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [x] Phases 21, 22 and 25 · Grand Blackwood has two routes through [The buried bell](docs/blackwood.md). Escort families to safety or light three sanctuaries and collect the verses. Verified both endings and honors after reload, the 83 Kingdoms browser checks and 32 scripted wars ([06c0b47](https://github.com/spolnik/oathbound/commit/06c0b47)).
 - [x] Phases 19, 23 and 25 · Added nine Blackwood map landmarks with lights for the bell, sanctuaries and risen guards. Checked 428 unit tests, 600 map layouts, seven map and campaign browser checks and the desktop and phone bell labels ([accfc17](https://github.com/spolnik/oathbound/commit/accfc17)).
 
+- [x] Auto targeting · Follow the focused unit with a moving ground reticle, portrait badge and clearable name ([a9e94d5](https://github.com/spolnik/oathbound/commit/a9e94d5)).
+- [x] Phases 19, 21 and 25 · Grand Frozen Pass has two endings in [The last crossing](docs/frozen-pass.md), alternating snowbound roads, supply cutoffs, beacon shields and two guides. Tested both endings, 64 beacon layouts and a new campaign from the book. Reviewed the nine winter landmarks on the map ([3bcecc3](https://github.com/spolnik/oathbound/commit/3bcecc3)).
+- [x] Phases 21 and 22 · Hostile marches trigger battles beside a field company. One free Castle recall per realm each week. Defeated knights lose half HP and slow their own company by half for three movement days before upgrades. Tested 447 unit cases and 12 browser scenarios covering actual interception, recovery, recall, hunts and Frozen Pass ([3bcecc3](https://github.com/spolnik/oathbound/commit/3bcecc3), [e57dc26](https://github.com/spolnik/oathbound/commit/e57dc26)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -244,7 +248,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [ ] Phase 22 · Test recovery and counterplay with returning players. Nine of 21 Veteran runs with letters recovered from losing their first field fight to win the war. Check how players recognise a losing matchup before an interception.
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
 - [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.
-- [ ] Phase 25 · Build Grand rules for the four remaining realms, beginning with the Frozen Pass. Test the Ice Queen’s forecast, crossing closures and two endings. Revisit Blackwood’s 35.5-day Normal median and repeated siege losses. Recheck long wars in Ironhold, Briarwatch and Starfall.
+- [ ] Phase 25 · Build Grand rules for three remaining realms, beginning with the Emerald Court. Revisit the Veteran siege in Frozen Pass. Only one of eight scripted assaults won and one Normal war exceeded 100 days. Revisit Blackwood’s 35.5-day Normal median and repeated siege losses. Recheck long wars in Ironhold, Briarwatch and Starfall.
 - [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
 
 ## Proposed follow-ups
