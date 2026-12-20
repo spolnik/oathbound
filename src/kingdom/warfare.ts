@@ -1,3 +1,4 @@
+import { bellOrders } from "./blackwood";
 import { buildingLevel } from "./town";
 import { lastWatch, siegeCamp } from "./relief";
 import { battleFavour } from "./letters";
@@ -138,7 +139,7 @@ export function watchAt(w: World, at: number): Side | undefined {
   if (side !== undefined && lastWatch(w, side).length === 2) return side;
 }
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
-  const orders: FieldOrder[] = [];
+  const orders: FieldOrder[] = bellOrders(w, q);
   const favour = battleFavour(w, q);
   if (favour)
     orders.push({

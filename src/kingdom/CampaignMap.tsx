@@ -273,7 +273,11 @@ export function CampaignMap({
                 onChange={(e) => setGrand(e.target.value === "grand")}
               >
                 <option value="classic">Classic · 45 sites</option>
-                <option value="grand">Grand · 135 sites</option>
+                <option value="grand">
+                  {id === 1
+                    ? "Grand · The buried bell · 135 sites"
+                    : "Grand · 135 sites"}
+                </option>
               </select>
             </label>
             <MapSeed seed={seed} set={setSeed} />

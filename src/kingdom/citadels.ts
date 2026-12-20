@@ -114,9 +114,11 @@ export function gateStats(
     d = owner === null ? undefined : w.sides[owner];
   const rank = capital && d ? keepTier(d) : 1;
   const roads =
-    capital && w.road && owner !== null && owner < 2
-      ? w.road.supply[owner].filter((i) => w.map[i].owner !== attacker).length
-      : 0;
+    capital && w.bells && at === home[0]
+      ? Math.min(2, w.bells.rescued.length)
+      : capital && w.road && owner !== null && owner < 2
+        ? w.road.supply[owner].filter((i) => w.map[i].owner !== attacker).length
+        : 0;
   const max =
     (capital ? 120 : 85) +
     (rank - 1) * 35 +

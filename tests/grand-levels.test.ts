@@ -12,8 +12,11 @@ import { startWorld } from "../src/kingdom/world";
 import { welcomeRecruit } from "../src/kingdom/tavern";
 
 const start = () => startWorld(0, false, false, undefined, "River", 2, true);
-it("applies the Grand Ironhold table only to new wars and all their rulers", () => {
-  for (const p of start().sides) {
+it("applies the slower Grand table to both rulers in fresh Ironhold and Blackwood wars", () => {
+  for (const p of [
+    ...start().sides,
+    ...startWorld(1, false, false, undefined, "River", 2, true).sides,
+  ]) {
     expect(p.save.xpCurve).toBe("ironhold");
     expect(xpAtLevel(p.save, 7)).toBe(600);
     expect(xpAtLevel(p.save, 8)).toBe(708);
@@ -34,7 +37,8 @@ it("applies the Grand Ironhold table only to new wars and all their rulers", () 
     old,
     fresh(),
     startWorld(0).sides[0].save,
-    startWorld(1, false, false, undefined, "River", 2, true).sides[0].save,
+    startWorld(1).sides[0].save,
+    startWorld(2, false, false, undefined, "River", 2, true).sides[0].save,
   ]) {
     s.xp[0] = 2900;
     expect(knightLevel(s, 0)).toBe(30);

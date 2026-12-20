@@ -2,6 +2,8 @@
 
 Design and playtest targets for phases 18–26. See the [roadmap](../ROADMAP.md) for verified features. Classic is the default map size. Choose **Kingdoms → Customize → Grand** for the larger maps and branching construction. The King's Road also has an experimental war council in Grand.
 
+Grand Blackwood adds [The buried bell](blackwood.md), a choice between breaking the curse and leading a survivors’ coalition into Briar Hold.
+
 ## How to check the current prototype
 
 Run `node scripts/grand.mjs` to check 100 layouts per realm, including the authored opening. It checks walkable connectivity, the river barrier, the first three destinations and rescue availability. These are geometry and recruitment checks. They do not measure party strength, player retention or device frame rates.

@@ -1,3 +1,14 @@
+import {
+  createBells,
+  type Bells,
+  bellGuard,
+  settleBells,
+  shelter,
+  survivorAid,
+  toll,
+  blackwoodPriority,
+  bellLevel,
+} from "./blackwood";
 import { intercept } from "./interception";
 import { type Postbag, spendFavour } from "./letters";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
@@ -206,6 +217,7 @@ export type Lord = {
 };
 import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
+  bell?: boolean;
   breach?: { health: number[]; camp?: number };
   replay?: boolean;
   foreign?: number;
@@ -259,6 +271,7 @@ export type Sighting = {
 };
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 export type World = {
+  bells?: Bells;
   regions?: Accounts;
   letters?: Postbag;
   sightings?: Sighting[];
@@ -319,10 +332,13 @@ export const holdings = (w: World, side: Side) =>
   w.map.filter((p) => p.owner === side && p.kind !== "C").length;
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
   16 + w.chapter + (w.veteran ? 4 : 0);
+export const siegeWins = (w: World, s: Side) =>
+  requiredWins(w) - (w.bells && s === 0 ? 5 : 0);
 export const ready = (w: World, s: Side) =>
   w.road
     ? siegeRight(w, s)
-    : w.sides[s].wins >= requiredWins(w) &&
+    : (!w.bells || s !== 0 || w.bells.rescued.length >= 2) &&
+      w.sides[s].wins >= siegeWins(w, s) &&
       holdings(w, s) >= 5 &&
       w.sides[s].seals.length >= campaign[w.chapter].target;
 export const leader = (w: World, s: Side) =>
@@ -591,7 +607,7 @@ export function forwardPost(
   s: Side = 0,
 ) {
   const stops = route.forage;
-  if (!w.road || !stops?.length) return;
+  if ((!w.road && !w.bells) || !stops?.length) return;
   const b = nav.board,
     counts = new Map<number, number>();
   for (const id of stops) {
@@ -652,7 +668,9 @@ export function startWorld(
     const save = {
       ...fresh(),
       kingdom: true,
-      ...(grand && chapter === 0 ? { xpCurve: "ironhold" as const } : {}),
+      ...(grand && (chapter === 0 || chapter === 1)
+        ? { xpCurve: "ironhold" as const }
+        : {}),
       shards: 200,
       gold: 500,
       ore: 12,
@@ -690,6 +708,22 @@ export function startWorld(
     w.road = charter(w.map);
     for (const p of w.sides)
       p.seen.push(...w.road.seats, ...w.road.supply.flat());
+  }
+  if (grand && chapter === 1) {
+    const b = (w.bells = createBells(w.map));
+    for (const side of w.sides)
+      side.seen = [
+        ...new Set([
+          ...side.seen,
+          ...b.shrines,
+          ...b.verses,
+          b.source,
+          10,
+          27,
+          16,
+          35,
+        ]),
+      ];
   }
   foundCouncil(w, count, () => lord(1));
   explore(w, 0);
@@ -803,6 +837,7 @@ export function threatened(w: World, i: number, s: Side = 0) {
     return true;
   if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
   if (villageWatch(w, s, i)) return true;
+  if (w.bells?.risen.includes(i)) return s === 0;
   if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
@@ -873,6 +908,7 @@ export function foes(w: World, challenge: Challenge) {
     return fieldTeam(w.sides[challenge.foreign ?? flag(w, at)!].save.team);
   if (challenge.underground !== undefined)
     return sentries(challenge.underground);
+  if (challenge.bell) return [...bellGuard];
   const roaming = challenge.replay ? undefined : hunting(w, challenge);
   if (roaming !== undefined) return [roaming];
   const c = campaign[w.chapter],
@@ -896,6 +932,7 @@ export function foes(w: World, challenge: Challenge) {
       : [lord, ...(d ? c.guards : c.team.slice(1)).slice(0, 3)];
   }
   if (holdingPrisoners(w, at)) return [14, 12, 13, 12];
+  if (w.bells?.risen.includes(at)) return [14, 13, 18, 14];
   if (villageWatch(w, attacker, at)) return [14, 12, 13, 18];
   if (v.fortified || castleTown(w.chapter, at)) return [14, 12, 13, 14];
   if (v.kind === "P") return [14, c.guards[0], 13, 18];
@@ -1047,7 +1084,7 @@ export function makeBattle(
   };
   return createBattle(save, 0, random, mode, undefined, {
     initialHealth:
-      type === "field" && w.road
+      type === "field" && (w.road || w.bells)
         ? [...save.team, ...lineup].map(
             (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
           )
@@ -1071,8 +1108,12 @@ export function makeBattle(
       ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
     ],
     foes: lineup,
-    lv: below ? 5 + w.chapter + (w.veteran ? 4 : 0) : difficulty(w, at),
-    boss: type === "gate",
+    lv: challenge.bell
+      ? bellLevel(w)
+      : below
+        ? 5 + w.chapter + (w.veteran ? 4 : 0)
+        : difficulty(w, at),
+    boss: type === "gate" || !!challenge.bell,
     rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
     bonus: (id, friendly) => {
       const s = friendly ? ally : duel ? 1 : defender;
@@ -1138,6 +1179,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     note(w, "The captives are safe. Choose an Epic knight at the tavern.");
   }
   roadArrival(w, s, i);
+  if (!s && w.bells) shelter(w, i);
   if (!s) carterTip(w, i, (t) => note(w, t));
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
   if (cleared && v.kind === "P") {
@@ -1298,6 +1340,9 @@ export function march(
 
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
+  if (q.bell) return "The buried bell · " + v.name;
+  if (q.type === "neutral" && w.bells?.risen.includes(q.at))
+    return "The risen · " + v.name;
   if (q.replay) return "Gear hunt · " + v.name;
   if (q.type === "border")
     return nameOf(w, q.foreign ?? flag(w, q.at)!) + " · " + v.name;
@@ -1351,7 +1396,7 @@ export function rewards(w: World, q: Challenge): Spoils {
   let xp = repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4;
   let outgrown = false;
   if (
-    w.road &&
+    (w.road || w.bells) &&
     q.type === "neutral" &&
     !repeat &&
     q.underground === undefined &&
@@ -1487,7 +1532,14 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const chart = w.sides[victor].contract;
   const digging = chart?.stage === "map" && chart.target === at;
   const hp = fight.frames.at(-1)!.hp;
-  if ((type === "field" || type === "last") && w.road) {
+  if (w.bells)
+    settleBells(
+      w,
+      q,
+      attackingWin,
+      hp.some((h, i) => h === 0 && fight.ids[i] >= 0),
+    );
+  if ((type === "field" || type === "last") && (w.road || w.bells)) {
     // Winning a skirmish does not refresh the company before a follow-up
     // attack. Track actual participants, never the transient battle slots.
     const holding = (w.sides[victor].fieldHealth ??= {});
@@ -1560,25 +1612,28 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     selectArmy(w, other(attacker), 0);
     revealArmy(w.sides[other(attacker)]);
     w.pending = { attacker, at, type: "last" };
-    if (w.road) {
+    if (w.road || w.bells) {
       // Against automatic militia the invaders always occupy the first four slots.
       const offset = duel ? attacker * 4 : 0;
       const camp = siegeCamp(w, attacker);
+      const aid = attacker === 0 ? survivorAid(w) : 0;
       const health = hp
         .slice(offset, offset + 4)
         .map((current, i) =>
           Math.min(
             1,
             current / fight.units[offset + i].hp +
-              (camp === undefined ? 0 : campHealing / 100),
+              (camp === undefined ? aid : campHealing) / 100,
           ),
         );
       w.pending.breach = { health, camp };
       note(
         w,
-        (camp === undefined
-          ? "No siege camp"
-          : "Surgeons from " + w.map[camp].name) +
+        (aid
+          ? "Survivors restore " + aid + "% HP"
+          : camp === undefined
+            ? "No siege camp"
+            : "Surgeons from " + w.map[camp].name) +
           " · " +
           health.filter(Boolean).length +
           " attackers enter the keep.",
@@ -1697,6 +1752,7 @@ function* upkeep(w: World) {
     delete w.parley;
   }
   roadDawn(w);
+  toll(w);
   storyDawn(w, (t) => note(w, t));
   refreshHall(w);
   const monday = w.day % 7 === 1,
@@ -1873,7 +1929,7 @@ export function govern(w: World, s: Side) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
     const guard = reserves(p);
-    if (!w.road) p.garrison = guard.slice(0, 4);
+    if (!w.road && !w.bells) p.garrison = guard.slice(0, 4);
     else {
       // A posted squad replaces the entire gate militia, even if only one knight is sent.
       const strength = (id: number) =>
@@ -2117,6 +2173,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           priority(at) +
           (detached?.supply[1].includes(at) ? 0 : crownPriority(w, at)) +
           localPriority(w, at) +
+          blackwoodPriority(w, at) +
           (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
           nav.dist[nav.board.at(at)] / 40,
       };
@@ -2149,7 +2206,7 @@ function moveRival(w: World, trace?: number[]) {
     if (!target) break;
     let trip = nav.plan(target.at);
     if (
-      w.road &&
+      (w.road || w.bells) &&
       trip?.forage &&
       p.stone >= 9 &&
       p.wood >= 9 &&
@@ -2260,7 +2317,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (
     !w.veteran &&
     w.day % 2 === 0 &&
-    w.day <= (w.road ? 4 : 32 - w.chapter * 2)
+    w.day <= (w.road || w.bells ? 4 : 32 - w.chapter * 2)
   ) {
     note(w, leader(w, 1) + " mustered reserves.");
     yield* upkeep(w);
@@ -2287,11 +2344,15 @@ export function honours(w: World) {
   const p = w.sides[0];
   return [
     w.winner === 0 &&
-      (w.road?.ending === "Coronation"
-        ? "Crowned by council"
-        : w.road?.ending === "Surrender"
-          ? "Peacemaker"
-          : "Conqueror"),
+      (w.bells?.ending === "Silence"
+        ? "Bell breaker"
+        : w.bells?.ending === "Coalition"
+          ? "Voice of the living"
+          : w.road?.ending === "Coronation"
+            ? "Crowned by council"
+            : w.road?.ending === "Surrender"
+              ? "Peacemaker"
+              : "Conqueror"),
     w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
     w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
     w.winner === 0 && w.veteran && "Veteran",

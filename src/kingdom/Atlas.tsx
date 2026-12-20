@@ -1,3 +1,4 @@
+import { BellMark } from "./BellCouncil";
 import { WarTable } from "./WarTable";
 import { trotRate } from "../hoofbeats";
 import { playHoofbeat } from "../music";
@@ -909,6 +910,10 @@ export function Atlas({
                 data-site={id}
                 data-important={
                   !!(
+                    (w.bells &&
+                      (w.bells.shrines.includes(id) ||
+                        w.bells.risen.includes(id) ||
+                        w.bells.source === id)) ||
                     v.kind === "C" ||
                     v.kind === "P" ||
                     goal ||
@@ -949,6 +954,7 @@ export function Atlas({
                     {nameOf(w, foreign)}
                   </span>
                 )}
+                {w.bells && <BellMark w={w} id={id} />}
                 {v.fortified && (
                   <span className="estateShield">
                     <Shield size={20} />

@@ -1,3 +1,4 @@
+import { districtFire } from "./blackwood";
 import { pact } from "./diplomacy";
 import type { World } from "./world";
 import { home, production, type Side } from "./realms";
@@ -158,9 +159,16 @@ export function supplyRoute(lines: Supply, at: number) {
 // Columns at home can requisition grain from the surrounding countryside.
 // Beyond it the company must carry provisions or forage on the road.
 export function provisioned(w: World, s: Side, lines: Supply) {
-  if (!w.road) return;
+  if (!w.road && !w.bells) return;
   const posts = new Set<number>();
+  // Graves carry the king's armies. Dawn flames feed the living.
+  const unquiet = new Set(w.bells?.risen.map((id) => districtFire(w, id)));
   for (const [id, v] of w.map.entries()) {
+    if (w.bells) {
+      const parish = districtFire(w, id)!;
+      if (s === 0 ? w.bells.fires[parish] === "dawn" : unquiet.has(parish))
+        posts.add(id);
+    }
     if ((s === 0 ? v.x : 14 - v.x) < 3) posts.add(id);
     if (v.owner !== s || !production[v.kind]) continue;
     if (lines.linked.has(id) || v.fortified) posts.add(id);

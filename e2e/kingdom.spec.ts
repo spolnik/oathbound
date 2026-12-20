@@ -2942,3 +2942,183 @@ test("Kingdoms sorts by highest level without changing recruitment or party orde
   await click("Reset all");
   await expect(page.getByLabel("Sort by")).toHaveValue("Highest level");
 });
+
+for (const width of [390, 1366])
+  test(
+    "Grand Blackwood opens both routes and keeps a sanctuary oath at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = startWorld(1, false, false, undefined, "", 2, true);
+      const book = emptyBook();
+      book.last = 1;
+      book.games[1] = w;
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.setDefaultTimeout(7500);
+      w.day = 11;
+      const b = w.bells!,
+        p = w.sides[0];
+      p.position = b.shrines[0];
+      w.map[p.position].next = 17;
+      b.rescued = [10, 27];
+      b.graves = [2];
+      b.risen = [30];
+      await seedWorld(page, book);
+      const click = (label: string | RegExp) => button(page, label).click();
+      const open = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 11");
+      };
+      await open();
+      await click(/Borrow the king’s fire/);
+      await click("Bell council");
+      const modal = page.getByRole("dialog", { name: "The buried bell" });
+      await expect(modal).toContainText("Choose one reward");
+      await click(/Recruit Seraph/);
+      await expect(modal).toContainText("Seraph guards the caravan");
+      await click("Close bell council");
+      await page.reload();
+      await open();
+      await click("Bell council");
+      await expect(modal).toContainText("Seraph guards the caravan");
+      await expect(modal).toContainText("Borrowed fire · 3 battles left");
+      await expect(modal).toContainText("Flames 1/3");
+      expect(
+        await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({
+        path: ".cache/blackwood-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await click(/Middle Pass · Bell/);
+      await expect(modal).toBeHidden();
+      await expect(page.locator('.mapPlace[data-site="23"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await page.screenshot({
+        path: ".cache/blackwood-map-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await click("Knights");
+      await expect(page.locator(".rosterList")).toContainText("Seraph");
+      expect(errors).toEqual([]);
+    },
+  );
+for (const siege of [false, true])
+  test(
+    "Grand Blackwood keeps the ending after reload at " +
+      (siege ? "Briar Hold" : "the bell"),
+    async ({ page }) => {
+      test.setTimeout(80000);
+      const w = startWorld(1, false, false, undefined, "", 2, true),
+        book = emptyBook();
+      book.last = 1;
+      book.games[1] = w;
+      w.day = 29;
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.setDefaultTimeout(8000);
+      w.seenScenes = [0, 1, 2];
+      const b = w.bells!,
+        p = w.sides[0];
+      p.seals = [...b.verses];
+      if (siege) {
+        p.position = w.map[26].links[0];
+        p.moves = 6;
+        p.seen = w.map.map((_, i) => i);
+        p.wins = 12;
+        b.rescued = [10, 27];
+        for (const v of w.map) if (production[v.kind]) v.owner = 0;
+      } else {
+        p.position = b.source;
+        p.seals.push(b.source);
+        w.map[b.source].next = 35;
+        for (const i of b.shrines) b.fires[i] = "dawn";
+      }
+      p.save.xp.fill(xpAtLevel(p.save, 50));
+      p.save.gear = p.save.team.flatMap((owner) =>
+        [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+          ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+          owner,
+          plus: 16,
+        })),
+      );
+      await seedWorld(page, book);
+      const click = (label: string) => button(page, label).click();
+      await click("Kingdoms");
+      await click("Resume · Day 29");
+      if (siege) {
+        await click("Find enemy capital");
+        await click("Begin siege");
+        await playOut(page);
+        await expect(page.locator(".result")).toContainText(
+          "Survivors restore 24% HP",
+        );
+        await click("Face the defending army");
+      } else await click("Fight the king’s echo");
+      await playOut(page);
+      await click("End campaign");
+      await expect(
+        page.getByRole("dialog", { name: "Campaign story" }),
+      ).toContainText(
+        siege ? "A lantern in every window" : "The name left in the bell",
+      );
+      await page.screenshot({
+        path: siege
+          ? ".cache/blackwood-coalition.jpg"
+          : ".cache/blackwood-ending.jpg",
+        animations: "disabled",
+      });
+      await click("Skip story");
+      await expect(page.locator(".warEnd")).toContainText(
+        siege ? "The survivors took Briar Hold" : "The bell is broken",
+      );
+      await page.reload();
+      await click("Kingdoms");
+      await expect(page.locator(".honours")).toContainText(
+        siege ? "Voice of the living" : "Bell breaker",
+      );
+      expect(errors).toEqual([]);
+    },
+  );
+
+test("Grand Blackwood saves a caravan mid-journey and shelters it on return", async ({
+  page,
+}) => {
+  const w = startWorld(1, false, false, undefined, "", 2, true),
+    book = emptyBook();
+  book.last = 1;
+  book.games[1] = w;
+  w.sides[0].position = 27;
+  w.sides[0].moves = 6;
+  w.map[27].owner = 0;
+  w.seenScenes = [0, 1, 2];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await seedWorld(page, book);
+  const click = (label: string | RegExp) =>
+    button(page, label).click({ timeout: 6000 });
+  const resume = async () => {
+    await click("Kingdoms");
+    await click("Resume · Day 1");
+  };
+  await resume();
+  await click(/Escort families/);
+  await page.reload();
+  await resume();
+  await expect(button(page, "Bell council")).toContainText(
+    "Escort · Lower Reach",
+  );
+  await click("Show Briarwatch");
+  await click(/^March here/);
+  await expect(button(page, "Bell council")).not.toContainText(
+    "Escort · Lower Reach",
+    { timeout: 6000 },
+  );
+  await click("Bell council");
+  await expect(
+    page.getByRole("dialog", { name: "The buried bell" }),
+  ).toContainText("Families 1/2");
+  expect(errors).toEqual([]);
+});

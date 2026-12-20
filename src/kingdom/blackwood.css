@@ -1,0 +1,348 @@
+.bellTrigger,
+.bellPin,
+.bellRecruit,
+.bellChoice,
+.bellExit {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  color: #e7d8b8;
+  border: 1px solid #aa956150;
+  background: #071314bc;
+}
+.bellTrigger {
+  width: 100%;
+  padding: 9px 12px;
+  color: #c0e0d4;
+  font-size: 13px;
+  background: linear-gradient(112deg, #24413f, #111c24 64%);
+  border-color: #9bb29061;
+}
+.bellTrigger span,
+.bellPin span,
+.bellRecruit span {
+  flex: 1;
+}
+.bellTrigger b,
+.bellPin em,
+.bellChoice em,
+.bellRecruit em,
+.bellTrigger em {
+  display: block;
+  font-style: normal;
+}
+.bellTrigger b {
+  font:
+    600 15px Cinzel,
+    serif;
+  color: #ffdea0;
+}
+.bellTrigger em,
+.bellPin em,
+.bellChoice em,
+.bellRecruit em {
+  font-size: 12px;
+  color: #b9c9c5;
+  line-height: 1.45;
+}
+.bellCouncil {
+  width: min(920px, 95vw);
+  max-width: 95vw;
+  max-height: 93dvh;
+  padding: 0;
+  margin: auto;
+  overflow: auto;
+  color: #f8eaca;
+  background: radial-gradient(ellipse at 50% 0%, #274340, #0b171d 54%, #081014);
+  border: 1px solid #af9966;
+  box-shadow: 0 12px 96px #000b;
+  scrollbar-color: #826b46 #0c1519;
+  overscroll-behavior: contain;
+}
+.bellCouncil::backdrop {
+  background: #010609db;
+  backdrop-filter: blur(4px);
+}
+.bellHero {
+  width: 100%;
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  aspect-ratio: 4;
+  min-height: 155px;
+}
+.bellHero > div:first-child,
+.bellHero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.bellHero::before {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(transparent 25%, #07151833 48%, #112429),
+    linear-gradient(65deg, #0b131b8c, transparent 65%);
+}
+.bellHero > div:last-child {
+  padding: 10px clamp(15px, 3vw, 32px) 2px;
+  text-shadow: 0 2px 6px black;
+}
+.bellHero small {
+  color: #ffe8b7;
+  letter-spacing: 0.18em;
+}
+.bellHero h2 {
+  color: #fff3d4;
+  font:
+    600 clamp(23px, 4vw, 40px)/1.1 Cinzel,
+    serif;
+  margin: 5px 0;
+}
+.bellExit {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #08151ce6;
+}
+.bellBody {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 15px;
+  padding: clamp(12px, 2.4vw, 26px);
+}
+.bellBody p,
+.bellSite p {
+  margin: 4px 0;
+  font:
+    14px/1.45 Inter,
+    sans-serif;
+  color: #c2d0cb;
+}
+.bellBody strong,
+.bellSite strong,
+.bellRisk b {
+  font-size: 13px;
+  color: #f6d293;
+}
+.bellForecast {
+  display: flex;
+  gap: 15px;
+}
+.bellForecast > svg {
+  flex: none;
+  color: #94d4ca;
+  margin-top: 3px;
+}
+.bellForecast strong {
+  font:
+    600 17px Cinzel,
+    serif;
+}
+.bellRoutes,
+.bellPins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.bellRoutes section,
+.bellOath,
+.bellSite {
+  border: 1px solid #bca26860;
+  background: linear-gradient(140deg, #1d313280, #091316);
+  padding: 13px;
+  min-width: 0;
+}
+.bellStrip {
+  margin: -13px -13px 10px;
+  aspect-ratio: 4/1;
+  border-bottom: 1px solid #bca26888;
+}
+.bellRoutes h3,
+.bellOath h3,
+.bellSite h3 {
+  margin: 0 0 7px;
+  font:
+    600 19px/1.24 Cinzel,
+    serif;
+  color: #f9ddaf;
+}
+.bellPins {
+  gap: 6px;
+}
+.bellRoutes .bellPins {
+  margin-top: 11px;
+}
+.bellPin,
+.bellRecruit,
+.bellChoice {
+  width: 100%;
+  padding: 9px 8px;
+  line-height: 1.3;
+  font-size: 14px;
+  min-height: 48px;
+}
+.bellPin[data-met="true"] {
+  color: #a1e4c4;
+  border-color: #70a98870;
+}
+.bellPin span {
+  overflow-wrap: anywhere;
+}
+.bellPin svg {
+  flex-shrink: 0;
+}
+.bellChoice {
+  display: block;
+  margin-top: 7px;
+}
+.bellChoice.shadow {
+  border-color: #9177b4;
+  color: #ebccff;
+  background: #211831;
+}
+.bellRisk button {
+  display: flex;
+  align-items: center;
+  color: #82d8c1;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.bellRecruit {
+  margin-top: 7px;
+}
+.bellRecruit .face {
+  width: 48px;
+}
+.bellOath .bellStrip {
+  aspect-ratio: 6/1;
+  background-size: 102% auto !important;
+}
+.bellOath:has(.bellRecruit) {
+  order: -1;
+}
+.bellBody .bellDebt {
+  padding: 8px 12px;
+  color: #e4c2fb;
+  background: #23172fb0;
+  border-left: 2px solid #b394ec;
+}
+:is(.bellTrigger, .bellPin, .bellChoice, .bellRecruit, .bellExit):hover {
+  background-color: #2d4541;
+  border-color: #f9d79c;
+  filter: brightness(1.15);
+}
+.mapPlace .bellMark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -3px;
+  left: 2%;
+  pointer-events: none;
+  width: 27px;
+  height: 31px;
+  background: linear-gradient(135deg, #374939, #0a1718 70%);
+  clip-path: polygon(0 0, 100% 0, 100% 79%, 50% 100%, 0 79%);
+  padding: 0 0 3px;
+  color: #ffdf9a;
+  border: 1px solid currentColor;
+}
+.mapPlace .bellMark[data-fire="risen"] {
+  background: #511e29;
+  color: #ff9584;
+}
+.mapPlace .bellMark[data-fire="shadow"] {
+  color: #eed2ff;
+  background: #4b265b;
+}
+.mapPlace .bellMark[data-fire="dawn"] {
+  color: #ffe6a4;
+  background: #85531a;
+}
+.mapPlace .bellMark[data-fire="bell"] {
+  color: #a5fff0;
+  background: #0d5346;
+}
+.mapPlace .bellMark:has(~ .rescueMark) {
+  left: 70%;
+}
+@media (max-width: 720px) {
+  .bellRoutes {
+    grid-template-columns: 1fr;
+  }
+  .bellForecast {
+    gap: 7px;
+  }
+  .bellPin {
+    padding: 9px 6px;
+    gap: 5px;
+  }
+  .bellPin > svg:last-child {
+    display: none;
+  }
+  .bellOath .bellStrip {
+    aspect-ratio: 4/1;
+  }
+  .bellHero {
+    min-height: 141px;
+  }
+  .bellBody p,
+  .bellSite p {
+    font-size: 13px;
+  }
+  .bellTrigger {
+    padding: 6px 9px;
+  }
+}
+.bellCouncil .bellReturn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  color: #edce95;
+  border-top: 1px solid #977b57;
+  background: #152427;
+  font:
+    600 15px Cinzel,
+    serif;
+}
+.bellReturn:hover {
+  background: #304540;
+}
+.bellSite .bellChoice {
+  margin-bottom: 3px;
+}
+
+.bellVerse {
+  padding: 16px;
+  text-align: center;
+  background: linear-gradient(130deg, #24373d88, #0e252577);
+  border-block: 1px solid #b8945e66;
+}
+.bellVerse h3 {
+  margin: 0 0 8px;
+  font:
+    600 19px Cinzel,
+    serif;
+  color: #ffddac;
+}
+.bellVerse p {
+  font:
+    italic 17px/1.5 Georgia,
+    serif;
+  color: #f2e7ca;
+}
+.bellVerse em {
+  font:
+    13px Inter,
+    sans-serif;
+  color: #95aba8;
+}
+.bellVerse strong {
+  display: block;
+  margin-top: 12px;
+}

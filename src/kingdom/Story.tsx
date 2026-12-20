@@ -1,3 +1,5 @@
+import { bellPainting } from "./BellCouncil";
+import { debt } from "./blackwood";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronRight, Play, X } from "lucide-react";
 import { chapters, names } from "../game";
@@ -173,6 +175,27 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.bells && scene === 3) {
+    const borrowed = debt(w.bells);
+    if (w.bells.ending === "Silence")
+      return [
+        "The name left in the bell",
+        "Osric puts his palm against the bronze. Three distant flames gutter. He strikes once for every name in the mould. At the last stroke, the roots draw back and an ordinary morning comes through the windows.",
+        borrowed
+          ? "The king lent me his fire. I promised him a voice. Take mine and leave hers in peace."
+          : "I remember the verse she got wrong. That’s the part I’m keeping.",
+      ];
+    if (w.bells.ending === "Coalition")
+      return [
+        "A lantern in every window",
+        "The gates of Briar Hold fall inwards. The families of " +
+          w.bells.rescued.map((i) => w.map[i].name).join(", ") +
+          " bring their lamps into the keep. One by one they speak the names of the missing until the bell can borrow no more voices.",
+        borrowed
+          ? "I owe the dark a little light. Leave my lantern burning here."
+          : "One more name. Then we can all go home.",
+      ];
+  }
   const kind = w.road?.ending;
   if (!kind || scene < 3 || kind === "Conquest") return;
   if (scene === 3 && kind === "Surrender") {
@@ -253,10 +276,27 @@ export function Story({
         <div
           aria-hidden
           className="storyVista"
-          style={{
-            backgroundPosition:
-              (chapter % 2) * 100 + "% " + Math.floor(chapter / 2) * 50 + "%",
-          }}
+          style={
+            w.bells
+              ? bellPainting(
+                  scene === 3
+                    ? w.bells.ending === "Silence"
+                      ? 2
+                      : 1
+                    : scene === 1
+                      ? 1
+                      : scene === 4
+                        ? 3
+                        : 0,
+                )
+              : {
+                  backgroundPosition:
+                    (chapter % 2) * 100 +
+                    "% " +
+                    Math.floor(chapter / 2) * 50 +
+                    "%",
+                }
+          }
         />
         <div aria-hidden className="storyWeather">
           {Array.from({ length: 42 }, (_, i) => (
@@ -299,7 +339,9 @@ export function Story({
         <span>
           {line === 1 && scene < 3
             ? scene === 2
-              ? "Prepare the siege of " + c.citadel
+              ? w.bells
+                ? "Choose the bell or Briar Hold"
+                : "Prepare the siege of " + c.citadel
               : objective(chapter)
             : ""}
         </span>

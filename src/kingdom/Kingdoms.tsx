@@ -1,3 +1,5 @@
+import { survivorAid } from "./blackwood";
+import { AtBell, BellCouncil } from "./BellCouncil";
 import { Forage } from "./Forage";
 import { Pursuit, Readiness } from "./Pursuit";
 import { RallyPanel } from "./RallyPanel";
@@ -142,7 +144,7 @@ import {
   build,
   buildings,
   canBuild,
-  requiredWins,
+  siegeWins,
   ready,
   catchUp,
   observed,
@@ -480,13 +482,17 @@ function Realm({
                   )
                   .join(" · ")}
                 <br />
-                {pending.breach.camp === undefined
-                  ? "No siege camp. Gate losses carry into the keep."
-                  : "Treated by surgeons from " +
-                    w.map[pending.breach.camp].name +
-                    " (+" +
-                    campHealing +
-                    "% HP)."}
+                {w.bells && pending.attacker === 0
+                  ? "Survivors restore " +
+                    survivorAid(w) +
+                    "% HP after the breach."
+                  : pending.breach.camp === undefined
+                    ? "No siege camp. Gate losses carry into the keep."
+                    : "Treated by surgeons from " +
+                      w.map[pending.breach.camp].name +
+                      " (+" +
+                      campHealing +
+                      "% HP)."}
               </p>
             )}
             {pending?.breach && (
@@ -708,9 +714,13 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.road?.ending
-                ? w.road.ending + " secured your claim. "
-                : c.citadel + " has fallen. ") +
+            ? (w.bells?.ending === "Silence"
+                ? "The bell is broken. Briar Hold opened its gates. "
+                : w.bells?.ending === "Coalition"
+                  ? "The survivors took Briar Hold. "
+                  : w.road?.ending
+                    ? w.road.ending + " secured your claim. "
+                    : c.citadel + " has fallen. ") +
               "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
@@ -943,6 +953,22 @@ function Realm({
                     ? " · Royal mail"
                     : null}
               </button>
+              {w.bells && tab === "Map" && !journey && !turn && (
+                <BellCouncil
+                  w={w}
+                  edit={edit}
+                  locate={(i) => {
+                    select(i);
+                    center((n) => n + 1);
+                    if (matchMedia("(max-width:920px)").matches)
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector(".warOrders .destination")
+                          ?.scrollIntoView({ block: "start" }),
+                      );
+                  }}
+                />
+              )}
               {w.council && (
                 <button
                   className="envoys"
@@ -1509,6 +1535,7 @@ function Destination({
         )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       <AtEstate {...{ w, selected, locate, edit }} />
+      {w.bells && <AtBell {...{ w, selected, locate, edit }} />}
       {q && <FavourPreview w={w} q={q} />}
       {q?.type === "gate" && <FavourPreview w={w} q={{ ...q, type: "last" }} />}
       {w.hall?.rescueAt === selected &&
@@ -1571,6 +1598,12 @@ function Destination({
                 : ". Breach quickly to silence towers."}{" "}
               Walls block 28% of strikes until breached.
             </p>
+            {w.bells && (
+              <p>
+                The families restore {survivorAid(w)}% HP after the breach. Each
+                safe village adds 12%, up to 48%.
+              </p>
+            )}
             {defense && (
               <SiegeForecast
                 w={w}
@@ -1673,14 +1706,17 @@ function Destination({
                   <>
                     Before the siege ·{" "}
                     {[
+                      w.bells &&
+                        w.bells.rescued.length < 2 &&
+                        2 - w.bells.rescued.length + " more evacuations",
                       campaign[w.chapter].target > p.seals.length &&
                         campaign[w.chapter].target -
                           p.seals.length +
                           " more chapter sites",
                       holdings(w, 0) < 5 &&
                         5 - holdings(w, 0) + " more estates",
-                      p.wins < requiredWins(w) &&
-                        requiredWins(w) - p.wins + " more victories",
+                      p.wins < siegeWins(w, 0) &&
+                        siegeWins(w, 0) - p.wins + " more victories",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -1765,13 +1801,19 @@ function Goals({ w }: { w: World }) {
           {p.seals.length}/{c.target}
         </strong>
       </p>
+      {w.bells && (
+        <p>
+          Evacuate villages{" "}
+          <strong>{Math.min(2, w.bells.rescued.length)}/2</strong>
+        </p>
+      )}
       <p>
         Hold estates <strong>{holdings(w, 0)}/5</strong>
       </p>
       <p>
         Win battles{" "}
         <strong>
-          {p.wins}/{requiredWins(w)}
+          {p.wins}/{siegeWins(w, 0)}
         </strong>
       </p>
       {ready(w, 1) && (
@@ -2268,6 +2310,14 @@ function Journal({
             Stables cut movement costs by 40% on roads around supplied villages
             and adjacent holdings. {routes.relays.size} sites served.
           </p>
+          {w.bells && (
+            <p>
+              Foraging costs 20 extra MP per step in unprovisioned territory, or
+              5 with tier III Stables. A dawn flame supplies your entire parish.
+              The risen supply the king in theirs. Defeat them or light either
+              flame to break that link.
+            </p>
+          )}
           {w.road && (
             <p>
               Outside the home districts, each step costs extra MP for foraging.
@@ -2291,7 +2341,7 @@ function Journal({
         {w.veteran
           ? "The rival marches every day."
           : w.road
-            ? "Darius musters on days 2, 4 and 6, then marches every day."
+            ? "Darius musters on days 2 and 4, then marches every day."
             : "The rival spends alternate days mustering reserves early in the campaign."}
       </p>
       <p>
@@ -2311,15 +2361,21 @@ function Journal({
         Unspent movement expires at dawn. Stables add 125, 175 or 225 points
         each day as they improve. Explore the mist to reveal sites and caches.
         Capture mines and villages to fund your castle.{" "}
-        {w.road ? (
+        {w.bells ? (
+          "To break the bell, light all three sanctuaries and clear one ruin in each parish. For a siege, evacuate two villages, hold five estates, clear three ruins and win " +
+          siegeWins(w, 0) +
+          " battles. The king needs " +
+          siegeWins(w, 1) +
+          " wins, three ruins and five estates."
+        ) : w.road ? (
           "Both grain villages protect the home districts with Defense up and Counterattack for two turns. Capture one to disrupt that protection. An iron mine or a tier II Blacksmith enables a siege."
         ) : (
           <>
             Each crown needs five estates, the chapter objective and{" "}
-            {requiredWins(w)} victories to siege.
+            {siegeWins(w, 0)} victories to siege.
           </>
         )}{" "}
-        Both sides must break the gate and beat the returning army.
+        A siege requires breaking the gate and beating the returning army.
       </p>
       {w.road && (
         <p>

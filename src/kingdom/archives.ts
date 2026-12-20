@@ -1,3 +1,4 @@
+import { createBells } from "./blackwood";
 import { chapters, names } from "../game";
 import { land, travel } from "./land";
 import { navigation, type World, type Chronicle } from "./world";
@@ -84,6 +85,60 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
+  if (w.bells !== undefined) {
+    const bells = w.bells;
+    if (!bells || w.chapter !== 1 || !w.grand) return damaged();
+    bells.verses ??= createBells(w.map).verses;
+    const validSites = (ids: unknown, kinds: string[]) =>
+      Array.isArray(ids) &&
+      new Set(ids).size === ids.length &&
+      ids.every(
+        (id) => Number.isInteger(id) && kinds.includes(w.map[id]?.kind),
+      );
+    if (
+      !validSites(bells.shrines, ["H"]) ||
+      bells.shrines.length !== 3 ||
+      !Array.isArray(bells.verses) ||
+      !validSites([...bells.verses, bells.source], ["R"]) ||
+      bells.verses.length !== 3 ||
+      !Array.isArray(bells.graves) ||
+      !Array.isArray(bells.risen) ||
+      !validSites([...bells.graves, ...bells.risen], ["R", "B", "H"]) ||
+      (bells.escorts !== undefined &&
+        (!bells.escorts ||
+          typeof bells.escorts !== "object" ||
+          Array.isArray(bells.escorts) ||
+          Object.keys(bells.escorts).some(
+            (id) => !["0", "1", "2"].includes(id),
+          ))) ||
+      !Array.isArray(bells.rescued) ||
+      !validSites(
+        [...bells.rescued, ...Object.values(bells.escorts ?? {})],
+        ["V"],
+      ) ||
+      !bells.fires ||
+      typeof bells.fires !== "object" ||
+      Array.isArray(bells.fires) ||
+      Object.entries(bells.fires).some(
+        ([site, f]) =>
+          !bells.shrines.some((id) => String(id) === site) ||
+          (f !== "dawn" && f !== "shadow"),
+      ) ||
+      !Number.isInteger(bells.charges) ||
+      bells.charges < 0 ||
+      bells.charges > 9 ||
+      (bells.champion !== undefined && ![-1, 10, 11].includes(bells.champion))
+    )
+      return damaged();
+  }
+  if (
+    w.pending?.bell &&
+    (!w.bells ||
+      w.pending.at !== w.bells.source ||
+      w.pending.attacker !== 0 ||
+      w.pending.type !== "neutral")
+  )
+    return damaged();
   if (
     w.letters !== undefined &&
     (!w.letters ||
