@@ -255,6 +255,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 19 and 26 · Open [Epic worlds](docs/epic-worlds.md) across all six campaigns. Choose from three geographies, share a map code and race the rival for four of six frontier keeps. Verified 600 maps with 247 sites in 14 regions, 1,901 guarded crossings and 147,000 single-site road detours. Passed 557 unit tests, 10 browser scenarios including a third-dawn win and mobile viewport reload, and the production build ([08a9114](https://github.com/spolnik/oathbound/commit/08a9114)).
 
+- [x] Phase 26 · Warn when the rival can win at the next dawn. On the final turn the rival can leave reserves to challenge a reachable keep. Verified the same adjacent counterattack across six realms on days 3, 4 and 43, plus both frontier endings, 558 unit tests, six browser scenarios and the production build ([cc26de4](https://github.com/spolnik/oathbound/commit/cc26de4)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
