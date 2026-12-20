@@ -245,6 +245,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phase 19 · Explore 25 Underkeep rooms and seven shafts in five Grand campaigns. Open a shared toll road or salvage an inscribed Epic weapon at each outer crossing. Karth Deep retains its rails. [The route check](scripts/underroads.mjs) verified 2,000 public fares and 3,000 return paths from the capital on 500 maps after losing every other shaft. Verified 538 unit tests, 11 browser scenarios and the production build ([dc81253](https://github.com/spolnik/oathbound/commit/dc81253)).
 
+- [x] Gallery · Hide and restore custom gear while keeping the camera angle, zoom and stance. The browser remembers the choice. Verified the original mesh and material restoration, portrait comparisons and all seven equipped slots in Knights on desktop and at 390 px ([4b9957e](https://github.com/spolnik/oathbound/commit/4b9957e)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
