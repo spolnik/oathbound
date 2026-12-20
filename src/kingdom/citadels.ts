@@ -88,9 +88,14 @@ export function gateStats(
     owner = w.map[at].owner,
     d = owner === null ? undefined : w.sides[owner];
   const rank = capital && d ? keepTier(d) : 1;
+  const roads =
+    capital && w.road && owner !== null && owner < 2
+      ? w.road.supply[owner].filter((i) => w.map[i].owner !== attacker).length
+      : 0;
   const max =
     (capital ? 120 : 85) +
     (rank - 1) * 35 +
+    roads * 95 +
     (d && hasBranch(d, "Bastion") ? 80 : 0);
   const engine = lord.engine ?? "Ram";
   return {
@@ -104,6 +109,6 @@ export function gateStats(
     tower:
       w.portents?.index === 7
         ? 0
-        : 6 + rank * 2 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
+        : 6 + rank * 2 + roads * 5 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
   };
 }

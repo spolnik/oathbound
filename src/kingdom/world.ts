@@ -93,6 +93,8 @@ import {
   readSociety,
   studied,
   governEconomy,
+  exchange,
+  prices,
   invoke,
 } from "./economy";
 import {
@@ -1321,7 +1323,25 @@ export function govern(w: World, s: Side) {
   const nextBuild = (w.grand ? [keepId, ...order] : [...order, keepId]).find(
     (i) => project(p, i).available,
   );
-  if (nextBuild !== undefined) build(w, s, nextBuild);
+  if (nextBuild !== undefined) {
+    // When construction would stall, price the entire shortfall before buying.
+    if (w.grand && !p.work) {
+      const q = project(p, nextBuild);
+      const goods = ["wood", "stone"] as const;
+      const orders = goods.flatMap((g) =>
+        Array.from(
+          { length: Math.max(0, Math.ceil((q[g] - p[g]) / 3)) },
+          () => g,
+        ),
+      );
+      if (
+        save.gold >=
+        q.gold + orders.reduce((sum, g) => sum + prices(w, s, g).buy, 0)
+      )
+        for (const g of orders) exchange(w, s, g, true);
+    }
+    build(w, s, nextBuild);
+  }
   if (save.gold >= laborCost(w, s) + 300) hireBuilders(w, s);
   if (save.shards >= 100) {
     const before = [...save.roster];
@@ -1400,7 +1420,14 @@ export function govern(w: World, s: Side) {
   const piece = save.gear
     .filter((g) => g.owner !== null)
     .sort((a, b) => a.plus - b.plus)[0];
-  if (piece && save.gold > 750) enhance(save, piece);
+  if (
+    piece &&
+    save.gold >
+      (w.grand && nextBuild !== undefined
+        ? project(p, nextBuild).gold + 400
+        : 750)
+  )
+    enhance(save, piece);
 }
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];

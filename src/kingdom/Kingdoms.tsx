@@ -2,6 +2,7 @@ import { localYield } from "./supply";
 import { BuildingArt } from "./BuildingArt";
 import {
   castleTown,
+  gateStats,
   charters,
   hasBranch,
   specializeTown,
@@ -1171,6 +1172,14 @@ function Destination({
                 ? " and 9% max HP to all defenders."
                 : ". Breach quickly to silence towers."}{" "}
               Walls block 28% of strikes until breached.
+              {capital && w.road && (
+                <>
+                  {" "}
+                  Gate strength {gateStats(w, 0, 0, selected, true).max} · Tower{" "}
+                  {gateStats(w, 0, 0, selected, true).tower}% HP. Seize supply
+                  villages to weaken both.
+                </>
+              )}
             </p>
           </div>
         )}

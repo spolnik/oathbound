@@ -5,7 +5,7 @@ import {
   promises,
   promiseSeat,
   proclaim,
-  seatsHeld,
+  delegates,
   severed,
   siegeRight,
 } from "./crown";
@@ -29,7 +29,7 @@ export function CrownProgress({ w }: { w: World }) {
         <strong>{siegeRight(w, 0) ? "Ready" : "Iron mine or forge II"}</strong>
       </p>
       <p>
-        Council votes <strong>{seatsHeld(w, 0).length}/3</strong>
+        Council votes <strong>{delegates(w, 0).length}/3</strong>
       </p>
       <p>
         Supply roads cut <strong>{severed(w, 0)}/2</strong>
@@ -56,7 +56,8 @@ export function CrownPanel({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const c = w.road!;
-  const votes = seatsHeld(w, 0).length;
+  const present = delegates(w, 0),
+    votes = present.length;
   const visit = (id: number) => (
     <button
       className="link"
@@ -109,8 +110,10 @@ export function CrownPanel({
         <div>
           <h2>Call a coronation</h2>
           <p>
-            Hold a town, fulfil its request and keep its vote. Losing the town
-            breaks your promise. Protect a majority for three dawns.
+            Hold a town and fulfil its request. For three dawns, keep three
+            pledged towns connected to the capital or station companies there to
+            escort their delegates. A blockade suspends a vote. Losing the town
+            breaks the pledge.
           </p>
           <div className="townVotes">
             {c.seats.map((id, i) => {
@@ -135,7 +138,9 @@ export function CrownPanel({
                     onClick={() => edit((next) => promiseSeat(next, 0, id))}
                   >
                     {pledged
-                      ? "Pledged"
+                      ? present.includes(id)
+                        ? "Pledged"
+                        : "Cut off"
                       : rival
                         ? "Backs Darius"
                         : w.map[id].owner === 0
@@ -174,7 +179,9 @@ export function CrownPanel({
             {siegeRight(w, 0)
               ? "Your siege engineer is ready."
               : "Control any iron mine or upgrade the Blacksmith to tier II to hire a siege engineer."}{" "}
-            Break the gates, then beat the returning defenders.
+            Break the gates, then beat the returning defenders. Each supply
+            village you seize removes 95 gate strength and 5 percentage points
+            of tower damage. Your own villages protect Ironhold the same way.
           </p>
         </div>
       </dialog>

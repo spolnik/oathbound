@@ -1,4 +1,5 @@
-import type { World } from "./world";
+import { companyAt } from "./armies";
+import { supplies, type World } from "./world";
 import type { Side, Place } from "./realms";
 import { buildingLevel } from "./town";
 
@@ -38,6 +39,13 @@ export function charter(map: Place[]): Succession {
 }
 export const seatsHeld = (w: World, s: Side) =>
   w.road?.pledges[s].filter((i) => w.map[i].owner === s) ?? [];
+// A paid pledge survives a blockade. A company can escort its delegate in person.
+export function delegates(w: World, s: Side) {
+  const held = seatsHeld(w, s);
+  if (!held.length) return [];
+  const lines = supplies(w, s);
+  return held.filter((id) => lines.linked.has(id) || companyAt(w.sides[s], id));
+}
 export const severed = (w: World, s: Side) =>
   w.road?.supply[1 - s].filter((i) => w.map[i].owner === s).length ?? 0;
 export function siegeRight(w: World, s: Side) {
@@ -84,7 +92,7 @@ export function proclaim(w: World, s: Side) {
     w.pending ||
     w.winner !== undefined ||
     w.road.ceremony ||
-    seatsHeld(w, s).length < 3
+    delegates(w, s).length < 3
   )
     return false;
   w.road.ceremony = { side: s, dawn: w.day + 3 };
@@ -108,6 +116,12 @@ export function successionDawn(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road || w.winner !== undefined || w.pending) return;
   reconcile(w, log);
+  if (road.ceremony && delegates(w, road.ceremony.side).length < 3) {
+    delete road.ceremony;
+    log(
+      "The delegation was cut off at dawn. The coronation is called off, but the towns keep their pledges.",
+    );
+  }
   if (road.ceremony && w.day >= road.ceremony.dawn) {
     w.winner = road.ceremony.side;
     road.ending = "Coronation";
@@ -146,8 +160,8 @@ export function successionDawn(w: World, log: (t: string) => void) {
 export function crownPriority(w: World, at: number) {
   const road = w.road;
   if (!road || w.map[at]?.owner === 1) return 0;
-  if (road.pledges[0].includes(at)) return road.ceremony?.side === 0 ? 180 : 45;
-  if (road.supply[1].includes(at) && w.map[at].owner === 0) return 88;
+  if (road.pledges[0].includes(at)) return road.ceremony?.side === 0 ? 300 : 55;
+  if (road.supply[1].includes(at) && w.map[at].owner === 0) return 196;
   if (road.intention === "Surrender" && road.supply[0].includes(at)) return 78;
   if (road.seats.includes(at)) return road.intention === "Coronation" ? 64 : 28;
   if (
