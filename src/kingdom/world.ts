@@ -1179,16 +1179,36 @@ export function scoutClash(w: World, s: Side, at: number) {
   const ratio =
     (ours.strength / theirs.strength) *
     (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
-  const risk =
-    ratio < 0.83 ? "Outmatched" : ratio > 1.2 ? "Advantage" : "Even match";
   const loss = lastRout(w.sides[s]);
-  const rematch =
+  const recent =
     loss &&
     loss.against === enemy.id &&
     loss.captain === enemy.team[0] &&
     w.day - loss.day < 7
-      ? { day: loss.day, supported: support(w, s, at).length > 0 }
+      ? loss
       : undefined;
+  const nearby = recent ? support(w, s, at).length : 0;
+  // A second attempt with the same or less help is risky when the last
+  // supported attack barely hurt the enemy. Reassess after either side changes.
+  const failedSupport = !!(
+    recent?.field &&
+    recent.field.allies > 0 &&
+    recent.field.remaining >= 60 &&
+    nearby <= recent.field.allies &&
+    ratio < 1
+  );
+  const risk =
+    ratio < 0.83 || failedSupport
+      ? "Outmatched"
+      : ratio > 1.2
+        ? "Advantage"
+        : "Even match";
+  const rematch = recent && {
+    day: recent.day,
+    supported: nearby > 0,
+    field: recent.field,
+    failedSupport,
+  };
   return { ours, theirs, risk, rematch, guard };
 }
 
@@ -1284,6 +1304,7 @@ export function makeBattle(
               : difficulty(w, at),
       boss:
         challenge.drake !== undefined || type === "gate" || !!challenge.bell,
+      defending: duel && attacker === 1,
       rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
       bonus: (id, friendly) => {
         const s = friendly ? ally : duel ? 1 : defender;
@@ -2001,7 +2022,17 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
           ".",
       );
     if (w.grand && type === "field" && w.winner === undefined) {
-      recordRetreat(w, loser);
+      // The routed company has already moved. Its supporting companies
+      // have stayed in place, so count them at the original battlefield.
+      const offset = victor * 4;
+      const total = (values: number[]) =>
+        values.slice(offset, offset + 4).reduce((a, b) => a + b, 0);
+      recordRetreat(w, loser, {
+        allies: support(w, loser, at).length,
+        remaining: Math.round(
+          (100 * total(hp)) / total(fight.units.map((unit) => unit.hp)),
+        ),
+      });
       const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
       if (victor === 1)
         reward.routed = {

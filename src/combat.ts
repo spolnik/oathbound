@@ -92,6 +92,7 @@ export type Frame = {
   tick?: "passive" | "burn" | "poison" | "regen" | "freeze";
   counter?: boolean;
   burnTick?: boolean;
+  held?: boolean;
   skill?: Skill;
 };
 // A Kingdoms encounter can pit two independently equipped parties against each other.
@@ -112,6 +113,7 @@ export type Field = {
   lv: number;
   boss: boolean;
   rival?: Save;
+  defending?: boolean;
   bonus: (id: number, friendly: boolean) => { health: number; attack: number };
 };
 export function createBattle(
@@ -1017,6 +1019,22 @@ export function createBattle(
         if (!living(allied).length) return !allied;
       }
       if (round === 2) checkGoal(true);
+    }
+    // Kingdoms always presents the player's army on the left, even when
+    // defending. At the limit the attacker must withdraw from a contested field.
+    if (field?.rival && living(true).length && living(false).length) {
+      record(
+        -1,
+        "Round limit · The defenders held for " + maxRounds + " rounds.",
+        hp.map(() => 0),
+        [],
+        {
+          round: maxRounds,
+          held: true,
+          tick: "passive",
+        },
+      );
+      return !!field.defending;
     }
     return !living(false).length;
   }

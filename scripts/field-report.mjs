@@ -40,6 +40,19 @@ for (const file of inputs) {
     const fields = rows.flatMap((w) => w.fields ?? []);
     const losses = fields.filter((f) => !f.won);
     const wings = losses.filter((f) => f.rows[0].id !== 0);
+    const orders = fields.filter((f) => f.marchOrder?.dest === f.at);
+    const forecasts = Object.fromEntries(
+      ["Advantage", "Even match", "Outmatched"].map((risk) => {
+        const sample = orders.filter((f) => f.marchOrder.risk === risk);
+        return [
+          risk,
+          { attacks: sample.length, wins: sample.filter((f) => f.won).length },
+        ];
+      }),
+    );
+    const survivors = fields.filter(
+      (f) => f.hp?.slice(0, 4).some(Boolean) && f.hp.slice(4).some(Boolean),
+    );
     const completed = rows.filter((w) => w.won !== "timeout");
     const recovered = rows.filter((w) => w.firstField === "lost");
     const builders = rows.filter((w) => w.strategy === "Builder");
@@ -67,6 +80,16 @@ for (const file of inputs) {
         builders: builders.length,
         stoneTenDays: builders.filter((w) => w.stoneDays >= 10).length,
         fields: fields.length,
+        ...(orders.length ? { forecasts } : {}),
+        ...(fields.some((f) => f.hp)
+          ? {
+              bothStanding: survivors.length,
+              playerDefenses: survivors.filter((f) => f.attacker === 1).length,
+              defenderHeld: survivors.filter(
+                (f) => f.won === (f.attacker === 1),
+              ).length,
+            }
+          : {}),
         losses: losses.length,
         wingLosses: wings.length,
         outleveledWings: wings.filter((f) => {

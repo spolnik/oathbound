@@ -27,7 +27,12 @@ export type Retreat = {
   at: number;
   until: number;
   squad: number[];
-  lost?: { day: number; against: number; captain: number };
+  lost?: {
+    day: number;
+    against: number;
+    captain: number;
+    field?: { allies: number; remaining: number };
+  };
   order?: Treatment;
 };
 export const duration = 5;
@@ -40,7 +45,11 @@ export const priceOf = (key: Treatment) => {
 
 // Held by the company that actually lost the battle. Switching commands,
 // filing a save or swapping a wounded knight never grants a second offer.
-export function recordRetreat(w: World, s: Side) {
+export function recordRetreat(
+  w: World,
+  s: Side,
+  field?: NonNullable<Retreat["lost"]>["field"],
+) {
   if (!w.grand || w.winner !== undefined) return;
   const p = w.sides[s];
   const rival = w.sides[1 - s];
@@ -48,6 +57,7 @@ export function recordRetreat(w: World, s: Side) {
     day: w.day,
     against: activeId(rival),
     captain: rival.save.team[0],
+    ...(field ? { field } : {}),
   };
   // Only courts with a rally order create a time-limited treatment offer.
   if (!w.road && !w.winter && !w.cinder) {

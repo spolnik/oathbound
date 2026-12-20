@@ -4127,3 +4127,89 @@ test("Grand drills an inactive reserve for gold and keeps the veterans ready aft
     "instructors return tomorrow",
   );
 });
+
+test("Grand rematch shows how much health the rival kept and lets a reserve review the attack", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    [p, r] = w.sides,
+    book = emptyBook();
+  w.day = 8;
+  const at = w.road!.seats[0];
+  p.position = w.map[at].links[0];
+  w.map[p.position].owner = 0;
+  p.seen = w.map.map((_, i) => i);
+  r.position = at;
+  r.save = structuredClone(p.save);
+  r.save.xp.fill(xpAtLevel(r.save, 3));
+  const team = [19, 20, 21, 22];
+  p.save.roster.push(...team);
+  team.forEach((id) => (p.save.xp[id] = xpAtLevel(p.save, 14)));
+  p.companies = [
+    {
+      id: 1,
+      position: navigation(w, 0).plan(at)!.steps.at(-3)!,
+      moves: 2,
+      team,
+    },
+  ];
+  p.retreats = {
+    0: {
+      at: p.position,
+      until: 7,
+      squad: p.save.team,
+      lost: {
+        day: 5,
+        against: 0,
+        captain: r.save.team[0],
+        field: { allies: 1, remaining: 78 },
+      },
+    },
+  };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 8").click();
+  await page.locator('.mapPlace[data-site="' + at + '"]').press("Enter");
+  const report = page.getByLabel("Scouting report");
+  await expect(report).toContainText("Outmatched");
+  await expect(report).toContainText("Support fell short");
+  await expect(report.getByLabel("Previous clash")).toContainText("78% HP");
+  const review = report.getByRole("button", { name: /Review Company II/ });
+  await expect(review).toContainText("Advantage");
+  await review.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/field-rematch.jpg" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await review.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/field-rematch-small.jpg" });
+  await review.click();
+  await expect(report).toContainText("Advantage");
+  await expect(report.getByLabel("Previous clash")).toHaveCount(0);
+  await expect(button(page, /Lead army 2/)).toContainText("250 MP");
+  await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+});
+
+test("Kingdoms credits the defending army after a 40-round cleric stalemate", async ({
+  page,
+}) => {
+  test.setTimeout(135000);
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  for (const lord of w.sides) {
+    lord.save.team = [3, 6, 11, 21];
+    lord.save.roster = [...new Set([...lord.save.roster, ...lord.save.team])];
+    lord.save.xp.fill(xpAtLevel(lord.save, 30));
+    lord.save.gear = [];
+  }
+  w.sides[0].position = 19;
+  w.pending = { attacker: 1, at: 19, type: "field" };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await playOut(page, 115000);
+  const result = page.getByLabel("Battle results");
+  await expect(result).toContainText("Victory");
+  await expect(result).toContainText("The defenders held for 40 rounds");
+  await page.screenshot({ path: ".cache/defense-held.jpg" });
+});

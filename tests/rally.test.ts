@@ -16,6 +16,7 @@ import {
 import { selectArmy, left, disband } from "../src/kingdom/armies";
 import { home } from "../src/kingdom/realms";
 import { xpAtLevel } from "../src/game";
+import { maxRounds } from "../src/combat";
 
 const start = () => startWorld(0, false, false, undefined, "River", 2, true);
 for (const s of [0, 1] as const) {
@@ -203,3 +204,90 @@ for (const side of [0, 1] as const) {
     },
   );
 }
+
+for (const attacker of [0, 1] as const) {
+  it("lets the defender hold after 40 rounds against side " + attacker, () => {
+    const w = start();
+    for (const lord of w.sides) {
+      lord.save.team = [3, 6, 11, 21];
+      lord.save.xp.fill(xpAtLevel(lord.save, 30));
+      lord.save.gear = [];
+    }
+    const at = 19;
+    const routed = w.sides[attacker];
+    routed.companies = [{ id: 1, position: at, moves: 2, team: [0, 1] }];
+    w.pending = { type: "field", at, attacker };
+    const f = makeBattle(w, w.pending, () => 0.46);
+    while (f.turn) f.advance();
+    const last = f.frames.at(-1)!;
+    expect(last).toMatchObject({ round: maxRounds, held: true });
+    expect(f.won).toBe(attacker === 1);
+    expect(last.hp.every((v) => v > 0)).toBe(true);
+    settle(w, f);
+    expect(routed.position).toBe(home[attacker]);
+    const field = routed.retreats![0]!.lost!.field!;
+    expect(field.allies).toBe(1);
+    expect(field.remaining).toBeGreaterThan(60);
+    expect(w.sides[1 - attacker].retreats?.[0]).toBeUndefined();
+  });
+
+  it(
+    "remembers a failed supported attack for side " +
+      attacker +
+      " and revises the forecast when help arrives",
+    () => {
+      const w = start(),
+        p = w.sides[attacker],
+        r = w.sides[1 - attacker];
+      const at = w.road!.seats[1];
+      r.position = p.position = at;
+      r.save = structuredClone(p.save);
+      r.save.xp[r.save.team[0]] = xpAtLevel(r.save, 3);
+      p.companies = [{ id: 1, position: at, team: [6, 7], moves: 2 }];
+      recordRetreat(w, attacker, { allies: 1, remaining: 59 });
+      expect(avoidClash(w, attacker, at)).toBe(false);
+      recordRetreat(w, attacker, { allies: 1, remaining: 60 });
+      const copy = JSON.parse(JSON.stringify(w));
+      expect(scoutClash(copy, attacker, at)).toMatchObject({
+        risk: "Outmatched",
+        rematch: {
+          failedSupport: true,
+          supported: true,
+          field: { remaining: 60 },
+        },
+      });
+      expect(avoidClash(copy, attacker, at)).toBe(true);
+      p.companies.push({ id: 2, position: at, team: [8, 9], moves: 2 });
+      expect(avoidClash(w, attacker, at)).toBe(false);
+      p.ambushes = [2];
+      expect(avoidClash(w, attacker, at)).toBe(true);
+      r.fieldHealth = Object.fromEntries(r.save.team.map((id) => [id, 0.5]));
+      expect(avoidClash(w, attacker, at)).toBe(false);
+      delete r.fieldHealth;
+      r.ambushes = [0];
+      expect(scoutClash(w, attacker, at)).toBeUndefined();
+      delete r.ambushes;
+      w.day += 7;
+      expect(avoidClash(w, attacker, at)).toBe(false);
+    },
+  );
+}
+
+it("gives a surviving border defender the hold when a third ruler attacks", () => {
+  const w = startWorld(0, false, false, "human", "", 3);
+  for (const lord of [w.sides[0], w.sides[2]]) {
+    lord.save.team = [3, 6, 11, 21];
+    lord.save.xp.fill(xpAtLevel(lord.save, 30));
+    lord.save.gear = [];
+  }
+  for (const incoming of [false, true]) {
+    const f = makeBattle(
+      w,
+      { type: "border", at: 19, attacker: 0, foreign: 2, incoming },
+      () => 0.46,
+    );
+    while (f.turn) f.advance();
+    expect(f.frames.at(-1)?.held).toBe(true);
+    expect(f.won).toBe(incoming);
+  }
+});

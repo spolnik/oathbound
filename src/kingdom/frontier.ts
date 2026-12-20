@@ -45,6 +45,7 @@ export function frontierBattle(
     lv: 1,
     boss: false,
     rival: right,
+    defending: incoming,
     siege: siege
       ? gateStats(w, incoming ? enemy : ally, ally, at, at === seatOf(w, def))
       : undefined,

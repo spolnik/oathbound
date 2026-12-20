@@ -15,7 +15,32 @@ Open **Manage armies** and select an existing company. When a drill is available
 - A field win usually earns 150 base XP. For each full level of average advantage beyond two, subtract 30 XP down to a minimum of 30. The winner still takes all equipped items. The lower reward applies to the actual winning company, including a defender.
 - A defeated company retreats to the nearest free stronghold. Two consecutive field defeats less than seven days apart send it to the capital. Victory in the field resets the streak. Weekly rallies remain specific to Ironhold, Frozen Pass and Cinder Throne.
 
-## What the simulations show
+## Rematches and holding the line
+
+When a field company loses, its scouts keep the winner’s final share of maximum HP and the number of supporting companies that came to the loser’s aid. The record applies to a visible rematch with the same company and captain for seven days. It clears on a field victory and is replaced on the next field defeat. Earlier saves without the new details keep the original rematch warning.
+
+If a supported company lost with the winner still at 60% HP or higher, scouts mark a weaker challenger **Outmatched** while help is no stronger in numbers. Reinforcements, new equipment or damage to the enemy may change that assessment. The estimate includes the home guard. **Review Company** compares other companies that can attack today. Selecting one keeps the same target without spending movement. The rival uses the same warning for discretionary attacks. Forced interceptions and last attempts to interrupt a coronation or relieve a starving capital can still lead to an unfavorable battle.
+
+If two rival armies have survivors after round 40, the defending army holds the field. The attacker retreats and the winner takes the same spoils as in other victories. This applies to the main rival and border wars. It leaves the timer on dungeon, campaign and neutral fights unchanged.
+
+## Ironhold rematch trials
+
+The original Middle Vale trace showed support on all four reserve attacks on days 123 and 125. Scouts called the matchups even at 86–91% of rival strength. Both reserve companies were wiped out both times. The defenders still had all four fighters standing each time. In the new run the same opening won by day 98 with 20 field defeats, down from 53 in 133 days. Other decisions changed long before day 123, so the trace alone cannot separate the effects of the two rules.
+
+All 128 wars finished within 180 days. Each row covers 32 trials. The table compares field losses with the first version of the drills and forecasts on the same maps.
+
+| Orders | Difficulty | Median day | Wins | Field losses before → after | Repeat losses within two days before → after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Direct | Normal | 42 | 17 | 192 → 182 | 49 → 31 |
+| Direct | Veteran | 41.5 | 17 | 229 → 211 | 32 → 30 |
+| Cautious | Normal | 42 | 19 | 107 → 135 | 17 → 22 |
+| Cautious | Veteran | 40 | 15 | 193 → 197 | 19 → 20 |
+
+The defenders held all 44 field battles with survivors on both sides, including 21 player defenses. For player attacks on a visible target at the chosen destination, the player won 388 of 395 with advantage, 158 of 320 even matches and zero of 50 outmatched attacks. These were scripted decisions, so treat them as a check on the labels. They do not predict the odds for a particular player.
+
+Cautious marches lost more field battles than in the previous trial. The authored Veteran Raider still won by coronation on day 117 after 31 losses, 23 of them in defense. Trace approaches to Rainfell, the grain village at site 105 and investigate whether last attempts to break a coronation are worth ordering. Normal wars still finish too quickly.
+
+## Earlier field trials
 
 Each row covers the authored map and Highroad1–7 with four openings. All 192 wars finished within 180 days. The previous checkpoint is local main 91c725f. The new rules have two runs per seed. The direct script ignores the player warning. The cautious script scores an exposed approach 85 points lower when outmatched and considers alternate objectives. The same simulation seed can produce different random draws after the first changed decision.
 
@@ -30,7 +55,7 @@ Each row covers the authored map and Highroad1–7 with four openings. All 192 w
 
 **The warning matters.** Across both difficulties the direct script lost 421 field fights, up from 348 before the changes. Following the warning brought the total to 300. Immediate repeat losses fell from 81 to 36 across those two new samples. The script made fewer risky attacks, so these totals alone cannot establish that players will enjoy the pacing. The direct Highroad1 Normal Blockader still lost 53 field fights before defeat on day 133. The paired cautious opening won on day 43 with one loss. Decisions diverged early, so this is a comparison of two campaigns, not a replay of a single fight.
 
-**Middle Vale.** In that 133-day war the rival initiated 34 of the 53 losses. Twenty came in the last fortnight. Only six involved a wounded player knight, and in 27 both sides had four level 30 knights with every slot filled. Gear quality and formations can still differ. On days 123 and 125 the same two reserve companies attacked the same enemy lineup in the same order at Middle Vale. Both lost twice. Counting the rival’s attacks, three player companies lost six times there over four days. The rematch rule lets a commander retry when scouts predict an advantage or a close fight with nearby support. The trace cannot distinguish those two decisions. Record the forecast and support at order time before changing the rule. The report now shows the worst campaign’s most contested position and loss dates for each difficulty.
+**Middle Vale.** In that 133-day war the rival initiated 34 of the 53 losses. Twenty came in the last fortnight. Only six involved a wounded player knight, and in 27 both sides had four level 30 knights with every slot filled. Gear quality and formations can still differ. On days 123 and 125 the same two reserve companies attacked the same enemy lineup in the same order at Middle Vale. Both lost twice. Counting the rival’s attacks, three player companies lost six times there over four days. The rematch rule lets a commander retry when scouts predict an advantage or a close fight with nearby support. The original trace could not distinguish those two decisions. The new trace records the forecast and support at order time. The report now shows the worst campaign’s most contested position and loss dates for each difficulty.
 
 The older 50 and 54 defeat reports predate the current battle rules. The starting checkpoint reproduced three losses on Highroad3 Normal Builder and two on Highroad4 Veteran Raider. With the new rules, the direct pair lost 16 and seven. The cautious pair lost eight and five.
 

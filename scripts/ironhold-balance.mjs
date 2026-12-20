@@ -41,7 +41,7 @@ const {
   carryingVote,
 } = await load("crown");
 const { atBlockade, imported } = await load("relief");
-const { fortify, hidden } = await load("warfare");
+const { fortify, hidden, support } = await load("warfare");
 const { keepTier } = await load("town");
 const { fastestInterception } = await load("interception");
 const { rallyOrder } = await load("rally");
@@ -185,6 +185,7 @@ function trial(seed, veteran, strategy) {
     if (diplomat) secureMajority(w, 0);
     proclaim(w, 0);
   }
+  let marchOrder;
   function resolve() {
     while (w.pending) {
       const q = w.pending,
@@ -240,6 +241,12 @@ function trial(seed, veteran, strategy) {
             at: q.at,
             attacker: q.attacker,
             won: f.won,
+            ...(q.attacker === 0 && marchOrder ? { marchOrder } : {}),
+            hp: f.frames
+              .at(-1)
+              .hp.map((v, i) =>
+                v > 0 ? Math.max(1, Math.round((100 * v) / f.units[i].hp)) : 0,
+              ),
             rows,
           });
         }
@@ -480,6 +487,20 @@ function trial(seed, veteran, strategy) {
     target ??= patrol;
     if (target === undefined) return false;
     const dest = n.plan(target).today.at(-1);
+    if (traceFields) {
+      const report = world.scoutClash(w, 0, dest);
+      marchOrder = {
+        target,
+        dest,
+        risk: report?.risk,
+        ratio:
+          report &&
+          Math.round((100 * report.ours.strength) / report.theirs.strength),
+        guard: report?.guard,
+        rematch: report?.rematch,
+        aid: support(w, 0, dest).map((a) => a.id),
+      };
+    }
     if (!world.march(w, 0, dest)) return false;
     resolve();
     return true;

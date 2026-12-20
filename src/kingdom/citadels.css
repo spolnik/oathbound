@@ -129,13 +129,36 @@
 .scoutClash[data-risk="Advantage"] {
   --risk-tone: #8fdbb5;
 }
-.scoutClash > div {
+.scoutClash > div:first-child {
   display: flex;
   justify-content: space-between;
   font-size: 13px;
 }
-.scoutClash > div strong {
+.scoutClash > div:first-child strong {
   color: var(--risk-tone);
+}
+.lastClash {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #351e2070;
+  border-left: 2px solid #ca8264;
+  font-size: 12px;
+}
+.lastClash b {
+  color: #ffbc9b;
+}
+.lastClash i {
+  display: block;
+  background: #1b1018;
+  height: 4px;
+}
+.lastClash i i {
+  background: #ee9476;
+}
+.scoutClash .pursuit {
+  margin-top: 9px;
 }
 .scoutClash table {
   width: 100%;

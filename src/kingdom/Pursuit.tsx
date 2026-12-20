@@ -1,7 +1,7 @@
 import { siegeHealth } from "./citadels";
 import { Swords } from "lucide-react";
 import { names } from "../game";
-import { armies, companyAt, selectArmy } from "./armies";
+import { activeId, armies, companyAt, selectArmy } from "./armies";
 import { tiers } from "./town";
 import { fieldAttrition, navigation, scoutClash, type World } from "./world";
 
@@ -58,7 +58,9 @@ export function Pursuit({
   w,
   at,
   focus,
+  alternatives = false,
 }: {
+  alternatives?: boolean;
   w: World;
   at: number;
   focus: (id: number) => void;
@@ -72,7 +74,7 @@ export function Pursuit({
     return null;
   const rival = companyAt(w.sides[1], at)!;
   const choices = armies(w.sides[0]).flatMap((a) => {
-    if (!a.moves) return [];
+    if (!a.moves || (alternatives && a.id === activeId(w.sides[0]))) return [];
     const copy = structuredClone(w);
     if (!selectArmy(copy, 0, a.id)) return [];
     const plan = navigation(copy, 0).plan(at);
@@ -82,7 +84,7 @@ export function Pursuit({
   if (!choices.length) return null;
   return (
     <div className="pursuit">
-      <Readiness w={w} team={rival.team} side={1} />
+      {!alternatives && <Readiness w={w} team={rival.team} side={1} />}
       {choices.map(({ a, cost, risk }) => (
         <button key={a.id} onClick={() => focus(a.id)}>
           <Swords size={16} />{" "}

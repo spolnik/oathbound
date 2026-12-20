@@ -116,7 +116,7 @@ import {
 } from "../game";
 import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
 import { VersionNotice } from "../VersionNotice";
-import { type LiveBattle } from "../combat";
+import { maxRounds, type LiveBattle } from "../combat";
 import { Company } from "../Company";
 import { hpLoss, recoveryDay } from "./injuries";
 import { Commands, Council } from "./Command";
@@ -533,6 +533,9 @@ function Realm({
           >
             <small>{result.title}</small>
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
+            {result.fight.frames.at(-1)?.held && (
+              <p>{result.fight.frames.at(-1)!.log}</p>
+            )}
             <Report fight={result.fight} />
             {pending?.breach && (
               <p className="risk">
@@ -1156,6 +1159,10 @@ function Realm({
                   )}
                   <Destination
                     {...{ w, selected, edit }}
+                    lead={(id) => {
+                      lead(id);
+                      select(selected);
+                    }}
                     apply={commit}
                     locate={(id) => {
                       select(id);
@@ -1420,10 +1427,19 @@ function WarBattle({
   );
 }
 
-function Scouting({ w, at }: { w: World; at: number }) {
+function Scouting({
+  w,
+  at,
+  lead,
+}: {
+  w: World;
+  at: number;
+  lead: (id: number) => void;
+}) {
   const report = scoutClash(w, 0, at);
   if (!report) return null;
   const rallied = rallyOrder(w, 1, companyAt(w.sides[1], at)!.id);
+  const rematch = report.rematch;
   return (
     <section
       className="scoutClash"
@@ -1453,6 +1469,18 @@ function Scouting({ w, at }: { w: World; at: number }) {
           ))}
         </tbody>
       </table>
+      {rematch?.field && (
+        <aside className="lastClash" aria-label="Previous clash">
+          <b>
+            Day {rematch.day} · Defeat
+            {rematch.field.allies ? " with support" : ""}
+          </b>
+          <span>Rival finished with {rematch.field.remaining}% HP</span>
+          <i>
+            <i style={{ width: rematch.field.remaining + "%" }} />
+          </i>
+        </aside>
+      )}
       <Readiness w={w} side={1} team={companyAt(w.sides[1], at)!.team} />
       <p>
         {report.guard !== undefined && (
@@ -1464,10 +1492,10 @@ function Scouting({ w, at }: { w: World; at: number }) {
               : "Take a grain village to break the guard."}{" "}
           </strong>
         )}
-        {report.rematch && (
+        {rematch && !rematch.field && (
           <strong>
-            This company lost to them on day {report.rematch.day}.{" "}
-            {report.rematch.supported
+            This company lost to them on day {rematch.day}.{" "}
+            {rematch.supported
               ? "Reinforcements are in range."
               : "No reinforcements in range."}{" "}
           </strong>
@@ -1477,19 +1505,25 @@ function Scouting({ w, at }: { w: World; at: number }) {
             Rival rallied · {rallyBenefits(rallied.order)} for 2 turns.{" "}
           </strong>
         )}
-        {report.risk === "Outmatched"
-          ? report.ours.hurt
-            ? "Rest the wounded or send a fresh company."
-            : report.ours.gear < report.theirs.gear
-              ? "Fit spare gear in Knights before attacking."
-              : "Bring a second company within seven tiles for support."
-          : "Skills, formation and nearby allies can turn the fight."}{" "}
+        {rematch?.failedSupport
+          ? "Support fell short last time. Change the lineup or send a stronger company."
+          : report.risk === "Outmatched"
+            ? report.ours.hurt
+              ? "Rest the wounded or send a fresh company."
+              : report.ours.gear < report.theirs.gear
+                ? "Fit spare gear in Knights before attacking."
+                : "Bring a second company within seven tiles for support."
+            : "Skills, formation and nearby allies can turn the fight."}{" "}
         The winner takes all equipped gear.
       </p>
+      {(rematch || report.risk === "Outmatched") && (
+        <Pursuit w={w} at={at} focus={lead} alternatives />
+      )}
     </section>
   );
 }
 function Destination({
+  lead,
   locate,
   apply,
   edit,
@@ -1503,6 +1537,7 @@ function Destination({
   locate: (i: number) => void;
   apply: (next: World) => void;
   marchTo: (i: number) => void;
+  lead: (id: number) => void;
 }) {
   const v = siteAt(w, selected),
     p = w.sides[0],
@@ -1583,7 +1618,7 @@ function Destination({
                 ))}
               </div>
             )}
-            {rival && <Scouting w={w} at={selected} />}
+            {rival && <Scouting w={w} at={selected} lead={lead} />}
             {rival && (
               <FavourPreview
                 w={w}
@@ -2023,7 +2058,9 @@ function Destination({
                         : "Reduced XP · Send a lower-level company to train against these guards."}
                     </p>
                   )}
-                  {type === "field" && <Scouting w={w} at={selected} />}
+                  {type === "field" && (
+                    <Scouting w={w} at={selected} lead={lead} />
+                  )}
                 </>
               )}
               {!visible && !capital && (
@@ -2737,16 +2774,20 @@ function Journal({
             defeats within seven days send the company to the capital to
             regroup. The quartermaster equips compatible spares in every slot.
             Each stripped knight can draw one basic weapon and chestplate if
-            needed.{" "}
+            needed. For seven days, scouts remember how much health the opposing
+            company had left. Use Review Company to compare a reserve that can
+            reach them today without spending MP on the preview.{" "}
           </>
         )}
-        Defeating the rival army gives you every piece of equipment its four
-        fighters wore. Fight at camps, shrines, ruins, dungeons and lairs for
-        fresh spoils every seven days. Towers pay gems daily. Patrols leave war
-        camps at the start of the week. Defeat sends the company home. Fallen
-        units recover over three days. After a defeat each injured knight loses
-        half their HP and slows their company to half movement. The penalty
-        applies once per company. Healing and the Infirmary speed recovery.
+        When rival armies both survive {maxRounds} rounds, the defender holds
+        and the attacker retreats. Defeating the rival army gives you every
+        piece of equipment its four fighters wore. Fight at camps, shrines,
+        ruins, dungeons and lairs for fresh spoils every seven days. Towers pay
+        gems daily. Patrols leave war camps at the start of the week. Defeat
+        sends the company home. Fallen units recover over three days. After a
+        defeat each injured knight loses half their HP and slows their company
+        to half movement. The penalty applies once per company. Healing and the
+        Infirmary speed recovery.
       </p>
       <p>
         A hostile army marching beside your field company must fight it.
