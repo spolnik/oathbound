@@ -1,3 +1,4 @@
+import { clans, belfry } from "./cinder";
 import type { Bells } from "./blackwood";
 import { home } from "./realms";
 import { castleTown } from "./citadels";
@@ -16,12 +17,22 @@ const cells: Record<RegionKey, number> = {
   gate: 7,
 };
 export type LandmarkSites =
+  | { ash: true }
   | { lifts: number[] }
   | Pick<Bells, "source" | "shrines">
   | { tree: number; springs: number[]; seats: number[] }
   | { beacons: number[]; villages: number[] };
 export function landmarks(board: Land, sites?: LandmarkSites) {
   const result = new Map<number, number>();
+  if (board.chapter === 5 && board.grand && sites && "ash" in sites) {
+    result.set(home[0], 0);
+    result.set(belfry, 1);
+    result.set(home[1], 2);
+    clans.forEach((h, i) => result.set(h.at, 3 + i));
+    board.map.forEach((v, i) => {
+      if (v.kind === "V" && !result.has(i)) result.set(i, 8);
+    });
+  }
   if (board.chapter === 4 && board.grand && sites && "lifts" in sites) {
     board.map.forEach((v, id) => {
       if (id === home[0]) result.set(id, 0);
@@ -97,25 +108,29 @@ export function paintLandmark(
   chapter: number,
 ) {
   const rows =
-      chapter === 4
-        ? [0, 414, 834, 1254]
-        : chapter === 3
-          ? [0, 383, 807, 1254]
-          : chapter === 2
-            ? [0, 408, 830, 1254]
-            : chapter === 1
-              ? [0, 405, 828, 1254]
-              : [0, 410, 830, 1254],
+      chapter === 5
+        ? [0, 418, 836, 1254]
+        : chapter === 4
+          ? [0, 414, 834, 1254]
+          : chapter === 3
+            ? [0, 383, 807, 1254]
+            : chapter === 2
+              ? [0, 408, 830, 1254]
+              : chapter === 1
+                ? [0, 405, 828, 1254]
+                : [0, 410, 830, 1254],
     cols =
-      chapter === 4
-        ? [0, 419, 837, 1254]
-        : chapter === 3
-          ? [0, 424, 830, 1254]
-          : chapter === 2
-            ? [0, 413, 832, 1254]
-            : chapter === 1
-              ? [0, 410, 838, 1254]
-              : [0, 414, 833, 1254];
+      chapter === 5
+        ? [0, 418, 836, 1254]
+        : chapter === 4
+          ? [0, 419, 837, 1254]
+          : chapter === 3
+            ? [0, 424, 830, 1254]
+            : chapter === 2
+              ? [0, 413, 832, 1254]
+              : chapter === 1
+                ? [0, 410, 838, 1254]
+                : [0, 414, 833, 1254];
   const r = Math.floor(cell / 3),
     c = cell % 3;
   const sw = cols[c + 1] - cols[c],
@@ -130,15 +145,17 @@ export function loadLandmarks(chapter: number) {
   if (cached) return cached;
   const image = new Image();
   image.src =
-    chapter === 4
-      ? "/atlas/karth-landmarks.webp"
-      : chapter === 3
-        ? "/atlas/emerald-landmarks.webp"
-        : chapter === 2
-          ? "/atlas/winter-landmarks.webp"
-          : chapter === 1
-            ? "/atlas/blackwood-landmarks.webp"
-            : "/atlas/ironhold-landmarks.webp";
+    chapter === 5
+      ? "/atlas/cinder-landmarks.webp"
+      : chapter === 4
+        ? "/atlas/karth-landmarks.webp"
+        : chapter === 3
+          ? "/atlas/emerald-landmarks.webp"
+          : chapter === 2
+            ? "/atlas/winter-landmarks.webp"
+            : chapter === 1
+              ? "/atlas/blackwood-landmarks.webp"
+              : "/atlas/ironhold-landmarks.webp";
   const loaded = image
     .decode()
     .then(() => image)

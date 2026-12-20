@@ -1,3 +1,4 @@
+import { validCinder } from "./cinder";
 import { validKarth } from "./karth";
 import { validEmerald } from "./emerald";
 import { validWinter } from "./winter";
@@ -88,6 +89,11 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
+  if (
+    (w.cinder !== undefined || w.pending?.drake !== undefined) &&
+    !validCinder(w)
+  )
+    return damaged();
   if (w.karth !== undefined && !validKarth(w)) return damaged();
   if (w.emerald !== undefined && !validEmerald(w)) return damaged();
   if (w.winter !== undefined && !validWinter(w, b)) return damaged();

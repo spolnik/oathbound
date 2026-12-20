@@ -16,11 +16,17 @@ export function TurnBanner({ w, phase }: { w: World; phase: TurnStep }) {
         {phase.rail ? <KarthArt cell={8} /> : <Face id={phase.captain} />}
         <div>
           <small>
-            {phase.rail
+            {phase.rail || phase.ash
               ? "Dawn · Day " + (w.day + 1)
               : "Enemy turn · " + nameOf(w, phase.side)}
           </small>
-          <strong>{phase.rail ? "Deep rails" : names[phase.captain]}</strong>
+          <strong>
+            {phase.ash
+              ? "Ash winds"
+              : phase.rail
+                ? "Deep rails"
+                : names[phase.captain]}
+          </strong>
           <span>{phase.action}</span>
         </div>
         <div className="turnSequence" aria-hidden="true">

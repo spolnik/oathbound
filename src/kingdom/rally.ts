@@ -41,7 +41,7 @@ export const priceOf = (key: Treatment) => {
 // Held by the company that actually lost the battle. Switching commands,
 // filing a save or swapping a wounded knight never grants a second offer.
 export function recordRetreat(w: World, s: Side) {
-  if (!w.road || w.winner !== undefined) return;
+  if ((!w.road && !w.cinder) || w.winner !== undefined) return;
   const p = w.sides[s];
   const rival = w.sides[1 - s];
   (p.retreats ??= {})[activeId(p)] = {
@@ -54,7 +54,7 @@ export function recordRetreat(w: World, s: Side) {
 export function rallyOrder(w: World, s: Side, company = activeId(w.sides[s])) {
   const p = w.sides[s],
     r = p.retreats?.[company];
-  if (!w.road || !r?.order || r.until < w.day) return;
+  if ((!w.road && !w.cinder) || !r?.order || r.until < w.day) return;
   const a = armies(p).find((a) => a.id === company);
   if (!a?.team.some((id) => r.squad.includes(id))) return;
   return { order: r.order, until: r.until };
@@ -63,7 +63,7 @@ export function rallyOptions(w: World, s: Side, company: number) {
   const p = w.sides[s],
     r = p.retreats?.[company];
   if (
-    !w.road ||
+    (!w.road && !w.cinder) ||
     !r ||
     r.order ||
     w.pending ||
@@ -126,10 +126,11 @@ export function planRecovery(w: World, s: Side) {
   for (const a of armies(p)) {
     const o = rallyOptions(w, s, a.id);
     if (!o) continue;
-    const c = w.road!;
-    const emergency =
-      c.ceremony?.side === 1 - s ||
-      c.supply[s].some((at) => w.map[at].owner === 1 - s);
+    const c = w.road;
+    const emergency = c
+      ? c.ceremony?.side === 1 - s ||
+        c.supply[s].some((at) => w.map[at].owner === 1 - s)
+      : !!w.cinder?.rally || o.wounded.length >= 3;
     if (emergency && o.can("surgeons")) rally(w, s, a.id, "surgeons");
     else if (o.can("drill")) rally(w, s, a.id, "drill");
   }

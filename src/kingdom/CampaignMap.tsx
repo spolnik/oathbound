@@ -1,3 +1,4 @@
+import { ashBrief } from "./cinder";
 import { inherit, treaties } from "./relief";
 import { ArchivesPanel } from "./ArchivesPanel";
 import type { Bookmark } from "./archives";
@@ -208,7 +209,7 @@ export function CampaignMap({
             <h1>{chapters[id]}</h1>
           </div>
           <div className="realmBriefBody">
-            <p>{c.story}</p>
+            <p>{w?.cinder ? ashBrief : c.story}</p>
             <div className="claimant">
               <Face id={c.enemy} />
               <span>
@@ -282,7 +283,9 @@ export function CampaignMap({
                         ? "Grand · The exiled houses · 135 sites"
                         : id === 4
                           ? "Grand · The deep rails · 135 sites"
-                          : "Grand · 135 sites"}
+                          : id === 5
+                            ? "Grand · Dragon bonds · 135 sites"
+                            : "Grand · 135 sites"}
                 </option>
               </select>
             </label>

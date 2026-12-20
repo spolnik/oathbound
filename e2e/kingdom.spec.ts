@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { muster as clanVoices, clans, belfry } from "../src/kingdom/cinder";
 import { readFile } from "node:fs/promises";
 import { readBookmark } from "../src/kingdom/archives";
 import { quota, halls, junctions, foundry, forges } from "../src/kingdom/karth";
@@ -3734,4 +3735,222 @@ test("Karth Deep casts a cannon, breaks the gate and records the siege ending", 
   await page.reload();
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Mountainbreaker");
+});
+
+function cinderGame() {
+  const book = emptyBook(),
+    w = startWorld(5, false, false, undefined, "", 2, true);
+  book.last = 5;
+  book.games[5] = w;
+  w.day = 8;
+  w.seenScenes = [0, 1, 2];
+  return { book, w, c: w.cinder!, p: w.sides[0] };
+}
+for (const width of [390, 1366])
+  test(
+    "Cinder Throne tracks two roaming dragons and trade at " + width,
+    async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height: 844 });
+      page.setDefaultTimeout(7500);
+      const click = (s: string) => button(page, s).click();
+      await page.goto("/");
+      await click("Kingdoms");
+      await page.locator(".paintedRealms button").nth(5).click();
+      await click("Customize");
+      await page.getByLabel("Map size").selectOption("grand");
+      await click("Raise the banner");
+      await expect(
+        page.getByRole("dialog", { name: "Campaign story" }),
+      ).toContainText("The taste of ash");
+      await click("Skip story");
+      await expect(
+        page.locator(".atlasStage canvas[data-terrain=ready]"),
+      ).toBeVisible({ timeout: 11000 });
+      await expect(page.locator(".drakeMark")).toHaveCount(2);
+      await click("Dragon bonds");
+      const modal = page.getByRole("dialog", { name: "Dragon bonds" });
+      await expect(modal).toContainText("Ivory Tusk under ash");
+      await expect(modal).toContainText("Day 6 → North Cross");
+      expect(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+        true,
+      );
+      if (process.env.ASH_REVIEW)
+        await page.screenshot({
+          path: ".cache/ash-menu" + width + ".jpg",
+          animations: "disabled",
+        });
+      await modal.getByRole("button", { name: "Victory" }).click();
+      await expect(
+        modal.getByText("The siege", { exact: true }),
+      ).toBeInViewport();
+      if (process.env.ASH_REVIEW)
+        await page.screenshot({
+          path: ".cache/ash-win" + width + ".jpg",
+          animations: "disabled",
+        });
+      await click("Upper Bank · 5d");
+      await expect(modal).not.toBeVisible();
+      await expect(page.locator(".destination")).toContainText("Sarra");
+      if (process.env.ASH_REVIEW)
+        await page.screenshot({
+          path: ".cache/ash-map" + width + ".jpg",
+          animations: "disabled",
+        });
+      await click("Dragon bonds");
+      await click("Day 6 → North Cross");
+      await expect(page.locator(".destination")).toContainText("North Cross");
+      expect(errors).toEqual([]);
+    },
+  );
+test("Cinder Throne holds a lure across reload and hunts the black drake", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  page.setDefaultTimeout(9000);
+  const { book, w, p } = cinderGame();
+  p.position = 11;
+  w.map[11].owner = 0;
+  p.wood = 14;
+  p.save.xp.fill(xpAtLevel(p.save, 50));
+  p.save.gear = p.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Dragon bonds");
+  await page
+    .locator(".ashBook")
+    .getByRole("button", { name: "Pledge · 8 wood" })
+    .click();
+  await page
+    .locator(".ashDrake.wing1")
+    .getByRole("button", { name: "Ivory Tusk · 6 wood" })
+    .click();
+  await expect(page.locator(".ashBook")).toContainText("0 wood");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Dragon bonds");
+  await expect(page.locator(".ashDrake.wing1")).toContainText("Lured");
+  await page
+    .locator(".ashBook")
+    .getByRole("button", { name: "Hunt Orruk" })
+    .click();
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Orruk");
+  await click("Return to map");
+  await click("Dragon bonds");
+  await expect(page.locator(".ashDrake.wing1")).toContainText("Slain");
+  await page.locator(".ashRecruit button").filter({ hasText: "Rhaz" }).click();
+  await expect(page.locator(".ashRecruit")).toHaveCount(0);
+});
+test("Cinder Throne frees both drakes and rings the bells through a storm", async ({
+  page,
+}) => {
+  const { book, w, c, p } = cinderGame();
+  p.position = 11;
+  c.voices = clanVoices;
+  c.sworn = [0, 1, 2];
+  p.wood = 12;
+  w.seenScenes = [0];
+  for (const id of [...clans.map((h) => h.at), belfry]) w.map[id].owner = 0;
+  await seedWorld(page, book);
+  page.setDefaultTimeout(9000);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Dragon bonds");
+  const modal = page.locator(".ashBook");
+  for (const [i, name] of ["Sarra", "Orruk"].entries()) {
+    await modal
+      .locator(".ashDrake.wing" + i)
+      .getByRole("button", { name: "Ivory Tusk · 6 wood" })
+      .click();
+    await modal.getByRole("button", { name: "Free " + name }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Campaign story" }),
+    ).toContainText(
+      i === 0 ? "A borrowed heartbeat" : "The song beneath the ash",
+    );
+    await click("Skip story");
+    await expect(modal).toBeVisible();
+  }
+  await expect(modal.locator(".wingTrophy .foundMark")).toHaveCount(2);
+  if (process.env.ASH_REVIEW)
+    await page.screenshot({
+      path: ".cache/ash-bells.jpg",
+      animations: "disabled",
+    });
+  await click("Ring the bells");
+  await expect(modal).toContainText("Hold until day 11");
+  await click("Close dragon bonds");
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 9");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 9");
+  await click("End turn");
+  await expect(page.locator(".turnBanner")).toContainText(
+    "Trade → Saffron Sail",
+  );
+  await expect(page.locator(".warTime")).toContainText("Day 10");
+  await click("End turn");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The morning chorus");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("Both drakes flew free");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Keeper of the bells");
+});
+test("Cinder Throne breaks the crown without clearing extra lairs", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  page.setDefaultTimeout(9000);
+  const { book, w, p, c } = cinderGame();
+  c.bonds = [{ fate: "Slain" }, { fate: "Slain" }];
+  c.voices = clanVoices;
+  p.wins = 21;
+  p.position = w.map[26].links[0];
+  p.moves = 6;
+  p.seen = w.map.map((_, i) => i);
+  for (const v of w.map) if (production[v.kind]) v.owner = 0;
+  p.save.xp.fill(xpAtLevel(p.save, 50));
+  p.save.gear = p.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Dragon bonds");
+  await click("March on Basalt");
+  await click("Begin siege");
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Clan medics");
+  await click("Face the defending army");
+  await playOut(page);
+  await click("End campaign");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The last tooth");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("broke Mardok");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Crown of ash");
 });

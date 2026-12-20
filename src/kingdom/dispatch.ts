@@ -1,3 +1,4 @@
+import { belfry, clans, freed, sky, wind, wings } from "./cinder";
 import { campaign, home } from "./realms";
 import { season } from "./tales";
 import type { World } from "./world";
@@ -129,6 +130,45 @@ export function writeDispatch(w: World, cut: number[]) {
         ". Check the latest sighting before setting out for the bounty.",
       at,
       "ashwing",
+    );
+  }
+  if (w.cinder) {
+    const c = w.cinder;
+    if (c.rally)
+      return file(
+        "Guard the singers",
+        "Hold the Bell House and two sworn halls until day " + c.rally + ".",
+        belfry,
+      );
+    const i = c.bonds.findIndex((b) => !b.fate);
+    if (i >= 0) {
+      const { at, next, until } = sky(w, i);
+      const safe = clans[wind(w.day).shelter];
+      return file(
+        "Wings over " + w.map[at].name,
+        wings[i].name +
+          " hunts here until day " +
+          until +
+          ", then flies to " +
+          w.map[next].name +
+          ". Trade is sheltered at " +
+          safe.name +
+          ". Open Dragon bonds to plan an interception.",
+        at,
+      );
+    }
+    if (freed(w) === 2)
+      return file(
+        "A song in the marsh",
+        "Secure all three pledges and ring the bells at " +
+          w.map[belfry].name +
+          " to wake the children.",
+        belfry,
+      );
+    return file(
+      "The citadel waits",
+      "Both bonds are broken. Check the siege requirements at Basalt Citadel and bring your strongest company.",
+      home[1],
     );
   }
   const change = estates - (prior?.estates ?? 0);

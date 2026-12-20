@@ -52,6 +52,8 @@ function survey(chapter: number, tier: number) {
     episodes.forEach((e, i) => sites.set(seatOfStory(w, e), labels[i]));
     sites.set(w.opening!.payroll, "Repair crew");
   }
+  if (w.cinder)
+    for (const id of [11, 29, 15, 33, 3, 41]) sites.set(id, w.map[id].name);
   if (w.karth) {
     for (const id of w.karth.lifts)
       if (id !== home[0]) sites.set(id, "Lift · " + w.map[id].name);

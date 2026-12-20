@@ -17,8 +17,11 @@ assert.equal(
   seeds.size * 4,
   "Need a pair of routes for both difficulties on every map",
 );
+const routes = all.some((r) => r.route === "Chorus")
+  ? ["Chorus", "Ashes"]
+  : ["Strike", "Breach"];
 for (const veteran of [false, true])
-  for (const route of ["Strike", "Breach"]) {
+  for (const route of routes) {
     const trials = all.filter(
       (r) => r.route === route && r.veteran === veteran,
     );

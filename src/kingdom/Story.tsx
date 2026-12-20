@@ -1,3 +1,4 @@
+import { AshArt } from "./CinderCouncil";
 import { KarthArt } from "./DeepRails";
 import { CourtScene } from "./HouseCouncil";
 import { winterPainting } from "./WinterWatch";
@@ -178,6 +179,37 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.cinder) {
+    const lost = w.cinder.bonds.filter((b) => b.fate === "Slain").length;
+    if (scene === 1)
+      return [
+        "A borrowed heartbeat",
+        lost
+          ? "The first drake falls. A tooth in Mardok’s crown turns black."
+          : "The iron collar sinks into the reeds. The first free drake calls out. In a hut miles away a sleeping boy answers.",
+        "I thought the beasts had stolen our children. They were prisoners too.",
+      ];
+    if (scene === 2)
+      return [
+        "The song beneath the ash",
+        "Through every chimney in Emberfen comes the sound of humming. At the citadel Mardok bolts the windows. The sound comes up through the floor.",
+        "Twenty years of peace. All you had to do was let them sleep.",
+      ];
+    if (scene === 3)
+      return w.cinder.ending === "Chorus"
+        ? [
+            "The morning chorus",
+            "The children finish the song together. Mardok’s crown crumbles into their mothers’ hands. High overhead, Sarra and Orruk turn for the open sea.",
+            "Listen. The little ones have invented another verse.",
+          ]
+        : [
+            "The last tooth",
+            "On the steps of Basalt Citadel you break the crown. The children carry its pieces to the smith and wait until he returns with a basket of little bells.",
+            lost
+              ? "When the last bell rings, leave a little silence for the fallen."
+              : "They’ve made two big ones for the drakes.",
+          ];
+  }
   if (w.karth && scene === 3) {
     if (w.karth.ending === "Strike")
       return [
@@ -290,7 +322,11 @@ export function endingScript(w: World, scene: number) {
 export function unlocked(w: World) {
   const count = w.sides[0].seals.length;
   const list = [0];
-  if (w.karth) {
+  if (w.cinder) {
+    const bonds = w.cinder.bonds.filter((b) => b.fate);
+    if (bonds.length) list.push(1);
+    if (bonds.length === 2) list.push(2);
+  } else if (w.karth) {
     if (w.depths?.cleared.some((id) => [2, 9, 16].includes(id)) || count)
       list.push(1);
     if (w.karth.cannon || w.karth.intercepted >= 2 || w.karth.strike)
@@ -331,7 +367,22 @@ export function Story({
       onCancel={close}
     >
       <div className="storyFrame">
-        {w.karth ? (
+        {w.cinder ? (
+          <div aria-hidden className="storyVista groveVista">
+            <AshArt
+              scene
+              cell={
+                scene === 3
+                  ? w.cinder.ending === "Chorus"
+                    ? 2
+                    : 3
+                  : scene === 1 || scene === 2
+                    ? 1
+                    : 0
+              }
+            />
+          </div>
+        ) : w.karth ? (
           <div aria-hidden className="storyVista groveVista">
             <KarthArt
               scene
@@ -352,8 +403,8 @@ export function Story({
               cell={
                 scene === 3
                   ? w.emerald.ending === "Conquest"
-                      ? 3
-                      : 2
+                    ? 3
+                    : 2
                   : scene === 0
                     ? 0
                     : scene === 2
@@ -442,16 +493,20 @@ export function Story({
         <span>
           {line === 1 && scene < 3
             ? scene === 2
-              ? w.karth
-                ? "Unite the guilds or cast the cannon"
-                : w.emerald
-                  ? "Unite the houses or cut the roads"
-                  : w.winter
-                    ? "Guide the sleds or strike in the thaw"
-                    : w.bells
-                      ? "Choose the bell or Briar Hold"
-                      : "Prepare the siege of " + c.citadel
-              : objective(chapter)
+              ? w.cinder
+                ? "Ring the bells or besiege Basalt Citadel"
+                : w.karth
+                  ? "Unite the guilds or cast the cannon"
+                  : w.emerald
+                    ? "Unite the houses or cut the roads"
+                    : w.winter
+                      ? "Guide the sleds or strike in the thaw"
+                      : w.bells
+                        ? "Choose the bell or Briar Hold"
+                        : "Prepare the siege of " + c.citadel
+              : w.cinder
+                ? "Open Dragon bonds to find the drakes"
+                : objective(chapter)
             : ""}
         </span>
         <button

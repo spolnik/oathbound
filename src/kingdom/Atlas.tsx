@@ -60,6 +60,8 @@ import { district as grandRegion } from "./grand";
 import { loadArt, position, drawCountry, sizeOf, tw, th, haze } from "./paint";
 import "./atlas.css";
 import { atlasDetail } from "./atlasDetail";
+import { ashGoal } from "./cinder";
+import { AshMark, ashLabel } from "./CinderCouncil";
 import { loadLandmarks } from "./landmarks";
 import { readSociety } from "./economy";
 import { MapWard, loadWard, RoadFreight } from "./MapIndustry";
@@ -338,6 +340,7 @@ export function Atlas({
   const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
   // A new world object is saved after every move. Only changing the fixed
   // shrine or bell sites warrants repainting the full terrain.
+  const ash = !!w.cinder;
   const liftKey = w.karth?.lifts.join(",");
   const tree = w.emerald?.tree;
   const [hart, heron, moth] = w.emerald?.roads.map((r) => r.spring) ?? [];
@@ -471,6 +474,7 @@ export function Atlas({
       b.chapter === 0 ||
       (b.chapter === 1 && source !== undefined) ||
       (b.chapter === 2 && abbeyWest !== undefined) ||
+      ash ||
       liftKey !== undefined ||
       tree !== undefined
         ? loadLandmarks(b.chapter)
@@ -479,8 +483,9 @@ export function Atlas({
     ])
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
-        const sites =
-          liftKey !== undefined
+        const sites = ash
+          ? { ash: true as const }
+          : liftKey !== undefined
             ? { lifts: liftKey.split(",").map(Number) }
             : tree !== undefined
               ? {
@@ -522,6 +527,7 @@ export function Atlas({
   }, [
     b,
     ironhold,
+    ash,
     liftKey,
     tree,
     hart,
@@ -942,10 +948,11 @@ export function Atlas({
               court = foreign === undefined ? undefined : w.sides[foreign];
             const guard = threatened(w, id),
               owner = v.owner;
-            const goal =
-              v.kind === campaign[w.chapter].aim &&
-              !player.seals.includes(id) &&
-              w.day >= v.next;
+            const goal = ash
+              ? ashGoal(w, id)
+              : v.kind === campaign[w.chapter].aim &&
+                !player.seals.includes(id) &&
+                w.day >= v.next;
             const seat = w.road?.seats.includes(id);
             const grain =
               w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
@@ -954,12 +961,13 @@ export function Atlas({
               (l) =>
                 l.bridge === id || l.village === id || l.beacons.includes(id),
             );
-            const green = greenLabel(w, id);
+            const green = greenLabel(w, id),
+              signature = green ?? ashLabel(w, id);
             const landmarkName =
               v.kind === "O" && w.karth?.lifts.includes(id)
                 ? "Mine lift"
-                : green
-                  ? green
+                : signature
+                  ? signature
                   : winterLane
                     ? winterLane.bridge === id
                       ? openPass(w, id)
@@ -996,7 +1004,7 @@ export function Atlas({
                           : sites[v.kind];
             const tag = roadBadge(w, id);
             const shown =
-              !!green ||
+              !!signature ||
               !!winterLane ||
               grain >= 0 ||
               seat ||
@@ -1020,7 +1028,7 @@ export function Atlas({
                 data-site={id}
                 data-important={
                   !!(
-                    green ||
+                    signature ||
                     winterLane ||
                     (w.bells &&
                       (w.bells.shrines.includes(id) ||
@@ -1051,6 +1059,7 @@ export function Atlas({
                   if (e.target.matches(":focus-visible")) focus(id);
                 }}
               >
+                {ash && <AshMark w={w} id={id} />}
                 {owner !== null && <span className="pennant" />}
                 {v.kind === "O" &&
                   passages(w).some((room) => room.surface === id) && (

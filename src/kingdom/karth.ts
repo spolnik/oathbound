@@ -350,10 +350,11 @@ export function enlistSmith(w: World, id: number) {
 }
 // Permanent damage belongs to the fortress, independent of which company defends it.
 export const siegeHealth = (w: World, defender: Side) =>
-  100 - 15 * (w.karth?.cracks?.[defender] ?? 0);
+  100 - (w.cinder ? 25 : 15) * ((w.karth ?? w.cinder)?.cracks?.[defender] ?? 0);
 export function crackKeep(w: World, defender: Side) {
-  if (!w.karth) return;
-  const counts = (w.karth.cracks ??= [0, 0]);
+  const siege = w.karth ?? w.cinder;
+  if (!siege) return;
+  const counts = (siege.cracks ??= [0, 0]);
   if (counts[defender] >= 3) return;
   counts[defender]++;
   note(

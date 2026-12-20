@@ -1,0 +1,476 @@
+.warOrders .groveTrigger.ashTrigger {
+  background:
+    radial-gradient(ellipse at 10% 100%, #7f3320, transparent 70%), #281815;
+  border-color: #bf764a88;
+  color: #fecf95;
+  padding-block: 6px;
+}
+.ashTrigger .ashArt {
+  filter: drop-shadow(0 3px 4px #000b);
+}
+.groveBook.ashBook {
+  background: #161619;
+  border-color: #b1794d;
+  width: min(1000px, 96vw);
+}
+.ashBook .groveHeader {
+  min-height: 156px;
+}
+.ashLedger {
+  padding: 16px 24px 24px;
+  background: radial-gradient(ellipse at top left, #48241a70, transparent 60%);
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+  color: #d9cebd;
+}
+.ashLedger button,
+.ashSite button {
+  font:
+    600 12px/1.35 Inter,
+    sans-serif;
+  gap: 6px;
+  background: #423227;
+  border: 1px solid #c59c5e85;
+  min-height: 34px;
+  padding: 6px 12px;
+  color: #ffe1a0;
+}
+.ashLedger button:hover:enabled,
+.ashSite button:hover:enabled {
+  background: #654027;
+  border-color: #e7ad61;
+}
+.ashLedger button:disabled,
+.ashSite button:disabled {
+  background: #1d1b1b;
+  color: #c4b8aa;
+  opacity: 0.72;
+}
+.ashMeters,
+.ashPair,
+.ashHalls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ashMeters {
+  gap: 28px;
+}
+.ashMeters b {
+  color: #fff3dd;
+  margin-right: 6px;
+}
+.ashMeters em {
+  float: right;
+  font-style: normal;
+  color: #acdabf;
+}
+.ashMeters > div + div em {
+  color: #ffa286;
+}
+.ashMeters progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  background: #070a0d;
+  border: none;
+  margin-top: 5px;
+}
+.ashMeters progress::-webkit-progress-bar {
+  background: #070a0d;
+}
+.ashMeters progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #468980, #a5f8c7);
+}
+.ashMeters > div + div progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #9b432f, #ff8950);
+}
+.ashCast,
+.ashRecruit {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #39281e;
+  padding: 10px 12px;
+  border-left: 2px solid #bb7841;
+}
+.ashCast svg {
+  flex-shrink: 0;
+  color: #ffb561;
+}
+.ashCast b,
+.ashHall b {
+  color: #ffe2ae;
+}
+.ashRecruit {
+  background: #14292b;
+  border-color: #559e8d;
+}
+.ashRecruit button {
+  background: #192428;
+  text-align: left;
+  flex: 1;
+}
+.ashRecruit b {
+  display: block;
+  color: #ffcc7b;
+}
+.ashRecruit button span {
+  font-weight: 400;
+  color: #eee;
+}
+.ashHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 16px 0 7px;
+}
+.ashHeading span {
+  color: #ddbf90;
+}
+.ashLedger h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffddaa;
+  font:
+    600 18px Cinzel,
+    serif;
+}
+.ashHalls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ashHalls section,
+.ashDrake {
+  border: 1px solid #a4774d6e;
+  background:
+    radial-gradient(ellipse at 5% 25%, #78402870, transparent 80%), #121317;
+  padding: 10px;
+}
+.ashHalls section {
+  display: grid;
+  gap: 6px;
+}
+.ashHalls .ashHall {
+  background: none;
+  border: 0;
+  text-align: left;
+  justify-content: start;
+  padding: 0;
+  gap: 10px;
+  font-weight: 400;
+  color: #c6b7a3;
+}
+.ashHall .ashArt {
+  filter: drop-shadow(0 3px 4px #000a);
+}
+.ashHall b {
+  display: block;
+  font:
+    600 16px Cinzel,
+    serif;
+}
+.ashLedger small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #e3be80;
+}
+.ashHalls strong,
+.ashSite strong,
+.ashDrake strong,
+.ashEnd strong {
+  color: #afdcc3;
+  text-align: center;
+  align-self: center;
+}
+.ashPair {
+  margin-top: 12px;
+}
+.ashDrake {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  align-items: center;
+}
+.ashDrake.wing1 {
+  background:
+    radial-gradient(ellipse at 30% 50%, #49321c, transparent 75%), #101319;
+}
+.ashDrake .ashArt {
+  filter: drop-shadow(0 6px 5px #000b);
+}
+.ashDrake h3 {
+  font-size: 23px;
+}
+.ashDrake .trackWing,
+.ashDrake .nextWing {
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: #ffe1ae;
+  min-height: 26px;
+  text-align: left;
+}
+.ashDrake .nextWing {
+  color: #c3bfbd;
+  font-weight: 400;
+}
+.ashDrake .wingActions,
+.ashEnd > div > div {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ashDrake .wingActions button {
+  flex: 1;
+  padding-inline: 5px;
+}
+.ashLedger .huntWing,
+.ashSite .huntWing {
+  background: #582318;
+  color: #ffc8a7;
+}
+.ashEnd {
+  border-top: 1px solid #ac84555e;
+  padding-top: 16px;
+  gap: 24px;
+}
+.ashLedger p,
+.ashSite p {
+  margin: 4px 0;
+  color: #d2c8bc;
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+}
+.ashSite {
+  padding: 10px;
+  margin: 6px 0;
+  border-left: 2px solid #cb835e;
+  background: #231b1a;
+}
+.ashSite button {
+  margin: 3px;
+}
+.mapPlace .drakeMark {
+  position: absolute;
+  left: -41%;
+  top: -50%;
+  width: 92%;
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(0 4px 4px #100906f2);
+  pointer-events: none;
+  z-index: 3;
+}
+.mapPlace .drakeMark.wing1 {
+  left: 52%;
+}
+.drakeMark .ashArt {
+  width: 100%;
+  height: auto;
+  animation: ashSoar 4.7s ease-in-out infinite alternate;
+}
+.drakeMark b,
+.mapPlace .windMark {
+  background: #361812ef;
+  color: #ffdfaa;
+  padding: 3px 6px;
+  border: 1px solid #de7844;
+  border-radius: 4px;
+  white-space: nowrap;
+  font:
+    600 11px Inter,
+    sans-serif;
+}
+.mapPlace .windMark {
+  position: absolute;
+  top: 15%;
+  left: 4%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.mapPlace .windMark.refuge {
+  color: #ffe195;
+  border-color: #f6c361;
+  background: #392606ed;
+}
+@keyframes ashSoar {
+  from {
+    transform: translate(-3%, -4%) rotate(-4deg);
+  }
+  to {
+    transform: translate(5%, 2%) rotate(5deg);
+  }
+}
+@media (max-width: 750px) {
+  .ashLedger {
+    padding: 12px;
+  }
+  .ashHalls,
+  .ashPair,
+  .ashMeters {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .ashHalls section {
+    grid-template-columns: 1fr minmax(88px, 33%);
+    align-items: center;
+    padding: 6px;
+  }
+  .ashHalls .ashHall {
+    gap: 6px;
+  }
+  .ashHall b {
+    font-size: 14px;
+  }
+  .ashHalls button {
+    padding-inline: 6px;
+  }
+  .ashHeading span,
+  .ashLedger {
+    font-size: 12px;
+  }
+  .ashBook .groveHeader {
+    padding: 16px;
+    min-height: 170px;
+  }
+  .ashBook .groveHeader p {
+    max-width: 80%;
+    font-size: 12px;
+  }
+  .ashRecruit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ashEnd > div + div {
+    margin-top: 8px;
+  }
+  .ashLedger small {
+    letter-spacing: 0.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drakeMark .ashArt {
+    animation: none;
+  }
+}
+.ashLedger .ashChapters {
+  display: flex;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  gap: 6px;
+  justify-content: center;
+  background: #191618f5;
+  margin: -16px -24px 12px;
+  padding: 6px;
+  border-bottom: 1px solid #735842;
+}
+.ashChapters button {
+  background: transparent;
+  min-height: 28px;
+  padding: 3px 14px;
+  border: 0;
+  color: #eac18b;
+}
+.ashChapters button:last-child {
+  border-left: 1px solid #7d6142;
+  border-radius: 0;
+}
+.ashDrake > div:nth-child(2) {
+  padding-left: 12px;
+}
+.ashDrake .trackWing,
+.ashDrake .nextWing {
+  display: flex;
+}
+.ashDrake .ashArt,
+.ashHall .ashArt,
+.ashTrigger .ashArt {
+  aspect-ratio: 1;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  justify-self: center;
+  overflow: hidden;
+}
+.ashDrake .ashArt {
+  width: min(100%, 130px);
+}
+.ashHall .ashArt {
+  width: min(30%, 85px);
+}
+.ashTrigger .ashArt {
+  width: 44px;
+}
+.ashBook .groveHeader .courtScene {
+  width: 83%;
+  left: 17%;
+  height: 173%;
+  top: -19%;
+}
+.ashBook .groveHeader:before {
+  background:
+    linear-gradient(85deg, #180f0f 18%, #231211cf 35%, transparent 77%),
+    linear-gradient(0deg, #21151490, transparent 55%);
+}
+@media (max-width: 750px) {
+  .ashLedger .ashChapters {
+    margin: -12px -12px 10px;
+  }
+  .ashChapters button {
+    padding-inline: 7px;
+  }
+  .ashBook .groveHeader .courtScene {
+    width: 100%;
+    height: 135%;
+    left: 0;
+    top: -10%;
+  }
+}
+.wingTrophy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  grid-column: span 2;
+  border-top: 1px solid #90663877;
+  padding-top: 8px;
+}
+.wingTrophy > span:last-child {
+  color: #c6a579;
+  font-size: 12px;
+}
+.wingTrophy .item {
+  min-width: 0;
+  font-size: 12px;
+}
+.windMark:not(.refuge)::before {
+  content: "";
+  position: absolute;
+  inset: -26px -70px -24px -24px;
+  background: radial-gradient(ellipse, #c288495e, transparent 70%);
+  animation: ashGust 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes ashGust {
+  from {
+    transform: translateX(-20%) scale(0.75);
+  }
+  to {
+    transform: translateX(15%) scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .windMark:before {
+    animation: none !important;
+  }
+}

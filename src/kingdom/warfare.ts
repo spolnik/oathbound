@@ -1,3 +1,4 @@
+import { ashOrders } from "./cinder";
 import { railOrders } from "./karth";
 import { courtOrders } from "./emerald";
 import { winterOrders } from "./winter";
@@ -171,13 +172,15 @@ export function watchAt(w: World, at: number): Side | undefined {
   if (side !== undefined && lastWatch(w, side).length === 2) return side;
 }
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
-  const orders: FieldOrder[] = w.karth
-    ? railOrders(w, q, ally)
-    : w.emerald
-      ? courtOrders(w, q, ally)
-      : w.winter
-        ? winterOrders(w, q, ally)
-        : bellOrders(w, q);
+  const orders: FieldOrder[] = w.cinder
+    ? ashOrders(w, q, ally)
+    : w.karth
+      ? railOrders(w, q, ally)
+      : w.emerald
+        ? courtOrders(w, q, ally)
+        : w.winter
+          ? winterOrders(w, q, ally)
+          : bellOrders(w, q);
   const favour = battleFavour(w, q);
   if (favour)
     orders.push({

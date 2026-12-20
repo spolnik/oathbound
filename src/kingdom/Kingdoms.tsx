@@ -1,4 +1,12 @@
 import { RailBook, DeepRails } from "./DeepRails";
+import { AtAsh, CinderCouncil } from "./CinderCouncil";
+import {
+  broken,
+  muster as voicesNeeded,
+  domination,
+  clans,
+  wind,
+} from "./cinder";
 import { unionsReady, secured, quota, royalForge, siegeHealth } from "./karth";
 import { AtGrove, HouseCouncil } from "./HouseCouncil";
 import { pledged, cuts, hasFoothold, palaceAccess } from "./emerald";
@@ -370,13 +378,15 @@ function Realm({
   }>();
   const control = useAutoBattle();
   const post = royalPost(w);
-  const ChapterPanel = w.karth
-    ? RailBook
-    : w.emerald
-      ? HouseCouncil
-      : w.winter
-        ? WinterWatch
-        : BellCouncil;
+  const ChapterPanel = w.cinder
+    ? CinderCouncil
+    : w.karth
+      ? RailBook
+      : w.emerald
+        ? HouseCouncil
+        : w.winter
+          ? WinterWatch
+          : BellCouncil;
   const edit: Edit = (fn) => {
     const next = structuredClone(w);
     fn(next);
@@ -481,7 +491,11 @@ function Realm({
     if (!turn || journey) return;
     const timer = setTimeout(
       () => advanceTurn(turn),
-      turn.phase.rail ? 1250 : turn.phase.side === 1 ? 410 : 345,
+      turn.phase.rail || turn.phase.ash
+        ? 1250
+        : turn.phase.side === 1
+          ? 410
+          : 345,
     );
     return () => clearTimeout(timer);
   }, [turn, journey]);
@@ -514,19 +528,21 @@ function Realm({
                   )
                   .join(" · ")}
                 <br />
-                {w.karth
-                  ? "Forge medics restore 25% HP after the breach."
-                  : w.bells && pending.attacker === 0
-                    ? "Survivors restore " +
-                      survivorAid(w) +
-                      "% HP after the breach."
-                    : pending.breach.camp === undefined
-                      ? "No siege camp. Gate losses carry into the keep."
-                      : "Treated by surgeons from " +
-                        w.map[pending.breach.camp].name +
-                        " (+" +
-                        campHealing +
-                        "% HP)."}
+                {w.cinder
+                  ? "Clan medics restore 25% HP after the breach."
+                  : w.karth
+                    ? "Forge medics restore 25% HP after the breach."
+                    : w.bells && pending.attacker === 0
+                      ? "Survivors restore " +
+                        survivorAid(w) +
+                        "% HP after the breach."
+                      : pending.breach.camp === undefined
+                        ? "No siege camp. Gate losses carry into the keep."
+                        : "Treated by surgeons from " +
+                          w.map[pending.breach.camp].name +
+                          " (+" +
+                          campHealing +
+                          "% HP)."}
               </p>
             )}
             {pending?.breach && (
@@ -705,6 +721,7 @@ function Realm({
             replay: pending.replay,
             hunt:
               pending.type === "neutral" &&
+              pending.drake === undefined &&
               pending.underground === undefined &&
               next.sides[0].firstClears?.includes(pending.at) &&
               ["D", "F"].includes(siteAt(next, pending.at)?.kind ?? "")
@@ -764,25 +781,29 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.karth?.ending === "Strike"
-                ? "The three guilds fell silent. Durgrim freed the First Smith. "
-                : w.karth?.ending === "Breach"
-                  ? "The guild cannon broke Durgrim’s Keep. "
-                  : w.emerald?.ending === "Concord"
-                    ? "The three houses made peace under the Council Oak. "
-                    : w.emerald?.ending === "Conquest"
-                      ? "Lethwyn Palace fell as the roots gave way. "
-                      : w.winter?.ending === "Exodus"
-                        ? "Both valleys reached Frosthaven. "
-                        : w.winter?.ending === "Thaw"
-                          ? "Winter Throne fell in the thaw. "
-                          : w.bells?.ending === "Silence"
-                            ? "The bell is broken. Briar Hold opened its gates. "
-                            : w.bells?.ending === "Coalition"
-                              ? "The survivors took Briar Hold. "
-                              : w.road?.ending
-                                ? w.road.ending + " secured your claim. "
-                                : c.citadel + " has fallen. ") +
+            ? (w.cinder?.ending === "Chorus"
+                ? "Both drakes flew free. The bells woke every child in Emberfen. "
+                : w.cinder?.ending === "Ashes"
+                  ? "Your company broke Mardok’s crown at Basalt Citadel. "
+                  : w.karth?.ending === "Strike"
+                    ? "The three guilds fell silent. Durgrim freed the First Smith. "
+                    : w.karth?.ending === "Breach"
+                      ? "The guild cannon broke Durgrim’s Keep. "
+                      : w.emerald?.ending === "Concord"
+                        ? "The three houses made peace under the Council Oak. "
+                        : w.emerald?.ending === "Conquest"
+                          ? "Lethwyn Palace fell as the roots gave way. "
+                          : w.winter?.ending === "Exodus"
+                            ? "Both valleys reached Frosthaven. "
+                            : w.winter?.ending === "Thaw"
+                              ? "Winter Throne fell in the thaw. "
+                              : w.bells?.ending === "Silence"
+                                ? "The bell is broken. Briar Hold opened its gates. "
+                                : w.bells?.ending === "Coalition"
+                                  ? "The survivors took Briar Hold. "
+                                  : w.road?.ending
+                                    ? w.road.ending + " secured your claim. "
+                                    : c.citadel + " has fallen. ") +
               "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
@@ -1015,7 +1036,7 @@ function Realm({
                     ? " · Royal mail"
                     : null}
               </button>
-              {(w.karth || w.emerald || w.bells || w.winter) &&
+              {(w.cinder || w.karth || w.emerald || w.bells || w.winter) &&
                 tab === "Map" &&
                 !journey &&
                 !turn && (
@@ -1134,28 +1155,35 @@ function Realm({
                         " · " +
                         delegates(w, 1).length +
                         "/3 votes"
-                      : w.karth
-                        ? royalForge(w) +
+                      : w.cinder
+                        ? w.cinder.crown +
                           "/" +
-                          quota.royal +
-                          " siege · " +
+                          domination +
+                          " crown · " +
                           w.sides[1].seals.length +
-                          "/3 mines"
-                        : w.emerald
-                          ? hasFoothold(w)
-                            ? "Western seat taken"
-                            : "Needs Hart or Heron"
-                          : w.winter && occupiedValleys(w).length
-                            ? campStatus(
-                                w,
-                                occupiedValleys(w).sort(
-                                  (a, b) => campDay(w, a) - campDay(w, b),
-                                )[0],
-                              )
-                            : w.sides[1].seals.length +
-                              "/" +
-                              c.target +
-                              " goals"}
+                          "/2 lairs"
+                        : w.karth
+                          ? royalForge(w) +
+                            "/" +
+                            quota.royal +
+                            " siege · " +
+                            w.sides[1].seals.length +
+                            "/3 mines"
+                          : w.emerald
+                            ? hasFoothold(w)
+                              ? "Western seat taken"
+                              : "Needs Hart or Heron"
+                            : w.winter && occupiedValleys(w).length
+                              ? campStatus(
+                                  w,
+                                  occupiedValleys(w).sort(
+                                    (a, b) => campDay(w, a) - campDay(w, b),
+                                  )[0],
+                                )
+                              : w.sides[1].seals.length +
+                                "/" +
+                                c.target +
+                                " goals"}
                     {w.scouts && w.scouts.day >= w.day - 2 && (
                       <div style={{ color: "var(--gold)" }}>
                         Day {w.scouts.day} · {w.scouts.intent} ·{" "}
@@ -1689,6 +1717,7 @@ function Destination({
         )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       <AtEstate {...{ w, selected, locate, edit }} />
+      {w.cinder && <AtAsh {...{ w, selected, locate, edit }} />}
       {w.emerald && <AtGrove {...{ w, selected, locate, edit }} />}
       {w.bells && <AtBell {...{ w, selected, locate, edit }} />}
       {w.winter && <AtPass {...{ w, selected, edit }} />}
@@ -1755,6 +1784,15 @@ function Destination({
                 : ". Breach quickly to silence towers."}{" "}
               Walls block 28% of strikes until breached.
             </p>
+            {w.cinder && selected === home[1] && (
+              <p>
+                Freed drakes grant Regeneration, slain drakes grant Attack up. A
+                pair adds Defense up or Speed up respectively. Clan medics
+                restore 25% HP after the breach. Defenders start at{" "}
+                {siegeHealth(w, 1)}% HP. Each failed siege lowers that by 25
+                percentage points, down to 25%.
+              </p>
+            )}
             {w.karth && selected === home[1] && (
               <p>
                 Attack up for two turns. Control two forges for Speed up and all
@@ -1858,6 +1896,11 @@ function Destination({
           {income && (!w.grand || v.owner !== 0) && (
             <p>
               <strong>{income} daily</strong> while held
+              {w.cinder && clans[wind(w.day).index].at === selected
+                ? " · −45 gold in ash until sworn"
+                : w.cinder && clans[wind(w.day).shelter].at === selected
+                  ? " · +45 gold from trade"
+                  : ""}
             </p>
           )}
           {active && <p>Cleared · Returns on day {v.next}</p>}
@@ -1885,7 +1928,14 @@ function Destination({
                       w.bells &&
                         w.bells.rescued.length < 2 &&
                         2 - w.bells.rescued.length + " more evacuations",
-                      campaign[w.chapter].target > p.seals.length &&
+                      w.cinder &&
+                        broken(w) < 2 &&
+                        "Free or slay both roaming drakes",
+                      w.cinder &&
+                        w.cinder.voices < voicesNeeded &&
+                        voicesNeeded - w.cinder.voices + " more voices",
+                      !w.cinder &&
+                        campaign[w.chapter].target > p.seals.length &&
                         campaign[w.chapter].target -
                           p.seals.length +
                           " more chapter sites",
@@ -1974,11 +2024,19 @@ function Goals({ w }: { w: World }) {
     <div className="warGoals">
       <h3>{ready(w, 0) ? "March on " + c.citadel : "Road to " + c.citadel}</h3>
       <p>
-        {objective(w.chapter)}{" "}
+        {w.cinder ? "Break both dragon bonds" : objective(w.chapter)}{" "}
         <strong>
-          {p.seals.length}/{c.target}
+          {w.cinder ? broken(w) : p.seals.length}/{c.target}
         </strong>
       </p>
+      {w.cinder && (
+        <p>
+          Clan voices{" "}
+          <strong>
+            {w.cinder.voices}/{voicesNeeded}
+          </strong>
+        </p>
+      )}
       {w.karth && (
         <>
           <p>
@@ -2475,7 +2533,11 @@ function Journal({
       <RegionBook {...{ w, edit, locate }} />
       <RoadStories w={w} locate={locate} />
       <TalesPanel {...{ w, edit, locate }} />
-      <p>{c.story}</p>
+      <p>
+        {w.cinder
+          ? "Mardok’s crown steals the breath of sleeping children. Break the bonds on Sarra and Orruk before the clans fall silent."
+          : c.story}
+      </p>
       <StoryShelf w={w} />
       <div className="rivalSigil">
         <Face id={c.enemy} />
@@ -2568,7 +2630,17 @@ function Journal({
         Unspent movement expires at dawn. Stables add 125, 175 or 225 points
         each day as they improve. Explore the mist to reveal sites and caches.
         Capture mines and villages to fund your castle.{" "}
-        {w.karth ? (
+        {w.cinder ? (
+          "Open Dragon bonds. Hold and pledge clan halls to gather voices. Free both drakes and rally the clans at the Bell House, or break the bonds by any means and attack Basalt Citadel with " +
+          voicesNeeded +
+          " voices, five estates and " +
+          siegeWins(w, 0) +
+          " victories. Mardok needs two lairs, " +
+          domination +
+          " crown power, five estates and " +
+          siegeWins(w, 1) +
+          " victories."
+        ) : w.karth ? (
           "Open Deep rails. Descend at Copperhall or a captured lift. Free the three guilds and hold two rail switches for a three-day strike. Or capture the foundry and cast a cannon, then hold five estates, claim three mines and win " +
           siegeWins(w, 0) +
           " battles to besiege Durgrim."
