@@ -12,24 +12,32 @@ The first sample of eight seeded unattended King's Road wars ended in four conqu
 
 Run `node scripts/ironhold-balance.mjs 4` in the project directory for paired Grand trials. This covers the authored map and Highroad1–3, with Builder, Raider and Diplomat strategies against the same two-ruler campaign on Normal and Veteran. The players use legal orders, the governor, recruitment and simulated combat. Their decision rules include accepting a rescue and an eligible oath automatically. The script does not measure whether a human can find or understand those offers.
 
-| Observation | Normal | Veteran |
+| Observation at `cb2baba` | Normal | Veteran |
 | --- | ---: | ---: |
 | Completed within 90 days | 12 / 12 | 12 / 12 |
-| Scripted player victories | 11 / 12 | 7 / 12 |
-| Median finishing day | 27 | 32.5 |
-| First sighting or field encounter | Days 14–27 | Days 12–22 |
-| First new Epic or higher by day 10 | 12 / 12 | 12 / 12 |
-| Legendary or higher by day 30 among wars reaching day 30 | 4 / 4 | 8 / 8 |
-| Second army commissioned | Days 9–13 | Days 8–15 |
-| Reached a stone citadel and a third army | 4 / 12 | 8 / 12 |
+| Scripted player victories | 12 / 12 | 10 / 12 |
+| Median finishing day | 28.5 | 29 |
+| First sighting or field encounter | Days 13–21 | Days 19–32 |
+| New Epic or higher recruited by day 10 | 12 / 12 | 12 / 12 |
+| New Epic or higher fielded by day 10 | 6 / 12 | 6 / 12 |
+| New Legendary or higher recruited by day 30 among wars reaching day 30 | 4 / 4 | 5 / 5 |
+| New Legendary or higher fielded by day 30 among wars reaching day 30 | 3 / 4 | 3 / 5 |
+| Second army commissioned | Days 9–15 | Days 9–17 |
+| Reached a stone citadel | 4 / 12 | 4 / 12 |
 | Builders with ten or more days at tier III | 0 / 4 | 2 / 4 |
-| Conquest / coronation / surrender, either side | 5 / 1 / 6 | 10 / 0 / 2 |
-| Wars with a dragon victory | 8 / 12 | 6 / 12 |
+| Conquest / coronation / surrender, either side | 9 / 0 / 3 | 11 / 0 / 1 |
+| Wars with a dragon victory | 10 / 12 | 6 / 12 |
+| Consecutive losses at the same target | 0 | 4 |
 
-These results use the turn and targeting rules at `9f3330a`. In the earlier Normal sample at `cc91509`, all twelve runs won on days 21–38, second companies arrived on days 15–23, and only one stone citadel was completed. It lasted seven days. The new rules bring the reserve into week two. Normal raiders won on days 17, 16, 22 and 19. They can still end the war before most of the diplomatic and construction choices matter. Test relief-army targeting, fighting over a second front and the value of losing territory before making Grand the default. Record fielding a recruit and the number of failed dragon attempts separately in future trials.
+Fielding counts appearances in player-controlled encounters, excluding automatic gear replays. The recruitment scripts do not test discoverability. In the previous sample at `9f3330a`, median durations were 27 and 32.5 days. The two samples use matching map seeds, but different decisions change the sequence of random draws.
+
+**Balance remains open.** Normal Raiders won on days 15, 27, 23 and 22. A Normal Builder kept a stone citadel for at most five days. Repeated same-site losses fell from eleven in one Veteran Builder trial before scouting to four across all Veteran trials. Neither side achieved coronation in this sample. Compare route protection and independent delegate escorts against direct conquest next. Keep Classic as the default until there is a competitive middle game.
 
 ### How to try the latest systems
 
+- Select **Try summoning** beside Gallery on the title screen. Practice uses the Kingdoms starting four and its 10 / 30 / 1,000 guarantees. Draw one or ten as often as you like. **View knight** opens their Gallery page. Returning to the main menu discards the entire practice session.
+- In Grand Ironhold, inspect a rival to compare levels, gear and injuries. Select Highcastle through **War council** to compare siege engines. Each captured grain village removes one archer. Fortify one captured village for a siege camp. Survivors carry their health percentage into the keep and the fallen stay down unless the camp restores 30% health to all four.
+- After losing a grain village, a ruler can buy four days of relief for 450 gold once per war. Capture the supplier to stop shipments. Cut both grain roads and beat the enemy's first company near either grain village to force surrender. Sign terms, then start a Grand Blackwood run with the inheritance option enabled to see the consequence.
 - In a new Grand King's Road run, use **The three roads** to find the captives, the paymaster and the sawmill. Check **Chronicle** for deadlines, missed opportunities, weekly dispatches and cut supply roads.
 - A free village lets a timber keep commission a second company for 320 gold. In Grand field battles the winner takes the routed company's equipment. The quartermaster draws spares first, then offers a one-time basic kit per stripped knight. Check the white flag for an officer's terms.
 - In tactical battles a Guardian or Reaver must defeat the living front line before melee strikes can reach the rear. Ranged and magical attacks can reach either row.
