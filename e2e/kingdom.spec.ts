@@ -1622,3 +1622,25 @@ test("Kingdoms forecasts tower volleys and turns captured grain into a siege cam
   await report.scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".cache/siege-camp.jpg" });
 });
+
+test("Kingdoms warns about a stronger visible army before committing movement", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const at = w.road!.seats[0];
+  w.sides[0].position = w.map[at].links[0];
+  w.map[w.sides[0].position].owner = 0;
+  w.sides[1].position = at;
+  w.sides[1].save.xp.fill(2900);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await page.locator('.mapPlace[data-site="' + at + '"]').press("Enter");
+  const report = page.getByLabel("Scouting report");
+  await expect(report).toContainText("Outmatched");
+  await expect(report).toContainText("30");
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/scout.jpg" });
+});

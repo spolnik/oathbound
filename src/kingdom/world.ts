@@ -12,6 +12,7 @@ import {
 import { supplyLines } from "./supply";
 import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
+  attributes,
   awardPartyXp,
   canEquip,
   drop,
@@ -762,6 +763,75 @@ export function difficulty(w: World, i: number) {
     (w.veteran ? 3 : 0)
   );
 }
+function companyBonus(
+  w: World,
+  s: Side,
+  id: number,
+  team?: number[],
+  walls = 0,
+) {
+  const lord = w.sides[s];
+  const bonus = team ? careerBonus(lord, id, team) : { hp: 0, attack: 0 };
+  return {
+    health:
+      (1 + walls / 100 + bonus.hp) *
+      (team && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
+    attack: team
+      ? 1 +
+        bonus.attack +
+        attackBonus(lord) / 100 +
+        (studied(lord, 5) ? 0.08 : 0)
+      : 1,
+  };
+}
+
+// A scouting estimate, not a simulated outcome. Formation, abilities and critical
+// strikes can overturn it. Do not query unseen reserves or reveal an ambush.
+export function scoutClash(w: World, s: Side, at: number) {
+  const d = other(s),
+    enemy = companyAt(w.sides[d], at);
+  if (
+    !w.grand ||
+    !enemy ||
+    hidden(w.sides[d], enemy.id) ||
+    !observed(w, s, at) ||
+    encounterAt(w, s, at) !== "field"
+  )
+    return;
+  function estimate(side: Side, team: number[]) {
+    const save = w.sides[side].save;
+    let offense = 0,
+      endurance = 0,
+      level = 0,
+      hurt = 0;
+    for (const id of team) {
+      const unit = attributes(save, id),
+        bonus = companyBonus(w, side, id, team);
+      offense +=
+        ((unit.atk * bonus.attack * unit.speed) / 100) *
+        (1 + (Math.min(100, unit.crit) / 100) * (unit.damage / 100 - 1));
+      endurance += unit.hp * bonus.health * (1 + unit.def / 100);
+      level += knightLevel(save, id);
+      if (wounded(w, side, id)) hurt++;
+    }
+    const gear = save.gear.filter(
+      (g) => g.owner !== null && team.includes(g.owner),
+    ).length;
+    return {
+      strength: Math.sqrt(offense * endurance),
+      level: Math.round(level / team.length),
+      hurt,
+      gear,
+    };
+  }
+  const ours = estimate(s, w.sides[s].save.team),
+    theirs = estimate(d, enemy.team);
+  const ratio = ours.strength / theirs.strength;
+  const risk =
+    ratio < 0.83 ? "Outmatched" : ratio > 1.2 ? "Advantage" : "Even match";
+  return { ours, theirs, risk };
+}
+
 export function makeBattle(
   w: World,
   challenge: Challenge,
@@ -825,23 +895,14 @@ export function makeBattle(
     rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
     bonus: (id, friendly) => {
       const s = friendly ? ally : duel ? 1 : defender;
-      const lord = w.sides[s];
-      const walls = !below && at === home[s] ? wallBonus(lord) : 0;
-      const army = friendly || duel;
-      const bonus = army
-        ? careerBonus(lord, id, friendly ? save.team : lineup)
-        : { hp: 0, attack: 0 };
-      return {
-        health:
-          (1 + walls / 100 + bonus.hp) *
-          (army && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
-        attack: army
-          ? 1 +
-            bonus.attack +
-            attackBonus(lord) / 100 +
-            (studied(lord, 5) ? 0.08 : 0)
-          : 1,
-      };
+      const walls = !below && at === home[s] ? wallBonus(w.sides[s]) : 0;
+      return companyBonus(
+        w,
+        s,
+        id,
+        friendly ? save.team : duel ? lineup : undefined,
+        walls,
+      );
     },
   });
 }
@@ -1041,6 +1102,7 @@ export function battleTitle(w: World, q: Challenge) {
   return sites[v.kind] + " · " + v.name;
 }
 export type Spoils = {
+  outgrown?: boolean;
   relic?: number;
   gold: number;
   xp: number;
@@ -1068,13 +1130,34 @@ export function rewards(w: World, q: Challenge): Spoils {
     hunting(w, q) === undefined &&
     ["H", "B", "R"].includes(v.kind) &&
     w.sides[q.attacker].firstClears?.includes(q.at);
+  let xp = repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4;
+  let outgrown = false;
+  if (
+    w.road &&
+    q.type === "neutral" &&
+    !repeat &&
+    q.underground === undefined &&
+    !["D", "F", "T"].includes(v.kind) &&
+    hunting(w, q) === undefined
+  ) {
+    // Veterans learn less from a patrol they vastly outlevel. A green company
+    // can still train there at full value; use the median to resist one outlier.
+    const save = w.sides[q.attacker].save;
+    const levels = save.team
+      .map((id) => knightLevel(save, id))
+      .sort((a, b) => a - b);
+    const gap = Math.floor((levels[1] + levels[2]) / 2) - difficulty(w, q.at);
+    if (gap > 2) {
+      xp = Math.max(35, Math.round(xp * Math.max(0.25, 1 - (gap - 2) * 0.15)));
+      outgrown = true;
+    }
+  }
   return {
     gold:
       (hunting(w, q) !== undefined ? 440 : duel ? 220 : 70 + v.level * 12) +
       (w.portents?.index === 2 ? 100 : 0),
-    xp:
-      (repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4) +
-      (w.portents?.index === 6 ? 60 : 0),
+    xp: xp + (w.portents?.index === 6 ? 60 : 0),
+    ...(outgrown ? { outgrown } : {}),
     gems: duel ? 80 : v.kind === "T" ? 180 : v.kind === "R" ? 90 : 30,
     ore: (!duel && v.kind === "F" ? 14 : 4) + (w.portents?.index === 2 ? 6 : 0),
   };
@@ -1595,6 +1678,14 @@ export function govern(w: World, s: Side) {
   )
     enhance(save, piece);
 }
+export function avoidClash(w: World, s: Side, at: number) {
+  if (scoutClash(w, s, at)?.risk !== "Outmatched") return false;
+  // A last attempt to interrupt a coronation is worth risking the company.
+  const road = w.road;
+  return !(
+    road?.ceremony?.side === other(s) && road.pledges[other(s)].includes(at)
+  );
+}
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
@@ -1626,7 +1717,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     return 0;
   };
   const candidates = [...pathsTo]
-    .filter(([, path]) => path.length)
+    .filter(([at, path]) => path.length && !avoidClash(w, 1, at))
     .map(([at, path]) => {
       const v = siteAt(w, at);
       if (!v) return { at, path, value: priority(at) + (w.day > 14 ? 28 : 3) };
@@ -1691,7 +1782,11 @@ function moveRival(w: World, trace?: number[]) {
       turn === 0 &&
       !(activeId(p) === 0 && cutRoads(w, 1).length) &&
       maneuverStep(w, nav);
-    if (tactic && (p.position === tactic.at || march(w, 1, tactic.at, trace))) {
+    if (
+      tactic &&
+      !avoidClash(w, 1, tactic.at) &&
+      (p.position === tactic.at || march(w, 1, tactic.at, trace))
+    ) {
       sighting(w, tactic.intent);
       break;
     }

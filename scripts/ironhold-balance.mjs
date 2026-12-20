@@ -52,6 +52,8 @@ function trial(seed, veteran, strategy) {
     relief: 0,
     fieldDefeats: 0,
     lossesAfterRout: 0,
+    avoided: 0,
+    veteranParty: null,
     firstRecovery: null,
     previousSite: null,
     repeatLosses: 0,
@@ -130,6 +132,8 @@ function trial(seed, veteran, strategy) {
       stats.epic ??= w.day;
     if (p.save.roster.some((i) => ranks[i] >= 4 && !initial.includes(i)))
       stats.legend ??= w.day;
+    if (p.save.team.every((id) => knightLevel(p.save, id) >= 25))
+      stats.veteranParty ??= w.day;
     if (armies(p).length >= 2) stats.second ??= w.day;
     if (armies(p).length >= 3) stats.third ??= w.day;
     if (keepTier(p) === 3) stats.stone ??= w.day;
@@ -151,6 +155,10 @@ function trial(seed, veteran, strategy) {
       const site = world.siteAt(w, id);
       const kind = site?.kind,
         type = world.encounterAt(w, 0, id);
+      if (type === "field" && world.avoidClash(w, 0, id)) {
+        stats.avoided++;
+        continue;
+      }
       const econ = production[kind] && site.owner !== 0;
       const front =
         id < w.map.length

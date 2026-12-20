@@ -110,6 +110,7 @@ import {
   difficulty,
   sight,
   rewards,
+  scoutClash,
   battleTitle,
   emptyBook,
   recordWin,
@@ -1073,6 +1074,51 @@ function WarBattle({
   );
 }
 
+function Scouting({ w, at }: { w: World; at: number }) {
+  const report = scoutClash(w, 0, at);
+  if (!report) return null;
+  return (
+    <section
+      className="scoutClash"
+      aria-label="Scouting report"
+      data-risk={report.risk}
+    >
+      <header>
+        Scouts’ estimate <strong>{report.risk}</strong>
+      </header>
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Avg. Lv</th>
+            <th>Gear</th>
+            <th>Hurt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[report.ours, report.theirs].map((r, i) => (
+            <tr key={i}>
+              <th scope="row">{i ? "Rival" : "Yours"}</th>
+              <td>{r.level}</td>
+              <td>{r.gear}</td>
+              <td>{r.hurt}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {report.risk === "Outmatched"
+          ? report.ours.hurt
+            ? "Rest the wounded or send a fresh company."
+            : report.ours.gear < report.theirs.gear
+              ? "Fit spare gear in Knights before attacking."
+              : "Bring a second company within seven tiles for support."
+          : "Skills, formation and nearby allies can turn the fight."}{" "}
+        The winner takes all equipped gear.
+      </p>
+    </section>
+  );
+}
 function Destination({
   locate,
   apply,
@@ -1158,6 +1204,7 @@ function Destination({
                 ))}
               </div>
             )}
+            {rival && <Scouting w={w} at={selected} />}
             {prize && <p>Ride here to open the chest.</p>}
             {redirect || (
               <>
@@ -1193,7 +1240,9 @@ function Destination({
     );
   }
   const cost = route?.cost ?? 0;
-  const type = known ? encounterAt(w, 0, selected) : undefined;
+  const encounter = known ? encounterAt(w, 0, selected) : undefined;
+  const type =
+    encounter === "field" && !observed(w, 0, selected) ? undefined : encounter;
   const q = type ? { at: selected, attacker: 0 as const, type } : undefined;
   const opponents = q ? foes(w, q) : [];
   const loot = q ? rewards(w, q) : undefined;
@@ -1489,12 +1538,13 @@ function Destination({
                       : ""}{" "}
                     · {loot!.xp} XP · {loot!.gems} gems · gear
                   </p>
-                  {w.grand && type === "field" && (
-                    <p className="risk">
-                      The winner takes all equipped gear from the routed
-                      company. Each knight can claim one emergency kit.
+                  {loot?.outgrown && (
+                    <p>
+                      Reduced XP · Send a lower-level company to train against
+                      these guards.
                     </p>
                   )}
+                  {type === "field" && <Scouting w={w} at={selected} />}
                 </>
               )}
               {!visible && !capital && (

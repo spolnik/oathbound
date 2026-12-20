@@ -115,3 +115,54 @@
   margin-right: 5px;
   color: #ffdb91;
 }
+
+.scoutClash {
+  --risk-tone: #ebc47f;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(120deg, #132233, #171c28);
+}
+.scoutClash[data-risk="Outmatched"] {
+  --risk-tone: #ffa082;
+}
+.scoutClash[data-risk="Advantage"] {
+  --risk-tone: #8fdbb5;
+}
+.scoutClash header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.scoutClash header strong {
+  color: var(--risk-tone);
+}
+.scoutClash table {
+  width: 100%;
+  margin-top: 7px;
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.scoutClash th:first-child {
+  text-align: left;
+}
+.scoutClash thead th {
+  color: var(--muted);
+  font-weight: 400;
+}
+.scoutClash tbody th {
+  color: #b9daf6;
+}
+.scoutClash tr + tr th {
+  color: #f2a888;
+}
+.scoutClash td,
+.scoutClash th {
+  padding: 3px 0;
+}
+.destination .scoutClash p {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 6px 0 0;
+}

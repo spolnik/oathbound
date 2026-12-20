@@ -1,0 +1,52 @@
+import { it, expect } from "vitest";
+import {
+  startWorld,
+  scoutClash,
+  avoidClash,
+  rewards,
+} from "../src/kingdom/world";
+import { makeGear } from "../src/game";
+
+const start = () => startWorld(0, false, false, undefined, "River", 2, true);
+for (const s of [0, 1] as const) {
+  it("only scouts visible encounters for ruler " + s, () => {
+    const w = start(),
+      other = s ? 0 : 1,
+      p = w.sides[s],
+      enemy = w.sides[other],
+      at = w.road!.seats[0];
+    enemy.position = at;
+    expect(scoutClash(w, s, at)).toBeUndefined();
+    p.position = at;
+    enemy.ambushes = [0];
+    expect(scoutClash(w, s, at)).toBeUndefined();
+    delete enemy.ambushes;
+    enemy.save.xp.fill(2900);
+    enemy.save.gear = [{ ...makeGear(2, 0, 3, 2), owner: enemy.save.team[0] }];
+    p.hurt[p.save.team[0]] = w.day + 1;
+    expect(scoutClash(w, s, at)).toMatchObject({
+      risk: "Outmatched",
+      ours: { hurt: 1 },
+      theirs: { level: 30, gear: 1 },
+    });
+    expect(avoidClash(w, s, at)).toBe(true);
+    w.road!.ceremony = { side: other, dawn: w.day + 1 };
+    w.road!.pledges[other] = [at];
+    expect(avoidClash(w, s, at)).toBe(false);
+    expect(scoutClash(w, other, at)?.risk).toBe("Advantage");
+  });
+}
+it("pays full rewards to recruits and on dangerous expeditions, less XP for overlevelled patrols", () => {
+  const w = start(),
+    save = w.sides[0].save;
+  const at = w.map.findIndex((v) => v.kind === "R");
+  const patrol = { type: "neutral", attacker: 0, at } as const;
+  const dragon = { ...patrol, at: w.map.findIndex((v) => v.kind === "D") };
+  const full = rewards(w, patrol),
+    lair = rewards(w, dragon);
+  save.xp.fill(2900);
+  save.xp[save.team[0]] = 0;
+  expect(rewards(w, patrol)).toEqual({ ...full, xp: 35, outgrown: true });
+  expect(rewards(w, dragon)).toEqual(lair);
+  expect(rewards(w, { ...patrol, attacker: 1 })).toEqual(full);
+});
