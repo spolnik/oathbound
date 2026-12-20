@@ -921,7 +921,7 @@
     padding: 5px 4px;
     gap: 2px;
   }
-  .plotInfo span:not(.buildingArt) {
+  .plotInfo span {
     margin: 0;
   }
 }
@@ -1146,7 +1146,7 @@
   font-size: 21px;
   color: #ffe4ae;
 }
-.plotInfo span:not(.buildingArt) {
+.plotInfo span {
   display: block;
   color: #ffefda;
   margin: 6px 0;
@@ -1248,18 +1248,6 @@
     inset 0 0 0 3px #100f10;
   background: linear-gradient(145deg, #2c2020, #111a26 67%, #0a111d);
 }
-.plotInfo .buildingArt {
-  width: 100%;
-  aspect-ratio: 2.05;
-  border: 0;
-  border-bottom: 1px solid #967246a6;
-}
-.plotInfo .buildingArt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 65%, #211d21a6);
-}
 .plotInfo .plotDetails {
   padding: 14px 16px;
 }
@@ -1347,16 +1335,6 @@
     transform: none;
     grid-template-columns: 26% auto;
     font-size: 12px;
-  }
-  .plotInfo .buildingArt {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-  .plotInfo .buildingArt i {
-    width: auto;
-    height: 100%;
-    min-width: 100%;
   }
   .plotInfo .plotDetails {
     padding: 10px 8px;

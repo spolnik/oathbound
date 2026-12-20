@@ -6,6 +6,7 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "../src/style.css";
 import "../src/kingdom/kingdom.css";
+import { WorkshopBook } from "../src/kingdom/Workshop";
 import { CastleView } from "../src/kingdom/CastleView";
 import { build, startWorld } from "../src/kingdom/world";
 import { buildings, tierNames, tiers } from "../src/kingdom/town";
@@ -29,13 +30,24 @@ function example(tier: number, city = 0) {
   );
   return world;
 }
+const previewWorkshop = new URLSearchParams(location.search).has("workshops");
 function Workshop() {
-  const [world, set] = useState(() => example(3)),
+  const [room, inspect] = useState<{ id: number; tier: number } | undefined>(
+    previewWorkshop ? { id: 3, tier: 2 } : undefined,
+  );
+  const [world, set] = useState(() => example(previewWorkshop ? 2 : 3)),
     lord = world.sides[0],
     tier = lord.castleTier!;
   const [city, setCity] = useState(0);
   const [serial, reset] = useState(0);
   const work = lord.work;
+  function construct(id: number) {
+    const next = structuredClone(world);
+    if (build(next, 0, id)) {
+      set(next);
+      inspect(undefined);
+    }
+  }
   return (
     <section className="workshop">
       <div className="workbar">
@@ -67,15 +79,23 @@ function Workshop() {
             {tiers[n]} · {tierNames[n]}
           </button>
         ))}
+        <button onClick={() => inspect({ id: 3, tier })}>Workshops</button>
       </div>
       <div className="keepVista townScene">
+        {room && (
+          <WorkshopBook
+            initial={room}
+            w={world}
+            close={() => inspect(undefined)}
+            construct={construct}
+          />
+        )}
+
         <CastleView
           key={serial}
           w={world}
-          construct={(id) => {
-            const next = structuredClone(world);
-            if (build(next, 0, id)) set(next);
-          }}
+          inspect={(id, tier) => inspect({ id, tier })}
+          construct={construct}
           locate={() => {}}
         />
         <div>

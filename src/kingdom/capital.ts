@@ -40,6 +40,14 @@ export function capitalPlots(w: World) {
 export const keepPlot = (w: World) => plot(w, keepId, 0, 0);
 export type Plot = ReturnType<typeof plot>;
 
+export function regionalBenefit(w: World, id: number, tier: number) {
+  if (id === 8 && tier === 3 && (w.road || w.bells || w.winter))
+    return "Foraging drops from 20 to 5 MP per step";
+  if (w.road && id === 3) {
+    if (tier === 2) return "Besiege the capital without an iron mine";
+    if (tier === 3) return "Vanguard gains Speed up inside the keep";
+  }
+}
 export function shortfalls(w: World, plot: Plot) {
   const lord = w.sides[0];
   const board = boardFor(w);

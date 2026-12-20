@@ -195,6 +195,7 @@ import {
 } from "./world";
 import { Atlas, type Journey } from "./Atlas";
 import { CastleView } from "./CastleView";
+import { WorkshopBook } from "./Workshop";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
 import { sets } from "../game";
@@ -2435,6 +2436,7 @@ function Town({
   locate: (id: number) => void;
 }) {
   const [model, showModel] = useState(true);
+  const [workshop, inspect] = useState<{ id: number; tier: number }>();
   const vista = useRef<HTMLDivElement>(null);
   const plans = useRef<HTMLDivElement>(null);
   const p = w.sides[0],
@@ -2453,9 +2455,22 @@ function Town({
       >
         {model && (
           <CastleView
+            inspect={(id, tier) => inspect({ id, tier })}
             w={w}
             locate={locate}
             construct={(id) => edit((next) => build(next, 0, id))}
+          />
+        )}
+        {workshop && (
+          <WorkshopBook
+            w={w}
+            initial={workshop}
+            close={() => inspect(undefined)}
+            construct={(id) => {
+              inspect(undefined);
+              edit((next) => build(next, 0, id));
+              vista.current?.scrollIntoView({ block: "nearest" });
+            }}
           />
         )}
         <div>
@@ -2600,6 +2615,12 @@ function Town({
       )}
       <div className="builderBar">
         <h2>Construction</h2>
+        <button
+          className="browseRooms"
+          onClick={() => inspect({ id: 0, tier: buildingLevel(p, 0) || 1 })}
+        >
+          <BookOpen size={15} /> Workshops
+        </button>
         <span>
           {p.work
             ? "Builders busy · " + timeLeft(w)

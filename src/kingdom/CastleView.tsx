@@ -1,5 +1,5 @@
 import { CapitalPainting } from "./CapitalPainting";
-import { BuildingArt } from "./BuildingArt";
+import { WorkshopButton } from "./Workshop";
 import { useEffect, useRef, useState } from "react";
 import {
   Eye,
@@ -15,16 +15,18 @@ import {
 } from "lucide-react";
 import { buildingBenefit, keepId, tierNames, tiers } from "./town";
 import { canBuild, type World } from "./world";
-import { capitalPlots, shortfalls } from "./capital";
+import { capitalPlots, shortfalls, regionalBenefit } from "./capital";
 
 export function CastleView({
   w,
   construct,
+  inspect,
   locate,
 }: {
   w: World;
   locate: (id: number) => void;
   construct: (id: number) => void;
+  inspect: (id: number, tier: number) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
     tags = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function CastleView({
   }, [project]);
   const plots = capitalPlots(w);
   const target = plots[selected];
+  const extra = target && regionalBenefit(w, target.id, target.target);
   const lord = w.sides[0];
   const missing =
     target?.available && !target.active ? shortfalls(w, target) : [];
@@ -243,7 +246,11 @@ export function CastleView({
           role="region"
           aria-label={target.name + " plans"}
         >
-          <BuildingArt id={target.id} />
+          <WorkshopButton
+            plot={target}
+            preview={ghost === selected}
+            inspect={inspect}
+          />
           <div className="plotDetails">
             <small>
               {target.active
@@ -257,6 +264,7 @@ export function CastleView({
             <h3>{target.name}</h3>
             {target.complete && target.available && (
               <span className="currentGain">
+                Tier {tiers[target.level]} ·{" "}
                 {buildingBenefit(target.id, target.level)}
               </span>
             )}
@@ -265,13 +273,7 @@ export function CastleView({
                 ? "Tier " + tiers[target.target] + " · "
                 : ""}
               {target.benefit}
-              {w.road &&
-                target.target === 3 &&
-                (target.id === 8
-                  ? " · Foraging drops from 20 to 5 MP per step"
-                  : target.id === 3
-                    ? " · Vanguard gains Speed up inside the keep"
-                    : null)}
+              {extra && " · " + extra}
             </span>
             {target.active ? (
               <>

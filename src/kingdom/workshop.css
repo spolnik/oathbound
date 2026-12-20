@@ -1,0 +1,327 @@
+/* The cutaways share one 3 × 3 atlas per tier. Keep each whole room visible. */
+.workshopRoom {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  position: relative;
+  background-color: #06101b;
+}
+.workshopRoom img {
+  position: absolute;
+  top: 50%;
+  max-width: none;
+  width: 300%;
+  pointer-events: none;
+}
+.workshopPeek {
+  display: grid;
+  grid-template-columns: 100%;
+  position: relative;
+  justify-items: center;
+  gap: 0;
+  background: #06101b;
+  border-bottom: 1px solid #bb94557d;
+  width: 100%;
+  padding: 7px;
+  overflow: hidden;
+}
+.workshopPeek b {
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  font:
+    600 11px Inter,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  color: #ffdda0;
+  background: #08111aed;
+  border: 1px solid #a68b64;
+  border-radius: 4px;
+}
+.workshopPeek:focus-visible {
+  outline-offset: -3px;
+}
+.builderBar .browseRooms {
+  color: #ffe2ae;
+  border: 1px solid #bf985c8c;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-left: 0;
+  background: #392d2282;
+}
+@container (max-width:680px) {
+  .townScene .plotInfo:has(.workshopPeek) {
+    grid-template-columns: 34% minmax(0, 1fr);
+  }
+  .workshopPeek {
+    align-self: stretch;
+    align-content: center;
+    gap: 9px;
+    border-bottom: 0;
+    border-right: 1px solid #967246a6;
+    padding: 4px;
+  }
+  .workshopPeek b {
+    position: static;
+    padding: 5px 4px;
+    font-size: 10px;
+  }
+  .plotInfo:has(.workshopPeek) .plotDetails small {
+    display: block;
+    padding-right: 32px;
+  }
+}
+.workshopBook {
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  color: #f8eedc;
+  border: 1px solid #b68b53;
+  border-radius: 8px;
+  padding: 0;
+  box-shadow: 0 20px 90px #000c;
+  background:
+    radial-gradient(ellipse at 12% -40%, #5f4329, transparent 58%), #101823;
+  font:
+    14px/1.45 Inter,
+    sans-serif;
+  overscroll-behavior: contain;
+}
+.workshopBook::backdrop {
+  background: #010610d6;
+  backdrop-filter: blur(5px);
+}
+.workshopBook header {
+  display: flex;
+  height: auto;
+  flex-wrap: nowrap;
+  background: linear-gradient(100deg, #44302088, #0e1723);
+  box-shadow: none;
+  gap: 7px;
+  align-items: center;
+  border-bottom: 1px solid #bea36c66;
+  padding: 16px 21px;
+}
+.workshopBook header > div {
+  margin-right: auto;
+}
+.workshopBook header small {
+  font:
+    600 10px/1.3 Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: #e9bf87;
+}
+.workshopBook header h2 {
+  font:
+    600 28px/1.3 Cinzel,
+    Georgia,
+    serif;
+  color: #fff4db;
+  margin: 4px 0 0;
+}
+.workshopBook header button {
+  flex-shrink: 0;
+  color: #ebcd99;
+  border: 1px solid #9672469c;
+  border-radius: 4px;
+  width: 39px;
+  height: 39px;
+  background: #08101aa1;
+}
+.workshopBook header button:last-child {
+  margin-left: 10px;
+}
+.workshopBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(294px, 1fr);
+  align-items: stretch;
+}
+.workshopBook figure {
+  margin: 0;
+  display: grid;
+  align-content: center;
+  gap: 13px;
+  padding: 14px;
+  background: linear-gradient(180deg, #06101b, #071523);
+}
+.workshopBook figcaption {
+  text-align: center;
+  padding: 0 7%;
+  color: #ecd7b6;
+  font:
+    italic 17px/1.45 Georgia,
+    serif;
+  text-wrap: balance;
+}
+.workshopPlans {
+  border-left: 1px solid #92714d66;
+  display: flex;
+  flex-direction: column;
+}
+.workshopPlans > div {
+  display: grid;
+  gap: 7px;
+  padding: 17px;
+}
+.workshopPlans > div button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 16px;
+  color: #d5dce1;
+  background: #0a121d;
+  border: 1px solid #ad8d604f;
+  border-radius: 4px;
+  padding: 12px 9px;
+  text-align: left;
+  font-size: 13px;
+  min-height: 69px;
+}
+.workshopPlans > div strong {
+  color: #e7c395;
+  font:
+    600 19px/1.1 Cinzel,
+    Georgia,
+    serif;
+  text-align: center;
+}
+.workshopPlans > div b {
+  display: block;
+  color: #ffdea6;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.workshopPlans > div button[aria-pressed="true"] {
+  border-color: #efbb6c;
+  background: linear-gradient(115deg, #493324, #30251d);
+  color: #fff5e3;
+}
+.workshopPlans footer {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid #92714d66;
+  padding: 16px 17px;
+  color: #ead3ab;
+  font-size: 13px;
+}
+.workshopPlans footer b {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #ffbca1;
+  font-weight: 500;
+}
+.workshopPlans footer b[data-ready="true"] {
+  color: #a7e4c4;
+}
+.workshopPlans .primary {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 9px 5px;
+}
+@media (max-width: 730px) {
+  .workshopBook {
+    max-height: 96dvh;
+  }
+  .workshopBody {
+    display: block;
+  }
+  .workshopBook header {
+    padding: 10px;
+    gap: 4px;
+  }
+  .workshopBook header small {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .workshopBook header h2 {
+    font-size: 20px;
+  }
+  .workshopBook header button:last-child {
+    margin-left: 3px;
+  }
+  .workshopBook figure {
+    gap: 9px;
+    padding: 10px;
+  }
+  .workshopBook .workshopRoom {
+    max-width: 435px;
+    margin: auto;
+  }
+  .workshopBook figcaption {
+    font-size: 15px;
+    padding: 0 3%;
+  }
+  .workshopPlans {
+    border: 0;
+  }
+  .workshopPlans > div {
+    padding: 9px;
+    gap: 4px;
+  }
+  .workshopPlans > div button {
+    min-height: 54px;
+    padding: 6px;
+  }
+  .workshopPlans footer {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .workshopBody {
+    display: grid;
+    grid-template-columns: 1.35fr minmax(245px, 1fr);
+  }
+  .workshopBook header {
+    padding: 5px 10px;
+  }
+  .workshopBook header small {
+    display: none;
+  }
+  .workshopBook header h2 {
+    font-size: 19px;
+  }
+  .workshopBook figure {
+    padding: 6px;
+    gap: 4px;
+  }
+  .workshopBook figcaption {
+    font-size: 13px;
+    padding: 0;
+  }
+  .workshopBook .workshopRoom {
+    max-width: 86vh;
+    margin: auto;
+  }
+  .workshopPlans > div {
+    padding: 6px;
+    gap: 4px;
+  }
+  .workshopPlans > div button {
+    padding: 3px 6px;
+    min-height: 42px;
+    font-size: 12px;
+  }
+  .workshopPlans > div b {
+    font-size: 12px;
+    margin: 0;
+  }
+  .workshopPlans footer {
+    padding: 7px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .workshopPlans .primary {
+    min-height: 32px;
+    padding: 4px;
+  }
+}
+.workshopPlans .regionalBenefit {
+  color: #abd8cb;
+  margin-top: 3px;
+}

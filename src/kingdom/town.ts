@@ -78,13 +78,15 @@ export function project(p: Lord, id: number) {
         "Unlock tier " + tiers[target] + " upgrades for all nine buildings.",
     };
   }
+  return { ...buildingPlan(id, target), level, available };
+}
+// The workshop can show future tiers even when the keep hasn’t unlocked them.
+export function buildingPlan(id: number, target: number) {
   const [name, , base, wood, stone, time] = buildings[id];
   const benefit = buildingBenefit(id, target);
   return {
     name,
-    level,
     target,
-    available,
     benefit,
     gold: Math.round(base * (1 + 0.5 * (target - 1))),
     wood: wood + 2 * (target - 1),

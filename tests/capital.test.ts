@@ -11,6 +11,7 @@ import {
 import {
   attackBonus,
   buildingLevel,
+  buildingPlan,
   finishedAtTier,
   injuryPenalty,
   keepId,
@@ -20,9 +21,44 @@ import {
   sightRadius,
   wallBonus,
 } from "../src/kingdom/town";
-import { capitalPlots, keepPlot, shortfalls } from "../src/kingdom/capital";
+import {
+  capitalPlots,
+  keepPlot,
+  shortfalls,
+  regionalBenefit,
+} from "../src/kingdom/capital";
 
 describe("Capital construction", () => {
+  it("quotes the cost and finish day of every workshop tier before it unlocks", () => {
+    for (const [id] of buildings.entries())
+      for (const tier of [1, 2, 3]) {
+        const w = startWorld(id % 6);
+        const lord = w.sides[0];
+        const quote = buildingPlan(id, tier);
+        expect(lord.built).toEqual([]);
+        if (tier > 1) {
+          lord.built = [id];
+          lord.upgrades = { [id]: tier - 1 };
+        }
+        lord.castleTier = tier;
+        lord.save.gold = quote.gold;
+        lord.wood = quote.wood;
+        lord.stone = quote.stone;
+        expect(build(w, 0, id)).toBe(true);
+        expect([lord.save.gold, lord.wood, lord.stone]).toEqual([0, 0, 0]);
+        expect(lord.work).toEqual({ id, ready: w.day + quote.time });
+      }
+  });
+  it("shows foraging and siege perks only in campaigns using those rules", () => {
+    for (let i = 0; i < 6; i++) {
+      const w = startWorld(i, false, false, undefined, "River", 2, true);
+      expect(!!regionalBenefit(w, 8, 3)).toBe(i < 3);
+      expect(!!regionalBenefit(w, 3, 2)).toBe(i === 0);
+      expect(!!regionalBenefit(w, 3, 3)).toBe(i === 0);
+      expect(regionalBenefit(w, 3, 1)).toBeUndefined();
+      expect(regionalBenefit(startWorld(i), 8, 3)).toBeUndefined();
+    }
+  });
   it("only points to scouted resources and prefers a fresh income source", () => {
     const w = startWorld(0),
       lord = w.sides[0];

@@ -4602,6 +4602,9 @@ for (const [chapter, house, name, flat] of [
       await town.screenshot({ path: info.outputPath(name + ".jpg") });
       await town.locator("[data-plot='4']").click();
       await expect(town.locator(".plotInfo")).toContainText("2 days left");
+      await click("Inspect Academy");
+      await expect(page.locator(".workshopBook")).toContainText("Ready day 10");
+      await click("Close workshops");
       await page.reload();
       await resume();
       await expect(ward).toHaveAttribute("data-project", "4");
@@ -5271,4 +5274,174 @@ test("Rival crown wins by accord and sends Darius’s penny to Blackwood", async
   await click("Raise the banner");
   await expect(page.locator(".storyQuote")).toContainText("Darius to Osric");
   await expect(page.locator(".storyWords")).toContainText("Highcastle");
+});
+
+test("Castle workshops inspect all rooms and tiers, preview a smithy and start an upgrade", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  w.day = 5;
+  p.castleTier = 2;
+  p.built = [0, 3, 7];
+  p.save.gold = 900;
+  p.wood = 12;
+  p.stone = 11;
+  book.games[0] = w;
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 5");
+  await click("Castle");
+  const town = page.locator(".keepVista"),
+    info = town.locator(".plotInfo");
+  await expect(town.locator("canvas[data-terrain=ready]")).toBeVisible({
+    timeout: 15000,
+  });
+  await click("Plots");
+  await town.locator("[data-plot='3']").click();
+  await expect(info.locator(".workshopRoom")).toHaveAttribute("data-tier", "1");
+  await click("Preview");
+  await expect(info.locator(".workshopRoom")).toHaveAttribute("data-tier", "2");
+  await click("Inspect Blacksmith");
+  const bookUI = page.getByRole("dialog", { name: "Castle workshops" });
+  await expect(bookUI).toBeVisible();
+  const art = bookUI.locator(".workshopRoom");
+  const tabs = bookUI
+    .getByRole("group", { name: "Construction tiers" })
+    .locator("button");
+  const decoded = async () =>
+    art.evaluate(async (el) => {
+      const image = el.querySelector("img")!;
+      await image.decode();
+      return image.naturalWidth;
+    });
+  await expect(tabs.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(bookUI).toContainText("405 gold · 6 wood · 9 stone");
+  await expect(bookUI).toContainText("Ready day 7");
+  expect(await decoded()).toBeGreaterThan(1550);
+  await page.screenshot({ path: ".cache/forge-interior.jpg" });
+  await tabs.nth(2).click();
+  await expect(bookUI).toContainText("Requires Stone citadel");
+  await expect(bookUI.locator(".primary")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(bookUI.locator("h2")).toHaveText("Academy");
+  await page.keyboard.press("ArrowLeft");
+  const rooms = new Set<string>();
+  for (let tier = 1; tier <= 3; tier++) {
+    await tabs.nth(tier - 1).click();
+    expect(await decoded()).toBeGreaterThan(1550);
+    for (let turn = 0; turn < 9; turn++) {
+      const id = (turn + 3) % 9;
+      await expect(art).toHaveAttribute("data-room", String(id));
+      await expect(art).toHaveAttribute("data-tier", String(tier));
+      rooms.add(
+        await art
+          .locator("img")
+          .evaluate(
+            (e) => e.currentSrc + " " + e.style.left + " " + e.style.transform,
+          ),
+      );
+      await click("Next workshop");
+    }
+  }
+  expect(rooms.size).toBe(27);
+  for (const [width, height] of [
+    [390, 844],
+    [320, 600],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(art).toBeInViewport();
+    expect(
+      await bookUI.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThan(2);
+    await page.screenshot({ path: ".cache/forge-" + width + ".jpg" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press("Escape");
+  await expect(bookUI).toHaveCount(0);
+  await expect(button(page, "Inspect Blacksmith")).toBeFocused();
+  await expect(info).toBeVisible();
+  await click("Inspect Blacksmith");
+  await click("Upgrade Blacksmith · 2d");
+  await expect(info).toContainText("Upgrading · 2 days left");
+  await expect(info.locator(".workshopRoom")).toHaveAttribute("data-tier", "2");
+  await click("Inspect Blacksmith");
+  await expect(bookUI).toContainText("Ready day 7");
+  await expect(bookUI.locator(".primary")).toHaveCount(0);
+  await click("Close workshops");
+  await click("Close plot");
+  await click("Workshops");
+  await expect(bookUI.locator("h2")).toHaveText("Town hall");
+  await tabs.nth(1).click();
+  await expect(bookUI).toContainText("Builders busy until day 7");
+  await click("Close workshops");
+  expect(errors).toEqual([]);
+});
+test("Castle workshops handle missing materials and a locked future tier without WebGL", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0);
+  book.games[0] = w;
+  w.sides[0].stone = 1;
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.startsWith("webgl") ? null : orig.call(this, type, ...args);
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Castle");
+  await expect(
+    page.locator(".capitalPainting[data-terrain=ready]"),
+  ).toBeVisible();
+  await page.locator("[data-plot='3']").click();
+  await click("Inspect Blacksmith");
+  const bookUI = page.locator(".workshopBook");
+  await expect(bookUI).toContainText("Need 5 stone");
+  await expect(bookUI.locator(".primary")).toHaveCount(0);
+  await bookUI.getByRole("button", { name: /Reinforced/ }).click();
+  await expect(bookUI).toContainText("Requires Reinforced keep");
+  await click("Close workshops");
+  await expect(page.locator(".plotInfo")).toContainText("Vacant plot");
+});
+
+test("Castle workshops review uses a disposable keep and preserves construction when a sheet fails", async ({
+  page,
+}) => {
+  await page.route("**/atlas/workshops-2.webp", (r) => r.abort());
+  await page.goto("/scripts/capital-review.html?workshops");
+  const dialog = page.locator(".workshopBook");
+  await expect(
+    dialog.getByRole("img", { name: "Blacksmith exterior" }),
+  ).toBeVisible();
+  await button(page, "Upgrade Blacksmith · 2d").click();
+  await expect(page.locator(".plotInfo")).toContainText("2 days left");
+  await page.reload();
+  await expect(dialog.locator("footer")).toContainText("Ready day 3");
+  await button(page, "Close workshops").click();
+  await expect(
+    page.locator(".capitalView canvas[data-terrain=ready]"),
+  ).toBeVisible();
+  if (await button(page, "Full screen castle").count()) {
+    await button(page, "Full screen castle").click();
+    await button(page, "Plots").click();
+    await page.locator("[data-plot='3']").click();
+    await button(page, "Inspect Blacksmith").click();
+    await expect(dialog).toBeInViewport();
+    await button(page, "Close workshops").click();
+    await button(page, "Close plot").click();
+    await button(page, "Exit full screen").click();
+  }
 });
