@@ -138,7 +138,12 @@ import {
   foreignAid,
   nameOf,
 } from "./diplomacy";
-import { courtTurns, frontierBattle, resolveFrontier } from "./frontier";
+import {
+  courtSteps,
+  courtTurns,
+  frontierBattle,
+  resolveFrontier,
+} from "./frontier";
 export type Lord = {
   levy?: number[];
   grand?: boolean;
@@ -1312,7 +1317,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   return reward;
 }
 
-function upkeep(w: World) {
+function* upkeep(w: World) {
   w.day++;
   if (w.parley && w.day > w.parley.until) {
     note(w, names[w.parley.id] + " returned to the rival camp without terms.");
@@ -1389,7 +1394,7 @@ function upkeep(w: World) {
     (text) => note(w, text),
   );
   successionDawn(w, (t) => note(w, t));
-  if (w.winner === undefined) courtTurns(w, (t) => note(w, t));
+  if (w.winner === undefined) yield* courtSteps(w, (t) => note(w, t));
   reconcile(w, (t) => note(w, t));
 }
 
@@ -1650,22 +1655,51 @@ function moveRival(w: World, trace?: number[]) {
 }
 // Stop for each player battle and resume the remaining commands afterwards,
 // including when the encounter was reloaded from IndexedDB.
-function continueRival(w: World, trace?: number[]) {
+export type TurnStep = {
+  side: number;
+  captain: number;
+  action: string;
+  travel?: number[];
+};
+function* continueRival(w: World, trace?: number[]): Generator<TurnStep> {
   while (w.rivalQueue?.length && !w.pending && w.winner === undefined) {
     const id = w.rivalQueue.shift()!;
-    if (selectArmy(w, 1, id)) moveRival(w, id === 0 ? trace : undefined);
+    if (selectArmy(w, 1, id)) {
+      const lord = w.sides[1];
+      const status = {
+        side: 1,
+        captain: lord.save.team[0],
+        action: "Company " + (id + 1) + " · Marching",
+      };
+      yield status;
+      const start = lord.position;
+      const path: number[] = [];
+      moveRival(w, path);
+      if (id === 0) trace?.push(...path);
+      if (path.length) yield { ...status, travel: [start, ...path] };
+    }
   }
   if (!w.pending && w.winner === undefined) {
     delete w.rivalQueue;
     delete w.maneuver;
     selectArmy(w, 1, 0);
-    upkeep(w);
+    yield* upkeep(w);
   }
 }
 export function endDay(w: World, trace?: number[]) {
+  for (const _ of turnSteps(w, trace)) {
+    /* synchronous simulation */
+  }
+}
+export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
   selectArmy(w, 1, 0);
+  yield {
+    side: 1,
+    captain: campaign[w.chapter].enemy,
+    action: "Mustering forces",
+  };
   govern(w, 1);
   const p = w.sides[1];
   if (
@@ -1674,12 +1708,12 @@ export function endDay(w: World, trace?: number[]) {
     w.day <= (w.road ? 12 : 32 - w.chapter * 2)
   ) {
     note(w, leader(w, 1) + " mustered reserves.");
-    upkeep(w);
+    yield* upkeep(w);
     return;
   }
   const target = rivalTarget(w, navigation(w, 1))?.at ?? p.position;
   w.rivalQueue = councilOfWar(w, target);
-  continueRival(w, trace);
+  yield* continueRival(w, trace);
 }
 export function finishBattle(w: World, fight: LiveBattle) {
   const incoming = w.pending?.incoming;
@@ -1687,7 +1721,10 @@ export function finishBattle(w: World, fight: LiveBattle) {
   const reward = settle(w, fight);
   if (incoming && !w.pending && w.winner === undefined)
     courtTurns(w, (t) => note(w, t));
-  else if (defense && !w.pending && w.winner === undefined) continueRival(w);
+  else if (defense && !w.pending && w.winner === undefined)
+    for (const _ of continueRival(w)) {
+      /* finish interrupted orders */
+    }
   return reward;
 }
 export function honours(w: World) {

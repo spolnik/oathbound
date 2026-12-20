@@ -1,3 +1,4 @@
+import { TurnBanner } from "./TurnBanner";
 import { localYield } from "./supply";
 import { BuildingArt } from "./BuildingArt";
 import {
@@ -118,7 +119,9 @@ import {
   catchUp,
   observed,
   wounded,
-  endDay,
+  turnSteps,
+  type TurnStep,
+  allowance,
   march,
   type World,
   type Chronicle,
@@ -345,21 +348,49 @@ function Realm({
     else delete next.sides[0].destination;
     ride({ side: 0, steps, next });
   }
+  type TurnSession = {
+    next: World;
+    steps: Generator<TurnStep>;
+    phase: TurnStep;
+  };
+  const [turn, setTurn] = useState<TurnSession>();
   function endTurn() {
-    if (journey) return;
+    if (journey || turn) return;
     const next = structuredClone(w),
-      trace = [armies(w.sides[1])[0].position];
-    endDay(next, trace);
-    // Never draw a straight ride between two separate glimpses through the fog.
-    const steps: number[] = [];
-    for (const id of trace) {
-      if (observed(w, 0, id)) steps.push(id);
-      else if (steps.length > 1) break;
-      else steps.length = 0;
-    }
-    if (steps.length > 1 && tab === "Map") ride({ side: 1, steps, next });
-    else done(next);
+      steps = turnSteps(next);
+    const first = steps.next();
+    if (!first.done) setTurn({ next, steps, phase: first.value });
   }
+  function advanceTurn(session: TurnSession) {
+    const { next, steps } = session;
+    for (let item = steps.next(); !item.done; item = steps.next()) {
+      const phase = item.value;
+      if (phase.travel) {
+        if (tab !== "Map") continue;
+        // Never connect separate glimpses of an enemy through the fog.
+        const visible: number[] = [];
+        for (const at of phase.travel) {
+          if (observed(w, 0, at)) visible.push(at);
+          else if (visible.length > 1) break;
+          else visible.length = 0;
+        }
+        if (visible.length < 2) continue;
+        ride({ side: 1, steps: visible, next });
+      }
+      setTurn({ next, steps, phase });
+      return;
+    }
+    setTurn(undefined);
+    done(next);
+  }
+  useEffect(() => {
+    if (!turn || journey) return;
+    const timer = setTimeout(
+      () => advanceTurn(turn),
+      turn.phase.side === 1 ? 410 : 345,
+    );
+    return () => clearTimeout(timer);
+  }, [turn, journey]);
 
   const pending = w.pending;
   if (result) {
@@ -597,8 +628,9 @@ function Realm({
       }}
     >
       {cinema}
-      {!party && <VersionNotice />}
-      <div inert={party || council || !!journey}>
+      {!party && !turn && <VersionNotice />}
+      {turn && <TurnBanner w={w} phase={turn.phase} />}
+      <div aria-busy={!!turn} inert={party || council || !!journey || !!turn}>
         <header>
           <button className="realmBack" onClick={back} aria-label="Campaigns">
             <ArrowLeft size={17} />
@@ -685,7 +717,12 @@ function Realm({
                 <Atlas
                   select={selectLocation}
                   {...{ w, selected, recenter, journey, order, lead }}
-                  arrive={() => journey && done(journey.next)}
+                  arrive={() => {
+                    if (turn) {
+                      ride(undefined);
+                      advanceTurn(turn);
+                    } else if (journey) done(journey.next);
+                  }}
                 />
               ) : tab === "Castle" ? (
                 <Town w={w} edit={edit} manage={() => showCouncil(true)} />
@@ -734,18 +771,6 @@ function Realm({
                     <Sun size={21} /> Day {w.day} <em>Week {week(w)}</em>
                   </h2>
                 </div>
-                <GearHunts w={w} apply={commit} />
-                <button
-                  onClick={() => {
-                    navigate("Map");
-                    select(p.position);
-                    center((n) => n + 1);
-                  }}
-                  title="Find company"
-                >
-                  <Flag size={16} />
-                  {left(p)} MP
-                </button>
               </div>
               {tab === "Map" &&
                 p.position === home[0] &&
@@ -894,14 +919,41 @@ function Realm({
                   {timeLeft(w)}
                 </button>
               )}
-              <button
-                className="primary endTurn"
-                onClick={() => {
-                  endTurn();
-                }}
-              >
-                End turn <ChevronRight size={19} />
-              </button>
+              <div className="turnDock">
+                <button
+                  className="travelPoints"
+                  title="Find company"
+                  aria-label={"Find company · " + left(p) + " movement points"}
+                  onClick={() => {
+                    navigate("Map");
+                    select(p.position);
+                    center((n) => n + 1);
+                  }}
+                >
+                  <span>
+                    <Flag size={15} />
+                    {left(p)} MP
+                  </span>
+                  <span className="pointPips" aria-hidden="true">
+                    <i
+                      data-full="true"
+                      style={{
+                        width:
+                          Math.min(100, (left(p) / allowance(p)) * 100) + "%",
+                      }}
+                    />
+                  </span>
+                  <small>Movement</small>
+                </button>
+                <GearHunts w={w} apply={commit} />
+                <button
+                  className="primary endTurn"
+                  disabled={!!turn || !!journey}
+                  onClick={endTurn}
+                >
+                  End turn <ChevronRight size={17} />
+                </button>
+              </div>
             </aside>
           </main>
         )}

@@ -53,8 +53,16 @@ export function GearHunts({ w, apply }: Props) {
         title="Gear hunts · Attack points"
         onClick={() => ref.current?.showModal()}
       >
-        <Swords size={15} />
-        {ap} AP
+        <span>
+          <Swords size={15} />
+          {ap} AP
+        </span>
+        <span className="pointPips" aria-hidden="true">
+          {Array.from({ length: cap }, (_, i) => (
+            <i key={i} data-full={i < ap} />
+          ))}
+        </span>
+        <small>Gear hunts</small>
       </button>
       {createPortal(
         <dialog className="huntBook" aria-label="Gear hunts" ref={ref}>

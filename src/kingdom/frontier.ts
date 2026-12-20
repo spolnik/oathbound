@@ -324,12 +324,30 @@ function borderTurn(w: World, i: number, notify: Announce) {
   p.position = j;
 }
 export function courtTurns(w: World, notify: Announce) {
+  for (const _ of courtSteps(w, notify)) {
+    /* synchronous simulation */
+  }
+}
+export function* courtSteps(w: World, notify: Announce) {
   const c = w.council;
   if (!c) return;
   if (!c.queue) {
     summit(w, notify);
     c.queue = w.sides.slice(2).map((_, i) => i + 2);
   }
-  while (c.queue.length && !w.pending) borderTurn(w, c.queue.shift()!, notify);
+  while (c.queue.length && !w.pending) {
+    const side = c.queue.shift()!;
+    const p = w.sides[side];
+    if (p.court?.fallen) continue;
+    yield {
+      side,
+      captain: p.save.team[0],
+      action:
+        w.day <= 3 || w.day % 2 !== side % 2 || !p.moves
+          ? "Mustering troops"
+          : "Issuing orders",
+    };
+    borderTurn(w, side, notify);
+  }
   if (!w.pending) delete c.queue;
 }

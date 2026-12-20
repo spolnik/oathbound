@@ -673,7 +673,7 @@ test("Kingdoms saves a forest ambush, a fortified estate and caravan scouting", 
   await expect(page.locator(".estateShield")).toHaveCount(1);
   await button(page, "Rival caravan").press("Enter");
   await expect(page.locator(".fieldOrders")).toContainText("220 gold");
-  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await expect(page.locator(".turnDock")).toContainText("0 MP");
   await click("Center company");
   await click("Leave cover");
   await expect(page.locator(".inCover")).toHaveCount(0);
@@ -1435,7 +1435,7 @@ test("Kingdoms replays gear hunts from afar at zero MP and persists the shared A
     await button(page, "Resume · Day 1").click();
   };
   await resume();
-  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await expect(page.locator(".turnDock")).toContainText("0 MP");
   await button(page, /Gear hunts · 2 of 2/).click();
   const panel = page.getByRole("dialog", { name: "Gear hunts" });
   await expect(panel).toBeVisible();
@@ -1450,7 +1450,7 @@ test("Kingdoms replays gear hunts from afar at zero MP and persists the shared A
   await playOut(page);
   await expect(page.locator(".result")).toContainText("Gear hunt");
   await button(page, "Return to map").click();
-  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await expect(page.locator(".turnDock")).toContainText("0 MP");
   await page.reload();
   await resume();
   await expect(button(page, /Gear hunts · 1 of 2/)).toBeVisible();
@@ -1458,4 +1458,40 @@ test("Kingdoms replays gear hunts from afar at zero MP and persists the shared A
     "data-location",
     "18",
   );
+});
+
+test("Kingdoms anchors both currencies by End turn and announces moving rulers before dawn", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 4, true),
+    book = emptyBook();
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  for (const [width, height] of [
+    [390, 844],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const dock = page.locator(".turnDock");
+    await expect(dock).toBeInViewport();
+    await expect(dock).toContainText("250 MP");
+    await expect(dock).toContainText("1 AP");
+    await page.screenshot({
+      path: ".cache/turn-" + width + ".jpg",
+      animations: "disabled",
+    });
+  }
+  await button(page, "End turn").click();
+  await expect(page.locator(".turnBanner")).toContainText("Highcastle");
+  await expect(page.locator(".endTurn")).toBeDisabled();
+  await page.screenshot({ path: ".cache/marching.jpg" });
+  await expect(page.locator(".turnBanner")).toContainText(
+    w.sides[2].court!.name,
+  );
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  await expect(page.locator(".turnBanner")).toHaveCount(0);
+  await expect(button(page, "End turn")).toBeEnabled();
 });

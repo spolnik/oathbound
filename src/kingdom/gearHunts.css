@@ -1,11 +1,3 @@
-.warTime .huntPoints {
-  margin-left: auto;
-  margin-right: 5px;
-  color: #ffd9a1;
-  background: linear-gradient(135deg, #472621, #221925);
-  border-color: #ad7043;
-}
-.warTime .huntPoints:hover,
 .huntAgain:hover:enabled {
   border-color: #f8bf75;
   box-shadow: 0 0 16px #f4a04333;
@@ -115,16 +107,4 @@ button.huntAgain {
 }
 button.huntAgain:disabled {
   opacity: 0.69;
-}
-@media (max-width: 1150px) {
-  .warTime {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-  .warTime :is(.huntPoints, button) {
-    padding: 7px 5px;
-  }
-  .warTime h2 {
-    font-size: 20px;
-  }
 }
