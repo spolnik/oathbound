@@ -54,6 +54,18 @@ for (const file of inputs) {
       (f) => f.hp?.slice(0, 4).some(Boolean) && f.hp.slice(4).some(Boolean),
     );
     const completed = rows.filter((w) => w.won !== "timeout");
+    // The rival resolves unstaffed gate fights during its own move.
+    // Count first gate wins only for the player, who sees every attempt.
+    const encounters = rows.flatMap((w) => w.siegeTrace ?? []);
+    const conquests = completed.filter(
+      (w) => w.won === 0 && w.ending === "Conquest",
+    );
+    const firstWins = conquests.filter(
+      (w) =>
+        w.siegeTrace?.filter((q) => q.type === "gate" && q.attacker === 0)
+          .length === 1,
+    );
+    const stands = encounters.filter((q) => q.type === "last");
     const recovered = rows.filter((w) => w.firstField === "lost");
     const builders = rows.filter((w) => w.strategy === "Builder");
     const worst = rows.reduce((a, b) =>
@@ -79,6 +91,26 @@ for (const file of inputs) {
           (w) => w.won === 1 && w.ending === "Coronation" && w.day < 40,
         ).length,
         charters: [0, 1].map((s) => rows.filter((w) => w.charters?.[s]).length),
+        ...(encounters.length
+          ? {
+              siege: {
+                playerConquests: conquests.length,
+                firstAssaultWins: firstWins.length,
+                firstAssaultStripped: firstWins.filter(
+                  (w) => w.siegeTrace.at(-1).defense.gear < 8,
+                ).length,
+                lastStands: stands.length,
+                beacons: stands.filter((q) => q.repulses === 0 && q.roads > 0)
+                  .length,
+                sappers: stands.filter(
+                  (q) => q.repulses >= 2 && q.camp !== undefined,
+                ).length,
+                mostPlayerAssaults: Math.max(
+                  ...rows.map((w) => w.sieges - w.defended),
+                ),
+              },
+            }
+          : {}),
         firstFieldLoss: recovered.length,
         recovered: recovered.filter((w) => w.won === 0).length,
         builders: builders.length,

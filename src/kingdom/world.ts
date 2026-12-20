@@ -1433,6 +1433,35 @@ export function makeBattle(
         ? gateTeam(company)
         : fieldTeam(company.save.team),
   };
+  function startingHealth() {
+    const ids = [...save.team, ...lineup];
+    if (type === "gate") {
+      // Against automatic militia, even Darius attacks from slots 0–3.
+      if (w.road)
+        return ids.map((id, i) => {
+          if (i >= 4 && !guards) return 1;
+          return w.sides[i < 4 ? ally : other(ally)].fieldHealth?.[id] ?? 1;
+        });
+      if (w.karth || w.cinder || w.winter)
+        return ids.map((_, i) =>
+          (i < 4 ? ally : other(ally)) === defender
+            ? siegeHealth(w, defender) / 100
+            : 1,
+        );
+    }
+    if (type === "field" && fieldAttrition(w))
+      return ids.map((id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1);
+    const breach = challenge.breach;
+    if (type === "last" && breach)
+      return ids.map((id, slot) =>
+        Math.floor(slot / 4) === attacker
+          ? (breach.health[slot - 4 * attacker] ?? 1)
+          : Math.min(
+              siegeHealth(w, defender) / 100,
+              w.sides[defender].fieldHealth?.[id] ?? 1,
+            ),
+      );
+  }
   return createBattle(
     save,
     0,
@@ -1440,26 +1469,7 @@ export function makeBattle(
     mode,
     challenge.drake !== undefined ? null : undefined,
     {
-      initialHealth:
-        (w.karth || w.cinder || w.winter) && type === "gate"
-          ? [...save.team, ...lineup].map((_, i) => {
-              const side = i < 4 ? ally : other(ally);
-              return side === defender ? siegeHealth(w, defender) / 100 : 1;
-            })
-          : type === "field" && fieldAttrition(w)
-            ? [...save.team, ...lineup].map(
-                (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
-              )
-            : type === "last" && challenge.breach
-              ? [...save.team, ...lineup].map((id, slot) =>
-                  Math.floor(slot / 4) === attacker
-                    ? (challenge.breach!.health[slot - 4 * attacker] ?? 1)
-                    : Math.min(
-                        siegeHealth(w, defender) / 100,
-                        w.sides[defender].fieldHealth?.[id] ?? 1,
-                      ),
-                )
-              : undefined,
+      initialHealth: startingHealth(),
       tactics: prepare(w, ally, at, save.team, below),
       siege: below ? undefined : siegePlan(w, challenge, ally),
       orders: [
@@ -2064,6 +2074,25 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   }
   if (!attackingWin && (type === "gate" || type === "last")) {
     crackKeep(w, other(attacker));
+    if (w.road) {
+      const repulses = (w.road.repulses ??= [0, 0]);
+      const d = other(attacker);
+      // A gate defeat ends the attack. A victory at the gate still has
+      // the keep to resolve, so count a failed expedition exactly once.
+      if (repulses[d] === 0)
+        note(
+          w,
+          v.name + " repelled the first assault. Its storm beacons are spent.",
+        );
+      else if (repulses[d] === 1)
+        note(
+          w,
+          "Twice repelled at " +
+            v.name +
+            ". A siege camp now lets sappers strike its gate and keep.",
+        );
+      repulses[d] = Math.min(2, repulses[d] + 1);
+    }
     if (attacker === 1 && repelSiege(w))
       note(
         w,

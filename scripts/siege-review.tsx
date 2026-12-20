@@ -8,6 +8,7 @@ import "@fontsource/inter/latin-600.css";
 import "../src/style.css";
 import { Realm } from "../src/kingdom/Kingdoms";
 import { startWorld, sight, navigation } from "../src/kingdom/world";
+import { home } from "../src/kingdom/realms";
 import { chooseClaim } from "../src/kingdom/counterclaim";
 import { xpAtLevel } from "../src/game";
 
@@ -66,7 +67,37 @@ function frontier(mode: string) {
   return w;
 }
 
+function highcastle(sappers: boolean) {
+  const w = startWorld(0, false, false, undefined, "River", 2, true);
+  const [p, r] = w.sides;
+  const b = navigation(w, 0).board;
+  const c = w.road!;
+  w.day = 38;
+  w.seenScenes = [0, 1];
+  p.wins = 18;
+  p.built = [0, 1, 2, 3, 6, 7];
+  p.wood = 30;
+  p.save.ore = 24;
+  p.stone = 18;
+  p.save.gold = 1600;
+  w.map.find((v) => v.kind === "O")!.owner = 0;
+  p.position = b.ids[b.points[home[1]] - 4];
+  p.destination = home[1];
+  p.fieldHealth = { [p.save.team[0]]: 0.65 };
+  if (sappers) {
+    c.repulses = [0, 2];
+    Object.assign(w.map[c.supply[1][0]], { owner: 0, fortified: true });
+  }
+  for (const lord of [p, r])
+    for (const id of lord.save.roster)
+      lord.save.xp[id] = xpAtLevel(lord.save, lord === p ? 22 : 14);
+  p.seen = [...new Set([...p.seen, ...sight(w, 0)])];
+  return w;
+}
+
 function scenario() {
+  const signals = new URLSearchParams(location.search).get("signals");
+  if (signals !== null) return highcastle(signals === "sappers");
   const mode = new URLSearchParams(location.search).get("frontier");
   if (mode !== null) return frontier(mode);
   const w = startWorld(

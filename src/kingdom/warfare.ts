@@ -4,7 +4,7 @@ import { courtOrders } from "./emerald";
 import { winterOrders } from "./winter";
 import { bellOrders } from "./blackwood";
 import { buildingLevel } from "./town";
-import { lastWatch, siegeCamp } from "./relief";
+import { lastWatch, siegeCamp, siegeSignals, signalTurns } from "./relief";
 import { battleFavour } from "./letters";
 import { rallyField } from "./rally";
 import { localService } from "./valleys";
@@ -268,6 +268,17 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
         turns: 2,
       });
     }
+  }
+  if (w.road && (q.type === "last" || q.type === "gate")) {
+    const defender = q.attacker === 1 ? 0 : 1;
+    const signal = siegeSignals(w, defender);
+    if (signal.sappers || (q.type === "last" && signal.beacon))
+      orders.push({
+        friendly: ally === (signal.sappers ? defender : q.attacker),
+        label: signal.sappers ? "Sappers" : "Storm beacons",
+        effects: signal.penalties,
+        turns: signalTurns,
+      });
   }
   return orders;
 }

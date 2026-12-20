@@ -97,6 +97,14 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (!validReign(w) || !validContest(w) || !validMandate(w)) return damaged();
+  const repulses = w.road?.repulses;
+  if (
+    repulses !== undefined &&
+    (!Array.isArray(repulses) ||
+      repulses.length !== 2 ||
+      !repulses.every((n) => Number.isInteger(n) && n >= 0 && n <= 2))
+  )
+    return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
   if (
     (w.cinder !== undefined || w.pending?.drake !== undefined) &&

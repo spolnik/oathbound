@@ -15,12 +15,14 @@ import {
   mantletCover,
   mantletCost,
 } from "./citadels";
+import { EffectIcon } from "../BattleEffects";
 import { Face } from "../ui";
 import {
   breakout,
   buyGrain,
   campHealing,
-  siegeCamp,
+  siegeSignals,
+  signalTurns,
   lastWatch,
   grainCost,
   grainDays,
@@ -43,6 +45,9 @@ import {
   Church,
   BookOpen,
   Hourglass,
+  Pickaxe,
+  Zap,
+  ShieldOff,
 } from "lucide-react";
 import type { World } from "./world";
 import {
@@ -674,6 +679,7 @@ export function CrownPanel({
                   {visit(id)} · {flag(id)}
                 </span>
               ))}
+              <SignalReport w={w} defender={s === 0 ? 0 : 1} />
             </div>
           ))}
           <div className="grainPact">
@@ -743,7 +749,10 @@ export function CrownPanel({
             the keep. Fortify a captured grain village to restore {campHealing}%
             HP to all attackers, including the fallen. Both rulers can do this.
             Defenders keep their wounds until their next turn. Send a second
-            company through the breach while they are still hurt.
+            company through the breach while they are still hurt. A field
+            victory also carries wounds into a same-day gate attack. Cut both
+            grain roads to silence the beacons. Shock limits a knight to basic
+            attacks and prevents counters.
           </p>
         </div>
       </dialog>
@@ -792,6 +801,93 @@ export function PeaceConference({
   );
 }
 
+export function SignalReport({ w, defender }: { w: World; defender: 0 | 1 }) {
+  const { repulses, beacon, camp, sappers, penalties } = siegeSignals(
+    w,
+    defender,
+  );
+  const target = defender ? "your company" : "Darius’s company";
+  function warning() {
+    if (sappers && camp !== undefined) {
+      const village = w.map[camp].name;
+      return [
+        "Sappers in position",
+        defender
+          ? "Sappers from " +
+            village +
+            " weaken the gate and keep defenders. Hold your camp."
+          : "Sappers from " +
+            village +
+            " weaken your gate and keep defenders. Retake every enemy camp.",
+      ];
+    }
+    if (repulses === 2)
+      return [
+        "Sappers waiting",
+        defender
+          ? "Fortify a captured grain village to inflict Shock and Defense down at the gate and in the keep."
+          : "Darius can activate sappers by fortifying a captured grain village. Hold both roads.",
+      ];
+    if (repulses)
+      return [
+        "Beacons spent",
+        "One more repulse unlocks sappers for attackers with a siege camp.",
+      ];
+    if (!beacon)
+      return [
+        "Beacons cut off",
+        "Reopening either grain road restores the first assault defense.",
+      ];
+    return [
+      "Storm beacons",
+      "The first assault exposes " +
+        target +
+        " inside the keep. " +
+        (defender
+          ? beacon === 2
+            ? "Seize one village to remove Defense down, both to stop the shock."
+            : "Seize the last village to silence the beacons."
+          : beacon === 2
+            ? "Defend both roads."
+            : "Recover the second road to add Defense down."),
+    ];
+  }
+  const [label, detail] = warning();
+  const Icon = repulses === 2 ? Pickaxe : beacon ? Zap : ShieldOff;
+  return (
+    <div
+      className="siegeSignal"
+      data-phase={repulses === 2 ? "tunnel" : beacon ? "armed" : "quiet"}
+      role="group"
+      aria-label={w.map[home[defender]].name + " siege signals"}
+    >
+      <div>
+        <Icon size={16} aria-hidden="true" />
+        <strong>{label}</strong>
+        <span>
+          {repulses
+            ? repulses === 1
+              ? "1 repulse"
+              : "2+ repulses"
+            : beacon + "/2 roads"}
+        </span>
+      </div>
+      <p>{detail}</p>
+      {!!penalties.length && (
+        <footer>
+          {penalties.map((effect) => (
+            <span key={effect} title={effects[effect][1]}>
+              <EffectIcon kind={effect} />
+              {effects[effect][0]}
+            </span>
+          ))}
+          <span>{signalTurns} turns</span>
+        </footer>
+      )}
+    </div>
+  );
+}
+
 export function SiegeForecast({
   w,
   defense,
@@ -803,7 +899,11 @@ export function SiegeForecast({
   defense: Siege;
   locate: (id: number) => void;
 }) {
-  const camp = siegeCamp(w, 0);
+  const { camp } = siegeSignals(w, 1);
+  const wounds = w.sides[0].save.team.flatMap((id) => {
+    const health = w.sides[0].fieldHealth?.[id] ?? 1;
+    return health < 1 ? [names[id] + " " + Math.round(100 * health) + "%"] : [];
+  });
   const watches = lastWatch(w, 1);
   const rounds = Math.ceil(defense.max / defense.force);
   const volleys = defense.tower ? rounds - 1 : 0;
@@ -877,6 +977,13 @@ export function SiegeForecast({
       ) : (
         <p>The tower won’t damage your party.</p>
       )}
+      {wounds.length > 0 && (
+        <p className="risk">
+          Gate entry today · {wounds.join(" · ")}. Rest until tomorrow or send a
+          fresh company.
+        </p>
+      )}
+      <SignalReport w={w} defender={1} />
       <div className="keepWatch">
         <b>Inside the keep</b>
         <p>Wounded defenders recover on their next turn.</p>

@@ -12,6 +12,8 @@ const world = await load("world");
 const { scoutReach, exposedApproach } = await load("exposure");
 const careful = process.argv.includes("--cautious");
 const reinforced = process.argv.includes("--reinforced");
+const traceSieges = process.argv.includes("--trace-sieges");
+const normalOnly = process.argv.includes("--normal");
 const traceFields = process.argv.includes("--trace-fields");
 const traceRecruits = process.argv.includes("--trace-recruits");
 const { musterRoll } = await load("roll");
@@ -221,6 +223,52 @@ function trial(seed, veteran, strategy) {
       if (q.type === "field" && c.supply.flat().includes(q.at)) stats.relief++;
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
+      if (traceSieges && (q.type === "gate" || q.type === "last")) {
+        const d = 1 - q.attacker;
+        const militia = q.type === "gate" && !w.sides[d].garrison?.length;
+        const won = militia ? f.won : f.won === (q.attacker === 0);
+        const snapshot = (side, offset) => {
+          const team = f.ids.slice(offset, offset + 4);
+          const lord = w.sides[side];
+          return {
+            team,
+            tier: keepTier(lord),
+            level: team.map((id) =>
+              militia && side === d
+                ? world.difficulty(w, q.at)
+                : knightLevel(lord.save, id),
+            ),
+            gear:
+              militia && side === d
+                ? 0
+                : lord.save.gear.filter((g) => team.includes(g.owner)).length,
+            hurt:
+              militia && side === d
+                ? 0
+                : team.filter((id) => world.wounded(w, side, id)).length,
+            hp: f.frames
+              .at(-1)
+              .hp.slice(offset, offset + 4)
+              .map((v, i) => Math.round((v * 100) / f.units[i + offset].hp)),
+          };
+        };
+        const first = militia ? 0 : q.attacker * 4;
+        (stats.siegeTrace ??= []).push({
+          day,
+          type: q.type,
+          attacker: q.attacker,
+          won,
+          militia,
+          repulses: c.repulses?.[d] ?? 0,
+          roads: c.supply[d].filter((id) => w.map[id].owner !== q.attacker)
+            .length,
+          camp: q.breach?.camp,
+          cover: !!c.mantlets?.[q.attacker],
+          start: q.breach?.health.map((h) => Math.round(h * 100)),
+          assault: snapshot(q.attacker, first),
+          defense: snapshot(d, 4 - first),
+        });
+      }
       for (const id of f.ids.slice(0, 4)) {
         if (initial.includes(id) || !p.save.roster.includes(id)) continue;
         if (ranks[id] >= 3) stats.fieldedEpic ??= day;
@@ -594,7 +642,7 @@ function trial(seed, veteran, strategy) {
 try {
   const trials = Number(process.argv[2] ?? 4);
   for (let seed = 0; seed < trials; seed++)
-    for (const veteran of [false, true])
+    for (const veteran of normalOnly ? [false] : [false, true])
       for (const strategy of reinforced
         ? ["Raider"]
         : ["Builder", "Raider", "Diplomat", "Blockader"])

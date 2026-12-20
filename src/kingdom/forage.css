@@ -58,3 +58,111 @@
   line-height: 1.4;
   color: #d5ccc0;
 }
+
+.siegeSignal {
+  --signal: #d7b6ff;
+  margin: 8px 0;
+  padding: 9px 11px;
+  background: linear-gradient(110deg, #5e367148, #22182d54);
+  border: 1px solid #9777b45c;
+  border-radius: 4px;
+}
+.siegeSignal[data-phase="tunnel"] {
+  --signal: #ffe0ad;
+  background: linear-gradient(110deg, #65432f70, #32221b36);
+  border-color: #ba8f537d;
+}
+.siegeSignal[data-phase="quiet"] {
+  --signal: #ccced4;
+  background: #080b1157;
+  border-color: #8992a441;
+}
+.siegeSignal > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--signal);
+  font-size: 13px;
+}
+.siegeSignal > div > span {
+  margin-left: auto;
+  font-size: 12px;
+}
+.succession .siegeSignal p,
+.siegeForecast .siegeSignal p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e4dfea;
+}
+.royalRoad .siegeSignal {
+  flex: 1 0 100%;
+}
+
+.siegeSignal footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--signal);
+  margin-top: 7px;
+  font-size: 12px;
+}
+.siegeSignal footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.siegeSignal footer span:last-child {
+  color: #f6e8cd;
+  margin-left: auto;
+}
+
+.stormLights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stormLights i {
+  position: absolute;
+  top: 27%;
+  left: 28%;
+  width: 9px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fff 20%, #ead4ff 42%, #9d53fc 75%);
+  box-shadow:
+    0 0 6px 3px #fbdfff,
+    0 0 15px 7px #b464ff,
+    0 0 31px 13px #8249ff94;
+}
+.stormLights i[data-tower="1"] {
+  left: 72%;
+}
+.stormLights i::after {
+  content: "";
+  position: absolute;
+  bottom: 50%;
+  left: 20%;
+  width: 60%;
+  height: 62px;
+  background: linear-gradient(0deg, #fff, #d5bcff9e 38%, transparent);
+  clip-path: polygon(25% 100%, 0 0, 100% 0, 75% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .worldMap:not([data-paused]) .stormLights i::after {
+    animation: stormBeacon 2.4s ease-in-out infinite alternate;
+    transform-origin: bottom;
+  }
+  @keyframes stormBeacon {
+    from {
+      opacity: 0.62;
+      transform: scaleY(0.75);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1.13);
+    }
+  }
+}

@@ -26,6 +26,7 @@ export type Succession = {
   >;
   charters?: Partial<Record<Side, { at: number; day: number }>>;
   breakoutDay?: number;
+  repulses?: [number, number];
   mantlets?: Partial<Record<Side, boolean>>;
   grain?: Partial<Record<Side, Grain>>;
   terms?: Settlement | "unsigned";

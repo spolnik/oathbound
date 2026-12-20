@@ -109,6 +109,7 @@ import {
 } from "./relief";
 import {
   SiegeForecast,
+  SignalReport,
   CrownProgress,
   CrownPanel,
   PeaceConference,
@@ -2492,6 +2493,7 @@ function Garrison({
                 : "")
             : "Choose up to four reserves to fight at the gate. Your marching party returns if the gate falls."}
       </p>
+      {w.road && <SignalReport w={w} defender={0} />}
       {guards.length > 0 && (
         <p className={matchesMilitia(w, 0, guards) ? "" : "risk"}>
           Posting guards replaces the level {militia} militia.{" "}
@@ -3067,10 +3069,10 @@ function Journal({
       {fieldAttrition(w) && (
         <p>
           After winning in the field or defending the keep, survivors carry
-          their remaining health into field fights and last stands until their
-          side’s next turn. Each knight recovers to at least 25% of current
-          maximum health between fights. Send a fresh company before the enemy
-          regroups.{" "}
+          their remaining health into field fights
+          {w.road ? ", gate assaults" : ""} and last stands until their side’s
+          next turn. Each knight recovers to at least 25% of current maximum
+          health between fights. Send a fresh company before the enemy regroups.{" "}
           {(w.road || w.winter || w.cinder) && (
             <>
               Once per week each kingdom can rally one routed company at its

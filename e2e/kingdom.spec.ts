@@ -1977,6 +1977,16 @@ for (const width of [390, 1366])
       };
       await open();
       const report = page.locator(".siegeForecast");
+      const signal = report.getByRole("group", {
+        name: "Highcastle siege signals",
+      });
+      await expect(signal).toContainText("Storm beacons");
+      await expect(signal.locator("footer span")).toHaveText([
+        "Shock",
+        "Speed down",
+        "Defense down",
+        "2 turns",
+      ]);
       await expect(report.locator(".targeted")).toHaveCount(9);
       await expect(report).toContainText("18% to 10%");
       await report.scrollIntoViewIfNeeded();
@@ -1991,6 +2001,35 @@ for (const width of [390, 1366])
       await expect(report.locator(".targeted")).toHaveCount(18);
     },
   );
+
+for (const mode of ["beacons", "sappers"]) {
+  test(
+    "Ironhold rehearses the " + mode + " assault without a save",
+    async ({ page }) => {
+      const width = mode === "beacons" ? 1366 : 390;
+      await page.setViewportSize({ width, height: 840 });
+      await page.goto("/scripts/siege-review.html?signals=" + mode);
+      const report = page.locator(".siegeForecast");
+      await expect(report).toContainText("Aldric 65%");
+      const signal = report.getByRole("group", {
+        name: "Highcastle siege signals",
+      });
+      await expect(signal).toContainText(
+        mode === "beacons" ? "2/2 roads" : "Sappers in position",
+      );
+      await expect(page.locator(".survey")).toHaveCount(0);
+      const keep = page.locator('.mapPlace[data-site="26"]');
+      await expect(keep.locator(".stormLights i")).toHaveCount(
+        mode === "beacons" ? 2 : 0,
+      );
+      await signal.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: ".cache/signal-" + mode + ".jpg" });
+      await expect(button(page, /Begin siege/)).toBeEnabled();
+      await button(page, /Begin siege/).click();
+      await expect(page.locator(".arena")).toBeVisible({ timeout: 18000 });
+    },
+  );
+}
 
 for (const width of [390, 1280])
   test(

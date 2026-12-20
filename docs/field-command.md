@@ -100,3 +100,38 @@ node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --reinfo
 node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --reinforced --cautious > cautious-raid.jsonl
 node scripts/field-report.mjs raid.jsonl cautious-raid.jsonl
 ```
+
+## Ironhold siege signals
+
+In Grand on The King’s Road, a violet tower light means a grain village can still power the capital’s storm beacons. The War Council shows both capitals. Select Highcastle for a forecast with the same icons as combat, or open Castle for your own garrison. The rules apply to both rulers.
+
+* **First assault.** The beacons fire inside the keep. For two turns, attackers suffer Shock (basic attacks only, no counters) and Speed down. If both villages are open, they also suffer Defense down. Capture one village to remove Defense down or both to silence the beacons. A recapture restores its light until the first assault ends. Even a repulse at the outer gate spends the defense.
+* **Second repulse.** The besiegers learn the approach. They can now use a siege camp to inflict Shock and Defense down on defenders for two turns at the gate and again inside the keep. Fortify a captured grain village to establish the camp. Retaking every such camp denies the sappers. The besiegers retain their knowledge if they lose the camp.
+* **Wounds.** Field winners carry their current health into a same-day gate fight. The forecast lists the affected knights. A fresh company can still strike that day. Gate casualties carry through to the last stand as before, including the surgeons’ recovery bonus from a camp.
+
+With the development server running, open the [first assault](http://localhost:5181/scripts/siege-review.html?signals=beacons) or [sapper assault](http://localhost:5181/scripts/siege-review.html?signals=sappers). These rehearsals start beside Highcastle, with Aldric at 65% health. They stay in memory. Reload to reset the rehearsal.
+
+### Paired simulation results
+
+The baseline and the new Normal runs each covered the authored map and Highroad1–7 with four strategies and two approaches. The Veteran runs used the same design. All 128 new wars finished. Across 64 Normal wars there were 37 conquests, 18 coronations and nine surrenders. Of the 22 player conquests, 12 took a single assault, down from 16 of 22. In five of the 12 the returning defenders had fewer than eight pieces of gear between them.
+
+| Difficulty and approach | Median days | Player wins | Builder with ten stone days | Last stands with beacons | Last stands with sappers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Normal direct | 46 | 18/32 | 5/8 | 20 | 12 |
+| Normal cautious | 42 | 18/32 | 4/8 | 18 | 1 |
+| Veteran direct | 53 | 17/32 | 5/8 | 16 | 6 |
+| Veteran cautious | 43.5 | 16/32 | 2/8 | 16 | 3 |
+
+Normal medians were previously 43 and 42 days. The target remains 50–70. Highroad3’s direct Builder went from 12 attacks and a day 120 conquest to seven attacks and a day 85 conquest. The cautious Diplomat on the same map switched from a day 124 conquest to a day 75 coronation. The cautious Highroad1 Blockader still lost to a coronation on day 118. The direct Veteran Raider lost 44 field fights on Highroad4. These are different wars after the first changed decision, so the results cannot isolate a single battle effect.
+
+The separate tier II experiment had 32 finished wars. Each group of eight Raiders won two conquests, for eight wins in total against 11 in the earlier sample. The cautious Highroad2 Normal raid ended in defeat on day 95, down from 140 days. Direct Highroad7 Normal lasted 120 days. Check early recovery and the incentive to cut the second road before making either defense stronger.
+
+### Reproduce the siege checks
+
+Use the paired commands below. Add `--normal` to both simulations to omit Veteran, or `--reinforced` to both for the tier II check. The siege trace includes the company, level, gear count, wounded knights, gate survivors and active roads. Automatic rival fights against an unstaffed gate resolve inside the rival turn. The report therefore counts first assault victories only for the player, and counts last stands for both rulers.
+
+```sh
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --trace-sieges > direct.jsonl
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --trace-sieges --cautious > cautious.jsonl
+node scripts/field-report.mjs direct.jsonl cautious.jsonl
+```

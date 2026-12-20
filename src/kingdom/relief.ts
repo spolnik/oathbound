@@ -1,3 +1,4 @@
+import type { Effect } from "../status";
 import { localService } from "./valleys";
 import { activeId } from "./armies";
 import { pact } from "./diplomacy";
@@ -202,6 +203,31 @@ export function inherit(w: World, choice: Settlement) {
   return true;
 }
 
+// A court spends its beacons on the first assault, even if the gate
+// holds. The attackers need a camp to exploit what they learned.
+export const signalTurns = 2;
+export function siegeSignals(w: World, defender: Side) {
+  const repulses = w.road?.repulses?.[defender] ?? 0;
+  const camp = siegeCamp(w, defender === 0 ? 1 : 0);
+  const lights = repulses
+    ? []
+    : lastWatch(w, defender).map((watch) => watch.tower);
+  const beacon = lights.length;
+  const sappers = repulses >= 2 && camp !== undefined;
+  const penalties: Effect[] = [];
+  if (beacon || sappers) penalties.push("shock");
+  if (beacon) penalties.push("slow");
+  if (beacon === 2 || sappers) penalties.push("rend");
+  return {
+    repulses,
+    beacon,
+    lights,
+    camp,
+    sappers,
+    penalties,
+  };
+}
+
 export function lastWatch(w: World, defender: Side) {
   if (!w.road) return [];
   return w.road.supply[defender].flatMap((at, i) => {
@@ -209,6 +235,7 @@ export function lastWatch(w: World, defender: Side) {
     return [
       {
         at,
+        tower: i,
         effects:
           i === 0
             ? (["guard", "regen"] as const)

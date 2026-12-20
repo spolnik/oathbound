@@ -35,6 +35,7 @@ import { hidden, woodland, convoyPace } from "./warfare";
 import { stories, destination } from "./valleys";
 import { addresses, knownLetters } from "./letters";
 import { BookOpen, Mail } from "lucide-react";
+import { siegeSignals } from "./relief";
 import { roadBadge } from "./ironhold";
 import { Wheat, Tent, Crown, Pickaxe, Anchor, Coins } from "lucide-react";
 import { flag, nameOf } from "./diplomacy";
@@ -972,6 +973,10 @@ export function Atlas({
                 w.day >= v.next;
             const danger = keepThreat(w, nav, reach, id);
             const seat = w.road?.seats.includes(id);
+            const signals =
+              w.road && home.includes(id)
+                ? siegeSignals(w, id === home[0] ? 0 : 1)
+                : undefined;
             const grain =
               w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
             const camp = grain >= 0 && owner === 1 - grain && v.fortified;
@@ -1139,6 +1144,13 @@ export function Atlas({
                     {player.work.ready - w.day}d left
                   </span>
                 )}
+                {signals && signals.beacon > 0 && (
+                  <span className="stormLights" aria-hidden="true">
+                    {signals.lights.map((i) => (
+                      <i key={i} data-tower={i} />
+                    ))}
+                  </span>
+                )}
                 {["C", "F", "D"].includes(v.kind) && (
                   <span className="gateTorches" />
                 )}
@@ -1198,7 +1210,9 @@ export function Atlas({
                 )}
                 {shown && (
                   <span className="mapName">
-                    {camp ? (
+                    {signals?.sappers ? (
+                      <Pickaxe size={14} />
+                    ) : camp ? (
                       <Tent size={14} />
                     ) : grain >= 0 ? (
                       <Wheat size={14} />
