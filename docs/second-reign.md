@@ -38,3 +38,34 @@ Victories record the ruler, opening alliance and individual challenge honours. A
 ## Checks
 
 Run `node scripts/reign-trials.mjs` to play the first 14 days with each ally in each chapter. The script rotates the three map sizes, uses ordinary movement and combat and reloads a snapshot every seven days. The initial 36 runs covered 504 turns, 373 battles, 41 decrees and 72 reloads. Eight minor houses fell. This checks interactions and save continuity. It does not measure whether each ruler has an equal chance to win a full campaign.
+
+## Rival crown
+
+After winning a chapter, choose **New run → Second Reign** and select that chapter’s rival. The story opens at the eastern capital. You command its field company, and the original captain commands the western army. Your sovereign gives orders from the throne. Selecting the rival replaces the original regional story, any incoming Dynasty letter and the weekly ruler decree. Optional allies, challenges and the Epic frontier contest remain available.
+
+Earn a seal by completing part of the chapter objective. Open the ruler’s portrait under the day counter to choose once for this reign.
+
+- **Force** reduces the siege requirement by four victories. You still need five estates and the full chapter objective. The royal order lasts two turns.
+- **Accord** keeps the standard siege available. Earn all chapter seals and 12 to 17 victories depending on the realm, plus four on Veteran. Hold any two of three western seats through three consecutive dawns. The rival can retake them. Fewer than two at dawn resets the count. The royal order lasts one turn.
+
+| Sovereign | Capital | Order | Force | Accord |
+| --- | --- | --- | --- | --- |
+| Darius | Highcastle | Defense up | Pay the royal guard | Publish the ledgers |
+| Dread King | Briar Hold | Regeneration | Raise the night watch | Return the dead |
+| Ice Queen | Winter Throne | Shield | March under ice | Open the spillways |
+| King Aurelion | Lethwyn Palace | Counterattack | Call the thorn guard | Offer the exiles seats |
+| King Durgrim | Durgrim’s Keep | Attack up | Arm the pit crews | Give the guilds the keys |
+| King Mardok | Basalt Citadel | Critical chance up | Bind the flame | Break the collars |
+
+Orders apply to surface battles including border fights. Underground encounters and remote farming replays are excluded. The Dynasty chronicle keeps separate letters for negotiated victories and military victories, including the frontier contest. You can carry a letter to the next chapter’s original side.
+
+### Simulation notes
+
+Add `--rival` to test eastern starts. Add `--long --governed` for eight weeks of castle management, recruitment, training, equipment and attacks on objectives and capitals. Each row uses six realms, six alliances, three map sizes and a rotation of challenges. Snapshots reload weekly and at victory or defeat.
+
+| Opening | Turns | Resumes | Wins | Losses | Unfinished at 56 turns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Western, governed | 1,741 | 253 | 8 | 5 | 23 |
+| Eastern, governed | 1,841 | 270 | 10 | 0 | 26 |
+
+The baseline script ignores capitals and targets cheap fights. Its losses cannot establish player difficulty. The governed script still favours a reachable siege even when a negotiated ending is available. Only one eastern accord completed in this sample. Test a dedicated peace strategy, contested seats and longer wars before changing the victory thresholds.
