@@ -206,6 +206,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phase 22 · Inspect the five council seals and stop a three-vote coronation with a once-per-war appeal. Checked both rulers, mobile controls, reloads, fourth-vote protection and 32 repeatable wars ([6333874](https://github.com/spolnik/oathbound/commit/6333874)).
 
+- [x] Phases 19 and 24 · Play one three-chapter story in each of Ironhold’s eight regions. Keep a local service or take an inscribed heirloom. Verified the 16 destinations across 100 maps and played through the first arc on mobile and desktop ([952c00c](https://github.com/spolnik/oathbound/commit/952c00c)).
+
+- [x] Phases 21 and 22 · After five days without local or imported grain, Highcastle sends a relief force. Compare company routes to all five voting towns and four grain villages. Checked the deadlines, fog, redirects, company selection and 64 scripted wars ([b43947d](https://github.com/spolnik/oathbound/commit/b43947d), [30d38b4](https://github.com/spolnik/oathbound/commit/30d38b4)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -218,12 +222,12 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 [Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. The checkpoints above cover playable parts of these phases. The following acceptance work remains.
 
-- [ ] Phase 19 · Connect more regional services and conflicts to the roads. Expand the Underkeep, test recovery from lost sites and measure chunked rendering on devices.
+- [ ] Phase 19 · Expand the Underkeep, distinguish the regional skylines, test recovery from lost sites and measure chunked rendering on devices.
 - [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
-- [ ] Phase 21 · Extend the contested middle of Normal wars. Normal median is 33.5 days against a 50–70 day target. One of four Normal Builders held a stone citadel for ten days. Retest the third army, injured companies and the retreat route.
+- [ ] Phase 21 · Extend the contested middle of Normal wars. The median is 33.5 days without regional stories and 30.5 when pursuing them, against a 50–70 day target. No Normal Builder in the four story runs held a stone citadel for ten days. Retest the third army, injured companies and the retreat route.
 - [ ] Phase 22 · Make a comeback after an appeal viable on the authored Veteran map. Investigate repeat losses at a single target, bring more opening decisions into the late war and test counterplay with returning players.
 - [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
-- [ ] Phase 24 · Complete The King’s Road, compare Normal and Veteran, test dragon readiness and measure voluntary replays with players.
+- [ ] Phase 24 · Add two further independent stories per region in The King’s Road. Compare war outcomes after losing a first field battle, test dragon readiness and measure voluntary replays with players.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
 - [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
 

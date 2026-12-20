@@ -10,35 +10,36 @@ The first sample of eight seeded unattended King's Road wars ended in four conqu
 
 ### Active opposition check
 
-Run `node scripts/ironhold-balance.mjs 4` in the project directory for paired Grand trials. This covers the authored map and Highroad1–3, with Builder, Raider, Diplomat and Blockader strategies in two-ruler campaigns. The scripts use legal orders, the governor, recruitment and simulated combat. They automatically accept a rescue and an eligible oath. These figures measure availability and use in simulated encounters. Human discoverability is still an open question.
+Compare `node scripts/ironhold-balance.mjs 4` with `node scripts/ironhold-balance.mjs 4 --stories`. Both runs cover the authored map and Highroad1–3, with Builder, Raider, Diplomat and Blockader strategies in two-ruler Grand campaigns. Each strategy uses legal orders, the governor, recruitment and simulated combat, automatically accepting a rescue and an eligible oath. The second run also pursues the regional stories. Decisions change the sequence of random draws, so these 64 wars show possible outcomes and cannot isolate a single cause.
 
-| Observation at `6333874` | Normal | Veteran |
-| --- | ---: | ---: |
-| Completed within 90 days | 16 / 16 | 16 / 16 |
-| Scripted player victories | 14 / 16 | 7 / 16 |
-| Median finishing day | 33.5 | 37 |
-| First sighting or field encounter | Days 11–18 | Days 12–21 |
-| New Epic or higher recruited by day 10 | 16 / 16 | 16 / 16 |
-| New Epic or higher fielded by day 10 | 8 / 16 | 5 / 16 |
-| New Legendary or higher recruited by day 30 among wars reaching day 30 | 9 / 9 | 13 / 13 |
-| New Legendary or higher fielded by day 30 among wars reaching day 30 | 9 / 9 | 11 / 13 |
-| Second army commissioned | Days 9–17 | Days 9–19 |
-| Reached a stone citadel | 10 / 16 | 12 / 16 |
-| Builders with ten or more days at tier III | 1 / 4 | 2 / 4 |
-| Conquest / coronation / surrender, either side | 6 / 5 / 5 | 5 / 10 / 1 |
-| Wars with a dragon victory | 10 / 16 | 5 / 16 |
-| Consecutive losses at the same target | 7 | 29 |
+| Observation | Normal | Veteran | Normal with stories | Veteran with stories |
+| --- | ---: | ---: | ---: | ---: |
+| Completed within 90 days | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
+| Scripted player victories | 14 / 16 | 7 / 16 | 10 / 16 | 9 / 16 |
+| Median finishing day | 33.5 | 36 | 30.5 | 30 |
+| Earliest to latest finish | 17–86 | 20–73 | 22–42 | 19–76 |
+| First sighting or field encounter | Days 11–18 | Days 12–21 | Days 11–19 | Days 14–22 |
+| New Epic or higher recruited by day 10 | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
+| New Epic or higher fielded by day 10 | 8 / 16 | 5 / 16 | 7 / 16 | 7 / 16 |
+| New Legendary or higher recruited by day 30 among wars reaching day 30 | 9 / 9 | 13 / 13 | 9 / 9 | 8 / 8 |
+| New Legendary or higher fielded by day 30 among wars reaching day 30 | 9 / 9 | 11 / 13 | 7 / 9 | 7 / 8 |
+| Second army commissioned | Days 9–17 | Days 9–19 | Days 9–19 | Days 8–21 |
+| Reached a stone citadel | 10 / 16 | 12 / 16 | 8 / 16 | 10 / 16 |
+| Builders with ten or more days at tier III | 1 / 4 | 2 / 4 | 0 / 4 | 1 / 4 |
+| Conquest / coronation / surrender, either side | 6 / 5 / 5 | 5 / 10 / 1 | 5 / 7 / 4 | 7 / 6 / 3 |
+| Wars with a dragon victory | 9 / 16 | 5 / 16 | 5 / 16 | 5 / 16 |
+| Consecutive losses at the same target | 6 | 28 | 12 | 11 |
 
-Fielding excludes automatic gear replays. The Blockader takes both grain villages, fortifies and tries to defeat the relief army without a siege or a coronation. It forced surrender three times on Normal and once on Veteran. Two other Normal openings also ended in surrender. This fourth strategy changes the sample from the previous 24-war report.
+Fielding excludes automatic gear replays. In all 32 story runs, at least one errand finished on time. Every region had at least two timely endings per difficulty. Of 132 stories accepted, 71 ended with a service and 47 with an heirloom. Fourteen were still open when the war ended. The script missed 24 deadlines across both finished and open stories. These runs measure scripted access. Human discoverability and voluntary replay remain open.
 
-Before introducing appeals, in paired trials with the new XP curve, cutting Darius’s early mustering period from twelve days to six moved median first contact from day 17 to day 15 on Normal. With a check on the strength of the garrison as well, the win count held at 13 of 16. The median war lasted one day longer. These four seeds give examples of what can happen, with decisions that change the sequence of random draws.
+**Blockade recovery.** Highcastle now attempts a relief sortie if both grain roads stay cut for five days without imports. In longer trials, a lone company kept marching from one village to the other. Posting a reserve to the empty village brought Highroad3 Normal from 151 to 42 days and Highroad2 Veteran from 105 to 71. The reserve order is a change to the test strategy. Players can use the War Council to compare their own companies and decide whom to send.
 
-The council appeal interrupted four rival coronations on Normal and six on Veteran. Darius interrupted one player coronation on each difficulty. On the authored Veteran map the Builder and Diplomat had no known direct path to any voting town during the three-day countdown. Before appeals, Darius won all four strategies by coronation on day 20 or 21. With appeals, he won by conquest on day 53 against the Builder and by coronation on days 37, 26 and 30 against the Raider, Diplomat and Blockader. The response buys time. It does not yet produce a comeback on this map.
-
-**Balance remains open.** Normal Raiders won all four wars on days 18, 29, 38 and 17. Veteran Raiders lost all four. Eleven of the 29 repeated losses on Veteran came from the Raider on Highroad3. Investigate retargeting after a rout and pressure on Normal before extending the council rules to other realms. Keep Classic as the default during testing.
+**Balance remains open.** Normal is short of the 50–70 day target, especially for Builders who need time to use the citadel. On the authored Veteran map the Raider recovered from a day 20 defeat and won by conquest on day 29 with stories. That run did not use an appeal. A comeback after appealing still needs to be demonstrated there. Keep Classic as the default during testing.
 
 ### How to try the latest systems
 
+- In Grand **The King’s Road**, enter **Chronicle → Tales of Ironhold** or open the book at a discovered story site. Win the holding, choose how to help and send a company to the second site within six days. Return to the story after dawn to choose between an inscribed heirloom and a local service. Losing the holding suspends its service. Recapture it to restore the benefit. The illustrated ending records the settlements.
+- Open **War council → Compare company routes**. Choose one of five voting towns or four grain villages. Compare arrival days, MP, known obstacles and deadline warnings. Selecting a company focuses the map without marching. A stationed company can defend the first village while a reserve holds the second. Seizing a Highcastle grain village reveals the carter’s estate, where a local agreement can stop emergency grain shipments.
 - In Grand Ironhold, open **War council** when Darius secures a second pledge. Tap one of the five seals to inspect its town. If he calls a coronation with three votes, you can pay 400 gold and commit a voting delegate to challenge one unescorted rival. Each ruler can do this once. Both votes are suspended for seven days or until either town falls. Darius can challenge you one day before the coronation. Four active votes prevent a challenge.
 - In a new Grand King's Road war, train a knight to level 7. The next level costs 108 XP, then 116 XP. Each later promotion costs 8 XP more than the last. Level 30 takes 5,108 XP in total for every ruler. Earlier saves, Classic, Adventure and other realms retain their existing progression.
 - Scout Highcastle and select a ram or catapult. Check the forecast for who will be hit before the gate falls. Each supplying village adds an archer who can keep shooting after the defenders fall. Cut the supply roads or spend 12 wood and 16 ore on mantlets to reduce incoming tower damage by eight percentage points for one capital assault.
