@@ -1,3 +1,5 @@
+import { trotRate } from "../hoofbeats";
+import { playHoofbeat } from "../music";
 import { castleTown } from "./citadels";
 import {
   useEffect,
@@ -504,6 +506,7 @@ export function Atlas({
     const { side, steps } = journey,
       node = side ? their.current! : our.current!;
     if (reduce() || steps.length < 2) {
+      if (steps.length > 1) playHoofbeat(b.surface[b.at(steps[0])], 0, !!side);
       finish.current();
       return;
     }
@@ -517,6 +520,8 @@ export function Atlas({
     const total = length.at(-1)!;
     const duration = limit(total * (side ? 1.12 : 1.87), 320, 2140);
     const startView = view.current;
+    let lastBeat = -1,
+      segment = 1;
     let raf = 0,
       start = 0;
     function tick(now: number) {
@@ -524,6 +529,17 @@ export function Atlas({
       const t = Math.min(1, (now - start) / duration),
         dist = total * (t - Math.sin(t * 2 * Math.PI) * 0.052);
       const { x, y } = along(trail, length, dist);
+      const beat = Math.floor(((now / 1000) * trotRate) / Math.PI);
+      if (t < 1 && beat !== lastBeat) {
+        while (segment < length.length - 1 && length[segment] < dist) segment++;
+        const cell = b.at(steps[segment]);
+        if (
+          b.surface[cell] !== "water" &&
+          length[segment] - length[segment - 1] < tw * 2
+        )
+          playHoofbeat(b.surface[cell], beat, !!side);
+        lastBeat = beat;
+      }
       const a = along(trail, length, Math.max(dist - 14, 0)),
         d = along(trail, length, Math.min(dist + 24, total));
       node.hidden = false;

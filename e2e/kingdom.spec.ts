@@ -200,6 +200,19 @@ test("Kingdoms hides the chest until arrival, rides the path and preserves the g
 }) => {
   const w = startWorld(0),
     book = emptyBook();
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const contacts: number[] = [];
+    Object.assign(window, { contacts });
+    AudioBufferSourceNode.prototype.start = function (
+      this: AudioBufferSourceNode,
+      ...args: number[]
+    ) {
+      if (this.buffer && Math.abs(this.buffer.duration - 0.223) < 0.0001)
+        contacts.push(this.context.currentTime);
+      return Reflect.apply(start, this, args);
+    };
+  });
   w.sides[0].save.roster.push(4, 5, 6, 7);
   book.games[0] = w;
   const nav = navigation(w, 0);
@@ -242,6 +255,11 @@ test("Kingdoms hides the chest until arrival, rides the path and preserves the g
   await expect(page.locator(".treasureReveal")).toContainText(
     /gold|ore|wood|gems/,
   );
+  expect(
+    await page.evaluate(
+      () => (window as Window & { contacts: number[] }).contacts.length,
+    ),
+  ).toBeGreaterThanOrEqual(1);
   await expect(page.locator(".standardBearer").first()).toHaveAttribute(
     "data-location",
     String(chest),

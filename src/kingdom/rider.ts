@@ -1,3 +1,4 @@
+import { trotRate } from "../hoofbeats";
 import * as T from "three";
 import { Forge, joint, disposeScene } from "../arena/forge";
 
@@ -151,7 +152,7 @@ export function standard(canvas: HTMLCanvasElement, rival: boolean) {
     const angle = bearing - yaw;
     yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * 0.36;
     root.rotation.y = yaw;
-    const beat = t * 12.7;
+    const beat = t * trotRate;
     body.position.y =
       walk * 0.069 * Math.sin(beat) ** 2 + 0.009 * Math.sin(t * 2.7);
     rider.position.y = 1.35 + walk * 0.055 * Math.sin(2 * beat - 0.5);

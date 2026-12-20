@@ -1,3 +1,5 @@
+import { hoofMixer } from "./hoofbeats";
+import type { Ground } from "./kingdom/land";
 import { vowAudio } from "./vowAudio";
 import { kit } from "./abilities";
 import { motif } from "./motifs";
@@ -210,6 +212,7 @@ function soundscape(ctx: AudioContext) {
     battle,
     vows: vowAudio(ctx, gain, space, air, meadow),
     voices: voiceMixer(ctx, gain),
+    hoof: hoofMixer(ctx, gain),
     effects: battleMixer(ctx, gain, space),
     volume(value: number) {
       gain.gain.setTargetAtTime(value / 100, ctx.currentTime, 0.075);
@@ -224,6 +227,10 @@ function soundscape(ctx: AudioContext) {
 let volume = readVolume(),
   previous = volume || 38;
 let player: ReturnType<typeof soundscape> | undefined;
+export function playHoofbeat(surface: Ground, beat: number, rival: boolean) {
+  if (!volume || document.hidden || player?.ctx.state !== "running") return;
+  player.hoof(surface, beat, rival);
+}
 export function playBattleAudio(
   ids: number[],
   frame: Frame,
