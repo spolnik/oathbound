@@ -1,3 +1,4 @@
+import { supplyLines } from "./supply";
 import { hostile } from "./diplomacy";
 import type { World, Lord, Challenge } from "./world";
 import { armies, activeId, companyAt } from "./armies";
@@ -207,8 +208,11 @@ export function trade(
   if (w.day % 7 !== 1) return;
   for (const s of [0, 1] as const) {
     if (w.convoys?.some((c) => c.side === s)) continue;
+    const lines = supplyLines(w, s, (i) => blocked(s, i));
     const estates = w.map.flatMap((v, i) =>
-      v.owner === s && production[v.kind] ? [i] : [],
+      v.owner === s && production[v.kind] && (!w.grand || lines.linked.has(i))
+        ? [i]
+        : [],
     );
     if (!estates.length) continue;
     const allowed = new Uint8Array(b.ids.length).fill(1);

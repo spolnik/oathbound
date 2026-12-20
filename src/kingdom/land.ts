@@ -497,6 +497,7 @@ export function search(
   forbidden: number,
   guarded: Set<number> = new Set(),
   passage?: Passage,
+  relays?: Set<number>,
 ) {
   const dist = new Float64Array(board.ids.length).fill(Infinity);
   const parent = new Int32Array(dist.length).fill(-1);
@@ -538,7 +539,12 @@ export function search(
     }
     for (const e of edges) {
       const k = e.cell,
-        cost = node.cost + e.cost;
+        relay =
+          e.cost <= 14 &&
+          board.surface[k] === "road" &&
+          relays?.has(board.region[k]) &&
+          relays.has(board.region[node.cell]),
+        cost = node.cost + (relay ? Math.round(e.cost * 0.6) : e.cost);
       if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])
         continue;
       const area = board.region[node.cell];

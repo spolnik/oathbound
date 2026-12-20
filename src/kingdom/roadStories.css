@@ -118,3 +118,32 @@
   transform: translateX(-50%) scale(var(--label));
   transform-origin: bottom center;
 }
+
+.mapPlace .roadBadge.cutOff,
+.lostSupply,
+.supplyReport .link {
+  color: #ffc1a8;
+  border-color: #cd6440;
+}
+.mapPlace .roadBadge.cutOff,
+.lostSupply {
+  background: #411b15ed;
+}
+.lostSupply,
+.supplyReport {
+  padding: 10px 14px;
+  border: 1px solid #c1935645;
+}
+.supplyReport {
+  background: #111c29;
+  margin: 14px 0;
+}
+.supplyReport .link {
+  display: block;
+  padding: 6px 0;
+}
+.mapPlace .roadBadge.relayPost {
+  background: #0e342ef2;
+  color: #aff0da;
+  border-color: #629d83;
+}

@@ -65,6 +65,23 @@ export function selectArmy(w: World, s: Side, id: number) {
   activate(p, a);
   return true;
 }
+export const commission = 320;
+export function recruitingTowns(w: World, s: Side) {
+  const p = w.sides[s];
+  if (!w.grand || keepTier(p) > 1) return strongholds(w, s);
+  return w.map.flatMap((v, i) =>
+    v.kind === "V" &&
+    v.owner === s &&
+    !w.sides.some((other) => !other.court?.fallen && companyAt(other, i))
+      ? [i]
+      : [],
+  );
+}
+export function companyLimit(w: World, s: Side) {
+  const p = w.sides[s];
+  if (!w.grand || keepTier(p) > 1) return keepTier(p);
+  return armies(p).length > 1 || recruitingTowns(w, s).length ? 2 : 1;
+}
 export function muster(
   w: World,
   s: Side,
@@ -93,9 +110,13 @@ export function muster(
     return true;
   }
   const vacant = [0, 1, 2].find(
-    (k) => k < keepTier(p) && !list.some((a) => a.id === k),
+    (k) => k < companyLimit(w, s) && !list.some((a) => a.id === k),
   );
-  if (vacant === undefined || !strongholds(w, s).includes(at)) return false;
+  if (vacant === undefined || !recruitingTowns(w, s).includes(at)) return false;
+  if (keepTier(p) === 1) {
+    if (p.save.gold < commission) return false;
+    p.save.gold -= commission;
+  }
   (p.companies ??= []).push({
     id: vacant,
     team: [...team],
@@ -112,6 +133,7 @@ export function disband(w: World, s: Side, id: number) {
     w.winner !== undefined ||
     !a ||
     !id ||
+    (s === 0 && w.opening?.purse === "escort" && w.opening.escort === id) ||
     a.position !== home[s] ||
     left(a) < allowance(p)
   )

@@ -1333,3 +1333,32 @@ test("Kingdoms Ironhold opens and resolves the payroll road, and preserves the c
     "The paymaster’s camp",
   );
 });
+
+test("Kingdoms commissions a village reserve and locates a cut supply road", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "Highroad", 2, true),
+    book = emptyBook();
+  const village = w.road!.supply[0][0],
+    mine = w.opening!.payroll;
+  w.map[village].owner = 0;
+  w.map[mine].owner = 0;
+  w.sides[1].position = mine;
+  w.sides[0].seen.push(village);
+  w.sides[0].save.roster.push(4);
+  w.sides[0].save.gold = 320;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Muster").click();
+  await page.locator(".armyCouncil .guardPicker button").first().click();
+  await button(page, "Commission · 320 gold").click();
+  await expect(page.locator(".companyBar")).toContainText("2/2");
+  await button(page, "Chronicle").click();
+  await page
+    .locator(".supplyReport button")
+    .filter({ hasText: w.map[mine].name })
+    .click();
+  await expect(page.locator(".lostSupply")).toContainText("30 gold daily");
+});

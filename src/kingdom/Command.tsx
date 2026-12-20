@@ -4,6 +4,9 @@ import { names } from "../game";
 import { Face } from "../ui";
 import {
   activeId,
+  companyLimit,
+  recruitingTowns,
+  commission,
   allowance,
   armies,
   disband,
@@ -13,7 +16,6 @@ import {
   reserves,
   selectArmy,
 } from "./armies";
-import { strongholds } from "./citadels";
 import { home } from "./realms";
 import { keepTier, tiers, tierNames } from "./town";
 import { locationName, wounded, type World } from "./world";
@@ -27,7 +29,7 @@ export function Commands({ w, lead, open }: Props) {
     <section className="companyBar" aria-label="Marching armies">
       <div className="between">
         <small>
-          Field command · {list.length}/{keepTier(p)}
+          Field command · {list.length}/{companyLimit(w, 0)}
         </small>
         <button className="link" onClick={open}>
           <Flag size={14} /> Manage armies
@@ -49,7 +51,7 @@ export function Commands({ w, lead, open }: Props) {
             </span>
           </button>
         ))}
-        {list.length < keepTier(p) && (
+        {list.length < companyLimit(w, 0) && (
           <button className="newArmy" onClick={open}>
             <Plus size={15} />
             Muster
@@ -72,15 +74,16 @@ export function Council({
   const ref = useRef<HTMLDialogElement>(null);
   const p = w.sides[0],
     list = armies(p),
-    limit = keepTier(p);
+    limit = companyLimit(w, 0);
   const [editing, edit] = useState<number | undefined>(
     list.length < limit ? undefined : activeId(p),
   );
   const original = list.find((a) => a.id === editing);
   const [team, set] = useState(original?.team ?? []);
   const choices = [...(original?.team ?? []), ...reserves(p)];
-  const [seat, deploy] = useState(home[0]);
-  const castles = strongholds(w, 0);
+  const castles = recruitingTowns(w, 0);
+  const [seat, deploy] = useState(castles[0] ?? home[0]);
+  const reserve = w.grand && keepTier(p) === 1;
   const [confirm, ask] = useState(false);
   const commander = team[0];
   function choose(id?: number) {
@@ -111,7 +114,7 @@ export function Council({
       <header className="between">
         <div>
           <small>
-            {tierNames[limit]} · {list.length}/{limit} armies
+            {tierNames[keepTier(p)]} · {list.length}/{limit} armies
           </small>
           <h2>Field command</h2>
         </div>
@@ -144,10 +147,22 @@ export function Council({
           </button>
         )}
       </div>
-      {limit < 3 && (
+      {reserve ? (
         <p>
-          Complete the {tierNames[limit + 1]} to field {limit + 1} armies.
+          {castles.length
+            ? "A rescued village can commission a second company for " +
+              commission +
+              " gold. Reinforce the keep to raise it for free."
+            : "Leave a captured village unoccupied to commission a second company for " +
+              commission +
+              " gold, or reinforce your keep."}
         </p>
+      ) : (
+        limit < 3 && (
+          <p>
+            Complete the {tierNames[limit + 1]} to field {limit + 1} armies.
+          </p>
+        )
       )}
       {!original && castles.length > 1 && (
         <label>
@@ -242,7 +257,9 @@ export function Council({
       </div>
       <footer>
         {!!original?.id &&
-          (original.position !== home[0] || left(original) < allowance(p) ? (
+          (w.opening?.purse === "escort" && w.opening.escort === original.id ? (
+            <p>Deliver the payroll before disbanding.</p>
+          ) : original.position !== home[0] || left(original) < allowance(p) ? (
             <p>Disband at home before moving.</p>
           ) : (
             <button
@@ -256,9 +273,19 @@ export function Council({
               {confirm ? "Confirm disband" : "Disband"}
             </button>
           ))}
-        <button className="primary" disabled={!team.length} onClick={submit}>
+        <button
+          className="primary"
+          disabled={
+            !team.length || (!original && reserve && p.save.gold < commission)
+          }
+          onClick={submit}
+        >
           <Flag size={16} />
-          {original ? "Save and lead" : "Raise army"}
+          {original
+            ? "Save and lead"
+            : reserve
+              ? "Commission · " + commission + " gold"
+              : "Raise army"}
         </button>
       </footer>
     </dialog>

@@ -1,3 +1,4 @@
+import { localYield } from "./supply";
 import { BuildingArt } from "./BuildingArt";
 import {
   castleTown,
@@ -103,6 +104,7 @@ import {
   week,
   holdings,
   daily,
+  supplies,
   makeBattle,
   finishBattle,
   build,
@@ -1081,6 +1083,23 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {w.grand &&
+        v.owner === 0 &&
+        income &&
+        (nav.supply.isolated.includes(selected) ? (
+          <p className="lostSupply">
+            <strong>Cut off · {localYield(v.kind)} daily</strong>
+            <br />
+            Clear a road to the capital to restore full production.
+          </p>
+        ) : (
+          <p>
+            <strong>{income} daily</strong> ·{" "}
+            {nav.supply.relays.has(selected)
+              ? "Mounted relay · 40% less MP on linked roads"
+              : "Supplied"}
+          </p>
+        ))}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&
@@ -1220,7 +1239,7 @@ function Destination({
         </>
       ) : (
         <>
-          {income && (
+          {income && (!w.grand || v.owner !== 0) && (
             <p>
               <strong>{income} daily</strong> while held
             </p>
@@ -1762,6 +1781,7 @@ function Journal({
 }) {
   const c = campaign[w.chapter],
     r = w.sides[1],
+    routes = supplies(w, 0),
     income = daily(w, 0);
   return (
     <section className="royalTown journal">
@@ -1797,11 +1817,37 @@ function Journal({
           </span>
         ))}
       </div>
+      {w.grand && (
+        <section className="supplyReport">
+          <h3>Supply roads · {routes.isolated.length} cut off</h3>
+          <p>
+            Guards, enemy estates and hostile companies block wagons. Isolated
+            estates keep only a third of their main yield.
+          </p>
+          {routes.isolated.map((i) => (
+            <button key={i} className="link" onClick={() => locate(i)}>
+              {w.map[i].name} · {localYield(w.map[i].kind)} daily →
+            </button>
+          ))}
+          <p>
+            Stables cut movement costs by 40% on roads around supplied villages
+            and adjacent holdings. {routes.relays.size} sites served.
+          </p>
+          {keepTier(w.sides[0]) === 1 && (
+            <p>
+              Leave a captured village unoccupied to commission a second company
+              for 320 gold.
+            </p>
+          )}
+        </section>
+      )}
       <p>
         On day one of every week, {c.event} grants both realms extra {c.yield}.{" "}
         {w.veteran
           ? "The rival marches every day."
-          : "The rival spends alternate days mustering reserves early in the campaign."}
+          : w.road
+            ? "Darius musters on even days through day 12, then marches every day."
+            : "The rival spends alternate days mustering reserves early in the campaign."}
       </p>
       <p>
         Red territory blocks travel until its defenders fall. Elite guards hold

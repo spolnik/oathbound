@@ -1,3 +1,4 @@
+import { supplyLines } from "./supply";
 import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
   awardPartyXp,
@@ -54,6 +55,8 @@ import {
   assigned,
   reserves,
   muster,
+  recruitingTowns,
+  commission,
   selectArmy,
   moves,
   allowance,
@@ -372,6 +375,7 @@ export function navigation(w: World, s: Side) {
   occupied.delete(home[s]);
   const gate = home[other(s)];
   blocked.add(gate);
+  const supply = supplies(w, s);
   const routes = search(
     board,
     p.position,
@@ -380,6 +384,7 @@ export function navigation(w: World, s: Side) {
     ready(w, s) ? -1 : gate,
     areas,
     ferryPassage(w, s, board),
+    supply.relays,
   );
   const plan = (id: number) => {
     if (occupied.has(id) || protectedSite(w, s, id)) return;
@@ -389,7 +394,7 @@ export function navigation(w: World, s: Side) {
         itinerary.today.pop();
     return itinerary;
   };
-  return { board, plan, allowed, dist: routes.dist, areas, sites };
+  return { board, plan, allowed, dist: routes.dist, areas, sites, supply };
 }
 // A relaxed search explains a blocked route. Only real routes can issue orders.
 export function roadblock(
@@ -415,6 +420,7 @@ export function roadblock(
     ready(w, 0) ? -1 : home[1],
     new Set(),
     ferryPassage(w, 0, b),
+    nav.supply.relays,
   ).course(to, left(p), allowance(p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
@@ -532,28 +538,39 @@ export function startWorld(
   note(w, c.story);
   return w;
 }
+
+export function supplies(w: World, s: Side) {
+  return supplyLines(w, s, (i) => threatened(w, i, s));
+}
 export function daily(w: World, s: Side) {
   const c = census(w, s);
   const p = w.sides[s];
+  const { isolated } = supplies(w, s);
+  const local = (kind: string) =>
+    isolated.filter((i) => w.map[i].kind === kind).length;
   const count = (kind: string) =>
-    w.map.filter((v) => v.kind === kind && v.owner === s).length;
+    w.map.filter((v) => v.kind === kind && v.owner === s).length - local(kind);
   return {
     gold:
       55 +
       c.gold +
       buildingLevel(p, 0) * yields.gold +
       90 * count("G") +
+      30 * local("G") +
+      15 * local("V") +
       45 * count("V") +
       55 * (strongholds(w, s).length - 1) +
       (hasBranch(p, "Royal mint") ? 100 : 0),
-    wood: 1 + c.wood + 3 * count("W") + count("V"),
-    stone: 1 + c.stone + 3 * count("S") + count("V"),
+    wood: 1 + c.wood + 3 * count("W") + count("V") + local("W"),
+    stone: 1 + c.stone + 3 * count("S") + count("V") + local("S"),
     ore:
       c.ore +
       3 * count("O") +
+      local("O") +
       buildingLevel(p, 3) * yields.ore +
       (hasBranch(p, "Steelworks") ? 6 : 0),
-    gems: 12 * count("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
+    gems:
+      12 * count("T") + 4 * local("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
     xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
 }
@@ -1304,7 +1321,13 @@ export function govern(w: World, s: Side) {
     (a, b) =>
       knightLevel(save, b) - knightLevel(save, a) || ranks[b] - ranks[a],
   );
-  if (fresh.length >= 4) muster(w, s, fresh.slice(0, 4));
+  const seat = recruitingTowns(w, s)[0];
+  if (
+    seat !== undefined &&
+    fresh.length >= 4 &&
+    (seat === home[s] || save.gold >= commission + 300)
+  )
+    muster(w, s, fresh.slice(0, 4), undefined, seat);
   // Protect the most exposed income and call reserves to a threatened gate.
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
@@ -1496,7 +1519,11 @@ export function endDay(w: World, trace?: number[]) {
   selectArmy(w, 1, 0);
   govern(w, 1);
   const p = w.sides[1];
-  if (!w.veteran && w.day % 2 === 0 && w.day <= 32 - w.chapter * 2) {
+  if (
+    !w.veteran &&
+    w.day % 2 === 0 &&
+    w.day <= (w.road ? 12 : 32 - w.chapter * 2)
+  ) {
     note(w, leader(w, 1) + " mustered reserves.");
     upkeep(w);
     return;

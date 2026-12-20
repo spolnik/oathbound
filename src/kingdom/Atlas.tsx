@@ -447,6 +447,7 @@ export function Atlas({
           selected === w.opening?.report?.at ||
           selected === w.opening?.mill ||
           selected === w.opening?.payroll ||
+          nav.supply.isolated.includes(selected) ||
           nav.areas.has(selected) ||
           w.road?.seats.includes(selected) ||
           w.road?.supply.flat().includes(selected))) ||
@@ -831,7 +832,15 @@ export function Atlas({
                   </span>
                 )}
                 {goal && <span className="goldStar">✦</span>}
-                {tag && (
+                {nav.supply.isolated.includes(id) ? (
+                  <span className="roadBadge cutOff">Cut off</span>
+                ) : (
+                  !tag &&
+                  nav.supply.relays.has(id) && (
+                    <span className="roadBadge relayPost">Relay</span>
+                  )
+                )}
+                {tag && !nav.supply.isolated.includes(id) && (
                   <span className="roadBadge">
                     {tag === "Ferry" || tag === "Mill" ? (
                       <Anchor size={13} />
