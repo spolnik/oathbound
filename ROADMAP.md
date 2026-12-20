@@ -216,6 +216,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 21 and 22 · Find a company that can reach a vote or its first obstacle before a coronation. Give the third rival company an independent objective. Verified two wins after appealing on the authored Veteran map and published the [64-war comparison](docs/kingdoms-single-player.md#active-opposition-check) with a reproducible report ([f8747bd](https://github.com/spolnik/oathbound/commit/f8747bd)).
 
+- [x] Phase 23 · Inspect roofs, preview new buildings and upgrades, and locate scouted mines or mills. Verified all three Ironhold stages on desktop and phone layouts, the construction sheet, the WebGL fallback and the [castle workshop](docs/art.md#ironhold-castle-workshop) ([27bbc37](https://github.com/spolnik/oathbound/commit/27bbc37)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -232,7 +234,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
 - [ ] Phase 21 · Extend the contested middle of Normal wars. The median is 36.5 days without regional stories and 29.5 when pursuing them, against a 50–70 day target. Only two of eight Normal Builders held a stone citadel for ten days. Investigate rapid sieges and the two long wars with 33 field defeats each.
 - [ ] Phase 22 · Test comebacks with regional stories on the authored Veteran map, bring more opening decisions into the late war and test counterplay with returning players.
-- [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
+- [ ] Phase 23 · Carry Ironhold’s building silhouettes onto the travel map. Finish production and repair activity, set up cutaway art and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
 - [ ] Phase 24 · Add two further independent stories per region in The King’s Road. Test first-battle recovery and dragon readiness with players and measure voluntary replays.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
 - [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.

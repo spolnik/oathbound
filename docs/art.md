@@ -186,3 +186,24 @@ Landscape high-detail AAA medieval dark fantasy game environment concept art, a 
 ## Equipped helms and rear-view review
 
 Generate body and head sheets with `npm run turntable`. Run `node scripts/turntable.mjs --helm 1 11 17 29 42` to check a cross-section of fitted helms. Inspect the neck at both profile angles, visor and eye slit, and rear overlap with the gorget. The Three.js equipment layer in `src/arena/helm.ts` works on individual model clones. For Aldric, Corvin and Seraph keep the original sculpted headpiece. Verify unequipping in a fresh preview and check another instance stays unchanged. Regenerate the normal sheets before `npm run review` for the base character reference.
+
+## Ironhold castle workshop
+
+Open [the workshop](http://localhost:5180/scripts/capital-review.html) on the local Vite server. Switch between the empty timber keep, a developing reinforced keep and the stone citadel. Choose the current tier again to reset the sample. This page creates an isolated in-memory campaign. It never opens the save database. The regular Castle screen uses the same scene and plot panels.
+
+The structural meshes, cranes, workers and animated details live in `src/kingdom/architecture.ts` and `skyline.ts`. Blender adds relief, gate arcades, lanterns and towers in three cumulative stages. Each district gets its own fitted piece, including the clock market, smithy wheel, infirmary herb beds and academy gallery. Only the human house loads the kit. The painted tree belt uses the same local `wilds.webp` as the atlas, rooted on the hills around the 3D streets.
+
+### Rebuild and compare
+
+Keep `npm run dev` running on port 5180. Run these commands from the repository root in PowerShell.
+
+```powershell
+& 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' --background --factory-startup --python-exit-code 1 --python art/ironhold.py
+node scripts/bake-capital.mjs
+node scripts/check-capital.mjs
+npx playwright test e2e/kingdom.spec.ts -g "district kit|illustrated fallback|3D plot|restores a keep"
+```
+
+The Blender generator uses the existing plot origins and converts game coordinates to Blender axes. It writes the editable scene into `.cache/ironhold.blend`. The shipped GLB has 12 independently attachable pieces, 11,428 triangles and 725,804 bytes. Rebuild the bake when the projection, plot layout, buildings, materials, lighting or terrain change. Keep the two WebPs and `src/kingdom/ward.json` together. The fallback uses 33 regions for the keep and nine districts at three levels plus three scaffold shapes. It downloads 1,370,856 bytes on demand. The fallback supports construction, previews and labels with a fixed viewpoint. The worker and crane animation requires 3D.
+
+Compare `.cache/ironhold-{timber,reinforced,stone}.jpg` with the `.cache/ward-*.jpg` campaign captures, especially the worksite on mobile. Check window and tool clearance, the view after an orbit and all nine silhouettes. The initial local Edge measurement on the stone citadel gave a median 16.7 ms and p95 of 16.7–16.8 ms between animation callbacks during rotation at all three zooms. The check discards ten warmup frames and samples forty more per size at 1366 × 850 and 390 × 844. This measures callback cadence on a desktop browser. Physical-phone GPU time, frame delivery and memory pressure still need device tests.
