@@ -829,6 +829,31 @@ def cape_material():
         | (np.abs(edge - stitch) < 0.003)
     )
     embroidery = fitting.charge(x, y) if fitting else surfaces.standard(idx)
+    # The upper badge can disappear behind braids or a quiver. Carry its
+    # visual language down the mantle, where it reads from the battle camera.
+    key = fitting.id if fitting else idx
+    royal = key in (11, 15, 17, 18, 51, 55, 59)
+    u, v = abs(x - 0.5) * 2, (y - 0.41) * 2.85
+    sweep = 0.35 + (key % 4) * 0.045
+    arc = np.sqrt((u / 0.73)**2 + (v / 1.14)**2)
+    quill = np.arctan2(v, u) * (12 + key % 4)
+    line = abs(arc - 0.9 + 0.055 * np.cos(quill))
+    tendril = (line < 0.013) | (abs(arc - 0.99) < 0.008)
+    leaf = (abs(arc - 0.8) * 9 + abs(np.sin(quill)) < 0.88)
+    # Geometric step-work for the mountain courts, thorns for the clans.
+    if fitting and fitting.dwarf:
+        arc = u + abs(v) * 0.72
+        tendril = (abs(arc - 0.8) < 0.018) | (abs(arc - 0.74) < 0.009)
+        leaf = abs(arc - 0.635) * 10 + abs(np.sin(22 * v)) < 0.84
+    elif fitting and not fitting.elf:
+        leaf = (arc > 0.76) & (arc < 0.86 + 0.19 * np.sin(quill))
+    wreath = (tendril | leaf) & (v > -0.4) & (edge > 0.077)
+    tail = u + abs(v - 1.25) * sweep
+    drops = (abs(tail - 0.16) < 0.014) | (tail < 0.084)
+    chevron = (y - 0.92 + u * (0.25 if royal else 0.16))
+    fringe = (abs(chevron) < 0.005) | (abs(chevron + 0.023) < 0.003)
+    fringe |= (abs(chevron + 0.065) * 20 + abs(np.sin(30 * u)) < 0.77)
+    embroidery = np.maximum(embroidery, (wreath | drops | (fringe & (edge > 0.074))) * (1 if royal else 0.70))
     # A quiet, tone-on-tone damask under the raised gold thread.
     damask = np.sin(28 * pi * x + 2 * np.sin(29 * y)) * np.sin(
         39 * pi * y + np.cos(21 * x)
@@ -863,6 +888,8 @@ def cape_material():
         gold = (
             np.array([0.66, 0.57, 0.45]) if idx != 12 else np.array([0.46, 0.32, 0.19])
         )
+    if fitting and sum(color) > 1.85:
+        gold = np.array([0.51, 0.285, 0.08])
     silk[thread, :3] = gold * (shade[thread, None] + 0.24)
     stitch = 0.085 * np.sin(x * 802 + y * 783)
     gilt = (
@@ -1012,6 +1039,15 @@ def cloak():
         surface(inset[::sign], brocade)
     for t in (0.33, 0.41, 0.88):
         cord(trim, [yoke(j / 64 - 1, t)[:3] for j in range(129)], 0.74, 5)
+    # Weight the sweeping corners with a band of stitched metal and
+    # alternating bosses. Work in fold space so all pieces follow the cloth.
+    if idx not in (4, 12, 13, 15):
+        for s in (-1, 1):
+            def piping(t):
+                return fold(s * (0.79 - 0.04 * sin(t * pi)), t)[:3]
+            cord(trim, [piping(i / 48) for i in range(7, 47)], 1.28, 5)
+            for i in range(9, 47, 4):
+                orb(trim, *piping(i / 48), 3.3, 5, 3.3, n=6)
     if idx == 15:
         dread_mantle()
         return

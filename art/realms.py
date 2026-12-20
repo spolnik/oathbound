@@ -352,8 +352,8 @@ class Fitting:
                 k.part = "Arm" + ("R" if sign < 0 else "L")
                 for j in range(3):
                     k.pauldron_spur(
-                        (sign * (k.width + 12 * j), 197 + 9 * j, 12),
-                        (sign * (11 + 10 * j), -62 + 9 * j, 4),
+                        (sign * (k.width + 16 * j), 176 + 8 * j, 12),
+                        (sign * (19 + 14 * j), -72 + 9 * j, 4),
                     )
 
     def face_mesh(self):
@@ -720,8 +720,16 @@ class Fitting:
             if not short or self.id == 46:
                 for n in ([-1, 0, 1] if self.id != 34 else [-1, 1]):
                     k.plait(22 * n, 150, 43, 149 - 28 * abs(n), 9 if n else 11, n * 5)
-                    for h in (260, 264, 268):
-                        k.ring(self.trim, 26 * n, h - 28 * abs(n), 86, 13, 12, 2)
+                    # Cuffs follow the three plaits. The projected beard
+                    # extends beyond the centreline at the chin.
+                    for h in ([225, 269] if self.dwarf else [262]):
+                        y = h - 26 * abs(n)
+                        z = 89 if h < 240 else 84
+                        r = (16 if not n else 13) + (2 if h < 240 else 0)
+                        k.loft("Brass", [(y + dy, r, r, 26*n, z) for dy in (-7, 7)], n=16, flute=0.055)
+                        for dy in (-7, 7):
+                            k.ring("Gold", 26*n, y + dy, z, r, r, 1.6)
+                        k.orb(self.jewel, 26*n, y, z+r, 3.6, 5, 2, n=8)
 
     def regalia(self):
         uid = self.id
@@ -736,6 +744,23 @@ class Fitting:
                 ],
                 n=36,
             )
+            # Raised ribs continue over the brow to a shingled nape guard.
+            for j in range(12):
+                a = tau*j/12
+                k.cord("Brass" if j % 3 == 0 else "Iron",
+                       [(w*sin(a), y, d*cos(a)-6) for w,y,d in
+                        [(1,33,1),(27,44,29),(47,67,51),(48,90,53)]],
+                       [1.8, 2.5, 2.4, 2])
+            for i in range(3):
+                rows = [[((49+2*i+f)*sin(a), 86+i*12+16*f+7*sin(a)**2,
+                          -6+(54+2*i+f)*cos(a))
+                         for a in [1.32+(tau-2.64)*j/32 for j in range(33)]] for f in (0,1)]
+                k.surface(rows, "Onyx")
+                k.cord("Brass",rows[1],1.7)
+            k.ring("Brass", 0, 80, -6, 48, 53, 1.7)
+            for j in range(24):
+                a = tau * (j+0.5)/24
+                k.orb("Gold",48*sin(a),85,-6+53*cos(a),2.1,2.1,2.1,n=7)
             k.ring("Brass", 0, 91, -6, 48, 53, 3)
             k.cord("Iron", [(0, 32, -4), (0, 56, 40), (0, 98, 49)], 5, 6)
             return

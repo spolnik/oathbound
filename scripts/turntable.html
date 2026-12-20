@@ -5,6 +5,7 @@
     <script type="module">
       import { viewer, prepareKnights } from "/src/arena/viewer.ts";
       import {
+        makeGear,
         names,
         isSovereign,
         mages,
@@ -55,7 +56,14 @@
         const src = document.createElement("canvas");
         document.body.appendChild(src);
         let turn;
-        const dispose = viewer(src, id, (capture) => (turn = capture));
+        const equipped = location.search.includes("helm");
+        const dispose = viewer(
+          src,
+          id,
+          (capture) => (turn = capture),
+          false,
+          equipped ? [makeGear(0, 0, 4, 3)] : [],
+        );
         if (src.dataset.model !== "blender") throw new Error("fallback " + id);
         const shots = [];
         function sheet(mode, angles, w, h, cols) {

@@ -617,3 +617,37 @@ test.each(mages)(
     }
   },
 );
+
+test("equipping a closed helmet covers the crown and nape without changing another recruit", async () => {
+  const { dress } = await import("../src/arena/equipment");
+  const { makeGear, sets } = await import("../src/game");
+  for (const id of [1, 11, 17, 29, 42]) {
+    const original = await scene("knights/" + id);
+    original.traverse(node=>{if(node.userData.rigJoint)node.name=node.userData.rigJoint});
+    const copy = original.clone();
+    const head = copy.getObjectByName("Head")!;
+    dress(copy, id, [makeGear(0, 1, 4, 3)]);
+    expect(
+      original.getObjectByName("Head")!.children.every((n) => n.visible),
+    ).toBe(true);
+    if (id === 11) {
+      expect(
+        head.children.some(
+          (o) =>
+            o instanceof Mesh && o.material.name.startsWith(sets[1] + " helm"),
+        ),
+      ).toBe(true);
+      continue;
+    }
+    const helmet = head.getObjectByName(sets[1] + " helm") as Mesh;
+    expect(helmet).toBeTruthy();
+    const bounds = new Box3().setFromBufferAttribute(
+      helmet.geometry.attributes.position as import("three").BufferAttribute,
+    );
+    expect(bounds.min.y).toBeLessThan(0);
+    expect(bounds.max.y).toBeGreaterThan(350);
+    expect(bounds.min.z).toBeLessThan(-150);
+    expect(bounds.max.z).toBeGreaterThan(170);
+    expect(head.children.filter((o) => o.visible)).toEqual([helmet]);
+  }
+});

@@ -1,3 +1,4 @@
+import { fitHelm } from "./helm";
 import * as T from "three";
 import { proportions, sets, type Gear } from "../game";
 
@@ -5,53 +6,6 @@ import { enamel } from "../enamel";
 const rim = [0x9e9c97, 0x78b681, 0x69beff, 0xbd82fa, 0xffc660, 0xff6540];
 const tint = (g: Gear) =>
   new T.Color(enamel[g.set]).lerp(new T.Color(rim[g.rank]), 0.22);
-function circlet(head: T.Object3D, id: number, g: Gear) {
-  const mount = new T.Group();
-  mount.name = sets[g.set] + " helm";
-  mount.scale.setScalar(proportions(id).head);
-  head.add(mount);
-  const gold = new T.MeshStandardMaterial({
-    color: rim[g.rank],
-    metalness: 0.68,
-    roughness: 0.29,
-  });
-  const stone = new T.MeshStandardMaterial({
-    color: tint(g),
-    emissive: tint(g),
-    emissiveIntensity: 0.48 + g.rank * 0.15,
-    metalness: 0.38,
-  });
-  for (const y of [0.221, 0.253]) {
-    const band = new T.Mesh(new T.TorusGeometry(0.144, 0.009, 6, 36), gold);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = y;
-    band.scale.y = 1.07;
-    mount.add(band);
-  }
-  const band = new T.Mesh(
-    new T.CylinderGeometry(0.144, 0.144, 0.03, 36, 1, true),
-    new T.MeshStandardMaterial({
-      color: tint(g),
-      side: T.DoubleSide,
-      metalness: 0.56,
-      roughness: 0.34,
-    }),
-  );
-  band.scale.z = 1.07;
-  band.position.y = 0.237;
-  mount.add(band);
-  for (let j = 0; j < 12; j++) {
-    const a = (j * Math.PI) / 6;
-    const pin = new T.Mesh(
-      new T.OctahedronGeometry(j === 0 ? 0.025 : 0.014),
-      j % 2 ? gold : stone,
-    );
-    pin.position.set(0.144 * Math.sin(a), 0.24, 0.155 * Math.cos(a));
-    pin.scale.y = j % 2 ? 1.5 : 1.9;
-    pin.rotation.y = a;
-    mount.add(pin);
-  }
-}
 // Locate an actual chisel point on the fitted mesh rather than assuming
 // human limb lengths. A dwarf's boot and a goblin's bow use different pivots.
 function fittings(root: T.Object3D, gear: Gear[]) {
@@ -145,7 +99,8 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
   const { body } = proportions(id);
   fittings(root, gear);
   const head = root.getObjectByName("Head");
-  if (worn(0) && head) circlet(head, id, worn(0)!);
+  if (worn(0) && head)
+    fitHelm(head, id, worn(0)!, tint(worn(0)!), rim[worn(0)!.rank]);
   root.traverse((obj) => {
     if (
       !(obj instanceof T.Mesh) ||
