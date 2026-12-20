@@ -2196,3 +2196,51 @@ for (const width of [390, 1366])
       );
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms pauses before a new contact on the road at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook(),
+        [p, r] = w.sides;
+      p.built = [8];
+      p.moves = 3;
+      p.seen = w.map.map((_, i) => i);
+      for (const v of w.map)
+        if (v.kind !== "C") {
+          v.next = 18;
+          v.owner = null;
+        }
+      r.position = 19;
+      r.save.xp.fill(xpAtLevel(r.save, 30));
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      const site = page.locator('.mapPlace[data-site="19"]');
+      await site.press("Enter");
+      await expect(page.getByLabel("Scouting report")).toHaveCount(0);
+      await site.press("Enter");
+      const alarm = page.locator(".marchHalt");
+      await expect(alarm).toContainText("295 MP left");
+      await expect(page.getByLabel("Scouting report")).toContainText(
+        "Outmatched",
+      );
+      await expect(button(page, "Attack army")).toBeEnabled();
+      await button(page, "Review army").click();
+      await expect(alarm).toBeInViewport();
+      await page.screenshot({ path: ".cache/first-contact-" + width + ".jpg" });
+      await page.reload();
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await expect(page.getByLabel("Scouting report")).toContainText(
+        "Outmatched",
+      );
+      await expect(
+        button(page, /Find company · 295 movement points/),
+      ).toBeVisible();
+    },
+  );

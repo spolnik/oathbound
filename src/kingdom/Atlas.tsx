@@ -38,6 +38,7 @@ import { tiers } from "./town";
 import { campaign, home, sites, type Side } from "./realms";
 import {
   difficulty,
+  scoutClash,
   navigation,
   observed,
   left,
@@ -258,6 +259,7 @@ export function Atlas({
   select,
   recenter,
   journey,
+  review,
   arrive,
   order,
   lead,
@@ -267,6 +269,7 @@ export function Atlas({
   select: (i: number) => void;
   recenter: number;
   journey?: Journey;
+  review?: () => void;
   arrive: () => void;
   order: (to: number) => void;
   lead: (id: number) => void;
@@ -293,6 +296,7 @@ export function Atlas({
     H = th * rows,
     cell = (x: number, y: number) => x + y * cols;
   const path = nav.plan(selected);
+  const contact = review && scoutClash(w, 0, selected);
   const p = player.position,
     enemy = rival.position;
   const box = useRef<HTMLDivElement>(null),
@@ -1173,6 +1177,12 @@ export function Atlas({
             {journey.side
               ? "Rival marching"
               : "Riding to " + locationName(w, journey.steps.at(-1)!)}
+          </>
+        ) : contact ? (
+          <>
+            <Swords />
+            <span>Enemy ahead · {contact.risk}</span>
+            <button onClick={review}>Review army</button>
           </>
         ) : locked ? (
           <span>{locked}</span>

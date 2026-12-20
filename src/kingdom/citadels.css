@@ -220,3 +220,25 @@
   padding: 7px;
   font-size: 13px;
 }
+
+.marchHalt {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: linear-gradient(110deg, #552419ad, #21181b);
+  border-left: 2px solid #e5815e;
+  color: #ffdab7;
+  font-size: 13px;
+}
+.marchHalt strong {
+  color: #ffbc96;
+  font:
+    700 15px Cinzel,
+    serif;
+}
+.marchHalt button {
+  text-align: left;
+  font-weight: 600;
+  color: var(--gold);
+  padding: 6px 0;
+}

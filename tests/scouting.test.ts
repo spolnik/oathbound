@@ -130,3 +130,49 @@ it("Darius keeps the militia until he has a full, fit watch of comparable level"
   govern(w, 1);
   expect(rival.garrison).toEqual(candidates.slice(1));
 });
+
+import { march, navigation, observed, encounterAt } from "../src/kingdom/world";
+import { left } from "../src/kingdom/armies";
+
+for (const s of [0, 1] as const) {
+  it(
+    "halts on new contact, preserves remaining movement and allows a deliberate attack for " +
+      s,
+    () => {
+      const w = start(),
+        p = w.sides[s],
+        rival = w.sides[1 - s],
+        at = s ? 25 : 19;
+      p.built = [8];
+      p.moves = 3;
+      p.seen = w.map.map((_, i) => i);
+      for (const v of w.map)
+        if (v.kind !== "C") {
+          v.next = 18;
+          v.owner = null;
+        }
+      rival.position = at;
+      const nav = navigation(w, s),
+        route = nav.plan(at)!;
+      expect(route.days).toBe(0);
+      expect(observed(w, s, at)).toBe(false);
+      expect(encounterAt(w, s, at, true)).toBeUndefined();
+      const before = left(p),
+        steps: number[] = [],
+        contacts: number[] = [];
+      expect(march(w, s, at, steps, (id) => contacts.push(id))).toBe(true);
+      expect(contacts).toEqual([at]);
+      expect(steps).toEqual(route.steps.slice(0, steps.length));
+      expect(steps.at(-1)).toBe(p.position);
+      expect(p.position).not.toBe(at);
+      expect(w.pending).toBeUndefined();
+      expect(left(p)).toBe(before - nav.plan(p.position)!.cost);
+      expect(left(p)).toBeGreaterThan(before - route.cost);
+      expect(scoutClash(w, s, at)).toBeDefined();
+      const copy = structuredClone(w);
+      expect(march(copy, s, at, [], (id) => contacts.push(id))).toBe(true);
+      expect(contacts).toEqual([at]);
+      expect(copy.pending).toMatchObject({ attacker: s, type: "field", at });
+    },
+  );
+}

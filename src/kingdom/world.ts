@@ -723,13 +723,15 @@ export function encounterAt(
   w: World,
   s: Side,
   i: number,
+  scouting = false,
 ): Challenge["type"] | undefined {
   if (protectedSite(w, s, i)) return;
   if (i === home[other(s)]) return "gate";
   if (w.council && flag(w, i) !== undefined) return "border";
   const enemy = w.sides[other(s)],
     a = companyAt(enemy, i);
-  if (a && !hidden(enemy, a.id)) return "field";
+  if (a && !hidden(enemy, a.id) && (!scouting || observed(w, s, i)))
+    return "field";
   if (threatened(w, i, s)) return "neutral";
 }
 export function postGuards(w: World, ids: number[]) {
@@ -1085,7 +1087,16 @@ export function emerge(w: World, retreat = false) {
   }
   return true;
 }
-export function march(w: World, s: Side, to: number, trace?: number[]) {
+// A route through previously explored country may cross an army that is
+// outside today's line of sight. Pause on the first legal tile in sight,
+// before committing the player (or a rival company) to a field battle.
+export function march(
+  w: World,
+  s: Side,
+  to: number,
+  trace?: number[],
+  onContact?: (at: number) => void,
+) {
   if (w.depths?.party) return false;
   if (w.pending || w.winner !== undefined) return false;
   const p = w.sides[s],
@@ -1099,7 +1110,16 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
     return false;
   scoutRoads(w);
   revealArmy(p);
-  p.moves = (left(p) - route.spent) / stride;
+  const budget = left(p);
+  const ahead = w.grand
+    ? route.steps.find(
+        (id) =>
+          companyAt(w.sides[other(s)], id) &&
+          !observed(w, s, id) &&
+          encounterAt(w, s, id) === "field",
+      )
+    : undefined;
+  p.moves = (budget - route.spent) / stride;
   let walked = 0;
   for (const i of route.steps) {
     const defender = other(s),
@@ -1143,6 +1163,19 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
       claim(w, s, i);
     else if (!nav.areas.has(nav.board.region[nav.board.at(i)]))
       collect(w, s, i);
+    if (ahead !== undefined && observed(w, s, ahead) && nav.plan(i)) {
+      p.moves = (budget - nav.dist[nav.board.at(i)]) / stride;
+      explore(w, s);
+      if (s === 0)
+        note(
+          w,
+          "Scouts halted the march. An enemy company is ahead at " +
+            locationName(w, ahead) +
+            ".",
+        );
+      onContact?.(ahead);
+      break;
+    }
     if (i === to || (i >= w.map.length && ++walked % 4 === 0)) explore(w, s);
   }
   return true;
@@ -1838,7 +1871,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (cargoAt(w, 0, at)) return 52;
     if (p.contract?.stage === "map" && at === p.contract.target) return 28;
     if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
-    if (enemy && !hidden(w.sides[0], enemy.id)) {
+    if (enemy && !hidden(w.sides[0], enemy.id) && observed(w, 1, at)) {
       if (within(w, at, home[1], 15)) return 75;
       if (
         w.map.some(
@@ -1855,7 +1888,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     .map(([at, path]) => {
       const v = siteAt(w, at);
       if (!v) return { at, path, value: priority(at) + (w.day > 14 ? 28 : 3) };
-      const type = encounterAt(w, 1, at);
+      const type = encounterAt(w, 1, at, true);
       const unclaimed = v.owner !== 1 && !!production[v.kind];
       const goal =
         v.next <= w.day &&

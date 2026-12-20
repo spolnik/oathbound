@@ -352,7 +352,9 @@ function Realm({
       });
     }
   }
-  const [journey, ride] = useState<Journey>();
+  const [journey, ride] = useState<Journey & { contact?: number }>();
+  const [halt, setHalt] = useState<number>();
+  const warning = useRef<HTMLDivElement>(null);
   const [treasure, reveal] = useState<string>();
   useEffect(() => {
     if (!treasure) return;
@@ -365,7 +367,9 @@ function Realm({
       reveal(next.opened.map((o) => o.prize).join(" · "));
       delete next.opened;
     }
-    select(who.destination ?? who.position);
+    const contact = journey?.next === next ? journey.contact : undefined;
+    setHalt(contact);
+    select(contact ?? who.destination ?? who.position);
     ride(undefined);
     commit(next);
   }
@@ -376,10 +380,17 @@ function Realm({
     if (stop === undefined) return;
     const next = structuredClone(w),
       steps = [p.position];
-    if (!march(next, 0, stop, steps)) return;
-    if (stop !== to && !next.pending) next.sides[0].destination = to;
+    let contact: number | undefined;
+    if (
+      !march(next, 0, stop, steps, (at) => {
+        contact = at;
+      })
+    )
+      return;
+    if ((stop !== to || contact !== undefined) && !next.pending)
+      next.sides[0].destination = to;
     else delete next.sides[0].destination;
-    ride({ side: 0, steps, next });
+    ride({ side: 0, steps, next, contact });
   }
   type TurnSession = {
     next: World;
@@ -781,6 +792,12 @@ function Realm({
                 <Atlas
                   select={selectLocation}
                   {...{ w, selected, recenter, journey, order, lead }}
+                  review={
+                    selected === halt
+                      ? () =>
+                          warning.current?.scrollIntoView({ block: "start" })
+                      : undefined
+                  }
                   arrive={() => {
                     if (turn) {
                       ride(undefined);
@@ -925,6 +942,18 @@ function Realm({
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
                 <>
+                  {selected === halt && !journey && !turn && (
+                    <div ref={warning} className="marchHalt" role="status">
+                      <strong>Scouts halted your march</strong>
+                      <span>Enemy ahead · {left(p)} MP left</span>
+                      {p.destination !== undefined &&
+                        p.destination !== selected && (
+                          <button onClick={() => select(p.destination!)}>
+                            Review route to {locationName(w, p.destination)}
+                          </button>
+                        )}
+                    </div>
+                  )}
                   <Destination
                     {...{ w, selected, edit }}
                     apply={commit}

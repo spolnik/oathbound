@@ -97,7 +97,7 @@ export function maneuverStep(w: World, nav: Routes) {
     a = current(w.sides[1]);
   if (!order || order.day !== w.day) return;
   const safe = (id: number) =>
-    !encounterAt(w, 1, id) && nav.plan(id)?.days === 0;
+    !encounterAt(w, 1, id, true) && nav.plan(id)?.days === 0;
   if (order.retreat.includes(a.id)) {
     const distance = (id: number) =>
       range(nav.board.at(id), nav.board.at(home[1]), nav.board.cols);

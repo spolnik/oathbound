@@ -264,7 +264,7 @@ function trial(seed, veteran, strategy) {
       if (!path.length || !n.plan(id)?.today.length) continue;
       const site = world.siteAt(w, id);
       const kind = site?.kind,
-        type = world.encounterAt(w, 0, id);
+        type = world.encounterAt(w, 0, id, true);
       // A diplomat protects the vote rather than entering a siege mid-ceremony.
       if (type === "gate" && (blockade || (diplomat && c.ceremony?.side === 0)))
         continue;
