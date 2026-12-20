@@ -1,3 +1,5 @@
+import { land, range } from "./land";
+import { sites } from "./realms";
 import type { World } from "./world";
 import { buildings, keepId, project } from "./town";
 
@@ -37,3 +39,26 @@ export function capitalPlots(w: World) {
 }
 export const keepPlot = (w: World) => plot(w, keepId, 0, 0);
 export type Plot = ReturnType<typeof plot>;
+
+export function shortfalls(w: World, plot: Plot) {
+  const lord = w.sides[0];
+  const board = land(w.chapter, w.seed, w.grand);
+  const position = board.at(lord.position);
+  const stock = { gold: lord.save.gold, wood: lord.wood, stone: lord.stone };
+  const producers = { gold: "G", wood: "W", stone: "S" } as const;
+  return (["gold", "wood", "stone"] as const).flatMap((resource) => {
+    const amount = plot[resource] - stock[resource];
+    if (amount <= 0) return [];
+    const kind = producers[resource];
+    // Prefer a new source in explored territory to an estate we already own.
+    const source = lord.seen
+      .filter((id) => w.map[id]?.kind === kind)
+      .sort(
+        (a, b) =>
+          Number(w.map[a].owner === 0) - Number(w.map[b].owner === 0) ||
+          range(board.points[a], position, board.cols) -
+            range(board.points[b], position, board.cols),
+      )[0];
+    return [{ resource, amount, source, site: sites[kind] }];
+  });
+}

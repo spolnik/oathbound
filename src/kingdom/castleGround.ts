@@ -2,6 +2,7 @@ import * as T from "three";
 import { Forge, pi } from "../arena/forge";
 import { randomFor, noise } from "./land";
 import { campaign } from "./realms";
+import { groveBelt } from "./capitalGrove";
 import { plots } from "./capital";
 import { masonry } from "./architecture";
 
@@ -10,6 +11,7 @@ export function grounds(
   chapter: number,
   court: T.Texture,
   turf: T.Texture,
+  wilds: T.Texture,
 ) {
   const colors = campaign[chapter].land,
     rand = randomFor(7108 + chapter);
@@ -24,6 +26,7 @@ export function grounds(
       0.046
     );
   }
+  groveBelt(scene, chapter, slope, wilds);
   const earth = new T.PlaneGeometry(72, 72, 224, 224).rotateX(-pi / 2);
   const pos = earth.attributes.position;
   const hues = new Float32Array(pos.count * 3);
@@ -42,7 +45,7 @@ export function grounds(
   }
   earth.setAttribute("color", new T.BufferAttribute(hues, 3));
   earth.computeVertexNormals();
-  turf.repeat.set(6, 6);
+  turf.repeat.set(12, 12);
   turf.colorSpace = T.NoColorSpace;
   const grass = new T.MeshStandardMaterial({
     map: turf,
@@ -54,7 +57,7 @@ export function grounds(
       ? "vec3(dot(sampledDiffuseColor.rgb,vec3(.3,.55,.15)) * .78 + .48)"
       : ash
         ? "sampledDiffuseColor.rrr * vec3(1.,.51,.37)"
-        : "sampledDiffuseColor.rgb * vec3(.79, .93, .64)";
+        : "pow(sampledDiffuseColor.rgb,vec3(1.48)) * vec3(1.22, 1.18, 1.02)";
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
@@ -118,7 +121,7 @@ export function grounds(
   const rock = new T.InstancedMesh(
     new T.DodecahedronGeometry(1, 1),
     new T.MeshStandardMaterial({ flatShading: true }),
-    560,
+    170,
   );
   const tree = new Forge();
   tree.plate(0x51331f, 0, 0.49, 0, 0.055, 0.098, 0.98, 1, 0, 0, 6);
@@ -164,7 +167,7 @@ export function grounds(
   const grove = new T.InstancedMesh(
     prototype.geometry,
     prototype.material,
-    980,
+    320,
   );
   const temp = new T.Object3D();
   for (const group of [rock, grove]) {

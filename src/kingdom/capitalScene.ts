@@ -5,11 +5,46 @@ import { skyline, styleOf } from "./skyline";
 import { keepId } from "./town";
 import { capitalPlots, keepPlot, type Plot } from "./capital";
 import { keep, buildPlot, worksite, type Animation } from "./architecture";
+import { ironholdKit, blueprint } from "./capitalKit";
+import { foundation } from "./capitalGrove";
 import { grounds } from "./castleGround";
 import { campaign } from "./realms";
 import type { World } from "./world";
 
-function surface(name: string, loaded: () => void) {
+export function capitalLighting(scene: T.Scene, chapter: number) {
+  const palette = campaign[chapter].land;
+  scene.background = new T.Color(
+    [0x997d83, 0x697f82, 0xafcfed, 0x8bc4af, 0x949597, 0x873f30][chapter],
+  );
+  scene.fog = new T.Fog(scene.background, 34, 52);
+  const sun = new T.DirectionalLight(
+    chapter === 0 ? 0xffce98 : palette[5],
+    2.72,
+  );
+  sun.position.set(-9, 10, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -12,
+    right: 12,
+    top: 12,
+    bottom: -12,
+    near: 0.1,
+    far: 40,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.012;
+  sun.shadow.bias = -0.00015;
+  const rim = new T.DirectionalLight(0xffb261, 1.7);
+  rim.position.set(6, 5, -7);
+  scene.add(sun, rim, new T.HemisphereLight(0xc3ddff, 0x806398, 1.42));
+  for (const z of [-0.12, 2.4, 4.76]) {
+    const torch = new T.PointLight(0xff842b, z < 0 ? 8 : 4, 3.8, 1.65);
+    torch.position.set(0, 1.12, z);
+    scene.add(torch);
+  }
+}
+export function surface(name: string, loaded: () => void) {
   const texture = new T.TextureLoader().load("/" + name + ".webp", loaded);
   texture.wrapS = texture.wrapT = T.MirroredRepeatWrapping;
   texture.anisotropy = 4;
@@ -35,38 +70,8 @@ export function capitalScene(
   const house = readSociety(w, 0).house,
     city = styleOf[house];
   canvas.dataset.house = house;
-  const chapter = w.chapter,
-    palette = campaign[chapter].land;
-  scene.background = new T.Color(
-    [0x997d83, 0x697f82, 0xafcfed, 0x8bc4af, 0x949597, 0x873f30][chapter],
-  );
-  scene.fog = new T.Fog(scene.background, 34, 52);
-  const sun = new T.DirectionalLight(
-    chapter === 0 ? 0xffbc82 : palette[5],
-    2.45,
-  );
-  sun.position.set(-10, 7, 3);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, {
-    left: -12,
-    right: 12,
-    top: 12,
-    bottom: -12,
-    near: 0.1,
-    far: 40,
-  });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias = 0.012;
-  sun.shadow.bias = -0.00015;
-  const rim = new T.DirectionalLight(0xffb261, 1.7);
-  rim.position.set(6, 5, -7);
-  scene.add(sun, rim, new T.HemisphereLight(0xb7d2ff, 0x6461a2, 1.18));
-  for (const z of [-0.12, 2.4, 4.76]) {
-    const torch = new T.PointLight(0xff842b, z < 0 ? 8 : 4, 3.8, 1.65);
-    torch.position.set(0, 1.12, z);
-    scene.add(torch);
-  }
+  const chapter = w.chapter;
+  capitalLighting(scene, chapter);
   let dirty = true;
   const loaded = () => {
     dirty = true;
@@ -74,16 +79,40 @@ export function capitalScene(
   const wall = surface("masonry", loaded),
     paving = surface("court", loaded);
   const turf = surface("atlas/ground", loaded);
-  grounds(scene, chapter, paving, turf);
+  grounds(scene, chapter, paving, turf, surface("atlas/wilds", loaded));
   const sites = new Map<
     number,
-    { root: T.Group; stage: number; motions: Animation[] }
+    {
+      root: T.Group;
+      stage: number;
+      motions: Animation[];
+      plot: Plot;
+      preview: boolean;
+    }
   >();
+  let kit: Awaited<ReturnType<typeof ironholdKit>> | undefined;
+  let disposed = false;
+  if (house === "human")
+    ironholdKit()
+      .then((model) => {
+        if (disposed) {
+          model.dispose();
+          return;
+        }
+        kit = model;
+        for (const site of sites.values())
+          kit.attach(site.root, site.plot, site.preview);
+        canvas.dataset.kit = "ironhold";
+        renderer.shadowMap.needsUpdate = dirty = true;
+      })
+      .catch(() => {
+        canvas.dataset.kit = "basic";
+      });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let layouts: Plot[] = [];
   let active = -1;
-  let yaw = 0.32,
-    pitch = 0.69,
+  let yaw = 0.17,
+    pitch = 0.75,
     zoom = 1,
     selected = -1;
   let width = 0,
@@ -94,18 +123,41 @@ export function capitalScene(
   const focus = new T.Vector3(),
     eye = new T.Vector3(),
     point = new T.Vector3();
-  function update(next: World) {
+  // Keep the focus clear of the plan sheet, including while resizing.
+  const goal = new T.Vector3(),
+    right = new T.Vector3();
+  let start = 0,
+    previousYaw = yaw,
+    previousPitch = pitch,
+    previousZoom = zoom;
+  const from = new T.Vector3();
+  const marker = new T.Mesh(
+    new T.RingGeometry(1.48, 1.51, 80),
+    new T.MeshBasicMaterial({
+      color: 0xffdd85,
+      transparent: true,
+      opacity: 0.91,
+      depthWrite: false,
+    }),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.visible = false;
+  scene.add(marker);
+  function update(next: World, show = -1) {
     layouts = capitalPlots(next);
     active = next.sides[0].work?.id ?? -1;
-    for (const p of [...layouts, keepPlot(next)]) {
+    for (const lot of [...layouts, keepPlot(next)]) {
+      const preview = show === lot.id && !lot.active && lot.available;
+      const p = preview ? { ...lot, level: lot.target, complete: true } : lot;
       const old = sites.get(p.id);
       const stage = p.active
         ? p.level * 2 + 1 + p.progress
         : p.complete
           ? p.level * 2
           : -1;
-      if ((old?.stage ?? -1) === stage) continue;
+      if (old && old.stage === stage && old.preview === preview) continue;
       if (old) {
+        kit?.detach(old.root);
         scene.remove(old.root);
         // The remaining stone buildings still use the same wall texture.
         old.root.traverse((node) => {
@@ -128,7 +180,16 @@ export function capitalScene(
           p.id === keepId ? joint(root, -1.7, 0.1, -0.67) : joint(root);
         worksite(scaffold, p, motions);
       }
-      sites.set(p.id, { stage, root, motions });
+      if (preview) blueprint(root);
+      else foundation(root, p.id);
+      kit?.attach(root, p, preview);
+      sites.set(p.id, {
+        stage,
+        root,
+        motions: preview ? [] : motions,
+        plot: p,
+        preview,
+      });
     }
     renderer.shadowMap.needsUpdate = true;
     dirty = true;
@@ -136,18 +197,46 @@ export function capitalScene(
   function draw(now: number) {
     if (!width || !height) return;
     const aspect = width / height;
-    const half = Math.max(6.43, 7.96 / aspect) / zoom;
+    const target = layouts[selected];
+    const compact = width <= 680;
+    const t0 =
+      start && !reduced.matches
+        ? T.MathUtils.clamp((now - start) / 430, 0, 1)
+        : 1;
+    const amount = t0 * t0 * (3 - 2 * t0);
+    const heading = T.MathUtils.lerp(previousYaw, yaw, amount);
+    const tilt = T.MathUtils.lerp(previousPitch, pitch, amount);
+    const half =
+      Math.max(6.65, 7.96 / aspect) /
+      T.MathUtils.lerp(previousZoom, zoom, amount);
     camera.top = half;
     camera.bottom = -half;
     camera.left = -half * aspect;
     camera.right = half * aspect;
-    const target = layouts[selected];
-    focus.set(
+    goal.set(
       target?.x ?? 0,
-      target?.id === 6 ? 0.75 : 1.45,
+      target ? (target.id === 7 ? 1.86 : 1.26) : 1.57,
       target?.z ?? -0.71,
     );
-    eye.setFromSphericalCoords(30, Math.PI / 2 - pitch, yaw);
+    if (target) {
+      // A horizontal offset in camera space stays put through a full orbit.
+      right.set(Math.cos(heading), 0, -Math.sin(heading));
+      if (compact) goal.y -= half * 0.36;
+      else
+        goal.addScaledVector(
+          right,
+          (-half * Math.min(355, width * 0.395)) / height,
+        );
+      marker.position.set(target.x, 0.042, target.z);
+      marker.scale.set(
+        target.id === 6 ? 3.9 : 1,
+        target.id === 6 ? 0.54 : 0.81,
+        1,
+      );
+    }
+    marker.visible = !!target;
+    focus.lerpVectors(from, goal, amount);
+    eye.setFromSphericalCoords(30, Math.PI / 2 - tilt, heading);
     camera.position.copy(focus).add(eye);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();
@@ -158,7 +247,14 @@ export function capitalScene(
     for (const node of labels.querySelectorAll<HTMLElement>("[data-plot]")) {
       if (node.hidden) continue;
       const p = layouts[Number(node.dataset.plot)];
-      point.set(p.x, 0.12, p.z + (p.id === 6 ? 0.51 : 0.85)).project(camera);
+      point
+        .set(
+          p.x,
+          0.12,
+          p.z +
+            (node.classList.contains("plotPin") ? 0 : p.id === 6 ? 0.51 : 0.85),
+        )
+        .project(camera);
       node.style.left =
         T.MathUtils.clamp((point.x + 1) * width * 0.5, 48, width - 48) + "px";
       node.style.top =
@@ -169,7 +265,8 @@ export function capitalScene(
         ) + "px";
     }
     if (!canvas.dataset.terrain) canvas.dataset.terrain = "ready";
-    dirty = false;
+    dirty = amount < 1;
+    if (!dirty) start = 0;
   }
   function tick(now: number) {
     if (
@@ -196,21 +293,52 @@ export function capitalScene(
   resizeObserver.observe(canvas);
   visibility.observe(canvas);
 
+  const ray = new T.Raycaster(),
+    cursor = new T.Vector2(),
+    ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
   update(w);
   resize();
   frame = requestAnimationFrame(tick);
   return {
     update,
+    pick(x: number, y: number) {
+      if (selected !== -1 || !width || !height) return;
+      const rect = canvas.getBoundingClientRect();
+      cursor.set(
+        (2 * (x - rect.left)) / rect.width - 1,
+        1 - (2 * (y - rect.top)) / rect.height,
+      );
+      ray.setFromCamera(cursor, camera);
+      // The visible roof wins over any vacant ground behind it.
+      const roots = [...sites.values()].map((s) => s.root);
+      const hit = ray
+        .intersectObjects(roots, true)
+        .find((h) => h.object instanceof T.Mesh);
+      if (hit) {
+        let root: T.Object3D = hit.object;
+        while (root.parent && root.parent !== scene) root = root.parent;
+        for (const [id, site] of sites)
+          if (root === site.root) return id === keepId ? undefined : id;
+      }
+      if (!ray.ray.intersectPlane(ground, point)) return;
+      return layouts.find(
+        (p) =>
+          Math.abs(p.x - point.x) < (p.id === 6 ? 6.6 : 1.44) &&
+          Math.abs(p.z - point.z) < (p.id === 6 ? 0.62 : 1.1),
+      )?.id;
+    },
     view(plot: number) {
+      if (plot === selected && plot !== -1) return;
+      from.copy(focus);
+      previousYaw =
+        T.MathUtils.euclideanModulo(yaw + Math.PI, 2 * Math.PI) - Math.PI;
+      previousPitch = pitch;
+      previousZoom = zoom;
+      start = performance.now();
       selected = plot;
-      zoom =
-        plot === -1
-          ? 1
-          : plot === 6
-            ? Math.min(1.23, Math.max(1, width / height))
-            : 1.85;
-      yaw = 0.16;
-      pitch = 0.69;
+      zoom = plot === -1 ? 1 : plot === 6 ? 1 : width <= 680 ? 2.45 : 2.16;
+      yaw = plot === -1 ? 0.17 : 0.31;
+      pitch = plot === -1 ? 0.75 : plot === 6 ? 0.84 : 0.68;
       dirty = true;
     },
     rotate(dx: number, dy: number) {
@@ -223,6 +351,9 @@ export function capitalScene(
       dirty = true;
     },
     dispose() {
+      disposed = true;
+      kit?.dispose();
+      delete canvas.dataset.kit;
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       visibility.disconnect();

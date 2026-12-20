@@ -832,7 +832,16 @@ function Realm({
                   }}
                 />
               ) : tab === "Castle" ? (
-                <Town w={w} edit={edit} manage={() => showCouncil(true)} />
+                <Town
+                  w={w}
+                  edit={edit}
+                  manage={() => showCouncil(true)}
+                  locate={(i) => {
+                    navigate("Map");
+                    select(i);
+                    center((n) => n + 1);
+                  }}
+                />
               ) : tab === "Realm" ? (
                 <RealmCouncil
                   w={w}
@@ -1841,6 +1850,7 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
   );
 }
 function Town({
+  locate,
   w,
   edit,
   manage,
@@ -1848,6 +1858,7 @@ function Town({
   w: World;
   edit: Edit;
   manage: () => void;
+  locate: (id: number) => void;
 }) {
   const [model, showModel] = useState(true);
   const vista = useRef<HTMLDivElement>(null);
@@ -1869,6 +1880,7 @@ function Town({
         {model && (
           <CastleView
             w={w}
+            locate={locate}
             construct={(id) => edit((next) => build(next, 0, id))}
           />
         )}
@@ -1889,7 +1901,7 @@ function Town({
                 : count === buildings.length
                   ? "Stone citadel complete."
                   : tier === 1
-                    ? "Choose a building to begin construction."
+                    ? "Select a plot to build."
                     : "Select a building to upgrade."}
           </p>
         </div>

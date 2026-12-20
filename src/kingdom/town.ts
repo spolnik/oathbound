@@ -78,7 +78,21 @@ export function project(p: Lord, id: number) {
     };
   }
   const [name, , base, wood, stone, time] = buildings[id];
-  const benefit = [
+  const benefit = buildingBenefit(id, target);
+  return {
+    name,
+    level,
+    target,
+    available,
+    benefit,
+    gold: Math.round(base * (1 + 0.5 * (target - 1))),
+    wood: wood + 2 * (target - 1),
+    stone: stone + 3 * (target - 1),
+    time,
+  };
+}
+export function buildingBenefit(id: number, target: number) {
+  return [
     "+" + yields.gold * target + " gold each day",
     "+" + yields.gems * target + " gems every week",
     "+" + yields.xp * target + " training XP each day",
@@ -94,17 +108,6 @@ export function project(p: Lord, id: number) {
     "Scout " + scoutTiles[target] + " tiles away",
     "+" + stablePoints[target] + " movement each day",
   ][id];
-  return {
-    name,
-    level,
-    target,
-    available,
-    benefit,
-    gold: Math.round(base * (1 + 0.5 * (target - 1))),
-    wood: wood + 2 * (target - 1),
-    stone: stone + 3 * (target - 1),
-    time,
-  };
 }
 export function canBuild(p: Lord, id: number) {
   if (

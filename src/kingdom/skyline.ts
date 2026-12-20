@@ -22,7 +22,7 @@ export function skyline(root: T.Group, house: House, motion: Animation[]) {
     roughness: 0.72,
   });
   for (const d of [-1, 1]) {
-    const base = joint(root, d * 3.13, 0, -3.18);
+    const base = joint(root, d * 3.13, 0, house === "human" ? -5.46 : -3.18);
     const f = new Forge(),
       rotor = new Forge(),
       pivot = joint(base, 0, 2.38, 0.7);
@@ -30,6 +30,23 @@ export function skyline(root: T.Group, house: House, motion: Animation[]) {
       f.plate(0xceae8d, 0, 1.3, 0, 0.51, 0.73, 2.6);
       f.plate(0x243b60, 0, 3.04, 0, 0, 0.68, 0.97);
       f.box(wood, 0, 0.48, 0.68, 0.45, 0.96, 0.08);
+      for (const h of [0.14, 1.13, 2.24, 2.59]) {
+        const r = 0.77 - h * 0.08;
+        f.plate(wood, 0, h, 0, r, r, 0.083);
+      }
+      for (let j = 0; j < 10; j++) {
+        const yaw = (pi * j) / 5;
+        const x = Math.sin(yaw),
+          z = Math.cos(yaw);
+        f.rod(
+          wood,
+          [x * 0.735, 0, z * 0.735],
+          [x * 0.52, 2.62, z * 0.52],
+          0.035,
+        );
+        f.box(metal, x * 0.595, 1.77, z * 0.595, 0.144, 0.35, 0.042, 0, yaw);
+        f.box(gold, x * 0.622, 1.77, z * 0.622, 0.075, 0.22, 0.031, 0, yaw);
+      }
       for (let n = 0; n < 4; n++) {
         const a = (pi * n) / 2;
         rotor.rod(
@@ -38,6 +55,21 @@ export function skyline(root: T.Group, house: House, motion: Animation[]) {
           [1.48 * Math.cos(a), 1.48 * Math.sin(a), 0],
           0.05,
         );
+        for (let i = 0; i < 6; i++) {
+          const r = 0.413 + i * 0.204;
+          rotor.box(
+            wood,
+            r * Math.cos(a) - 0.17 * Math.sin(a),
+            r * Math.sin(a) + 0.17 * Math.cos(a),
+            0.024,
+            0.021,
+            0.34,
+            0.031,
+            0,
+            0,
+            a,
+          );
+        }
         rotor.box(
           0xf4e1bc,
           0.92 * Math.cos(a) - 0.17 * Math.sin(a),

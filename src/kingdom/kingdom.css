@@ -755,7 +755,7 @@
 }
 
 .keepVista.townScene {
-  height: clamp(380px, 52vh, 670px);
+  height: clamp(470px, 67vh, 900px);
   container-type: inline-size;
 }
 .capitalView,
@@ -806,9 +806,7 @@
   border-left: 2px solid #e6b970;
   max-width: 42%;
 }
-.townScene:has(.plotInfo) > div p {
-  display: none;
-}
+
 .townTools,
 .plotInfo,
 .townFallback {
@@ -886,16 +884,7 @@
 .plotTags button:hover {
   background: #71501f;
 }
-.plotInfo {
-  bottom: 15px;
-  left: 15px;
-  padding: 12px;
-  gap: 15px;
-  font-size: 13px;
-}
-.plotInfo h3 {
-  margin: 2px 0;
-}
+
 .plotInfo em {
   display: block;
   color: #edd4a1;
@@ -932,25 +921,8 @@
     padding: 5px 4px;
     gap: 2px;
   }
-  .plotInfo {
-    bottom: 8px;
-    left: 7px;
-    right: 7px;
-    gap: 5px;
-    padding: 8px;
-    justify-content: space-between;
-    font-size: 11px;
-  }
-  .plotInfo .secondary {
-    padding: 5px;
-    min-width: 74px;
-    font-size: 12px;
-  }
-  .townScene:has(.plotInfo) .townMode {
-    display: none;
-  }
-  .plotInfo em {
-    font-size: 10px;
+  .plotInfo span:not(.buildingArt) {
+    margin: 0;
   }
 }
 
@@ -1169,16 +1141,7 @@
 .construction .shortage {
   color: #ff998b;
 }
-.plotInfo .buildingArt {
-  width: 125px;
-  aspect-ratio: 1;
-  flex: none;
-  border: 1px solid #dcb57588;
-}
-.townScene .plotInfo {
-  background: linear-gradient(140deg, #271e17fa, #0a1019fa);
-  padding: 8px 12px 8px 8px;
-}
+
 .plotInfo h3 {
   font-size: 21px;
   color: #ffe4ae;
@@ -1210,34 +1173,7 @@
     font-size: 10px;
   }
 }
-@container (max-width:680px) {
-  .plotInfo .buildingArt {
-    width: 70px;
-  }
-  .plotInfo h3 {
-    font-size: 15px;
-  }
-  .plotInfo span:not(.buildingArt) {
-    margin: 0;
-  }
-  .townScene .plotInfo {
-    padding: 5px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-  .townScene .plotInfo > div {
-    flex: 1;
-  }
-  .townScene .plotInfo .secondary {
-    min-width: 62px;
-    padding: 5px;
-  }
-  .townScene .plotInfo > button:last-child {
-    min-width: 24px;
-    padding: 3px;
-  }
-}
+
 .roadRumors summary {
   cursor: pointer;
   color: #ecd5ab;
@@ -1252,4 +1188,206 @@
   white-space: normal;
   text-align: left;
   padding-block: 8px;
+}
+
+/* Capital survey and plot inspection */
+.keepVista.townScene:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+.townScene:has(.plotInfo) .townMode,
+.townScene:has(.plotInfo) > div {
+  display: none;
+}
+.plotTags button.plotPin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  color: #e4cc9b;
+  background: radial-gradient(circle, #493828eb, #0e121bea);
+  box-shadow:
+    inset 0 0 0 2px #19120ca1,
+    0 3px 6px #000b;
+}
+.plotTags button.plotPin[data-affordable="true"] {
+  background: radial-gradient(circle, #875328, #351802ed);
+  color: #fff9de;
+  border-color: #ffde8d;
+  box-shadow:
+    inset 0 0 0 2px #3618029c,
+    0 0 13px #ffb526a8,
+    0 4px 8px #000a;
+}
+.plotTags button.plotPin:hover,
+.plotTags button.plotPin:focus-visible {
+  border-color: white;
+  color: white;
+  outline: 2px solid #ffce75;
+}
+.plotTags .plotPin svg {
+  stroke-width: 3;
+}
+.townScene .plotInfo {
+  display: grid;
+  width: min(335px, 39%);
+  left: 15px;
+  font-size: 13px;
+  max-height: calc(100% - 32px);
+  bottom: 50%;
+  transform: translateY(50%);
+  overflow: auto;
+  padding: 0;
+  gap: 0;
+  box-shadow:
+    0 12px 40px #020508ad,
+    inset 0 0 0 3px #100f10;
+  background: linear-gradient(145deg, #2c2020, #111a26 67%, #0a111d);
+}
+.plotInfo .buildingArt {
+  width: 100%;
+  aspect-ratio: 2.05;
+  border: 0;
+  border-bottom: 1px solid #967246a6;
+}
+.plotInfo .buildingArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 65%, #211d21a6);
+}
+.plotInfo .plotDetails {
+  padding: 14px 16px;
+}
+.plotInfo .plotDetails small {
+  color: #ffd68c;
+  letter-spacing: 0.13em;
+}
+.plotInfo .plotDetails h3 {
+  font-size: 23px;
+  margin: 3px 0;
+}
+.plotInfo .plotDetails progress {
+  width: 100%;
+  accent-color: #ffc364;
+}
+.plotInfo .plotDetails span.currentGain {
+  color: #b4bbc6;
+  margin-bottom: 0;
+}
+.plotInfo .plotDetails span.futureGain {
+  color: #a7e4c4;
+}
+.plotInfo .plotDetails em {
+  font-style: normal;
+  margin-top: 5px;
+}
+.needResource {
+  font-size: 12px;
+  color: #ffb89d;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.needResource .link {
+  padding: 2px;
+  gap: 3px;
+  font-size: 12px;
+  text-decoration: underline;
+}
+.townScene .plotActions {
+  display: flex;
+  gap: 7px;
+  padding: 0 14px 14px;
+}
+.plotInfo .plotActions button {
+  min-height: 37px;
+  flex: 1;
+  padding: 5px 3px;
+  white-space: nowrap;
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.plotInfo .previewPlan {
+  border: 1px solid #c2b59b77;
+  color: #ffe8b7;
+  background: #1a222e;
+}
+.plotInfo .previewPlan[aria-pressed="true"] {
+  border-color: #9cdaff;
+  color: #b1ebff;
+  background: #172b44;
+}
+.plotInfo .plotActions .secondary:enabled {
+  color: #271c14;
+  background: linear-gradient(#ffdf9c, #c49753);
+  font-weight: bold;
+}
+.townScene .plotInfo > button:last-child {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border: 1px solid #a68b64;
+  border-radius: 50%;
+  background: #090f18e0;
+  min-width: 34px;
+}
+@container (max-width:680px) {
+  .townScene .plotInfo {
+    width: auto;
+    left: 7px;
+    right: 7px;
+    bottom: 7px;
+    transform: none;
+    grid-template-columns: 26% auto;
+    font-size: 12px;
+  }
+  .plotInfo .buildingArt {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .plotInfo .buildingArt i {
+    width: auto;
+    height: 100%;
+    min-width: 100%;
+  }
+  .plotInfo .plotDetails {
+    padding: 10px 8px;
+  }
+  .plotInfo .plotDetails small {
+    letter-spacing: 0.05em;
+  }
+  .plotInfo .plotDetails h3 {
+    font-size: 17px;
+  }
+  .plotInfo .plotDetails em {
+    font-size: 11px;
+  }
+  .plotInfo .plotActions {
+    grid-column: span 2;
+    padding: 8px;
+  }
+  .townScene .plotInfo .plotActions button {
+    font-size: 12px;
+  }
+  .plotTags button.plotPin {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.townTools[hidden],
+.plotTags[hidden] {
+  display: none;
+}
+.capitalView canvas.capitalPainting {
+  pointer-events: none;
+  background: radial-gradient(ellipse, #353930, #101a1a);
 }

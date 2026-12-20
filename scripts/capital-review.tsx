@@ -1,0 +1,81 @@
+// A development-only review surface. Never load, advance or save a real campaign.
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource/cinzel/latin-600.css";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-600.css";
+import "../src/style.css";
+import "../src/kingdom/kingdom.css";
+import { CastleView } from "../src/kingdom/CastleView";
+import { build, startWorld } from "../src/kingdom/world";
+import { buildings, tierNames, tiers } from "../src/kingdom/town";
+
+function example(tier: number) {
+  const world = startWorld(0),
+    lord = world.sides[0];
+  lord.castleTier = tier;
+  lord.save.gold = 5000;
+  lord.wood = lord.stone = 100;
+  lord.built =
+    tier === 1
+      ? []
+      : tier === 2
+        ? [0, 1, 3, 4, 8]
+        : buildings.map((_, id) => id);
+  lord.upgrades = Object.fromEntries(
+    lord.built.map((id) => [id, tier === 2 && id === 3 ? 1 : tier]),
+  );
+  return world;
+}
+function Workshop() {
+  const [world, set] = useState(() => example(3)),
+    lord = world.sides[0],
+    tier = lord.castleTier!;
+  const [serial, reset] = useState(0);
+  const work = lord.work;
+  return (
+    <section className="workshop">
+      <div className="workbar">
+        {[1, 2, 3].map((n) => (
+          <button
+            key={n}
+            aria-pressed={tier === n}
+            onClick={() => {
+              set(example(n));
+              reset(serial + 1);
+            }}
+          >
+            {tiers[n]} · {tierNames[n]}
+          </button>
+        ))}
+      </div>
+      <div className="keepVista townScene">
+        <CastleView
+          key={serial}
+          w={world}
+          construct={(id) => {
+            const next = structuredClone(world);
+            if (build(next, 0, id)) set(next);
+          }}
+          locate={() => {}}
+        />
+        <div>
+          <small>Castle workshop · Tier {tiers[tier]}</small>
+          <h1>Ironhold</h1>
+          <p>
+            {work
+              ? buildings[work.id][0] + " · Ready day " + work.ready
+              : tier === 1
+                ? "Choose a plot to build."
+                : "Select a building to inspect it."}
+          </p>
+        </div>
+      </div>
+      <div className="workbar">
+        <output>Preview only · Your campaign save stays untouched.</output>
+        <a href="/">Return to Oathbound</a>
+      </div>
+    </section>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Workshop />);

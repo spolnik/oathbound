@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/crest.svg" />
+    <title>Ironhold · Castle workshop</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0c111a;
+      }
+      .workshop {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+      }
+      .workshop .townScene {
+        flex: 1;
+        min-height: 460px;
+        margin: 0 12px;
+        border-radius: 6px;
+      }
+      .workshop .workbar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 12px;
+      }
+      .workshop .workbar button {
+        padding: 10px 15px;
+        border: 1px solid #aa874766;
+        background: #151e2a;
+        color: #e5cc98;
+        border-radius: 3px;
+      }
+      .workshop .workbar button[aria-pressed="true"] {
+        background: linear-gradient(#ffdf9c, #c49753);
+        color: #281c13;
+      }
+      .workshop .workbar button:hover {
+        border-color: #ffe8b7;
+      }
+      .workshop .workbar a {
+        color: #ebc57e;
+      }
+      .workshop .workbar output {
+        font-size: 13px;
+        color: #cfbaa0;
+      }
+      @media (max-width: 680px) {
+        .workshop .workbar button {
+          font-size: 12px;
+          padding: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./capital-review.tsx"></script>
+  </body>
+</html>

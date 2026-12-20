@@ -611,7 +611,48 @@ export function buildPlot(
       m.wall.box(0xa78879, -0.74, 1.71, 0, 0.45, 1.63, 0.48);
       f.box(iron, -0.74, 2.55, 0, 0.59, 0.14, 0.63);
       f.box(shadow, -0.74, 0.49, 0.52, 0.7, 0.6, 0.05);
-      f.box(0xff7020, -0.74, 0.4, 0.56, 0.52, 0.32, 0.04);
+      for (let i = 0; i < 10; i++) {
+        const x = -0.96 + i * 0.049;
+        f.box(
+          i % 2 ? 0xffab28 : 0xd43c15,
+          x,
+          0.348,
+          0.556,
+          0.052,
+          0.23 + Math.sin(i * 2.35) * 0.12,
+          0.048,
+        );
+        if (i % 2) f.rod(iron, [x, 0.22, 0.588], [x, 0.412, 0.631], 0.016);
+      }
+      f.box(iron, -0.74, 0.346, 0.626, 0.61, 0.038, 0.045);
+      // The coals brighten under the draught. Sparks die off above the flue.
+      const sparks = new T.BufferGeometry();
+      const flecks = new T.BufferAttribute(new Float32Array(24 * 3), 3);
+      sparks.setAttribute("position", flecks);
+      const plume = new T.Points(
+        sparks,
+        new T.PointsMaterial({
+          color: 0xffbf55,
+          size: 0.034,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+          transparent: true,
+        }),
+      );
+      plume.frustumCulled = false;
+      root.add(plume);
+      animate.push((t) => {
+        for (let i = 0; i < flecks.count; i++) {
+          const a = (i * 0.382 + t * (0.71 + 0.075 * (i % 5))) % 1;
+          flecks.setXYZ(
+            i,
+            -0.74 + 0.19 * Math.sin(i * 1.6) + a * a * 0.65,
+            2.55 + a * (0.57 + (i % 5) * 0.24),
+            0.135 * Math.cos(i + a * 2),
+          );
+        }
+        flecks.needsUpdate = true;
+      });
       const mist = haze();
       const fire = glow(root, mist, 0xff5716, 2.08);
       fire.position.set(-0.74, 0.47, 0.66);

@@ -20,9 +20,29 @@ import {
   sightRadius,
   wallBonus,
 } from "../src/kingdom/town";
-import { capitalPlots, keepPlot } from "../src/kingdom/capital";
+import { capitalPlots, keepPlot, shortfalls } from "../src/kingdom/capital";
 
 describe("Capital construction", () => {
+  it("only points to scouted resources and prefers a fresh income source", () => {
+    const w = startWorld(0),
+      lord = w.sides[0];
+    const [first, second] = w.map.flatMap((site, i) =>
+      site.kind === "S" ? [i] : [],
+    );
+    const smithy = capitalPlots(w)[3];
+    lord.stone = 1;
+    lord.seen = [];
+    expect(shortfalls(w, smithy)).toEqual([
+      { resource: "stone", site: "Quarry", amount: 5, source: undefined },
+    ]);
+    lord.seen = [first];
+    w.map[first].owner = 0;
+    expect(shortfalls(w, smithy)[0].source).toBe(first);
+    lord.seen.push(second);
+    expect(shortfalls(w, smithy)[0].source).toBe(second);
+    lord.stone = 6;
+    expect(shortfalls(w, smithy)).toEqual([]);
+  });
   it("leaves unbuilt plots empty, regardless of holdings and rival buildings", () => {
     const w = startWorld(0);
     w.sides[1].built = [0, 1, 2, 3, 4, 5, 6, 7, 8];

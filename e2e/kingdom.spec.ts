@@ -2352,3 +2352,155 @@ for (const width of [390, 1366])
       await expect(button(page, "Attack army")).toBeEnabled();
     },
   );
+
+for (const tier of [1, 2, 3])
+  test("Ironhold district kit and plans at tier " + tier, async ({ page }) => {
+    test.setTimeout(80000);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    const book = emptyBook(),
+      w = startWorld(0),
+      p = w.sides[0];
+    book.games[0] = w;
+    p.castleTier = tier;
+    p.built =
+      tier === 1
+        ? []
+        : tier === 2
+          ? [0, 1, 3, 4, 8]
+          : [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    p.upgrades = Object.fromEntries(
+      p.built.map((id) => [id, tier === 2 && id === 3 ? 1 : tier]),
+    );
+    p.seen.push(...w.map.flatMap((s, id) => (s.kind === "S" ? [id] : [])));
+    await page.setViewportSize({ width: 1450, height: 940 });
+    await seedWorld(page, book);
+    const click = (name: string) => button(page, name).click();
+    await click("Kingdoms");
+    await click("Resume · Day 1");
+    await click("Castle");
+    const town = page.locator(".keepVista");
+    const info = page.locator(".plotInfo");
+    const canvas = town.locator(
+      "canvas[data-terrain=ready][data-kit=ironhold]",
+    );
+    await expect(canvas).toBeVisible({ timeout: 15000 });
+    const shot = async (name: string) => {
+      await page.waitForTimeout(600);
+      await town.screenshot({
+        path: ".cache/ward-" + tier + "-" + name + ".jpg",
+        quality: 94,
+      });
+    };
+    await shot("full");
+    if (tier === 3) {
+      // Click the actual smithy roof with the plot markers off.
+      const bounds = await canvas.boundingBox();
+      await canvas.click({
+        position: {
+          x: bounds!.width / 2 + 0.315 * bounds!.height,
+          y: bounds!.height * 0.665,
+        },
+      });
+    } else {
+      if (tier === 2) await click("Plots");
+      await town.locator("[data-plot='3']").click();
+    }
+    await expect(info).toContainText("Blacksmith");
+    if (tier < 3) {
+      await click("Preview");
+      await expect(town.locator(".capitalView")).toHaveAttribute(
+        "data-preview",
+        "3",
+      );
+      await shot("preview");
+      await click("Hide preview");
+      await expect(town.locator(".capitalView")).toHaveAttribute(
+        "data-preview",
+        "-1",
+      );
+      if (tier === 2) {
+        await expect(info).toContainText("+4 ore");
+        await expect(info).toContainText("+8 ore");
+        await expect(info).toContainText("Need 3 stone");
+      }
+    } else await expect(info).toContainText("Fully upgraded");
+    await shot("plot");
+    await click("Close plot");
+    if (tier === 2) await click("Plots");
+    if (tier === 3 && (await button(page, "Full screen castle").count())) {
+      await click("Full screen castle");
+      await expect(town).toHaveJSProperty("clientHeight", 940);
+      await click("Exit full screen");
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await shot("touch");
+    await click("Plots");
+    await shot("labels");
+    await town.locator("[data-plot='3']").click();
+    if (tier < 3) await click("Preview");
+    await shot("touch-plot");
+    if (tier === 1) {
+      await info.getByRole("button", { name: /Build/ }).click();
+      await expect(info).toContainText("2 days left");
+      await expect(town.locator(".capitalView")).toHaveAttribute(
+        "data-preview",
+        "-1",
+      );
+      await shot("work");
+    }
+    if (tier === 2) {
+      await info.getByRole("button", { name: "Quarry" }).click();
+      await expect(page.locator(".atlasStage")).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
+test("Ironhold construction works in the illustrated fallback without WebGL", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0),
+    p = w.sides[0];
+  book.games[0] = w;
+  p.built = [0, 1, 4, 7];
+  p.castleTier = 2;
+  p.upgrades = { 0: 2, 4: 2 };
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.startsWith("webgl")
+        ? null
+        : original.call(this, type, ...args);
+    };
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Castle").click();
+  const town = page.locator(".keepVista");
+  await expect(
+    town.locator(".capitalPainting[data-terrain=ready]"),
+  ).toBeVisible();
+  await town.screenshot({ path: ".cache/ward-flat.jpg" });
+  await town.locator("[data-plot='3']").click();
+  await button(page, "Preview").click();
+  await expect(town.locator(".capitalView")).toHaveAttribute(
+    "data-preview",
+    "3",
+  );
+  await town.screenshot({ path: ".cache/ward-flat-preview.jpg" });
+  await town.locator(".plotInfo .secondary").click();
+  await expect(town.locator(".plotInfo")).toContainText("2 days left");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "Close plot").click();
+  await expect(town.locator("[data-state=building]")).toBeInViewport();
+  await town.screenshot({ path: ".cache/ward-flat-touch.jpg" });
+  expect(errors).toEqual([]);
+});
