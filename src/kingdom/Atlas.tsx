@@ -1,3 +1,4 @@
+import { WarTable } from "./WarTable";
 import { trotRate } from "../hoofbeats";
 import { playHoofbeat } from "../music";
 import { castleTown } from "./citadels";
@@ -286,6 +287,7 @@ export function Atlas({
     mini = useRef<HTMLCanvasElement>(null);
   const our = useRef<HTMLDivElement>(null),
     their = useRef<HTMLDivElement>(null);
+  const [table, openTable] = useState(false);
   const [loaded, show] = useState(false),
     [overview, toggle] = useState(true);
   const [hover, inspect] = useState<number>();
@@ -420,7 +422,13 @@ export function Atlas({
   useLayoutEffect(() => {
     const el = box.current!;
     function wheel(e: WheelEvent) {
-      if (e.ctrlKey || !e.deltaY || el.dataset.travel) return;
+      if (
+        e.ctrlKey ||
+        !e.deltaY ||
+        el.dataset.travel ||
+        (e.target as HTMLElement).closest("dialog")
+      )
+        return;
       e.preventDefault();
       zoom(Math.exp(-limit(e.deltaY, -150, 150) * 0.00165), {
         x: e.clientX,
@@ -585,6 +593,7 @@ export function Atlas({
         e.preventDefault();
         camera(v.x + (delta[0] * 52) / v.z, v.y + (delta[1] * 52) / v.z);
       }
+      if (e.key.toLowerCase() === "m" && b.grand && loaded) openTable(true);
       if (e.key === "Escape") {
         select(p);
         warn("");
@@ -1167,10 +1176,40 @@ export function Atlas({
           </>
         )}
       </div>
+      {table && !journey && ground.current && veil.current && (
+        <WarTable
+          {...{ w, nav, selected }}
+          ground={ground.current}
+          veil={veil.current}
+          leave={() => openTable(false)}
+          lead={(id) => {
+            openTable(false);
+            lead(id);
+          }}
+          locate={(id) => {
+            openTable(false);
+            if (id !== p) select(id);
+            focus(id);
+            warn("");
+          }}
+        />
+      )}
       <div className="rideMeter">
         <Flag size={16} />
         {left(player)} / {allowance(player)} MP
         {b.grand && <span className="districtTitle" />}
+        {b.grand && (
+          <button
+            className="chartToggle"
+            disabled={!loaded || !!journey}
+            aria-label="War table"
+            title="War table · M"
+            onClick={() => openTable(true)}
+          >
+            <MapIcon size={15} />
+            War table
+          </button>
+        )}
         <i style={{ width: (left(player) / allowance(player)) * 100 + "%" }} />
       </div>
     </div>

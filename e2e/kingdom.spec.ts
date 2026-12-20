@@ -1693,3 +1693,105 @@ test("Kingdoms shows all starting effects on the first paint and gives immediate
     arena.locator(".lineup:not(.enemy) .effects .haste"),
   ).toHaveCount(4);
 });
+
+test("Kingdoms war table shows regional orders, dated sightings and navigable supply lines", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const p = w.sides[0],
+    road = w.road!;
+  w.day = 5;
+  p.seen = w.map.map((_, i) => i);
+  p.scouted = navigation(w, 0).board.points;
+  w.sightings = [
+    { side: 1, company: 0, captain: 8, at: road.seats[3], day: 3 },
+  ];
+  for (const id of [
+    w.opening!.payroll,
+    w.opening!.mill,
+    road.supply[0][0],
+    road.seats[0],
+  ])
+    w.map[id].owner = 0;
+  p.companies = [
+    { id: 1, team: [5, 9, 10, 11], moves: 1, position: road.seats[0] },
+  ];
+  p.save.roster.push(5, 9, 10, 11);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 5").click();
+  await button(page, "War table").click();
+  const chart = page.getByRole("dialog", { name: "War table" });
+  await expect(chart.locator(".chartRegion")).toHaveCount(8);
+  await expect(chart.getByText("2d ago")).toBeVisible();
+  await expect(chart.locator(".chartIndex")).toContainText("Crossing");
+  await page.screenshot({ path: ".cache/war-table.jpg" });
+  await chart.getByText("2d ago").click();
+  await expect(chart.locator(".chartFocus")).toContainText(
+    "Last seen on day 3",
+  );
+  await button(page, "Supply").click();
+  await expect(chart.locator(".chartRoutes polyline").first()).toBeVisible();
+  await chart
+    .locator(".chartIndex .atlasEntry")
+    .filter({ hasText: "Cut off" })
+    .first()
+    .click();
+  await expect(chart.locator(".repairLink")).toBeVisible();
+  await page.screenshot({ path: ".cache/war-supply.jpg" });
+  await chart.locator(".repairLink").click();
+  await expect(chart.locator(".chartFocus h3")).not.toHaveText(
+    w.map[road.seats[0]].name,
+  );
+  await button(page, "Council").click();
+  await expect(chart.locator(".chartIndex .atlasEntry")).toHaveCount(9);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: ".cache/war-table-phone.jpg" });
+  await expect(button(page, "Close war table")).toBeInViewport();
+  await chart.getByRole("button", { name: "Abbey Uplands" }).click();
+  await expect(chart.locator(".chartIndex h3").first()).toContainText(
+    "Abbey Uplands",
+  );
+  await chart.getByLabel("Find known sites").fill("Nothing here");
+  await expect(chart.locator(".chartIndex")).toContainText("No known sites");
+  await button(page, "Clear search and region").click();
+  await chart.locator(".chartIndex .atlasEntry").first().click();
+  await button(page, "Show on map").click();
+  await expect(chart).toHaveCount(0);
+  await expect(page.locator(".destination")).toContainText(
+    w.map[road.seats[0]].name,
+  );
+  await page.screenshot({ path: ".cache/table-button.jpg" });
+  await page.keyboard.press("m");
+  await button(page, /Command /)
+    .last()
+    .click();
+  await expect(chart).toHaveCount(0);
+  await expect(page.locator(".rideMeter")).toContainText("125 /");
+});
+test("Kingdoms war table keeps undiscovered sites and hidden rivals out of the index", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const site = w.map.findIndex(
+    (v, i) => !w.sides[0].seen.includes(i) && v.kind === "F",
+  );
+  w.sides[1].position = w.opening!.payroll;
+  w.sides[1].ambushes = [0];
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "War table").click();
+  await expect(page.locator(".chartIndex")).toContainText(
+    "No recent sightings",
+  );
+  await page.screenshot({ path: ".cache/war-table-fresh.jpg" });
+  await page.getByLabel("Find known sites").fill(w.map[site].name);
+  await expect(page.locator(".chartIndex")).toContainText("No known sites");
+  await button(page, "Close war table").click();
+  await expect(page.locator(".warChart")).toHaveCount(0);
+});

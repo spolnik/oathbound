@@ -230,7 +230,16 @@ import {
   roadArrival,
   roadDawn,
 } from "./ironhold";
+export type Sighting = {
+  side: number;
+  company: number;
+  at: number;
+  captain: number;
+  day: number;
+  departed?: boolean;
+};
 export type World = {
+  sightings?: Sighting[];
   inheritance?: Settlement;
   dispatches?: Dispatch[];
   parley?: Parley;
@@ -325,10 +334,56 @@ export function observed(w: World, s: Side, i: number) {
 export function sight(w: World, s: Side) {
   return new Set(w.map.flatMap((_, i) => (observed(w, s, i) ? [i] : [])));
 }
+// Keep only what our scouts actually saw. A change of captain in the fog
+// must not update a report. Empty camps are marked as vacated.
+export function sightings(w: World) {
+  const b = land(w.chapter, w.seed, w.grand);
+  const known = new Map<string, Sighting & { live: boolean }>();
+  for (const r of w.sightings ?? []) {
+    if (
+      !r ||
+      r.side < 1 ||
+      !w.sides[r.side] ||
+      w.sides[r.side].court?.fallen ||
+      r.day > w.day ||
+      w.day - r.day > 7 ||
+      !names[r.captain] ||
+      b.ids[b.at(r.at)] !== r.at
+    )
+      continue;
+    known.set(r.side + "-" + r.company, {
+      ...r,
+      live: false,
+      ...(observed(w, 0, r.at) ? { departed: true } : {}),
+    });
+  }
+  for (const [side, p] of w.sides.entries()) {
+    if (!side || p.court?.fallen) continue;
+    for (const a of armies(p)) {
+      if (hidden(p, a.id) || !observed(w, 0, a.position)) continue;
+      known.set(side + "-" + a.id, {
+        side,
+        company: a.id,
+        at: a.position,
+        day: w.day,
+        captain: a.team[0],
+        live: true,
+      });
+    }
+  }
+  return [...known.values()].sort(
+    (a, b) => Number(b.live) - Number(a.live) || b.day - a.day,
+  );
+}
+export function scoutRoads(w: World) {
+  if (!w.grand) return;
+  w.sightings = sightings(w).map(({ live, ...record }) => record);
+}
 function explore(w: World, s: Side) {
   const p = w.sides[s],
     board = land(w.chapter, w.seed, w.grand);
   p.seen = [...new Set([...p.seen, ...sight(w, s)])];
+  scoutRoads(w);
   const marks = (p.scouted ??= []);
   if (!marks.some((i) => range(i, board.at(p.position), board.cols) < 5))
     marks.push(board.at(p.position));
@@ -1035,6 +1090,7 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
     route.steps.some((i) => protectedSite(w, s, i))
   )
     return false;
+  scoutRoads(w);
   revealArmy(p);
   p.moves = (left(p) - route.spent) / stride;
   let walked = 0;
@@ -1075,6 +1131,7 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
         });
     }
     p.position = i;
+    if (w.grand && i >= w.map.length) scoutRoads(w);
     if (i < w.map.length || land(w.chapter, w.seed, w.grand).extras.has(i))
       claim(w, s, i);
     else if (!nav.areas.has(nav.board.region[nav.board.at(i)]))
@@ -1535,6 +1592,7 @@ function* upkeep(w: World) {
   successionDawn(w, (t) => note(w, t));
   if (monday && w.grand) writeDispatch(w, supplies(w, 0).isolated);
   if (w.winner === undefined) yield* courtSteps(w, (t) => note(w, t));
+  scoutRoads(w);
   reconcile(w, (t) => note(w, t));
 }
 
@@ -1875,6 +1933,7 @@ export function endDay(w: World, trace?: number[]) {
 export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
+  scoutRoads(w);
   selectArmy(w, 1, 0);
   yield {
     side: 1,
@@ -1900,6 +1959,7 @@ export function finishBattle(w: World, fight: LiveBattle) {
   const incoming = w.pending?.incoming;
   const defense = w.pending?.attacker === 1 && !w.pending.replay;
   const reward = settle(w, fight);
+  scoutRoads(w);
   if (incoming && !w.pending && w.winner === undefined)
     courtTurns(w, (t) => note(w, t));
   else if (defense && !w.pending && w.winner === undefined)

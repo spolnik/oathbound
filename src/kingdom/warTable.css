@@ -1,0 +1,518 @@
+.warChart {
+  width: min(1520px, 96vw);
+  height: min(910px, 94dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: #f5e7cc;
+  border: 1px solid #bc9558;
+  box-shadow:
+    inset 0 0 0 4px #0e1621,
+    inset 0 0 0 5px #6c51329c,
+    0 22px 110px #000b;
+  background: radial-gradient(ellipse at 68% 0, #223445, #111b29 50%, #080e16);
+  text-align: left;
+  font:
+    14px/1.45 Inter,
+    sans-serif;
+}
+.warChart[open] {
+  display: flex;
+  flex-direction: column;
+}
+.warChart::backdrop {
+  background: #010710cc;
+  backdrop-filter: blur(4px);
+}
+.warChart .friend {
+  color: #81d6ff;
+}
+.warChart .rival,
+.warChart .cut {
+  color: #ff8964;
+}
+.warChart .free {
+  color: #f9dd96;
+}
+.warChart .court {
+  color: #d8b7fd;
+}
+.chartHeading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 17px 25px;
+  border-bottom: 1px solid #9675497a;
+  background: linear-gradient(125deg, #2c2620a1, #090f1977);
+}
+.chartHeading h2 {
+  font:
+    700 clamp(21px, 2.1vw, 32px)/1.15 Cinzel,
+    serif;
+  color: #ffdfa6;
+}
+.chartHeading > button {
+  justify-self: end;
+  width: 38px;
+  height: 38px;
+  color: #edc482;
+}
+.chartHeading div[role] {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: #070e17;
+  border: 1px solid #89705270;
+}
+.chartHeading div[role] button {
+  padding: 10px clamp(10px, 2vw, 28px);
+  font:
+    600 14px Cinzel,
+    serif;
+  gap: 8px;
+}
+.chartHeading button[aria-pressed="true"] {
+  background: linear-gradient(#563b22, #33261d);
+  box-shadow: inset 0 0 0 1px #ecc47880;
+  color: #ffe1a2;
+}
+.chartBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 25vw, 365px);
+}
+.chartField {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 20px;
+  container-type: size;
+}
+.chartFrame {
+  width: min(100%, calc((100cqh - 48px) * 1.615));
+  aspect-ratio: 210/130;
+  position: relative;
+  box-shadow:
+    0 12px 30px #0006,
+    0 0 0 1px #c79e62,
+    0 0 0 5px #161e26,
+    0 0 0 6px #ad8b5655;
+  container-type: inline-size;
+}
+.chartFrame canvas,
+.chartRoutes {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.chartRoutes polyline {
+  fill: none;
+  stroke: #80deff;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px #010812);
+}
+.chartRoutes .travelCourse {
+  stroke: #fee2a4;
+  stroke-dasharray: 6 6;
+  stroke-linejoin: round;
+}
+.chartDot,
+.chartSelection,
+.warChart .atlasPin,
+.warChart .chartRegion {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.warChart .chartRegion {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #0b141dc9 17%,
+    #0b141dce 80%,
+    transparent
+  );
+  font:
+    700 clamp(10px, 1.43cqw, 18px) Cinzel,
+    serif;
+  padding: 3px 1.45cqw;
+  letter-spacing: 0.04em;
+  color: #ffe9bc;
+  white-space: nowrap;
+  line-height: 1.55;
+  text-shadow: 0 2px 3px #070d18;
+}
+.warChart .chartRegion[aria-pressed="true"],
+.warChart .chartRegion:hover {
+  color: #ffca66;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.warChart .atlasPin {
+  width: clamp(17px, 2.6cqw, 34px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid;
+  border-radius: 50%;
+  background: #141d2e;
+  box-shadow: 0 1px 5px #050912;
+}
+.atlasPin svg {
+  width: 63%;
+  height: 63%;
+  flex: none;
+}
+.warChart .atlasPin.keep {
+  width: clamp(24px, 4cqw, 52px);
+  border-radius: 8%;
+  background: linear-gradient(115deg, #27374a, #0c1625);
+  box-shadow:
+    inset 0 0 0 3px #ffda7e24,
+    0 4px 12px #07111a;
+}
+.warChart .scoutPin {
+  transform: translate(-2%, -112%);
+  border-radius: 3px 40% 40% 3px;
+  background: #42251f;
+  font:
+    700 clamp(10px, 1.35cqw, 16px) Cinzel,
+    serif;
+}
+.warChart .scoutPin.friend {
+  background: #0d395a;
+}
+.warChart .scoutPin.past {
+  color: #e8c396;
+  background: #342d26;
+  border-style: dashed;
+}
+.warChart .atlasPin:hover {
+  z-index: 5;
+  scale: 1.1;
+}
+.chartSelection {
+  width: clamp(30px, 5.6cqw, 69px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  border: 2px solid #ffdc84;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 13px #ffcc4966,
+    0 0 0 3px #3a241780,
+    0 0 20px #ffc4549c;
+}
+.chartLegend {
+  display: flex;
+  justify-content: center;
+  gap: clamp(9px, 2.5cqw, 31px);
+  padding-top: 24px;
+  color: #d4cbba;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.chartLegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chartOrders {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #080e1794;
+  border-left: 1px solid #886d4399;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chartFocus {
+  background: linear-gradient(135deg, #313539, #121e2c);
+  border: 1px solid #ae8e585c;
+  padding: 14px;
+}
+.chartFocus h3 {
+  font:
+    700 21px Cinzel,
+    serif;
+  color: #fbe2b8;
+  margin: 2px 0;
+}
+.chartOrders p {
+  color: #d5d3d0;
+  margin: 6px 0;
+  font:
+    13px/1.45 Inter,
+    sans-serif;
+}
+.chartFocus > div {
+  margin-top: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chartFocus .primary {
+  min-height: 35px;
+  padding: 7px 10px;
+  width: 100%;
+  font-size: 13px;
+}
+.chartFocus .link {
+  font-size: 13px;
+  width: 100%;
+}
+.chartOrders input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b3926257;
+  border-radius: 3px;
+  background: #080e16;
+  color: inherit;
+  font: inherit;
+}
+.chartOrders input::placeholder {
+  color: #afa99d;
+}
+.chartIndex {
+  overflow: auto;
+  min-height: 120px;
+  padding-right: 4px;
+}
+.chartIndex h3 {
+  font:
+    700 15px Cinzel,
+    serif;
+  color: #e8c389;
+  border-bottom: 1px solid #9672436b;
+  padding: 0 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chartIndex h3:not(:first-child) {
+  margin-top: 22px;
+}
+.chartIndex h3 button {
+  padding: 5px;
+}
+.chartIndex .atlasEntry {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 5px;
+  border-bottom: 1px solid #aaa18e21;
+  font:
+    13px Inter,
+    sans-serif;
+}
+.chartIndex .atlasEntry[aria-pressed="true"],
+.chartIndex .atlasEntry:hover {
+  background: #bb93531f;
+  color: #ffdb99;
+}
+.atlasEntry .face {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.atlasEntry small {
+  display: block;
+  text-transform: none;
+  font:
+    12px Inter,
+    sans-serif;
+  letter-spacing: 0;
+  color: #c0bbb6;
+  margin-top: 3px;
+}
+.atlasEntry em {
+  font:
+    12px Inter,
+    sans-serif;
+  color: #dcb57e;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.chartHeading small,
+.chartFocus small {
+  font:
+    700 10px Inter,
+    sans-serif;
+  color: #e9bf7e;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+@media (max-width: 850px), (max-aspect-ratio: 1/1) {
+  .warChart {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .chartHeading {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 12px 15px 8px;
+  }
+  .chartHeading div[role] {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  .chartHeading div[role] button {
+    flex: 1;
+    padding: 8px 0;
+    font-size: 12px;
+  }
+  .chartBody {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .chartField {
+    padding: 14px;
+    container-type: normal;
+    flex: none;
+  }
+  .chartFrame {
+    width: 100%;
+  }
+  .warChart .chartRegion {
+    font-size: clamp(8px, 2.05cqw, 12px);
+    padding: 4px 0.7cqw;
+    letter-spacing: 0;
+  }
+  .chartLegend {
+    font-size: 10px;
+    gap: 9px;
+    padding-top: 15px;
+  }
+  .chartLegend span {
+    gap: 3px;
+  }
+  .chartLegend svg {
+    width: 11px;
+  }
+  .chartOrders {
+    padding: 10px 14px;
+    gap: 10px;
+    flex: 1 0 350px;
+    border: 0;
+    border-top: 1px solid #90744970;
+    overflow: visible;
+  }
+  .chartFocus {
+    padding: 9px 12px;
+  }
+  .chartFocus h3 {
+    font-size: 18px;
+  }
+  .chartFocus > div {
+    margin-top: 7px;
+  }
+  .chartIndex {
+    min-height: 145px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .chartBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .chartHeading {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+  .chartHeading div[role] button {
+    padding: 6px;
+  }
+  .chartOrders {
+    overflow: auto;
+  }
+  .chartField {
+    align-self: start;
+  }
+}
+
+.rideMeter .chartToggle {
+  pointer-events: auto;
+  color: #ffd991;
+  border-left: 1px solid #d5b67470;
+  margin-left: 4px;
+  padding-left: 9px;
+  min-height: 22px;
+  gap: 6px;
+  font-size: 12px;
+}
+@container (max-width:530px) {
+  .worldMap .rideMeter:has(.chartToggle) {
+    display: grid;
+    grid-template-columns: 16px auto auto;
+    max-width: min(260px, calc(100% - 65px));
+    gap: 0 6px;
+  }
+  .rideMeter .districtTitle {
+    grid-column: span 2;
+    grid-row: 2;
+    font-size: 11px;
+  }
+  .rideMeter .chartToggle {
+    grid-column: 3;
+    grid-row: 1/3;
+    height: 100%;
+  }
+}
+
+.warChart .chartDot {
+  aspect-ratio: 1;
+  width: clamp(12px, 2.4cqw, 26px);
+  height: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.warChart .chartDot:after {
+  content: "";
+  display: block;
+  width: clamp(4px, 0.6cqw, 9px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 0 1px #0f141f,
+    0 1px 4px #0009;
+}
+.warChart .chartDot:hover:after {
+  outline: 1px solid #ffe4a3;
+  outline-offset: 3px;
+}
+.chartRoutes .repairCourse {
+  stroke: #ff8665;
+  stroke-dasharray: 3 7;
+  stroke-width: 4;
+}
+.chartFocus .repairLink {
+  color: #ffb394;
+  text-align: left;
+  font-size: 13px;
+  border: 1px solid #ff866552;
+  background: #36190979;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px;
+  gap: 4px;
+}
+.repairLink svg {
+  flex: none;
+}

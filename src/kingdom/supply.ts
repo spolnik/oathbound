@@ -8,22 +8,15 @@ import { buildingLevel } from "./town";
 // cannot move wagon trains. Changes to a single post can reconnect a district.
 export type Supply = {
   linked: Set<number>;
+  parent: Map<number, number>;
   isolated: number[];
   relays: Set<number>;
 };
-export function supplyLines(
-  w: World,
-  s: Side,
-  guarded: (id: number) => boolean,
-): Supply {
-  const linked = new Set([home[s]]),
-    relays = new Set<number>();
-  if (!w.grand) return { linked, isolated: [], relays };
-  const p = w.sides[s],
-    b = land(w.chapter, w.seed, true);
-  const passes = new Set(
+function network(w: World, s: Side, guarded: (id: number) => boolean) {
+  const b = land(w.chapter, w.seed, true);
+  const bridges = new Map(
     [...b.extras].flatMap(([id, v]) =>
-      v.kind === "P" && w.clearedSites?.[id] ? [v.z] : [],
+      v.kind === "P" ? [[v.z, id] as const] : [],
     ),
   );
   const blocked = new Set<number>();
@@ -34,27 +27,92 @@ export function supplyLines(
     for (const a of lord.companies ?? []) blocked.add(a.position);
   }
   const docks = w.opening?.millChoice === "ferry" ? w.opening.docks : undefined;
-  const ferry = docks && !docks.some((id) => blocked.has(id));
+  function exits(id: number) {
+    const links = w.map[id].links;
+    return docks?.includes(id)
+      ? [...links, docks[0] === id ? docks[1] : docks[0]]
+      : links;
+  }
+  function barrier(from: number, to: number) {
+    const v = w.map[to];
+    if (w.map[from].x > 7 !== v.x > 7) {
+      if (docks?.includes(from) && docks.includes(to)) {
+        if (blocked.has(from)) return { at: from, reason: "Blockade" };
+      } else {
+        const bridge = bridges.get(Math.floor(b.points[from] / b.cols));
+        if (bridge === undefined || !w.clearedSites?.[bridge])
+          return { at: bridge ?? from, reason: "Bridge watch" };
+      }
+    }
+    if (blocked.has(to)) return { at: to, reason: "Blockade" };
+    if (
+      v.owner !== null &&
+      v.owner !== s &&
+      pact(w, s, v.owner).status !== "Alliance"
+    )
+      return { at: to, reason: "Foreign holding" };
+    if (guarded(to)) return { at: to, reason: "Road guards" };
+  }
+  return { exits, barrier };
+}
+
+// Start at the edge of the connected network. Prefer the fewest interventions,
+// then the shortest road. Only the first obstacle can be acted on now.
+export function repairRoad(
+  w: World,
+  s: Side,
+  to: number,
+  lines: Supply,
+  known: Set<number>,
+  guarded: (id: number) => boolean,
+) {
+  if (!w.grand || !lines.isolated.includes(to) || !known.has(to)) return;
+  const roads = network(w, s, guarded);
+  type Step = {
+    id: number;
+    cost: number;
+    first?: { at: number; reason: string };
+    route: number[];
+  };
+  const queue: Step[] = [...lines.linked]
+    .filter((id) => known.has(id))
+    .map((id) => ({ id, cost: 0, route: [id] }));
+  const done = new Set<number>();
+  while (queue.length) {
+    queue.sort((a, b) => b.cost - a.cost);
+    const step = queue.pop()!;
+    if (step.id === to)
+      return step.first && { ...step.first, route: step.route };
+    if (done.has(step.id)) continue;
+    done.add(step.id);
+    for (const id of roads.exits(step.id)) {
+      if (done.has(id) || !known.has(id) || id === home[1 - s]) continue;
+      const barrier = roads.barrier(step.id, id);
+      if (barrier && !known.has(barrier.at)) continue;
+      queue.push({
+        id,
+        cost: step.cost + 1 + (barrier ? w.map.length : 0),
+        first: step.first ?? barrier,
+        route: [...step.route, id],
+      });
+    }
+  }
+}
+export function supplyLines(
+  w: World,
+  s: Side,
+  guarded: (id: number) => boolean,
+): Supply {
+  const parent = new Map<number, number>();
+  const linked = new Set([home[s]]),
+    relays = new Set<number>();
+  if (!w.grand) return { parent, linked, isolated: [], relays };
+  const p = w.sides[s],
+    roads = network(w, s, guarded);
   for (const id of linked) {
-    const v = w.map[id];
-    const options =
-      ferry && docks.includes(id) ? [...v.links, ...docks] : v.links;
-    for (const to of options) {
-      if (linked.has(to) || blocked.has(to)) continue;
-      const dest = w.map[to];
-      if (
-        dest.owner !== null &&
-        dest.owner !== s &&
-        pact(w, s, dest.owner).status !== "Alliance"
-      )
-        continue;
-      if (
-        v.x > 7 !== dest.x > 7 &&
-        !(ferry && docks.includes(id) && docks.includes(to)) &&
-        !passes.has(Math.floor(b.points[id] / b.cols))
-      )
-        continue;
-      if (guarded(to)) continue;
+    for (const to of roads.exits(id)) {
+      if (linked.has(to) || roads.barrier(id, to)) continue;
+      parent.set(to, id);
       linked.add(to);
     }
   }
@@ -70,7 +128,7 @@ export function supplyLines(
         if (linked.has(at) && w.map[at].owner === s) relays.add(at);
     }
   }
-  return { linked, isolated, relays };
+  return { parent, linked, isolated, relays };
 }
 export function localYield(kind: string) {
   return (
@@ -83,4 +141,16 @@ export function localYield(kind: string) {
       T: "4 gems",
     } as Record<string, string>
   )[kind];
+}
+
+// Follow the actual route used for income. A line crossing unseen country
+// can be interrupted on the chart without implying the road itself is cut.
+export function supplyRoute(lines: Supply, at: number) {
+  if (!lines.linked.has(at)) return [];
+  const path = [at];
+  while (lines.parent.has(at)) {
+    at = lines.parent.get(at)!;
+    path.push(at);
+  }
+  return path.reverse();
 }
