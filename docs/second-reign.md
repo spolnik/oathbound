@@ -90,3 +90,22 @@ The rival can also scout toward a disputed seat or frontier keep. Both sides sti
 The same 72 starts now use the shared route advice, pursue visible armies on open ground, and pay for alliances when a court blocks progress. The two runs included 2,176 turns, 339 save restores and 30 interruptions to talks. The simulation changes and rival changes were tested together. These results measure whether a determined strategy can finish. They cannot establish how easily a new player will find a route or whether the rival puts up enough resistance.
 
 Run `node scripts/reign-trials.mjs --accord --long --case=34` to replay the remaining Cinder Throne war. The rival recaptured a seat in the last week of the initial test. The next successful three-dawn hold ended the war on turn 108. Cases are numbered from 0 to 35 by chapter and starting ally.
+
+### Western siege watch
+
+In Rival crown campaigns both armies march every day. The earlier opening gave the player up to sixteen uncontested movement days. First campaigns retain their original pacing. Both armies can assess visible opponents on Classic eastern maps. The western commander keeps the militia until four reserves meet its average level, discounting each wounded knight by four levels. The player's garrison remains a free choice. The Castle panel shows the militia, the level of each recruit and the consequences of replacing the watch.
+
+The map warns when the rival is close to meeting the siege requirements. Review the gate to post guards, or seize an income site to bring the rival below five estates. The shortcut picks the cheapest charted route to an estate your scouts can see. It previews a destination and spends no movement. A truce suppresses the warning.
+
+Once the eastern crown can attack, the western beacon can call a healthy support company home if scouts spot a visible invader within 24 steps. A company already within seven steps can hold in support without spending the weekly charge. The order survives an interrupted turn. Concealment, truces, active accord talks and the No recall trial prevent the call. A spent beacon is public until the week resets.
+
+Try the [Highcastle rehearsal](http://localhost:5181/scripts/siege-review.html) on the development server. Aldric holds five estates. Capture Stagbridge to interrupt his siege or end the turn at Highcastle to defend the gates. The scenario runs in memory and resets on reload.
+
+| Strategy | Eastern victories | Western victories | Campaigns with incoming sieges | Western assaults | Turns | Restores |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Assault | 31 | 5 | 8 | 35 | 1,249 | 191 |
+| Accord | 34 | 2 | 4 | 9 | 1,147 | 180 |
+
+The same two batches of 36 seeded trials ended within 90 days. In the previous assault batch the rival launched zero sieges and all 25 posted watches were under the militia benchmark. Now the scripted player reached a first siege in 33 campaigns, facing eight posted watches. At that point the rival averaged 24.5 victories and the player 26.4. The earlier average across 36 first sieges was 13.1 and 23.9 respectively. The groups differ because three runs ended before a player assault.
+
+Each batch saw only one western beacon call. Five campaigns ended through frontier control. Inspect repeated siege attempts, the frequency of intercepted invasions and the fourth keep on long Epic maps before changing difficulty. The scripted player always pursues a declared ending and does not react to warnings like a human player.

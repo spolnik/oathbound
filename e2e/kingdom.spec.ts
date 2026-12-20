@@ -5292,6 +5292,107 @@ test("Rival crown previews an uncharted approach and opens the right treaty on m
   await expect(seats.last()).toContainText("Ally · " + w.sides[4].court!.name);
 });
 
+test("Rival crown warns of a siege and links directly to the gate watch on mobile", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  const book = secondReignFixture();
+  const w = startWorld(
+    0,
+    false,
+    true,
+    undefined,
+    "River",
+    2,
+    true,
+    undefined,
+    false,
+    { rival: true, trials: [] },
+  );
+  w.day = 22;
+  w.seenScenes = [0, 1];
+  const [ours, enemy] = w.sides;
+  enemy.wins = 20;
+  enemy.seals = [10, 15];
+  for (const id of [1, 2, 3, 4, 92]) w.map[id].owner = 1;
+  ours.save.roster.push(0, 1, 2, 3);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 22").click();
+  };
+  await resume();
+  const alert = page.locator(".westernThreat");
+  await expect(alert).toContainText("Ironhold can besiege you");
+  await expect(alert).toContainText("Review gate · Militia");
+  await expect(alert).toContainText("Seize 1 rival estate");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 18000,
+  });
+  await page.screenshot({ path: ".cache/western-threat.jpg" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await alert.click();
+  const panel = page.getByRole("region", { name: "Castle garrison" });
+  await expect(panel).toBeInViewport();
+  await expect(panel).toBeFocused();
+  await expect(panel).toContainText("Militia · Level 9");
+  await expect(panel.locator(".gateRow .face")).toHaveCount(4);
+  await button(page, "Post guards").click();
+  const choices = panel.locator(".guardPicker button");
+  await expect(choices.first()).toContainText("Lv 1");
+  for (let i = 0; i < 4; i++) await choices.nth(i).click();
+  await expect(panel).toContainText("below the militia");
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/western-guards.jpg" });
+  await page.reload();
+  await resume();
+  await expect(alert).toContainText("Review gate · 4/4 guards");
+  await alert.click();
+  await expect(panel).toBeInViewport();
+  await button(page, "Recall all").click();
+  await expect(panel).toContainText("Militia · Level 9");
+  await button(page, "Map").click();
+  await button(page, /Locate Stagbridge/).click();
+  await expect(page.locator(".destination h2")).toHaveText("Stagbridge");
+  await expect(alert).toHaveAttribute("data-ready", "true");
+  await page.locator(".destination .royalAction").click();
+  await expect(alert).toHaveAttribute("data-ready", "false", {
+    timeout: 12000,
+  });
+  await expect(alert).toContainText("4/5 estates");
+  await expect(page.locator(".counterEstate")).toHaveCount(0);
+});
+
+test("Rival crown rehearsal lets the player break a siege or stand at the gate without overwriting a campaign", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const book = emptyBook();
+  book.games[0] = startWorld(0);
+  await seedWorld(page, book);
+  await page.goto("/scripts/siege-review.html");
+  await expect(page.locator(".westernThreat")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await button(page, /Locate Stagbridge/).click();
+  await page.locator(".destination .royalAction").click();
+  await expect(page.locator(".westernThreat")).toContainText("4/5 estates", {
+    timeout: 12000,
+  });
+  await page.reload();
+  await expect(page.locator(".westernThreat")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await button(page, "End turn").click();
+  await expect(page.locator(".arena")).toBeVisible({ timeout: 18000 });
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await expect(button(page, "Resume · Day 1")).toBeVisible();
+});
+
 test("Rival crown wins by accord and sends Darius’s penny to Blackwood", async ({
   page,
 }) => {

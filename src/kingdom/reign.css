@@ -432,6 +432,68 @@
     13px/1.5 Inter,
     sans-serif;
 }
+.warOrders .counterEstate {
+  width: 100%;
+  margin: -4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #291d1b;
+  border: 1px solid #995a43;
+  color: #fedda4;
+  font:
+    12px Inter,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+.counterEstate span {
+  flex: 1;
+}
+.counterEstate b {
+  white-space: nowrap;
+}
+.warOrders .counterEstate:hover {
+  border-color: var(--gold);
+}
+.warOrders .westernThreat {
+  display: flex;
+  width: 100%;
+  margin: 8px 0;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+  padding: 10px;
+  background: linear-gradient(110deg, #423221, #161c26);
+  border: 1px solid #b28245;
+  border-radius: 5px;
+  gap: 10px;
+  color: #e9c287;
+}
+.westernThreat[data-ready="true"] {
+  background: linear-gradient(110deg, #51201c, #211921);
+  border-color: #b95845;
+  color: #ffb79b;
+}
+.westernThreat > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  font:
+    12px/1.35 Inter,
+    sans-serif;
+}
+.westernThreat strong {
+  font-size: 13px;
+}
+.westernThreat > span > span {
+  color: #eee1d4;
+}
+.westernThreat b {
+  color: var(--gold);
+}
+.warOrders .westernThreat:hover {
+  border-color: var(--gold);
+}
 .rivalOrders .claimPath {
   display: block;
   text-align: left;

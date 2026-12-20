@@ -17,6 +17,7 @@ export type Maneuver = {
   day: number;
   target: number;
   wing?: number;
+  watch?: number;
   retreat: number[];
 };
 type Routes = ReturnType<typeof navigation>;
@@ -38,7 +39,7 @@ function strength(w: World, side: 0 | 1, a: Army) {
 }
 
 // Plan once, before the first move. Saved orders survive an interrupted AI turn.
-export function councilOfWar(w: World, target: number) {
+export function councilOfWar(w: World, target: number, watch?: number) {
   const own = armies(w.sides[1]);
   const foes = hostile(w, 0, 1)
     ? armies(w.sides[0]).filter(
@@ -53,6 +54,7 @@ export function councilOfWar(w: World, target: number) {
   const retreat = own
     .filter((a) => {
       if (
+        a.id === watch ||
         finalPush ||
         (a.id === 0 && target === home[0]) ||
         distance(a.position, home[1]) < 7
@@ -75,6 +77,7 @@ export function councilOfWar(w: World, target: number) {
           .filter(
             (a) =>
               a.id !== 0 &&
+              a.id !== watch &&
               !(w.road && a.id === 2) &&
               !retreat.includes(a.id) &&
               distance(a.position, target) <=
@@ -85,7 +88,7 @@ export function councilOfWar(w: World, target: number) {
               distance(a.position, target) - distance(b.position, target),
           )[0]?.id
       : undefined;
-  w.maneuver = { day: w.day, target, wing, retreat };
+  w.maneuver = { day: w.day, target, wing, watch, retreat };
   return [
     ...(wing === undefined ? [] : [wing]),
     ...own.filter((a) => a.id !== wing).map((a) => a.id),
@@ -97,6 +100,8 @@ export function maneuverStep(w: World, nav: Routes) {
   const order = w.maneuver,
     a = current(w.sides[1]);
   if (!order || order.day !== w.day) return;
+  if (order.watch === a.id && within(w, a.position, home[1], 7))
+    return { at: a.position, intent: "Defending the gate" };
   const safe = (id: number) =>
     !encounterAt(w, 1, id, true) && nav.plan(id)?.days === 0;
   if (order.retreat.includes(a.id)) {

@@ -689,14 +689,18 @@
   margin: 4px 0;
 }
 
-.guardSlot {
-  width: 48px;
-  height: 53px;
-  display: grid;
-  place-items: center;
-  border: 1px dashed #e2bd8985;
-  border-radius: 4px;
-  color: #cebf9b93;
+.garrison:focus {
+  outline: 2px solid #e6bf77;
+  outline-offset: 3px;
+}
+.destination .beaconReport {
+  padding: 10px 12px;
+  background: #d29d4714;
+  border-left: 2px solid #d29d47;
+  color: #edd4ac;
+}
+.beaconReport svg {
+  vertical-align: text-bottom;
 }
 .garrison p {
   margin: 10px 0 0;
@@ -751,10 +755,6 @@
   display: block;
   width: 48px;
   flex-shrink: 0;
-}
-.gateRow .faces > .guardSlot {
-  display: grid;
-  height: 48px;
 }
 .guardPicker button .face {
   width: 42px;

@@ -1,8 +1,24 @@
-import { useState, useRef, useEffect } from "react";
-import { Crown, Check, X, Handshake, ScrollText, Flame } from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import {
+  Crown,
+  Check,
+  X,
+  Handshake,
+  ScrollText,
+  Flame,
+  Castle,
+  ChevronRight,
+} from "lucide-react";
 import { names } from "../game";
 import { portrait } from "../art";
-import { siegeWins, type World } from "./world";
+import {
+  holdings,
+  ready,
+  siegeWins,
+  navigation,
+  observed,
+  type World,
+} from "./world";
 import {
   claims,
   chooseClaim,
@@ -10,9 +26,9 @@ import {
   pledged,
   supportsAccord,
 } from "./counterclaim";
-import { campaign, objective } from "./realms";
+import { campaign, objective, production } from "./realms";
 import { effects } from "../status";
-import { heraldry, otherCourt, swornTeam } from "./diplomacy";
+import { heraldry, hostile, otherCourt, swornTeam } from "./diplomacy";
 import {
   choices,
   hasRules,
@@ -142,9 +158,10 @@ function ReignDialog({
         </button>
         {draft.rival ? (
           <p>
-            Your first seal unlocks a royal decision. The rival story replaces
-            your usual campaign events, dynasty letter and weekly decree. Select
-            the crown again to switch back.
+            Both crowns march every day. Your first seal unlocks a royal
+            decision. The rival story replaces your usual campaign events,
+            dynasty letter and weekly decree. Select the crown again to switch
+            back.
           </p>
         ) : (
           <>
@@ -303,6 +320,88 @@ export function ReignOrders({
         </p>
       ))}
     </details>
+  );
+}
+function EstateCounter({
+  w,
+  locate,
+}: {
+  w: World;
+  locate: (id: number) => void;
+}) {
+  const next = useMemo(() => {
+    const sites = w.map.flatMap((v, id) =>
+      v.owner === 1 && production[v.kind] && observed(w, 0, id) ? [id] : [],
+    );
+    if (!sites.length) return;
+    const nav = navigation(w, 0);
+    return sites
+      .flatMap((id) => {
+        const path = nav.plan(id);
+        return path?.steps.length ? [{ id, cost: path.cost }] : [];
+      })
+      .sort((a, b) => a.cost - b.cost)[0];
+  }, [w]);
+  return next ? (
+    <button className="counterEstate" onClick={() => locate(next.id)}>
+      <span>Locate {w.map[next.id].name}</span> <b>{next.cost} MP</b>
+      <ChevronRight size={14} />
+    </button>
+  ) : null;
+}
+
+export function WesternThreat({
+  w,
+  review,
+  locate,
+}: {
+  w: World;
+  review: () => void;
+  locate: (id: number) => void;
+}) {
+  if (!w.mandate || !hostile(w, 0, 1)) return null;
+  const [ours, enemy] = w.sides,
+    c = campaign[w.chapter];
+  const victories = siegeWins(w, 1),
+    estates = holdings(w, 1),
+    seals = enemy.seals.length;
+  if (enemy.wins < victories - 3 || estates < 4 || seals < c.target - 1)
+    return null;
+  const armed = ready(w, 1);
+  const needed = [
+    enemy.wins < victories && enemy.wins + "/" + victories + " victories",
+    estates < 5 && estates + "/5 estates",
+    seals < c.target && seals + "/" + c.target + " seals",
+  ].filter(Boolean);
+  return (
+    <section className="westernWarning" aria-label="Siege watch">
+      <button className="westernThreat" data-ready={armed} onClick={review}>
+        <Castle size={22} />
+        <span>
+          <strong>
+            {armed
+              ? c.homeland + " can besiege you"
+              : c.homeland + " prepares for war"}
+          </strong>
+          <span>
+            {armed
+              ? "Seize " +
+                (estates - 4) +
+                (estates === 5 ? " rival estate" : " rival estates") +
+                " to stop the siege."
+              : needed.join(" · ")}
+          </span>
+          <b>
+            Review gate ·{" "}
+            {ours.garrison?.length
+              ? ours.garrison.length + "/4 guards"
+              : "Militia"}
+          </b>
+        </span>
+        <ChevronRight size={16} />
+      </button>
+      {armed && <EstateCounter w={w} locate={locate} />}
+    </section>
   );
 }
 export function RivalCouncil({

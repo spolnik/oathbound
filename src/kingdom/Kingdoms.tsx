@@ -1,5 +1,10 @@
 import { accordWins, campaignFor } from "./counterclaim";
-import { RivalCouncil, ReignOrders, summaryOf } from "./SecondReign";
+import {
+  RivalCouncil,
+  ReignOrders,
+  summaryOf,
+  WesternThreat,
+} from "./SecondReign";
 import { keepCount, marches, winsAtDawn } from "./epic";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
@@ -118,6 +123,7 @@ import {
   chapters,
   fresh,
   highestLevelFirst,
+  knightLevel,
   names,
   numerals,
   scenery,
@@ -156,6 +162,7 @@ import {
   postGuards,
   swapCompanies,
   gateTeam,
+  matchesMilitia,
   siteAt,
   startWorld,
   navigation,
@@ -365,7 +372,7 @@ const tabs = [
   ["Summon", Sparkles],
   ["Chronicle", ScrollText],
 ] as const;
-function Realm({
+export function Realm({
   w,
   commit,
   back,
@@ -381,6 +388,7 @@ function Realm({
     save = p.save;
   const [tab, go] = useState<string>("Map");
   const [embassy, prioritize] = useState<number>();
+  const [inspectGate, openGate] = useState(false);
   const [selected, select] = useState(p.destination ?? p.position);
   const [recenter, center] = useState(0);
   const [recall, askRecall] = useState<World>();
@@ -446,6 +454,7 @@ function Realm({
       catchUp(player, previous, next, "summon");
     });
   function navigate(t: string, court?: number) {
+    openGate(false);
     prioritize(court);
     go(t);
     showItem("");
@@ -1020,6 +1029,7 @@ function Realm({
                 />
               ) : tab === "Castle" ? (
                 <Town
+                  inspectGate={inspectGate}
                   w={w}
                   edit={edit}
                   manage={() => showCouncil(true)}
@@ -1092,6 +1102,22 @@ function Realm({
                     }}
                   />
                   <ReignOrders w={w} edit={edit} />
+                  <WesternThreat
+                    w={w}
+                    locate={(id) => {
+                      select(id);
+                      center((n) => n + 1);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector(".warOrders .destination")
+                          ?.scrollIntoView({ block: "nearest" }),
+                      );
+                    }}
+                    review={() => {
+                      navigate("Castle");
+                      openGate(true);
+                    }}
+                  />
                 </>
               )}
               {tab === "Map" &&
@@ -1938,6 +1964,16 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {capital && w.mandate && !w.reign?.trials.includes("foot") && (
+        <p className="beaconReport">
+          <Castle size={15} />{" "}
+          {w.sides[1].recalledWeek === week(w)
+            ? "The western beacon has sounded. No further recalls until day " +
+              (week(w) * 7 + 1) +
+              "."
+            : "Once a week, the beacon can bring a support company home if scouts spot a siege force nearby. Conceal your approach or draw the company back early."}
+        </p>
+      )}
       {visible && income && (v.repairsUntil ?? 0) > w.day && (
         <p>Repairs until day {v.repairsUntil} · Production continues.</p>
       )}
@@ -2393,7 +2429,22 @@ function timeLeft(w: World) {
   const days = (w.sides[0].work?.ready ?? w.day) - w.day;
   return days + (days === 1 ? " day left" : " days left");
 }
-function Garrison({ w, edit }: { w: World; edit: Edit }) {
+function Garrison({
+  w,
+  edit,
+  focus,
+}: {
+  w: World;
+  edit: Edit;
+  focus: boolean;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focus) {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "center" });
+    }
+  }, [focus]);
   const p = w.sides[0],
     save = p.save,
     guards = p.garrison ?? [];
@@ -2403,28 +2454,45 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
     )
     .sort(highestLevelFirst(save));
   const [choosing, choose] = useState(false);
-  const lineup = guards.length ? gateTeam(p) : [];
+  const lineup = guards.length
+    ? gateTeam(p)
+    : foes(w, { attacker: 1, at: home[0], type: "gate" });
+  const militia = difficulty(w, home[0]);
   return (
-    <section className="garrison" aria-label="Castle garrison">
+    <section
+      tabIndex={-1}
+      ref={panel}
+      className="garrison"
+      aria-label="Castle garrison"
+    >
       <div className="gateRow">
         <div>
-          <small>Gate defense · {guards.length}/4</small>
+          <small>
+            {guards.length
+              ? "Gate defense · " + guards.length + "/4"
+              : "0/4 posted · Militia · Level " + militia}
+          </small>
           <h3>Castle garrison</h3>
         </div>
         <div className="faces">
-          {Array.from({ length: 4 }, (_, i) => {
-            const id = lineup[i];
-            return id === undefined ? (
-              <span key={i} className="guardSlot">
-                <Castle size={18} />
-              </span>
-            ) : (
+          {lineup.map((id, i) => {
+            const hired = guards.length > 0 && i >= guards.length;
+            return (
               <span
                 key={i}
-                title={(i >= guards.length ? "Mercenary · " : "") + names[id]}
-                className={i >= guards.length ? "hiredGuard" : ""}
+                title={
+                  (hired
+                    ? "Mercenary · "
+                    : !guards.length
+                      ? "Militia · "
+                      : "") + names[id]
+                }
+                className={hired ? "hiredGuard" : ""}
               >
-                <Face id={id} save={save} />
+                <Face
+                  id={id}
+                  save={guards.length && !hired ? save : undefined}
+                />
               </span>
             );
           })}
@@ -2448,6 +2516,14 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
                 : "")
             : "Choose up to four reserves to fight at the gate. Your marching party returns if the gate falls."}
       </p>
+      {guards.length > 0 && (
+        <p className={matchesMilitia(w, 0, guards) ? "" : "risk"}>
+          Posting guards replaces the level {militia} militia.{" "}
+          {guards.length === 4 &&
+            !matchesMilitia(w, 0, guards) &&
+            "This squad falls below the militia’s level. Gear, skills and injuries also matter."}
+        </p>
+      )}
       {choosing && (
         <div className="guardPicker">
           <small>First guard leads · Select again to recall</small>
@@ -2473,7 +2549,7 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
                 >
                   <Face id={id} save={save} />
                   <span>
-                    {names[id]}
+                    {names[id]} · Lv {knightLevel(save, id)}
                     <em>
                       {days
                         ? days + "d wounded"
@@ -2509,6 +2585,7 @@ function Garrison({ w, edit }: { w: World; edit: Edit }) {
   );
 }
 function Town({
+  inspectGate,
   locate,
   w,
   edit,
@@ -2517,6 +2594,7 @@ function Town({
   w: World;
   edit: Edit;
   manage: () => void;
+  inspectGate: boolean;
   locate: (id: number) => void;
 }) {
   const [model, showModel] = useState(true);
@@ -2826,7 +2904,7 @@ function Town({
             "Capture a fortified village to raise armies there."}
         </p>
       </section>
-      <Garrison w={w} edit={edit} />
+      <Garrison w={w} edit={edit} focus={inspectGate} />
     </section>
   );
 }

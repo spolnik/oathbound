@@ -53,6 +53,12 @@ try {
     fallen: 0,
     restores: 0,
     assaults: 0,
+    rivalAssaults: 0,
+    warsUnderSiege: 0,
+    beaconCalls: 0,
+    firstSieges: 0,
+    firstSiegeWins: [0, 0],
+    firstSiegeGuards: 0,
     wins: 0,
     losses: 0,
     accords: 0,
@@ -87,13 +93,29 @@ try {
       const tag = chapter + "/" + ally;
       assert.equal(pact(w, 0, 2).status, "Alliance", tag);
       assert.equal(w.sides[3].court.name, heraldry[otherCourt(ally)][0], tag);
+      let besieged = false,
+        marched = false;
       const resolve = () => {
         let guard = 0;
         while (w.pending) {
           assert.ok(++guard < 24, tag + " battle loop");
           totals.battles++;
-          if (w.pending.type === "gate" && w.pending.attacker === 0)
-            totals.assaults++;
+          if (w.pending.type === "gate") {
+            if (w.pending.attacker === 1) {
+              totals.rivalAssaults++;
+              if (!besieged) totals.warsUnderSiege++;
+              besieged = true;
+            } else {
+              totals.assaults++;
+              if (!marched) {
+                totals.firstSieges++;
+                for (const i of [0, 1])
+                  totals.firstSiegeWins[i] += w.sides[i].wins;
+                if (w.sides[1].garrison?.length) totals.firstSiegeGuards++;
+                marched = true;
+              }
+            }
+          }
           if (w.pending.type === "border") totals.borders++;
           const f = makeBattle(w, w.pending);
           while (f.turn) f.advance();
@@ -212,8 +234,10 @@ try {
         }
         const streak = w.mandate?.dawns;
         if (w.winner === undefined) {
+          const beacon = w.sides[1].recalledWeek;
           endDay(w);
           resolve();
+          if (beacon !== w.sides[1].recalledWeek) totals.beaconCalls++;
         }
         if (streak && !w.mandate?.dawns) totals.interruptions++;
         totals.turns++;

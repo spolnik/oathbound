@@ -1,7 +1,14 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { makeGear, weaponFor } from "../src/game";
+import { fieldOrders } from "../src/kingdom/warfare";
+import { councilOfWar, maneuverStep } from "../src/kingdom/strategy";
+import { selectArmy } from "../src/kingdom/armies";
+import { makeGear, weaponFor, xpAtLevel } from "../src/game";
 import {
   startWorld,
+  observed,
+  govern,
+  rallyWest,
+  matchesMilitia,
   emptyBook,
   makeBattle,
   foes,
@@ -60,6 +67,105 @@ function claimsReady(w: World) {
   for (const id of w.mandate!.sites) w.map[id].owner = 0;
 }
 afterEach(() => vi.restoreAllMocks());
+function gateRace() {
+  const w = east();
+  const [p, r] = w.sides;
+  w.day = 15;
+  claimsReady(w);
+  chooseClaim(w, "force");
+  for (const id of [1, 2, 3, 4, 5]) w.map[id].owner = 0;
+  p.position = 93;
+  r.save.roster.push(4, 5, 6, 7);
+  r.companies = [
+    { id: 1, team: [4, 5, 6, 7], position: 20, moves: 1, destination: 21 },
+  ];
+  return w;
+}
+
+it("the western crown defends with a real support wing and spends one shared beacon charge", async () => {
+  const w = gateRace(),
+    [player, r] = w.sides;
+  expect(ready(w, 0)).toBe(true);
+  expect(observed(w, 1, player.position)).toBe(true);
+  const watch = rallyWest(w)!;
+  expect(watch).toBe(1);
+  expect(r.command).toBe(0);
+  expect(r.companies![0]).toMatchObject({ position: home[1], moves: 1 });
+  expect(r.companies![0].destination).toBeUndefined();
+  expect(r.recalledWeek).toBe(3);
+  expect(player.recalledWeek).toBeUndefined();
+  expect(
+    fieldOrders(w, { attacker: 0, type: "last", at: home[1] }, 0, true),
+  ).toContainEqual(
+    expect.objectContaining({ friendly: false, effects: ["crit"] }),
+  );
+  expect(councilOfWar(w, home[0], watch)).toEqual([0, 1]);
+  const restored = await reload(w);
+  expect(selectArmy(restored, 1, 1)).toBe(true);
+  expect(maneuverStep(restored, navigation(restored, 1))).toMatchObject({
+    at: home[1],
+    intent: "Defending the gate",
+  });
+  expect(selectArmy(restored, 1, 0)).toBe(true);
+  const wing = restored.sides[1].companies![0];
+  wing.position = 20;
+  expect(rallyWest(restored)).toBeUndefined();
+  expect(wing.position).toBe(20);
+  restored.day = 22;
+  expect(rallyWest(restored)).toBe(1);
+});
+
+it("an unseen army, concealment, a truce or a disabled beacon cannot draw out a recall", () => {
+  for (const change of [
+    (w: World) => (w.sides[0].position = home[0]),
+    (w: World) => (w.sides[0].ambushes = [0]),
+    (w: World) => (w.sides[0].wins = 0),
+    (w: World) => (w.reign!.trials = ["foot"]),
+    (w: World) => (w.sides[1].hurt[4] = w.day + 1),
+    (w: World) =>
+      (w.council = {
+        pacts: { "0-1": { status: "Truce", since: 15, expires: 22 } },
+      }),
+  ]) {
+    const w = gateRace();
+    change(w);
+    expect(rallyWest(w)).toBeUndefined();
+    expect(w.sides[1].recalledWeek).toBeUndefined();
+    expect(w.sides[1].companies![0].position).toBe(20);
+  }
+  const w = gateRace();
+  w.sides[1].companies![0].position = home[1];
+  expect(rallyWest(w)).toBe(1);
+  expect(w.sides[1].recalledWeek).toBeUndefined();
+});
+
+it("the western army marches on even days without changing the original opening", () => {
+  vi.spyOn(Math, "random").mockImplementation(randomFor(51));
+  for (const w of [east(0, false), startWorld(0)]) {
+    w.day = 2;
+    const steps = [...turnSteps(w)];
+    expect(
+      steps.some((s) => s.side === 1 && s.action.includes("Marching")),
+    ).toBe(!!w.mandate);
+  }
+});
+
+it("keeps the western militia over an untrained or undermanned garrison", () => {
+  const w = gateRace(),
+    r = w.sides[1];
+  r.save.gold = r.save.shards = 0;
+  delete r.companies;
+  r.garrison = [4];
+  govern(w, 1);
+  expect(r.garrison?.length ?? 0).toBe(0);
+  expect(matchesMilitia(w, 1, [4, 5, 6, 7])).toBe(false);
+  for (const id of [4, 5, 6, 7]) r.save.xp[id] = xpAtLevel(r.save, 9);
+  expect(matchesMilitia(w, 1, [4, 5, 6])).toBe(false);
+  expect(matchesMilitia(w, 1, [4, 5, 6, 7])).toBe(true);
+  r.hurt[4] = w.day + 1;
+  expect(matchesMilitia(w, 1, [4, 5, 6, 7])).toBe(false);
+});
+
 it("keeps the original and eastern map identities distinct on all sizes", async () => {
   for (let i = 0; i < 6; i++)
     for (const size of [

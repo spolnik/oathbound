@@ -552,23 +552,33 @@ export function siteAt(w: World, id: number): Place | undefined {
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
 export function recallToCastle(w: World) {
-  const p = w.sides[0];
+  return recallCompany(w, 0);
+}
+function recallCompany(w: World, side: Side) {
+  const p = w.sides[side];
   if (
     w.winner !== undefined ||
     w.pending ||
     w.rivalQueue ||
     w.depths?.party ||
-    p.position === home[0] ||
+    p.position === home[side] ||
     w.reign?.trials.includes("foot") ||
     p.recalledWeek === week(w)
   )
     return false;
   p.recalledWeek = week(w);
-  p.position = home[0];
+  p.position = home[side];
   delete p.destination;
   revealArmy(p);
-  explore(w, 0);
-  note(w, "The castle beacon brought your company home.");
+  explore(w, side);
+  note(
+    w,
+    side === 0
+      ? "The castle beacon brought your company home."
+      : "The beacon at " +
+          w.map[home[1]].name +
+          " has called reinforcements to the gate.",
+  );
   return true;
 }
 export function usePower(w: World, s: Side, to?: number) {
@@ -1305,7 +1315,7 @@ export function scoutClash(w: World, s: Side, at: number) {
   const d = other(s),
     enemy = companyAt(w.sides[d], at);
   if (
-    !w.grand ||
+    (!w.grand && !w.mandate) ||
     !enemy ||
     hidden(w.sides[d], enemy.id) ||
     !observed(w, s, at) ||
@@ -2354,6 +2364,17 @@ function* upkeep(w: World) {
 }
 
 export const catchUp = welcomeRecruit;
+// Experience benchmark only. Equipment, formations and abilities still decide the fight.
+export function guardRating(w: World, s: Side, id: number) {
+  return knightLevel(w.sides[s].save, id) - (wounded(w, s, id) ? 4 : 0);
+}
+export function matchesMilitia(w: World, s: Side, team: number[]) {
+  return (
+    team.length === 4 &&
+    team.reduce((sum, id) => sum + guardRating(w, s, id), 0) >=
+      4 * difficulty(w, home[s])
+  );
+}
 export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   const p = w.sides[s],
     save = p.save;
@@ -2444,6 +2465,14 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   )
     muster(w, s, fresh.slice(0, 4), undefined, seat);
   coachReserve(w, s);
+  // A defeated watch or an old campaign may have left a token force on duty.
+  if (
+    s === 1 &&
+    w.mandate &&
+    p.garrison?.length &&
+    !matchesMilitia(w, s, p.garrison)
+  )
+    delete p.garrison;
   // Protect the most exposed income and call reserves to a threatened gate.
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
@@ -2453,19 +2482,13 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
     const guard = reserves(p);
-    if (!w.road && !w.bells && !w.winter && !w.emerald && !w.karth && !w.cinder)
-      p.garrison = guard.slice(0, 4);
+    if (!fieldAttrition(w)) p.garrison = guard.slice(0, 4);
     else {
       // A posted squad replaces the entire gate militia, even if only one knight is sent.
-      const strength = (id: number) =>
-        knightLevel(save, id) - (wounded(w, s, id) ? 4 : 0);
-      const best = guard.sort((a, b) => strength(b) - strength(a)).slice(0, 4);
-      if (
-        best.length === 4 &&
-        best.reduce((sum, id) => sum + strength(id), 0) >=
-          4 * difficulty(w, home[s])
-      )
-        p.garrison = best;
+      const best = guard
+        .sort((a, b) => guardRating(w, s, b) - guardRating(w, s, a))
+        .slice(0, 4);
+      if (matchesMilitia(w, s, best)) p.garrison = best;
     }
   }
   if (
@@ -2921,11 +2944,13 @@ function* continueRival(w: World, trace?: number[]): Generator<TurnStep> {
         side: 1,
         captain: lord.save.team[0],
         action:
-          lord.drillDay === w.day && lord.drilledCompany === id
-            ? "Company " + (id + 1) + " · Barracks drills"
-            : id === 0 && (breakout(w) ?? Infinity) <= w.day
-              ? "Company I · Breaking the blockade"
-              : "Company " + (id + 1) + " · Marching",
+          w.maneuver?.watch === id
+            ? "Company " + (id + 1) + " · Defending the gate"
+            : lord.drillDay === w.day && lord.drilledCompany === id
+              ? "Company " + (id + 1) + " · Barracks drills"
+              : id === 0 && (breakout(w) ?? Infinity) <= w.day
+                ? "Company I · Breaking the blockade"
+                : "Company " + (id + 1) + " · Marching",
       };
       yield status;
       const start = lord.position;
@@ -2947,6 +2972,43 @@ export function endDay(w: World, trace?: number[]) {
     /* synchronous simulation */
   }
 }
+// The western crown can divert one support company to protect its gates.
+// The signal is public. Enemy positions must be spotted before it can fire.
+export function rallyWest(w: World) {
+  if (
+    !w.mandate ||
+    w.pending ||
+    w.rivalQueue ||
+    w.winner !== undefined ||
+    w.depths?.party ||
+    !hostile(w, 0, 1) ||
+    !ready(w, 0) ||
+    canRatify(w)
+  )
+    return;
+  const [player, rival] = w.sides;
+  const gate = home[1];
+  if (
+    !rival.companies?.length ||
+    !armies(player).some(
+      (a) =>
+        !hidden(player, a.id) &&
+        observed(w, 1, a.position) &&
+        within(w, gate, a.position, 24),
+    )
+  )
+    return;
+  const wings = armies(rival).filter((a) => a.id !== 0 && !hidden(rival, a.id));
+  const local = wings.find((a) => within(w, gate, a.position, 7));
+  if (local) return local.id;
+  const wing = wings.find((a) => !a.team.some((id) => wounded(w, 1, id)));
+  const current = activeId(rival);
+  if (!wing || !selectArmy(w, 1, wing.id)) return;
+  const recalled = recallCompany(w, 1);
+  selectArmy(w, 1, current);
+  return recalled ? wing.id : undefined;
+}
+
 export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
@@ -2960,17 +3022,20 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   delete w.sides[1].fieldHealth;
   govern(w, 1);
   const p = w.sides[1];
-  const musterUntil = w.winter
-    ? 14
-    : w.emerald || w.karth || w.cinder
-      ? w.veteran
-        ? 10
-        : 14
-      : w.veteran
-        ? 0
-        : w.road || w.bells
-          ? 4
-          : 32 - w.chapter * 2;
+  // The eastern campaign is a replay challenge. Both crowns move every day.
+  const musterUntil = w.mandate
+    ? 0
+    : w.winter
+      ? 14
+      : w.emerald || w.karth || w.cinder
+        ? w.veteran
+          ? 10
+          : 14
+        : w.veteran
+          ? 0
+          : w.road || w.bells
+            ? 4
+            : 32 - w.chapter * 2;
   if (
     w.day % 2 === 0 &&
     w.day <= musterUntil &&
@@ -2981,8 +3046,9 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     yield* upkeep(w);
     return;
   }
+  const watch = rallyWest(w);
   const target = rivalTarget(w, navigation(w, 1))?.at ?? p.position;
-  w.rivalQueue = councilOfWar(w, target);
+  w.rivalQueue = councilOfWar(w, target, watch);
   yield* continueRival(w, trace);
 }
 export function finishBattle(w: World, fight: LiveBattle) {
