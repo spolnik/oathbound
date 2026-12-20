@@ -14,6 +14,7 @@ const original = Math.random;
 try {
   const {
     startWorld,
+    roadblock,
     govern,
     ready,
     navigation,
@@ -27,12 +28,17 @@ try {
   const { issueEdict, rulers, trialKeys } = await load("reign");
   const { readBookmark, encodeBookmark, snapshot } = await load("archives");
   const { pact, heraldry, otherCourt } = await load("diplomacy");
-  const rival = process.argv.includes("--rival");
-  const days = process.argv.includes("--long") ? 56 : 14;
-  const { chooseClaim, pledged } = await load("counterclaim");
+  const route = process.argv.includes("--accord")
+    ? "accord"
+    : process.argv.includes("--assault")
+      ? "force"
+      : undefined;
+  const rival = !!route || process.argv.includes("--rival");
+  const days = route ? 90 : process.argv.includes("--long") ? 56 : 14;
+  const { chooseClaim, pledged, supportsAccord } = await load("counterclaim");
   const { campaign, home } = await load("realms");
   // The baseline stays a load test. Only the governed player seeks victory.
-  const governed = process.argv.includes("--governed");
+  const governed = !!route || process.argv.includes("--governed");
   const totals = {
     wars: 0,
     turns: 0,
@@ -46,6 +52,8 @@ try {
     losses: 0,
     accords: 0,
     frontier: 0,
+    interruptions: 0,
+    noSeals: 0,
   };
   for (let chapter = 0; chapter < 6; chapter++) {
     for (let ally = 0; ally < 6; ally++) {
@@ -93,13 +101,42 @@ try {
             if (!p.built.includes(id) && build(w, 0, id)) break;
         for (let turn = 0; turn < 3 && w.winner === undefined; turn++) {
           if (
-            rival ? chooseClaim(w, n % 2 ? "accord" : "force") : issueEdict(w)
+            rival
+              ? chooseClaim(w, route ?? (n % 2 ? "accord" : "force"))
+              : issueEdict(w)
           )
             totals.orders++;
           const nav = navigation(w, 0);
           const c = campaign[chapter],
-            siege = governed && ready(w, 0),
+            siege = governed && route !== "accord" && ready(w, 0),
             talks = governed && w.mandate?.path === "accord";
+          // Follow a visible objective to the first blocking army. Once talks
+          // start, defend the seats rather than leave them to seek fresh fights.
+          const goals =
+            route && p.wins >= 6
+              ? [
+                  ...(siege ? [home[1]] : []),
+                  ...(talks && pledged(w) < 2
+                    ? w.mandate.sites.filter((id) => !supportsAccord(w, id))
+                    : []),
+                  ...(p.seals.length < c.target
+                    ? [...nav.sites].flatMap(([at, v]) =>
+                        v.kind === c.aim &&
+                        v.next <= w.day &&
+                        !p.seals.includes(at)
+                          ? [at]
+                          : [],
+                      )
+                    : []),
+                ]
+              : [];
+          const priority = new Set(
+            goals
+              .map((id) => (nav.plan(id) ? id : roadblock(w, nav, id)))
+              .filter((id) => id !== undefined),
+          );
+          if (route === "accord" && w.mandate.dawns > 0 && pledged(w) >= 2)
+            break;
           const targets = [...nav.sites]
             .flatMap(([at, site]) => {
               const assault = siege && at === home[1];
@@ -117,6 +154,7 @@ try {
                       score:
                         path.cost +
                         site.level * 28 -
+                        (priority.has(at) ? 1200 : 0) -
                         (assault ? 2400 : 0) -
                         (governed &&
                         site.kind === c.aim &&
@@ -136,10 +174,12 @@ try {
           if (!targets.length || !march(w, 0, targets[0].to)) break;
           resolve();
         }
+        const streak = w.mandate?.dawns;
         if (w.winner === undefined) {
           endDay(w);
           resolve();
         }
+        if (streak && !w.mandate?.dawns) totals.interruptions++;
         totals.turns++;
         if (day % 7 === 0 || w.winner !== undefined) {
           const saved = await encodeBookmark(snapshot(w, tag));
@@ -158,6 +198,20 @@ try {
           assert.ok(!w.sides[0].companies?.length, tag);
       }
       totals.fallen += w.sides.slice(2).filter((s) => s.court.fallen).length;
+      if (route && w.winner === undefined) {
+        const p = w.sides[0];
+        if (p.seals.length < campaign[chapter].target) totals.noSeals++;
+        console.log(
+          "Unfinished",
+          tag,
+          p.wins,
+          "wins",
+          p.seals.length,
+          "seals",
+          pledged(w),
+          "seats",
+        );
+      }
       totals.wars++;
       if (w.winner === 0) totals.wins++;
       if (w.winner === 1) totals.losses++;

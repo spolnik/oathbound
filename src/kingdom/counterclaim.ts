@@ -1,3 +1,4 @@
+import { pact } from "./pacts";
 import type { World } from "./world";
 import type { FieldOrder } from "../combat";
 import { campaign, production, type Place } from "./realms";
@@ -214,8 +215,20 @@ export function chooseClaim(w: World, path: NonNullable<Mandate["path"]>) {
   );
   return true;
 }
+// Use the estate owner, not a rider temporarily passing through the town.
+export function supportsAccord(w: World, id: number) {
+  const owner = w.map[id].owner;
+  return (
+    owner === 0 ||
+    (owner !== null &&
+      owner >= 2 &&
+      !!w.sides[owner]?.court &&
+      !w.sides[owner].court!.fallen &&
+      pact(w, 0, owner).status === "Alliance")
+  );
+}
 export const pledged = (w: World) =>
-  w.mandate?.sites.filter((i) => w.map[i].owner === 0).length ?? 0;
+  w.mandate?.sites.filter((id) => supportsAccord(w, id)).length ?? 0;
 export const accordWins = (w: World) => 12 + w.chapter + (w.veteran ? 4 : 0);
 export const canRatify = (w: World) =>
   w.mandate?.path === "accord" &&

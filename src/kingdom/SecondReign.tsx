@@ -3,7 +3,13 @@ import { Crown, Check, X, Handshake, ScrollText, Flame } from "lucide-react";
 import { names } from "../game";
 import { portrait } from "../art";
 import { siegeWins, type World } from "./world";
-import { claims, chooseClaim, accordWins, pledged } from "./counterclaim";
+import {
+  claims,
+  chooseClaim,
+  accordWins,
+  pledged,
+  supportsAccord,
+} from "./counterclaim";
 import { campaign, objective } from "./realms";
 import { effects } from "../status";
 import { heraldry, otherCourt, swornTeam } from "./diplomacy";
@@ -367,7 +373,7 @@ export function RivalCouncil({
             <span>
               Win without a siege. Hold two western seats for three consecutive
               dawns after earning {c.target} seals and {accordWins(w)}{" "}
-              victories. {effect} for 1 turn.
+              victories. Allied seats count. {effect} for 1 turn.
             </span>
           </button>
           {m.path && (
@@ -380,9 +386,20 @@ export function RivalCouncil({
             {m.sites.map((id) => {
               const v = w.map[id];
               return (
-                <button key={id} onClick={() => locate(id)} data-side={v.owner}>
+                <button
+                  key={id}
+                  onClick={() => locate(id)}
+                  data-side={supportsAccord(w, id) ? 0 : v.owner}
+                >
                   <b>{v.name}</b>{" "}
-                  {v.owner === 0 ? "Yours" : v.owner === 1 ? "Rival" : "Free"}
+                  {v.owner === 0
+                    ? "Yours"
+                    : v.owner === 1
+                      ? "Rival"
+                      : v.owner === null
+                        ? "Free"
+                        : (supportsAccord(w, id) ? "Ally · " : "") +
+                          w.sides[v.owner].court?.name}
                 </button>
               );
             })}

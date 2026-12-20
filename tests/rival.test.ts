@@ -256,3 +256,37 @@ it.each([0, 1, 2, 3, 4, 5])(
     ]);
   },
 );
+it("credits allied land, ignores visiting riders and stops counting an expired or defeated ally", async () => {
+  const w = startWorld(
+    0,
+    false,
+    true,
+    undefined,
+    "Charter0",
+    4,
+    false,
+    undefined,
+    false,
+    { rival: true, ally: 0, trials: [] },
+  );
+  claimsReady(w);
+  chooseClaim(w, "accord");
+  const [first, second, third] = w.mandate!.sites;
+  w.map[first].owner = w.map[second].owner = 2;
+  w.map[third].owner = 3;
+  expect(canRatify(w)).toBe(true);
+  mandateDawn(w, () => {});
+  const copy = await reload(w);
+  expect(canRatify(copy)).toBe(true);
+  copy.sides[2].court!.fallen = true;
+  expect(canRatify(copy)).toBe(false);
+  w.sides[2].position = third;
+  w.map[second].owner = null;
+  expect(canRatify(w)).toBe(false);
+  w.map[second].owner = 0;
+  expect(canRatify(w)).toBe(true);
+  w.council!.pacts["0-2"].expires = w.day;
+  mandateDawn(w, () => {});
+  expect(canRatify(w)).toBe(false);
+  expect(w.mandate!.dawns).toBe(0);
+});

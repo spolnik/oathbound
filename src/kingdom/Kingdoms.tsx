@@ -2892,8 +2892,8 @@ function Journal({
               <>
                 The accord offers another way to win. Earn {accordWins(w)}{" "}
                 victories and {c.target} seals, then keep two western seats
-                through three dawns. Losing your second seat at dawn resets the
-                talks.
+                through three dawns. Your allies’ seats count while the alliance
+                holds. Losing your second seat at dawn resets the talks.
               </>
             )}
           </>

@@ -6,15 +6,8 @@ import { castleTown } from "./citadels";
 import { companyAt } from "./armies";
 import type { FieldOrder } from "../combat";
 
-export type Treaty = "War" | "Neutral" | "Truce" | "Alliance";
-export type Pact = {
-  status: Treaty;
-  expires?: number;
-  since: number;
-  lastDefeat?: number;
-  offer?: { status: "Alliance" | "Truce"; until: number };
-  approached?: number;
-};
+import { key, pact, type Treaty, type Pact } from "./pacts";
+export { pact, type Treaty, type Pact } from "./pacts";
 export type Council = { pacts: Record<string, Pact>; queue?: number[] };
 export type Court = {
   seat: number;
@@ -35,28 +28,11 @@ const rivals = [1, 0, 3, 2, 5, 4] as const;
 export const otherCourt = (banner: number) => rivals[banner];
 export const swornTeam = (banner: number) =>
   campaign[[0, 1, 3, 4, 2, 5][banner]].team;
-const key = (a: number, b: number) => Math.min(a, b) + "-" + Math.max(a, b);
 export function nameOf(w: World, i: number) {
   return (
     w.sides[i]?.court?.name ??
     (i ? campaignFor(w).citadel : campaignFor(w).homeland)
   );
-}
-export function pact(w: World, a: number, b: number): Pact {
-  const existing = w.council?.pacts[key(a, b)];
-  if (existing && (!existing.expires || existing.expires > w.day))
-    return existing;
-  return {
-    status:
-      a === b
-        ? "Alliance"
-        : a < 2 && b < 2
-          ? "War"
-          : existing?.expires
-            ? "War"
-            : "Neutral",
-    since: existing?.expires ?? 1,
-  };
 }
 export const hostile = (w: World, a: number, b: number) =>
   pact(w, a, b).status === "War";

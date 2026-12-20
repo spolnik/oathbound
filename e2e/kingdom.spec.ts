@@ -5187,8 +5187,10 @@ test("Rival crown decision points to a western seat and locks in across saves", 
     true,
     undefined,
     false,
-    { rival: true, trials: [] },
+    { rival: true, ally: 0, trials: [] },
   );
+  w.map[w.mandate!.sites[1]].owner = 2;
+  w.map[w.mandate!.sites[2]].owner = 3;
   w.day = 8;
   w.sides[0].seals = [w.map.findIndex((v) => v.kind === "V")];
   w.seenScenes = [0, 1];
@@ -5204,6 +5206,11 @@ test("Rival crown decision points to a western seat and locks in across saves", 
   await order.getByText("Publish the ledgers").click();
   await order.locator("summary").click();
   await expect(order.locator(".claimPath")).toHaveCount(1);
+  await expect(order.locator(".claimSeats")).toContainText(
+    "Ally · The Golden Hart",
+  );
+  await expect(order.locator(".claimSeats")).toContainText("The Ashen Bell");
+  await expect(order).toContainText("1/2 seats");
   await order.locator(".claimSeats button").first().click();
   await expect(
     page.getByRole("button", {
@@ -5211,6 +5218,9 @@ test("Rival crown decision points to a western seat and locks in across saves", 
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 18000,
+  });
   await page.screenshot({ path: ".cache/rival-seat.jpg" });
   await page.reload();
   await resume();

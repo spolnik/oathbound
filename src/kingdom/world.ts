@@ -1,6 +1,7 @@
 import {
   campaignFor,
   canRatify,
+  supportsAccord,
   westernSeats,
   mandateDawn,
   commandOrders,
@@ -2504,7 +2505,9 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
   }
   if (w.mandate) {
     const targets = canRatify(w)
-      ? w.mandate.sites.filter((id) => w.map[id].owner === 0)
+      ? w.mandate.sites.filter(
+          (id) => supportsAccord(w, id) && !protectedSite(w, 1, id),
+        )
       : ready(w, 1)
         ? [home[0]]
         : [];
@@ -2570,7 +2573,9 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const approach = relief ? distanceToBlockade(p.position) : 0;
   const contested = keepCount(w, 0) >= 4;
   const reclaim = canRatify(w)
-    ? w.mandate!.sites.filter((id) => w.map[id].owner === 0)
+    ? w.mandate!.sites.filter(
+        (id) => supportsAccord(w, id) && !protectedSite(w, 1, id),
+      )
     : [];
   const targets = reclaim.length
     ? reclaim
