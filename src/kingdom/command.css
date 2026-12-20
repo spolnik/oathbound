@@ -208,3 +208,52 @@
     gap: 4px;
   }
 }
+.companyDrill {
+  margin-top: 10px;
+  padding: 10px;
+  background: linear-gradient(110deg, #3b3223b5, #131d29);
+  border: 1px solid #c6a56772;
+  border-radius: 5px;
+  display: grid;
+  gap: 9px;
+}
+.companyDrill .drillSummary {
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffe1a7;
+  opacity: 1;
+}
+.companyDrill .drillSummary span {
+  margin-left: auto;
+  color: #a6e6c6;
+  font-size: 12px;
+}
+.companyDrill > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 7px;
+}
+.companyDrill > div > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px Inter;
+}
+.companyDrill .face {
+  width: 31px;
+  flex-shrink: 0;
+}
+.companyDrill b {
+  display: block;
+  color: #a6e6c6;
+  font: 600 11px Inter;
+}
+.companyDrill .secondary {
+  padding: 9px;
+  font-size: 13px;
+}
+.companyDrill p {
+  font-size: 12px;
+}

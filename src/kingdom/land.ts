@@ -503,6 +503,7 @@ export function search(
   passage?: Passage | { links: Map<number, number>; cost: number },
   relays?: Set<number>,
   supplied?: { posts: Set<number>; cost: number },
+  maxCost = Infinity,
 ) {
   // The actual winning edge matters. Ferries and relays use a fixed fare.
   const foraging = supplied && new Uint8Array(board.ids.length);
@@ -563,7 +564,12 @@ export function search(
             ? supplied.cost
             : 0,
         cost = node.cost + (relay ? Math.round(e.cost * 0.6) : e.cost + forage);
-      if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])
+      if (
+        cost > maxCost ||
+        !allowed[k] ||
+        board.ids[k] === forbidden ||
+        cost >= dist[k]
+      )
         continue;
       const area = board.region[node.cell];
       if (guarded.has(area) && area !== board.region[k]) continue;

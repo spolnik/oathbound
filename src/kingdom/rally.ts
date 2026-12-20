@@ -41,11 +41,21 @@ export const priceOf = (key: Treatment) => {
 // Held by the company that actually lost the battle. Switching commands,
 // filing a save or swapping a wounded knight never grants a second offer.
 export function recordRetreat(w: World, s: Side) {
-  if ((!w.road && !w.cinder && !w.winter) || w.winner !== undefined) return;
+  if (!w.grand || w.winner !== undefined) return;
   const p = w.sides[s];
   const rival = w.sides[1 - s];
+  const lost = {
+    day: w.day,
+    against: activeId(rival),
+    captain: rival.save.team[0],
+  };
+  // Only courts with a rally order create a time-limited treatment offer.
+  if (!w.road && !w.winter && !w.cinder) {
+    (p.fieldLosses ??= {})[activeId(p)] = lost;
+    return;
+  }
   (p.retreats ??= {})[activeId(p)] = {
-    lost: { day: w.day, against: activeId(rival), captain: rival.save.team[0] },
+    lost,
     at: p.position,
     until: w.day + 2,
     squad: [...p.save.team],

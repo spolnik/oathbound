@@ -777,3 +777,50 @@
     padding: 6px;
   }
 }
+.atlas .mapStatus[data-exposed] {
+  border-color: #d39767;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(90%, 560px);
+  background: linear-gradient(180deg, #291b1bed, #0d121bf5);
+}
+.marchExposure {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  font-size: 12px;
+  color: #fbd9bb;
+}
+.mapStatus .marchExposure button {
+  padding: 2px 0;
+  background: none;
+  color: #ffb297;
+  text-decoration: underline;
+  text-decoration-color: #ecab855c;
+  text-underline-offset: 3px;
+}
+.mapStatus .marchExposure button + span + button {
+  color: #bbf6d0;
+  text-decoration-color: #92d8b576;
+}
+.ridePath .reachMark {
+  filter: drop-shadow(0 3px 4px #000b);
+}
+@container (max-width:760px) {
+  .atlas .mapStatus[data-exposed] {
+    max-width: 96%;
+    padding: 7px;
+    gap: 6px;
+  }
+  .marchExposure {
+    font-size: 11px;
+    gap: 3px 8px;
+  }
+  .atlas:has(.marchExposure) .mapInset {
+    bottom: 111px;
+  }
+}

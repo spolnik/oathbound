@@ -56,6 +56,8 @@ import {
 } from "./winter";
 import { intercept } from "./interception";
 import { type Postbag, spendFavour } from "./letters";
+import { scoutReach, exposedApproach } from "./exposure";
+import { coachReserve, fieldXp } from "./exercises";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
 import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
@@ -229,8 +231,11 @@ import {
   resolveFrontier,
 } from "./frontier";
 export type Lord = {
+  drillDay?: number;
+  drilledCompany?: number;
   recalledWeek?: number;
   retreats?: Partial<Record<number, Retreat>>;
+  fieldLosses?: Partial<Record<number, Retreat["lost"]>>;
   nextRally?: number;
   fieldHealth?: Partial<Record<number, number>>;
   levy?: number[];
@@ -1121,6 +1126,10 @@ function companyBonus(
   };
 }
 
+function lastRout(p: Lord) {
+  const id = activeId(p);
+  return p.retreats?.[id]?.lost ?? p.fieldLosses?.[id];
+}
 // A scouting estimate, not a simulated outcome. Formation, abilities and critical
 // strikes can overturn it. Do not query unseen reserves or reveal an ambush.
 export function scoutClash(w: World, s: Side, at: number) {
@@ -1172,7 +1181,7 @@ export function scoutClash(w: World, s: Side, at: number) {
     (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
   const risk =
     ratio < 0.83 ? "Outmatched" : ratio > 1.2 ? "Advantage" : "Even match";
-  const loss = w.sides[s].retreats?.[activeId(w.sides[s])]?.lost;
+  const loss = lastRout(w.sides[s]);
   const rematch =
     loss &&
     loss.against === enemy.id &&
@@ -1573,9 +1582,9 @@ export type Spoils = {
   ore: number;
   item?: string;
   captured?: string[];
-  routed?: { at: number; lost: number; fitted: number };
+  routed?: { at: number; lost: number; fitted: number; regroup?: boolean };
 };
-export function rewards(w: World, q: Challenge): Spoils {
+export function rewards(w: World, q: Challenge, victor?: Side): Spoils {
   if (q.replay)
     return {
       gold: 0,
@@ -1596,6 +1605,17 @@ export function rewards(w: World, q: Challenge): Spoils {
     w.sides[q.attacker].firstClears?.includes(q.at);
   let xp = repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4;
   let outgrown = false;
+  if (w.grand && q.type === "field") {
+    const winner = victor ?? q.attacker;
+    const loser = w.sides[other(winner)];
+    // Before committing, the targeted army may not be the active one.
+    xp = fieldXp(
+      w.sides[winner],
+      loser,
+      victor === undefined ? companyAt(loser, q.at)?.team : undefined,
+    );
+    outgrown = xp < 150;
+  }
   if (
     (w.road || w.bells || w.winter || w.emerald || w.karth || w.cinder) &&
     q.type === "neutral" &&
@@ -1743,9 +1763,6 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   }
   const duel = rivalFight(w, q);
   spendFavour(w, q);
-  if (q.type === "field")
-    for (const lord of w.sides.slice(0, 2))
-      if (lord.retreats) delete lord.retreats[activeId(lord)];
   const guards = defendingGate(w, q)
     ? w.sides[other(attacker)].garrison
     : undefined;
@@ -1753,6 +1770,15 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const attackingWin = duel ? fight.won === (attacker === 0) : fight.won;
   const victor = attackingWin ? attacker : other(attacker);
   const loser = other(victor);
+  const routed = w.sides[loser];
+  const previous = lastRout(routed);
+  const regroup =
+    type === "field" && w.grand && previous && w.day - previous.day < 7;
+  if (type === "field")
+    for (const lord of w.sides.slice(0, 2)) {
+      if (lord.retreats) delete lord.retreats[activeId(lord)];
+      if (lord.fieldLosses) delete lord.fieldLosses[activeId(lord)];
+    }
   const v = siteAt(w, at)!;
   const reinforcements =
     q.underground === undefined ? support(w, victor, at) : [];
@@ -1794,13 +1820,15 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   }
   if (!attackingWin || type === "field") {
     w.sides[loser].position =
-      type === "field" ? refuge(w, loser, at) : home[loser];
+      type === "field" && !regroup ? refuge(w, loser, at) : home[loser];
     w.sides[loser].moves = 0;
     delete w.sides[loser].destination;
     note(
       w,
       leader(w, loser) +
-        " fell back to " +
+        (regroup
+          ? " lost twice in seven days and regrouped at "
+          : " fell back to ") +
         w.map[w.sides[loser].position].name +
         ".",
     );
@@ -1904,7 +1932,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     e.charge += hp.filter(
       (h, i) => !h && (duel && victor === 1 ? i < 4 : i >= 4),
     ).length;
-  const reward = rewards(w, q);
+  const reward = rewards(w, q, victor);
   if (
     (w.grand || v?.kind === "F" || v?.kind === "D") &&
     q.type === "neutral" &&
@@ -1976,7 +2004,12 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       recordRetreat(w, loser);
       const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
       if (victor === 1)
-        reward.routed = { at: w.sides[0].position, lost: taken.length, fitted };
+        reward.routed = {
+          at: w.sides[0].position,
+          lost: taken.length,
+          fitted,
+          ...(regroup ? { regroup: true } : {}),
+        };
       else {
         const report = parley(w);
         if (report) note(w, report);
@@ -2092,7 +2125,7 @@ function* upkeep(w: World) {
 }
 
 export const catchUp = welcomeRecruit;
-export function govern(w: World, s: Side) {
+export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   const p = w.sides[s],
     save = p.save;
   planRecovery(w, s);
@@ -2127,7 +2160,7 @@ export function govern(w: World, s: Side) {
       specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
   const nextBuild = (w.grand ? [keepId, ...order] : [...order, keepId]).find(
-    (i) => project(p, i).available,
+    (i) => (i !== keepId || keepTier(p) < keepLimit) && project(p, i).available,
   );
   if (nextBuild !== undefined) {
     // When construction would stall, price the entire shortfall before buying.
@@ -2181,6 +2214,7 @@ export function govern(w: World, s: Side) {
     (seat === home[s] || save.gold >= commission + 300)
   )
     muster(w, s, fresh.slice(0, 4), undefined, seat);
+  coachReserve(w, s);
   // Protect the most exposed income and call reserves to a threatened gate.
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
@@ -2343,6 +2377,7 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
+  const reachRisk = scoutReach(w, 1, nav);
   const challenge = intercept(w, 1, nav);
   const advance = rivalAdvance(w, nav.board);
   // With three companies, send the third toward a public objective even
@@ -2473,6 +2508,18 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       };
     })
     .sort((a, b) => b.value - a.value);
+  if (
+    reachRisk.length &&
+    !challenge &&
+    !relief &&
+    !w.road?.ceremony &&
+    candidates.length
+  ) {
+    const alternative = candidates.find(
+      (c) => c.value > 0 && !exposedApproach(nav, reachRisk, 1, c.at),
+    );
+    if (alternative) return alternative;
+  }
   return candidates[0];
 }
 function moveRival(w: World, trace?: number[]) {
@@ -2574,9 +2621,11 @@ function* continueRival(w: World, trace?: number[]): Generator<TurnStep> {
         side: 1,
         captain: lord.save.team[0],
         action:
-          id === 0 && (breakout(w) ?? Infinity) <= w.day
-            ? "Company I · Breaking the blockade"
-            : "Company " + (id + 1) + " · Marching",
+          lord.drillDay === w.day && lord.drilledCompany === id
+            ? "Company " + (id + 1) + " · Barracks drills"
+            : id === 0 && (breakout(w) ?? Infinity) <= w.day
+              ? "Company I · Breaking the blockade"
+              : "Company " + (id + 1) + " · Marching",
       };
       yield status;
       const start = lord.position;

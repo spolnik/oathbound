@@ -4051,3 +4051,79 @@ test("Cinder Throne breaks the crown without clearing extra lairs", async ({
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Crown of ash");
 });
+test("Grand forecasts a visible interception and previews a shorter ride without spending MP", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true);
+  const book = emptyBook();
+  w.sides[1].position = 9802;
+  w.sides[1].save.xp.fill(2000);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  const target = page.locator('.mapPlace[data-site="72"]');
+  await target.press("Enter");
+  const warning = page.getByLabel("Interception risk");
+  await expect(warning).toContainText("Outmatched");
+  await expect(page.locator(".reachMark")).toHaveCount(1);
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  await page.screenshot({ path: ".cache/at-risk.jpg" });
+  await button(page, "Preview shorter ride").click();
+  await expect(warning).toHaveCount(0);
+  await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await target.press("Enter");
+  await expect(warning).toBeVisible();
+  await page.screenshot({ path: ".cache/at-risk-small.jpg" });
+  await warning.getByTitle("Inspect rival company").click();
+  await expect(page.getByLabel("Scouting report")).toContainText("Outmatched");
+  await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+});
+
+test("Grand drills an inactive reserve for gold and keeps the veterans ready after reload", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    p = w.sides[0],
+    book = emptyBook();
+  p.castleTier = 2;
+  p.built = [2];
+  p.upgrades = { 2: 2 };
+  p.save.xp.fill(xpAtLevel(p.save, 11));
+  const recruits = [19, 20, 21, 22];
+  p.save.roster.push(...recruits);
+  recruits.forEach((id) => (p.save.xp[id] = 0));
+  p.companies = [{ id: 1, position: p.position, moves: 2, team: recruits }];
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+  };
+  await resume();
+  await button(page, "Manage armies").click();
+  const dialog = page.getByRole("dialog", { name: "Manage armies" });
+  await dialog
+    .getByRole("button", { name: /Lethiel/ })
+    .first()
+    .click();
+  await expect(dialog.getByLabel("Company drills")).toContainText("Lv 1 → 3");
+  await button(page, "Train company · 180 gold").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/drill-orders.jpg" });
+  await button(page, "Train company · 180 gold").click();
+  await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+  await expect(button(page, /Lead army 2/)).toContainText("0 MP");
+  await page.reload();
+  await resume();
+  await expect(button(page, /Lead army 2/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(button(page, /Lead army 2/)).toContainText("Drilled");
+  await button(page, "Manage armies").click();
+  await expect(dialog.getByLabel("Company drills")).toContainText("Lv 3 → 5");
+  await expect(dialog.getByLabel("Company drills")).toContainText(
+    "instructors return tomorrow",
+  );
+});

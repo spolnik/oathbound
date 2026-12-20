@@ -1,0 +1,77 @@
+// Compare paired marches, with the same seeds, strategies and difficulty.
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const inputs = process.argv.slice(2);
+assert(inputs.length, "Provide at least one --trace-fields JSONL file");
+const sum = (items) => items.reduce((n, x) => n + x, 0);
+function median(days) {
+  if (!days.length) return "—";
+  days.sort((a, b) => a - b);
+  return (
+    (days[Math.floor(days.length / 2)] +
+      days[Math.floor((days.length - 1) / 2)]) /
+    2
+  );
+}
+let keys;
+for (const file of inputs) {
+  const bytes = readFileSync(file);
+  const wars = bytes
+    .toString(bytes[0] === 255 ? "utf16le" : "utf8")
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line));
+  const cases = new Set(
+    wars.map((w) => [w.seed, w.veteran, w.strategy].join("/")),
+  );
+  assert.equal(wars.length, cases.size, "Duplicate trials");
+  if (keys) assert.deepEqual(keys, cases, "Mismatched samples");
+  keys = cases;
+  for (const w of wars)
+    assert.equal(
+      w.fieldDefeats,
+      w.fields?.filter((f) => !f.won).length ?? 0,
+      "Rerun with --trace-fields",
+    );
+  for (const veteran of [false, true]) {
+    const rows = wars.filter((w) => w.veteran === veteran);
+    if (!rows.length) continue;
+    const fields = rows.flatMap((w) => w.fields ?? []);
+    const losses = fields.filter((f) => !f.won);
+    const wings = losses.filter((f) => f.rows[0].id !== 0);
+    const completed = rows.filter((w) => w.won !== "timeout");
+    const recovered = rows.filter((w) => w.firstField === "lost");
+    const builders = rows.filter((w) => w.strategy === "Builder");
+    const worst = rows.reduce((a, b) =>
+      a.fieldDefeats >= b.fieldDefeats ? a : b,
+    );
+    console.log(
+      JSON.stringify({
+        file,
+        veteran,
+        count: rows.length,
+        finished: completed.length,
+        median: median(completed.map((w) => w.day)),
+        wins: rows.filter((w) => w.won === 0).length,
+        firstFieldLoss: recovered.length,
+        recovered: recovered.filter((w) => w.won === 0).length,
+        builders: builders.length,
+        stoneTenDays: builders.filter((w) => w.stoneDays >= 10).length,
+        fields: fields.length,
+        losses: losses.length,
+        wingLosses: wings.length,
+        outleveledWings: wings.filter((f) => {
+          const [us, them] = f.rows.map((row) => sum(row.lv) / row.lv.length);
+          return them - us >= 3;
+        }).length,
+        repeatWithinTwoDays: losses.filter(
+          (f) => f.rows[0].recovery !== null && f.rows[0].recovery <= 2,
+        ).length,
+        drills: [0, 1].map((s) => sum(rows.map((w) => w.drills?.[s] ?? 0))),
+        idle: sum(rows.map((w) => w.idle)),
+        worst: [worst.seed, worst.strategy, worst.fieldDefeats],
+      }),
+    );
+  }
+}

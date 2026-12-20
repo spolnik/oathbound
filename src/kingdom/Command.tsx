@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Crown, Flag, Plus, X } from "lucide-react";
+import { drillPlan, runDrill } from "./exercises";
+import { Crown, Flag, Plus, X, Swords } from "lucide-react";
 import { highestLevelFirst, names } from "../game";
 import { Face } from "../ui";
 import {
@@ -22,8 +23,13 @@ import { keepTier, tiers, tierNames } from "./town";
 import { locationName, wounded, type World } from "./world";
 import "./command.css";
 
-type Props = { w: World; lead: (id: number) => void; open: () => void };
-export function Commands({ w, lead, open }: Props) {
+type Props = {
+  w: World;
+  lead: (id: number) => void;
+  open: () => void;
+  apply: (next: World) => void;
+};
+export function Commands({ w, lead, open, apply }: Props) {
   const p = w.sides[0],
     list = armies(p);
   return (
@@ -49,7 +55,12 @@ export function Commands({ w, lead, open }: Props) {
             <span>
               <b>{names[a.team[0]]}</b>
               <em>
-                {left(a)} MP{recoveryDay(p, a.team) ? " · −50%" : ""}
+                {left(a)} MP
+                {p.drillDay === w.day && p.drilledCompany === a.id
+                  ? " · Drilled"
+                  : recoveryDay(p, a.team)
+                    ? " · −50%"
+                    : ""}
               </em>
             </span>
           </button>
@@ -61,6 +72,104 @@ export function Commands({ w, lead, open }: Props) {
           </button>
         )}
       </div>
+      <Drill
+        key={activeId(p)}
+        w={w}
+        company={activeId(p)}
+        apply={apply}
+        compact
+      />
+    </section>
+  );
+}
+
+function Drill({
+  w,
+  company,
+  apply,
+  compact = false,
+}: {
+  w: World;
+  company: number;
+  apply: (next: World) => void;
+  compact?: boolean;
+}) {
+  const plan = drillPlan(w, 0, company);
+  const [expanded, show] = useState(false);
+  if (!plan || (compact && plan.reason)) return null;
+  const { army, gold, benchmark, recruits, reason } = plan;
+  const visible = !compact || expanded;
+  return (
+    <section className="companyDrill" aria-label="Company drills">
+      <button
+        className="drillSummary"
+        aria-expanded={visible}
+        disabled={!compact}
+        onClick={() => show(!expanded)}
+      >
+        <Swords size={16} />
+        Barracks drills{" "}
+        <span>
+          {recruits.length} eligible{compact ? (expanded ? " −" : " +") : ""}
+        </span>
+      </button>
+      {visible && (
+        <>
+          <p>
+            One company per day. Train up to Lv {benchmark}, one below your
+            fourth highest knight.
+          </p>
+          <div>
+            {recruits.map((r) => (
+              <span key={r.id}>
+                <Face id={r.id} />
+                <span>
+                  {names[r.id]}
+                  <b>
+                    Lv {r.from} → {r.to}
+                  </b>
+                </span>
+              </span>
+            ))}
+          </div>
+          {reason ? (
+            <p>
+              {reason} · {gold} gold
+            </p>
+          ) : (
+            <>
+              <p>
+                Uses all {left(army)} MP and cancels this company’s route.
+                Wounds remain.
+              </p>
+              <button
+                className="secondary"
+                onClick={() => {
+                  const next = structuredClone(w);
+                  if (runDrill(next, 0, company)) {
+                    next.log.unshift(
+                      "Day " +
+                        w.day +
+                        " · Barracks drills cost " +
+                        gold +
+                        " gold. " +
+                        recruits
+                          .map((r) => names[r.id] + " reached Lv " + r.to)
+                          .join(" · "),
+                    );
+                    next.log.length = Math.min(60, next.log.length);
+                    selectArmy(next, 0, company);
+                    apply(next);
+                    show(false);
+                  }
+                }}
+              >
+                Train company · {gold} gold
+              </button>
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -224,6 +333,11 @@ export function Council({
           independently.
         </p>
       </section>
+      {original &&
+        team.length === original.team.length &&
+        team.every((id, i) => original.team[i] === id) && (
+          <Drill w={w} company={original.id} apply={apply} />
+        )}
       <div className="guardPicker">
         <small>Available knights · Select again to remove</small>
         {!choices.length && (

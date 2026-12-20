@@ -646,7 +646,9 @@ function Realm({
                     : pending?.type === "last"
                       ? "The gates have fallen. Your marching party returns to defend the keep."
                       : reward?.routed
-                        ? "Your company fell back to " +
+                        ? (reward.routed.regroup
+                            ? "Two field defeats in seven days. Your company regrouped at "
+                            : "Your company fell back to ") +
                           w.map[reward.routed.at].name +
                           "." +
                           (reward.routed.lost
@@ -1132,7 +1134,12 @@ function Realm({
                   villages. Reclaim a village or buy grain in the war council.
                 </p>
               )}
-              <Commands w={w} lead={lead} open={() => showCouncil(true)} />
+              <Commands
+                w={w}
+                apply={takeCommand}
+                lead={lead}
+                open={() => showCouncil(true)}
+              />
               {tab === "Map" ? (
                 <>
                   {selected === halt && !journey && !turn && (
@@ -2011,8 +2018,9 @@ function Destination({
                   </p>
                   {loot?.outgrown && (
                     <p>
-                      Reduced XP · Send a lower-level company to train against
-                      these guards.
+                      {type === "field"
+                        ? "Reduced XP · Your army outlevels this company. Captured gear is unaffected."
+                        : "Reduced XP · Send a lower-level company to train against these guards."}
                     </p>
                   )}
                   {type === "field" && <Scouting w={w} at={selected} />}
@@ -2725,9 +2733,11 @@ function Journal({
         {w.grand && (
           <>
             Losing a field battle costs the defeated party its equipment. They
-            retreat to the nearest free stronghold. The quartermaster equips
-            compatible spares in every slot. Each stripped knight can draw one
-            basic weapon and chestplate if needed.{" "}
+            retreat to the nearest free stronghold. Two consecutive field
+            defeats within seven days send the company to the capital to
+            regroup. The quartermaster equips compatible spares in every slot.
+            Each stripped knight can draw one basic weapon and chestplate if
+            needed.{" "}
           </>
         )}
         Defeating the rival army gives you every piece of equipment its four
@@ -2777,6 +2787,14 @@ function Journal({
         forest edge, set an ambush to conceal your company until it marches or a
         rival comes within two steps. Hidden armies cannot reinforce allies.
       </p>
+      {w.grand && (
+        <p>
+          Red arrows mark places visible enemies might reach on their next
+          march. The estimate uses ordinary roads across explored ground. Hidden
+          companies, special routes and supplies can change the outcome. Choose
+          Preview shorter ride to check an earlier stop before committing.
+        </p>
+      )}
       <h2>Field command</h2>
       <p>
         Open Manage armies to choose a commander and up to three companions. A
@@ -2785,6 +2803,16 @@ function Journal({
         separately. Select a commander to continue their route. Army I defends
         the capital after a breach. Disband other armies at home before moving.
       </p>
+      {w.grand && (
+        <p>
+          With Barracks, one company per day can drill before moving at the
+          capital or a castle town. Spend 45 gold per trainee and all of that
+          company’s movement to reach the next level. Tier II Barracks grant two
+          levels to knights five or more levels below the drill limit. Open
+          Manage armies to see who can train. Field victories earn less XP if
+          the winning company averages at least three levels above its opponent.
+        </p>
+      )}
       <h2>Castle upgrades</h2>
       <p>
         {w.grand

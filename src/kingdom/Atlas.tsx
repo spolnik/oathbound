@@ -1,3 +1,4 @@
+import { scoutReach, marchRisk, exposure } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
 import { WinterMark } from "./WinterWatch";
@@ -323,6 +324,15 @@ export function Atlas({
     H = th * rows,
     cell = (x: number, y: number) => x + y * cols;
   const path = nav.plan(selected);
+  const reach = useMemo(() => scoutReach(w, 0, nav), [w, nav]);
+  const risk = marchRisk(w, nav, reach, path);
+  const watch =
+    !journey &&
+    !w.pending &&
+    risk &&
+    (selected === player.position || !!path?.today.length)
+      ? risk
+      : undefined;
   const contact = review && scoutClash(w, 0, selected);
   const p = player.position,
     enemy = rival.position;
@@ -1195,10 +1205,26 @@ export function Atlas({
               {route.map((id, j) => {
                 const { x, y } = position(b, id),
                   a = position(b, route[j - 1] ?? p);
-                const color = j < path!.today.length ? "#aafd78" : "#ffcb71";
+                const exposed =
+                  j < path!.today.length && exposure(nav, reach, 0, id);
+                const color = exposed
+                  ? "#ff7765"
+                  : j < path!.today.length
+                    ? "#aafd78"
+                    : "#ffcb71";
                 const stop = path!.ends.indexOf(id);
                 return (
                   <g key={id} transform={"translate(" + x + " " + y + ")"}>
+                    {exposed && Math.hypot(x - a.x, y - a.y) <= tw * 2 && (
+                      <line
+                        x1={a.x - x}
+                        y1={a.y - y}
+                        stroke="#dd3429"
+                        opacity=".52"
+                        strokeWidth={7}
+                        strokeLinecap="round"
+                      />
+                    )}
                     {livingTravel && Math.hypot(x - a.x, y - a.y) > tw * 2 && (
                       <g className="livingLine">
                         <line
@@ -1242,6 +1268,17 @@ export function Atlas({
                           ")"
                         }
                       />
+                    )}
+                    {watch?.at === id && (
+                      <g className="reachMark" transform="translate(54,4)">
+                        <path
+                          d="M-17 -12 H17 V9 L0 21 L-17 9 Z"
+                          fill="#6a1e19"
+                          stroke="#ffc290"
+                          strokeWidth="2"
+                        />
+                        <Swords x={-10} y={-9} size={20} color="#ffe7bc" />
+                      </g>
                     )}
                     {foraging.has(id) && !foraging.has(route[j - 1]) && (
                       <g data-forage={id} transform="translate(0,-29)">
@@ -1424,7 +1461,50 @@ export function Atlas({
           <i className="locator" />
         </div>
       )}
-      <div className="mapStatus" aria-live="polite">
+      <div
+        className="mapStatus"
+        aria-live="polite"
+        data-exposed={watch && !locked && !contact ? true : undefined}
+      >
+        {watch && !locked && !contact && (
+          <div
+            className="marchExposure"
+            role="status"
+            aria-label="Interception risk"
+          >
+            <button
+              title="Inspect rival company"
+              onClick={() => {
+                const at = watch.threat.a.position;
+                select(at);
+                focus(at);
+              }}
+            >
+              <Swords size={16} />{" "}
+              {watch.threat.report.risk === "Outmatched"
+                ? "Outmatched by"
+                : watch.threat.report.risk === "Advantage"
+                  ? "Advantage over"
+                  : "Even match with"}{" "}
+              {names[watch.threat.a.team[0]]}
+            </button>
+            <span>
+              {watch.at === p
+                ? "Rival may reach you next turn"
+                : "Rival may reach today’s stop"}
+            </span>
+            {watch.shorter !== undefined && (
+              <button
+                onClick={() => {
+                  select(watch.shorter!);
+                  focus(watch.shorter!);
+                }}
+              >
+                Preview shorter ride
+              </button>
+            )}
+          </div>
+        )}
         {journey ? (
           <>
             <Flag />
@@ -1454,7 +1534,8 @@ export function Atlas({
               {path.days ? "Ride on" : "Confirm"} <Flag size={14} />
             </button>
           </>
-        ) : hover !== undefined && hover !== p ? (
+        ) : watch && selected === p ? null : hover !== undefined &&
+          hover !== p ? (
           <span>
             {siteName(hover)} · {cursor ? cursor.cost + " MP" : "Blocked"}
           </span>

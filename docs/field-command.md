@@ -1,0 +1,50 @@
+# Field command in Grand campaigns
+
+## Before a march
+
+A red stretch of the route shows where a visible rival could reach on its next move. The estimate follows ordinary movement costs on explored ground, including adjacent interception. It excludes hidden companies, special passages and private supply information. A clear path carries no guarantee against an ambush.
+
+Select the warning to inspect the rival. **Preview shorter ride** selects the last earlier stop outside the predicted reach of all visible rivals, if one is reachable today. Neither action spends movement. You still decide where to ride. Enemy armies that begin their move beside a player picket still have to fight. For optional marches rival commanders consider another objective when an outmatched company would walk into a visible threat.
+
+## Barracks drills and recovery
+
+Open **Manage armies** and select an existing company. When a drill is available the active company also has a shortcut on the map. The preview shows each trainee’s level change and the total cost.
+
+- Build Barracks and start with a full day of movement at your capital or an owned castle town. Instructors serve one company a day. Each trainee costs 45 gold. Drills consume the company’s movement and clear its planned route.
+- The fourth highest knight in the roster sets the ceiling one level below them. Each eligible knight advances to the next level. Tier II or better Barracks advance a knight by two levels when at least five below the ceiling. Injuries and stored training XP stay intact.
+- A field win usually earns 150 base XP. For each full level of average advantage beyond two, subtract 30 XP down to a minimum of 30. The winner still takes all equipped items. The lower reward applies to the actual winning company, including a defender.
+- A defeated company retreats to the nearest free stronghold. Two consecutive field defeats less than seven days apart send it to the capital. Victory in the field resets the streak. Weekly rallies remain specific to Ironhold, Frozen Pass and Cinder Throne.
+
+## What the simulations show
+
+Each row covers the authored map and Highroad1–7 with four openings. All 192 wars finished within 180 days. The previous checkpoint is local main 91c725f. The new rules have two runs per seed. The direct script ignores the player warning. The cautious script scores an exposed approach 85 points lower when outmatched and considers alternate objectives. The same simulation seed can produce different random draws after the first changed decision.
+
+| Rules and orders | Difficulty | Median day | Wins / 32 | Field losses | Second and third company losses | Lost again within two days | Most losses in one war |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous checkpoint | Normal | 38 | 16 | 149 | 94 | 28 | 34 |
+| Previous checkpoint | Veteran | 40 | 12 | 199 | 124 | 44 | 24 |
+| Direct | Normal | 41.5 | 14 | 192 | 132 | 49 | 53 |
+| Direct | Veteran | 41.5 | 16 | 229 | 170 | 32 | 31 |
+| Cautious | Normal | 42 | 18 | 107 | 78 | 17 | 19 |
+| Cautious | Veteran | 41 | 13 | 193 | 130 | 19 | 24 |
+
+**The warning matters.** Across both difficulties the direct script lost 421 field fights, up from 348 before the changes. Following the warning brought the total to 300. Immediate repeat losses fell from 81 to 36 across those two new samples. The script made fewer risky attacks, so these totals alone cannot establish that players will enjoy the pacing. The direct Highroad1 Normal Blockader still lost 53 field fights before defeat on day 133. Inspect that long war and the day 117 Veteran Raider on the authored map next.
+
+The older 50 and 54 defeat reports predate the current battle rules. The starting checkpoint reproduced three losses on Highroad3 Normal Builder and two on Highroad4 Veteran Raider. With the new rules, the direct pair lost 16 and seven. The cautious pair lost eight and five.
+
+**Keep development.** Four of eight Normal Builders had a stone citadel for at least ten days in each new sample. In a separate experiment the scripted Raider stopped keep upgrades at tier II while the rival kept the normal building policy. All 32 Raiders finished with a reinforced keep. Direct Raiders won three Normal and one Veteran. Cautious Raiders won four Normal and three Veteran. All 11 victories were conquests. Highroad2 Normal took 140 days in the cautious sample.
+
+**Other realms.** Twenty checks covered both endings and difficulties on one map per remaining realm. All finished. Veteran Ember6 still lost 15 and 22 field fights, Seam3 lost 19 and 17, and Flurry9 lost eight and 11. Blackwood Normal finished on days 29 and 24. These are spot checks. The 50–70 day Normal target and unaided player recovery still need work.
+
+## Reproduce
+
+Run from the repository root. Supply the same case set to each report. For a single outlier, append `--case=1-Normal-Blockader` to a simulation that includes seed 1.
+
+```sh
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields > direct.jsonl
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --cautious > cautious.jsonl
+node scripts/field-report.mjs direct.jsonl cautious.jsonl
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --reinforced > raid.jsonl
+node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --reinforced --cautious > cautious-raid.jsonl
+node scripts/field-report.mjs raid.jsonl cautious-raid.jsonl
+```

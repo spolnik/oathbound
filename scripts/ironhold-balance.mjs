@@ -9,6 +9,11 @@ const v = await createServer({
 });
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
+const { scoutReach, exposedApproach } = await load("exposure");
+const careful = process.argv.includes("--cautious");
+const reinforced = process.argv.includes("--reinforced");
+const traceFields = process.argv.includes("--trace-fields");
+const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
 const mail = process.argv.includes("--letters");
 const regional = mail || process.argv.includes("--stories");
 const { royalPost, interceptLetter, takeLetter, deliverLetter, knownLetters } =
@@ -22,7 +27,7 @@ const {
 } = await load("valleys");
 const { armies, selectArmy, left, activeId } = await load("armies");
 const { production, home } = await load("realms");
-const { randomFor, range } = await load("land");
+const { randomFor, range, land } = await load("land");
 const { ranks, knightLevel } = await v.ssrLoadModule("/src/game.ts");
 const { enlist, rescue } = await load("tavern");
 const { chooseRoad } = await load("ironhold");
@@ -212,6 +217,32 @@ function trial(seed, veteran, strategy) {
         if (ranks[id] >= 4) stats.fieldedLegend ??= day;
       }
       if (q.type === "field") {
+        if (traceFields) {
+          const b = land(w.chapter, w.seed, w.grand);
+          const rows = [p, r].map((lord, s) => {
+            const team = lord.save.team;
+            const prev = lord.retreats?.[activeId(lord)];
+            return {
+              id: activeId(lord),
+              team,
+              lv: team.map((id) => knightLevel(lord.save, id)),
+              hurt: team.filter((id) => world.wounded(w, s, id)).length,
+              gear: lord.save.gear.filter((g) => team.includes(g.owner)).length,
+              recovery: prev?.lost ? w.day - prev.lost.day : null,
+              refuge: prev?.at,
+              pos: lord.position,
+              fromHome: range(b.at(q.at), b.at(home[s]), b.cols),
+              rally: rallyOrder(w, s)?.order,
+            };
+          });
+          (stats.fields ??= []).push({
+            day,
+            at: q.at,
+            attacker: q.attacker,
+            won: f.won,
+            rows,
+          });
+        }
         stats.firstField ??= f.won ? "won" : "lost";
         if (!f.won) stats.firstFieldLoss ??= day;
         if (f.won && stats.firstFieldLoss) stats.fieldRecovery ??= day;
@@ -273,6 +304,7 @@ function trial(seed, veteran, strategy) {
     const n = world.navigation(w, 0),
       b = n.board;
     const targets = world.paths(w, 0, n);
+    const risks = careful && !c.ceremony ? scoutReach(w, 0, n) : [];
     // The council recommends one company. Leave the others on their fronts.
     const petition =
       c.ceremony?.side === 1 || c.appeals?.[0]?.until > w.day
@@ -439,8 +471,9 @@ function trial(seed, veteran, strategy) {
           patrol = id;
         }
       }
-      if (value > best) {
-        best = value;
+      const score = value - (exposedApproach(n, risks, 0, id) ? 85 : 0);
+      if (score > best) {
+        best = score;
         target = id;
       }
     }
@@ -451,12 +484,14 @@ function trial(seed, veteran, strategy) {
     resolve();
     return true;
   }
+  stats.drills = [0, 0];
   const initial = [...p.save.roster];
   if (diplomat) chooseRoad(w, "trail");
   for (let day = 1; day <= limit && w.winner === undefined; day++) {
     decisions();
     if (!raid && day === 1) world.build(w, 0, diplomat ? 1 : 0);
-    world.govern(w, 0);
+    world.govern(w, 0, reinforced ? 2 : 3);
+    if (p.drillDay === day) stats.drills[0]++;
     let moved = false;
     const before = p.wins + world.holdings(w, 0) + p.save.roster.length;
     for (const a of armies(p)) {
@@ -481,6 +516,7 @@ function trial(seed, veteran, strategy) {
     if (w.winner === undefined) {
       selectArmy(w, 0, 0);
       world.endDay(w);
+      if (r.drillDay === day) stats.drills[1]++;
       resolve();
     }
     record();
@@ -488,6 +524,7 @@ function trial(seed, veteran, strategy) {
   delete stats.previousSite;
   return {
     ...stats,
+    tier: keepTier(p),
     won: w.winner ?? "timeout",
     day: w.day,
     ending: c.ending ?? "unresolved",
@@ -517,8 +554,14 @@ try {
   const trials = Number(process.argv[2] ?? 4);
   for (let seed = 0; seed < trials; seed++)
     for (const veteran of [false, true])
-      for (const strategy of ["Builder", "Raider", "Diplomat", "Blockader"])
-        console.log(JSON.stringify(trial(seed, veteran, strategy)));
+      for (const strategy of reinforced
+        ? ["Raider"]
+        : ["Builder", "Raider", "Diplomat", "Blockader"])
+        if (
+          !only ||
+          only === [seed, veteran ? "Veteran" : "Normal", strategy].join("-")
+        )
+          console.log(JSON.stringify(trial(seed, veteran, strategy)));
 } finally {
   Math.random = original;
   await v.close();
