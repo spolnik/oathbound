@@ -196,6 +196,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [x] Phase 22 · Protect the grain villages, cut emergency imports, pursue the relief company and sign a settlement with consequences in Grand Blackwood ([8d1dd20](https://github.com/spolnik/oathbound/commit/8d1dd20)).
 - [x] Phases 21–24 · Forecast gate volleys and carry casualties into the keep. Both rulers can fortify a captured grain village for field surgery. Tested militia and posted defenders in both directions across reloads ([f0827a4](https://github.com/spolnik/oathbound/commit/f0827a4)).
 
+- [x] Battle opening · Starting effects appear together on the first frame. Tested immediate control at 1× and preserved the first siege volley ([2571962](https://github.com/spolnik/oathbound/commit/2571962)).
+- [x] Phase 19 · Open the Grand war table with M. Inspect dated scouts and trace cut income roads to the first known obstacle. Tested on desktop and phone layouts ([b432d8a](https://github.com/spolnik/oathbound/commit/b432d8a)).
+- [x] Phases 21–22 · Deliver wages to secure the ferrymen’s vote, hire order escorts and protect the deciding delegate. Darius now weighs guard strength and advances toward his declared objective. Tested lost patronage, reloads and 24 seeded wars ([47bd5cf](https://github.com/spolnik/oathbound/commit/47bd5cf), [eda8cbc](https://github.com/spolnik/oathbound/commit/eda8cbc)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -210,8 +214,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [ ] Phase 19 · Connect more regional services and conflicts to the roads. Expand the Underkeep, test recovery from lost sites and measure chunked rendering on devices.
 - [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
-- [ ] Phase 21 · Extend the contested middle of Normal wars. Normal median is 28.5 days against a 50–70 day target. No Normal Builder held a stone citadel for ten days. Retest the third army, injured companies and the retreat route.
-- [ ] Phase 22 · Make coronation competitive and carry more opening decisions into the late war. Test counterplay with returning players.
+- [ ] Phase 21 · Extend the contested middle of Normal wars. Normal median is 28 days against a 50–70 day target. One of four Normal Builders held a stone citadel for ten days. Retest the third army, injured companies and the retreat route.
+- [ ] Phase 22 · Test how to interrupt early Veteran coronations, restore the surrender route as a competitive alternative and carry more opening decisions into the late war. Test counterplay with returning players.
 - [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
 - [ ] Phase 24 · Complete The King’s Road, compare Normal and Veteran, test dragon readiness and measure voluntary replays with players.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.

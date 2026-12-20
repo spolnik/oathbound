@@ -12,29 +12,32 @@ The first sample of eight seeded unattended King's Road wars ended in four conqu
 
 Run `node scripts/ironhold-balance.mjs 4` in the project directory for paired Grand trials. This covers the authored map and Highroad1–3, with Builder, Raider and Diplomat strategies against the same two-ruler campaign on Normal and Veteran. The players use legal orders, the governor, recruitment and simulated combat. Their decision rules include accepting a rescue and an eligible oath automatically. The script does not measure whether a human can find or understand those offers.
 
-| Observation at `cb2baba` | Normal | Veteran |
+| Observation at `eda8cbc` | Normal | Veteran |
 | --- | ---: | ---: |
 | Completed within 90 days | 12 / 12 | 12 / 12 |
-| Scripted player victories | 12 / 12 | 10 / 12 |
-| Median finishing day | 28.5 | 29 |
-| First sighting or field encounter | Days 13–21 | Days 19–32 |
+| Scripted player victories | 9 / 12 | 6 / 12 |
+| Median finishing day | 28 | 30 |
+| First sighting or field encounter | Days 11–20 | Days 12–20 |
 | New Epic or higher recruited by day 10 | 12 / 12 | 12 / 12 |
-| New Epic or higher fielded by day 10 | 6 / 12 | 6 / 12 |
-| New Legendary or higher recruited by day 30 among wars reaching day 30 | 4 / 4 | 5 / 5 |
-| New Legendary or higher fielded by day 30 among wars reaching day 30 | 3 / 4 | 3 / 5 |
-| Second army commissioned | Days 9–15 | Days 9–17 |
-| Reached a stone citadel | 4 / 12 | 4 / 12 |
-| Builders with ten or more days at tier III | 0 / 4 | 2 / 4 |
-| Conquest / coronation / surrender, either side | 9 / 0 / 3 | 11 / 0 / 1 |
-| Wars with a dragon victory | 10 / 12 | 6 / 12 |
-| Consecutive losses at the same target | 0 | 4 |
+| New Epic or higher fielded by day 10 | 7 / 12 | 5 / 12 |
+| New Legendary or higher recruited by day 30 among wars reaching day 30 | 6 / 6 | 6 / 6 |
+| New Legendary or higher fielded by day 30 among wars reaching day 30 | 4 / 6 | 5 / 6 |
+| Second army commissioned | Days 9–15 | Days 9–18 |
+| Reached a stone citadel | 6 / 12 | 6 / 12 |
+| Builders with ten or more days at tier III | 1 / 4 | 1 / 4 |
+| Conquest / coronation / surrender, either side | 6 / 6 / 0 | 6 / 6 / 0 |
+| Wars with a dragon victory | 8 / 12 | 3 / 12 |
+| Consecutive losses at the same target | 4 | 5 |
 
-Fielding counts appearances in player-controlled encounters, excluding automatic gear replays. The recruitment scripts do not test discoverability. In the previous sample at `9f3330a`, median durations were 27 and 32.5 days. The two samples use matching map seeds, but different decisions change the sequence of random draws.
+Fielding counts appearances in player-controlled encounters, excluding automatic gear replays. The recruitment scripts do not test discoverability. At `cb2baba`, the same seeds produced median durations of 28.5 and 29 days, zero coronations and four surrenders. The new script records peak pledges and active votes separately. Diplomats can pay for escorts and avoid a siege during their ceremony. Both sides keep a company in place when leaving would break a majority. Decisions change the sequence of random draws.
 
-**Balance remains open.** Normal Raiders won on days 15, 27, 23 and 22. A Normal Builder kept a stone citadel for at most five days. Repeated same-site losses fell from eleven in one Veteran Builder trial before scouting to four across all Veteran trials. Neither side achieved coronation in this sample. Compare route protection and independent delegate escorts against direct conquest next. Keep Classic as the default until there is a competitive middle game.
+**Balance remains open.** Normal Raiders won all four wars on days 19, 30, 32 and 16. All four Normal Diplomats won by coronation. The scripted Normal Builder won once. Darius took three Veteran wins on the authored map and three on Highroad2. Test the time available to interrupt a ceremony and whether protecting grain or hiring escorts is too easy. Compare a dedicated blockade strategy with the other three. Keep Classic as the default until the middle game is competitive.
 
 ### How to try the latest systems
 
+- Start a battle with several field orders at 1×. Check the starting effects above each unit as soon as the battlefield appears. Play begins with the first action, damage tick or siege volley. Each opening order still has its own record.
+- On a Grand map press **M** or select **War table**. Search known sites, switch company, inspect dated enemy sightings and follow a cut supply road to its first known obstacle. In Grand Ironhold, check **Council** for the difference between a pledge and an active vote.
+- Deliver the wages by day 14 to let the ferrymen carry their own vote through blockades. In **War council**, a ruler with more gem towers or more iron mines can hire the corresponding order to escort one isolated delegate for 250 gold. A matching alliance adds two holdings. Losing the town or the lead ends the escort. Recalling it returns the order to service without refunding the fee. Escorts preserve votes only. Reopen the road to restore income.
 - Select **Try summoning** beside Gallery on the title screen. Practice uses the Kingdoms starting four and its 10 / 30 / 1,000 guarantees. Draw one or ten as often as you like. **View knight** opens their Gallery page. Returning to the main menu discards the entire practice session.
 - In Grand Ironhold, inspect a rival to compare levels, gear and injuries. Select Highcastle through **War council** to compare siege engines. Each captured grain village removes one archer. Fortify one captured village for a siege camp. Survivors carry their health percentage into the keep and the fallen stay down unless the camp restores 30% health to all four.
 - After losing a grain village, a ruler can buy four days of relief for 450 gold once per war. Capture the supplier to stop shipments. Cut both grain roads and beat the enemy's first company near either grain village to force surrender. Sign terms, then start a Grand Blackwood run with the inheritance option enabled to see the consequence.
