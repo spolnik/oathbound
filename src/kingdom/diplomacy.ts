@@ -86,11 +86,13 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
   for (let k = 0; k < count - 2; k++) {
     const [name, house, color] = heraldry[k];
     const distance = (i: number, j: number) =>
-      Math.abs((i % 9) - (j % 9)) +
-      Math.abs(Math.floor(i / 9) - Math.floor(j / 9));
+      w.grand
+        ? Math.abs(w.map[i].x - w.map[j].x) + Math.abs(w.map[i].z - w.map[j].z)
+        : Math.abs((i % 9) - (j % 9)) +
+          Math.abs(Math.floor(i / 9) - Math.floor(j / 9));
     const score = (i: number) =>
       Math.min(...w.sides.map((_, j) => distance(i, seatOf(w, j)))) +
-      (i % 9 > 4 === !!(k % 2) ? 1 : 0);
+      ((w.grand ? w.map[i].x > 7 : i % 9 > 4) === !!(k % 2) ? 1 : 0);
     const seat = w.map
       .flatMap((v, i) =>
         v.owner === null &&

@@ -1,16 +1,14 @@
-import { type Land, cols, rows, randomFor, banks, cell, noise } from "./land";
+import { type Land, randomFor, banks, noise } from "./land";
 import { castleTown } from "./citadels";
-import { createMap, home } from "./realms";
+import { home } from "./realms";
 
 export const tw = 38,
-  th = 29,
-  W = tw * cols,
-  H = th * rows;
-export const point = (k: number) => ({
+  th = 29;
+const project = (k: number, cols: number) => ({
   x: ((k % cols) + 0.5) * tw,
   y: (Math.floor(k / cols) + 0.5) * th,
 });
-export const position = (b: Land, id: number) => point(b.at(id));
+export const position = (b: Land, id: number) => project(b.at(id), b.cols);
 export const sizeOf = (kind: string) =>
   (
     ({
@@ -136,9 +134,14 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
   const g = canvas.getContext("2d", { alpha: false })!;
   const c = b.chapter,
     r = randomFor(991 + c * 131),
-    map = createMap(c, b.seed);
-  canvas.width = W;
-  canvas.height = H;
+    { cols, rows, map } = b;
+  const W = tw * cols,
+    H = th * rows,
+    point = (k: number) => project(k, cols);
+  const ratio = b.grand ? (window.innerWidth < 900 ? 0.5 : 0.7) : 1;
+  canvas.width = W * ratio;
+  canvas.height = H * ratio;
+  g.scale(ratio, ratio);
   g.fillStyle = [
     "#5c7935",
     "#365444",
@@ -162,8 +165,8 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
   ][c];
   paint.drawImage(a.ground, 0, 0, 1000, 762);
   g.globalAlpha = c === 2 ? 0.37 : c === 5 ? 0.56 : 0.78;
-  for (let j = 0; j < 3; j++)
-    for (let i = 0; i < 4; i++) {
+  for (let j = 0; j * 762 < H; j++)
+    for (let i = 0; i * 1000 < W; i++) {
       g.save();
       g.translate((i + (i % 2)) * 1000, (j + (j % 2)) * 762);
       g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
@@ -198,7 +201,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
   }
   // A continuous river bed with lighter shallows, undercut banks and ripples.
   const edges = (sign: number, y: number) => {
-    const { center, width } = banks(c, y / th - 0.5);
+    const { center, width } = banks(c, y / th - 0.5, cols);
     return (
       (center + 0.5 + sign * width) * tw +
       Math.sin(y * 0.083) * 3 +
@@ -257,7 +260,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
     for (const coord of track) {
       const x = (coord.x + 0.5) * tw,
         y = (coord.y + 0.5) * th;
-      const river = banks(c, coord.y);
+      const river = banks(c, coord.y, cols);
       if (Math.abs(coord.x - river.center) < river.width) {
         if (drawing) curves.push(path);
         path = new Path2D();
@@ -314,7 +317,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
     }
   }
   for (const j of b.crossings) {
-    const { y } = point(cell(57, j)),
+    const { y } = point(cols * j),
       l = edges(-1, y) - 24,
       h = edges(1, y) + 24;
     g.fillStyle = "#09121888";

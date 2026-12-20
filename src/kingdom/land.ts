@@ -1,3 +1,4 @@
+import { grandMap, grandPass } from "./grand";
 import { halls } from "../modes";
 import { campaign, createMap, seedKey, home, type Place } from "./realms";
 
@@ -7,7 +8,7 @@ export const cols = 105,
   offset = 45;
 export const cell = (x: number, y: number) => x + y * cols;
 export const xy = (i: number) => ({ x: i % cols, y: Math.floor(i / cols) });
-export const range = (a: number, b: number) =>
+export const range = (a: number, b: number, cols = 105) =>
   Math.hypot(
     (a % cols) - (b % cols),
     Math.floor(a / cols) - Math.floor(b / cols),
@@ -53,9 +54,9 @@ export function noise(x: number, y: number, seed: number) {
     0.32 * Math.sin(x * 1.45 + y * 1.2)
   );
 }
-export function banks(chapter: number, y: number) {
+export function banks(chapter: number, y: number, cols = 105) {
   const center =
-    57 +
+    (cols === 210 ? 111 : 57) +
     Math.sin(y * 0.28 + chapter) * 1.5 +
     Math.sin(y * 0.55 + chapter * 2) * 0.52;
   return { center, width: 1.55 + 0.48 * Math.cos(y * 0.37 + chapter) };
@@ -108,11 +109,29 @@ const outposts = [
 export const hallIndex = (chapter: number, id: number, site: Place) =>
   site.dungeon ?? (chapter + id) % 3;
 
-function build(chapter: number, seed = "", attempt = 0) {
+function build(chapter: number, seed = "", attempt = 0, grand = false) {
   const rng = randomFor(7286 + chapter * 973);
-  const map = createMap(chapter, seed);
+  const map = grand ? grandMap(chapter, seed) : createMap(chapter, seed);
+  const cols = grand ? 210 : 105,
+    rows = grand ? 130 : 65,
+    offset = map.length;
+  const cell = (x: number, y: number) => x + y * cols;
+  const xy = (k: number) => ({ x: k % cols, y: Math.floor(k / cols) });
+  const center = grand ? 111 : 57;
+  const posts = grand ? [] : outposts[chapter];
   const salt = seed ? (seedKey(seed) + attempt * 311) >>> 0 : 0;
   const points = map.map((v, i) => {
+    if (grand) {
+      const shift = () => Math.round((rng() - 0.5) * 3);
+      return cell(
+        v.x === 7
+          ? 103
+          : v.x === 8
+            ? 118
+            : Math.round(10 + 13.5 * v.x) + shift(),
+        grandPass(v.z / 2) + ([7, 8].includes(v.x) ? 0 : shift()),
+      );
+    }
     const col = i % 9,
       row = Math.floor(i / 9);
     const shift = () => Math.round((rng() - 0.5) * 4.5);
@@ -121,19 +140,21 @@ function build(chapter: number, seed = "", attempt = 0) {
     return cell(x, y);
   });
   // Spacious capitals and an accessible opening loop on the river road.
-  points[18] = cell(12, 32);
-  points[26] = cell(92, 32);
-  if (chapter === 0)
-    for (const [i, x, y] of [
-      [0, 12, 12],
-      [9, 9, 22],
-      [10, 20, 20],
-      [19, 22, 31],
-      [20, 32, 33],
-      [27, 10, 42],
-      [28, 22, 44],
-    ])
-      points[i] = cell(x, y);
+  if (!grand) {
+    points[18] = cell(12, 32);
+    points[26] = cell(92, 32);
+    if (chapter === 0)
+      for (const [i, x, y] of [
+        [0, 12, 12],
+        [9, 9, 22],
+        [10, 20, 20],
+        [19, 22, 31],
+        [20, 32, 33],
+        [27, 10, 42],
+        [28, 22, 44],
+      ])
+        points[i] = cell(x, y);
+  }
   const ids = Array.from({ length: cols * rows }, (_, i) => i + offset);
   points.forEach((v, i) => {
     ids[v] = i;
@@ -141,10 +162,10 @@ function build(chapter: number, seed = "", attempt = 0) {
   const at = (id: number) => (id < offset ? points[id] : id - offset);
   const surface: Ground[] = ids.map((_, i) => {
     const { x, y } = xy(i),
-      river = banks(chapter, y);
+      river = banks(chapter, y, cols);
     if (Math.abs(x - river.center) < river.width) return "water";
     const n = noise(x, y, chapter + (salt % 65413));
-    if (x < 5 + n || x > 99 + n || y < 5 + n || y > 59 + n)
+    if (x < 5 + n || x > cols - 6 + n || y < 5 + n || y > rows - 6 + n)
       return n > 0 || chapter > 3 ? "rock" : "wood";
     if (n > (chapter === 1 ? 0.36 : 0.78))
       return Math.sin(y * 0.4 + chapter + x * 0.15) >
@@ -165,9 +186,9 @@ function build(chapter: number, seed = "", attempt = 0) {
   };
   // Each pass has one horizontal bridge. No other road is allowed to fill in a stream.
   for (const row of campaign[chapter].passes) {
-    const y = 12 + row * 10;
+    const y = grand ? grandPass(row) : 12 + row * 10;
     crossings.push(y);
-    for (let x = 53; x <= 61; x++)
+    for (let x = center - 4; x <= center + 4; x++)
       surface[cell(x, y)] = water[cell(x, y)] ? "bridge" : "road";
   }
   for (const [a, site] of map.entries())
@@ -175,11 +196,14 @@ function build(chapter: number, seed = "", attempt = 0) {
       if (b <= a) continue;
       const start = xy(points[a]),
         end = xy(points[b]);
-      const cross = a % 9 === 4 && b === a + 1;
-      const mid = 12 + Math.floor(a / 9) * 10;
+      const cross = grand
+        ? site.x > 7 !== map[b].x > 7
+        : a % 9 === 4 && b === a + 1;
+      const mid = grand ? start.y : 12 + Math.floor(a / 9) * 10;
       const bend = ((seed ? twist() : rng()) - 0.5) * 4.2;
       const chain: number[] = [];
       if (
+        !grand &&
         !cross &&
         ((b - a === 10 && a !== 9) ||
           (b - a === 9 &&
@@ -194,7 +218,7 @@ function build(chapter: number, seed = "", attempt = 0) {
         len = Math.hypot(dx, dy);
       // A through-road skirts the buildings above each gate.
       const swing =
-        dy > 5 && Math.abs(dx) < 6
+        Math.abs(dy) > 5 && Math.abs(dx) < 6
           ? dx > 0
             ? -1
             : dx < 0
@@ -209,7 +233,15 @@ function build(chapter: number, seed = "", attempt = 0) {
           wave = Math.sin(t * Math.PI);
         let x = start.x + t * dx - (wave * bend * dy) / len;
         let y = start.y + t * dy + (wave * bend * dx) / len;
-        if (swing) {
+        if (grand && dy < -5 && swing) {
+          x =
+            start.x +
+            t * dx +
+            swing *
+              Math.sin(Math.PI * Math.min(1, t * 1.3)) ** 0.45 *
+              (home.includes(a) ? 5 : 3);
+          y = start.y + dy * t * t;
+        } else if (swing) {
           const radius = home.includes(b) ? 4.2 : 2.5;
           const tx = end.x + swing * radius;
           if (t < 0.68) {
@@ -274,7 +306,7 @@ function build(chapter: number, seed = "", attempt = 0) {
           surface[n] = "grass";
       }
   if (seed)
-    for (const [x, y] of outposts[chapter]) {
+    for (const [x, y] of posts) {
       for (let dx = -2; dx <= 2; dx++)
         for (let dy = -2; dy <= 2; dy++) {
           const k = cell(x + dx, y + dy);
@@ -317,26 +349,29 @@ function build(chapter: number, seed = "", attempt = 0) {
   const connected = new Set([points[18]]);
   for (const i of connected) for (const e of exits[i]) connected.add(e.cell);
   const chests = seed ? twist : rng;
-  for (let n = 0; n < 2000 && finds.size < 62; n++) {
+  for (
+    let n = 0;
+    n < (grand ? 8000 : 2000) && finds.size < (grand ? 165 : 62);
+    n++
+  ) {
     const k = Math.floor(chests() * ids.length);
-    if (seed && outposts[chapter].some(([x, y]) => range(cell(x, y), k) < 3.5))
-      continue;
+    if (seed && posts.some(([x, y]) => range(cell(x, y), k) < 3.5)) continue;
     if (!connected.has(k) || !["grass", "heath"].includes(surface[k])) continue;
     if (
       points.some(
         (i, j) =>
-          range(i, k) < 3.4 ||
+          range(i, k, cols) < 3.4 ||
           (Math.abs((i % cols) - (k % cols)) < (home.includes(j) ? 4 : 2.6) &&
             i > k &&
             i - k < cols * (home.includes(j) ? 9 : 7)),
       ) ||
-      [...finds.keys()].some((i) => range(at(i), k) < 5)
+      [...finds.keys()].some((i) => range(at(i), k, cols) < 5)
     )
       continue;
     finds.add(ids[k]);
   }
   const extras = new Map<number, Place>();
-  for (const [x, y, index] of outposts[chapter]) {
+  for (const [x, y, index] of posts) {
     const kind = index === -1 ? "D" : "F",
       dungeon = index === -1 ? undefined : index;
     const name =
@@ -355,10 +390,19 @@ function build(chapter: number, seed = "", attempt = 0) {
     });
   }
   for (const y of crossings) {
-    const x = Math.round(banks(chapter, y).center);
+    const x = Math.round(banks(chapter, y, cols).center);
     extras.set(ids[cell(x, y)], {
       kind: "P",
-      name: (y < 32 ? "North" : y > 32 ? "South" : "Central") + " Crossing",
+      name:
+        (grand
+          ? ["Northwatch", "Abbey", "Crown", "Mill", "Southwatch"][
+              (y - 10) / 27
+            ]
+          : y < 32
+            ? "North"
+            : y > 32
+              ? "South"
+              : "Central") + " Crossing",
       x,
       z: y,
       links: [],
@@ -384,13 +428,17 @@ function build(chapter: number, seed = "", attempt = 0) {
   }
   for (const [id, v] of extras)
     if (v.kind === "P") {
-      for (let x = 51; x <= 63; x++) {
+      for (let x = center - 6; x <= center + 6; x++) {
         const k = cell(x, v.z);
         if (surface[k] === "bridge") region[k] = id;
       }
     }
   return {
     seed,
+    cols,
+    rows,
+    map,
+    grand,
     extras,
     region,
     chapter,
@@ -415,15 +463,15 @@ function linked(b: Land) {
     [...b.extras.keys()].every((id) => seen.has(b.at(id)))
   );
 }
-export function land(chapter: number, seed = "") {
-  const key = chapter + "-" + seed;
+export function land(chapter: number, seed = "", grand = false) {
+  const key = (grand ? "grand-" : "") + chapter + "-" + seed;
   let board = cache.get(key);
   if (!board) {
-    board = build(chapter, seed);
-    if (seed) {
+    board = build(chapter, seed, 0, grand);
+    if (seed || grand) {
       for (let i = 1; i <= 12 && !linked(board); i++)
-        board = build(chapter, seed, i);
-      if (!linked(board)) board = { ...build(chapter), seed };
+        board = build(chapter, seed, i, grand);
+      if (!linked(board)) board = { ...build(chapter, "", 0, grand), seed };
     }
     if (cache.size >= 12) cache.delete(cache.keys().next().value!);
     cache.set(key, board);

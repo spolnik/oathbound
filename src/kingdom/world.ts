@@ -1,16 +1,4 @@
-import {
-  land,
-  search,
-  range,
-  cols,
-  rows,
-  cell,
-  xy,
-  terrainNames,
-  bounty,
-  offset,
-  hallIndex,
-} from "./land";
+import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
   awardPartyXp,
   canEquip,
@@ -34,7 +22,6 @@ import { craft } from "../forge";
 import { learn } from "../mastery";
 import {
   campaign,
-  createMap,
   home,
   sites,
   production,
@@ -146,6 +133,8 @@ import {
 } from "./diplomacy";
 import { courtTurns, frontierBattle, resolveFrontier } from "./frontier";
 export type Lord = {
+  grand?: boolean;
+  firstClears?: number[];
   formations?: Record<number, number[]>;
   court?: Court;
   contract?: Contract;
@@ -199,6 +188,7 @@ export type World = {
   scouts?: { day: number; intent: string; at: number };
   depths?: Underground;
   seed?: string;
+  grand?: boolean;
   portents?: Portents;
   convoys?: Convoy[];
   chapter: number;
@@ -261,14 +251,16 @@ export function reach(map: Place[], start: number[], steps: number) {
 }
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed),
+    board = land(w.chapter, w.seed, w.grand),
     k = board.at(i);
   return (
-    range(k, board.at(p.position)) <= sightRadius(p) ||
+    range(k, board.at(p.position), board.cols) <= sightRadius(p) ||
     p.companies?.some(
-      (a) => range(k, board.at(a.position)) <= sightRadius(p),
+      (a) => range(k, board.at(a.position), board.cols) <= sightRadius(p),
     ) ||
-    w.map.some((v, j) => v.owner === s && range(board.points[j], k) <= 11)
+    w.map.some(
+      (v, j) => v.owner === s && range(board.points[j], k, board.cols) <= 11,
+    )
   );
 }
 export function sight(w: World, s: Side) {
@@ -276,16 +268,16 @@ export function sight(w: World, s: Side) {
 }
 function explore(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed);
+    board = land(w.chapter, w.seed, w.grand);
   p.seen = [...new Set([...p.seen, ...sight(w, s)])];
   const marks = (p.scouted ??= []);
-  if (!marks.some((i) => range(i, board.at(p.position)) < 5))
+  if (!marks.some((i) => range(i, board.at(p.position), board.cols) < 5))
     marks.push(board.at(p.position));
 }
 export function siteAt(w: World, id: number): Place | undefined {
   const original = w.map[id];
   if (original) return original;
-  const extra = land(w.chapter, w.seed).extras.get(id);
+  const extra = land(w.chapter, w.seed, w.grand).extras.get(id);
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
 export function usePower(w: World, s: Side, to?: number) {
@@ -300,15 +292,18 @@ export function usePower(w: World, s: Side, to?: number) {
   return true;
 }
 export function locationName(w: World, id: number) {
-  const b = land(w.chapter, w.seed);
+  const b = land(w.chapter, w.seed, w.grand);
   return siteAt(w, id)?.name ?? terrainNames[b.surface[b.at(id)]];
 }
 export function navigation(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed),
+    board = land(w.chapter, w.seed, w.grand),
     allowed = new Uint8Array(board.ids.length);
+  const { cols, rows } = board;
+  const cell = (x: number, y: number) => x + y * cols;
   const light = (k: number, r: number) => {
-    const { x, y } = xy(k);
+    const x = k % cols,
+      y = Math.floor(k / cols);
     for (let j = Math.max(0, y - r); j <= Math.min(rows - 1, y + r); j++) {
       const span = Math.floor(Math.sqrt(r * r - (y - j) ** 2));
       allowed.fill(
@@ -432,6 +427,7 @@ export function startWorld(
   house: House = native(chapter),
   seed = "",
   count = 2,
+  grand = false,
 ): World {
   const c = campaign[chapter];
   function lord(side: Side): Lord {
@@ -448,6 +444,7 @@ export function startWorld(
     if (!side && bonus && !team.includes(c.bonus)) save.roster.push(c.bonus);
     return {
       save,
+      ...(grand ? { grand } : {}),
       society: found(side ? native(chapter, side) : house),
       wood: 6,
       stone: 6,
@@ -465,7 +462,8 @@ export function startWorld(
     day: 1,
     veteran,
     ...(seed ? { seed } : {}),
-    map: createMap(chapter, seed),
+    ...(grand ? { grand } : {}),
+    map: structuredClone(land(chapter, seed, grand).map),
     sides: [lord(0), lord(1)],
     log: [],
     patrols: [],
@@ -803,12 +801,13 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     v.next = w.day;
     note(w, v.name + " stands open to both armies.");
   }
-  if (cleared && i >= offset) (w.clearedSites ??= {})[i] = v.next;
+  if (cleared && i >= w.map.length) (w.clearedSites ??= {})[i] = v.next;
   w.patrols = w.patrols.filter((j) => j !== i);
   explore(w, s);
 }
 function collect(w: World, s: Side, id: number) {
-  if (!land(w.chapter, w.seed).finds.has(id) || w.taken?.includes(id)) return;
+  if (!land(w.chapter, w.seed, w.grand).finds.has(id) || w.taken?.includes(id))
+    return;
   const item = (["coffer", "timber", "crystal", "supplies"] as const)[
     Math.floor(Math.random() * 4)
   ];
@@ -912,10 +911,11 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
         });
     }
     p.position = i;
-    if (i < offset || land(w.chapter, w.seed).extras.has(i)) claim(w, s, i);
+    if (i < w.map.length || land(w.chapter, w.seed, w.grand).extras.has(i))
+      claim(w, s, i);
     else if (!nav.areas.has(nav.board.region[nav.board.at(i)]))
       collect(w, s, i);
-    if (i === to || (i >= offset && ++walked % 4 === 0)) explore(w, s);
+    if (i === to || (i >= w.map.length && ++walked % 4 === 0)) explore(w, s);
   }
   return true;
 }
@@ -955,12 +955,19 @@ export function rewards(w: World, q: Challenge): Spoils {
   if (q.type === "border") return { gold: 180, gems: 65, ore: 6, xp: 135 };
   const v = siteAt(w, q.at)!,
     duel = rivalFight(w, q);
+  const repeat =
+    w.grand &&
+    q.type === "neutral" &&
+    q.underground === undefined &&
+    hunting(w, q) === undefined &&
+    ["H", "B", "R"].includes(v.kind) &&
+    w.sides[q.attacker].firstClears?.includes(q.at);
   return {
     gold:
       (hunting(w, q) !== undefined ? 440 : duel ? 220 : 70 + v.level * 12) +
       (w.portents?.index === 2 ? 100 : 0),
     xp:
-      (duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4) +
+      (repeat ? 30 : duel ? 150 : v.kind === "H" ? 160 : 85 + v.level * 4) +
       (w.portents?.index === 6 ? 60 : 0),
     gems: duel ? 80 : v.kind === "T" ? 180 : v.kind === "R" ? 90 : 30,
     ore: (!duel && v.kind === "F" ? 14 : 4) + (w.portents?.index === 2 ? 6 : 0),
@@ -1056,6 +1063,13 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       (h, i) => !h && (duel && victor === 1 ? i < 4 : i >= 4),
     ).length;
   const reward = rewards(w, q);
+  if (
+    w.grand &&
+    q.type === "neutral" &&
+    q.underground === undefined &&
+    !p.firstClears?.includes(q.at)
+  )
+    (p.firstClears ??= []).push(q.at);
   const save = p.save;
   p.wins++;
   const participants = guards && victor !== attacker ? guards : save.team;
@@ -1216,7 +1230,9 @@ export function govern(w: World, s: Side) {
     if (!p.branches?.[c.id])
       specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
-  const nextBuild = [...order, keepId].find((i) => project(p, i).available);
+  const nextBuild = (w.grand ? [keepId, ...order] : [...order, keepId]).find(
+    (i) => project(p, i).available,
+  );
   if (nextBuild !== undefined) build(w, s, nextBuild);
   if (save.gold >= laborCost(w, s) + 300) hireBuilders(w, s);
   if (save.shards >= 100) {
@@ -1245,9 +1261,9 @@ export function govern(w: World, s: Side) {
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
   );
-  const b = land(w.chapter, w.seed);
+  const b = land(w.chapter, w.seed, w.grand);
   const danger = (id: number) =>
-    Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id))));
+    Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7)
     p.garrison = reserves(p).slice(0, 4);
   const exposed = w.map
@@ -1325,7 +1341,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         !p.seals.includes(at) &&
         p.seals.length < campaign[w.chapter].target;
       const frontier =
-        at >= offset
+        at >= w.map.length
           ? 0
           : [...reach(w.map, [at], 2)].filter((j) => !p.seen.includes(j))
               .length;
@@ -1349,7 +1365,10 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
               (v.owner === 0 ? 8 : 0) +
               (type ? 10 : 0) +
               frontier * 2 +
-              (ready(w, 1) ? (100 - (nav.board.at(at) % cols)) * 0.7 : 0) +
+              (ready(w, 1)
+                ? (nav.board.cols - 5 - (nav.board.at(at) % nav.board.cols)) *
+                  0.7
+                : 0) +
               (type && v.kind === "P" && p.wins >= 8 ? 16 : 0) -
               (type && tough ? 24 : 0);
       return {

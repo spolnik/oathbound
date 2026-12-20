@@ -44,8 +44,9 @@ export function councilOfWar(w: World, target: number) {
         (a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position),
       )
     : [];
-  const board = land(w.chapter, w.seed);
-  const distance = (a: number, b: number) => range(board.at(a), board.at(b));
+  const board = land(w.chapter, w.seed, w.grand);
+  const distance = (a: number, b: number) =>
+    range(board.at(a), board.at(b), board.cols);
   const retreat = own
     .filter((a) => {
       if (
@@ -95,7 +96,7 @@ export function maneuverStep(w: World, nav: Routes) {
     !encounterAt(w, 1, id) && nav.plan(id)?.days === 0;
   if (order.retreat.includes(a.id)) {
     const distance = (id: number) =>
-      range(nav.board.at(id), nav.board.at(home[1]));
+      range(nav.board.at(id), nav.board.at(home[1]), nav.board.cols);
     const roads = w.map
       .flatMap((v, i) => (v.owner === 1 ? [nav.plan(i)] : []))
       .flatMap((route) => route?.today ?? [])

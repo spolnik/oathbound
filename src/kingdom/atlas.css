@@ -747,3 +747,33 @@
   min-height: 32px;
   width: 100%;
 }
+
+.districtTitle {
+  border-left: 1px solid #d5ac7070;
+  padding-left: 10px;
+  color: #ffe0aa;
+  font-size: 13px;
+}
+@container (max-width: 470px) {
+  .rideMeter:has(.districtTitle) {
+    flex-wrap: wrap;
+    max-width: 160px;
+  }
+  .districtTitle {
+    width: 100%;
+    border-left: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 760px) {
+  .worldMap:has(.districtTitle) .almanac {
+    top: 76px;
+    left: 10px;
+    transform: none;
+    font-size: 11px;
+    gap: 5px;
+    padding: 6px;
+  }
+}

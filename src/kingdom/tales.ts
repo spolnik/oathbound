@@ -103,7 +103,9 @@ export function conclude(w: World, s: Side, reward: "coin" | "alliance") {
     v.kind === orders[c.order].kind ? [i] : [],
   );
   const distance = (i: number) =>
-    Math.abs((i % 9) - (home[s] % 9)) + Math.abs(Math.floor(i / 9) - 2);
+    w.grand
+      ? Math.abs(w.map[i].x - w.map[home[s]].x) + Math.abs(w.map[i].z - 4)
+      : Math.abs((i % 9) - (home[s] % 9)) + Math.abs(Math.floor(i / 9) - 2);
   const target =
     sites
       .sort((a, b) => distance(a) - distance(b))

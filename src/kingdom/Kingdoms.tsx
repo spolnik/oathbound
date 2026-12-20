@@ -24,6 +24,7 @@ import {
   tiers,
   tierNames,
   finishedAtTier,
+  keepPlan,
   injuryPenalty,
 } from "./town";
 
@@ -930,7 +931,7 @@ function Destination({
   );
   if (!v) {
     const prize =
-      land(w.chapter, w.seed).finds.has(selected) &&
+      land(w.chapter, w.seed, w.grand).finds.has(selected) &&
       !w.taken?.includes(selected);
     const candidate = companyAt(w.sides[1], selected);
     const rival =
@@ -1424,6 +1425,7 @@ function Town({
     income = daily(w, 0);
   const tier = keepTier(p),
     castle = project(p, keepId),
+    plan = keepPlan(p),
     count = finishedAtTier(p);
   const upgrading = p.work?.id === keepId ? p.work : undefined;
   return (
@@ -1500,11 +1502,15 @@ function Town({
             <strong>
               {upgrading
                 ? castle.name + " · " + timeLeft(w)
-                : count === buildings.length
+                : plan.ready
                   ? tier === 3
                     ? "Citadel complete"
                     : "Upgrade to " + castle.name
-                  : count + "/9 buildings at tier " + tiers[tier]}
+                  : count +
+                    "/" +
+                    plan.required +
+                    " buildings at tier " +
+                    tiers[tier]}
             </strong>
             <p>
               {upgrading
@@ -1517,9 +1523,16 @@ function Town({
                     : "Upgrade the remaining buildings to stone."
                   : castle.available
                     ? castle.benefit
-                    : "Finish all nine at this tier to unlock the " +
-                      castle.name +
-                      "."}
+                    : p.grand
+                      ? "Finish " +
+                        plan.required +
+                        " buildings at this tier." +
+                        (plan.proven
+                          ? ""
+                          : " Also earn a campaign seal, specialize a town or win ten battles.")
+                      : "Finish all nine at this tier to unlock the " +
+                        castle.name +
+                        "."}
             </p>
           </div>
           {upgrading ? (

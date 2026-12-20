@@ -16,7 +16,7 @@ export function passages(w: World) {
   const exits = new Map<number, number>([[5, home[0]]]);
   for (const east of [false, true]) {
     const mines = w.map.flatMap((v, i) =>
-      v.kind === "O" && i % 9 > 4 === east ? [i] : [],
+      v.kind === "O" && (w.grand ? v.x > 7 : i % 9 > 4) === east ? [i] : [],
     );
     const pick = mines[Math.floor(rng() * mines.length)];
     if (pick !== undefined) exits.set(east ? 9 : 10, pick);

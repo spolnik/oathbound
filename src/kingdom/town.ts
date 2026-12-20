@@ -31,6 +31,18 @@ export const buildingLevel = (p: Lord, id: number) =>
 export const finishedAtTier = (p: Lord) =>
   buildings.filter((_, id) => buildingLevel(p, id) >= keepTier(p)).length;
 
+export function keepPlan(p: Lord) {
+  const tier = keepTier(p);
+  const required =
+    p.grand && tier < 3 ? (tier === 1 ? 5 : 6) : buildings.length;
+  const proven =
+    !p.grand ||
+    tier !== 2 ||
+    p.seals.length > 0 ||
+    p.wins >= 10 ||
+    Object.keys(p.branches ?? {}).length > 0;
+  return { required, proven, ready: finishedAtTier(p) >= required && proven };
+}
 const scoutTiles = [21, 30, 34, 38],
   stablePoints = [0, 125, 175, 225],
   attackPercent = [0, 10, 15, 20],
@@ -48,8 +60,7 @@ export function project(p: Lord, id: number) {
   const castle = id === keepId;
   const max = castle ? 3 : keepTier(p);
   const target = Math.min(max, level + 1);
-  const available =
-    level < max && (!castle || finishedAtTier(p) === buildings.length);
+  const available = level < max && (!castle || keepPlan(p).ready);
   if (castle) {
     const [gold, wood, stone, time] =
       target === 2 ? [780, 13, 12, 5] : [1450, 16, 22, 7];

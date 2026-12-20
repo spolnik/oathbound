@@ -1196,3 +1196,38 @@ test("Kingdoms restores a veteran promotion on the same knight", async ({
     if (!i) await page.reload();
   }
 });
+
+test("Kingdoms Grand reveals districts and retains its scale after reload", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await button(page, "Customize").first().click();
+  await page.getByLabel("Map size").selectOption("grand");
+  await page.getByLabel("Map seed").fill("Highroad");
+  await button(page, "Raise the banner").click();
+  await button(page, "Skip story").click();
+  const terrain = page.locator(".country[data-terrain=ready]");
+  await expect(terrain).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".districtTitle")).toHaveText("Ironhold Vale");
+  await expect(page.locator(".overland")).toHaveCSS("width", "7980px");
+  await page.screenshot({ path: ".cache/grand.jpg" });
+  const mini = page.getByLabel("Minimap", { exact: true });
+  await mini.click({ position: { x: 12, y: 8 } });
+  await expect(page.locator(".districtTitle")).toHaveText("Abbey Uplands");
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(terrain).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".overland")).toHaveCSS("height", "3770px");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".districtTitle")).toBeInViewport();
+  await expect(page.locator(".almanac")).toHaveCSS("top", "76px");
+  const weather = (await page.locator(".almanac").boundingBox())!;
+  const meter = (await page.locator(".rideMeter").boundingBox())!;
+  expect(weather.y).toBeGreaterThan(meter.y + meter.height);
+  await page.screenshot({ path: ".cache/grand-touch.jpg" });
+  expect(errors).toEqual([]);
+});

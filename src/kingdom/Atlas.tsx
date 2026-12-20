@@ -40,8 +40,9 @@ import {
   type World,
 } from "./world";
 import { halls } from "../modes";
-import { cell, cols, rows, travel, randomFor, banks, hallIndex } from "./land";
-import { loadArt, position, drawCountry, sizeOf, W, H, haze } from "./paint";
+import { travel, randomFor, banks, hallIndex } from "./land";
+import { district as grandRegion } from "./grand";
+import { loadArt, position, drawCountry, sizeOf, tw, th, haze } from "./paint";
 import "./atlas.css";
 import { Hamlet, Skies } from "./LivingMap";
 import { district, climate } from "./climate";
@@ -79,7 +80,8 @@ function fog(
   nav: ReturnType<typeof navigation>,
 ) {
   const ctx = canvas.getContext("2d")!,
-    b = nav.board;
+    b = nav.board,
+    { cols, rows } = b;
   const scale = 5;
   canvas.width = cols * scale;
   canvas.height = rows * scale;
@@ -265,7 +267,11 @@ export function Atlas({
   const player = w.sides[0],
     rival = w.sides[1];
   const nav = useMemo(() => navigation(w, 0), [w]),
-    b = nav.board;
+    b = nav.board,
+    { cols, rows } = b;
+  const W = tw * cols,
+    H = th * rows,
+    cell = (x: number, y: number) => x + y * cols;
   const path = nav.plan(selected);
   const p = player.position,
     enemy = rival.position;
@@ -315,6 +321,15 @@ export function Atlas({
       z +
       ")";
     st.setProperty("--label", String(limit(1 / z, 0.68, 1.58)));
+    const region = el.querySelector<HTMLElement>(".districtTitle");
+    if (region) {
+      const name = grandRegion(
+        w.chapter,
+        Math.round((x / tw - 10.5) / 13.5),
+        Math.round((y / th - 10.5) / 13.5),
+      );
+      if (region.textContent !== name) region.textContent = name;
+    }
     const rect = el.querySelector<HTMLElement>(".locator");
     if (rect)
       Object.assign(rect.style, {
@@ -666,7 +681,7 @@ export function Atlas({
           <div className="riverLight" aria-hidden="true">
             {Array.from({ length: rows }, (_, j) => {
               if (b.crossings.some((k) => Math.abs(k - j) < 2)) return null;
-              const { center, width } = banks(w.chapter, j);
+              const { center, width } = banks(w.chapter, j, cols);
               return (
                 <i
                   key={j}
@@ -1079,6 +1094,7 @@ export function Atlas({
       <div className="rideMeter">
         <Flag size={16} />
         {left(player)} / {allowance(player)} MP
+        {b.grand && <span className="districtTitle" />}
         <i style={{ width: (left(player) / allowance(player)) * 100 + "%" }} />
       </div>
     </div>

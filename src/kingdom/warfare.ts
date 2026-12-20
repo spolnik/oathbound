@@ -2,7 +2,7 @@ import { hostile } from "./diplomacy";
 import type { World, Lord, Challenge } from "./world";
 import { armies, activeId, companyAt } from "./armies";
 import { home, production, type Side } from "./realms";
-import { land, offset, range, cols, search } from "./land";
+import { land, range, search } from "./land";
 import { names, roles } from "../game";
 import { effects, type Effect } from "../status";
 import type { FieldOrder } from "../combat";
@@ -42,25 +42,26 @@ export function fortify(w: World, s: Side, i: number) {
   return true;
 }
 export function woodland(w: World, id: number) {
-  const b = land(w.chapter, w.seed),
+  const b = land(w.chapter, w.seed, w.grand),
     k = b.at(id);
   if (
-    id < offset ||
+    id < w.map.length ||
     b.extras.has(id) ||
     !["grass", "heath", "road"].includes(b.surface[k])
   )
     return false;
+  const { cols } = b;
   return [-cols - 1, -cols, -cols + 1, -1, 1, cols - 1, cols, cols + 1].some(
     (d) => b.surface[k + d] === "wood",
   );
 }
 // Measure proximity on foot. A cliff face or a river is not a shortcut.
 export function within(w: World, a: number, b: number, steps: number) {
-  const board = land(w.chapter, w.seed),
+  const board = land(w.chapter, w.seed, w.grand),
     start = board.at(a),
     target = board.at(b);
   if (start === target) return true;
-  if (range(start, target) > steps * Math.SQRT2) return false;
+  if (range(start, target, board.cols) > steps * Math.SQRT2) return false;
   const visited = new Set([start]);
   let frontier = [start];
   for (let i = 0; i < steps; i++) {
@@ -189,7 +190,7 @@ export function trade(
   blocked: (s: Side, id: number) => boolean,
   note: (text: string) => void,
 ) {
-  const b = land(w.chapter, w.seed);
+  const b = land(w.chapter, w.seed, w.grand);
   for (const c of [...(w.convoys ?? [])]) {
     const rival = c.side ? 0 : 1;
     for (let n = 0; n < convoyPace && c.road.length; n++) {

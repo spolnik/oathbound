@@ -202,7 +202,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
   }
   const at = p.position;
   // The additional houses march along the atlas roads. Crossings stay closed until cleared.
-  const board = land(w.chapter, w.seed);
+  const board = land(w.chapter, w.seed, w.grand);
   const options = w.map[at].links
     .flatMap((j) => {
       const v = w.map[j];
@@ -213,8 +213,10 @@ function borderTurn(w: World, i: number, notify: Announce) {
         siteBoss(w, j) !== undefined
       )
         return [];
-      if (at % 9 > 4 !== j % 9 > 4) {
-        const row = 12 + Math.floor(at / 9) * 10;
+      if (w.grand ? w.map[at].x > 7 !== v.x > 7 : at % 9 > 4 !== j % 9 > 4) {
+        const row = w.grand
+          ? Math.floor(board.points[at] / board.cols)
+          : 12 + Math.floor(at / 9) * 10;
         if (
           ![...board.extras].some(
             ([k, t]) => t.kind === "P" && t.z === row && w.clearedSites?.[k],

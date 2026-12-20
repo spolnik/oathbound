@@ -102,12 +102,14 @@ export function CampaignMap({
   const [house, setHouse] = useState<House>(native(id)),
     [count, setCount] = useState(2),
     [seed, setSeed] = useState(""),
+    [grand, setGrand] = useState(false),
     [hard, veteran] = useState(false);
   const [confirm, replace] = useState<World>();
   function setup() {
     setHouse(w ? readSociety(w, 0).house : native(id));
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
+    setGrand(!!w?.grand);
     veteran(w?.veteran ?? false);
     configure(true);
   }
@@ -132,6 +134,7 @@ export function CampaignMap({
             w ? readSociety(w, 0).house : native(id),
             w?.seed ?? "",
             w?.sides.length ?? 2,
+            w?.grand,
           ),
         );
   return (
@@ -249,6 +252,17 @@ export function CampaignMap({
             <small>New campaign</small>
             <h2>{chapters[id]}</h2>
             <Banners house={house} set={setHouse} />
+            <label className="courtCount">
+              Map size
+              <select
+                aria-label="Map size"
+                value={grand ? "grand" : "classic"}
+                onChange={(e) => setGrand(e.target.value === "grand")}
+              >
+                <option value="classic">Classic · 45 sites</option>
+                <option value="grand">Grand · 135 sites</option>
+              </select>
+            </label>
             <MapSeed seed={seed} set={setSeed} />
             <label className="courtCount">
               Kingdoms on the map
@@ -283,7 +297,17 @@ export function CampaignMap({
             <button
               className="primary"
               onClick={() =>
-                begin(startWorld(id, hard, !!record, house, seed.trim(), count))
+                begin(
+                  startWorld(
+                    id,
+                    hard,
+                    !!record,
+                    house,
+                    seed.trim(),
+                    count,
+                    grand,
+                  ),
+                )
               }
             >
               Raise the banner
