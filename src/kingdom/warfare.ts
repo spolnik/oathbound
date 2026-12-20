@@ -1,3 +1,5 @@
+import { buildingLevel } from "./town";
+import { lastWatch, siegeCamp } from "./relief";
 import { rallyField } from "./rally";
 import { localService } from "./valleys";
 import { supplyLines } from "./supply";
@@ -127,8 +129,45 @@ export function supportEffect(id: number): Effect {
       return "might";
   }
 }
+export function watchAt(w: World, at: number): Side | undefined {
+  if (!w.road) return;
+  const b = land(w.chapter, w.seed, w.grand);
+  const x = w.map[b.region[b.at(at)]]?.x;
+  const side = x <= 2 ? 0 : x >= 12 ? 1 : undefined;
+  if (side !== undefined && lastWatch(w, side).length === 2) return side;
+}
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
   const orders: FieldOrder[] = [];
+  if (q.type === "field" && w.road) {
+    const side = watchAt(w, q.at);
+    if (side !== undefined)
+      orders.push({
+        friendly: side === ally,
+        label: "Home guard",
+        effects: ["guard", "counter"],
+        turns: 2,
+      });
+  }
+  if (q.type === "last") {
+    const defender = q.attacker ? 0 : 1;
+    if (w.road && buildingLevel(w.sides[q.attacker], 3) === 3) {
+      const camp = siegeCamp(w, q.attacker);
+      orders.push({
+        friendly: ally === q.attacker,
+        label: "Siege vanguard",
+        effects: camp === undefined ? ["haste"] : ["haste", "might", "crit"],
+        turns: 2,
+      });
+    }
+    for (const watch of lastWatch(w, defender)) {
+      orders.push({
+        friendly: ally === defender,
+        label: w.map[watch.at].name + " watch",
+        effects: [...watch.effects],
+        turns: 1,
+      });
+    }
+  }
   if (q.type === "field" && localService(w, "moor")) {
     const b = land(w.chapter, w.seed, w.grand);
     if (b.at(q.at) % b.cols >= b.cols / 2)

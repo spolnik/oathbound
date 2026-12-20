@@ -171,12 +171,22 @@ export function delegates(w: World, s: Side) {
       lines.linked.has(id) || companyAt(w.sides[s], id) || escortAt(w, s, id),
   );
 }
+// A commander can carry the third vote personally without spending guild gold.
+export function escortTargets(w: World, s: Side) {
+  if (!w.road || w.road.ceremony || seatsHeld(w, s).length < 3) return [];
+  const present = delegates(w, s);
+  if (present.length !== 2) return [];
+  return seatsHeld(w, s).filter(
+    (id) => !present.includes(id) && !hearingAt(w, id),
+  );
+}
 // A company can be the sole reason that a third delegate can attend.
-export function carryingVote(w: World, s: Side) {
+export function carryingVote(w: World, s: Side, beforeProclamation = false) {
   const c = w.road,
     at = w.sides[s].position;
   return (
-    c?.ceremony?.side === s &&
+    c &&
+    (c.ceremony ? c.ceremony.side === s : beforeProclamation) &&
     c.pledges[s].includes(at) &&
     !hearingAt(w, at) &&
     w.map[at].owner === s &&

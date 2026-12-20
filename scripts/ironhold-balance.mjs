@@ -328,7 +328,9 @@ function trial(seed, veteran, strategy) {
       const forward = from - close;
       const tough = type && world.difficulty(w, id) > level + 1;
       const turn1 = raid ? o.payroll : diplomat ? o.abbey : o.mill;
+      // A returning patrol can strand a company between two sites.
       const value =
+        (id === n.trappedBy ? 500 : 0) +
         (id === petition?.step && petition.company === activeId(p) ? 620 : 0) +
         (prepareSiege && missing.includes(id) ? 250 : 0) +
         (id === intercept &&

@@ -3,6 +3,8 @@ import { orders, influence, patron } from "./tales";
 import { portrait } from "../art";
 import { stories, localService, destination } from "./valleys";
 import { campaign, home } from "./realms";
+import { effects } from "../status";
+import { buildingLevel } from "./town";
 import type { Siege } from "../combat";
 import { names } from "../game";
 import {
@@ -17,6 +19,7 @@ import {
   buyGrain,
   campHealing,
   siegeCamp,
+  lastWatch,
   grainCost,
   grainDays,
   merchants,
@@ -514,6 +517,12 @@ export function CrownPanel({
               </p>
             </div>
           )}
+          <p>
+            While both grain roads hold, companies in the three districts
+            nearest their own edge of the realm gain Defense up and
+            Counterattack for two turns. Capture either village to break that
+            protection.
+          </p>
           {c.supply.map((list, s) => (
             <div className="royalRoad" key={s}>
               <b>{s ? "Highcastle" : "Ironhold"}</b>
@@ -584,6 +593,8 @@ export function CrownPanel({
             and 5 percentage points of tower damage. Gate casualties carry into
             the keep. Fortify a captured grain village to restore {campHealing}%
             HP to all attackers, including the fallen. Both rulers can do this.
+            Defenders keep their wounds until their next turn. Send a second
+            company through the breach while they are still hurt.
           </p>
         </div>
       </dialog>
@@ -644,6 +655,7 @@ export function SiegeForecast({
   locate: (id: number) => void;
 }) {
   const camp = siegeCamp(w, 0);
+  const watches = lastWatch(w, 1);
   const rounds = Math.ceil(defense.max / defense.force);
   const volleys = defense.tower ? rounds - 1 : 0;
   const p = w.sides[0];
@@ -716,6 +728,31 @@ export function SiegeForecast({
       ) : (
         <p>The tower won’t damage your party.</p>
       )}
+      <div className="keepWatch">
+        <b>Inside the keep</b>
+        <p>Wounded defenders recover on their next turn.</p>
+        {watches.length ? (
+          watches.map((watch) => (
+            <p key={watch.at}>
+              {w.map[watch.at].name} ·{" "}
+              {watch.effects.map((e) => effects[e][0]).join(" + ")} for 1 turn.
+            </p>
+          ))
+        ) : (
+          <p>Both watches are cut off.</p>
+        )}
+        {buildingLevel(p, 3) === 3 ? (
+          <p>
+            Vanguard · Speed up
+            {camp === undefined ? "" : " + Attack up + Crit up"} for 2 turns.
+          </p>
+        ) : (
+          <p>
+            A tier III Blacksmith gives your vanguard Speed up for 2 turns. A
+            siege camp adds Attack up and Crit up.
+          </p>
+        )}
+      </div>
       {w.road!.supply[1].map((id) => {
         const v = w.map[id],
           taken = v.owner === 0;

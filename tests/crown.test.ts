@@ -11,6 +11,7 @@ import {
 } from "../src/kingdom/world";
 import {
   carryingVote,
+  escortTargets,
   hireEscort,
   recallEscort,
   escortFee,
@@ -159,6 +160,23 @@ for (const s of [0, 1] as const) {
     w.sides[s].save.gold = 2 * escortFee;
     return { w, seats };
   }
+  it(
+    "can finish a majority by carrying an isolated third seat, side " + s,
+    () => {
+      const { w, seats } = isolated();
+      for (const kind of ["O", "T"])
+        w.map.find((v) => v.kind === kind)!.owner = s;
+      expect(hireEscort(w, s, 0, seats[0])).toBe(true);
+      expect(hireEscort(w, s, 1, seats[1])).toBe(true);
+      expect(escortTargets(w, s)).toEqual([seats[2]]);
+      w.sides[s].position = seats[2];
+      expect(escortTargets(w, s)).toEqual([]);
+      expect(carryingVote(w, s, true)).toBe(true);
+      expect(carryingVote(w, s)).toBe(false);
+      expect(proclaim(w, s)).toBe(true);
+      expect(carryingVote(w, s)).toBe(true);
+    },
+  );
   it("only lets the patron pay for each cut vote once, ruler " + s, () => {
     const {
         w,

@@ -272,6 +272,13 @@ export function CastleView({
                 ? "Tier " + tiers[target.target] + " · "
                 : ""}
               {target.benefit}
+              {w.road &&
+                target.target === 3 &&
+                (target.id === 8
+                  ? " · Foraging drops from 20 to 5 MP per step"
+                  : target.id === 3
+                    ? " · Vanguard gains Speed up inside the keep"
+                    : null)}
             </span>
             {target.active ? (
               <>

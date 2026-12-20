@@ -74,6 +74,7 @@ export function FieldOrders({
           <p>
             {fortCost(w, 0)} gold · {fortPrice.wood} wood · {fortPrice.stone}{" "}
             stone. Militia protect this income until defeated.
+            {w.road && " The fort feeds riders here and at neighbouring sites."}
           </p>
         </div>
       )}

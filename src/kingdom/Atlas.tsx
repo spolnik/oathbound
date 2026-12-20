@@ -701,6 +701,7 @@ export function Atlas({
     pointers.set(e.pointerId, next);
   }
   const route = path?.steps ?? [];
+  const foraging = new Set(path?.forage);
   const siteName = (id: number) =>
     woodland(w, id) && !b.finds.has(id)
       ? "Forest edge · Ambush ground"
@@ -1072,6 +1073,12 @@ export function Atlas({
                           ")"
                         }
                       />
+                    )}
+                    {foraging.has(id) && !foraging.has(route[j - 1]) && (
+                      <g data-forage={id} transform="translate(0,-29)">
+                        <circle r="14" fill="#362714" stroke="#f4c778" />
+                        <Wheat x={-9} y={-9} size={18} color="#ffda91" />
+                      </g>
                     )}
                     {stop >= 0 && (
                       <g>

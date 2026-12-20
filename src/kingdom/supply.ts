@@ -154,3 +154,19 @@ export function supplyRoute(lines: Supply, at: number) {
   }
   return path.reverse();
 }
+
+// Columns at home can requisition grain from the surrounding countryside.
+// Beyond it the company must carry provisions or forage on the road.
+export function provisioned(w: World, s: Side, lines: Supply) {
+  if (!w.road) return;
+  const posts = new Set<number>();
+  for (const [id, v] of w.map.entries()) {
+    if ((s === 0 ? v.x : 14 - v.x) < 3) posts.add(id);
+    if (v.owner !== s || !production[v.kind]) continue;
+    if (lines.linked.has(id) || v.fortified) posts.add(id);
+    if (v.fortified || (v.kind === "V" && lines.linked.has(id))) {
+      for (const to of v.links) posts.add(to);
+    }
+  }
+  return { posts, cost: buildingLevel(w.sides[s], 8) >= 3 ? 5 : 20 };
+}

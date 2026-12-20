@@ -489,6 +489,7 @@ export type Itinerary = {
   spent: number;
   days: number;
   ends: number[];
+  forage?: number[];
 };
 export type Passage = { a: number; z: number; cost: number; budget: number };
 // Weighted eight-way paths. A binary heap keeps full-map route previews inexpensive.
@@ -501,7 +502,10 @@ export function search(
   guarded: Set<number> = new Set(),
   passage?: Passage,
   relays?: Set<number>,
+  supplied?: { posts: Set<number>; cost: number },
 ) {
+  // The actual winning edge matters. Ferries and relays use a fixed fare.
+  const foraging = supplied && new Uint8Array(board.ids.length);
   const dist = new Float64Array(board.ids.length).fill(Infinity);
   const parent = new Int32Array(dist.length).fill(-1);
   const first = board.at(start);
@@ -526,7 +530,8 @@ export function search(
       (node.cell !== first && stops.has(board.ids[node.cell]))
     )
       continue;
-    let edges = board.exits[node.cell];
+    const normal = board.exits[node.cell];
+    let edges = normal;
     if (
       passage &&
       node.cost + passage.cost <= passage.budget &&
@@ -540,20 +545,30 @@ export function search(
         },
       ];
     }
-    for (const e of edges) {
-      const k = e.cell,
+    for (let j = 0; j < edges.length; j++) {
+      const e = edges[j],
+        k = e.cell,
         relay =
           e.cost <= 14 &&
           board.surface[k] === "road" &&
           relays?.has(board.region[k]) &&
           relays.has(board.region[node.cell]),
-        cost = node.cost + (relay ? Math.round(e.cost * 0.6) : e.cost);
+        forage =
+          !relay &&
+          j < normal.length &&
+          supplied &&
+          board.surface[k] !== "bridge" &&
+          !supplied.posts.has(board.region[k])
+            ? supplied.cost
+            : 0,
+        cost = node.cost + (relay ? Math.round(e.cost * 0.6) : e.cost + forage);
       if (!allowed[k] || board.ids[k] === forbidden || cost >= dist[k])
         continue;
       const area = board.region[node.cell];
       if (guarded.has(area) && area !== board.region[k]) continue;
       dist[k] = cost;
       parent[k] = node.cell;
+      if (foraging) foraging[k] = forage;
       let pos = heap.length;
       while (pos > 0) {
         const j = (pos - 1) >> 1;
@@ -575,11 +590,21 @@ export function search(
       guarded.has(board.region[end]) &&
       to !== board.region[end] &&
       !stops.has(to)
-    )
-      return;
+    ) {
+      // Camping inside hostile territory is legal only on the approach
+      // to the guard when reaching them would take more than a full day.
+      const guard = board.region[end];
+      if (
+        !supplied ||
+        !stops.has(guard) ||
+        course(guard, left, full)?.today.at(-1) !== to
+      )
+        return;
+    }
     const steps: number[] = [];
     for (let i = end; i !== first; i = parent[i]) steps.push(board.ids[i]);
     steps.reverse();
+    const forage: number[] = [];
     const today: number[] = [],
       ends: number[] = [];
     let spent = 0,
@@ -587,6 +612,7 @@ export function search(
     for (const id of steps) {
       const k = board.at(id),
         cost = dist[k] - dist[parent[k]];
+      if (foraging?.[k]) forage.push(id);
       // Wait at the frontier if this day's movement cannot finish the assault.
       const enter =
         guarded.has(board.region[k]) &&
@@ -603,7 +629,15 @@ export function search(
         spent += cost;
       }
     }
-    return { steps, today, cost: dist[end], spent, days, ends };
+    return {
+      steps,
+      today,
+      cost: dist[end],
+      spent,
+      days,
+      ends,
+      ...(forage.length ? { forage } : {}),
+    };
   }
   return { dist, course };
 }

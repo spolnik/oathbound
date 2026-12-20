@@ -116,6 +116,18 @@ const table = [
         .map((e) => count(rows, (r) => r.ending === e))
         .join(" / "),
   ],
+  [
+    "Most player field defeats in one war",
+    (rows) => Math.max(...rows.map((r) => r.fieldDefeats)),
+  ],
+  [
+    "Wars with over twelve player field defeats",
+    rate((r) => r.fieldDefeats > 12),
+  ],
+  [
+    "Idle days / travel days, total",
+    (rows) => sum(rows, (r) => r.idle) + " / " + sum(rows, (r) => r.travel),
+  ],
   ["Wars with a dragon victory", rate((r) => r.dragonWon != null)],
   [
     "Consecutive losses at the same target",

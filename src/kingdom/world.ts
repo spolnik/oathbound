@@ -12,8 +12,16 @@ import {
   villageWatch,
   type Settlement,
 } from "./relief";
-import { supplyLines } from "./supply";
-import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
+import { provisioned, supplyLines } from "./supply";
+import {
+  type Itinerary,
+  land,
+  search,
+  range,
+  terrainNames,
+  bounty,
+  hallIndex,
+} from "./land";
 import {
   attributes,
   awardPartyXp,
@@ -89,6 +97,7 @@ import {
   revealArmy,
   within,
   fieldOrders,
+  watchAt,
   support,
   trade,
   cargoAt,
@@ -225,6 +234,7 @@ import {
   charter,
   crownPriority,
   carryingVote,
+  escortTargets,
   endFieldWar,
   reconcile,
   siegeRight,
@@ -492,6 +502,7 @@ export function navigation(w: World, s: Side) {
   const gate = home[other(s)];
   blocked.add(gate);
   const supply = supplies(w, s);
+  const supplied = provisioned(w, s, supply);
   const routes = search(
     board,
     p.position,
@@ -501,6 +512,7 @@ export function navigation(w: World, s: Side) {
     areas,
     ferryPassage(w, s, board),
     supply.relays,
+    supplied,
   );
   const plan = (id: number) => {
     if (occupied.has(id) || protectedSite(w, s, id)) return;
@@ -510,7 +522,22 @@ export function navigation(w: World, s: Side) {
         itinerary.today.pop();
     return itinerary;
   };
-  return { board, plan, allowed, dist: routes.dist, areas, sites, supply };
+  const local = board.region[board.at(p.position)];
+  const trappedBy =
+    areas.has(local) && sites.has(local) && plan(local)?.steps.length
+      ? local
+      : undefined;
+  return {
+    board,
+    plan,
+    allowed,
+    dist: routes.dist,
+    areas,
+    sites,
+    supply,
+    supplied,
+    trappedBy,
+  };
 }
 // A relaxed search explains a blocked route. Only real routes can issue orders.
 export function roadblock(
@@ -527,8 +554,7 @@ export function roadblock(
     nav.sites.has(i) &&
     nav.areas.has(i) &&
     nav.plan(i)?.steps.length;
-  const local = b.region[b.at(p.position)];
-  if (blocking(local)) return local;
+  if (nav.trappedBy !== undefined && nav.trappedBy !== to) return nav.trappedBy;
   const direct = search(
     b,
     p.position,
@@ -538,6 +564,7 @@ export function roadblock(
     new Set(),
     ferryPassage(w, side, b),
     nav.supply.relays,
+    nav.supplied,
   ).course(to, left(p), allowance(p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
@@ -552,6 +579,47 @@ export function roadblock(
       return id;
   }
 }
+// Pick a useful post from the current route, then recalculate the cheapest
+// route after fortifying it. A faster road can change the best itinerary.
+export function forwardPost(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  at: number,
+  route: Itinerary,
+  s: Side = 0,
+) {
+  const stops = route.forage;
+  if (!w.road || !stops?.length) return;
+  const b = nav.board,
+    counts = new Map<number, number>();
+  for (const id of stops) {
+    const area = b.region[b.at(id)];
+    counts.set(area, (counts.get(area) ?? 0) + 1);
+  }
+  let best: number | undefined,
+    covered = 0;
+  for (const [id, v] of w.map.entries()) {
+    if (
+      v.owner !== s ||
+      v.fortified ||
+      !production[v.kind] ||
+      !nav.sites.has(id)
+    )
+      continue;
+    const gain = [id, ...v.links].reduce((n, i) => n + (counts.get(i) ?? 0), 0);
+    if (gain > covered) {
+      covered = gain;
+      best = id;
+    }
+  }
+  if (best === undefined) return;
+  const map = w.map.slice();
+  map[best] = { ...map[best], fortified: true };
+  const faster = navigation({ ...w, map }, s).plan(at);
+  if (!faster || faster.cost >= route.cost) return;
+  return { id: best, saved: route.cost - faster.cost, days: faster.days };
+}
+
 export function paths(w: World, s: Side, nav = navigation(w, s)) {
   const p = w.sides[s];
   const paths = new Map<number, number[]>();
@@ -921,7 +989,10 @@ export function scoutClash(w: World, s: Side, at: number) {
   }
   const ours = estimate(s, w.sides[s].save.team),
     theirs = estimate(d, enemy.team);
-  const ratio = ours.strength / theirs.strength;
+  const guard = watchAt(w, at);
+  const ratio =
+    (ours.strength / theirs.strength) *
+    (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
   const risk =
     ratio < 0.83 ? "Outmatched" : ratio > 1.2 ? "Advantage" : "Even match";
   const loss = w.sides[s].retreats?.[activeId(w.sides[s])]?.lost;
@@ -932,7 +1003,7 @@ export function scoutClash(w: World, s: Side, at: number) {
     w.day - loss.day < 7
       ? { day: loss.day, supported: support(w, s, at).length > 0 }
       : undefined;
-  return { ours, theirs, risk, rematch };
+  return { ours, theirs, risk, rematch, guard };
 }
 
 export function makeBattle(
@@ -979,9 +1050,10 @@ export function makeBattle(
             (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
           )
         : type === "last" && challenge.breach
-          ? Array.from(
-              { length: 8 },
-              (_, slot) => challenge.breach!.health[slot - 4 * attacker] ?? 1,
+          ? [...save.team, ...lineup].map((id, slot) =>
+              Math.floor(slot / 4) === attacker
+                ? (challenge.breach!.health[slot - 4 * attacker] ?? 1)
+                : (w.sides[defender].fieldHealth?.[id] ?? 1),
             )
           : undefined,
     tactics: prepare(w, ally, at, save.team, below),
@@ -1412,7 +1484,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const chart = w.sides[victor].contract;
   const digging = chart?.stage === "map" && chart.target === at;
   const hp = fight.frames.at(-1)!.hp;
-  if (type === "field" && w.road) {
+  if ((type === "field" || type === "last") && w.road) {
     // Winning a skirmish does not refresh the company before a follow-up
     // attack. Track actual participants, never the transient battle slots.
     const holding = (w.sides[victor].fieldHealth ??= {});
@@ -1938,12 +2010,26 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         range(nav.board.at(at), nav.board.at(i), nav.board.cols),
       ),
     );
+  const escorts = relief ? [] : escortTargets(w, 1);
   const approach = relief ? distanceToBlockade(p.position) : 0;
   const priority = (at: number) => {
+    if (at === nav.trappedBy) return 500;
     const enemy = companyAt(w.sides[0], at);
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
       return 720;
     if (relief && losses.includes(at)) return 600;
+    if (escorts.includes(at)) return 530;
+    // A wing takes the grain road and silences the home guard while the
+    // main company marches on the gates.
+    if (
+      w.road &&
+      activeId(p) !== 0 &&
+      w.road.supply[0].includes(at) &&
+      w.map[at].owner !== 1 &&
+      !w.road.ceremony &&
+      w.road.intention === "Conquest"
+    )
+      return 180;
     if (detached) {
       if (detached.ceremony?.side === 0 && detached.pledges[0].includes(at))
         return 275;
@@ -1999,7 +2085,9 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         w.grand && !type && !goal && !unclaimed && !frontier && v.owner !== 0;
       const value =
         type === "gate"
-          ? 200
+          ? w.road && activeId(p) !== 0 && !cutRoads(w, 0).length
+            ? 5
+            : 200
           : type === "field"
             ? detached
               ? 12
@@ -2035,12 +2123,12 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
 }
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
-  if (carryingVote(w, 1) && (breakout(w) ?? Infinity) > w.day) {
-    sighting(w, "Guarding a council delegate");
-    return;
-  }
   const before = w.log[0];
   for (let turn = 0; turn < 3 && p.moves; turn++) {
+    if (carryingVote(w, 1, true) && (breakout(w) ?? Infinity) > w.day) {
+      sighting(w, "Guarding a council delegate");
+      return;
+    }
     const nav = navigation(w, 1);
     const tactic =
       turn === 0 &&
@@ -2056,7 +2144,25 @@ function moveRival(w: World, trace?: number[]) {
     }
     const target = rivalTarget(w, nav);
     if (!target) break;
-    const path = nav.plan(target.at)?.today ?? [];
+    let trip = nav.plan(target.at);
+    if (
+      w.road &&
+      trip?.forage &&
+      p.stone >= 9 &&
+      p.wood >= 9 &&
+      p.save.gold >= 500
+    ) {
+      const post = forwardPost(w, nav, target.at, trip, 1);
+      if (post && post.days < trip.days && fortify(w, 1, post.id)) {
+        if (observed(w, 0, post.id))
+          note(
+            w,
+            "Darius set up a supply post at " + w.map[post.id].name + ".",
+          );
+        trip = navigation(w, 1).plan(target.at);
+      }
+    }
+    const path = trip?.today ?? [];
     // A second commander may wait beside a road while the main army advances.
     const threat = armies(w.sides[0]).find(
       (a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position),
@@ -2151,7 +2257,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (
     !w.veteran &&
     w.day % 2 === 0 &&
-    w.day <= (w.road ? 6 : 32 - w.chapter * 2)
+    w.day <= (w.road ? 4 : 32 - w.chapter * 2)
   ) {
     note(w, leader(w, 1) + " mustered reserves.");
     yield* upkeep(w);

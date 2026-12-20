@@ -1,3 +1,4 @@
+import { Forage } from "./Forage";
 import { Pursuit, Readiness } from "./Pursuit";
 import { RallyPanel } from "./RallyPanel";
 import { rallyOrder, rallyBenefits } from "./rally";
@@ -477,6 +478,13 @@ function Realm({
                     campHealing +
                     "% HP)."}
               </p>
+            )}
+            {pending?.breach && (
+              <Readiness
+                w={w}
+                side={pending.attacker ? 0 : 1}
+                team={w.sides[pending.attacker ? 0 : 1].save.team}
+              />
             )}
             <ParleyPanel w={w} edit={edit} />
             {reward && result.fight.won ? (
@@ -1204,6 +1212,15 @@ function Scouting({ w, at }: { w: World; at: number }) {
       </table>
       <Readiness w={w} side={1} team={companyAt(w.sides[1], at)!.team} />
       <p>
+        {report.guard !== undefined && (
+          <strong>
+            {report.guard === 0 ? "Your" : "Rival"} home guard · Defense up and
+            Counterattack for 2 turns.{" "}
+            {report.guard === 0
+              ? "Protect both grain villages."
+              : "Take a grain village to break the guard."}{" "}
+          </strong>
+        )}
         {report.rematch && (
           <strong>
             This company lost to them on day {report.rematch.day}.{" "}
@@ -1256,8 +1273,12 @@ function Destination({
     foreign !== undefined;
   const nav = navigation(w, 0);
   const route = nav.plan(selected);
-  const block =
-    !route && (!capital || ready(w, 0))
+  const provisions = (
+    <Forage w={w} nav={nav} at={selected} route={route} edit={edit} />
+  );
+  const block = here
+    ? nav.trappedBy
+    : !route && (!capital || ready(w, 0))
       ? roadblock(w, nav, selected)
       : undefined;
   const obstacle =
@@ -1304,7 +1325,7 @@ function Destination({
         </small>
         <h2>{prize ? "Treasure chest" : locationName(w, selected)}</h2>
         {here ? (
-          <Goals w={w} />
+          redirect || <Goals w={w} />
         ) : (
           <>
             {rival && (
@@ -1316,6 +1337,7 @@ function Destination({
             )}
             {rival && <Scouting w={w} at={selected} />}
             {prize && <p>Ride here to open the chest.</p>}
+            {provisions}
             {redirect || (
               <>
                 <p>
@@ -1435,7 +1457,7 @@ function Destination({
           {w.road.supply[0].includes(selected) ? "Ironhold" : "Highcastle"}{" "}
           grain village ·{" "}
           {villageWatch(w, 0, selected)
-            ? "Defeat its watch to weaken the gate."
+            ? "Defeat its watch to weaken the gate and cut off reinforcements inside the keep."
             : v.owner !== null &&
                 v.owner < 2 &&
                 w.road.supply[1 - v.owner].includes(selected)
@@ -1681,6 +1703,7 @@ function Destination({
               {w.patrols.includes(selected) && (
                 <p className="risk">A roaming patrol blocks this road.</p>
               )}
+              {provisions}
               {!redirect && (
                 <p>
                   {route
@@ -2221,6 +2244,16 @@ function Journal({
             Stables cut movement costs by 40% on roads around supplied villages
             and adjacent holdings. {routes.relays.size} sites served.
           </p>
+          {w.road && (
+            <p>
+              Outside the home districts, each step costs extra MP for foraging.
+              Linked estates feed their own land. Linked villages and fortified
+              estates also supply neighbouring sites. A fort can feed riders
+              even when the road home is cut. Bridges and ferry crossings keep
+              their usual price. Tier III Stables reduce foraging from 20 to 5
+              MP per step.
+            </p>
+          )}
           {keepTier(w.sides[0]) === 1 && (
             <p>
               Leave a captured village unoccupied to commission a second company
@@ -2255,7 +2288,7 @@ function Journal({
         each day as they improve. Explore the mist to reveal sites and caches.
         Capture mines and villages to fund your castle.{" "}
         {w.road ? (
-          "The war council tracks three paths to the throne. An iron mine or a tier II Blacksmith enables a siege."
+          "Both grain villages protect the home districts with Defense up and Counterattack for two turns. Capture one to disrupt that protection. An iron mine or a tier II Blacksmith enables a siege."
         ) : (
           <>
             Each crown needs five estates, the chapter objective and{" "}
@@ -2266,12 +2299,13 @@ function Journal({
       </p>
       {w.road && (
         <p>
-          After a field victory, the survivors carry their remaining health into
-          further field fights until their side’s next turn. Each knight
-          recovers to at least 25% of current maximum health between fights.
-          Send a fresh company before the enemy regroups. Once per week each
-          kingdom can rally one routed company at its refuge. Spend movement on
-          the watch or pay for surgeons there within two days of defeat.
+          After winning in the field or defending the keep, survivors carry
+          their remaining health into field fights and last stands until their
+          side’s next turn. Each knight recovers to at least 25% of current
+          maximum health between fights. Send a fresh company before the enemy
+          regroups. Once per week each kingdom can rally one routed company at
+          its refuge. Spend movement on the watch or pay for surgeons there
+          within two days of defeat.
         </p>
       )}
       <p>
@@ -2279,8 +2313,8 @@ function Journal({
           <>
             Losing a field battle costs the defeated party its equipment. They
             retreat to the nearest free stronghold. The quartermaster equips
-            spare weapons and chestplates, issuing a basic kit once per stripped
-            knight if needed.{" "}
+            compatible spares in every slot. Each stripped knight can draw one
+            basic weapon and chestplate if needed.{" "}
           </>
         )}
         Defeating the rival army gives you every piece of equipment its four

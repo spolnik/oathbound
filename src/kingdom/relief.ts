@@ -199,3 +199,19 @@ export function inherit(w: World, choice: Settlement) {
   );
   return true;
 }
+
+export function lastWatch(w: World, defender: Side) {
+  if (!w.road) return [];
+  return w.road.supply[defender].flatMap((at, i) => {
+    if (w.map[at].owner === 1 - defender) return [];
+    return [
+      {
+        at,
+        effects:
+          i === 0
+            ? (["guard", "regen"] as const)
+            : (["haste", "counter"] as const),
+      },
+    ];
+  });
+}

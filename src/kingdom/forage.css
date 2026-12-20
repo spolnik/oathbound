@@ -1,0 +1,60 @@
+.foragePlan {
+  border-left: 2px solid #d5aa62;
+  background: linear-gradient(100deg, #a06b2427, #68491e07);
+  padding: 9px 11px;
+  margin: 9px 0;
+  font-size: 13px;
+}
+.foragePlan > div,
+.foragePlan button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #efd3a1;
+  font-weight: 600;
+}
+.foragePlan b {
+  margin-left: auto;
+  font-size: 12px;
+}
+.foragePlan button {
+  width: 100%;
+  border: 1px solid #ba8f537d;
+  padding: 7px 10px;
+  background: #2b2926;
+  text-align: left;
+  min-height: 44px;
+}
+.foragePlan button:enabled:hover {
+  background: #433921;
+  border-color: #e4b26a;
+}
+.foragePlan button small {
+  margin-top: 3px;
+  display: block;
+  color: #d5caba;
+  text-transform: none;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.warOrders .foragePlan p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.foragePlan p + button {
+  margin-top: 8px;
+}
+.siegeForecast .keepWatch {
+  margin: 10px 0;
+  padding: 8px 11px;
+  color: #efcf97;
+  border-left: 2px solid #c79953;
+  background: #d3a46510;
+}
+.siegeForecast .keepWatch p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #d5ccc0;
+}

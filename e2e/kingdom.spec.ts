@@ -2603,3 +2603,51 @@ test("Ironhold mirrors the keep and freight routes at all three map scales", asy
   await expect(page.locator("[data-repairs=true]")).toHaveCount(0);
   await expect(ward).not.toHaveAttribute("data-project", "3");
 });
+
+for (const width of [390, 1366])
+  test(
+    "Forward supply post requotes the march at " + width + "px",
+    async ({ page }) => {
+      const book = emptyBook();
+      const w = startWorld(0, false, false, undefined, "Highroad", 2, true);
+      book.games[0] = w;
+      const p = w.sides[0];
+      p.seen = w.map.map((_, i) => i);
+      for (const v of w.map)
+        if (v.z === 4 && v.x >= 2 && v.x <= 7) {
+          v.level = 1;
+          v.kind = "G";
+          v.owner = v.x <= 3 ? 0 : null;
+        }
+      p.position = 88;
+      p.wood = p.stone = 6;
+      p.save.gold = 500;
+      await page.setViewportSize({ width, height: 844 });
+      await seedWorld(page, book);
+      const resume = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 1").click();
+        const site = page.locator('.mapPlace[data-site="20"]');
+        await site.focus();
+        await site.press("Enter");
+      };
+      await resume();
+      const panel = page.getByRole("region", { name: "March supplies" });
+      await expect(panel).toContainText("Save 140 MP");
+      const marker = page.locator("svg.ridePath [data-forage]");
+      await expect(marker).toHaveCount(1);
+      await panel.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: ".cache/forage-" + width + ".jpg" });
+      await panel.getByRole("button", { name: /Fortify Starbridge/ }).click();
+      await expect(panel).toHaveCount(0);
+      await expect(marker).toHaveCount(0);
+      await expect(page.locator(".destination")).toContainText(
+        "132 movement points",
+      );
+      await page.reload();
+      await resume();
+      await expect(page.locator(".destination")).toContainText(
+        "132 movement points",
+      );
+    },
+  );

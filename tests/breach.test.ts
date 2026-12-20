@@ -155,3 +155,57 @@ it("the gate holds if reserve archers kill the last attackers", () => {
   expect(f.frames.at(-1)!.siege!.gate).toBeGreaterThan(0);
   expect(f.frames.at(-1)!.hp.every((x) => x === 0)).toBe(true);
 });
+
+for (const defender of [0, 1] as const) {
+  it(
+    "keeps defender " +
+      defender +
+      "'s wounds between same-day assaults without healing the attackers",
+    () => {
+      const w = sample(),
+        p = w.sides[defender],
+        attacker = defender ? 0 : 1;
+      const [captain, second] = p.save.team;
+      p.fieldHealth = { [captain]: 0.4, [second]: 0.75 };
+      w.pending = {
+        attacker,
+        type: "last",
+        at: home[defender],
+        breach: { health: [0.5, 0.5, 0.5, 0.5] },
+      };
+      const first = makeBattle(w, w.pending, () => 0.4);
+      const check = (slot: number, fraction: number) =>
+        expect(first.frames[0].hp[slot]).toBe(
+          Math.round(first.units[slot].hp * fraction),
+        );
+      check(defender * 4, 0.4);
+      check(defender * 4 + 1, 0.75);
+      check(defender * 4 + 2, 1);
+      check(attacker * 4, 0.5);
+      while (first.turn) first.advance();
+      const end = first.frames.at(-1)!;
+      end.hp[4 * defender] = 0;
+      end.hp[4 * defender + 1] = Math.floor(
+        first.units[4 * defender + 1].hp / 2,
+      );
+      settle(w, { ...first, won: defender === 0 });
+      expect(p.fieldHealth?.[captain]).toBe(0.25);
+      expect(p.fieldHealth?.[second]).toBeCloseTo(0.5, 2);
+      const next = JSON.parse(JSON.stringify(w));
+      const again = makeBattle(
+        next,
+        {
+          attacker,
+          type: "last",
+          at: home[defender],
+          breach: { health: [1, 1, 1, 1] },
+        },
+        () => 0.4,
+      );
+      const slot = defender * 4;
+      expect(again.frames[0].hp[slot]).toBe(
+        Math.round(again.units[slot].hp / 4),
+      );
+    },
+  );
+}

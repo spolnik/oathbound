@@ -36,14 +36,14 @@ export function refit(w: World, side: Side, stripped: Set<number>) {
   let fitted = 0;
   for (const id of stripped) {
     const issued = p.levy?.includes(id);
-    for (const slot of [weaponSlot, 2]) {
+    for (const slot of [weaponSlot, 2, 0, 1, 3, 4, 5]) {
       if (slot === weaponSlot && !weaponFor(id)) continue;
       const spare = save.gear
         .filter((g) => g.owner === null && g.slot === slot && canEquip(g, id))
         .sort(
           (a, b) => b.tier - a.tier || b.rank - a.rank || b.plus - a.plus,
         )[0];
-      if (!spare && issued) continue;
+      if (!spare && (issued || (slot !== weaponSlot && slot !== 2))) continue;
       const piece = spare ?? makeGear(slot, 0, 1, 0, weaponFor(id));
       if (!spare) {
         save.gear.push(piece);
