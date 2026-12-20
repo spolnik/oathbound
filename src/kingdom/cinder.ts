@@ -288,7 +288,7 @@ export function acceptClan(w: World, id: number) {
   else {
     const before = [...p.save.roster];
     p.save.roster.push(id);
-    welcomeRecruit(p, before);
+    welcomeRecruit(p, before, w, "cinder");
   }
   log(
     w,

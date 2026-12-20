@@ -1,3 +1,4 @@
+import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
 import { validKarth } from "./karth";
 import { validEmerald } from "./emerald";
@@ -206,6 +207,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
       return damaged();
   }
+  if (!validRoll(w)) return damaged();
   navigation(w, 0);
   navigation(w, 1);
   return { world: w, name, time };

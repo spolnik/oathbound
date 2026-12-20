@@ -40,7 +40,9 @@ function Reward({ pull }: { pull: Pull }) {
 function Detail({
   pull,
   inspect,
+  deploy,
 }: {
+  deploy?: () => void;
   pull: Pull;
   inspect: (id: number) => void;
 }) {
@@ -63,6 +65,11 @@ function Detail({
         <Reward pull={pull} />
         <h3>{passives[id].name}</h3>
         <p>{passives[id].text}</p>
+        {deploy && !pull.duplicate && (
+          <button className="link deployNow" onClick={deploy}>
+            Deploy knight <ChevronRight size={16} />
+          </button>
+        )}
         <button className="link" onClick={() => inspect(id)}>
           View knight <ChevronRight size={16} />
         </button>
@@ -75,7 +82,9 @@ export function Summon({
   save,
   update,
   inspect,
+  assign,
 }: {
+  assign?: (id: number) => (() => void) | undefined;
   save: Save;
   practice?: boolean;
   update: Update;
@@ -180,7 +189,11 @@ export function Summon({
         <div className="rewardsGrid">
           {results.length === 1 ? (
             <div className="reveal">
-              <Detail pull={results[0]} inspect={inspect} />
+              <Detail
+                pull={results[0]}
+                inspect={inspect}
+                deploy={assign?.(results[0].id)}
+              />
             </div>
           ) : (
             results.map((pull, i) => {
@@ -298,7 +311,11 @@ export function Summon({
           <X />
         </button>
         {results.length > 1 && results[focus] && (
-          <Detail pull={results[focus]} inspect={inspect} />
+          <Detail
+            pull={results[focus]}
+            inspect={inspect}
+            deploy={assign?.(results[focus].id)}
+          />
         )}
       </dialog>
     </main>

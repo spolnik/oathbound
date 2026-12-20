@@ -104,6 +104,7 @@ import {
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
+import { MusterRoll, RecruitOrders } from "./MusterRoll";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
 import {
@@ -126,6 +127,7 @@ import {
   activeId,
   companyAt,
   deployedElsewhere,
+  reserves,
   selectArmy,
   muster,
 } from "./armies";
@@ -371,6 +373,10 @@ function Realm({
   const [inventory, gear] = useState(false);
   const [item, showItem] = useState("");
   const [party, pick] = useState(false);
+  const [recruit, deploy] = useState<number>();
+  const assign = w.grand
+    ? (id: number) => (reserves(p).includes(id) ? () => deploy(id) : undefined)
+    : undefined;
   const [council, showCouncil] = useState(false);
   function takeCommand(next: World) {
     const lord = next.sides[0];
@@ -413,7 +419,7 @@ function Realm({
       const player = next.sides[0],
         previous = [...player.save.roster];
       fn(player.save);
-      catchUp(player, previous);
+      catchUp(player, previous, next, "summon");
     });
   function navigate(t: string) {
     go(t);
@@ -846,6 +852,7 @@ function Realm({
         )}
         <StoryShelf w={w} />
         <RegionEnding w={w} />
+        <MusterRoll w={w} />
         <button className="primary" onClick={back}>
           Campaigns
         </button>
@@ -932,6 +939,7 @@ function Realm({
           />
         ) : tab === "Summon" ? (
           <Summon
+            assign={assign}
             save={save}
             update={update}
             inspect={(id) => {
@@ -1004,6 +1012,11 @@ function Realm({
                 />
               ) : (
                 <Journal
+                  deploy={deploy}
+                  inspect={(id) => {
+                    choose(id);
+                    navigate("Knights");
+                  }}
                   w={w}
                   edit={edit}
                   locate={(i) => {
@@ -1105,6 +1118,7 @@ function Realm({
               {!journey && <ParleyPanel w={w} edit={edit} />}
               {!journey && (
                 <TavernPanel
+                  assign={assign}
                   w={w}
                   apply={commit}
                   locate={(id) => {
@@ -1372,6 +1386,14 @@ function Realm({
           </main>
         )}
       </div>
+      {recruit !== undefined && (
+        <RecruitOrders
+          w={w}
+          id={recruit}
+          apply={commit}
+          close={() => deploy(undefined)}
+        />
+      )}
       {council && (
         <Council w={w} close={() => showCouncil(false)} apply={takeCommand} />
       )}
@@ -2594,7 +2616,11 @@ function Journal({
   w,
   edit,
   locate,
+  deploy,
+  inspect,
 }: {
+  deploy: (id: number) => void;
+  inspect: (id: number) => void;
   w: World;
   edit: Edit;
   locate: (i: number) => void;
@@ -2611,6 +2637,7 @@ function Journal({
       </small>
       <h1>War chronicle</h1>
       <SeedLabel w={w} />
+      <MusterRoll w={w} deploy={deploy} inspect={inspect} locate={locate} />
       <Dispatches w={w} locate={locate} />
       <RegionBook {...{ w, edit, locate }} />
       <RoadStories w={w} locate={locate} />

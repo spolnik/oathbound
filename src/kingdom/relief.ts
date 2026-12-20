@@ -166,6 +166,7 @@ export function signTerms(w: World, choice: Settlement) {
   w.log.unshift("Day " + w.day + " · " + treaties[choice].terms);
   return true;
 }
+import { signRoll } from "./roll";
 export function inherit(w: World, choice: Settlement) {
   const p = w.sides[0];
   if (
@@ -182,6 +183,7 @@ export function inherit(w: World, choice: Settlement) {
   if (p.save.roster.includes(id)) return false;
   w.inheritance = choice;
   p.save.roster.push(id);
+  signRoll(w, id, "inheritance");
   if (choice === "freeTowns") {
     const b = land(w.chapter, w.seed, true);
     const d = (i: number) => range(b.at(home[0]), b.at(i), b.cols);

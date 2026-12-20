@@ -298,7 +298,7 @@ export function enlistGuide(w: World, id: number) {
   } else {
     const before = [...p.save.roster];
     p.save.roster.push(id);
-    welcomeRecruit(p, before);
+    welcomeRecruit(p, before, w, "winter");
     note(w, names[id] + " joined your reserve as a mountain guide.");
   }
   return true;

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { muster as clanVoices, clans, belfry } from "../src/kingdom/cinder";
 import { readFile } from "node:fs/promises";
 import { readBookmark } from "../src/kingdom/archives";
+import { refreshHall } from "../src/kingdom/tavern";
 import { quota, halls, junctions, foundry, forges } from "../src/kingdom/karth";
 import { playOut } from "./battle";
 import { campaign, production } from "../src/kingdom/realms";
@@ -4212,4 +4213,164 @@ test("Kingdoms credits the defending army after a 40-round cleric stalemate", as
   await expect(result).toContainText("Victory");
   await expect(result).toContainText("The defenders held for 40 rounds");
   await page.screenshot({ path: ".cache/defense-held.jpg" });
+});
+
+test("Grand rescue previews spare gear, deploys to an inactive company and survives a reload", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    p = w.sides[0],
+    book = emptyBook();
+  w.hall!.freed = true;
+  const team = [6, 7, 8, 9];
+  p.companies = [{ id: 1, position: p.position, team, moves: 1 }];
+  p.save.roster.push(...team);
+  p.save.gear = Array.from({ length: 6 }, (_, i) => makeGear(i, 1, 3, 2));
+  p.save.xp.fill(xpAtLevel(p.save, 7));
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Tavern").click();
+  const inn = page.getByRole("dialog", { name: "The Crossed Stags" });
+  await inn
+    .getByRole("button", { name: "Rescue", exact: true })
+    .first()
+    .click();
+  await button(page, "Deploy knight").click();
+  const panel = page.locator(".recruitOrders");
+  const name = await panel.getByRole("heading", { level: 2 }).innerText();
+  await button(page, "Company II").click();
+  await expect(button(page, "Deploy to Company II")).toBeDisabled();
+  await panel
+    .getByRole("button", { name: /^Replace / })
+    .first()
+    .click();
+  const before = await panel.locator(".recruitStats").textContent();
+  await panel.getByLabel("Fit spare gear").check();
+  await expect(panel.locator(".recruitStats")).not.toHaveText(before!);
+  await expect(panel).toContainText("takes command");
+  await page.screenshot({ path: ".cache/rescue-deploy.jpg" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: ".cache/rescue-deploy-small.jpg" });
+  await button(page, "Deploy to Company II").click();
+  await expect(button(page, /Lead army 2/)).toContainText(name);
+  await expect(button(page, /Lead army 2/)).toContainText("125 MP");
+  await expect(button(page, /Lead army 1/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Chronicle").click();
+  await page.locator(".musterBook summary").click();
+  await expect(page.locator(".rollEntry")).toContainText(
+    name + " · Company II",
+  );
+  await expect(page.locator(".rollEntry")).toContainText("Prison wagon");
+  await expect(page.locator(".rollEntry")).toContainText(
+    "Awaiting first battle",
+  );
+  await page.locator(".musterBook").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/roll-small.jpg" });
+});
+
+test("Grand summon lets Flamus decline a post and deploy later from the muster roll", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.sides[0].save.mythical = 999;
+  book.games[0] = w;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Summon").click();
+  await button(page, /Summon ×1\b/).click();
+  await button(page, "Deploy knight").click();
+  await expect(
+    page.getByRole("dialog", { name: "Deploy Flamus" }),
+  ).toBeVisible();
+  await button(page, "Cancel deployment").click();
+  await button(page, "Chronicle").click();
+  await page.locator(".musterBook summary").click();
+  await expect(page.locator(".rollEntry")).toContainText("Flamus · Reserve");
+  await page.screenshot({ path: ".cache/roll-wide.jpg" });
+  await button(page, "Deploy Flamus").click();
+  await button(page, "Replace Aldric").click();
+  await button(page, "Deploy to Company I").click();
+  await expect(page.locator(".rollEntry")).toContainText("Flamus · Company I");
+  await expect(button(page, /Lead army 1/)).toContainText("Flamus");
+});
+
+test("Grand oath knight fights at the wagon and gains a dated record in the Chronicle", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.day = 21;
+  w.sides[0].wins = 10;
+  w.sides[0].save.xp.fill(xpAtLevel(w.sides[0].save, 25));
+  refreshHall(w);
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 21").click();
+  await button(page, "Chronicle").click();
+  await page.locator(".musterBook summary").click();
+  await button(page, /Find the wagon/).click();
+  await expect(button(page, "Tavern")).toContainText("Legendary ready");
+  await button(page, "Tavern").click();
+  await page.locator(".innBoard button.primary:enabled").first().click();
+  await button(page, "Deploy knight").click();
+  await button(page, "Replace Aldric").click();
+  await button(page, "Deploy to Company I").click();
+  await button(page, /Fight for/).click();
+  await playOut(page);
+  await button(page, "Return to map").click();
+  await button(page, "Chronicle").click();
+  await page.locator(".musterBook summary").click();
+  await expect(page.locator(".rollEntry")).toContainText(
+    "Day 21 · Legendary oath",
+  );
+  await expect(page.locator(".rollEntry")).toContainText(
+    "First battle · Day 21",
+  );
+  await expect(page.locator(".rollEntry")).toContainText("1 win in 1 battle");
+});
+
+test("Grand ten summons returns to the same reveal after deploying the first knight", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const s = w.sides[0].save;
+  s.mythical = 999;
+  s.shards = 1000;
+  book.games[0] = w;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, "Summon").click();
+  await button(page, /Summon ×10/).click();
+  const cards = page.locator(".oathCard");
+  await expect(cards).toHaveCount(10);
+  await cards.first().click();
+  await page.screenshot({ path: ".cache/roll-ten.jpg" });
+  await button(page, "Deploy knight").click();
+  await button(page, "Replace Aldric").click();
+  await button(page, "Deploy to Company I").click();
+  await expect(
+    page.getByRole("dialog", { name: "Summoned knight" }),
+  ).toContainText("Flamus");
+  await expect(button(page, "Deploy knight")).toHaveCount(0);
+  await button(page, "Close knight").click();
+  await expect(cards).toHaveCount(10);
+  await button(page, "Map").click();
+  await expect(button(page, /Lead army 1/)).toContainText("Flamus");
 });

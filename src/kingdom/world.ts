@@ -326,7 +326,9 @@ export type Sighting = {
   departed?: boolean;
 };
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
+import { recordBattle, type Roll } from "./roll";
 export type World = {
+  roll?: Roll;
   bells?: Bells;
   winter?: Winter;
   emerald?: Emerald;
@@ -801,7 +803,7 @@ export function startWorld(
     day: 1,
     veteran,
     ...(seed ? { seed } : {}),
-    ...(grand ? { grand } : {}),
+    ...(grand ? { grand, roll: { since: 1, knights: {} } } : {}),
     map: structuredClone(land(chapter, seed, grand).map),
     sides: [lord(0), lord(1)],
     log: [],
@@ -1721,6 +1723,10 @@ export function replaySite(w: World, at: number, s: Side = 0) {
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const q = w.pending;
   if (!q || fight.turn || w.winner !== undefined) return;
+  // Battle slots capture the real lineup, including a posted garrison. The
+  // rival's autonomous hunts and militia fights also pass through settle.
+  if (q.attacker === 0 || rivalFight(w, q))
+    recordBattle(w, fight.ids, fight.won);
   if (q.type === "border") {
     const reward = resolveFrontier(w, q, fight, (t) => note(w, t));
     if (reward && !q.incoming) claim(w, q.attacker, q.at, true);
@@ -2218,7 +2224,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   if (draw) {
     const before = [...save.roster];
     summon(save, 1);
-    catchUp(p, before);
+    catchUp(p, before, w, "summon");
   }
   if (draw || hired) {
     // Keep a balanced party. A stronger recruit can replace a wounded or inexperienced peer.

@@ -17,7 +17,9 @@ export function TavernPanel({
   apply,
   locate,
   inspect,
+  assign,
 }: {
+  assign?: (id: number) => (() => void) | undefined;
   w: World;
   apply: (next: World) => void;
   locate: (site: number) => void;
@@ -35,6 +37,8 @@ export function TavernPanel({
     if (ref.current?.open) ref.current.close();
   }, [w.day]);
   if (!h?.board) return null;
+  const oathReady =
+    w.grand && h.oaths?.some((id) => terms(w, "oath", id) === 0);
   const chosen =
     kind === "oath" ? h.sworn : kind === "rescue" ? h.rescued : undefined;
   const list =
@@ -44,6 +48,7 @@ export function TavernPanel({
         ? rescue(w)
         : (h.oaths ?? []);
   const member = signed ?? chosen;
+  const deploy = member === undefined ? undefined : assign?.(member);
   return (
     <>
       <button
@@ -52,7 +57,7 @@ export function TavernPanel({
         disabled={w.pending !== undefined}
         onClick={() => {
           sign(undefined);
-          pick(available ? "rescue" : "tavern");
+          pick(available ? "rescue" : oathReady ? "oath" : "tavern");
           show(undefined);
           ref.current?.showModal();
         }}
@@ -61,9 +66,11 @@ export function TavernPanel({
         Tavern
         {available
           ? " · Epic ready"
-          : w.day >= 21 && h.sworn === undefined
-            ? " · Oaths"
-            : ""}
+          : oathReady
+            ? " · Legendary ready"
+            : w.day >= (w.grand ? 8 : 21) && h.sworn === undefined
+              ? " · Oaths"
+              : ""}
       </button>
       <dialog className="inn" aria-label="The Crossed Stags" ref={ref}>
         <div className="innTitle">
@@ -97,6 +104,17 @@ export function TavernPanel({
           <div className="signed">
             <div style={portrait(member)} />
             <h2>{names[member]} joined your company</h2>
+            {deploy && (
+              <button
+                className="secondary deployNow"
+                onClick={() => {
+                  ref.current?.close();
+                  deploy();
+                }}
+              >
+                Deploy knight
+              </button>
+            )}
             <button
               className="primary"
               onClick={() => {

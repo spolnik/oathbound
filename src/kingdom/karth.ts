@@ -338,7 +338,7 @@ export function enlistSmith(w: World, id: number) {
   else {
     const before = [...s.roster];
     s.roster.push(id);
-    welcomeRecruit(p, before);
+    welcomeRecruit(p, before, w, "karth");
   }
   note(
     w,

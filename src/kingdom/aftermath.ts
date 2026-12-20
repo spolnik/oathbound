@@ -129,7 +129,7 @@ export function settleTerms(w: World, choice: Terms) {
     r.save.roster = r.save.roster.filter((i) => i !== id);
     const old = [...p.save.roster];
     p.save.roster.push(id);
-    welcomeRecruit(p, old);
+    welcomeRecruit(p, old, w, "parley");
     p.save.xp[id] = Math.max(p.save.xp[id], r.save.xp[id]);
     r.save.xp[id] = 0;
     heal(r, id);

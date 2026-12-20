@@ -200,7 +200,7 @@ export function swearChampion(w: World, id: number) {
   } else {
     const before = [...p.save.roster];
     p.save.roster.push(id);
-    welcomeRecruit(p, before);
+    welcomeRecruit(p, before, w, "blackwood");
     log(w, names[id] + " took the survivors’ oath and joined your reserve.");
   }
   return true;

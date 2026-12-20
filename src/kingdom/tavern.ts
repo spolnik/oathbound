@@ -2,6 +2,7 @@ import { heroes, roles, ranks, names } from "../game";
 import { campaign, seedKey, type Side } from "./realms";
 import type { World, Lord } from "./world";
 
+import { signRoll, type Origin } from "./roll";
 export type Hall = {
   board?: { week: number; ids: number[]; pin?: number };
   rescueAt?: number;
@@ -10,13 +11,21 @@ export type Hall = {
   oaths?: number[];
   sworn?: number;
 };
-export function welcomeRecruit(p: Lord, previous: number[]) {
+export function welcomeRecruit(
+  p: Lord,
+  previous: number[],
+  w?: World,
+  origin: Origin = "summon",
+) {
   const xp = p.save.team.map((id) => p.save.xp[id]).sort((a, b) => a - b);
   if (!xp.length) return;
   const median =
     (xp[Math.floor((xp.length - 1) / 2)] + xp[Math.floor(xp.length / 2)]) / 2;
   for (const id of p.save.roster)
-    if (!previous.includes(id)) p.save.xp[id] = Math.floor(median * 0.85);
+    if (!previous.includes(id)) {
+      p.save.xp[id] = Math.floor(median * 0.85);
+      if (w && p === w.sides[0]) signRoll(w, id, origin);
+    }
 }
 function options(
   w: World,
@@ -122,7 +131,7 @@ export function enlist(w: World, kind: Offer, id: number, side: Side = 0) {
   const old = [...p.save.roster];
   p.save.gold -= cost;
   p.save.roster.push(id);
-  welcomeRecruit(p, old);
+  welcomeRecruit(p, old, w, kind);
   if (kind === "oath") h.sworn = id;
   if (kind === "rescue") h.rescued = id;
   if (h.board?.pin === id) delete h.board.pin;

@@ -13,6 +13,8 @@ const { scoutReach, exposedApproach } = await load("exposure");
 const careful = process.argv.includes("--cautious");
 const reinforced = process.argv.includes("--reinforced");
 const traceFields = process.argv.includes("--trace-fields");
+const traceRecruits = process.argv.includes("--trace-recruits");
+const { musterRoll } = await load("roll");
 const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
 const mail = process.argv.includes("--letters");
 const regional = mail || process.argv.includes("--stories");
@@ -545,6 +547,14 @@ function trial(seed, veteran, strategy) {
   delete stats.previousSite;
   return {
     ...stats,
+    ...(traceRecruits
+      ? {
+          recruits: musterRoll(w).entries.map((e) => ({
+            ...e,
+            rank: ranks[e.id],
+          })),
+        }
+      : {}),
     tier: keepTier(p),
     won: w.winner ?? "timeout",
     day: w.day,
