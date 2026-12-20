@@ -222,6 +222,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [x] Phases 21 and 22 · Supply Grand Ironhold marches from forts and linked villages. Show detour costs and fort savings, let grain villages defend the homeland and keep, carry wounds through same-day assaults and refit stripped companies from spare gear. Verified by 379 unit tests, 69 Kingdoms browser tests and [128 scripted wars](docs/ironhold-supply.md) ([680ebc0](https://github.com/spolnik/oathbound/commit/680ebc0)).
 - [x] Phases 22 and 24 · Deliver sixteen illustrated letters across eight Ironhold districts, intercept royal orders and reopen your book of choices after a war. Verified in 420 unit tests, 77 Kingdoms browser tests and [64 scripted story runs](docs/ironhold-letters.md) ([35f90ea](https://github.com/spolnik/oathbound/commit/35f90ea)).
 
+- [x] Party and battle controls · Default to highest level while preserving manual sort orders. Tap a model, bar or portrait to focus Auto attacks. Tested 3D taps, camera drag, both manual handoffs, multiple waves and screened targets ([22472ff](https://github.com/spolnik/oathbound/commit/22472ff), [c5ef4fb](https://github.com/spolnik/oathbound/commit/c5ef4fb)).
+- [x] Phases 21, 22 and 25 · Grand Blackwood has two routes through [The buried bell](docs/blackwood.md). Escort families to safety or light three sanctuaries and collect the verses. Verified both endings and honors after reload, the 83 Kingdoms browser checks and 32 scripted wars ([06c0b47](https://github.com/spolnik/oathbound/commit/06c0b47)).
+- [x] Phases 19, 23 and 25 · Added nine Blackwood map landmarks with lights for the bell, sanctuaries and risen guards. Checked 428 unit tests, 600 map layouts, seven map and campaign browser checks and the desktop and phone bell labels ([accfc17](https://github.com/spolnik/oathbound/commit/accfc17)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -240,7 +244,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [ ] Phase 22 · Test recovery and counterplay with returning players. Nine of 21 Veteran runs with letters recovered from losing their first field fight to win the war. Check how players recognise a losing matchup before an interception.
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
 - [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.
-- [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
+- [ ] Phase 25 · Build Grand rules for the four remaining realms, beginning with the Frozen Pass. Test the Ice Queen’s forecast, crossing closures and two endings. Revisit Blackwood’s 35.5-day Normal median and repeated siege losses. Recheck long wars in Ironhold, Briarwatch and Starfall.
 - [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
 
 ## Proposed follow-ups
