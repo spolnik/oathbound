@@ -172,12 +172,29 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
   await page.reload();
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Conqueror");
+  await click("Dynasty");
+  await expect(
+    page.getByRole("dialog", { name: "Dynasty chronicle" }),
+  ).toContainText("An empty chair");
+  await click("Close dynasty");
   await click("New run");
   await page.getByLabel(/Veteran/).check();
   await click("Raise the banner");
   await button(page, "Skip story").click();
   await expect(page.locator(".warGoals")).toContainText("0/20");
   await expect(page.getByLabel("Gold 500")).toBeVisible();
+  await click("Campaigns");
+  await click("Dynasty");
+  await expect(button(page, "Carry to Briarwatch")).toBeVisible();
+  await click("Carry to Briarwatch");
+  await expect(page.getByLabel("Dynasty letter")).toHaveValue("chair");
+  await page.getByLabel("Dynasty letter").selectOption("");
+  await expect(
+    page.getByRole("group", { name: "Starting captain" }),
+  ).toHaveCount(0);
+  await click("Raise the banner");
+  await expect(button(page, "Read prologue")).toHaveCount(0);
+  await expect(button(page, "Continue")).toBeVisible();
 });
 
 async function seedWorld(page: Page, book: ReturnType<typeof emptyBook>) {
@@ -1627,7 +1644,11 @@ test("Kingdoms negotiates the grain blockade, restores the treaty and sends a re
   await click(/Keep Darius as warden/);
   await click("Skip story");
   await expect(page.locator(".warEnd")).toContainText("Two seals");
-  await click("Campaigns");
+  await click("Open dynasty chronicle");
+  await expect(
+    page.getByRole("dialog", { name: "Dynasty chronicle" }),
+  ).toContainText("The warden’s seal");
+  await click("Close dynasty");
   await page.reload();
   await click("Kingdoms");
   await page.locator(".paintedRealms button").nth(1).click();
@@ -4606,4 +4627,181 @@ test("A missing regional sheet keeps the original castle and building list usabl
   await expect(
     page.locator(".capitalView canvas[data-kit=briarwatch]"),
   ).toBeVisible();
+});
+
+async function checkDynastyArt(page: Page) {
+  const leaf = page.locator(".dynastyLeaf");
+  await leaf.evaluate(async (el) => {
+    await document.fonts.ready;
+    await Promise.all(
+      [...el.querySelectorAll(".dynastyPainting,.dynastyHero")].map(
+        async (layer) => {
+          const img = new Image();
+          img.src = getComputedStyle(layer).backgroundImage.split('"')[1];
+          await img.decode();
+        },
+      ),
+    );
+    await Promise.all(el.getAnimations().map((anim) => anim.finished));
+  });
+  expect(
+    await leaf.evaluate((el) => [
+      el.scrollTop,
+      el.scrollWidth - el.clientWidth,
+    ]),
+  ).toEqual([0, 0]);
+  await expect(page.locator(".dynastyBook>nav button").last()).toBeInViewport({
+    ratio: 0.98,
+  });
+}
+function dynastyFixture() {
+  const book = emptyBook();
+  for (let i = 0; i < 6; i++) {
+    const w = startWorld(i, false, false, undefined, "River", 2, true);
+    w.winner = 0;
+    w.day = 44 + i;
+    if (w.road) w.road.ending = "Coronation";
+    if (w.bells) w.bells.ending = "Silence";
+    if (w.winter) w.winter.ending = "Exodus";
+    if (w.emerald) w.emerald.ending = "Concord";
+    if (w.karth) w.karth.ending = "Strike";
+    if (w.cinder) w.cinder.ending = "Chorus";
+    book.games[i] = w;
+  }
+  const treaty = structuredClone(book.games[0]);
+  treaty.road!.ending = "Surrender";
+  treaty.road!.terms = "freeTowns";
+  book.archives = [{ name: "Charter", world: treaty, time: 1 }];
+  book.treaty = "freeTowns";
+  return book;
+}
+test("Dynasty opens an archived letter with a new captain and keeps it through reload", async ({
+  page,
+}) => {
+  const book = dynastyFixture();
+  book.games[1] = startWorld(1);
+  book.games[1].day = 6;
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Dynasty");
+  const ledger = page.getByRole("dialog", { name: "Dynasty chronicle" });
+  await expect(ledger).toContainText("Five stools and a crown");
+  await ledger.getByLabel("Recorded ending").selectOption("ferrymen");
+  await expect(ledger).toContainText("The ferryman’s law");
+  await checkDynastyArt(page);
+  await page.screenshot({ path: ".cache/dynasty.jpg", animations: "disabled" });
+  await click("Replay epilogue");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The guilds cut");
+  await click("Skip story");
+  await click("Carry to Briarwatch");
+  const settings = page.getByRole("dialog", { name: "Customize campaign" });
+  await expect(settings.getByLabel("Dynasty letter")).toHaveValue("ferrymen");
+  await click("Lead with Isolde");
+  await expect(button(page, "Lead with Isolde")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.screenshot({
+    path: ".cache/dynasty-start.jpg",
+    animations: "disabled",
+  });
+  await click("Raise the banner");
+  await expect(page.getByRole("alertdialog")).toContainText("Save day 6");
+  await click("Archive and continue");
+  const story = page.getByRole("dialog", { name: "Campaign story" });
+  await expect(story).toContainText("Aldric to Isolde");
+  await expect(story).toContainText("A charcoal map");
+  await page.screenshot({
+    path: ".cache/dynasty-letter.jpg",
+    animations: "disabled",
+  });
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await expect(story).toContainText("Aldric to Isolde");
+  await click("Read prologue");
+  await expect(story).toContainText("A bell beneath the roots");
+  await click("Continue");
+  await click("Take command");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 15000,
+  });
+  await click("Campaigns");
+  await click("Archives");
+  await expect(page.locator(".archivedTurn").first()).toContainText(
+    "Blackwood · Day 6",
+  );
+});
+test("Dynasty shows all six realms on a phone and replays the reply after a victory", async ({
+  page,
+}) => {
+  const book = dynastyFixture();
+  book.games[3].dynasty = { gift: "lantern", sender: 0, captain: 20 };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Dynasty");
+  const ledger = page.getByRole("dialog", { name: "Dynasty chronicle" });
+  await expect(ledger).toContainText("6 of 6 realms");
+  for (const id of [0, 1, 2, 4, 5, 3]) {
+    await ledger
+      .getByRole("button", { name: new RegExp(campaign[id].homeland) })
+      .filter({ hasText: campaign[id].homeland })
+      .last()
+      .click();
+    await expect(ledger.locator(".dynastyText>small")).toContainText(
+      campaign[id].homeland,
+    );
+    expect(
+      await ledger.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await checkDynastyArt(page);
+    await page.screenshot({
+      path: ".cache/dynasty-" + id + ".jpg",
+      animations: "disabled",
+    });
+  }
+  await click("Replay epilogue");
+  await click("Continue");
+  await click("Read the reply");
+  const story = page.getByRole("dialog", { name: "Campaign story" });
+  await expect(story).toContainText("The first shadow beneath the oak");
+  await story.locator(".storyVista image").evaluate(async (el) => {
+    const img = new Image();
+    img.src = el.getAttribute("href")!;
+    await img.decode();
+  });
+  await page.screenshot({
+    path: ".cache/dynasty-answer.jpg",
+    animations: "disabled",
+  });
+  await click("Close scene");
+  await expect(ledger).toBeVisible();
+  await click("Close dynasty");
+  await expect(ledger).toHaveCount(0);
+});
+test("Dynasty leaves an independent start unchanged before the first victory", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Dynasty");
+  await expect(page.getByRole("dialog")).toContainText("An unwritten page");
+  await checkDynastyArt(page);
+  await page.screenshot({
+    path: ".cache/dynasty-empty.jpg",
+    animations: "disabled",
+  });
+  await click("View Ironhold");
+  await click("Customize");
+  await expect(page.getByLabel("Dynasty letter")).toHaveCount(0);
+  await click("Raise the banner");
+  await expect(button(page, "Continue")).toBeVisible();
+  await expect(button(page, "Read prologue")).toHaveCount(0);
 });

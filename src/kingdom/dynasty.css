@@ -1,0 +1,354 @@
+.dynastyBook {
+  margin: auto;
+  padding: 0;
+  width: min(1120px, 96vw);
+  max-width: 100vw;
+  max-height: 96dvh;
+  background: #10161f;
+  color: #f9edd7;
+  border: 1px solid #c5985e;
+  box-shadow:
+    0 0 0 4px #0e1621,
+    0 0 0 5px #ad814a75,
+    0 30px 110px #000;
+  overscroll-behavior: contain;
+}
+.dynastyBook[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dynastyBook > header,
+.dynastyBook > nav {
+  flex: none;
+  height: auto;
+}
+.dynastyBook::backdrop {
+  background: #02060ce8;
+  backdrop-filter: blur(8px);
+}
+.dynastyBook > header,
+.dynastyBook h1,
+.dynastyBook > nav button,
+.dynastyAwards,
+.dynastyBook small,
+.dynastyText button,
+.dynastyStart label,
+.dynastyText label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dynastyBook > header {
+  padding: 14px 22px;
+  background: linear-gradient(120deg, #1d2937, #0b1119);
+  border-bottom: 1px solid #b98f54a1;
+  color: #e7c084;
+}
+.dynastyBook h1 {
+  color: #ffdea6;
+  font:
+    600 clamp(17px, 2.1vw, 25px) Cinzel,
+    serif;
+  margin: 0 auto 0 0;
+}
+.dynastyBook > header span {
+  font-size: 13px;
+  color: #c5baa9;
+}
+.dynastyBook > header button {
+  padding: 5px;
+  color: #dbb577;
+}
+.dynastyLeaf {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse at 2% 20%, #2f3440, transparent 63%),
+    linear-gradient(128deg, #15202d, #0a1018);
+}
+.dynastyPainting {
+  min-height: min(62dvh, 630px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+.dynastyPainting::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #060d17 0%, #080f19cf 12%, transparent 50%),
+    linear-gradient(90deg, transparent 77%, #1019249e 100%);
+}
+.dynastyHero {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  height: 127%;
+  aspect-ratio: 1/2;
+  transform: translateX(-50%);
+  z-index: -2;
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  mask-image:
+    radial-gradient(ellipse 52% 72% at 50% 49%, #000 45%, transparent 98%),
+    linear-gradient(transparent, #000 8%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+.dynastySigner {
+  position: absolute;
+  bottom: 6%;
+  inset-inline: 6%;
+  text-align: center;
+  text-shadow: 0 2px 6px black;
+}
+.dynastyBook small {
+  font:
+    700 11px/1.5 Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #eabe79;
+}
+.dynastySigner small {
+  justify-content: center;
+}
+.dynastySigner b {
+  display: block;
+  color: #ffedc8;
+  font:
+    600 clamp(26px, 3vw, 40px) Cinzel,
+    serif;
+}
+.dynastySigner span {
+  color: #ebdac4;
+  font-size: 13px;
+}
+.dynastyText {
+  padding: clamp(22px, 3.8vw, 52px);
+  align-self: center;
+  min-width: 0;
+}
+.dynastyText h2 {
+  margin: 9px 0 13px;
+  color: #ffdfaa;
+  font:
+    600 clamp(25px, 3vw, 40px)/1.16 Cinzel,
+    serif;
+}
+.dynastyText p,
+.dynastyLetter blockquote {
+  font:
+    clamp(17px, 1.36vw, 21px)/1.48 Georgia,
+    serif;
+  color: #ebddcb;
+  margin: 10px 0 18px;
+}
+.dynastyLetter {
+  background: linear-gradient(120deg, #31292bae, #37261728);
+  border-block: 1px solid #c1915657;
+  padding: 16px 18px;
+}
+.dynastyLetter blockquote {
+  margin: 8px 0 0;
+  font-style: italic;
+  color: #fbe2b8;
+}
+.dynastyLetter svg,
+.dynastyAwards svg {
+  flex-shrink: 0;
+}
+.dynastyAwards {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #e4c189;
+}
+.dynastyText button {
+  justify-content: center;
+  width: 100%;
+  margin-top: 18px;
+}
+.dynastyText .link {
+  margin: 8px 0 0;
+  color: #e4c897;
+  font-size: 14px;
+}
+.dynastyBook > nav {
+  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: #080f17;
+  border-top: 1px solid #ae8249a1;
+}
+.dynastyBook > nav button {
+  flex-direction: row;
+  padding: 15px 4px;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  font:
+    600 14px Cinzel,
+    serif;
+  color: #b9ae9e;
+  border-right: 1px solid #b2905a45;
+}
+.dynastyBook > nav button span,
+.dynastyBook > nav svg {
+  color: #d1a96c;
+}
+.dynastyBook > nav button[aria-pressed="true"],
+.dynastyBook > nav button:hover {
+  box-shadow: inset 0 2px #e9bd73;
+  background: linear-gradient(#553b27, #281f1b);
+  color: #ffe8b9;
+}
+.dynastyStart label,
+.dynastyText label {
+  color: #f4d8a8;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.dynastyStart select,
+.dynastyText select {
+  max-width: 65%;
+  min-width: 0;
+  font-size: 13px;
+  padding: 8px;
+}
+.dynastyStart {
+  padding-block: 12px;
+  border-block: 1px solid #af865657;
+}
+.dynastyStart p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dynastyStart [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-block: 10px;
+}
+.dynastyStart [role="group"] button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 7px 0;
+  min-width: 0;
+  color: #dfc59e;
+  font-size: clamp(10px, 2.6vw, 13px);
+  border: 1px solid #b98c5352;
+}
+.dynastyStart [aria-pressed="true"] {
+  background: #332820;
+  box-shadow: inset 0 0 0 1px #eab96f;
+}
+.dynastyStart span {
+  width: clamp(35px, 12vw, 58px);
+  aspect-ratio: 1;
+  background: url(/knights.webp) 0 0/400% 400%;
+  border-radius: 3px;
+}
+.dynastyStart strong {
+  color: #f4d29e;
+  font-size: 13px;
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .dynastyLeaf {
+    animation: turnPage 0.45s both;
+  }
+}
+@media (max-width: 980px) {
+  .dynastyBook > nav {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dynastyBook > nav button {
+    padding: 10px 2px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .dynastyBook > header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 12px;
+  }
+  .dynastyBook > header span {
+    font-size: 11px;
+  }
+  .dynastyBook > header svg {
+    width: 18px;
+  }
+  .dynastyBook > header h1 {
+    gap: 6px;
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .dynastyLeaf {
+    display: block;
+  }
+  .dynastyPainting {
+    min-height: 0;
+    height: clamp(160px, 26dvh, 240px);
+    background-position: 50% 30%;
+  }
+  .dynastyHero {
+    height: 169%;
+    left: 28%;
+  }
+  .dynastyPainting::after {
+    background:
+      linear-gradient(0deg, #111924, transparent 36%),
+      linear-gradient(90deg, transparent 38%, #09101bd9 73%);
+  }
+  .dynastySigner {
+    inset: auto 3% 20% 50%;
+  }
+  .dynastySigner b {
+    font-size: 22px;
+  }
+  .dynastySigner span {
+    font-size: 11px;
+  }
+  .dynastyText {
+    padding: 14px 18px;
+  }
+  .dynastyText h2 {
+    font-size: 23px;
+  }
+  .dynastyBook small {
+    font-size: 10px;
+  }
+  .dynastyText p,
+  .dynastyLetter blockquote {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .dynastyLetter {
+    padding: 12px;
+  }
+  .dynastyBook > nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dynastyBook > nav button {
+    font:
+      500 11px Inter,
+      sans-serif;
+    gap: 4px;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .dynastyBook > header span,
+  .dynastyBook > nav button span {
+    display: none;
+  }
+}

@@ -1,3 +1,5 @@
+import { DynastyBook, DynastyStart } from "./DynastyBook";
+import { carryStory, dynasty, type Gift } from "./dynasty";
 import { ashBrief } from "./cinder";
 import { inherit, treaties } from "./relief";
 import { ArchivesPanel } from "./ArchivesPanel";
@@ -92,6 +94,8 @@ export function CampaignMap({
   open,
   gallery,
   adventures,
+  library,
+  browse,
   initial,
   addBookmark,
 }: {
@@ -101,6 +105,8 @@ export function CampaignMap({
   open: (s: Chronicle, i: number) => void;
   gallery: () => void;
   adventures: () => void;
+  library: boolean;
+  browse: (open: boolean) => void;
   initial?: number;
 }) {
   const [id, select] = useState(initial ?? book.last ?? 0);
@@ -115,26 +121,42 @@ export function CampaignMap({
     [grand, setGrand] = useState(false),
     [hard, veteran] = useState(false);
   const [legacy, carry] = useState(true);
+  const [gift, setGift] = useState<Gift>();
+  const [captain, lead] = useState(c.team[0]);
+  const options = dynasty(book, (id + campaign.length - 1) % campaign.length);
   const witness = id === 1 && grand ? book.treaty : undefined;
   const [confirm, replace] = useState<World>();
-  function setup() {
+  function setup(id: number, letter?: Gift) {
+    const w = book.games[id];
+    select(id);
+    setGift(letter);
+    lead(campaign[id].team[0]);
+    carry(!letter);
     setHouse(w ? readSociety(w, 0).house : native(id));
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
-    setGrand(!!w?.grand);
+    setGrand(w?.grand ?? !!letter);
     veteran(w?.veteran ?? false);
     configure(true);
   }
   function begin(world: World, restore = false) {
     if (!restore) {
       world.seenScenes = [];
-      if (world.grand && world.chapter === 1 && legacy && book.treaty)
+      const source = custom && gift && options.get(gift);
+      if (source) carryStory(world, source, captain);
+      if (
+        world.grand &&
+        world.chapter === 1 &&
+        (!custom || legacy) &&
+        book.treaty
+      )
         inherit(world, book.treaty);
     }
     configure(false);
     if (
       book.games[world.chapter] &&
-      book.games[world.chapter].winner === undefined
+      (book.games[world.chapter].winner === undefined ||
+        book.games[world.chapter].road?.terms === "unsigned")
     )
       replace(world);
     else open(remember(book, world, true), world.chapter);
@@ -164,6 +186,9 @@ export function CampaignMap({
           <button onClick={adventures} className="taleLink">
             <Compass size={17} />
             Short adventures
+          </button>
+          <button onClick={() => browse(true)}>
+            <Crown size={16} /> Dynasty
           </button>
           <button onClick={() => show(true)}>
             <Archive size={16} /> Archives
@@ -249,13 +274,25 @@ export function CampaignMap({
                 : "Begin campaign"}{" "}
               <ChevronRight size={18} />
             </button>
-            <button className="link" onClick={setup}>
+            <button className="link" onClick={() => setup(id)}>
               <Settings2 size={16} />
               {w ? "New run" : "Customize"}
             </button>
           </div>
         </aside>
       </div>
+      {library && (
+        <DynastyBook
+          book={book}
+          initial={id}
+          close={() => browse(false)}
+          choose={(i, k) => {
+            browse(false);
+            if (k) setup(i, k);
+            else select(i);
+          }}
+        />
+      )}
       {custom && (
         <div className="veil">
           <section
@@ -321,7 +358,18 @@ export function CampaignMap({
                 Veteran · stronger guards and a relentless rival
               </label>
             )}
-            {witness && (
+            <DynastyStart
+              options={options}
+              gift={gift}
+              setGift={(k) => {
+                setGift(k);
+                carry(!k);
+              }}
+              captain={captain}
+              lead={lead}
+              id={id}
+            />
+            {witness && !gift && (
               <label>
                 <input
                   type="checkbox"
@@ -335,10 +383,8 @@ export function CampaignMap({
               </label>
             )}
             <div className="faces">
-              {witness && legacy && <Face id={treaties[witness].id} />}
-              {c.team.map((i) => (
-                <Face key={i} id={i} />
-              ))}
+              {witness && !gift && legacy && <Face id={treaties[witness].id} />}
+              {!gift && c.team.map((i) => <Face key={i} id={i} />)}
               {record && <Face id={c.bonus} />}
             </div>
             <button

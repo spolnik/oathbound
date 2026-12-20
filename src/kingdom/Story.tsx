@@ -1,3 +1,4 @@
+import { gifts } from "./dynasty";
 import { AshArt } from "./CinderCouncil";
 import { KarthArt } from "./DeepRails";
 import { CourtScene } from "./HouseCouncil";
@@ -319,6 +320,9 @@ export function endingScript(w: World, scene: number) {
         "Feed them first. They can swear their oaths tomorrow.",
       ];
 }
+export function victoryScene(w: World) {
+  return endingScript(w, 3) ?? scripts[w.chapter][3];
+}
 export function unlocked(w: World) {
   const count = w.sides[0].seals.length;
   const list = [0];
@@ -348,7 +352,11 @@ export function Story({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [line, next] = useState(0);
+  const memory = w.dynasty;
+  const [line, next] = useState(memory && scene === 0 ? -1 : 0);
+  const passage =
+    memory && (line === -1 || line === 2) ? gifts[memory.gift] : undefined;
+  const last = memory && scene === 3 ? 2 : 1;
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -465,24 +473,50 @@ export function Story({
           ))}
         </div>
         <div className="storyWords" key={line} aria-live="polite">
-          <small>
-            {chapters[chapter]} ·{" "}
-            {
-              ["Prologue", "Discovery", "Reckoning", "Epilogue", "Lament"][
-                scene
-              ]
-            }
-          </small>
-          <h1>{title}</h1>
-          {line === 0 ? (
-            <p>{narration}</p>
+          {passage && memory ? (
+            <>
+              <small>
+                {line === -1
+                  ? "A letter from " + campaign[passage[0]].homeland
+                  : "The letter answered"}
+              </small>
+              <h1>{passage[1]}</h1>
+              {line === -1 ? (
+                <div className="storyQuote">
+                  <div style={portrait(memory.sender)} />
+                  <p>
+                    <strong>
+                      {names[memory.sender]} to {names[memory.captain]}
+                    </strong>
+                    “{passage[2]}”
+                  </p>
+                </div>
+              ) : (
+                <p>{passage[3]}</p>
+              )}
+            </>
           ) : (
-            <div className="storyQuote">
-              <div style={portrait(speaker)} />
-              <p>
-                <strong>{names[speaker]}</strong>“{quote}”
-              </p>
-            </div>
+            <>
+              <small>
+                {chapters[chapter]} ·{" "}
+                {
+                  ["Prologue", "Discovery", "Reckoning", "Epilogue", "Lament"][
+                    scene
+                  ]
+                }
+              </small>
+              <h1>{title}</h1>
+              {line === 0 ? (
+                <p>{narration}</p>
+              ) : (
+                <div className="storyQuote">
+                  <div style={portrait(speaker)} />
+                  <p>
+                    <strong>{names[speaker]}</strong>“{quote}”
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -511,13 +545,17 @@ export function Story({
         </span>
         <button
           className="primary"
-          onClick={() => (line === 0 ? next(1) : close())}
+          onClick={() => (line < last ? next(line + 1) : close())}
         >
-          {line === 0
-            ? "Continue"
-            : scene === 0
-              ? "Take command"
-              : "Close scene"}{" "}
+          {line === -1
+            ? "Read prologue"
+            : line === 1 && last === 2
+              ? "Read the reply"
+              : line === 0
+                ? "Continue"
+                : scene === 0
+                  ? "Take command"
+                  : "Close scene"}{" "}
           <ChevronRight size={17} />
         </button>
       </div>

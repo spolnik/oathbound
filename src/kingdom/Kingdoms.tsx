@@ -216,6 +216,7 @@ export function Kingdoms({
   const [error, warn] = useState("");
   const [short, showShort] = useState(false);
   const [gallery, browse] = useState(false);
+  const [library, browseDynasty] = useState(false);
   useEffect(() => {
     let alive = true;
     readKingdoms()
@@ -293,6 +294,10 @@ export function Kingdoms({
         key={active}
         w={world}
         back={() => play(undefined)}
+        openDynasty={() => {
+          browseDynasty(true);
+          play(undefined);
+        }}
         commit={(next) => {
           const s = {
             ...remember(book, next),
@@ -308,7 +313,12 @@ export function Kingdoms({
             s.treaty = next.road.terms;
             const record = s.records[next.chapter];
             if (record)
-              s.records[next.chapter] = { ...record, honours: honours(next) };
+              s.records[next.chapter] = {
+                ...record,
+                honours: [
+                  ...new Set([...(record.honours ?? []), ...honours(next)]),
+                ],
+              };
           }
           store(s);
         }}
@@ -318,6 +328,8 @@ export function Kingdoms({
   return (
     <>
       <CampaignMap
+        library={library}
+        browse={browseDynasty}
         book={book}
         addBookmark={(entry) =>
           store({ ...book, archives: [entry, ...(book.archives ?? [])] })
@@ -351,7 +363,9 @@ function Realm({
   w,
   commit,
   back,
+  openDynasty,
 }: {
+  openDynasty: () => void;
   w: World;
   commit: (world: World) => void;
   back: () => void;
@@ -853,6 +867,11 @@ function Realm({
         </strong>
         {w.winner === 0 && (
           <div className="honours">{honours(w).join(" · ")}</div>
+        )}
+        {w.winner === 0 && (
+          <button className="secondary" onClick={openDynasty}>
+            <BookOpen size={16} /> Open dynasty chronicle
+          </button>
         )}
         <StoryShelf w={w} />
         <RegionEnding w={w} />

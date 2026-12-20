@@ -349,6 +349,7 @@ export type World = {
   hall?: Hall;
   rivalHall?: Hall;
   seenScenes?: number[];
+  dynasty?: import("./dynasty").Inheritance;
   maneuver?: Maneuver;
   scouts?: { day: number; intent: string; at: number };
   depths?: Underground;

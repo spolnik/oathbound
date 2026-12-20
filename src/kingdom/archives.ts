@@ -1,3 +1,4 @@
+import { validInheritance } from "./dynasty";
 import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
 import { validDepths } from "./depths";
@@ -59,6 +60,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     !Number.isSafeInteger(time) ||
     !Number.isInteger(w.chapter) ||
     !chapters[w.chapter] ||
+    !validInheritance(w) ||
     !Number.isSafeInteger(w.day) ||
     w.day < 1 ||
     typeof w.veteran !== "boolean" ||
