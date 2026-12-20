@@ -1,9 +1,75 @@
 import { siegeHealth } from "./citadels";
+import { planAt, planDays, planEffects, planTurns } from "./countermarch";
+import { EffectIcon } from "../BattleEffects";
+import { effects } from "../status";
+import { Face } from "../ui";
 import { Swords } from "lucide-react";
 import { names } from "../game";
 import { activeId, armies, companyAt, selectArmy } from "./armies";
 import { tiers } from "./town";
 import { fieldAttrition, navigation, scoutClash, type World } from "./world";
+
+export function FieldReport({
+  w,
+  at,
+  changeCaptain,
+}: {
+  w: World;
+  at: number;
+  changeCaptain?: () => void;
+}) {
+  const plan = planAt(w, at);
+  if (!plan || w.winner !== undefined) return null;
+  const ours = plan.victor === 1;
+  const days = plan.day + planDays - w.day;
+  const captain = names[plan.captain];
+  const risk = !ours && w.sides[0].save.team[0] === plan.captain;
+  const visible = ours && scoutClash(w, 0, at);
+  return (
+    <section
+      className="siegeSignal fieldPlan"
+      role="group"
+      aria-label="Countermarch"
+      data-ours={ours}
+    >
+      <Face id={plan.captain} />
+      <div>
+        <strong>{ours ? "Your" : "Rival"} countermarch</strong>
+        <span>{days === 1 ? "Today" : days + "d left"}</span>
+      </div>
+      <p>
+        {ours
+          ? visible && !visible.plan
+            ? "A different captain holds this ground. The counter will miss."
+            : "If " +
+              captain +
+              " leads here again, any of your companies can disrupt the entire enemy formation."
+          : risk
+            ? "They know " +
+              captain +
+              "’s opening. Change your lead knight or fight elsewhere."
+            : "The rival expects " +
+              captain +
+              ". Your current captain avoids the trap."}
+      </p>
+      <footer>
+        {planEffects.map((effect) => (
+          <span key={effect} title={effects[effect][1]}>
+            <EffectIcon kind={effect} />
+            {effects[effect][0]}
+          </span>
+        ))}
+        <span>{planTurns} turns</span>
+      </footer>
+      <em>Next field battle here · through day {plan.day + planDays - 1}</em>
+      {risk && changeCaptain && (
+        <button className="secondary royalAction" onClick={changeCaptain}>
+          Change captain
+        </button>
+      )}
+    </section>
+  );
+}
 
 export function Readiness({
   w,

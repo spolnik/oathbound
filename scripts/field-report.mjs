@@ -50,6 +50,41 @@ for (const file of inputs) {
         ];
       }),
     );
+    const repeatGround = {
+      losses: 0,
+      defenses: 0,
+      thirdLosses: 0,
+      worstChain: 0,
+    };
+    for (const w of rows) {
+      const byGround = new Map();
+      for (const f of w.fields ?? []) {
+        const previous = byGround.get(f.at);
+        if (f.won) {
+          byGround.delete(f.at);
+          continue;
+        }
+        const captain = f.rows[1].team[0];
+        const streak =
+          previous?.captain === captain && f.day - previous.day < 7
+            ? previous.streak + 1
+            : 1;
+        byGround.set(f.at, { captain, day: f.day, streak });
+        if (streak >= 2) {
+          repeatGround.losses++;
+          if (f.attacker === 1) repeatGround.defenses++;
+          if (streak >= 3) repeatGround.thirdLosses++;
+        }
+        repeatGround.worstChain = Math.max(repeatGround.worstChain, streak);
+      }
+    }
+    const countermarch = [0, 1].map((side) => {
+      const uses = fields.filter((f) => f.counter?.victor === 1 - side);
+      return {
+        uses: uses.length,
+        wins: uses.filter((f) => f.won === (side === 0)).length,
+      };
+    });
     const survivors = fields.filter(
       (f) => f.hp?.slice(0, 4).some(Boolean) && f.hp.slice(4).some(Boolean),
     );
@@ -127,6 +162,8 @@ for (const file of inputs) {
             }
           : {}),
         losses: losses.length,
+        repeatGround,
+        countermarch,
         wingLosses: wings.length,
         outleveledWings: wings.filter((f) => {
           const [us, them] = f.rows.map((row) => sum(row.lv) / row.lv.length);

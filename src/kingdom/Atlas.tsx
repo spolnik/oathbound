@@ -1,3 +1,4 @@
+import { planDays, planAt } from "./countermarch";
 import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
@@ -285,6 +286,7 @@ export function Atlas({
   selected,
   select,
   recenter,
+  inspectPlan,
   journey,
   review,
   arrive,
@@ -295,6 +297,7 @@ export function Atlas({
   selected: number;
   select: (i: number) => void;
   recenter: number;
+  inspectPlan?: (at: number) => void;
   journey?: Journey;
   review?: () => void;
   arrive: () => void;
@@ -1388,6 +1391,41 @@ export function Atlas({
               </div>
             );
           })}
+          {!journey &&
+            w.fieldPlans?.map((plan) => {
+              const { at, victor, captain, day } = plan;
+              if (!planAt(w, at)) return null;
+              const days = day + planDays - w.day;
+              const label =
+                (victor ? "Your" : "Rival") +
+                " countermarch at " +
+                locationName(w, at) +
+                " against " +
+                names[captain] +
+                " · through day " +
+                (day + planDays - 1);
+              const { x, y } = position(b, at);
+              return (
+                <button
+                  key={at}
+                  type="button"
+                  className="planBanner"
+                  data-ours={!!victor}
+                  data-site={at}
+                  aria-label={label}
+                  title={label}
+                  style={{ left: x + 41, top: y - 37 }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    warn("");
+                    (inspectPlan ?? select)(at);
+                  }}
+                >
+                  <Swords size={16} />
+                  <span>{days}d</span>
+                </button>
+              );
+            })}
           {hidden(player) && !journey && (
             <span
               className="inCover"
@@ -1540,9 +1578,12 @@ export function Atlas({
               {names[watch.threat.a.team[0]]}
             </button>
             <span>
-              {watch.at === p
-                ? "Rival may reach you next turn"
-                : "Rival may reach today’s stop"}
+              {watch.threat.report.plan
+                ? (watch.threat.report.plan.victor === 1 ? "Your" : "Rival") +
+                  " countermarch if intercepted"
+                : watch.at === p
+                  ? "Rival may reach you next turn"
+                  : "Rival may reach today’s stop"}
             </span>
             {watch.shorter !== undefined && (
               <button

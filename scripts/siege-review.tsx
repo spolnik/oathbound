@@ -9,6 +9,7 @@ import "../src/style.css";
 import { Realm } from "../src/kingdom/Kingdoms";
 import { startWorld, sight, navigation } from "../src/kingdom/world";
 import { home } from "../src/kingdom/realms";
+import { recordFieldPlan } from "../src/kingdom/countermarch";
 import { chooseClaim } from "../src/kingdom/counterclaim";
 import { xpAtLevel } from "../src/game";
 
@@ -95,7 +96,32 @@ function highcastle(sappers: boolean) {
   return w;
 }
 
+function middleBank(ours: boolean) {
+  const w = startWorld(0, true, false, undefined, "Highroad4", 2, true);
+  const [p, r] = w.sides;
+  const at = 20;
+  const b = navigation(w, 0).board;
+  w.day = 36;
+  w.seenScenes = [0, 1];
+  r.position = at;
+  p.position = b.ids[b.points[at] - 4];
+  p.destination = at;
+  w.map[at].owner = 1;
+  for (const [s, lord] of [p, r].entries()) {
+    lord.wins = 14;
+    lord.built = [0, 1, 2, 3];
+    for (const id of lord.save.roster)
+      lord.save.xp[id] = xpAtLevel(lord.save, 16);
+    lord.seen = [...new Set([...lord.seen, ...sight(w, s ? 1 : 0)])];
+  }
+  recordFieldPlan(w, ours ? 1 : 0, at);
+  w.day += 2;
+  return w;
+}
+
 function scenario() {
+  const field = new URLSearchParams(location.search).get("counter");
+  if (field !== null) return middleBank(field === "ours");
   const signals = new URLSearchParams(location.search).get("signals");
   if (signals !== null) return highcastle(signals === "sappers");
   const mode = new URLSearchParams(location.search).get("frontier");

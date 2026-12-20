@@ -36,7 +36,7 @@ import {
 import { survivorAid } from "./blackwood";
 import { AtBell, BellCouncil } from "./BellCouncil";
 import { Forage } from "./Forage";
-import { Pursuit, Readiness } from "./Pursuit";
+import { FieldReport, Pursuit, Readiness } from "./Pursuit";
 import { RallyPanel } from "./RallyPanel";
 import { rallyOrder, rallyBenefits } from "./rally";
 import { delegates } from "./crown";
@@ -410,7 +410,7 @@ export function Realm({
   const assign = w.grand
     ? (id: number) => (reserves(p).includes(id) ? () => deploy(id) : undefined)
     : undefined;
-  const [council, showCouncil] = useState(false);
+  const [council, showCouncil] = useState<boolean | "counter">(false);
   function takeCommand(next: World) {
     const lord = next.sides[0];
     showCouncil(false);
@@ -418,6 +418,7 @@ export function Realm({
     navigate("Map");
     center((n) => n + 1);
     done(next);
+    if (council === "counter") select(selected);
   }
   function lead(id: number) {
     const next = structuredClone(w);
@@ -715,6 +716,9 @@ export function Realm({
             {!result.fight.won && healing > 0 && (
               <p className="risk">{penalty}</p>
             )}
+            {result.clash !== undefined && (
+              <FieldReport w={w} at={result.clash} />
+            )}
             {reward?.routed && <RallyPanel w={w} edit={edit} />}
             {reward?.routed && result.clash !== undefined && (
               <Pursuit
@@ -938,7 +942,7 @@ export function Realm({
       )}
       {!party && !turn && <VersionNotice />}
       {turn && <TurnBanner w={w} phase={turn.phase} />}
-      <div aria-busy={!!turn} inert={party || council || !!journey || !!turn}>
+      <div aria-busy={!!turn} inert={party || !!council || !!journey || !!turn}>
         <header>
           <button className="realmBack" onClick={back} aria-label="Campaigns">
             <ArrowLeft size={17} />
@@ -1025,6 +1029,14 @@ export function Realm({
               {tab === "Map" ? (
                 <Atlas
                   select={selectLocation}
+                  inspectPlan={(at) => {
+                    select(at);
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector(".warOrders .destination .fieldPlan")
+                        ?.scrollIntoView({ block: "center" }),
+                    );
+                  }}
                   {...{ w, selected, recenter, journey, order, lead }}
                   review={
                     selected === halt
@@ -1267,6 +1279,7 @@ export function Realm({
                     </div>
                   )}
                   <Destination
+                    changeCaptain={() => showCouncil("counter")}
                     consult={(id) => navigate("Diplomacy", id)}
                     {...{ w, selected, edit }}
                     lead={(id) => {
@@ -1498,7 +1511,12 @@ export function Realm({
         />
       )}
       {council && (
-        <Council w={w} close={() => showCouncil(false)} apply={takeCommand} />
+        <Council
+          w={w}
+          editActive={council === "counter"}
+          close={() => showCouncil(false)}
+          apply={takeCommand}
+        />
       )}
       {party && (
         <Party
@@ -1643,13 +1661,14 @@ function Scouting({
               : "Skills, formation and nearby allies can turn the fight."}{" "}
         The winner takes all equipped gear.
       </p>
-      {(rematch || report.risk === "Outmatched") && (
+      {(rematch || report.plan || report.risk === "Outmatched") && (
         <Pursuit w={w} at={at} focus={lead} alternatives />
       )}
     </section>
   );
 }
 function Destination({
+  changeCaptain,
   consult,
   lead,
   locate,
@@ -1664,6 +1683,7 @@ function Destination({
   edit: Edit;
   locate: (i: number) => void;
   apply: (next: World) => void;
+  changeCaptain: () => void;
   consult: (id: number) => void;
   marchTo: (i: number) => void;
   lead: (id: number) => void;
@@ -1825,6 +1845,7 @@ function Destination({
                 : "Wilderness"}
         </small>
         <h2>{prize ? "Treasure chest" : locationName(w, selected)}</h2>
+        <FieldReport w={w} at={selected} changeCaptain={changeCaptain} />
         {here ? (
           redirect || <Goals w={w} />
         ) : (
@@ -1941,6 +1962,7 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      <FieldReport w={w} at={selected} changeCaptain={changeCaptain} />
       {capital && w.mandate && !w.reign?.trials.includes("foot") && (
         <p className="beaconReport">
           <Castle size={15} />{" "}
@@ -3169,6 +3191,16 @@ function Journal({
           levels to knights five or more levels below the drill limit. Open
           Manage armies to see who can train. Field victories earn less XP if
           the winning company averages at least three levels above its opponent.
+        </p>
+      )}
+      {w.grand && (
+        <p>
+          Crossed swords mark a countermarch. Blue means your scouts can counter
+          the last winning captain. Red warns that the rival knows your opening.
+          If that captain leads the next field battle on this tile within seven
+          days, their company suffers Shock and Speed down for two turns. Fight
+          under another captain to foil the plan. If the same captain wins
+          again, the scouts renew the plan for another seven days.
         </p>
       )}
       <h2>Castle upgrades</h2>

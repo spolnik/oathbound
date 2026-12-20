@@ -1,3 +1,4 @@
+import { countermarch, planEffects, planTurns } from "./countermarch";
 import { ashOrders } from "./cinder";
 import { railOrders } from "./karth";
 import { courtOrders } from "./emerald";
@@ -268,6 +269,16 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
         turns: 2,
       });
     }
+  }
+  if (q.type === "field") {
+    const plan = countermarch(w, q.at);
+    if (plan)
+      orders.push({
+        friendly: plan.victor === ally,
+        label: "Countermarch",
+        effects: [...planEffects],
+        turns: planTurns,
+      });
   }
   if (w.road && (q.type === "last" || q.type === "gate")) {
     const defender = q.attacker === 1 ? 0 : 1;

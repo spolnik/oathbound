@@ -84,6 +84,7 @@ import {
 import { intercept } from "./interception";
 import { type Postbag, spendFavour } from "./letters";
 import { scoutReach, exposedApproach } from "./exposure";
+import { countermarch, recordFieldPlan, type FieldPlan } from "./countermarch";
 import { coachReserve, fieldXp } from "./exercises";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
 import { parley, refit, refuge, type Parley } from "./aftermath";
@@ -359,6 +360,7 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
 export type World = {
+  fieldPlans?: FieldPlan[];
   roll?: Roll;
   bells?: Bells;
   winter?: Winter;
@@ -1313,7 +1315,7 @@ function lastRout(p: Lord) {
 }
 // A scouting estimate, not a simulated outcome. Formation, abilities and critical
 // strikes can overturn it. Do not query unseen reserves or reveal an ambush.
-export function scoutClash(w: World, s: Side, at: number) {
+export function scoutClash(w: World, s: Side, at: number, ground = at) {
   const d = other(s),
     enemy = companyAt(w.sides[d], at);
   if (
@@ -1356,8 +1358,15 @@ export function scoutClash(w: World, s: Side, at: number) {
   }
   const ours = estimate(s, w.sides[s].save.team),
     theirs = estimate(d, enemy.team);
-  const guard = watchAt(w, at);
+  const guard = watchAt(w, ground);
+  const plan =
+    s === 0
+      ? countermarch(w, ground, w.sides[s].save.team[0], enemy.team[0])
+      : countermarch(w, ground, enemy.team[0], w.sides[s].save.team[0]);
+  // Warn a countered captain, but don't promise the other side an
+  // advantage just for holding a plan against a stronger opponent.
   const ratio =
+    (plan?.victor === s ? 0.8 : 1) *
     (ours.strength / theirs.strength) *
     (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
   const loss = lastRout(w.sides[s]);
@@ -1368,7 +1377,7 @@ export function scoutClash(w: World, s: Side, at: number) {
     w.day - loss.day < 7
       ? loss
       : undefined;
-  const nearby = recent ? support(w, s, at).length : 0;
+  const nearby = recent ? support(w, s, ground).length : 0;
   // A second attempt with the same or less help is risky when the last
   // supported attack barely hurt the enemy. Reassess after either side changes.
   const failedSupport = !!(
@@ -1390,7 +1399,7 @@ export function scoutClash(w: World, s: Side, at: number) {
     field: recent.field,
     failedSupport,
   };
-  return { ours, theirs, risk, rematch, guard };
+  return { ours, theirs, risk, rematch, guard, plan };
 }
 
 export function makeBattle(
@@ -2274,6 +2283,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       const offset = victor * 4;
       const total = (values: number[]) =>
         values.slice(offset, offset + 4).reduce((a, b) => a + b, 0);
+      recordFieldPlan(w, victor, at);
       recordRetreat(w, loser, {
         allies: support(w, loser, at).length,
         remaining: Math.round(

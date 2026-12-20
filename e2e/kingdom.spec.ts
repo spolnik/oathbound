@@ -2002,6 +2002,43 @@ for (const width of [390, 1366])
     },
   );
 
+for (const mode of ["ours", "rival"]) {
+  test(
+    "Middle Bank previews a countermarch before committing · " + mode,
+    async ({ page }) => {
+      const ours = mode === "ours";
+      await page.setViewportSize({ width: ours ? 1366 : 390, height: 840 });
+      await page.goto("/scripts/siege-review.html?counter=" + mode);
+      const plan = page.getByRole("group", { name: "Countermarch" });
+      await expect(plan).toContainText(
+        ours ? "Your countermarch" : "Rival countermarch",
+      );
+      await expect(plan).toContainText(ours ? "Darius" : "Aldric");
+      await expect(plan).toContainText("Shock");
+      await expect(plan).toContainText("Speed down");
+      const flag = button(page, /countermarch at Middle Bank/);
+      await expect(flag).toContainText("5d");
+      await flag.click();
+      await expect(plan).toContainText("through day 42");
+      await expect(plan).toBeInViewport({ ratio: 0.99 });
+      await page.screenshot({ path: ".cache/field-plan-" + mode + ".jpg" });
+      if (!ours) {
+        await button(page, /Change captain/).click();
+        const council = page.getByRole("dialog", { name: "Manage armies" });
+        await council.getByTitle("Appoint commander").first().click();
+        await button(page, /Save and lead/).click();
+        await expect(plan).toContainText(
+          "Your current captain avoids the trap",
+        );
+        await expect(flag).toContainText("5d");
+      }
+      await expect(button(page, /Attack army/)).toBeEnabled();
+      await button(page, /Attack army/).click();
+      await expect(page.locator(".arena")).toBeVisible({ timeout: 18000 });
+    },
+  );
+}
+
 for (const mode of ["beacons", "sappers"]) {
   test(
     "Ironhold rehearses the " + mode + " assault without a save",

@@ -97,6 +97,25 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (!validReign(w) || !validContest(w) || !validMandate(w)) return damaged();
+  const plans = w.fieldPlans;
+  if (
+    plans !== undefined &&
+    (!w.grand ||
+      !Array.isArray(plans) ||
+      plans.some(
+        (p) =>
+          !p ||
+          !valid(p.at) ||
+          !Number.isSafeInteger(p.day) ||
+          p.day < 1 ||
+          p.day > w.day ||
+          (p.victor !== 0 && p.victor !== 1) ||
+          !Number.isInteger(p.captain) ||
+          !names[p.captain],
+      ) ||
+      new Set(plans.map((p) => p.at)).size !== plans.length)
+  )
+    return damaged();
   const repulses = w.road?.repulses;
   if (
     repulses !== undefined &&

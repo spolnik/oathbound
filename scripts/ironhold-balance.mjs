@@ -9,6 +9,7 @@ const v = await createServer({
 });
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
+const { countermarch } = await load("countermarch");
 const { scoutReach, exposedApproach } = await load("exposure");
 const careful = process.argv.includes("--cautious");
 const reinforced = process.argv.includes("--reinforced");
@@ -298,6 +299,7 @@ function trial(seed, veteran, strategy) {
             at: q.at,
             attacker: q.attacker,
             won: f.won,
+            counter: countermarch(w, q.at),
             ...(q.attacker === 0 && marchOrder ? { marchOrder } : {}),
             hp: f.frames
               .at(-1)

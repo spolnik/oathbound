@@ -1,3 +1,4 @@
+import { planAt } from "./countermarch";
 import { allowance, armies } from "./armies";
 import { hostile } from "./diplomacy";
 import { search, type Itinerary } from "./land";
@@ -55,7 +56,13 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
         mp,
         nav.tunnels,
       );
-      return [{ a, report, mp, dist }];
+      // A captain's known opening at one crossing does not travel
+      // with them. Use the actual stopping tile for interception odds.
+      const reportAt = (at: number) =>
+        at !== a.position && (report.plan || planAt(w, at))
+          ? (scoutClash(w, side, a.position, at) ?? report)
+          : report;
+      return [{ a, report, reportAt, mp, dist }];
     })
     .sort((a, b) => b.report.theirs.strength - a.report.theirs.strength);
 }
@@ -69,7 +76,7 @@ export function exposure(nav: Nav, reach: Reach, side: Side, at: number) {
   if (at === home[side]) return;
   const b = nav.board,
     k = b.at(at);
-  return reach.find(
+  const source = reach.find(
     ({ dist, mp }) =>
       dist[k] <= mp ||
       // A rival moving up to a visible player's picket can also start a fight
@@ -83,6 +90,9 @@ export function exposure(nav: Nav, reach: Reach, side: Side, at: number) {
               !nav.areas.has(b.region[e.cell])),
         )),
   );
+  if (!source) return;
+  const report = source.reportAt(at);
+  return report === source.report ? source : { ...source, report };
 }
 export function marchRisk(w: World, nav: Nav, reach: Reach, path?: Itinerary) {
   const at = path?.today.at(-1) ?? w.sides[0].position;

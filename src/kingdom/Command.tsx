@@ -176,10 +176,12 @@ function Drill({
 
 export function Council({
   w,
+  editActive,
   close,
   apply,
 }: {
   w: World;
+  editActive?: boolean;
   close: () => void;
   apply: (next: World) => void;
 }) {
@@ -188,7 +190,7 @@ export function Council({
     list = armies(p),
     limit = companyLimit(w, 0);
   const [editing, edit] = useState<number | undefined>(
-    list.length < limit ? undefined : activeId(p),
+    !editActive && list.length < limit ? undefined : activeId(p),
   );
   const original = list.find((a) => a.id === editing);
   const [team, set] = useState(original?.team ?? []);

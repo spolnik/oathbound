@@ -135,3 +135,24 @@ node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --trace-
 node scripts/ironhold-balance.mjs 8 --extended --letters --trace-fields --trace-sieges --cautious > cautious.jsonl
 node scripts/field-report.mjs direct.jsonl cautious.jsonl
 ```
+
+## Countermarch in Grand campaigns
+
+After a field defeat, the scouts remember the winning captain on that exact tile for seven days, including the day of the fight. A blue crossed-swords marker means your scouts know the rival's opening. Red means they know yours. Select the marker to read the report without spending movement. A red report offers **Change captain**. Select a different knight as commander and choose **Save and lead** to check the revised forecast.
+
+Any company can use the report. If the expected captain returns on either attack or defense, their squad opens with Shock and Speed down for two turns. The counter ends when a different captain leads that side or the rival takes the ground in the next field clash. If the same captain wins again, scouts refresh their report. A clash elsewhere, a neutral fight and a siege leave the report alone. Visible troop estimates include a warning for a countered captain. Scouts never infer who is waiting beneath the fog from the marker.
+
+### Paired results
+
+The siege checks above also report losses in consecutive clashes on one tile against the same captain, with gaps of less than seven days. A win at the site breaks the sequence. A battle elsewhere does not. Rerun both checks with the same maps to compare. Each row has 32 wars, all completed.
+
+| Orders | Difficulty | Repeat losses before → after | Third or later losses before → after | All field losses before → after | Median day | Player wins |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Direct | Normal | 22 → 18 | 7 → 2 | 227 → 240 | 44.5 | 22 |
+| Direct | Veteran | 32 → 18 | 5 → 0 | 338 → 272 | 50 | 20 |
+| Cautious | Normal | 23 → 18 | 8 → 2 | 156 → 175 | 42 | 18 |
+| Cautious | Veteran | 24 → 20 | 8 → 2 | 189 → 258 | 46.5 | 16 |
+
+The longest losing streak on one tile fell from six to three. Total losses increased from 910 to 945. The Veteran Highroad4 Raider finished on day 44 with four losses without fighting at Middle Bank. The cautious Veteran Highroad3 Blockader lost three times at Rainfell. Earlier decisions diverge, so a change in outcome does not establish how the original fight would play out. The direct Normal Highroad3 Blockader lost 55 times in 121 days. The cautious Veteran Highroad7 Raider lost 51 times in 135 days. Review these wars for repeated losses across multiple sites.
+
+The in-memory rehearsal at `/scripts/siege-review.html?counter=ours` shows the opportunity at Middle Bank. Use `?counter=rival` to try the change of command. Neither rehearsal writes to the chronicle.
