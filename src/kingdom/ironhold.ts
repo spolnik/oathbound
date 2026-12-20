@@ -1,3 +1,4 @@
+import { localService } from "./valleys";
 import type { World } from "./world";
 import { activeId, armies, left } from "./armies";
 import type { Side } from "./realms";
@@ -169,7 +170,8 @@ export function roadDawn(w: World) {
 }
 export function ferryStatus(w: World, s: Side) {
   const o = w.opening;
-  if (o?.millChoice !== "ferry") return;
+  const pilots = s === 0 && localService(w, "river");
+  if (!o || (!pilots && o.millChoice !== "ferry")) return;
   if (
     w.sides.some(
       (p, i) =>
@@ -179,7 +181,7 @@ export function ferryStatus(w: World, s: Side) {
     )
   )
     return "An enemy company holds the landing";
-  if (w.day % 2) return "Next sailing · Day " + (w.day + 1);
+  if (!pilots && w.day % 2) return "Next sailing · Day " + (w.day + 1);
   if (left(w.sides[s]) < ferryFare) return "Need " + ferryFare + " MP to cross";
   return "Sailing today";
 }
@@ -196,5 +198,9 @@ export function roadBadge(w: World, id: number) {
   if (id === o.payroll && !o.purse) return "Payroll";
   if (o.purse === "escort" && id === w.road?.seats[0]) return "Deliver";
   if (id === o.mill && !o.millChoice) return "Mill";
-  if (o.millChoice === "ferry" && o.docks.includes(id)) return "Ferry";
+  if (
+    o.docks.includes(id) &&
+    (o.millChoice === "ferry" || localService(w, "river"))
+  )
+    return "Ferry";
 }

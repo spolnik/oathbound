@@ -1,6 +1,7 @@
 import type { World, Lord, Challenge } from "./world";
 import { keepTier, buildingLevel } from "./town";
 import { home, type Side } from "./realms";
+import { localService } from "./valleys";
 import type { Siege } from "../combat";
 
 // Existing village identifiers still count towards chapter objectives and production.
@@ -120,7 +121,10 @@ export function gateStats(
     (capital ? 120 : 85) +
     (rank - 1) * 35 +
     roads * 95 +
-    (d && hasBranch(d, "Bastion") ? 80 : 0);
+    (d && hasBranch(d, "Bastion") ? 80 : 0) -
+    (capital && !attacker && at === home[1] && localService(w, "gate")
+      ? 70
+      : 0);
   const covered =
     capital &&
     (attacker === 0 || attacker === 1) &&

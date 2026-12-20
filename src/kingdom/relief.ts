@@ -1,3 +1,4 @@
+import { localService } from "./valleys";
 import { activeId } from "./armies";
 import { pact } from "./diplomacy";
 import { land, range } from "./land";
@@ -28,6 +29,7 @@ export function merchants(w: World, defender: Side) {
   );
 }
 export function imported(w: World, defender: Side) {
+  if (defender === 1 && localService(w, "estates")) return;
   const order = w.road?.grain?.[defender];
   if (
     order &&
@@ -42,6 +44,7 @@ export function buyGrain(w: World, defender: Side, at: number) {
     treasury = w.sides[defender].save;
   if (
     !road ||
+    (defender === 1 && localService(w, "estates")) ||
     w.pending ||
     w.winner !== undefined ||
     road.grain?.[defender] ||

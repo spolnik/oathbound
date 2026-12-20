@@ -97,7 +97,16 @@ export function Icon({
   );
 }
 export function GearArt({ g }: { g: Gear }) {
-  const i = g.slot < 6 ? g.slot : 6 + weapons.indexOf(weaponOf(g) ?? "sword");
+  return <EquipmentArt slot={g.slot} weapon={weaponOf(g)} />;
+}
+export function EquipmentArt({
+  slot,
+  weapon,
+}: {
+  slot: number;
+  weapon?: Weapon;
+}) {
+  const i = slot < weaponSlot ? slot : 6 + weapons.indexOf(weapon ?? "sword");
   return (
     <span
       aria-hidden

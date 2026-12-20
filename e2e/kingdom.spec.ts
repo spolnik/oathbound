@@ -2026,3 +2026,82 @@ for (const width of [390, 1366])
       await expect(council.locator("#council-seat-" + target)).toBeFocused();
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms follows a regional story across dawn and saves an heirloom at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook();
+      const p = w.sides[0];
+      const [seat, stop] = w.road!.supply[0];
+      p.position = stop;
+      p.seen.push(seat, stop);
+      w.map[seat].owner = w.map[stop].owner = 0;
+      book.games[0] = w;
+      await seedWorld(page, book);
+      const open = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, /Resume · Day/).click();
+        await button(page, "Chronicle").click();
+        await page
+          .locator(".regionBook .storySeal")
+          .filter({ hasText: "A horse called Sunday" })
+          .click();
+      };
+      await open();
+      const pageOf = page.getByRole("dialog", {
+        name: "A horse called Sunday",
+      });
+      await expect(pageOf.getByText("Nell · Courier")).toBeVisible();
+      expect(
+        await pageOf.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      // Wait for both real textures, including a cold browser on a busy GPU.
+      for (const cell of [
+        pageOf.locator(".valleyScene"),
+        pageOf.locator(".gearArt"),
+      ])
+        await cell.evaluate(async (el) => {
+          const img = new Image();
+          img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+          await img.decode();
+        });
+      await page.screenshot({ path: ".cache/valley-" + width + ".jpg" });
+      await pageOf.getByRole("button", { name: /Outfit a search/ }).click();
+      await expect(pageOf.getByText(/Your company has arrived/)).toBeVisible();
+      await pageOf.getByRole("button", { name: /Show on map/ }).click();
+      await expect(
+        page.locator('.mapPlace[data-site="' + stop + '"] .districtMark'),
+      ).toBeVisible();
+      await page.locator(".destination .storySeal").click();
+      await pageOf.getByRole("button", { name: /Send a wagon/ }).click();
+      await expect(pageOf.getByText(/A reply will arrive/)).toBeVisible();
+      await button(page, "Close story").click();
+      await button(page, "End turn").click();
+      await expect(page.locator(".warTime")).toContainText("Day 2");
+      await page.reload();
+      await open();
+      await expect(pageOf.getByText(/Iron Vigil · 12%/)).toBeVisible();
+      await page.screenshot({ path: ".cache/valley-ending-" + width + ".jpg" });
+      await pageOf
+        .getByRole("button", { name: /Epic Windrider Boots/ })
+        .click();
+      await expect(pageOf.getByText("Available in Knights")).toBeVisible();
+      await page.reload();
+      await open();
+      await expect(pageOf.getByText("Available in Knights")).toBeVisible();
+      await expect(
+        pageOf.getByRole("button", { name: /Epic Windrider/ }),
+      ).toHaveCount(0);
+      await button(page, "Close story").click();
+      await expect(page.locator(".regionBook")).toContainText(
+        "1 story settled",
+      );
+      await page.locator(".regionBook").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: ".cache/region-book-" + width + ".jpg" });
+    },
+  );

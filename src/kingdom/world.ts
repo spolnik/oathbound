@@ -240,7 +240,9 @@ export type Sighting = {
   day: number;
   departed?: boolean;
 };
+import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 export type World = {
+  regions?: Accounts;
   sightings?: Sighting[];
   inheritance?: Settlement;
   dispatches?: Dispatch[];
@@ -1018,6 +1020,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     note(w, "The captives are safe. Choose an Epic knight at the tavern.");
   }
   roadArrival(w, s, i);
+  if (!s) carterTip(w, i, (t) => note(w, t));
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
   if (cleared && v.kind === "P") {
     v.next = w.day;
@@ -1524,6 +1527,7 @@ function* upkeep(w: World) {
     delete w.parley;
   }
   roadDawn(w);
+  storyDawn(w, (t) => note(w, t));
   refreshHall(w);
   const monday = w.day % 7 === 1,
     c = campaign[w.chapter];
@@ -1893,6 +1897,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           value +
           priority(at) +
           crownPriority(w, at) +
+          localPriority(w, at) +
           (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
           nav.dist[nav.board.at(at)] / 40,
       };

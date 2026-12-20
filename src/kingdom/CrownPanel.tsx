@@ -1,5 +1,6 @@
 import { orders, influence, patron } from "./tales";
 import { portrait } from "../art";
+import { stories, localService, destination } from "./valleys";
 import { campaign, home } from "./realms";
 import type { Siege } from "../combat";
 import { names } from "../game";
@@ -113,6 +114,8 @@ export function CrownPanel({
       (id) => !present.includes(id) && !hearingAt(w, id),
     );
   const options = appealOptions(w, 0);
+  const estates = stories(w).find((e) => e.key === "estates");
+  const embargo = localService(w, "estates");
   const warning = !c.ceremony && c.pledges[1].length >= 2;
   const hearings = Object.values(c.appeals ?? {}).filter(
     (h) => h.until > w.day,
@@ -487,12 +490,22 @@ export function CrownPanel({
           ))}
           <div className="grainPact">
             <h3>Emergency grain</h3>
+            {estates && w.regions?.estates?.close !== "gear" && (
+              <p className="echo">
+                {embargo
+                  ? "Kit’s carters have cut off Highcastle’s relief shipments. Hold "
+                  : "Stop the king’s relief shipments. Follow The last sheaf at "}
+                {visit(destination(w, estates))}
+                {embargo ? "." : " and choose the Granary network."}
+              </p>
+            )}
             <p>
               Once per war, after losing a grain village, pay an independent
               town {grainCost} gold to prevent surrender for {grainDays} days.
               Seizing the supplier cuts the shipments.
             </p>
             {([0, 1] as const).map((s) => {
+              if (s === 1 && embargo) return null;
               const order = imported(w, s);
               return order ? (
                 <p key={s}>

@@ -9,6 +9,13 @@ const v = await createServer({
 });
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
+const regional = process.argv.includes("--stories");
+const {
+  stories,
+  destination: storyGoal,
+  optionsFor,
+  resolveStory,
+} = await load("valleys");
 const { armies, selectArmy, left, activeId } = await load("armies");
 const { production, home } = await load("realms");
 const { randomFor, range } = await load("land");
@@ -86,6 +93,28 @@ function trial(seed, veteran, strategy) {
   const raid = strategy === "Raider",
     diplomat = strategy === "Diplomat",
     blockade = strategy === "Blockader";
+  function visitDistricts() {
+    if (!regional) return;
+    for (const e of stories(w)) {
+      const opt = optionsFor(w, e).filter((c) => !c.reason);
+      if (!opt.length) continue;
+      // Use spare funds for heirlooms. Keep construction and emergency
+      // money available, and send a separate company to fetch letters.
+      const support = !raid && p.save.gold >= 500;
+      const preferService =
+        (!raid && ["abbey", "mill", "city", "river"].includes(e.key)) ||
+        (blockade && e.key === "estates") ||
+        (raid && e.key === "gate");
+      const priorities = [
+        support ? "invest" : "collect",
+        support ? "help" : "salvage",
+        preferService ? "service" : "gear",
+        "visit",
+      ];
+      const pick = opt.find((c) => priorities.includes(c.order)) ?? opt.at(-1);
+      resolveStory(w, e.key, pick.order);
+    }
+  }
   function decisions() {
     if (w.winner !== undefined || w.pending) return;
     if (p.position === o.mill && !o.millChoice)
@@ -105,6 +134,7 @@ function trial(seed, veteran, strategy) {
       if (opt?.from.length && opt.targets.length)
         appeal(w, 0, opt.from[0], opt.targets[0]);
     }
+    visitDistricts();
     if (blockade) {
       // Hold the grain villages with militia while the main company hunts
       // the relief force. Do not call a council during this experiment.
@@ -200,6 +230,22 @@ function trial(seed, veteran, strategy) {
     const n = world.navigation(w, 0),
       b = n.board;
     const targets = world.paths(w, 0, n);
+    const calls = new Set(
+      regional
+        ? stories(w)
+            .filter(
+              (e) =>
+                w.regions?.[e.key] && w.regions[e.key].second === undefined,
+            )
+            .map((e) => storyGoal(w, e))
+        : [],
+    );
+    const barns =
+      regional && blockade
+        ? stories(w).find((e) => e.key === "estates")
+        : undefined;
+    const intercept =
+      barns && !w.regions?.estates?.close ? storyGoal(w, barns) : undefined;
     const level =
       p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) / 4;
     const royal = c.seats.filter((id) => w.map[id].owner !== 0);
@@ -225,6 +271,7 @@ function trial(seed, veteran, strategy) {
         blockade &&
         !missing.length &&
         c.supply[1].includes(p.position) &&
+        !(activeId(p) !== 0 && intercept === id) &&
         !(type === "field" && atBlockade(w, 1, id))
       )
         continue;
@@ -248,6 +295,11 @@ function trial(seed, veteran, strategy) {
       const tough = type && world.difficulty(w, id) > level + 1;
       const turn1 = raid ? o.payroll : diplomat ? o.abbey : o.mill;
       const value =
+        (id === intercept &&
+        !tough &&
+        (activeId(p) !== 0 || missing.length === 1)
+          ? 255
+          : 0) +
         (blockade && missing.includes(id) ? 230 : 0) +
         (blockade && imported(w, 1)?.at === id ? 95 : 0) +
         (blockade && type === "field" && atBlockade(w, 1, id) ? 330 : 0) +
@@ -258,6 +310,7 @@ function trial(seed, veteran, strategy) {
               ? 140
               : 4
             : 0) +
+        (calls.has(id) && !tough ? 96 : 0) +
         (w.day === 1 && turn1 === id ? 420 : 0) +
         (w.hall.rescueAt === id && !w.hall.freed && w.hall.rescued === undefined
           ? 125
@@ -301,6 +354,7 @@ function trial(seed, veteran, strategy) {
     for (const a of armies(p)) {
       if (w.winner !== undefined) break;
       if (activeId(p) !== a.id && !selectArmy(w, 0, a.id)) continue;
+      visitDistricts();
       for (let i = 0; i < 4 && left(p) > 0 && w.winner === undefined; i++) {
         if (carryingVote(w, 0) || !ride()) break;
         moved = true;
@@ -329,6 +383,20 @@ function trial(seed, veteran, strategy) {
     won: w.winner ?? "timeout",
     day: w.day,
     ending: c.ending ?? "unresolved",
+    ...(regional
+      ? {
+          districts: Object.fromEntries(
+            Object.entries(w.regions ?? {}).map(([k, a]) => [
+              k,
+              {
+                choice: a.close ?? "open",
+                lost: a.second === "lost",
+                used: a.used,
+              },
+            ]),
+          ),
+        }
+      : {}),
     appeals: [!!c.appeals?.[0], !!c.appeals?.[1]],
     escorts: Object.keys(c.escorts ?? {}).length,
     payroll: o.purse,

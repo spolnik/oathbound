@@ -144,6 +144,8 @@ import { halls, spoils } from "../modes";
 import { sets } from "../game";
 import { land, hallIndex } from "./land";
 
+import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
+import { stories, optionsFor } from "./valleys";
 import { AtCrossroads, RoadStories } from "./RoadStories";
 import { CampaignMap, remember } from "./CampaignMap";
 export function Kingdoms({
@@ -663,6 +665,7 @@ function Realm({
           <div className="honours">{honours(w).join(" · ")}</div>
         )}
         <StoryShelf w={w} />
+        <RegionEnding w={w} />
         <button className="primary" onClick={back}>
           Campaigns
         </button>
@@ -680,6 +683,9 @@ function Realm({
       }}
     >
       {cinema}
+      {w.road && (
+        <link rel="preload" as="image" href="/atlas/ironhold-tales.webp" />
+      )}
       {!party && !turn && <VersionNotice />}
       {turn && <TurnBanner w={w} phase={turn.phase} />}
       <div aria-busy={!!turn} inert={party || council || !!journey || !!turn}>
@@ -848,6 +854,14 @@ function Realm({
                 <Sun size={14} />
                 {season(w)[0]} ·{" "}
                 {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
+                {w.regions &&
+                  stories(w).some(
+                    (e) =>
+                      w.regions?.[e.key] &&
+                      !w.regions[e.key]?.close &&
+                      optionsFor(w, e).length,
+                  ) &&
+                  " · Story ready"}
               </button>
               {w.council && (
                 <button
@@ -1344,6 +1358,7 @@ function Destination({
           <p>Defeat the relief company here to force surrender.</p>
         )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
+      <AtEstate {...{ w, selected, locate, edit }} />
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&
         w.hall.rescued === undefined && (
@@ -2050,6 +2065,7 @@ function Journal({
       <h1>War chronicle</h1>
       <SeedLabel w={w} />
       <Dispatches w={w} locate={locate} />
+      <RegionBook {...{ w, edit, locate }} />
       <RoadStories w={w} locate={locate} />
       <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>

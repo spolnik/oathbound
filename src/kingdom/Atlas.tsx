@@ -26,6 +26,8 @@ import {
 import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
+import { stories, destination } from "./valleys";
+import { BookOpen } from "lucide-react";
 import { roadBadge } from "./ironhold";
 import { Wheat, Tent, Crown, Pickaxe, Anchor, Coins } from "lucide-react";
 import { flag, nameOf } from "./diplomacy";
@@ -274,6 +276,19 @@ export function Atlas({
   const nav = useMemo(() => navigation(w, 0), [w]),
     b = nav.board,
     { cols, rows } = b;
+  const storySites = useMemo(
+    () =>
+      new Set(
+        stories(w)
+          .filter(
+            (e) =>
+              !w.regions?.[e.key]?.close &&
+              (w.regions?.[e.key] || w.map[destination(w, e)].owner === 0),
+          )
+          .map((e) => destination(w, e)),
+      ),
+    [w],
+  );
   const W = tw * cols,
     H = th * rows,
     cell = (x: number, y: number) => x + y * cols;
@@ -455,6 +470,7 @@ export function Atlas({
     focus(
       (recenter > 0 &&
         (roadBadge(w, selected) ||
+          storySites.has(selected) ||
           selected === w.opening?.report?.at ||
           selected === w.opening?.mill ||
           selected === w.opening?.payroll ||
@@ -880,6 +896,11 @@ export function Atlas({
                   nav.supply.relays.has(id) && (
                     <span className="roadBadge relayPost">Relay</span>
                   )
+                )}
+                {storySites.has(id) && (
+                  <span className="districtMark" title="Local story">
+                    <BookOpen size={15} />
+                  </span>
                 )}
                 {tag && !nav.supply.isolated.includes(id) && (
                   <span className="roadBadge">

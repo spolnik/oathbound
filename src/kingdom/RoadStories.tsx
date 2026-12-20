@@ -6,6 +6,7 @@ import {
   ferryTimber,
   type Decision,
 } from "./ironhold";
+import { localService } from "./valleys";
 import { activeId } from "./armies";
 import { locationName, navigation, type World } from "./world";
 import "./roadStories.css";
@@ -231,7 +232,7 @@ export function AtCrossroads({
       </div>
     );
   if (
-    o.millChoice === "ferry" &&
+    (o.millChoice === "ferry" || localService(w, "river")) &&
     (selected === o.mill || o.docks.includes(selected))
   )
     return (

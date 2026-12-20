@@ -1,3 +1,4 @@
+import { localService } from "./valleys";
 import { supplyLines } from "./supply";
 import { hostile } from "./diplomacy";
 import type { World, Lord, Challenge } from "./world";
@@ -127,6 +128,16 @@ export function supportEffect(id: number): Effect {
 }
 export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
   const orders: FieldOrder[] = [];
+  if (q.type === "field" && localService(w, "moor")) {
+    const b = land(w.chapter, w.seed, w.grand);
+    if (b.at(q.at) % b.cols >= b.cols / 2)
+      orders.push({
+        friendly: ally === 0,
+        effects: ["haste"],
+        label: "Beacon watch",
+        turns: 2,
+      });
+  }
   for (const s of [0, 1] as const) {
     const friendly = s === ally;
     if (s !== q.attacker && q.ambush)
