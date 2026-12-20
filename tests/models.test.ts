@@ -344,6 +344,38 @@ test("Ashwing's breath follows the articulated lower jaw", async () => {
   expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(start.y - 0.08);
 });
 
+test("Korr and Nix have a narrow crest down the nape with cropped sides", async () => {
+  for (const id of [42, 43]) {
+    const root = await scene("knights/" + id);
+    const scale = 0.00265 * proportions(id).head;
+    let nape = 0,
+      sides = 0,
+      plaits = 0;
+    root.traverse((part) => {
+      if (
+        !(part instanceof Mesh) ||
+        part.parent?.userData.rigJoint !== "Head" ||
+        !part.material.name.startsWith("Tresses")
+      )
+        return;
+      const p = part.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        // Convert from the head joint to the Blender sculpt's guide coordinates.
+        const x = Math.abs(p.getX(i) / scale),
+          y = 164 - p.getY(i) / scale,
+          z = p.getZ(i) / scale;
+        if (y > 111 && y < 145 && z < -30 && x < 16) nape++;
+        if (y > 90 && y < 128 && z < -27 && x > 27) sides++;
+        if (y > 117 && y < 159 && z > 13 && x > 31) plaits++;
+      }
+    });
+    expect(nape).toBeGreaterThan(1000);
+    expect(sides).toBe(0);
+    if (id === 43) expect(plaits).toBeGreaterThan(100);
+    else expect(plaits).toBe(0);
+  }
+});
+
 test("Edric's loose hair stays inside the rolled edge of the crown", async () => {
   const root = await scene("knights/10");
   let samples = 0;
@@ -621,7 +653,7 @@ test.each(mages)(
 test("equipping a closed helmet covers the crown and nape without changing another recruit", async () => {
   const { dress } = await import("../src/arena/equipment");
   const { makeGear, sets } = await import("../src/game");
-  for (const id of [1, 11, 17, 29, 42]) {
+  for (const id of [1, 11, 17, 29, 40, 42, 43, 45]) {
     const original = await scene("knights/" + id);
     original.traverse((node) => {
       if (node.userData.rigJoint) node.name = node.userData.rigJoint;

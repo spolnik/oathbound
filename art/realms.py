@@ -432,8 +432,12 @@ class Fitting:
             # Stay inside the painted skull contour at the temples.
             px *= np.interp(gy, [0, 0.15, 0.28, 0.37, 1], [0.18, 0.40, 0.73, 1, 1])
             py = np.maximum(py, eye - spacing * 1.72)
+        if self.style == "crest":
+            # Use real forehead skin above the temple, never an ear or sky.
+            px *= np.interp(gy, [0, 0.13, 0.29, 0.36, 1], [0.28, 0.52, 0.87, 1, 1])
+            py = np.maximum(py, eye - spacing * 1.53)
         face = read(px * spacing / 15, py)
-        if self.style == "bald":
+        if self.style in ("bald", "crest"):
             # The forehead can contain runes or a helmet. Use the cheek tone
             # around the back of the skull, with a little irregular mottling.
             noise = np.random.default_rng(self.id + 1000).normal(0, 0.045, gx.shape)
@@ -458,9 +462,42 @@ class Fitting:
             * np.clip((gy - (0.18 if self.style != "bald" else 0.05)) * 11, 0, 1)
             * np.clip((0.69 - gy) * 15, 0, 1)
         )
+        if self.id in (40, 42, 43, 45, 59):
+            # In the paintings metal rings overlap the cheek silhouette.
+            # Blend these pixels out before the facial UV turns past the eye.
+            limit = np.interp(
+                gy, [0, 0.37, 0.49, 0.62, 0.7, 1], [0.87, 0.87, 0.72, 0.73, 0.90, 0.90]
+            )
+            weight *= np.clip((limit - abs(a)) * 4.6, 0, 1)
         color = face * weight[..., None] + skin * shade[..., None] * (
             1 - weight[..., None]
         )
+        if self.style == "crest":
+            # Stubble under the raised ridge fades into skin at the ear.
+            # Both edges of the texture meet on the back of the skull.
+            side = np.abs(np.sin(a))
+            edge = np.interp(
+                gy,
+                [0, 0.13, 0.23, 0.36, 0.51, 0.65, 0.71, 1],
+                [1.4, 0.94, 0.72, 0.46, 0.32, 0.20, 0, 0],
+            )
+            fleck = 0.041 * np.sin(17 * a + 89 * gy) + 0.038 * np.sin(7 * a - 42 * gy)
+            mask = np.clip((edge + fleck - side) * 4, 0, 1)
+            mask *= np.clip((gy - 0.31) * -12 + (1 - np.cos(a)) * 3, 0, 1)
+            mask *= np.clip((0.7 - gy) * 18, 0, 1)
+            grain = np.random.default_rng(self.id).normal(0.58, 0.20, gx.shape)
+            amount = np.clip(grain * mask, 0, 0.86)[..., None]
+            color = color * (1 - amount) + surfaces.pigment(self.hair) * 0.48 * amount
+            # Shorn hair catches the light at grazing angles. Two shaved
+            # slashes run over one temple without crossing the UV seam.
+            temple = np.exp(-(((a - 1.7) / 0.64) ** 4))
+            stubble = np.clip((0.43 - gy) * 11, 0, 1) * np.clip(
+                (abs(a) - 0.6) * 3, 0, 1
+            )
+            for start in (0.206, 0.251):
+                line = gy - start + 0.084 * (a - 1.5)
+                stubble *= 1 - 0.95 * temple * np.exp(-((line / 0.011) ** 2))
+            color *= (1 - stubble * np.clip(0.46 + grain - 0.58, 0.08, 0.74))[..., None]
         color[-12:] = (
             skin.mean(axis=(0, 1)) if skin.ndim == 3 else skin
         ) * np.linspace(0.43, 1.24, 12)[:, None, None]
@@ -489,7 +526,9 @@ class Fitting:
             else:
                 self.ear(s, w, mat)
             if self.hob:
-                r = 4.25 if self.id == 59 else 2.5 if self.female else 3.45
+                r = {42: 2.55, 59: 3.35, 40: 1.9, 45: 1.9}.get(
+                    self.id, 2.5 if self.female else 3.45
+                )
                 k.cord(
                     "Goose",
                     [
@@ -519,6 +558,12 @@ class Fitting:
                 y = 110 - lift * t**0.86 + (16 if self.small else 13) * h * thick
                 z = 10 - 18 * t + (7 * cos(a) + rim - 2) * thick
                 light = 0.15 + 0.09 * cos(a) + 0.145 * rim + 0.14 * t
+                if self.id in (40, 42, 43, 45, 59):
+                    # An arched upper rim with a secondary fold in the bowl.
+                    y -= (8 if self.small else 4) * sin(t * pi)
+                    fold = exp(-(((h - 0.36 + 0.7 * t) / 0.15) ** 2)) * max(0, cos(a))
+                    z += (3.8 * fold - 2.4) * thick + 8 * t**3
+                    light = 0.12 + 0.085 * cos(a) + 0.14 * rim + 0.15 * t + 0.37 * fold
                 line.append((s * dx, y, z, 887, 887 * (0.965 + 0.029 * light)))
             rings.append(line)
         k.surface(rings[::s], mat, True)
@@ -533,6 +578,254 @@ class Fitting:
             )
             k.orb(self.jewel, s * (w + 3), 122, 6, 2.3, 3.8, 2.3, n=8)
 
+    def temple_braid(self, s):
+        # The shorter left braid ends at the collar. Keep the woven runs
+        # beside the neck until the path rolls over the shoulder plate.
+        length = 137 if s == 1 else 116
+        end = 84 + length
+
+        def centre(y):
+            z = np.interp(
+                y,
+                [84, 105, 126, 148, 166, 185, 210, 230],
+                [13, 19, 20, 23, 39, 61, 72, 75],
+            )
+            x = np.interp(y, [84, 101, 138, 175, 215], [38, 41, 38, 41, 45])
+            return s * x, y, z
+
+        for i in range(3):
+            pts = []
+            for j in range(61):
+                t = j / 60
+                a = t * tau * 4 + i * tau / 3
+                x, y, z = centre(84 + length * t)
+                pts.append((x + 3.8 * sin(a), y, z + 2.3 * sin(2 * a)))
+            k.cord(self.braid_core, pts, 1.94)
+            k.groom(k.fiber_mat, pts, 2.3, 6)
+        for h in (112, 145, end - 6, end):
+            k.ring("Gold", *centre(h), 5.2, 4.7, 1.25)
+        x, y, z = centre(end)
+        for j in range(-4, 5):
+            k.strand(
+                [
+                    (x, y - 4, z),
+                    (x + 0.55 * j, y + 6, z + 4),
+                    (x + 1.35 * j, y + 25 - abs(j) * 2, z + 9),
+                ],
+                1.4,
+                5,
+            )
+
+    def war_crest(self):
+        """Close-cropped temples, a swept dorsal ridge and individual vanes."""
+        rng = self.rng
+        red = self.id == 43
+        # Work from brow to nape. The embedded core is narrower than the
+        # outer locks, leaving the painted shave visible above each ear.
+        profile = [
+            (78, 35, 3),
+            (68, 32, 10),
+            (57, 21, 14),
+            (52, 4, 15),
+            (53, -15, 15),
+            (59, -33, 14),
+            (70, -44, 13),
+            (89, -50, 12),
+            (104, -48, 10),
+            (117, -43, 7),
+            (128, -36, 4),
+            (137, -29, 1),
+        ]
+        k.cord(
+            self.braid_core,
+            [(0, y, z) for y, z, _ in profile],
+            [max(0.2, r * 0.8) for _, _, r in profile],
+            12,
+        )
+        # Combed feathering along both sides of the raised band.
+        for j in range(44):
+            lane = (j - 21.5) / 21.5
+            points = []
+            for i, (y, z, width) in enumerate(profile):
+                lift = 4.5 + 6 * (1 - abs(lane)) + rng.uniform(-1.3, 1.3)
+                f = min(1, max(0, (i - 3) / 3))
+                points.append((lane * width * 1.16, y - (1 - f) * lift, z - lift * f))
+            k.strand(points, rng.uniform(1.7, 3.2), 6, 2)
+
+        # Layer shorter roots across the ridge so its outline disappears
+        # into the scalp rather than reading as a solid headband.
+        roots = Random(self.id + 814)
+        for side in (-1, 1):
+            for j in range(42):
+                a = 0.84 - 3.21 * j / 41
+                radius = roots.uniform(12, 19)
+                flow = roots.uniform(0.15, 0.41)
+                pts = []
+                for i in range(5):
+                    t = i / 4
+                    angle = a - flow * t
+                    h = 40 + t * 17
+                    pts.append(
+                        (
+                            side * (radius - 6 * t),
+                            96 - h * cos(angle),
+                            -6 + h * sin(angle),
+                        )
+                    )
+                k.strand(pts, roots.uniform(1.7, 3.1), 5, 2)
+
+        for i in range(1, len(profile) - 1):
+            width = profile[i][2]
+            # Strongly vertical on Korr, swept back and split on Nix.
+            rise = (19, 34, 41, 38, 31, 25, 16, 11, 6, 3)[i - 1]
+            sweep = (4, 8, 12, 14, 19, 23, 24, 21, 15, 10)[i - 1]
+            for j in range(17):
+                # Stagger the roots continuously so no transverse rows show.
+                u = rng.random()
+                next_y, next_z, _ = profile[i + 1]
+                y = profile[i][0] * (1 - u) + next_y * u
+                z = profile[i][1] * (1 - u) + next_z * u
+                lane = (j - 8) / 8
+                x = lane * width
+                h = rise * rng.uniform(0.72, 1.18) * (1 - 0.39 * abs(lane))
+                d = sweep * rng.uniform(0.7, 1.25)
+                flare = x * (1.55 if red else 0.97) + rng.uniform(-5, 5)
+                if red:
+                    d += 13 if i > 2 else -10
+                    h *= 0.91
+                    flare += 5 * sin(i * 5 + j)
+                if i > 5:
+                    h -= (i - 5) * 5.1
+                    d *= 0.83
+                stem = min(1, (i - 1) / 5)
+                k.strand(
+                    [
+                        (x * 0.85, y + 6 * (1 - stem), z + 6 * stem),
+                        (x, y - 0.20 * h, z + 1 - 0.25 * d),
+                        (x * 1.14, y - 0.58 * h, z - 0.48 * d),
+                        (flare * 0.86, y - 0.85 * h, z - 0.79 * d),
+                        (flare, y - h, z - d),
+                    ],
+                    rng.uniform(2.4, 5.2) if j not in (0, 16) else 1.6,
+                    6,
+                    2,
+                )
+        # Descending, uneven barbs continue down the neck instead of ending
+        # in a circular rim.
+        for j in range(31):
+            x = rng.uniform(-11, 11)
+            end = 151 - abs(x) * 1.8 + rng.uniform(-6, 6)
+            k.strand(
+                [
+                    (x, 84, -45),
+                    (x, 100, -53),
+                    (x, 115, -49),
+                    (0.8 * x, end - 10, -43),
+                    (0.68 * x + 2, end, -36),
+                ],
+                rng.uniform(1.3, 3.4),
+                6,
+                2,
+            )
+        if red:
+            for s in (-1, 1):
+                for i in range(12):
+                    d = rng.uniform(-3, 3)
+                    k.strand(
+                        [
+                            (s * 9, 52, 8),
+                            (s * 25, 57, 6 + d),
+                            (s * 37, 69, 10 + d),
+                            (s * 41, 85, 15 + d),
+                            (s * 40, 103, 16 + d),
+                        ],
+                        2.9,
+                        6,
+                        2,
+                    )
+                self.temple_braid(s)
+        for s in (-1, 1):
+            for i in range(2 if red or s == 1 else 1):
+                x = self.wide + (14 if red else 8) + 6 * i
+                y = (103 if red else 97) - (3 if red else 7) * i
+                z = -3 * i
+                k.cord(
+                    "Gold" if red else "Brass",
+                    [
+                        (s * (x + 4 * sin(t)), y + 7 * cos(t), z + 5 * sin(t))
+                        for t in (tau * j / 18 for j in range(19))
+                    ],
+                    1.05,
+                )
+
+    def coiled_knot(self, base):
+        # A tapered tie and overlapping turns of real strands break up the
+        # silhouette from behind. Rakka wears a high twist, Zetha a lower fan.
+        silver = self.id == 45
+        rng = self.rng
+        y, z = (41, -32) if silver else (34, -26)
+        k.orb(self.braid_core, 0, y, z, 22, 17, 21, n=20)
+        k.orb(base, 0, y + 19, z, 20, 15, 20, n=16)
+        # Sweep from in front of each ear into the tie and curl a wisp
+        # forward along the edge of the cheek.
+        for s in (-1, 1):
+            for j in range(18):
+                t = j / 17
+                k.strand(
+                    [
+                        (s * (27 + 8 * t), 79 + 15 * t, 18 - 6 * t),
+                        (s * (34 + 9 * t), 67 + 24 * t, 13),
+                        (s * (31 + 16 * t), 59 + 22 * t, -5),
+                        (s * (24 + 14 * t), 54 + 19 * t, -22),
+                        (s * 15, y + 17, z - 7 * t),
+                        (s * 10, y + 9, z - 10),
+                    ],
+                    2.4 + sin(5 * j),
+                    6,
+                    2,
+                )
+            for i in range(7):
+                t = i / 6
+                k.strand(
+                    [
+                        (s * 33, 75, 12),
+                        (s * (37 + t * 4), 92, 17),
+                        (s * 39, 107, 21 + t * 2),
+                        (s * 40, 119, 18),
+                        (s * (35 + t * 2), 129 + i * 2, 24 + i),
+                    ],
+                    0.9 + t * 1.45,
+                    6,
+                    2,
+                )
+        for i in range(46):
+            a = tau * i / 46
+            radius = rng.uniform(21, 26)
+            guide = []
+            for j in range(12):
+                t = j / 11
+                b = a + t * (2.1 if silver else 1.42)
+                r = 5 + radius * sin(pi * t) ** 0.68
+                guide.append(
+                    (
+                        r * sin(b),
+                        y + 20 * cos(pi * t) + 2 * sin(b * 3),
+                        z + 0.93 * r * cos(b),
+                    )
+                )
+            k.strand(guide, rng.uniform(2.5, 4.5), 6, 2)
+        for h in (16, 21):
+            k.ring(self.trim, 0, y + h, z, 22, 22, 1.8)
+        # Hairpin seats into the coil with a chased collar and stone end.
+        k.cord(
+            self.trim,
+            [(-36, y + 12, z), (0, y + 2, z), (34, y - 9, z)],
+            [0.2, 1.7, 2],
+            8,
+        )
+        k.orb(self.trim, 34, y - 9, z, 5, 5, 5)
+        k.orb(self.jewel, 36, y - 9, z - 2, 4, 4, 4)
+
     def hair_mesh(self):
         rng = self.rng
         w = self.wide
@@ -545,14 +838,22 @@ class Fitting:
         )
         k.fiber_mat = k.painted_material("Tresses" + self.name, k.LOCK, hair)
         base = solid("Roots" + self.name, self.hair)
-        if self.style != "bald":
+        if self.style == "crest":
+            self.war_crest()
+        elif self.style != "bald":
 
             def cap(a, t):
                 q = t * (1.05 + 0.86 * (1 - cos(a)) + 0.07 * sin(6 * a))
+                if self.id in (40, 45):
+                    # Sink the cap under the falling hair behind the ears.
+                    q *= 1 - 0.52 * max(0, -cos(a)) ** 0.5
+                    q -= 0.15 * t * max(0, cos(a))
                 return (
                     w * 1.065 * sin(a) * sin(q),
                     103 - 57 * cos(q),
-                    -6 + 49 * cos(a) * sin(q),
+                    -6
+                    + 49 * cos(a) * sin(q)
+                    + (10 * max(0, -cos(a)) * t**2 if self.id in (40, 45) else 0),
                 )
 
             k.surface(
@@ -638,10 +939,33 @@ class Fitting:
                         9 if self.style != "locs" else 5,
                         s * 14,
                     )
-            if self.style in ("knot", "crest", "crown"):
-                if self.style != "crest":
-                    k.orb(base, 0, 50, -23, 29, 25, 29, n=22)
-                    k.ring(self.trim, 0, 62, -18, 24, 23, 2)
+            if self.id in (40, 45):
+                # Bridge the hair cap to the mantle with staggered locks.
+                for i in range(43):
+                    a = 1.58 + i / 42 * pi
+                    q = rng.uniform(-3, 3)
+                    guide = []
+                    for y, r in [
+                        (62, 16),
+                        (71, 39),
+                        (87, 47 + q),
+                        (111 + 2 * q, 50),
+                        (139, 51 - q),
+                        (160, 56),
+                        (rng.uniform(182, 231), 68),
+                    ]:
+                        guide.append(
+                            (
+                                (r + q) * sin(a) + 2 * sin(y * 0.08 + a),
+                                y,
+                                (r + 6 + q) * cos(a) - 7,
+                            )
+                        )
+                    k.strand(guide, rng.uniform(2, 4.5), 6, 2)
+                self.coiled_knot(base)
+            elif self.style in ("knot", "crown"):
+                k.orb(base, 0, 50, -23, 29, 25, 29, n=22)
+                k.ring(self.trim, 0, 62, -18, 24, 23, 2)
                 for _ in range(42):
                     x = rng.uniform(-13, 13)
                     dz = rng.uniform(-12, 12)
@@ -726,10 +1050,72 @@ class Fitting:
                         y = h - 26 * abs(n)
                         z = 89 if h < 240 else 84
                         r = (16 if not n else 13) + (2 if h < 240 else 0)
-                        k.loft("Brass", [(y + dy, r, r, 26*n, z) for dy in (-7, 7)], n=16, flute=0.055)
+                        k.loft(
+                            "Brass",
+                            [(y + dy, r, r, 26 * n, z) for dy in (-7, 7)],
+                            n=16,
+                            flute=0.055,
+                        )
                         for dy in (-7, 7):
-                            k.ring("Gold", 26*n, y + dy, z, r, r, 1.6)
-                        k.orb(self.jewel, 26*n, y, z+r, 3.6, 5, 2, n=8)
+                            k.ring("Gold", 26 * n, y + dy, z, r, r, 1.6)
+                        k.orb(self.jewel, 26 * n, y, z + r, 3.6, 5, 2, n=8)
+
+    def cinder_crown(self, band, tips):
+        # Riveted bronze tines in relief on the iron circlet. Each band of
+        # chasing returns to the centreline of a blade, including at the back.
+        for j in range(tips):
+            a = tau * j / tips
+            high = 25 if j == 0 else 31 if j in (2, 7) else 38
+            spine = [band(a, 81, 3), band(a, 66, 6), band(a, 46, 8), band(a, high, 12)]
+            k.cord("Onyx", spine, [3, 4.2, 2.8, 0.15], 7)
+            k.cord(
+                "Gold",
+                [band(a, 72, 10), band(a, 53, 11), band(a, high + 1, 12)],
+                [1.1, 0.9, 0.12],
+            )
+            for s in (-1, 1):
+                k.cord(
+                    "Brass",
+                    [
+                        band(a + s * 0.32, 79, 4),
+                        band(a + s * 0.18, 74, 5),
+                        band(a + s * 0.11, 64, 6),
+                        band(a, 49, 7),
+                    ],
+                    [0.45, 1.65, 1.15, 0.16],
+                    6,
+                )
+                k.orb("Gold", *band(a + s * 0.21, 78, 4), 1.55, 1.55, 1.55, n=7)
+            if j:
+                k.orb("Gold", *band(a, 73, 7), 3.2, 4.2, 3.2, n=8)
+                k.orb(self.jewel, *band(a, 73, 9), 2.3, 3.3, 2.3, n=7)
+        # Bind the long temple locks and add a pair of flanking chains.
+        for s in (-1, 1):
+            k.cord(
+                self.braid_core,
+                [
+                    (s * 40, 92, 22),
+                    (s * 43, 118, 22),
+                    (s * 44, 134, 22),
+                    (s * 45, 154, 28),
+                ],
+                [2, 6, 6, 0.3],
+                8,
+            )
+            for h in (121, 127, 134):
+                k.ring("Brass", s * 44, h, 22, 7, 7, 1.2)
+            for i in range(8):
+                t = i / 7
+                k.orb(
+                    "Gold",
+                    s * (8 + 22 * t),
+                    80 - 4 * sin(pi * t),
+                    48 - 10 * t**2,
+                    1.1,
+                    1.1,
+                    1.1,
+                    n=7,
+                )
 
     def regalia(self):
         uid = self.id
@@ -746,21 +1132,38 @@ class Fitting:
             )
             # Raised ribs continue over the brow to a shingled nape guard.
             for j in range(12):
-                a = tau*j/12
-                k.cord("Brass" if j % 3 == 0 else "Iron",
-                       [(w*sin(a), y, d*cos(a)-6) for w,y,d in
-                        [(1,33,1),(27,44,29),(47,67,51),(48,90,53)]],
-                       [1.8, 2.5, 2.4, 2])
+                a = tau * j / 12
+                k.cord(
+                    "Brass" if j % 3 == 0 else "Iron",
+                    [
+                        (w * sin(a), y, d * cos(a) - 6)
+                        for w, y, d in [
+                            (1, 33, 1),
+                            (27, 44, 29),
+                            (47, 67, 51),
+                            (48, 90, 53),
+                        ]
+                    ],
+                    [1.8, 2.5, 2.4, 2],
+                )
             for i in range(3):
-                rows = [[((49+2*i+f)*sin(a), 86+i*12+16*f+7*sin(a)**2,
-                          -6+(54+2*i+f)*cos(a))
-                         for a in [1.32+(tau-2.64)*j/32 for j in range(33)]] for f in (0,1)]
+                rows = [
+                    [
+                        (
+                            (49 + 2 * i + f) * sin(a),
+                            86 + i * 12 + 16 * f + 7 * sin(a) ** 2,
+                            -6 + (54 + 2 * i + f) * cos(a),
+                        )
+                        for a in [1.32 + (tau - 2.64) * j / 32 for j in range(33)]
+                    ]
+                    for f in (0, 1)
+                ]
                 k.surface(rows, "Onyx")
-                k.cord("Brass",rows[1],1.7)
+                k.cord("Brass", rows[1], 1.7)
             k.ring("Brass", 0, 80, -6, 48, 53, 1.7)
             for j in range(24):
-                a = tau * (j+0.5)/24
-                k.orb("Gold",48*sin(a),85,-6+53*cos(a),2.1,2.1,2.1,n=7)
+                a = tau * (j + 0.5) / 24
+                k.orb("Gold", 48 * sin(a), 85, -6 + 53 * cos(a), 2.1, 2.1, 2.1, n=7)
             k.ring("Brass", 0, 91, -6, 48, 53, 3)
             k.cord("Iron", [(0, 32, -4), (0, 56, 40), (0, 98, 49)], 5, 6)
             return
@@ -801,6 +1204,8 @@ class Fitting:
                     )
                 rows.append(row)
             k.surface(rows, alloy)
+            if uid == 59:
+                self.cinder_crown(band, tips)
             for row in (rows[0], rows[-1]):
                 k.cord("Brass", row, 1.8)
         k.cord(
@@ -965,7 +1370,8 @@ if __name__ == "__main__":
         for j, u in enumerate(group):
             Fitting(u).build()
             k.bones["Root"][0].location.x = (j - (len(group) - 1) / 2) * 1.33
-        if not chosen:
+        # A complete faction selection is sufficient to rebuild its scene.
+        if len(group) == sum(u["race"] in races for u in roster):
             bpy.ops.file.pack_all()
             bpy.ops.wm.save_as_mainfile(
                 filepath=str(k.WORK / (realm + ".blend")), compress=True

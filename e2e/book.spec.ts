@@ -87,3 +87,47 @@ for (const width of [1366, 390]) {
     await expect(roster).toHaveCount(6);
   });
 }
+
+for (const mobile of [false, true]) {
+  test.describe("Cinderclan gallery " + (mobile ? "touch" : "desktop"), () => {
+    test.use({
+      viewport: { width: mobile ? 390 : 1366, height: 844 },
+      hasTouch: mobile,
+      reducedMotion: mobile ? "reduce" : "no-preference",
+    });
+    test("keeps stance and switches rigs when turning the page", async ({
+      page,
+    }, info) => {
+      test.setTimeout(80000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first();
+      await page.goto("/");
+      await button("Gallery").click();
+      await button("Chapter IV · Goblins & hobgoblins").click();
+      for (const name of ["Korr", "Nix", "Zetha", "Rakka", "King Mardok"]) {
+        await page.getByLabel("Search gallery").fill(name);
+        await expect(page.locator(".bioHeader")).toContainText(name);
+        if (name === "Korr") {
+          await button("3D model").click();
+          await button("Battle stance").click();
+        }
+        const model = page.locator(".showcase canvas");
+        await expect(model).toHaveAttribute(
+          "aria-label",
+          new RegExp("^" + name + " in 3D"),
+        );
+        await expect(model).toHaveAttribute("data-model", "blender");
+        await expect(model).toHaveAttribute("data-stance", "true");
+        await model.press("ArrowRight");
+        await model.screenshot({ path: info.outputPath(name + ".jpg") });
+        await expect(page.locator("body")).toHaveJSProperty(
+          "scrollWidth",
+          mobile ? 390 : 1366,
+        );
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+}

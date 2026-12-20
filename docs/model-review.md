@@ -52,12 +52,12 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Brynja | 8.6 | 8.5 | 8.6 | The red crown stone sits neatly over her brows and the shield clears her stance. | The hanging braids could use more individual gold ties. |
 | Thorek | 8.8 | 8.5 | 8.7 | A broad fur mantle, swept crown and double grip give him weight. | The white beard merges into the fur around the jaw. |
 | Pik | 8.1 | 8.3 | 8.2 | The long ears and angular green nose read even at small size. | The back of the skull needs more skin variation. |
-| Rakka | 8.3 | 8.4 | 8.3 | The dark knot, shoulder points and short tusks work together. | The tied hair has too smooth a core at the back. |
+| Rakka | 8.3 | 8.7 | 8.5 | A bronze cuff and a red pin break up the black coils above the spiked pauldrons. | The loose lock at her temple bends more sharply than the hair in the portrait. |
 | Mizzi | 8.4 | 8.5 | 8.4 | The pale braids and large ears frame a distinct green face. | The robe is simpler below the belt than in the painting. |
-| Korr | 8.2 | 8.3 | 8.2 | His orange cape, tusks and high crest give a strong side view. | The hair at the nape is very evenly rounded. |
-| Nix | 8.4 | 8.6 | 8.5 | A flame-red crest and teal mantle make a distinct silhouette. | The crest needs more loose strands around the roots. |
+| Korr | 8.2 | 8.8 | 8.4 | The crest narrows down to the nape. The shaved stripes frame the pointed ears in profile. | The transition between cheek and jaw is too flat, especially in side light. |
+| Nix | 8.4 | 9.0 | 8.6 | The red ridge follows her skull. Ringed plaits frame both cheeks and fall across the teal mantle. | Her quiff is fuller and more upright than the sweep in the painting. |
 | Ghor | 8.1 | 8.3 | 8.2 | A bald scarred head stands out above the gray fur. | The brightest tufts on the pelt distract from the jaw. |
-| Zetha | 8.4 | 8.2 | 8.3 | The blue shield and silver ponytail stay distinct at a distance. | The ponytail tie looks too smooth from behind. |
+| Zetha | 8.4 | 8.7 | 8.5 | A silver clasp, spiral strands and a pin hold the knot together from behind. | The fringe looks blunt and the layers below the knot still end too evenly. |
 | Grib | 8.2 | 8.0 | 8.1 | His white beard stays clear of the staff and pointed ears. | The beard hides some of the mouth and chest ornaments. |
 | Veska | 8.6 | 8.6 | 8.6 | The gold crown and sweeping locks follow the wide ear line. | The cape motif is simpler than the painted embroidery. |
 | Rhaz | 8.5 | 8.4 | 8.5 | Dark hair and gold spikes frame a vivid red axe fighter. | The cheek strands and tusks compete in profile. |
@@ -71,7 +71,7 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Bog Skulker | 8.0 | 8.2 | 8.1 | The sharp ears and narrow nose are legible above the dark scarf. | The leather needs more weathering along the edges. |
 | Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
 | Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
-| King Mardok | 8.7 | 8.6 | 8.7 | The black crown and red jewel sit high above the tusks. The orange cloak is unmistakable. | The armor needs more chipped edges and soot around the raised spikes. |
+| King Mardok | 8.7 | 9.0 | 8.8 | Gold edges pick out the iron crown points from behind. Bound locks frame the central garnet. | The painting has finer engraving along the band and shorter tusks. |
 | Veyr | 9.3 | 9.5 | 9.4 | Tapered flame horns, a black visor and glowing seams match the furnace colors in the painting. Flames rise from the staff and the cupped gauntlet. | The crown is more symmetrical than the tongues of fire in the portrait. |
 | Nivara | 9.2 | 9.4 | 9.3 | Faceted ice spires, silver temple locks and a revolving snow crystal give her a clear silhouette. | The rear locks still move as a group when she turns her head. |
 | Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
@@ -83,8 +83,15 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 
 ## Follow-up turntables · Kingdoms overhaul
 
-The numeric review above predates the following pass. I checked the painted references and the front, profiles, rear and intervening angles on body and head contact sheets for all 68 units. The export changes are in [9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07) and [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6).
+The original scores predate this pass. The Cinderclan reassessment below updates five rows. I checked the painted references and the front, profiles, rear and intervening angles on body and head contact sheets for all 68 units. The export changes are in [9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07) and [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6).
 
 - The cloak borders, heraldic devices and metal fastening details make the backs more readable. The three kings, Rune Warden, elemental casters and dragons received additional detail. The wings and tail carry the dragon silhouettes at battle distance.
-- Some goblin hairlines still look dome-shaped at the nape, particularly on Korr and Nix. The dwarf beard silhouettes could use more volume. Painted crowns contain more fine detail than the meshes. Preserve those distinctions in a future close-up pass.
+- The first turntables showed a rounded hair cap on Korr and Nix. The dwarf beard silhouettes could use more volume. Painted crowns contain more fine detail than the meshes. Preserve those distinctions in a future close-up pass.
 - A fitted closed bascinet replaces exposed faces when a helm is equipped. Existing enclosed designs retain their own silhouette and acquire the set finish. Checked eight angles on IDs 1, 11, 17, 29 and 42. A sample fit check does not establish exact likeness on every unit.
+
+
+## Cinderclan reassessment
+
+I compared Korr, Nix, Rakka, Zetha and King Mardok to the illustrations and their previous exports. I checked the full figures, both profiles, rear views, intermediate angles and close-ups. The figure scores stand. The five head scores now average 8.8, up from 8.4. The other 63 rows retain their earlier scores.
+
+The four recruitable characters also wore the closed bascinet for a second turn. No crest, ear, braid or pin protruded through it. Mardok wears his own crown in the enemy roster.
