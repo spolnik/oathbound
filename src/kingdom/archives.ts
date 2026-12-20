@@ -1,5 +1,6 @@
 import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
+import { validDepths } from "./depths";
 import { validKarth } from "./karth";
 import { validEmerald } from "./emerald";
 import { validWinter } from "./winter";
@@ -95,7 +96,8 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     !validCinder(w)
   )
     return damaged();
-  if (w.karth !== undefined && !validKarth(w)) return damaged();
+  if (w.karth !== undefined ? !validKarth(w) : !validDepths(w))
+    return damaged();
   if (w.emerald !== undefined && !validEmerald(w)) return damaged();
   if (w.winter !== undefined && !validWinter(w, b)) return damaged();
   if (w.bells !== undefined) {

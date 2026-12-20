@@ -49,6 +49,8 @@ import "./citadels.css";
 import { Formation } from "./Formation";
 import { DiplomacyPanel } from "./DiplomacyPanel";
 import { envoy, flag, nameOf, pact, protectedSite } from "./diplomacy";
+import { GrandUnderkeep, RoadSign } from "./GrandUnderkeep";
+import { expanded } from "./underroads";
 import { SeedLabel, Underkeep } from "./Underkeep";
 import { entrance, descend } from "./depths";
 import { TalesPanel } from "./TalesPanel";
@@ -775,6 +777,8 @@ function Realm({
           done(next);
         }}
       />
+    ) : expanded(w) ? (
+      <GrandUnderkeep w={w} apply={done} />
     ) : (
       <Underkeep w={w} apply={done} />
     );
@@ -1577,6 +1581,7 @@ function Destination({
   const closed = v?.kind === "P" && !openPass(w, selected);
   const provisions = (
     <>
+      <RoadSign w={w} selected={selected} locate={locate} />
       {warning && <p className="risk">{warning}</p>}
       <Forage w={w} nav={nav} at={selected} route={route} edit={edit} />
     </>
@@ -1958,6 +1963,7 @@ function Destination({
               ? "Ride on roads to save movement. Green arrows show today’s ride. Gold marks the next days."
               : "Movement spent. Manage your company or end the turn to collect income and move again."}
           </p>
+          <RoadSign w={w} selected={selected} locate={locate} />
           {entrance(w) && (
             <button className="secondary" onClick={() => edit(descend)}>
               {w.karth ? "Descend to the deep rails" : "Enter Underkeep"}

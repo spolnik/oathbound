@@ -270,6 +270,7 @@ export type Lord = {
   wins: number;
   seals: number[];
 };
+import { guardLevel, tolls, tunnelLinks, expanded } from "./underroads";
 import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
   bell?: boolean;
@@ -622,6 +623,7 @@ export function navigation(w: World, s: Side) {
   const supply = supplies(w, s);
   const supplied = provisioned(w, s, supply);
   const roads = winterRoads(w, board, allowed);
+  const tunnels = tunnelLinks(w, board);
   const routes = search(
     board,
     p.position,
@@ -632,6 +634,8 @@ export function navigation(w: World, s: Side) {
     w.emerald ? greenRoads(w, s, board) : ferryPassage(w, s, board),
     supply.relays,
     supplied,
+    Infinity,
+    tunnels,
   );
   const recovery = marchRecovery(w, p);
   const plan = (id: number) => {
@@ -657,6 +661,7 @@ export function navigation(w: World, s: Side) {
     sites,
     supply,
     supplied,
+    tunnels,
     trappedBy,
   };
 }
@@ -686,6 +691,8 @@ export function roadblock(
     w.emerald ? greenRoads(w, side, b) : ferryPassage(w, side, b),
     nav.supply.relays,
     nav.supplied,
+    Infinity,
+    nav.tunnels,
   ).course(to, left(p), allowance(p), marchRecovery(w, p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
@@ -915,6 +922,7 @@ export function daily(w: World, s: Side) {
   return {
     gold:
       55 +
+      tolls(w, s) +
       ashGold(w, s) +
       c.gold +
       buildingLevel(p, 0) * yields.gold +
@@ -1051,7 +1059,7 @@ export function foes(w: World, challenge: Challenge) {
   if (challenge.underground !== undefined)
     return w.karth
       ? railGuard(w, challenge.underground)
-      : sentries(challenge.underground);
+      : sentries(challenge.underground, w);
   if (challenge.drake !== undefined) return [16];
   if (challenge.bell) return [...bellGuard];
   const roaming = challenge.replay ? undefined : hunting(w, challenge);
@@ -1302,7 +1310,7 @@ export function makeBattle(
             : below
               ? w.karth
                 ? railLevel(w, challenge.underground!)
-                : 5 + w.chapter + (w.veteran ? 4 : 0)
+                : guardLevel(w, challenge.underground!)
               : difficulty(w, at),
       boss:
         challenge.drake !== undefined || type === "gate" || !!challenge.bell,
@@ -1608,6 +1616,10 @@ export type Spoils = {
   routed?: { at: number; lost: number; fitted: number; regroup?: boolean };
 };
 export function rewards(w: World, q: Challenge, victor?: Side): Spoils {
+  if (q.underground !== undefined && expanded(w)) {
+    const level = guardLevel(w, q.underground);
+    return { gold: 70 + 12 * level, gems: 30, xp: 85 + 4 * level, ore: 4 };
+  }
   if (q.replay)
     return {
       gold: 0,
@@ -1675,7 +1687,15 @@ function grantDrop(
   at: number,
   reward: Spoils,
   first: boolean,
+  underground?: number,
 ) {
+  if (underground !== undefined && expanded(w)) {
+    const item = drop(Math.min(14, guardLevel(w, underground)), false);
+    inscribe(item, "", passages(w)[underground].name, first);
+    p.save.gear.unshift(item);
+    reward.item = item.id;
+    return;
+  }
   const v = siteAt(w, at),
     save = p.save;
   const item = drop(
@@ -2053,7 +2073,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       }
     }
   }
-  grantDrop(w, p, at, reward, p.wins === 1);
+  grantDrop(w, p, at, reward, p.wins === 1, q.underground);
   if (q.underground === undefined)
     note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
   return reward;

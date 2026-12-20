@@ -303,6 +303,9 @@ export function Atlas({
   const nav = useMemo(() => navigation(w, 0), [w]),
     b = nav.board,
     { cols, rows } = b;
+  const shafts = useMemo(() => new Set(passages(w).map((c) => c.surface)), [w]);
+  const isTunnel = (from: number, to: number) =>
+    nav.tunnels?.get(b.at(from))?.cell === b.at(to);
   const storySites = useMemo(
     () =>
       new Set(
@@ -688,10 +691,12 @@ export function Atlas({
         dist = total * (t - Math.sin(t * 2 * Math.PI) * 0.052);
       const { x, y } = along(trail, length, dist);
       while (segment < length.length - 1 && length[segment] < dist) segment++;
+      const below = isTunnel(steps[segment - 1], steps[segment]);
+      node.toggleAttribute("data-below", below);
       if (journey?.next.emerald)
         node.toggleAttribute(
           "data-canopy",
-          length[segment] - length[segment - 1] > 2 * tw,
+          !below && length[segment] - length[segment - 1] > 2 * tw,
         );
       const beat = Math.floor(((now / 1000) * trotRate) / Math.PI);
       if (t < 1 && beat !== lastBeat) {
@@ -722,6 +727,7 @@ export function Atlas({
     raf = requestAnimationFrame(tick);
     return () => {
       node.removeAttribute("data-canopy");
+      node.removeAttribute("data-below");
       cancelAnimationFrame(raf);
     };
   }, [journey, b]);
@@ -799,10 +805,12 @@ export function Atlas({
     pointers.set(e.pointerId, next);
   }
   const route = path?.steps ?? [];
+  const tunnelTravel = route.some((id, j) => isTunnel(route[j - 1] ?? p, id));
   const livingTravel =
     w.emerald &&
     route.some(
       (id, j) =>
+        !isTunnel(route[j - 1] ?? p, id) &&
         !b.exits[b.at(route[j - 1] ?? p)].some(
           (edge) => edge.cell === b.at(id),
         ),
@@ -1071,15 +1079,14 @@ export function Atlas({
               >
                 {ash && <AshMark w={w} id={id} />}
                 {owner !== null && <span className="pennant" />}
-                {v.kind === "O" &&
-                  passages(w).some((room) => room.surface === id) && (
-                    <span
-                      className="tunnelMark"
-                      title={w.karth ? "Deep rails" : "Underkeep"}
-                    >
-                      <Pickaxe size={14} />
-                    </span>
-                  )}
+                {id !== home[0] && shafts.has(id) && (
+                  <span
+                    className="tunnelMark"
+                    title={w.karth ? "Deep rails" : "Underkeep"}
+                  >
+                    <Pickaxe size={14} />
+                  </span>
+                )}
                 {court?.court && foreign !== undefined && (
                   <span
                     className="courtMark"
@@ -1212,7 +1219,8 @@ export function Atlas({
                   : j < path!.today.length
                     ? "#aafd78"
                     : "#ffcb71";
-                const stop = path!.ends.indexOf(id);
+                const stop = path!.ends.indexOf(id),
+                  below = isTunnel(route[j - 1] ?? p, id);
                 return (
                   <g key={id} transform={"translate(" + x + " " + y + ")"}>
                     {exposed && Math.hypot(x - a.x, y - a.y) <= tw * 2 && (
@@ -1225,8 +1233,14 @@ export function Atlas({
                         strokeLinecap="round"
                       />
                     )}
-                    {livingTravel && Math.hypot(x - a.x, y - a.y) > tw * 2 && (
-                      <g className="livingLine">
+                    {(below ||
+                      (livingTravel &&
+                        Math.hypot(x - a.x, y - a.y) > tw * 2)) && (
+                      <g
+                        className={
+                          below ? "livingLine tunnelLine" : "livingLine"
+                        }
+                      >
                         <line
                           x1={a.x - x}
                           y1={a.y - y}
@@ -1523,7 +1537,11 @@ export function Atlas({
         ) : selected !== p && path ? (
           <>
             <span className="dayRoute">
-              {livingTravel ? "Living road · " : ""}
+              {tunnelTravel
+                ? "Underkeep · "
+                : livingTravel
+                  ? "Living road · "
+                  : ""}
               {path.spent} today
             </span>
             {path.days > 0 && <span>Arrival · Day {w.day + path.days}</span>}

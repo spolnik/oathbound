@@ -504,6 +504,7 @@ export function search(
   relays?: Set<number>,
   supplied?: { posts: Set<number>; cost: number },
   maxCost = Infinity,
+  tunnels?: Map<number, { cell: number; cost: number }>,
 ) {
   // The actual winning edge matters. Ferries and relays use a fixed fare.
   const foraging = supplied && new Uint8Array(board.ids.length);
@@ -547,6 +548,8 @@ export function search(
       if (other !== undefined)
         edges = [...edges, { cell: other, cost: passage.cost }];
     }
+    const tunnel = tunnels?.get(node.cell);
+    if (tunnel) edges = [...edges, tunnel];
     for (let j = 0; j < edges.length; j++) {
       const e = edges[j],
         k = e.cell,

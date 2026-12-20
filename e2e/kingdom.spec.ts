@@ -4374,3 +4374,77 @@ test("Grand ten summons returns to the same reveal after deploying the first kni
   await button(page, "Map").click();
   await expect(button(page, /Lead army 1/)).toContainText("Flamus");
 });
+
+test("Grand Underkeep opens a public road after a guard battle and keeps it on reload", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const book = emptyBook(),
+    w = startWorld(0, false, false, undefined, "River", 2, true);
+  book.games[0] = w;
+  w.sides[0].save.xp.fill(xpAtLevel(w.sides[0].save, 40));
+  const click = (label: string | RegExp) => button(page, label).click();
+  const visit = async (id: number) => {
+    await page.locator("[data-node='" + id + "']").click();
+    await click(/Explore · 35/);
+  };
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await seedWorld(page, book);
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Enter Underkeep");
+  await visit(0);
+  await visit(15);
+  await visit(16);
+  await page.locator("[data-node='17']").click();
+  await expect(page.locator(".deepRoom .face")).toHaveCount(4);
+  const icon = page.locator("[data-node='17'] svg path").first();
+  await expect(icon).toHaveCSS("stroke-dasharray", "none");
+  await click("Challenge guards · 35 MP");
+  await playOut(page);
+  await click("Return underground");
+  await visit(18);
+  await visit(19);
+  await expect(page.locator(".deepMap header")).toContainText("40 MP");
+  await click(/Salvage the gears/);
+  await click("Go back");
+  await click(/Open trade/);
+  await click("Confirm trade");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await expect(page.locator(".roadPact")).toContainText(
+    "Open to both kingdoms",
+  );
+  await click("Return to entrance");
+  await page.locator(".mapPlace[data-site='64']").press("Enter");
+  await expect(page.locator(".shaftSign")).toContainText("55 MP");
+});
+test("Grand Underkeep fits a phone and seals a private crossing", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  book.games[0] = w;
+  w.depths = {
+    cleared: [5, 10, 20, 21, 22, 23, 24],
+    seen: [5, 10, 20, 21, 22, 23, 24],
+  };
+  const click = (label: string | RegExp) => button(page, label).click();
+  await seedWorld(page, book);
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Enter Underkeep");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("[data-node='23']").click();
+  await click("Travel · 75 MP");
+  await expect(page.locator(".roadPact")).toContainText("4★ Epic");
+  await click(/Salvage the gears/);
+  await click("Confirm salvage");
+  await expect(page.locator(".roadPact .item")).toContainText("Epic");
+  await expect(
+    page.locator(".deepMap").evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).resolves.toBe(true);
+  await click("Return to entrance");
+  await expect(page.locator(".warTime")).toContainText("Day 1");
+});

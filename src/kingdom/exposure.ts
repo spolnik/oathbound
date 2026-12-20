@@ -53,6 +53,7 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
         undefined,
         undefined,
         mp,
+        nav.tunnels,
       );
       return [{ a, report, mp, dist }];
     })
