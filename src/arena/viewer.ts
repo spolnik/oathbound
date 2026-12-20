@@ -1,4 +1,4 @@
-import { dress } from "./equipment";
+import { dress, previewEquipment } from "./equipment";
 import * as T from "three";
 import { elementalColors } from "./elementalFocus";
 import { battleStance } from "./stance";
@@ -130,8 +130,22 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
-  dress(model.root, id, gear);
-  canvas.dataset.gear = gear.map((g) => g.slot).join(",");
+  // Only the Gallery has a gear switch. Other viewers use the fitted model.
+  const switchGear =
+    gear.length && canvas.hasAttribute("data-hide-gear")
+      ? previewEquipment(model.root, id, gear)
+      : undefined;
+  if (!switchGear) dress(model.root, id, gear);
+  const slots = gear.map((g) => g.slot).join(",");
+  canvas.dataset.gear = slots;
+  let hidden = false;
+  function syncGear() {
+    if (!switchGear || hidden === (canvas.dataset.hideGear === "true")) return;
+    hidden = !hidden;
+    switchGear(!hidden);
+    canvas.dataset.gear = hidden ? "" : slots;
+  }
+  syncGear();
   const previewCast = spells(scene, castGlow());
   const spotlight = [new T.Vector3()];
   const signature = { skill: kit(id).at(-1), affected: [0], resisted: [] };
@@ -288,6 +302,7 @@ export function viewer(
   canvas.addEventListener("perform", preview);
   function draw(ms: number) {
     if (ms - last < 32) return;
+    syncGear();
     // A turn is opt-in. Time deltas avoid jumping after a background tab.
     if (!dragging && canvas.dataset.rotating === "true")
       angle += (Math.min(80, ms - last) * Math.PI) / 7200;
@@ -437,6 +452,8 @@ export function viewer(
     observer.disconnect();
     scene.environment?.dispose();
     previewCast.dispose();
+    // Include the fitted materials and geometry in scene disposal.
+    if (hidden) switchGear?.(true);
     disposeScene(scene);
     renderer.dispose();
     if (import.meta.env.DEV && inspect) renderer.forceContextLoss();

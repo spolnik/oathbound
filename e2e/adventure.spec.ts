@@ -304,3 +304,55 @@ for (const width of [390, 1366]) {
     },
   );
 }
+
+for (const width of [390, 1366])
+  test(
+    "Gallery hides custom gear without unequipping it at " + width,
+    async ({ page }, info) => {
+      test.setTimeout(60000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+      const errors = await setup(page);
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      const click = (name: string) => button(name).click();
+      const model = page.locator(".showcase canvas");
+      const slots = "0,1,2,3,4,5,6";
+      await click("Gallery");
+      await click("3D model");
+      await expect(model).toHaveAttribute("data-gear", "");
+      await expect(button("Hide gear")).toHaveCount(0);
+      await page.locator("#gallery-1").click();
+      await expect(model).toHaveAttribute("data-gear", slots);
+      await click("Battle stance");
+      await model.press("ArrowRight");
+      await model.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath("equipped.jpg") });
+      await click("Hide gear");
+      await expect(model).toHaveAttribute("data-gear", "");
+      await expect(model).toHaveAttribute("data-stance", "true");
+      await page.screenshot({ path: info.outputPath("original.jpg") });
+      await click("Portrait");
+      await click("Compare artwork and 3D model");
+      await expect(model).toHaveAttribute("data-gear", "");
+      await expect(model).toHaveAttribute("data-framing", "portrait");
+      await page.screenshot({ path: info.outputPath("portrait.jpg") });
+      await click("Show gear");
+      await expect(model).toHaveAttribute("data-gear", slots);
+      await click("Close comparison");
+      await click("Hide gear");
+      await page.locator("#gallery-2").click();
+      await expect(model).toHaveAttribute("data-gear", "");
+      await page.reload();
+      await click("Continue");
+      await click("Gallery");
+      await page.locator("#gallery-1").click();
+      await click("3D model");
+      await expect(model).toHaveAttribute("data-gear", "");
+      await click("View in Knights");
+      await expect(page.locator(".dressing canvas")).toHaveAttribute(
+        "data-gear",
+        slots,
+      );
+      expect(errors).toEqual([]);
+    },
+  );

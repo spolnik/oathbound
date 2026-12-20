@@ -653,3 +653,38 @@ test("equipping a closed helmet covers the crown and nape without changing anoth
     expect(head.children.filter((o) => o.visible)).toEqual([helmet]);
   }
 });
+
+test("Gallery can restore every original mesh and reapply all seven gear slots without stacking fittings", async () => {
+  const { previewEquipment } = await import("../src/arena/equipment");
+  const { makeGear, weaponFor } = await import("../src/game");
+  for (const id of [1, 11, 29, 42]) {
+    const root = await scene("knights/" + id);
+    root.traverse((n) => {
+      if (n.userData.rigJoint) n.name = n.userData.rigJoint;
+    });
+    const visible = () => {
+      const result: string[] = [];
+      root.traverseVisible((o) => {
+        if (o instanceof Mesh)
+          result.push([o.uuid, o.material.uuid, o.geometry.uuid].join("/"));
+      });
+      return result;
+    };
+    const gear = Array.from({ length: 7 }, (_, i) => ({
+      ...makeGear(i, 1, 5, 4, weaponFor(id)),
+      owner: id,
+    }));
+    const original = visible(),
+      items = structuredClone(gear);
+    const wear = previewEquipment(root, id, gear),
+      equipped = visible();
+    expect(equipped).not.toEqual(original);
+    for (let i = 0; i < 3; i++) {
+      wear(false);
+      expect(visible()).toEqual(original);
+      wear(true);
+      expect(visible()).toEqual(equipped);
+    }
+    expect(gear).toEqual(items);
+  }
+});

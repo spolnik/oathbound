@@ -164,3 +164,41 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
     }
   });
 }
+
+// Keep the same rig and camera while switching looks. Dressing replaces
+// materials and leg geometry, hides the head and adds fittings. Record only
+// those differences so animation still controls the rest of the model.
+export function previewEquipment(root: T.Object3D, id: number, gear: Gear[]) {
+  const appearance = ({ material, geometry, visible }: T.Mesh) => ({
+    material,
+    geometry,
+    visible,
+  });
+  const base = new Map<T.Mesh, ReturnType<typeof appearance>>();
+  root.traverse((node) => {
+    if (node instanceof T.Mesh) base.set(node, appearance(node));
+  });
+  dress(root, id, gear);
+  const changes: ((show: boolean) => void)[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    const before = base.get(node);
+    const after = appearance(node);
+    if (!before) {
+      changes.push((show) => {
+        node.visible = show && after.visible;
+      });
+    } else if (
+      before.visible !== after.visible ||
+      before.material !== after.material ||
+      before.geometry !== after.geometry
+    ) {
+      changes.push((show) => {
+        Object.assign(node, show ? after : before);
+      });
+    }
+  });
+  return (show: boolean) => {
+    for (const update of changes) update(show);
+  };
+}

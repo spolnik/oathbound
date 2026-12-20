@@ -3,6 +3,8 @@ import { kit } from "./abilities";
 import { useImperativeHandle, useEffect, useRef, useState } from "react";
 import {
   Swords,
+  Eye,
+  EyeOff,
   Volume2,
   Rotate3D,
   RotateCcw,
@@ -20,6 +22,15 @@ import {
   getVolume,
 } from "./music";
 import { names, drake, wyvern } from "./game";
+
+const gearPreference = "oathbound.gallery.hideGear";
+function readGearPreference() {
+  try {
+    return localStorage.getItem(gearPreference) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function Illustration({ id }: { id: number }) {
   return (
@@ -60,6 +71,15 @@ export function Showcase({
   const [compare, expand] = useState(false);
   const [portrait, crop] = useState(false);
   const [stance, setStance] = useState(false);
+  const [hideGear, setHideGear] = useState(readGearPreference);
+  function toggleGear() {
+    setHideGear(!hideGear);
+    try {
+      localStorage.setItem(gearPreference, String(!hideGear));
+    } catch {
+      // The preview still works when storage is disabled.
+    }
+  }
   const [rotating, rotate] = useState(false);
   const [error, warn] = useState(false);
   const [pending, setPending] = useState(false);
@@ -135,6 +155,7 @@ export function Showcase({
         data-framing={portrait ? "portrait" : "full"}
         data-stance={stance && !portrait}
         data-rotating={rotating}
+        data-hide-gear={hideGear}
         onPointerDown={() => rotate(false)}
         onKeyDown={(e) => {
           if (e.key.startsWith("Arrow") || e.key === "Home") rotate(false);
@@ -147,6 +168,22 @@ export function Showcase({
           " in 3D. Drag or use arrow keys to rotate and tilt. Home resets the view."
         }
       />
+      {gear.length > 0 && !hunt && (
+        <button
+          type="button"
+          className="gearToggle"
+          onClick={toggleGear}
+          title={
+            hideGear
+              ? "Preview equipped gear"
+              : "Show the original model without custom gear"
+          }
+          aria-description="Gallery preview only. Equipped items stay on the knight."
+        >
+          {hideGear ? <Eye size={16} /> : <EyeOff size={16} />}
+          {hideGear ? "Show gear" : "Hide gear"}
+        </button>
+      )}
       {!hunt && !portrait && (
         <button
           type="button"

@@ -256,14 +256,19 @@
   color: var(--gold);
   background: #352a20;
 }
-.showcase > .artViewport:has(canvas[data-framing="portrait"]) {
+.showcase > .artViewport canvas[data-framing="portrait"] {
   mask-image: linear-gradient(black 88%, transparent);
 }
 
 .artViewport .stanceToggle {
+  left: 10px;
+}
+.artViewport .gearToggle {
+  right: 10px;
+}
+.artViewport :is(.stanceToggle, .gearToggle) {
   position: absolute;
   bottom: 10px;
-  left: 10px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -273,6 +278,23 @@
   font-size: 12px;
   padding: 7px 10px;
   color: #e4d7bf;
+}
+@container (width < 265px) {
+  .artViewport :is(.stanceToggle, .gearToggle) {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@container (width < 230px) {
+  .artViewport :is(.stanceToggle, .gearToggle) svg {
+    display: none;
+  }
+}
+@container (width < 188px) {
+  .artViewport .gearToggle:has(+ .stanceToggle) {
+    top: 10px;
+    bottom: auto;
+  }
 }
 .artViewport .stanceToggle[aria-pressed="true"] {
   border-color: #f3be6c;
