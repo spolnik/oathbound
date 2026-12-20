@@ -241,6 +241,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 21 and 22 · Hold the field after 40 rounds on defense, remember failed support and compare reachable reserves before a rematch. [The rematch trials](docs/field-command.md#ironhold-rematch-trials) cover 128 wars and 44 holds. Verified 525 unit tests, 28 browser scenarios and the production build ([36a9787](https://github.com/spolnik/oathbound/commit/36a9787)).
 
+- [x] Phases 20 and 24 · Deploy a new arrival from the tavern, summons or Chronicle. Preview spare gear and captain bonuses. The [muster roll](docs/muster-roll.md) records joining dates and first battles in the local campaign. Verified 532 unit tests, 34 browser scenarios, the production build and 64 scripted Ironhold wars ([307cd54](https://github.com/spolnik/oathbound/commit/307cd54)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -254,7 +256,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 [Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. The checkpoints above cover playable parts of these phases. The following acceptance work remains.
 
 - [ ] Phase 19 · Expand the Underkeep, extend regional skylines beyond Ironhold, test recovery from lost sites and measure map rendering on physical devices.
-- [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
+- [ ] Phase 20 · Use the [muster roll](docs/muster-roll.md) during unassisted play. Check how players find the wagon, choose an oath and deploy the recruit. In scripted Ironhold runs 64/64 recruited an Epic or higher by day 10 and 36 fielded that knight by then. Of 60 wars reaching day 30, 58 recruited a Legendary or higher by then and 50 fielded that knight by then.
 - [ ] Phase 21 · Extend the contested middle of Normal wars. The Ironhold Normal median is 42 days for both approaches, against a 50–70 day target. Check Rainfell approaches in the 117-day Veteran Raider and the 140-day Highroad2 cautious tier II raid.
 - [ ] Phase 22 · Test recovery and counterplay with returning players. Check whether players notice and act on the red route and shorter stop. Check whether players compare reserves after a supported defeat. Across 64 wars per approach, field losses fell from 421 to 393 for direct marches and rose from 300 to 332 for cautious ones. Review forced crown challenges and the 50 outmatched attacks that all failed.
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
