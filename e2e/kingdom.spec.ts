@@ -1406,3 +1406,56 @@ test("Kingdoms restores a defeated captain's offer and pays the ransom once", as
     "450 gold from the rival treasury",
   );
 });
+
+test("Kingdoms replays gear hunts from afar at zero MP and persists the shared AP charge", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const p = w.sides[0],
+    s = p.save;
+  p.moves = 0;
+  p.castleTier = 2;
+  p.firstClears = w.map
+    .flatMap((v, i) => (v.kind === "D" || v.kind === "F" ? [i] : []))
+    .slice(0, 5);
+  s.xp.fill(2900);
+  s.gear = s.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+  };
+  await resume();
+  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await button(page, /Gear hunts · 2 of 2/).click();
+  const panel = page.getByRole("dialog", { name: "Gear hunts" });
+  await expect(panel).toBeVisible();
+  await page.screenshot({
+    path: ".cache/gear-hunts.jpg",
+    animations: "disabled",
+  });
+  await panel
+    .getByRole("button", { name: "Replay · 1 AP · 0 MP" })
+    .first()
+    .click();
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Gear hunt");
+  await button(page, "Return to map").click();
+  await expect(page.locator(".warTime")).toContainText("0 MP");
+  await page.reload();
+  await resume();
+  await expect(button(page, /Gear hunts · 1 of 2/)).toBeVisible();
+  await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+    "data-location",
+    "18",
+  );
+});

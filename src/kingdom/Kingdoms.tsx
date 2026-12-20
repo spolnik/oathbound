@@ -52,6 +52,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { CrownProgress, CrownPanel } from "./CrownPanel";
+import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { Treasure } from "./TreasureCard";
@@ -285,6 +286,8 @@ function Realm({
   const [result, end] = useState<{
     fight: LiveBattle;
     reward?: Spoils;
+    hunt?: number;
+    replay?: boolean;
     title: string;
   }>();
   const control = useAutoBattle();
@@ -380,8 +383,12 @@ function Realm({
             {reward && result.fight.won ? (
               <>
                 <strong>
-                  +{reward.gold} gold · +{reward.gems} gems · +{reward.ore} ore
-                  · +{reward.xp} XP
+                  {!result.replay && (
+                    <>
+                      +{reward.gold} gold · +{reward.gems} gems ·{" "}
+                    </>
+                  )}
+                  +{reward.ore} ore · +{reward.xp} XP
                 </strong>
                 {save.roster.some(
                   (id) =>
@@ -434,21 +441,35 @@ function Realm({
               </>
             ) : (
               <p>
-                {w.winner === 1
-                  ? "The rival army has claimed your capital."
-                  : pending?.type === "last"
-                    ? "The gates have fallen. Your marching party returns to defend the keep."
-                    : reward?.routed
-                      ? "Routed to " +
-                        w.map[reward.routed.at].name +
-                        ". Lost " +
-                        reward.routed.lost +
-                        " equipped items. The quartermaster fitted " +
-                        reward.routed.fitted +
-                        " replacements. Check your reserves in Knights."
-                      : "Your company retreats to the capital. The fallen will recover."}
+                {result.replay
+                  ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
+                  : w.winner === 1
+                    ? "The rival army has claimed your capital."
+                    : pending?.type === "last"
+                      ? "The gates have fallen. Your marching party returns to defend the keep."
+                      : reward?.routed
+                        ? "Routed to " +
+                          w.map[reward.routed.at].name +
+                          ". Lost " +
+                          reward.routed.lost +
+                          " equipped items. The quartermaster fitted " +
+                          reward.routed.fitted +
+                          " replacements. Check your reserves in Knights."
+                        : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
+            {result.hunt !== undefined &&
+              !pending &&
+              w.winner === undefined && (
+                <ReplaySite
+                  w={w}
+                  at={result.hunt}
+                  apply={(next) => {
+                    end(undefined);
+                    commit(next);
+                  }}
+                />
+              )}
             <button className="primary" onClick={() => end(undefined)}>
               {pending
                 ? pending.incoming
@@ -488,7 +509,19 @@ function Realm({
         finish={(fight) => {
           const next = structuredClone(w);
           const reward = finishBattle(next, fight);
-          end({ fight, reward, title: battleTitle(w, pending) });
+          end({
+            fight,
+            reward,
+            title: battleTitle(w, pending),
+            replay: pending.replay,
+            hunt:
+              pending.type === "neutral" &&
+              pending.underground === undefined &&
+              next.sides[0].firstClears?.includes(pending.at) &&
+              ["D", "F"].includes(siteAt(next, pending.at)?.kind ?? "")
+                ? pending.at
+                : undefined,
+          });
           select(next.sides[0].position);
           commit(next);
         }}
@@ -701,6 +734,7 @@ function Realm({
                     <Sun size={21} /> Day {w.day} <em>Week {week(w)}</em>
                   </h2>
                 </div>
+                <GearHunts w={w} apply={commit} />
                 <button
                   onClick={() => {
                     navigate("Map");
@@ -785,6 +819,7 @@ function Realm({
                 <>
                   <Destination
                     {...{ w, selected, edit }}
+                    apply={commit}
                     locate={(id) => {
                       select(id);
                       center((n) => n + 1);
@@ -928,6 +963,7 @@ function WarBattle({
 
 function Destination({
   locate,
+  apply,
   edit,
   w,
   selected,
@@ -937,6 +973,7 @@ function Destination({
   selected: number;
   edit: Edit;
   locate: (i: number) => void;
+  apply: (next: World) => void;
   marchTo: (i: number) => void;
 }) {
   const v = siteAt(w, selected),
@@ -1112,6 +1149,9 @@ function Destination({
               : "Supplied"}
           </p>
         ))}
+      {(v.kind === "F" || v.kind === "D") && (
+        <ReplaySite w={w} at={selected} apply={apply} />
+      )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&
@@ -1874,6 +1914,12 @@ function Journal({
           : w.road
             ? "Darius musters on even days through day 12, then marches every day."
             : "The rival spends alternate days mustering reserves early in the campaign."}
+      </p>
+      <p>
+        Your keep grants one attack point per tier at dawn, shared by all your
+        companies. Clear a dragon lair or equipment dungeon in person, then open
+        Gear hunts beside your MP to replay from anywhere. Each hunt costs 1 AP
+        and no movement. Injuries still count. Unused points expire at dawn.
       </p>
       <p>
         Red territory blocks travel until its defenders fall. Elite guards hold

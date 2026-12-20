@@ -37,6 +37,7 @@ import {
   canBuild,
   project,
   keepId,
+  keepTier,
   buildingLevel,
   sightRadius,
   attackBonus,
@@ -142,6 +143,7 @@ export type Lord = {
   levy?: number[];
   grand?: boolean;
   firstClears?: number[];
+  attacks?: { day: number; used: number };
   formations?: Record<number, number[]>;
   court?: Court;
   contract?: Contract;
@@ -171,6 +173,7 @@ export type Lord = {
 };
 import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
+  replay?: boolean;
   foreign?: number;
   incoming?: boolean;
   underground?: number;
@@ -688,7 +691,7 @@ export function foes(w: World, challenge: Challenge) {
     return fieldTeam(w.sides[challenge.foreign ?? flag(w, at)!].save.team);
   if (challenge.underground !== undefined)
     return sentries(challenge.underground);
-  const roaming = hunting(w, challenge);
+  const roaming = challenge.replay ? undefined : hunting(w, challenge);
   if (roaming !== undefined) return [roaming];
   const c = campaign[w.chapter],
     v = siteAt(w, at)!,
@@ -777,9 +780,11 @@ export function makeBattle(
     tactics: prepare(w, ally, at, save.team, below),
     siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
-      ...(below ? [] : fieldOrders(w, challenge, ally, duel)),
+      ...(below || challenge.replay
+        ? []
+        : fieldOrders(w, challenge, ally, duel)),
       ...seasonOrders(w, ally, duel ? 1 : undefined),
-      ...foreignAid(w, ally, at, true),
+      ...(challenge.replay ? [] : foreignAid(w, ally, at, true)),
       ...(duel ? foreignAid(w, 1, at, false) : []),
       ...careerOrders(company, save.team, true),
       ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
@@ -984,6 +989,7 @@ export function march(w: World, s: Side, to: number, trace?: number[]) {
 
 export function battleTitle(w: World, q: Challenge) {
   const v = siteAt(w, q.at)!;
+  if (q.replay) return "Gear hunt · " + v.name;
   if (q.type === "border")
     return nameOf(w, q.foreign ?? flag(w, q.at)!) + " · " + v.name;
   if (q.underground !== undefined)
@@ -1015,6 +1021,13 @@ export type Spoils = {
   routed?: { at: number; lost: number; fitted: number };
 };
 export function rewards(w: World, q: Challenge): Spoils {
+  if (q.replay)
+    return {
+      gold: 0,
+      gems: 0,
+      xp: 10,
+      ore: siteAt(w, q.at)?.kind === "F" ? 14 : 4,
+    };
   if (q.type === "border") return { gold: 180, gems: 65, ore: 6, xp: 135 };
   const v = siteAt(w, q.at)!,
     duel = rivalFight(w, q);
@@ -1036,6 +1049,57 @@ export function rewards(w: World, q: Challenge): Spoils {
     ore: (!duel && v.kind === "F" ? 14 : 4) + (w.portents?.index === 2 ? 6 : 0),
   };
 }
+function grantDrop(
+  w: World,
+  p: Lord,
+  at: number,
+  reward: Spoils,
+  first: boolean,
+) {
+  const v = siteAt(w, at),
+    save = p.save;
+  const item = drop(
+    Math.min(14, (v?.level ?? week(w)) + (v?.kind === "D" ? 4 : 0)),
+    v?.kind === "D" || v?.kind === "F",
+  );
+  if (v?.kind === "F") {
+    const pool = spoils[hallIndex(w.chapter, at, v)];
+    item.set = pool[Math.floor(Math.random() * pool.length)];
+  }
+  inscribe(item, v?.kind ?? "", locationName(w, at), first);
+  save.gear.unshift(item);
+  reward.item = item.id;
+}
+
+// The keep funds a single daily pool, shared by every company. Charge on
+// entry so loading a pending battle can neither refund nor double-charge it.
+export function attackPoints(w: World, s: Side = 0) {
+  const lord = w.sides[s];
+  return Math.max(
+    0,
+    keepTier(lord) - (lord.attacks?.day === w.day ? lord.attacks.used : 0),
+  );
+}
+export function gearSites(w: World, s: Side = 0) {
+  return (w.sides[s].firstClears ?? []).filter((at) => {
+    const v = siteAt(w, at);
+    return v?.kind === "D" || v?.kind === "F";
+  });
+}
+export function replaySite(w: World, at: number, s: Side = 0) {
+  if (
+    w.winner !== undefined ||
+    w.pending ||
+    w.depths?.party ||
+    !attackPoints(w, s) ||
+    !gearSites(w, s).includes(at)
+  )
+    return false;
+  const p = w.sides[s];
+  p.attacks = { day: w.day, used: keepTier(p) - attackPoints(w, s) + 1 };
+  w.pending = { attacker: s, at, type: "neutral", replay: true };
+  return true;
+}
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const q = w.pending;
   if (!q || fight.turn || w.winner !== undefined) return;
@@ -1045,6 +1109,35 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     return reward;
   }
   const { attacker, at, type } = q;
+  if (q.replay) {
+    // No travel, map claims, contracts, world bosses or siege credit.
+    delete w.pending;
+    const p = w.sides[attacker],
+      hp = fight.frames.at(-1)!.hp;
+    for (const [j, id] of p.save.team.entries())
+      if (!hp[j])
+        p.hurt[id] =
+          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
+    if (!fight.won) {
+      note(
+        w,
+        leader(w, attacker) +
+          " lost a gear hunt at " +
+          locationName(w, at) +
+          ".",
+      );
+      return;
+    }
+    const reward = rewards(w, q);
+    p.save.ore = (p.save.ore ?? 0) + reward.ore;
+    awardPartyXp(p.save, reward.xp);
+    grantDrop(w, p, at, reward, false);
+    note(
+      w,
+      leader(w, attacker) + " recovered gear at " + locationName(w, at) + ".",
+    );
+    return reward;
+  }
   const duel = rivalFight(w, q);
   const guards = defendingGate(w, q)
     ? w.sides[other(attacker)].garrison
@@ -1137,9 +1230,10 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     ).length;
   const reward = rewards(w, q);
   if (
-    w.grand &&
+    (w.grand || v?.kind === "F" || v?.kind === "D") &&
     q.type === "neutral" &&
     q.underground === undefined &&
+    hunting(w, q) === undefined &&
     !p.firstClears?.includes(q.at)
   )
     (p.firstClears ??= []).push(q.at);
@@ -1181,14 +1275,6 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   );
   for (const army of reinforcements)
     awardPartyXp({ ...save, team: army.team }, Math.floor(reward.xp / 2));
-  const item = drop(
-    Math.min(14, (v?.level ?? week(w)) + (v?.kind === "D" ? 4 : 0)),
-    v?.kind === "D" || v?.kind === "F",
-  );
-  if (v?.kind === "F") {
-    const pool = spoils[hallIndex(w.chapter, at, v)];
-    item.set = pool[Math.floor(Math.random() * pool.length)];
-  }
   if (duel && (victor === 0 || (w.grand && type === "field"))) {
     const rival = w.sides[loser].save;
     const taken = rival.gear.filter(
@@ -1220,9 +1306,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       }
     }
   }
-  inscribe(item, v?.kind ?? "", locationName(w, at), p.wins === 1);
-  save.gear.unshift(item);
-  reward.item = item.id;
+  grantDrop(w, p, at, reward, p.wins === 1);
   if (q.underground === undefined)
     note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
   return reward;
@@ -1313,6 +1397,21 @@ export const catchUp = welcomeRecruit;
 export function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
+  // Computer rulers spend the same attack points, only at proven sites.
+  const level = save.team.reduce((n, id) => n + knightLevel(save, id), 0) / 4;
+  const site = gearSites(w, s)
+    .filter((at) => difficulty(w, at) <= level)
+    .sort((a, b) => difficulty(w, b) - difficulty(w, a))[0];
+  if (site !== undefined) {
+    while (
+      !save.team.some((id) => wounded(w, s, id)) &&
+      replaySite(w, site, s)
+    ) {
+      const raid = makeBattle(w, w.pending!);
+      while (raid.turn) raid.advance();
+      if (!settle(w, raid)) break;
+    }
+  }
   governEconomy(w, s);
   aiContract(w, s);
   p.engine = hasBranch(w.sides[other(s)], "Bastion") ? "Ram" : "Catapult";
@@ -1584,7 +1683,7 @@ export function endDay(w: World, trace?: number[]) {
 }
 export function finishBattle(w: World, fight: LiveBattle) {
   const incoming = w.pending?.incoming;
-  const defense = w.pending?.attacker === 1;
+  const defense = w.pending?.attacker === 1 && !w.pending.replay;
   const reward = settle(w, fight);
   if (incoming && !w.pending && w.winner === undefined)
     courtTurns(w, (t) => note(w, t));

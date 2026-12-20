@@ -1,0 +1,130 @@
+.warTime .huntPoints {
+  margin-left: auto;
+  margin-right: 5px;
+  color: #ffd9a1;
+  background: linear-gradient(135deg, #472621, #221925);
+  border-color: #ad7043;
+}
+.warTime .huntPoints:hover,
+.huntAgain:hover:enabled {
+  border-color: #f8bf75;
+  box-shadow: 0 0 16px #f4a04333;
+}
+.huntBook {
+  width: min(690px, 95vw);
+  max-height: 88dvh;
+  overflow: auto;
+  background: linear-gradient(150deg, #222330, #0e121a 43%);
+  padding: clamp(16px, 3vw, 30px);
+  color: var(--color, #f6eadb);
+  border: 1px solid #af814d;
+  border-radius: 6px;
+  box-shadow: 0 20px 70px #000b;
+}
+.huntBook::backdrop {
+  background: #04070cd9;
+  backdrop-filter: blur(4px);
+}
+.huntBook header,
+.huntSquad,
+.huntBook article {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.huntBook header strong {
+  margin-left: auto;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.huntBook small {
+  color: #f2bf7c;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.huntBook h2,
+.huntBook h3 {
+  margin: 4px 0;
+}
+.huntBook h3 {
+  font-size: 21px;
+}
+.huntBook p,
+.huntSquad {
+  color: #dcd4c9;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.huntSquad {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 17px 0;
+}
+.huntSquad .face {
+  width: 44px;
+  height: 44px;
+}
+.huntSquad span {
+  margin-left: 7px;
+}
+.huntBook article,
+.huntEmpty {
+  background-position: center 36%;
+  background-size: cover;
+  border: 1px solid #b8945f66;
+  padding: 20px;
+  margin-top: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-radius: 4px;
+}
+.huntBook article p {
+  margin: 3px 0;
+  text-shadow: 0 1px 3px #000;
+}
+.huntBook article > div {
+  flex: 1;
+  min-width: min(100%, 240px);
+}
+.huntEmpty {
+  background:
+    linear-gradient(90deg, #09101afc, #09101a99),
+    url(/crypt.webp) center/cover;
+  padding: 38px 21px;
+}
+.huntEmpty p {
+  max-width: 330px;
+  margin-bottom: 0;
+}
+button.huntAgain {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(#553522, #361f19);
+  color: #ffdcab;
+  border: 1px solid #bb8449;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+button.huntAgain:disabled {
+  opacity: 0.69;
+}
+@media (max-width: 1150px) {
+  .warTime {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .warTime :is(.huntPoints, button) {
+    padding: 7px 5px;
+  }
+  .warTime h2 {
+    font-size: 20px;
+  }
+}
