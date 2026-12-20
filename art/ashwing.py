@@ -557,6 +557,16 @@ for i in range(35):
     nxt = sweep(t + 0.015, 0).lerp(sweep(t + 0.015, pi), 0.5)
     tangent = (nxt - a).normalized()
     r = (sweep(t, 0) - a).length
+    # The dorsal keel continues in offset pairs down the exposed flanks.
+    # Work in the moving tail frame so the hooks also follow the curled tip.
+    if i < 29 and i % 2 == 0:
+        cross = tangent.cross(V((0, 1, 0))).normalized()
+        for sign in (-1, 1):
+            axis = sign*cross
+            root_point = a + r*(axis*0.62 + V((0,0.49,0)))
+            barb(tail, root_point,
+                 root_point + r*(axis*0.84 + V((0,0.5,0)) - tangent*0.59),
+                 r*0.28, bone if wyvern else crest, (0,0.013,0))
     p = a + V((0, 0.85 * r, 0))
     barb(
         tail,
@@ -1178,6 +1188,16 @@ for s in (-1, 1):
             False,
             box=(833 + 4 * j, 302, 936 + 6 * j, 608 if j < 6 else 536),
         )
+        # A thick, tapering edge and small bone clasps complete each
+        # scallop as a silhouette against the sky during the flyover.
+        tube(wrist, crest, *[(*web(1, k/40), 0.003 + 0.005*abs(cos(pi*k/40)))
+                             for k in range(41)], n=5)
+        for f in (0.25, 0.43, 0.62):
+            base_point = rib(j,f)
+            # The scales overlap the dorsal side of the finger.
+            barb(wrist, base_point,
+                 rib(j,f+0.048)+V((0,0.023,-0.052*(1-f))),
+                 0.027*(1-f), bone if wyvern else scale, (0,0,-0.014))
         # Veins branch toward the scalloped border. Sample the web at
         # each fork so both sides of the wing show the same vessels.
         for k in range(1, 4):

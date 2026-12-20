@@ -623,7 +623,9 @@ test("equipping a closed helmet covers the crown and nape without changing anoth
   const { makeGear, sets } = await import("../src/game");
   for (const id of [1, 11, 17, 29, 42]) {
     const original = await scene("knights/" + id);
-    original.traverse(node=>{if(node.userData.rigJoint)node.name=node.userData.rigJoint});
+    original.traverse((node) => {
+      if (node.userData.rigJoint) node.name = node.userData.rigJoint;
+    });
     const copy = original.clone();
     const head = copy.getObjectByName("Head")!;
     dress(copy, id, [makeGear(0, 1, 4, 3)]);

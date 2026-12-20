@@ -1039,6 +1039,19 @@ def cloak():
         surface(inset[::sign], brocade)
     for t in (0.33, 0.41, 0.88):
         cord(trim, [yoke(j / 64 - 1, t)[:3] for j in range(129)], 0.74, 5)
+    if fitting and fitting.id >= 60:
+        # The elemental courts fasten chains to the mantle itself. Follow
+        # each fold to keep the fine chain visible from the back in motion.
+        for depth in (0.132,0.238):
+            path = []
+            for j in range(97):
+                u = (j/48-1)*0.82
+                x,y,z = fold(u, 0.059+depth*(1-(u/0.82)**2))[:3]
+                path.append((x,y,z-3))
+                if j%12==0:
+                    orb(trim,x,y,z-4,5.1,6,5.1,n=8)
+                    orb(fitting.jewel,x,y,z-8,3.8,5.3,3,n=8)
+            cord(trim,path,1.9)
     # Weight the sweeping corners with a band of stitched metal and
     # alternating bosses. Work in fold space so all pieces follow the cloth.
     if idx not in (4, 12, 13, 15):
