@@ -39,6 +39,27 @@ export function imported(w: World, defender: Side) {
   )
     return order;
 }
+// A cornered Darius will eventually risk the royal banner. Only his
+// orders change. A surrender still requires a won field battle by the road.
+export const siegeStores = 5;
+export function breakout(w: World) {
+  if (cutRoads(w, 1).length !== 2 || imported(w, 1)) return;
+  return w.road?.breakoutDay;
+}
+export function updateBreakout(w: World, log: (text: string) => void) {
+  const c = w.road;
+  if (!c || w.winner !== undefined) return;
+  if (cutRoads(w, 1).length !== 2 || imported(w, 1)) {
+    delete c.breakoutDay;
+  } else if (c.breakoutDay === undefined) {
+    c.breakoutDay = w.day + siegeStores;
+    log(
+      "Highcastle has five days of grain. Darius will risk his banner on day " +
+        c.breakoutDay +
+        " if the roads stay cut.",
+    );
+  }
+}
 export function buyGrain(w: World, defender: Side, at: number) {
   const road = w.road,
     treasury = w.sides[defender].save;
@@ -58,6 +79,7 @@ export function buyGrain(w: World, defender: Side, at: number) {
   if (owner !== null) w.sides[owner].save.gold += grainCost;
   const until = w.day + grainDays;
   (road.grain ??= {})[defender] = { at, until };
+  if (defender === 1) delete road.breakoutDay;
   w.log.unshift(
     "Day " +
       w.day +

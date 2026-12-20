@@ -54,7 +54,13 @@ import {
   Swords,
   BookOpen,
 } from "lucide-react";
-import { cutRoads, reliefAtRisk, villageWatch, imported } from "./relief";
+import {
+  breakout,
+  cutRoads,
+  reliefAtRisk,
+  villageWatch,
+  imported,
+} from "./relief";
 import {
   SiegeForecast,
   CrownProgress,
@@ -1266,6 +1272,7 @@ function Destination({
   const defense =
     capital && w.road ? gateStats(w, 0, 0, selected, true) : undefined;
 
+  const sortie = breakout(w);
   const gate = capital && !ready(w, 0);
   const affordable = !!cost && !route?.days;
   const partial = !!route?.today.length && !affordable;
@@ -1346,6 +1353,14 @@ function Destination({
                 campHealing +
                 "% HP to all attackers after the breach."
               : "Hold to control the road."}
+        </p>
+      )}
+      {sortie !== undefined && w.road?.supply[1].includes(selected) && (
+        <p className="risk">
+          {w.day < sortie
+            ? "Expect a breakout from day " + sortie + "."
+            : "Darius is trying to break out."}{" "}
+          Hold both villages and defeat his first company nearby.
         </p>
       )}
       {w.road && type === "field" && reliefAtRisk(w, 0, selected) && (

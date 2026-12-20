@@ -1,3 +1,4 @@
+import { breakout } from "./relief";
 import { knightLevel, ranks } from "../game";
 import { armies, current, activeId, type Army } from "./armies";
 import { home } from "./realms";
@@ -47,9 +48,12 @@ export function councilOfWar(w: World, target: number) {
   const board = land(w.chapter, w.seed, w.grand);
   const distance = (a: number, b: number) =>
     range(board.at(a), board.at(b), board.cols);
+  const finalPush =
+    (breakout(w) ?? Infinity) <= w.day && w.road?.supply[1].includes(target);
   const retreat = own
     .filter((a) => {
       if (
+        finalPush ||
         (a.id === 0 && target === home[0]) ||
         distance(a.position, home[1]) < 7
       )

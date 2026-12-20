@@ -12,6 +12,7 @@ import {
 } from "./citadels";
 import { Face } from "../ui";
 import {
+  breakout,
   buyGrain,
   campHealing,
   siegeCamp,
@@ -116,6 +117,7 @@ export function CrownPanel({
   const options = appealOptions(w, 0);
   const estates = stories(w).find((e) => e.key === "estates");
   const embargo = localService(w, "estates");
+  const sortie = breakout(w);
   const warning = !c.ceremony && c.pledges[1].length >= 2;
   const hearings = Object.values(c.appeals ?? {}).filter(
     (h) => h.until > w.day,
@@ -478,6 +480,21 @@ export function CrownPanel({
             cannot surrender the kingdom. Recapture a village to lift a
             blockade.
           </p>
+          {sortie !== undefined && (
+            <div className="crownAppeal">
+              <strong>
+                {w.day < sortie
+                  ? "Highcastle runs out of grain on day " + sortie
+                  : "Highcastle is out of grain"}
+              </strong>
+              <p>
+                Keep both roads cut. When supplies run out, Darius will send
+                Company I against even a stronger army. Defeat it near a grain
+                village to win. Relief shipments or a recapture reset the
+                countdown.
+              </p>
+            </div>
+          )}
           {c.supply.map((list, s) => (
             <div className="royalRoad" key={s}>
               <b>{s ? "Highcastle" : "Ironhold"}</b>

@@ -1,5 +1,6 @@
 import {
   cutImports,
+  updateBreakout,
   imported,
   reliefAtRisk,
   type Grain,
@@ -23,6 +24,7 @@ export type Succession = {
   appeals?: Partial<
     Record<Side, { from: number; against: number; until: number }>
   >;
+  breakoutDay?: number;
   mantlets?: Partial<Record<Side, boolean>>;
   grain?: Partial<Record<Side, Grain>>;
   terms?: Settlement | "unsigned";
@@ -239,6 +241,7 @@ export function reconcile(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road) return;
   cutImports(w, log);
+  updateBreakout(w, log);
   for (const s of [0, 1] as const) {
     const hearing = road.appeals?.[s];
     if (

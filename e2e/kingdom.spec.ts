@@ -2105,3 +2105,36 @@ for (const width of [390, 1366])
       await page.screenshot({ path: ".cache/region-book-" + width + ".jpg" });
     },
   );
+
+test("Kingdoms shows the breakout deadline and navigates to the carter’s grain network", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.day = 14;
+  w.road!.breakoutDay = 18;
+  for (const id of w.road!.supply[1]) w.map[id].owner = 0;
+  const estate = 34;
+  w.sides[0].seen.push(estate);
+  w.sides[0].position = w.road!.supply[1][0];
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 14").click();
+  await expect(page.locator(".destination")).toContainText(
+    "Expect a breakout from day 18",
+  );
+  await button(page, /War council/).click();
+  const panel = page.getByRole("dialog", { name: "War council" });
+  await expect(
+    panel.getByText("Highcastle runs out of grain on day 18"),
+  ).toBeVisible();
+  await panel
+    .locator(".grainPact")
+    .getByRole("button", { name: w.map[estate].name, exact: true })
+    .click();
+  await page.locator(".destination .storySeal").click();
+  await expect(
+    page.getByRole("dialog", { name: "The last sheaf" }),
+  ).toContainText("Kit · Royal carter");
+});

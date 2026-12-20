@@ -2,6 +2,7 @@ import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
 import {
   buyGrain,
+  breakout,
   campHealing,
   siegeCamp,
   cutRoads,
@@ -1776,6 +1777,13 @@ export function govern(w: World, s: Side) {
 }
 export function avoidClash(w: World, s: Side, at: number) {
   if (scoutClash(w, s, at)?.risk !== "Outmatched") return false;
+  if (
+    s === 1 &&
+    activeId(w.sides[1]) === 0 &&
+    (breakout(w) ?? Infinity) <= w.day &&
+    w.road?.supply[1].includes(at)
+  )
+    return false;
   // A last attempt to interrupt a coronation is worth risking the company.
   const road = w.road;
   return !(
@@ -1907,7 +1915,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
 }
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
-  if (carryingVote(w, 1)) {
+  if (carryingVote(w, 1) && (breakout(w) ?? Infinity) > w.day) {
     sighting(w, "Guarding a council delegate");
     return;
   }
@@ -1945,7 +1953,13 @@ function moveRival(w: World, trace?: number[]) {
     }
     const dest = path.at(-1);
     if (dest === undefined || !march(w, 1, dest, trace)) break;
-    if (target.at === home[0]) sighting(w, "Marching on your capital");
+    if (
+      activeId(p) === 0 &&
+      (breakout(w) ?? Infinity) <= w.day &&
+      w.road?.supply[1].includes(target.at)
+    )
+      sighting(w, "Breaking the blockade");
+    else if (target.at === home[0]) sighting(w, "Marching on your capital");
     else if (w.maneuver?.wing !== undefined && target.at === w.maneuver.target)
       sighting(w, "Coordinated assault");
     if (w.pending) break;
@@ -1976,7 +1990,10 @@ function* continueRival(w: World, trace?: number[]): Generator<TurnStep> {
       const status = {
         side: 1,
         captain: lord.save.team[0],
-        action: "Company " + (id + 1) + " · Marching",
+        action:
+          id === 0 && (breakout(w) ?? Infinity) <= w.day
+            ? "Company I · Breaking the blockade"
+            : "Company " + (id + 1) + " · Marching",
       };
       yield status;
       const start = lord.position;

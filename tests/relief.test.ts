@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   startWorld,
+  avoidClash,
   threatened,
   finishBattle,
   makeBattle,
@@ -12,6 +13,8 @@ import {
 import { reconcile, endFieldWar } from "../src/kingdom/crown";
 import {
   buyGrain,
+  breakout,
+  siegeStores,
   grainCost,
   reliefAtRisk,
   signTerms,
@@ -131,3 +134,45 @@ for (const choice of ["wardens", "freeTowns"] as const)
       );
     },
   );
+
+it("sends the royal banner against a stronger road guard only after five unbroken days", () => {
+  const w = sample(),
+    [p, r] = w.sides,
+    [a, b] = w.road!.supply[1];
+  p.position = a;
+  r.position = a;
+  p.save.xp.fill(5108);
+  for (const id of [a, b]) w.map[id].owner = 0;
+  const journal: string[] = [];
+  reconcile(w, (t) => journal.push(t));
+  expect(breakout(w)).toBe(w.day + siegeStores);
+  expect(journal.join(" ")).toContain("day 6");
+  expect(avoidClash(w, 1, a)).toBe(true);
+  w.day += siegeStores;
+  reconcile(w, () => {});
+  expect(avoidClash(structuredClone(w), 1, a)).toBe(false);
+  expect(w.winner).toBeUndefined();
+  r.command = 1;
+  expect(avoidClash(w, 1, a)).toBe(true);
+  r.command = 0;
+  w.map[b].owner = 1;
+  reconcile(w, () => {});
+  expect(breakout(w)).toBeUndefined();
+  expect(avoidClash(w, 1, a)).toBe(true);
+  w.map[b].owner = 0;
+  reconcile(w, () => {});
+  expect(breakout(w)).toBe(11);
+  expect(avoidClash(w, 1, a)).toBe(true);
+});
+it("resets the countdown on imports and prevents stale breakout orders after a resupply", () => {
+  const w = sample();
+  for (const id of w.road!.supply[1]) w.map[id].owner = 0;
+  reconcile(w, () => {});
+  expect(breakout(w)).toBe(6);
+  w.day++;
+  expect(buyGrain(w, 1, merchants(w, 1)[0])).toBe(true);
+  expect(breakout(w)).toBeUndefined();
+  w.day = 6;
+  reconcile(w, () => {});
+  expect(breakout(w)).toBe(11);
+});

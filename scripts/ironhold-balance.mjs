@@ -10,6 +10,7 @@ const v = await createServer({
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
 const regional = process.argv.includes("--stories");
+const limit = process.argv.includes("--extended") ? 180 : 90;
 const {
   stories,
   destination: storyGoal,
@@ -345,7 +346,7 @@ function trial(seed, veteran, strategy) {
   }
   const initial = [...p.save.roster];
   if (diplomat) chooseRoad(w, "trail");
-  for (let day = 1; day <= 90 && w.winner === undefined; day++) {
+  for (let day = 1; day <= limit && w.winner === undefined; day++) {
     decisions();
     if (!raid && day === 1) world.build(w, 0, diplomat ? 1 : 0);
     world.govern(w, 0);
