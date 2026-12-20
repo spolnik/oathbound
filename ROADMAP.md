@@ -235,6 +235,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 21, 22 and 25 · Added firekeeper orders, weekly rallies, an eight-day gate forecast and permanent winter siege damage to Grand Frozen Pass. Show field health and reserve attack options across all six Grand campaigns. [The last crossing](docs/frozen-pass.md) records 80 paired wars on 20 maps. All finished by day 94. Verified 500 unit tests and 24 distinct browser scenarios across the initial and follow-up checks ([7f3b58e](https://github.com/spolnik/oathbound/commit/7f3b58e)).
 
+- [x] Phase 26 · Play [six short adventures](docs/short-adventures.md) with two captains per realm, branching roads, opening blessings, persistent wounds, a single camp, an optional Iron oath and 12 endings. Verified 509 unit tests, five browser scenarios and 7,680 simulated rides ([cbf2a55](https://github.com/spolnik/oathbound/commit/cbf2a55)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -254,7 +256,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
 - [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.
 - [ ] Phase 25 · All six Grand campaigns are playable. Revisit Cinder Throne’s 23/24 Normal wins and the 27 field losses on Veteran Ember6. Confirm players recognize both routes and the cost of hunting a drake. Recheck Karth Deep’s 23/24 Normal wins and Veteran Seam3 with 34 field losses in the strike and a 98-day siege victory. Revisit Emerald Court’s early Normal sieges and repeated Veteran field losses. Two Veteran assaults lost 24 and 28 fights. Frozen Pass Veteran siege wins rose from 5 to 8 of 20, while Veteran evacuation wins fell from 10 to 7. Check delayed rescues on Flurry7 and repeated field losses on Flurry9 and Flurry19. Normal Thaw still ends as early as day 29. Revisit Blackwood’s 35.5-day Normal median and repeated siege losses. Recheck long wars in Ironhold, Briarwatch and Starfall.
-- [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
+- [ ] Phase 26 · Expand single-player replay with Epic worlds, dynasty stories, alternate rulers and challenge modifiers. Revisit Ashwing’s 100% Standard auto-battle win rate for the player in A Debt of Fire. Check whether players spot the terrain bonus and understand the camp seal.
 
 ## Proposed follow-ups
 
