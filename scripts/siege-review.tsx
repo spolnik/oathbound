@@ -7,11 +7,56 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "../src/style.css";
 import { Realm } from "../src/kingdom/Kingdoms";
-import { startWorld, sight } from "../src/kingdom/world";
+import { startWorld, sight, navigation } from "../src/kingdom/world";
 import { chooseClaim } from "../src/kingdom/counterclaim";
 import { xpAtLevel } from "../src/game";
 
+function frontier(defending: boolean) {
+  const w = startWorld(
+    0,
+    false,
+    false,
+    undefined,
+    "Ash",
+    2,
+    true,
+    "downs",
+    true,
+  );
+  const c = w.marches!,
+    [p, r] = w.sides,
+    b = navigation(w, 0).board;
+  const [west, , , , , east] = c.sites;
+  w.day = 24;
+  w.seenScenes = [0, 1];
+  c.leader = defending ? 0 : 1;
+  c.dawns = 2;
+  for (const id of c.sites.slice(0, 4)) w.map[id].owner = c.leader;
+  w.map[east].owner = defending ? 1 : 0;
+  r.position = b.ids[b.points[defending ? west : east] - 1];
+  p.save.roster.push(4, 5, 6, 7);
+  p.companies = [
+    {
+      id: 1,
+      position: b.ids[b.points[west] + 1],
+      team: [5, 4, 6, 7],
+      moves: 2,
+    },
+  ];
+  for (const s of [p, r]) {
+    s.wins = 10;
+    s.built = [0, 1, 2, 3];
+    for (const id of s.save.roster)
+      s.save.xp[id] = xpAtLevel(s.save, s === p ? 17 : 13);
+  }
+  p.seen = [...new Set([...p.seen, ...sight(w, 0)])];
+  r.seen = [...new Set([...r.seen, ...sight(w, 1)])];
+  return w;
+}
+
 function scenario() {
+  const mode = new URLSearchParams(location.search).get("frontier");
+  if (mode !== null) return frontier(mode === "defend");
   const w = startWorld(
     0,
     false,

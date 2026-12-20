@@ -1,3 +1,4 @@
+import { frontierWatch, frontierRoutes } from "../src/kingdom/FrontierPanel";
 import { it, expect, vi } from "vitest";
 import { xpAtLevel } from "../src/game";
 import { randomFor } from "../src/kingdom/land";
@@ -175,4 +176,63 @@ it("breaks an imminent frontier victory on a reserve day when a rival army can r
   } finally {
     rng.mockRestore();
   }
+});
+
+it("compares actual army routes before the deadline and leaves the active command untouched", () => {
+  const w = epic(),
+    p = w.sides[0],
+    c = w.marches!,
+    keep = c.sites[0];
+  const b = navigation(w, 0).board;
+  w.day = 20;
+  c.leader = 1;
+  c.dawns = 2;
+  for (const id of c.sites.slice(0, 5)) w.map[id].owner = 1;
+  p.save.roster.push(5);
+  p.companies = [
+    { id: 1, position: b.ids[b.points[keep] - 1], team: [5], moves: 2 },
+  ];
+  const before = structuredClone(w);
+  expect(frontierWatch(w)).toMatchObject({ theirs: 5, deadline: 21 });
+  expect(frontierRoutes(w)?.fastest).toMatchObject({
+    at: keep,
+    arrival: 20,
+    cost: 10,
+    army: { id: 1 },
+  });
+  expect(w).toEqual(before);
+  p.companies[0].moves = 0;
+  expect(frontierRoutes(w)?.fastest).toBeUndefined();
+  c.dawns = 1;
+  expect(frontierRoutes(w)?.fastest).toMatchObject({ at: keep, arrival: 21 });
+  w.council = { pacts: { "0-1": { status: "Truce", since: 19, expires: 23 } } };
+  expect(frontierRoutes(w)?.fastest).toBeUndefined();
+  w.map[keep].owner = 0;
+  w.map[c.sites[1]].owner = 0;
+  expect(frontierWatch(w).leader).toBeUndefined();
+  w.map[c.sites[2]].owner = 0;
+  w.map[c.sites[3]].owner = 0;
+  expect(frontierWatch(w)).toMatchObject({ leader: 0, deadline: 23 });
+});
+
+it("warns about a visible march and offers same-day relief without revealing ambushes or stale sightings", () => {
+  const w = epic(),
+    [p, r] = w.sides,
+    at = w.marches!.sites[0],
+    b = navigation(w, 0).board;
+  w.map[at].owner = 0;
+  r.position = b.ids[b.points[at] - 1];
+  p.position = b.ids[b.points[at] + 1];
+  expect(frontierRoutes(w)?.threats.has(at)).toBe(true);
+  expect(frontierRoutes(w)?.fastest).toMatchObject({ at, arrival: w.day });
+  p.moves = 0;
+  expect(frontierRoutes(w)?.fastest).toBeUndefined();
+  r.ambushes = [0];
+  expect(frontierRoutes(w)?.threats.size).toBe(0);
+  r.ambushes = [];
+  w.council = { pacts: { "0-1": { status: "Truce", since: 1, expires: 4 } } };
+  expect(frontierRoutes(w)?.threats.size).toBe(0);
+  delete w.council;
+  r.position = 26;
+  expect(frontierRoutes(w)?.threats.size).toBe(0);
 });

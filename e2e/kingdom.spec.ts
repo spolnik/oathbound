@@ -5608,3 +5608,109 @@ test("Castle workshops review uses a disposable keep and preserves construction 
     await button(page, "Exit full screen").click();
   }
 });
+
+for (const width of [390, 1366])
+  test(
+    "Epic previews a fourth keep rescue with Company II at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const book = emptyBook(),
+        w = startWorld(
+          0,
+          false,
+          false,
+          undefined,
+          "Ash",
+          2,
+          true,
+          "downs",
+          true,
+        );
+      w.day = 24;
+      w.seenScenes = [0, 1];
+      const c = w.marches!,
+        [p, r] = w.sides,
+        b = navigation(w, 0).board;
+      const [at, , , , , defence] = c.sites;
+      c.leader = 1;
+      c.dawns = 2;
+      for (const id of c.sites.slice(0, 5)) w.map[id].owner = 1;
+      w.map[defence].owner = 0;
+      r.position = b.ids[b.points[defence] - 1];
+      p.save.roster.push(5, 6);
+      p.companies = [
+        { id: 1, position: b.ids[b.points[at] - 1], team: [5, 6], moves: 2 },
+      ];
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 24").click();
+      const panel = page.locator(".marchPanel");
+      await expect(panel).toContainText(
+        "Take 2 rival keeps before dawn on day 25",
+      );
+      await expect(panel.locator(".keepRisk")).toContainText("in reach");
+      await expect(page.locator(".marchMark[data-danger]")).toContainText(
+        "Redoubt",
+      );
+      const preview = panel.locator(".keepRoute");
+      await expect(preview).toContainText("Today · 10 MP");
+      await expect(button(page, /Lead army 1/)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+        timeout: 15000,
+      });
+      if (width === 390) {
+        await panel.locator("summary").click();
+        await panel.locator("summary").click();
+      }
+      await expect(preview).toBeInViewport({ ratio: 1 });
+      await preview.click({ trial: true });
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: ".cache/keeps-" + width + ".jpg" });
+      await preview.click();
+      await expect(button(page, /Lead army 2/)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(button(page, /Lead army 2/)).toContainText("250 MP");
+      await expect(page.locator(".destination h2")).toContainText(
+        "Kestrel Hall",
+      );
+      await expect(page.locator(".destination h2")).toBeInViewport();
+      await expect(page.locator(".warTime")).toContainText("Day 24");
+    },
+  );
+
+test("Epic defence rehearsal keeps the supply badge clear and offers a real defensive move", async ({
+  page,
+}) => {
+  await page.goto("/scripts/siege-review.html?frontier=defend");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 15000,
+  });
+  const keep = page.locator(".mapPlace:has(.marchMark[data-danger])");
+  await expect(keep.locator(".marchMark")).toContainText("Kestrel Hall");
+  await page.locator(".keepRoute").click();
+  await expect(page.locator(".destination h2")).toContainText("Kestrel Hall");
+  await expect
+    .poll(() =>
+      keep.evaluate(
+        (el) =>
+          el.querySelector(".roadBadge")!.getBoundingClientRect().top -
+          el.querySelector(".marchMark")!.getBoundingClientRect().bottom,
+      ),
+    )
+    .toBeGreaterThan(0);
+  await page.locator(".destination .royalAction").click();
+  await expect(button(page, /Lead army 2/)).toContainText("240 MP");
+  await expect(page.locator(".marchPanel")).not.toContainText(
+    "Preview defence",
+  );
+  await page.reload();
+  await expect(page.locator(".keepRoute")).toContainText("Preview defence");
+});

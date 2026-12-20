@@ -261,3 +261,84 @@
   color: #fff1d1;
   border-left: 3px solid #ff9a71;
 }
+
+.marchPanel[data-leader="1"] {
+  border-color: #ef957462;
+  background: linear-gradient(110deg, #5526209c, #241f26a6);
+}
+.marchPanel[data-leader="0"] {
+  border-color: #74cbef66;
+  background: linear-gradient(110deg, #133752b3, #12253ba6);
+}
+.marchPanel p,
+.marchPanel small {
+  display: block;
+  padding: 0 6px;
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.marchPanel p b {
+  color: #ffe7b0;
+}
+.marchPanel .keepRoute {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  background: linear-gradient(115deg, #5f4627, #33251a);
+  border-color: #cfa155a1;
+  margin: 0 0 4px;
+  padding: 8px;
+}
+.marchPanel .keepRoute strong {
+  display: block;
+  font-size: 12px;
+  color: #ffe1a0;
+  margin-bottom: 3px;
+}
+.marchPanel .keepRoute span {
+  color: #f7ecdd;
+}
+.marchPanel > div > button strong {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.marchPanel > div > button {
+  align-content: start;
+}
+.marchMark[data-danger],
+.marchPanel button[data-danger] {
+  border-color: #ff986f;
+  background: linear-gradient(100deg, #651e16, #29151a);
+}
+.marchPanel .keepBlocked,
+.marchPanel button[data-danger] .keepRisk,
+.marchMark[data-danger] {
+  color: #ffb090;
+}
+
+.marchPanel .scoutNote {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  color: #decdb6;
+}
+@media (max-width: 920px) {
+  .marchPanel button,
+  .marchPanel summary {
+    scroll-margin-block: 90px 125px;
+  }
+  .marchPanel {
+    scroll-margin-bottom: 110px;
+  }
+}
+
+/* Keep the two scaled labels on separate lines at every map zoom. */
+.mapPlace .marchMark:has(~ .roadBadge) {
+  top: auto;
+  bottom: calc(100% + 8px + 27px * var(--label));
+}

@@ -1,5 +1,6 @@
 // Play two weeks (eight with --long) with every alliance in each campaign.
-// Use --rival for the eastern starts. Exercise the real
+// --frontier plays 36 Epic wars over three landscapes. Add --rival to start in the east.
+// Exercise the real
 // court turn queue and battle resolver, then resume each war from a snapshot.
 import assert from "node:assert/strict";
 import { createServer } from "vite";
@@ -24,11 +25,15 @@ try {
     endDay,
     build,
   } = await load("world");
-  const { randomFor } = await load("land");
+  const { armies, selectArmy } = await load("armies");
+  const { randomFor, range } = await load("land");
   const { issueEdict, rulers, trialKeys } = await load("reign");
   const { readBookmark, encodeBookmark, snapshot } = await load("archives");
   const { pact, heraldry, otherCourt, flag, negotiate } =
     await load("diplomacy");
+  const frontier = process.argv.includes("--frontier");
+  const columns = frontier && !process.argv.includes("--single");
+  const { keepCount, geographies } = await load("epic");
   const route = process.argv.includes("--accord")
     ? "accord"
     : process.argv.includes("--assault")
@@ -39,11 +44,11 @@ try {
   const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
   if (only !== undefined) assert.match(only, /^(?:[0-9]|[12][0-9]|3[0-5])$/);
   const extended = process.argv.includes("--long");
-  const days = route ? (extended ? 150 : 90) : extended ? 56 : 14;
+  const days = route || frontier ? (extended ? 150 : 90) : extended ? 56 : 14;
   const { chooseClaim, pledged, supportsAccord } = await load("counterclaim");
   const { campaign, home } = await load("realms");
   // The baseline stays a load test. Only the governed player seeks victory.
-  const governed = !!route || process.argv.includes("--governed");
+  const governed = frontier || !!route || process.argv.includes("--governed");
   const totals = {
     wars: 0,
     turns: 0,
@@ -63,6 +68,18 @@ try {
     losses: 0,
     accords: 0,
     frontier: 0,
+    ...(frontier
+      ? {
+          contests: {
+            four: 0,
+            defended: 0,
+            broken: 0,
+            finalDawn: 0,
+            player: 0,
+            rival: 0,
+          },
+        }
+      : {}),
     interruptions: 0,
     noSeals: 0,
     alliances: 0,
@@ -85,12 +102,19 @@ try {
         undefined,
         "Charter" + n,
         4 + (n % 5),
-        ally % 3 !== 0,
-        ally % 3 === 2 ? "downs" : undefined,
+        frontier || ally % 3 !== 0,
+        frontier
+          ? Object.keys(geographies)[ally % 3]
+          : ally % 3 === 2
+            ? "downs"
+            : undefined,
         true,
         rules,
       );
       const tag = chapter + "/" + ally;
+      let fourth,
+        resets = 0,
+        lastStand = 0;
       assert.equal(pact(w, 0, 2).status, "Alliance", tag);
       assert.equal(w.sides[3].court.name, heraldry[otherCourt(ally)][0], tag);
       let besieged = false,
@@ -125,119 +149,170 @@ try {
       for (let day = 1; day <= days && w.winner === undefined; day++) {
         assert.equal(w.day, day, tag);
         const p = w.sides[0];
+        if (columns) selectArmy(w, 0, 0);
         if (governed) govern(w, 0);
         else if (!p.work)
           for (const id of [1, 0, 2, 3, 7])
             if (!p.built.includes(id) && build(w, 0, id)) break;
-        for (let turn = 0; turn < 3 && w.winner === undefined; turn++) {
-          if (
-            rival
-              ? chooseClaim(w, route ?? (n % 2 ? "accord" : "force"))
-              : issueEdict(w)
-          )
-            totals.orders++;
-          const nav = navigation(w, 0);
-          const c = campaign[chapter],
-            siege = governed && route !== "accord" && ready(w, 0),
-            talks = governed && w.mandate?.path === "accord";
-          // Follow a visible objective to the first blocking army. Once talks
-          // start, defend the seats rather than leave them to seek fresh fights.
-          const goals =
-            route && p.wins >= 6
-              ? [
-                  ...(siege ? [home[1]] : []),
-                  ...(talks && pledged(w) < 2
-                    ? w.mandate.sites.filter((id) => !supportsAccord(w, id))
-                    : []),
-                  ...(p.seals.length < c.target
-                    ? [...nav.sites].flatMap(([at, v]) =>
-                        v.kind === c.aim &&
-                        v.next <= w.day &&
-                        !p.seals.includes(at)
-                          ? [at]
-                          : [],
-                      )
-                    : []),
-                ]
-              : [];
-          const priority = new Set();
-          const scouts = new Set();
-          let signed = false;
-          for (const id of goals) {
-            if (nav.plan(id)) {
-              priority.add(id);
-              continue;
+        const sent = new Set();
+        for (const company of columns ? armies(p) : [undefined]) {
+          if (company && (!company.moves || !selectArmy(w, 0, company.id)))
+            continue;
+          let focus;
+          for (let turn = 0; turn < 3 && w.winner === undefined; turn++) {
+            if (
+              rival
+                ? chooseClaim(
+                    w,
+                    frontier
+                      ? "force"
+                      : (route ?? (n % 2 ? "accord" : "force")),
+                  )
+                : issueEdict(w)
+            )
+              totals.orders++;
+            const nav = navigation(w, 0);
+            const c = campaign[chapter],
+              siege =
+                !frontier && governed && route !== "accord" && ready(w, 0),
+              talks = governed && w.mandate?.path === "accord";
+            // Follow a visible objective to the first blocking army. Once talks
+            // start, defend the seats rather than leave them to seek fresh fights.
+            if (frontier && keepCount(w, 0) >= 4) break;
+            const goals =
+              frontier && p.wins >= 8
+                ? w.marches.sites.filter((at) => w.map[at].owner !== 0)
+                : route && p.wins >= 6
+                  ? [
+                      ...(siege ? [home[1]] : []),
+                      ...(talks && pledged(w) < 2
+                        ? w.mandate.sites.filter((id) => !supportsAccord(w, id))
+                        : []),
+                      ...(p.seals.length < c.target
+                        ? [...nav.sites].flatMap(([at, v]) =>
+                            v.kind === c.aim &&
+                            v.next <= w.day &&
+                            !p.seals.includes(at)
+                              ? [at]
+                              : [],
+                          )
+                        : []),
+                    ]
+                  : [];
+            if (columns && goals.length) {
+              const b = nav.board,
+                from = b.at(p.position);
+              const cost = (at) =>
+                (at === focus ? -1e5 : sent.has(at) ? 2000 : 0) +
+                (keepCount(w, 1) >= 4 && w.map[at].owner === 1 ? -5000 : 0) +
+                (nav.plan(at)?.cost ??
+                  120 + 12 * range(from, b.at(at), b.cols));
+              goals.sort((a, b) => cost(a) - cost(b));
+              focus = goals[0];
+              sent.add(focus);
+              goals.length = 1;
             }
-            const next = approach(w, nav, id);
-            if (!next) continue;
-            if (next.kind === "border") {
-              const court = flag(w, next.at);
-              if (court !== undefined && negotiate(w, court, "Alliance")) {
-                totals.alliances++;
-                signed = true;
-                break;
+            const priority = new Set();
+            const scouts = new Set();
+            let signed = false;
+            for (const id of goals) {
+              if (nav.plan(id)) {
+                priority.add(id);
+                continue;
               }
-            } else if (next.kind === "scout") scouts.add(next.at);
-            else priority.add(next.at);
-          }
-          if (signed) continue;
-          if (route === "accord" && w.mandate.dawns > 0 && pledged(w) >= 2)
-            break;
-          const targets = [...nav.sites]
-            .flatMap(([at, site]) => {
-              const assault = siege && at === home[1];
-              if (
-                site.owner === 0 ||
-                (site.kind === "C" && !assault) ||
-                site.next > w.day
-              )
-                return [];
-              const path = nav.plan(at);
-              return path?.today.length
-                ? [
-                    {
-                      to: path.today.at(-1),
-                      score:
-                        path.cost +
-                        site.level * 28 -
-                        (priority.has(at) ? 1200 : 0) -
-                        (assault ? 2400 : 0) -
-                        (governed &&
-                        site.kind === c.aim &&
-                        p.seals.length < c.target &&
-                        !p.seals.includes(at)
-                          ? 420
-                          : 0) -
-                        (talks && pledged(w) < 2 && w.mandate.sites.includes(at)
-                          ? 600
-                          : 0) -
-                        (governed && w.marches?.sites.includes(at) ? 180 : 0),
-                    },
-                  ]
-                : [];
-            })
-            .concat(
-              [
-                ...scouts,
-                ...[...priority].filter((at) => !nav.sites.has(at)),
-              ].flatMap((at) => {
+              const next = approach(w, nav, id);
+              if (!next) continue;
+              if (next.kind === "border") {
+                const court = flag(w, next.at);
+                if (court !== undefined && negotiate(w, court, "Alliance")) {
+                  totals.alliances++;
+                  signed = true;
+                  break;
+                }
+              } else if (next.kind === "scout") scouts.add(next.at);
+              else priority.add(next.at);
+            }
+            if (signed) continue;
+            if (route === "accord" && w.mandate.dawns > 0 && pledged(w) >= 2)
+              break;
+            const targets = [...nav.sites]
+              .flatMap(([at, site]) => {
+                const assault = siege && at === home[1];
+                if (
+                  site.owner === 0 ||
+                  (site.kind === "C" && !assault) ||
+                  site.next > w.day
+                )
+                  return [];
                 const path = nav.plan(at);
                 return path?.today.length
-                  ? [{ to: path.today.at(-1), score: path.cost - 1000 }]
+                  ? [
+                      {
+                        to: path.today.at(-1),
+                        score:
+                          path.cost +
+                          site.level * 28 -
+                          (priority.has(at) ? 1200 : 0) -
+                          (assault ? 2400 : 0) -
+                          (!frontier &&
+                          governed &&
+                          site.kind === c.aim &&
+                          p.seals.length < c.target &&
+                          !p.seals.includes(at)
+                            ? 420
+                            : 0) -
+                          (talks &&
+                          pledged(w) < 2 &&
+                          w.mandate.sites.includes(at)
+                            ? 600
+                            : 0) -
+                          (governed && w.marches?.sites.includes(at)
+                            ? frontier
+                              ? 600
+                              : 180
+                            : 0),
+                      },
+                    ]
                   : [];
-              }),
-            )
-            .sort((a, b) => a.score - b.score);
-          if (!targets.length || !march(w, 0, targets[0].to)) break;
-          if (scouts.has(targets[0].to)) totals.scouts++;
-          resolve();
+              })
+              .concat(
+                [
+                  ...scouts,
+                  ...[...priority].filter((at) => !nav.sites.has(at)),
+                ].flatMap((at) => {
+                  const path = nav.plan(at);
+                  return path?.today.length
+                    ? [{ to: path.today.at(-1), score: path.cost - 1000 }]
+                    : [];
+                }),
+              )
+              .sort((a, b) => a.score - b.score);
+            if (!targets.length || !march(w, 0, targets[0].to)) break;
+            if (scouts.has(targets[0].to)) totals.scouts++;
+            resolve();
+          }
         }
+        if (columns) selectArmy(w, 0, 0);
         const streak = w.mandate?.dawns;
+        const held =
+          frontier && keepCount(w, 0) >= 4
+            ? w.marches.sites.filter((at) => w.map[at].owner === 0)
+            : [];
+        const closing = w.marches?.leader === 0 && w.marches.dawns === 2;
+        if (held.length) fourth ??= day;
         if (w.winner === undefined) {
           const beacon = w.sides[1].recalledWeek;
           endDay(w);
           resolve();
           if (beacon !== w.sides[1].recalledWeek) totals.beaconCalls++;
+        }
+        if (
+          held.length &&
+          keepCount(w, 0) < 4 &&
+          held.some((at) => w.map[at].owner === 1)
+        ) {
+          resets++;
+          if (closing) lastStand++;
         }
         if (streak && !w.mandate?.dawns) totals.interruptions++;
         totals.turns++;
@@ -250,6 +325,12 @@ try {
             tag,
           );
           if (rival) assert.deepEqual(restored.world.mandate, w.mandate, tag);
+          if (frontier)
+            assert.deepEqual(
+              restored.world.marches,
+              JSON.parse(JSON.stringify(w.marches)),
+              tag,
+            );
           w = restored.world;
           totals.restores++;
         }
@@ -270,6 +351,34 @@ try {
           "seals",
           pledged(w),
           "seats",
+        );
+      }
+      if (frontier) {
+        const c = totals.contests;
+        if (fourth) c.four++;
+        if (resets) c.defended++;
+        c.broken += resets;
+        c.finalDawn += lastStand;
+        if (w.marches.winner === 0) c.player++;
+        if (w.marches.winner === 1) c.rival++;
+        console.log(
+          "Keeps",
+          n,
+          w.epic,
+          "day",
+          w.day,
+          "fourth",
+          fourth ?? "-",
+          "resets",
+          resets,
+          "final",
+          lastStand,
+          "outcome",
+          w.marches.winner === undefined
+            ? w.winner === undefined
+              ? "open"
+              : "campaign-" + w.winner
+            : "frontier-" + w.marches.winner,
         );
       }
       totals.wars++;

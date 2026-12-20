@@ -1,4 +1,4 @@
-import { scoutReach, marchRisk, exposure } from "./exposure";
+import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
 import { WinterMark } from "./WinterWatch";
@@ -970,6 +970,7 @@ export function Atlas({
               : v.kind === campaign[w.chapter].aim &&
                 !player.seals.includes(id) &&
                 w.day >= v.next;
+            const danger = keepThreat(w, nav, reach, id);
             const seat = w.road?.seats.includes(id);
             const grain =
               w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
@@ -1070,7 +1071,9 @@ export function Atlas({
                   (w.mandate?.sites.includes(id)
                     ? "Western seat · " + v.name
                     : w.marches?.sites.includes(id)
-                      ? "Frontier keep · " + v.name
+                      ? "Frontier keep · " +
+                        v.name +
+                        (danger ? " · At risk" : "")
                       : v.kind === "C"
                         ? v.name
                         : (castleTown(w.chapter, id) ? "Castle town · " : "") +
@@ -1089,8 +1092,12 @@ export function Atlas({
               >
                 {(w.mandate?.sites.includes(id) ||
                   w.marches?.sites.includes(id)) && (
-                  <span className="marchMark">
+                  <span
+                    className="marchMark"
+                    data-danger={danger ? true : undefined}
+                  >
                     <Crown size={16} /> {v.name}
+                    {danger && " · At risk"}
                   </span>
                 )}
                 {ash && <AshMark w={w} id={id} />}

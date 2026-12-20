@@ -109,3 +109,24 @@ Try the [Highcastle rehearsal](http://localhost:5181/scripts/siege-review.html) 
 The same two batches of 36 seeded trials ended within 90 days. In the previous assault batch the rival launched zero sieges and all 25 posted watches were under the militia benchmark. Now the scripted player reached a first siege in 33 campaigns, facing eight posted watches. At that point the rival averaged 24.5 victories and the player 26.4. The earlier average across 36 first sieges was 13.1 and 23.9 respectively. The groups differ because three runs ended before a player assault.
 
 Each batch saw only one western beacon call. Five campaigns ended through frontier control. Inspect repeated siege attempts, the frequency of intercepted invasions and the fourth keep on long Epic maps before changing difficulty. The scripted player always pursues a declared ending and does not react to warnings like a human player.
+
+### Fourth keep
+
+On an Epic map with frontier victory enabled, either main crown can win by holding at least four of the six keeps through three consecutive dawns. A temporary capture during the day can still be answered before the count. Five rival keeps require two captures to break their hold, and six require three. A campaign victory can still end the war first.
+
+Open the Frontier panel below the calendar to see the owners. When a crown reaches four, the panel opens with the deadline. Crossed swords mean a **visible** rival could reach your keep in a normal march. The estimate uses scouted roads and excludes hidden companies. It does not predict orders. During a rival countdown, the preview compares direct routes to rival keeps across your companies. Otherwise it checks for reinforcements able to reach an exposed keep today. Selecting a preview changes the active company and shows the destination. Confirm the march separately. A short route may still end in a tough fight.
+
+On the dev server try [break the rival hold](http://localhost:5181/scripts/siege-review.html?frontier=attack) or [defend Kestrel Hall](http://localhost:5181/scripts/siege-review.html?frontier=defend). Both use the normal map and in-memory state. Reload to reset the rehearsal.
+
+#### Scripted frontier checks
+
+Run `node scripts/reign-trials.mjs --frontier` and repeat with `--rival` for the eastern starts. Each batch covers six campaigns and six starting allies with 4–8 courts. After eight victories, companies split up to pursue keeps. They stop marching when they have four. This tests the rival's ability to retake ground against a stationary defence. The script does not use the preview. It reloads weekly bookmarks and checks the frontier count after restore.
+
+After 90 days, 62 of 72 wars had ended. The player reached four in 37 wars. The rival broke the hold 23 times in 13 wars, seven on the last dawn. Extend only the unfinished seeds with `--long --case=N` and the same starting side. Western cases were 2, 3, 4, 14 and 31. Eastern cases were 13, 14, 17, 29 and 34. Including those extensions through day 150 gives the following totals.
+
+| Start | Player frontier wins | Rival frontier wins | Rival campaign wins | Unfinished | Wars reaching four as player | Wars interrupted | Retakes breaking four | Last dawn |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| West | 14 | 20 | 2 | 0 | 17 | 6 | 11 | 2 |
+| East | 18 | 16 | 1 | 1 | 22 | 8 | 18 | 8 |
+
+Eastern Charter17 ended on day 145 after four interruptions, three on the last dawn. Eastern Charter29 on High crags stayed open after 150 turns and 17 rival assaults. Inspect that siege cycle before tuning the rival further. Starting ally, terrain and challenge selections vary together, so these runs cannot isolate any one factor.

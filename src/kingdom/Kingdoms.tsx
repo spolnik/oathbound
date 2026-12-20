@@ -5,7 +5,7 @@ import {
   summaryOf,
   WesternThreat,
 } from "./SecondReign";
-import { keepCount, marches, winsAtDawn } from "./epic";
+import { FrontierPanel, frontierWatch } from "./FrontierPanel";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
 import { AtAsh, CinderCouncil } from "./CinderCouncil";
@@ -909,7 +909,18 @@ export function Realm({
         <VersionNotice />
       </main>
     );
-  const frontierAlert = winsAtDawn(w, 1);
+  function locateCompany(id: number, company?: number) {
+    if (company !== undefined && company !== activeId(p)) lead(company);
+    navigate("Map");
+    select(id);
+    center((n) => n + 1);
+    if (w.marches?.sites.includes(id))
+      requestAnimationFrame(() =>
+        document
+          .querySelector(".warOrders .destination h2")
+          ?.scrollIntoView({ block: "center" }),
+      );
+  }
   return (
     <div
       className="game warSession"
@@ -1091,6 +1102,15 @@ export function Realm({
                   </h2>
                 </div>
               </div>
+              {w.marches && !journey && (
+                <FrontierPanel
+                  w={w}
+                  locate={locateCompany}
+                  key={
+                    (frontierWatch(w).leader ?? "open") + "-" + w.marches.dawns
+                  }
+                />
+              )}
               {tab === "Map" && !journey && !turn && (
                 <>
                   <RivalCouncil
@@ -1214,69 +1234,8 @@ export function Realm({
                   }}
                 />
               )}
-              {w.marches && !journey && (
-                <details
-                  className="marchPanel"
-                  data-alert={frontierAlert || undefined}
-                >
-                  <summary>
-                    {frontierAlert ? (
-                      "Stop rival by dawn"
-                    ) : (
-                      <>Frontier · {keepCount(w, 0)}/4 keeps</>
-                    )}{" "}
-                    <span>
-                      {w.marches.leader === 1 ? "Rival · " : ""}
-                      {w.marches.dawns}/3 dawns
-                    </span>
-                  </summary>
-                  <p>
-                    Hold four keeps for three consecutive dawns. Your rival
-                    holds {keepCount(w, 1)} of six. Campaign victories still
-                    apply.
-                  </p>
-                  <div>
-                    {w.marches.sites.map((id, i) => {
-                      const v = w.map[id],
-                        owner = v.owner;
-                      return (
-                        <button
-                          key={id}
-                          data-side={owner}
-                          onClick={() => {
-                            select(id);
-                            center((n) => n + 1);
-                          }}
-                        >
-                          <strong>{v.name}</strong>
-                          <span>
-                            {marches[i][0]} ·{" "}
-                            {owner === null
-                              ? "Free"
-                              : owner === 0
-                                ? "Yours"
-                                : owner === 1
-                                  ? "Rival"
-                                  : w.sides[owner]?.court?.name}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </details>
-              )}
               {w.road && !journey && (
-                <CrownPanel
-                  w={w}
-                  edit={edit}
-                  locate={(id, company) => {
-                    if (company !== undefined && company !== activeId(p))
-                      lead(company);
-                    navigate("Map");
-                    select(id);
-                    center((n) => n + 1);
-                  }}
-                />
+                <CrownPanel w={w} edit={edit} locate={locateCompany} />
               )}
               {w.road && cutRoads(w, 0).length === 2 && !imported(w, 0) && (
                 <p className="risk">

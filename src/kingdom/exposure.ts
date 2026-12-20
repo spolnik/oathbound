@@ -60,6 +60,11 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
     .sort((a, b) => b.report.theirs.strength - a.report.theirs.strength);
 }
 type Reach = ReturnType<typeof scoutReach>;
+export function keepThreat(w: World, nav: Nav, reach: Reach, at: number) {
+  if (w.map[at]?.owner !== 0 || !w.marches?.sites.includes(at)) return;
+  const cell = nav.board.at(at);
+  return reach.find(({ dist, mp }) => dist[cell] <= mp);
+}
 export function exposure(nav: Nav, reach: Reach, side: Side, at: number) {
   if (at === home[side]) return;
   const b = nav.board,
