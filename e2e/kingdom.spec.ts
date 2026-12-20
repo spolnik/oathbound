@@ -2301,3 +2301,54 @@ for (const width of [390, 1366])
       await expect(button(page, /Hire surgeons/)).toHaveCount(0);
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms recommends a reachable vote before the coronation at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook(),
+        [p, r] = w.sides;
+      const c = w.road!,
+        [a, b, d] = c.seats;
+      p.seen = w.map.map((_, i) => i);
+      for (const v of w.map)
+        if (v.kind !== "C") {
+          if (production[v.kind]) v.owner = 1;
+          else v.next = 18;
+        }
+      c.pledges[1] = [a, b, d];
+      r.position = d;
+      r.companies = [
+        { id: 1, team: [5, 9], moves: 2, position: a },
+        { id: 2, team: [2, 3], moves: 2, position: b },
+      ];
+      c.ceremony = { side: 1, dawn: 3 };
+      p.built = [8];
+      p.companies = [
+        { id: 1, team: [4, 7], position: w.map[b].links[0], moves: 3 },
+      ];
+      p.save.roster.push(4, 7);
+      p.moves = 0;
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await button(page, /Stop Darius/).click();
+      const tip = button(page, /Contest .*Inspect route/);
+      await expect(tip).toContainText(w.map[b].name);
+      await expect(tip).toContainText("Today");
+      await page.screenshot({ path: ".cache/response-" + width + ".jpg" });
+      await tip.click();
+      await expect(button(page, /Lead army 2/)).toContainText("375 MP");
+      await expect(button(page, /Lead army 2/)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(
+        page.locator('.mapPlace[data-site="' + b + '"]'),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(button(page, "Attack army")).toBeEnabled();
+    },
+  );

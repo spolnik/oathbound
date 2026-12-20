@@ -1,6 +1,7 @@
 import { Pursuit, Readiness } from "./Pursuit";
 import { RallyPanel } from "./RallyPanel";
 import { rallyOrder, rallyBenefits } from "./rally";
+import { delegates } from "./crown";
 import { campHealing } from "./relief";
 import { Courier, Dispatches } from "./Dispatches";
 import { TurnBanner } from "./TurnBanner";
@@ -1006,7 +1007,12 @@ function Realm({
                     <strong>{names[c.enemy]}</strong>
                     <br />
                     {holdings(w, 1)} estates · {w.sides[1].wins} victories ·{" "}
-                    {w.sides[1].seals.length}/{c.target} goals
+                    {w.road
+                      ? w.road.intention +
+                        " · " +
+                        delegates(w, 1).length +
+                        "/3 votes"
+                      : w.sides[1].seals.length + "/" + c.target + " goals"}
                     {w.scouts && w.scouts.day >= w.day - 2 && (
                       <div style={{ color: "var(--gold)" }}>
                         Day {w.scouts.day} · {w.scouts.intent} ·{" "}
@@ -2168,9 +2174,11 @@ function Journal({
             {c.citadel}
           </h3>
           <p>
-            {holdings(w, 1)} estates · {r.wins} victories · {r.seals.length}/
-            {c.target} objectives · {tierNames[keepTier(r)]} · {r.built.length}{" "}
-            buildings
+            {holdings(w, 1)} estates · {r.wins} victories ·{" "}
+            {w.road
+              ? w.road.intention + " · " + delegates(w, 1).length + "/3 votes"
+              : r.seals.length + "/" + c.target + " objectives"}{" "}
+            · {tierNames[keepTier(r)]} · {r.built.length} buildings
           </p>
         </div>
       </div>
@@ -2211,7 +2219,7 @@ function Journal({
         {w.veteran
           ? "The rival marches every day."
           : w.road
-            ? "Darius musters on even days through day 12, then marches every day."
+            ? "Darius musters on days 2, 4 and 6, then marches every day."
             : "The rival spends alternate days mustering reserves early in the campaign."}
       </p>
       <p>
@@ -2241,6 +2249,16 @@ function Journal({
         )}{" "}
         Both sides must break the gate and beat the returning army.
       </p>
+      {w.road && (
+        <p>
+          After a field victory, the survivors carry their remaining health into
+          further field fights until their side’s next turn. Each knight
+          recovers to at least 25% of current maximum health between fights.
+          Send a fresh company before the enemy regroups. Once per week each
+          kingdom can rally one routed company at its refuge. Spend movement on
+          the watch or pay for surgeons there within two days of defeat.
+        </p>
+      )}
       <p>
         {w.grand && (
           <>

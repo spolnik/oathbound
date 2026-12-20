@@ -78,3 +78,71 @@ it("offers peace when losing and honors the seven day term", () => {
   w.day += 7;
   expect(pact(w, 0, 2).status).toBe("War");
 });
+
+import { fastestInterception, intercept } from "../src/kingdom/interception";
+import { production, home } from "../src/kingdom/realms";
+
+function threat() {
+  const w = startWorld(0, false, false, undefined, "River", 2, true);
+  const c = w.road!;
+  const [p, r] = w.sides;
+  for (const [id, v] of w.map.entries()) {
+    if (v.kind === "C") continue;
+    if (production[v.kind]) v.owner = 1;
+    else v.next = 18;
+    p.seen.push(id);
+    r.seen.push(id);
+  }
+  const [a, b, d] = c.seats;
+  c.pledges[1] = [a, b, d];
+  r.position = d;
+  r.companies = [
+    { id: 1, team: [5, 9], moves: 2, position: a },
+    { id: 2, team: [2, 3], moves: 2, position: b },
+  ];
+  c.ceremony = { side: 1, dawn: 3 };
+  p.built = [8];
+  p.companies = [
+    { id: 1, team: [4, 7], position: w.map[b].links[0], moves: 3 },
+  ];
+  p.moves = 0;
+  return w;
+}
+it("finds a reserve commander before the vote and never spends their MP", () => {
+  const w = threat();
+  const snapshot = structuredClone(w);
+  const best = fastestInterception(w)!;
+  expect(best.company).toBe(1);
+  expect(best.arrival).toBe(1);
+  expect(best.step).toBe(w.road!.seats[1]);
+  expect(w).toEqual(snapshot);
+  w.sides[0].companies![0].moves = 0;
+  w.road!.ceremony!.dawn = 2;
+  expect(fastestInterception(w)).toBeUndefined();
+  delete w.road!.ceremony;
+  expect(fastestInterception(w)).toBeUndefined();
+  w.road!.appeals = { 0: { from: 20, against: 15, until: 7 } };
+  expect(fastestInterception(w)?.deadline).toBe(10);
+  w.day = 7;
+  expect(fastestInterception(w)).toBeUndefined();
+});
+it("does not grant a route through fog during a hearing", () => {
+  const w = threat(),
+    p = w.sides[0];
+  delete p.companies;
+  p.seen = [home[0]];
+  p.scouted = [];
+  expect(intercept(w, 0, navigation(w, 0))).toBeUndefined();
+});
+it("assigns the second army to support a siege while the third can contest a separate front", () => {
+  const w = threat(),
+    r = w.sides[1];
+  r.position = 20;
+  r.companies![0].position = 19;
+  r.companies![1].position = w.map[home[0]].links[0];
+  w.sides[0].position = home[0];
+  expect(councilOfWar(w, home[0])).toEqual([1, 0, 2]);
+  expect(w.maneuver?.wing).toBe(1);
+  selectArmy(w, 1, 2);
+  expect(maneuverStep(w, navigation(w, 1))).toBeUndefined();
+});

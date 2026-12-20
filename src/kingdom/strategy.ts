@@ -75,6 +75,7 @@ export function councilOfWar(w: World, target: number) {
           .filter(
             (a) =>
               a.id !== 0 &&
+              !(w.road && a.id === 2) &&
               !retreat.includes(a.id) &&
               distance(a.position, target) <=
                 distance(own[0].position, target) + 14,

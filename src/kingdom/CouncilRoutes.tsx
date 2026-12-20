@@ -5,6 +5,7 @@ import { Face } from "../ui";
 import { armies, companyAt, left, selectArmy } from "./armies";
 import { navigation, roadblock, type World } from "./world";
 import { delegates, carryingVote } from "./crown";
+import { fastestInterception } from "./interception";
 import { breakout } from "./relief";
 
 type Focus = (site: number, company: number) => void;
@@ -126,8 +127,36 @@ function Routes({ w, focus }: { w: World; focus: Focus }) {
 }
 export function CouncilRoutes({ w, focus }: { w: World; focus: Focus }) {
   const [expanded, toggle] = useState(false);
+  const route = useMemo(() => fastestInterception(w), [w]);
+  const leader =
+    route && armies(w.sides[0]).find((a) => a.id === route.company);
   return (
     <>
+      {route && leader && (
+        <button
+          className="counterMarch"
+          onClick={() => focus(route.step, route.company)}
+        >
+          <Face id={leader.team[0]} />
+          <span>
+            <b>Contest {w.map[route.at].name}</b>
+            <span>
+              {names[leader.team[0]]} ·{" "}
+              {route.arrival === w.day ? "Today" : "Day " + route.arrival} ·{" "}
+              {route.cost} MP
+            </span>
+            {route.step !== route.at && (
+              <span>
+                First obstacle · {w.map[route.step]?.name ?? "Road guard"}.
+                Check the route again after clearing it.
+              </span>
+            )}
+            {route.risk && <em>{route.risk}</em>}
+            <small>Inspect route · No MP spent</small>
+          </span>
+          <ChevronsRight size={16} />
+        </button>
+      )}
       <button
         className="checkRoutes"
         aria-expanded={expanded}

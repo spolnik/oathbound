@@ -35,6 +35,7 @@ const {
 const { atBlockade, imported } = await load("relief");
 const { fortify, hidden } = await load("warfare");
 const { keepTier } = await load("town");
+const { fastestInterception } = await load("interception");
 const { rallyOrder } = await load("rally");
 const original = Math.random;
 
@@ -97,7 +98,8 @@ function trial(seed, veteran, strategy) {
     idle: 0,
     travel: 0,
   };
-  const raid = strategy === "Raider",
+  const buildCamp = strategy === "Builder",
+    raid = strategy === "Raider",
     diplomat = strategy === "Diplomat",
     blockade = strategy === "Blockader";
   function visitDistricts() {
@@ -247,6 +249,11 @@ function trial(seed, veteran, strategy) {
     const n = world.navigation(w, 0),
       b = n.board;
     const targets = world.paths(w, 0, n);
+    // The council recommends one company. Leave the others on their fronts.
+    const petition =
+      c.ceremony?.side === 1 || c.appeals?.[0]?.until > w.day
+        ? fastestInterception(w)
+        : undefined;
     const calls = new Set(
       regional
         ? stories(w)
@@ -267,13 +274,18 @@ function trial(seed, veteran, strategy) {
       p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) / 4;
     const royal = c.seats.filter((id) => w.map[id].owner !== 0);
     const missing = c.supply[1].filter((id) => w.map[id].owner !== 0);
-    const destination = blockade
-      ? missing.length
-        ? missing
-        : c.supply[1]
-      : diplomat && royal.length
-        ? royal
-        : [home[1]];
+    // A Builder invests in a forward camp. After a failed assault any
+    // opening can adapt by targeting a supply village before retrying.
+    const prepareSiege =
+      !blockade && (buildCamp || stats.againstGate) && missing.length === 2;
+    const destination =
+      blockade || prepareSiege
+        ? missing.length
+          ? missing
+          : c.supply[1]
+        : diplomat && royal.length
+          ? royal
+          : [home[1]];
     let best = 0,
       target;
     for (const [id, path] of targets) {
@@ -282,7 +294,12 @@ function trial(seed, veteran, strategy) {
       const kind = site?.kind,
         type = world.encounterAt(w, 0, id, true);
       // A diplomat protects the vote rather than entering a siege mid-ceremony.
-      if (type === "gate" && (blockade || (diplomat && c.ceremony?.side === 0)))
+      if (
+        type === "gate" &&
+        (blockade ||
+          (prepareSiege && missing.some((i) => n.plan(i))) ||
+          (diplomat && c.ceremony?.side === 0))
+      )
         continue;
       if (
         blockade &&
@@ -312,6 +329,8 @@ function trial(seed, veteran, strategy) {
       const tough = type && world.difficulty(w, id) > level + 1;
       const turn1 = raid ? o.payroll : diplomat ? o.abbey : o.mill;
       const value =
+        (id === petition?.step && petition.company === activeId(p) ? 620 : 0) +
+        (prepareSiege && missing.includes(id) ? 250 : 0) +
         (id === intercept &&
         !tough &&
         (activeId(p) !== 0 || missing.length === 1)

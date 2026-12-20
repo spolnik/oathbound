@@ -415,3 +415,43 @@
   color: #b0c2d1;
   margin: 7px 0 0;
 }
+
+.succession .counterMarch {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 39px 1fr 16px;
+  padding: 12px;
+  margin-bottom: 8px;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid #bc884f;
+  background: linear-gradient(115deg, #492c20, #201d24);
+  color: #efdac1;
+}
+.succession .counterMarch:hover {
+  border-color: #ffdc95;
+}
+.succession .counterMarch > span {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.succession .counterMarch b {
+  font:
+    700 15px Cinzel,
+    serif;
+  color: #ffdc95;
+}
+.succession .counterMarch em {
+  font-style: normal;
+  color: #ffbe97;
+}
+.succession .counterMarch small {
+  font:
+    500 12px Inter,
+    sans-serif;
+  letter-spacing: normal;
+  color: #b9dbe5;
+  text-transform: none;
+}

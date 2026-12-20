@@ -1,3 +1,4 @@
+import { intercept } from "./interception";
 import { planRecovery, recordRetreat, type Retreat } from "./rally";
 import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
@@ -500,10 +501,11 @@ export function roadblock(
   w: World,
   nav: ReturnType<typeof navigation>,
   to: number,
+  side: Side = 0,
 ) {
-  const p = w.sides[0],
+  const p = w.sides[side],
     b = nav.board;
-  if (protectedSite(w, 0, to) || companyAt(p, to) || nav.plan(to)) return;
+  if (protectedSite(w, side, to) || companyAt(p, to) || nav.plan(to)) return;
   const blocking = (i: number) =>
     i !== to &&
     nav.sites.has(i) &&
@@ -516,9 +518,9 @@ export function roadblock(
     p.position,
     nav.allowed,
     new Set(),
-    ready(w, 0) ? -1 : home[1],
+    ready(w, side) ? -1 : home[other(side)],
     new Set(),
-    ferryPassage(w, 0, b),
+    ferryPassage(w, side, b),
     nav.supply.relays,
   ).course(to, left(p), allowance(p));
   for (const id of direct?.steps ?? []) {
@@ -526,9 +528,9 @@ export function roadblock(
     if (blocking(zone)) return zone;
     if (
       id !== to &&
-      companyAt(w.sides[1], id) &&
-      observed(w, 0, id) &&
-      !hidden(w.sides[1], companyAt(w.sides[1], id)!.id) &&
+      companyAt(w.sides[other(side)], id) &&
+      observed(w, side, id) &&
+      !hidden(w.sides[other(side)], companyAt(w.sides[other(side)], id)!.id) &&
       nav.plan(id)
     )
       return id;
@@ -1901,7 +1903,11 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
+  const challenge = intercept(w, 1, nav);
   const advance = rivalAdvance(w, nav.board);
+  // With three companies, send the third toward a public objective even
+  // during a siege. The first two can fight together on the threatened road.
+  const detached = activeId(p) === 2 ? w.road : undefined;
   const level =
     p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) /
     p.save.team.length;
@@ -1916,8 +1922,18 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const approach = relief ? distanceToBlockade(p.position) : 0;
   const priority = (at: number) => {
     const enemy = companyAt(w.sides[0], at);
+    if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
+      return 720;
     if (relief && losses.includes(at)) return 600;
-    if (cargoAt(w, 0, at)) return 52;
+    if (detached) {
+      if (detached.ceremony?.side === 0 && detached.pledges[0].includes(at))
+        return 275;
+      if (at === home[0]) return 80;
+      if (detached.seats.includes(at) && w.map[at].owner !== 1) return 98;
+      if (detached.supply[0].includes(at) && w.map[at].owner !== 1) return 72;
+      return advance(at);
+    }
+    if (cargoAt(w, 0, at) && observed(w, 1, at)) return 52;
     if (p.contract?.stage === "map" && at === p.contract.target) return 28;
     if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
     if (enemy && !hidden(w.sides[0], enemy.id) && observed(w, 1, at)) {
@@ -1940,6 +1956,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       const type = encounterAt(w, 1, at, true);
       const unclaimed = v.owner !== 1 && !!production[v.kind];
       const goal =
+        !w.road &&
         v.next <= w.day &&
         v.kind === campaign[w.chapter].aim &&
         !p.seals.includes(at) &&
@@ -1965,11 +1982,13 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         type === "gate"
           ? 200
           : type === "field"
-            ? ready(w, 1)
-              ? 130
-              : w.day > 14
-                ? 28
-                : 3
+            ? detached
+              ? 12
+              : ready(w, 1)
+                ? 130
+                : w.day > 14
+                  ? 28
+                  : 3
             : (goal ? 38 : 0) +
               (unclaimed ? 14 : 0) +
               (v.owner === 0 ? 8 : 0) +
@@ -1986,7 +2005,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         value:
           value +
           priority(at) +
-          crownPriority(w, at) +
+          (detached?.supply[1].includes(at) ? 0 : crownPriority(w, at)) +
           localPriority(w, at) +
           (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
           nav.dist[nav.board.at(at)] / 40,
