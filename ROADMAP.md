@@ -251,6 +251,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 21 and 22 · Back a free town to stop a coronation or protect exposed seats with forts. Track Company III’s replacement vote and contest it on the map. All 128 [Ironhold trials](docs/field-command.md) finished. Verified 550 unit tests, 10 Kingdoms browser scenarios, two Gallery checks and the production build ([2ed9f14](https://github.com/spolnik/oathbound/commit/2ed9f14)).
 
+- [x] Phase 26 · Replay victories in the [Dynasty chronicle](docs/dynasty.md) and connect all six campaigns through letters, returning stories and a choice of four local starting captains. Verified 20 letters, 80 captain combinations, archive recovery, phone layouts, 553 unit tests, 23 browser scenarios and the production build ([99835a4](https://github.com/spolnik/oathbound/commit/99835a4)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -270,7 +272,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [ ] Phase 23 · Test landmark recognition with labels hidden and create workshop cutaways. Verify the 3D castle and illustrated view on physical phones.
 - [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.
 - [ ] Phase 25 · All six Grand campaigns are playable. Revisit Cinder Throne’s 23/24 Normal wins and the 27 field losses on Veteran Ember6. Confirm players recognize both routes and the cost of hunting a drake. Recheck Karth Deep’s 23/24 Normal wins and Veteran Seam3 with 34 field losses in the strike and a 98-day siege victory. Revisit Emerald Court’s early Normal sieges and repeated Veteran field losses. Two Veteran assaults lost 24 and 28 fights. Frozen Pass Veteran siege wins rose from 5 to 8 of 20, while Veteran evacuation wins fell from 10 to 7. Check delayed rescues on Flurry7 and repeated field losses on Flurry9 and Flurry19. Normal Thaw still ends as early as day 29. Revisit Blackwood’s 35.5-day Normal median and repeated siege losses. Recheck long wars in Ironhold, Briarwatch and Starfall. The latest [field command checks](docs/field-command.md) covered one map per realm. Both Blackwood Normal runs ended before day 30.
-- [ ] Phase 26 · Expand single-player replay with Epic worlds, dynasty stories, alternate rulers and challenge modifiers. Revisit Ashwing’s 100% Standard auto-battle win rate for the player in A Debt of Fire. Check whether players spot the terrain bonus and understand the camp seal.
+- [ ] Phase 26 · Expand single-player replay with Epic worlds, rival perspectives, unusual alliances, alternate rulers and challenge modifiers. Check if players find the Dynasty chronicle after victory, recognise the sender and understand the formation change. Revisit Ashwing’s 100% Standard auto-battle win rate for the player in A Debt of Fire. Check whether players spot the terrain bonus and understand the camp seal.
 
 ## Proposed follow-ups
 
