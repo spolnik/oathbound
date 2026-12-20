@@ -198,6 +198,7 @@ import { readyLetter, royalPost } from "./letters";
 import { FavourPreview } from "./LetterPage";
 import { stories, optionsFor } from "./valleys";
 import { AtCrossroads, RoadStories } from "./RoadStories";
+import { ShortAdventures } from "./ShortAdventures";
 import { CampaignMap, remember } from "./CampaignMap";
 export function Kingdoms({
   leave,
@@ -209,6 +210,7 @@ export function Kingdoms({
   const [book, setBook] = useState<Chronicle>();
   const [active, play] = useState<number>();
   const [error, warn] = useState("");
+  const [short, showShort] = useState(false);
   const [gallery, browse] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -262,6 +264,14 @@ export function Kingdoms({
     );
   if (!book)
     return <div className="realmError">Opening the royal archives…</div>;
+  if (short)
+    return (
+      <ShortAdventures
+        book={book}
+        store={store}
+        back={() => showShort(false)}
+      />
+    );
   if (gallery)
     return (
       <div className="titleGallery">
@@ -309,6 +319,7 @@ export function Kingdoms({
           store({ ...book, archives: [entry, ...(book.archives ?? [])] })
         }
         gallery={() => browse(true)}
+        adventures={() => showShort(true)}
         open={(s, id) => {
           store(s);
           play(id);

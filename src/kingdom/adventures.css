@@ -1,0 +1,649 @@
+.shortTales {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 70% 25%, #19252caa, #050b13f5),
+    url(/book.webp) center/cover fixed;
+  padding: 0 clamp(16px, 4vw, 85px) 28px;
+  color: #fff4db;
+}
+.taleShell {
+  width: min(100%, 1520px);
+  min-width: 0;
+}
+.taleNav,
+.taleNav strong,
+.taleNav > span,
+.taleStars,
+.taleActions,
+.taleParty,
+.taleChoices,
+.taleParty > span,
+.taleCaptain,
+.taleLine,
+.taleRow,
+.taleUnits > div,
+.taleBoon strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.taleNav {
+  justify-content: space-between;
+  color: var(--gold);
+  height: clamp(62px, 10vh, 108px);
+  font-size: 14px;
+}
+.taleNav strong {
+  font: 600 clamp(17px, 1.55vw, 25px) Cinzel;
+  letter-spacing: 0.065em;
+  color: #ffe7bd;
+}
+.taleNav > span {
+  justify-content: flex-end;
+}
+.taleNav > button,
+.taleNav > span {
+  min-width: 156px;
+}
+.taleNav > button {
+  justify-content: flex-start;
+}
+.taleStars {
+  color: #f7c679;
+  gap: 3px;
+}
+.taleShelf,
+.taleJourney {
+  display: grid;
+  grid-template-columns: clamp(260px, 24vw, 370px) minmax(0, 1fr);
+  gap: clamp(12px, 1.5vw, 25px);
+  min-height: clamp(580px, 80dvh, 875px);
+}
+.taleList {
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  gap: 9px;
+}
+.taleList button,
+.talePage,
+.taleBoard,
+.taleOrders {
+  border: 1px solid #ae875460;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  isolation: isolate;
+  border-radius: 4px;
+  box-shadow: 0 12px 30px #04070b75;
+}
+.taleList button {
+  padding: 10px 6%;
+  text-align: left;
+  justify-content: space-between;
+  font: 600 clamp(16px, 1.28vw, 21px) Cinzel;
+}
+.taleList button:before,
+.talePage:before,
+.taleMap:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #030912e8, #07132085 80%, #060c17b5);
+  border-radius: inherit;
+}
+.taleList small,
+.taleLine,
+.taleOrders small {
+  font:
+    600 10px Inter,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.taleList small {
+  margin-bottom: 5px;
+}
+.taleList .taleStars {
+  flex-direction: column;
+  opacity: 0.76;
+}
+.taleList .taleStars svg {
+  width: 12px;
+  height: 12px;
+}
+.taleList em {
+  font: 500 11px Inter;
+  color: #a6e6c6;
+}
+.taleList button[aria-pressed="true"] {
+  border-color: #ffce81;
+  box-shadow:
+    inset 4px 0 #f7c679,
+    0 0 16px #dfa34e38;
+}
+.taleList button[aria-pressed="true"]:before {
+  background: linear-gradient(90deg, #46270ced, #78421644 85%, #11090598);
+}
+.taleReads {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--gold);
+}
+.taleReads button[aria-pressed="true"] {
+  color: white;
+  text-decoration: underline;
+}
+.talePage[data-ending] {
+  min-height: min(74vh, 750px);
+}
+.talePage {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(22px, 3vw, 54px);
+  border-color: #d6ad656e;
+}
+.talePage:before {
+  background:
+    linear-gradient(
+      90deg,
+      #080e17 0%,
+      #080f19ef 35%,
+      #070d1675 62%,
+      transparent 84%
+    ),
+    linear-gradient(0deg, #070e19fa, transparent 58%);
+}
+.taleHero {
+  position: absolute;
+  right: 0;
+  bottom: -6%;
+  width: 46%;
+  height: 100%;
+  background-size: 400% auto;
+  background-repeat: no-repeat;
+  z-index: -1;
+  mask-image:
+    linear-gradient(transparent, black 9%, black 66%, transparent 95%),
+    linear-gradient(90deg, transparent, black 18%, black 91%, transparent);
+  mask-composite: intersect;
+  filter: drop-shadow(0 5px 25px #000b);
+  animation: taleArrival 0.48s ease-out;
+}
+@keyframes taleArrival {
+  from {
+    transform: translateX(12px);
+    opacity: 0.2;
+  }
+}
+.taleText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1.8vh, 22px);
+  width: min(60%, 550px);
+  text-shadow: 0 2px 6px black;
+}
+.taleText h1 {
+  line-height: 1.04;
+  font-size: clamp(32px, 3.35vw, 62px);
+}
+.taleText > p,
+.taleOrders > p {
+  color: #e4dac9;
+  font-size: clamp(14px, 1.09vw, 18px);
+  line-height: 1.62;
+}
+.taleLine {
+  width: 100%;
+  margin-top: 7px;
+}
+.taleLine:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #deb98080, transparent);
+}
+.shortTales .face {
+  width: clamp(38px, 3.4vw, 56px);
+  flex: none;
+}
+.taleParty,
+.taleChoices,
+.taleActions {
+  flex-wrap: wrap;
+}
+.taleChoices {
+  width: 100%;
+}
+.taleChoices button,
+.taleCaptain {
+  justify-content: flex-start;
+  flex: 1;
+  gap: 13px;
+  border: 1px solid #b18f595e;
+  border-radius: 4px;
+  padding: 8px 10px;
+  background: #070e19aa;
+  text-align: left;
+}
+.taleChoices button[aria-pressed="true"],
+.taleRow button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #6e4622, #423423ad);
+  color: #ffe7bc;
+}
+.taleParty,
+.taleChoices,
+.ironOath {
+  font-weight: 600;
+  font-size: 14px;
+}
+.taleParty {
+  gap: clamp(12px, 1.45vw, 22px);
+}
+.taleText em,
+.taleRanks em {
+  display: block;
+  font: 400 12px/1.6 Inter;
+  color: #cdc8bf;
+}
+.ironOath {
+  margin-top: 6px;
+  color: #eedfc8;
+  text-align: left;
+}
+.ironOath b {
+  color: #b3b0ac;
+  padding-left: 4px;
+}
+.ironOath[aria-pressed="true"],
+.ironOath[aria-pressed="true"] b {
+  color: #ffa365;
+}
+.taleText p.taleHint {
+  font-size: 14px;
+  color: #a4efd5;
+}
+.taleActions {
+  width: 100%;
+  gap: 16px;
+}
+.taleActions .primary {
+  flex: 1;
+  max-width: 320px;
+}
+.shortTales .primary {
+  min-height: 45px;
+  padding: 9px 18px;
+  font-size: 16px;
+}
+.shortTales .taleDismiss {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--gold);
+}
+.shortTales .result {
+  position: relative;
+}
+
+.taleJourney {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 495px);
+}
+.taleBoard,
+.taleOrders {
+  background: linear-gradient(115deg, #18212b, #0b121c 78%);
+  display: flex;
+  flex-direction: column;
+}
+.taleMap {
+  flex: 1;
+  min-height: 360px;
+  position: relative;
+  isolation: isolate;
+  background-position: center;
+  background-size: cover;
+  overflow: hidden;
+}
+.taleMap:before {
+  background:
+    radial-gradient(ellipse, #06132244, #06122493),
+    linear-gradient(transparent 68%, #101722);
+}
+.taleMap > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 2px 2px #000);
+  inset: 0;
+}
+.taleMap path {
+  fill: none;
+  stroke-width: 2.4;
+  stroke: #e6d3ac99;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+}
+.taleMap path.travelled {
+  stroke: #ffca71;
+  stroke-width: 3;
+  stroke-dasharray: 5 6;
+}
+.taleNode {
+  position: absolute;
+  width: 32%;
+  transform: translate(-50%, -50%);
+  flex-direction: column;
+  gap: 0;
+  filter: drop-shadow(0 6px 6px #0008);
+}
+.taleNode i {
+  width: min(70%, 16vh, 160px);
+  aspect-ratio: 1;
+  background-size: 300% 300%;
+  filter: drop-shadow(0 5px 5px #03060a);
+  transition: 0.25s;
+}
+.taleNode span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #0b141fee;
+  border: 1px solid #e6c482aa;
+  font: 600 clamp(12px, 1vw, 17px) Cinzel;
+}
+.taleNode:disabled {
+  opacity: 0.83;
+  filter: saturate(0.6);
+}
+.taleNode.missed {
+  opacity: 0.33;
+}
+.taleNode.visited span {
+  color: #abf2c5;
+  border-color: #94e7a5;
+}
+.taleNode[aria-pressed="true"] i,
+.taleNode:hover:enabled i {
+  filter: drop-shadow(0 0 11px #fdbe62);
+  transform: translateY(-5px) scale(1.05);
+}
+.taleNode[aria-pressed="true"] span {
+  background: linear-gradient(#ffe2a8, #d5a35b);
+  color: #2c1605;
+  border-color: #ffecc0;
+  box-shadow: 0 0 24px #ffc87e80;
+}
+.taleRanks {
+  padding: 18px 3%;
+  display: grid;
+  gap: 18px;
+  border-top: 1px solid var(--border);
+}
+.taleRow {
+  justify-content: space-between;
+}
+.taleRow button:not(.link) {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.taleUnits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  font-size: 13px;
+}
+.taleUnits meter {
+  width: 100%;
+  display: block;
+  height: 11px;
+  accent-color: #7adc9e;
+}
+.taleUnits meter::-webkit-meter-optimum-value {
+  background: #75d99b;
+}
+.taleUnits .advantage {
+  color: #a7e9ae;
+}
+.taleUnits > div > div {
+  flex: 1;
+}
+.taleOrders {
+  padding: clamp(18px, 2.1vw, 36px);
+  gap: clamp(10px, 1.65vh, 20px);
+}
+.taleOrders h2 {
+  line-height: 1.15;
+}
+.taleEnemies {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.taleEnemies > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: 70px;
+  text-align: center;
+  font-size: 12px;
+}
+.taleBoon {
+  border-left: 2px solid #d5a156;
+  background: linear-gradient(90deg, #ac79262e, transparent);
+  padding: 11px 15px;
+}
+.taleBoon p,
+.taleGifts p {
+  margin-top: 5px;
+  color: #dfddd9;
+}
+.taleFoot {
+  margin-top: auto;
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 1120px) {
+  .shortTales {
+    padding-inline: 15px;
+  }
+  .taleText {
+    width: 68%;
+  }
+  .taleText > p {
+    text-shadow:
+      0 1px 5px #000,
+      0 1px 2px #000;
+  }
+  .taleHero {
+    right: -6%;
+  }
+  .taleParty {
+    gap: 12px;
+  }
+  .taleUnits {
+    grid-template-columns: 1fr 1fr;
+  }
+  .taleJourney {
+    grid-template-columns: 1fr 320px;
+  }
+  .taleRanks {
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .taleShelf,
+  .taleJourney {
+    grid-template-columns: 1fr;
+  }
+  .taleList {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .taleList button {
+    font-size: 14px;
+  }
+  .talePage {
+    min-height: 540px;
+  }
+  .taleOrders {
+    gap: 10px;
+  }
+  .taleMap {
+    min-height: 38vh;
+  }
+  .taleNav > button,
+  .taleNav > span {
+    min-width: auto;
+  }
+  .taleNav > span {
+    gap: 4px;
+  }
+}
+@media (max-width: 610px) {
+  .shortTales {
+    padding: 0 10px 24px;
+  }
+  .taleNav {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .taleNav strong {
+    font-size: 14px;
+    text-align: center;
+    letter-spacing: 0;
+  }
+  .taleNav strong svg {
+    display: none;
+  }
+  .taleList {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+  }
+  .taleList button {
+    font-size: 12px;
+    padding: 8px 7px;
+    gap: 4px;
+  }
+  .taleList small {
+    letter-spacing: 0.06em;
+    font-size: 8px;
+  }
+  .taleList .taleStars {
+    gap: 1px;
+  }
+  .taleList .taleStars svg {
+    width: 9px;
+    height: 9px;
+  }
+  .taleList em {
+    font-size: 9px;
+  }
+  .talePage {
+    padding: 16px 14px;
+    align-items: flex-start;
+    min-height: auto;
+  }
+  .taleText {
+    width: 100%;
+    gap: 11px;
+  }
+  .taleHero {
+    width: 51%;
+    right: -6%;
+    height: 65%;
+    top: 12px;
+    mask-image:
+      linear-gradient(transparent, black 8%, black 32%, transparent 73%),
+      linear-gradient(90deg, transparent, black 23%);
+  }
+  .taleText > h1,
+  .taleText > p:first-of-type,
+  .taleText > small {
+    width: 60%;
+  }
+  .taleText > h1 {
+    font-size: 26px;
+  }
+  .taleText > p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .taleText > small {
+    font-size: 9px;
+  }
+  .taleParty,
+  .taleChoices,
+  .taleCaptain,
+  .taleChoices button,
+  .taleParty > span {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .taleParty {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .taleText em,
+  .taleRanks em {
+    font-size: 10px;
+  }
+  .taleChoices button {
+    padding: 6px;
+  }
+  .shortTales .face {
+    width: 34px;
+  }
+  .taleMap {
+    min-height: 290px;
+  }
+  .taleNode i {
+    width: 78%;
+  }
+  .taleNode span {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .taleRanks small {
+    display: none;
+  }
+  .taleRow {
+    justify-content: center;
+    gap: 4px;
+  }
+  .taleRow button:not(.link) {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .taleRow .link {
+    font-size: 11px;
+    flex: none;
+  }
+  .taleRanks {
+    padding: 12px 10px;
+  }
+  .taleOrders {
+    padding: 15px;
+  }
+  .taleEnemies {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taleHero {
+    animation: none;
+  }
+}

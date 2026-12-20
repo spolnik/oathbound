@@ -363,6 +363,7 @@ export type World = {
   opened?: { id: number; prize: string }[];
 };
 export type Chronicle = {
+  adventures?: Partial<Record<string, import("./sorties").TaleRecord>>;
   treaty?: Settlement;
   last?: number;
   playedAt?: number;

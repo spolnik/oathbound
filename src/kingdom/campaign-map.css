@@ -297,3 +297,30 @@
 .archiveShelf [role="status"] {
   color: #e6c48f;
 }
+.sixRealms > nav .taleLink {
+  color: #ffe2a9;
+  border-bottom: 1px solid #c8904d77;
+  padding: 6px 0;
+}
+@media (max-width: 760px) {
+  .sixRealms > nav strong {
+    display: none;
+  }
+  .sixRealms > nav,
+  .sixRealms > nav > div {
+    gap: 10px;
+  }
+}
+@media (max-width: 510px) {
+  .sixRealms > nav button svg {
+    display: none;
+  }
+  .sixRealms > nav > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .sixRealms > nav {
+    padding-block: 8px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+}

@@ -7,6 +7,7 @@ import {
   Archive,
   ArrowLeft,
   BookOpen,
+  Compass,
   ChevronRight,
   Crown,
   Flag,
@@ -90,6 +91,7 @@ export function CampaignMap({
   leave,
   open,
   gallery,
+  adventures,
   initial,
   addBookmark,
 }: {
@@ -98,6 +100,7 @@ export function CampaignMap({
   leave: () => void;
   open: (s: Chronicle, i: number) => void;
   gallery: () => void;
+  adventures: () => void;
   initial?: number;
 }) {
   const [id, select] = useState(initial ?? book.last ?? 0);
@@ -158,6 +161,10 @@ export function CampaignMap({
         </button>
         <strong>Kingdoms</strong>
         <div>
+          <button onClick={adventures} className="taleLink">
+            <Compass size={17} />
+            Short adventures
+          </button>
           <button onClick={() => show(true)}>
             <Archive size={16} /> Archives
           </button>
