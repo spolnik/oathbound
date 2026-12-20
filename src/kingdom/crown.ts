@@ -113,6 +113,19 @@ export function delegates(w: World, s: Side) {
       lines.linked.has(id) || companyAt(w.sides[s], id) || escortAt(w, s, id),
   );
 }
+// A company can be the sole reason that a third delegate can attend.
+export function carryingVote(w: World, s: Side) {
+  const c = w.road,
+    at = w.sides[s].position;
+  return (
+    c?.ceremony?.side === s &&
+    c.pledges[s].includes(at) &&
+    w.map[at].owner === s &&
+    !escortAt(w, s, at) &&
+    !supplies(w, s).linked.has(at) &&
+    delegates(w, s).length === 3
+  );
+}
 export const severed = (w: World, s: Side) =>
   w.road?.supply[1 - s].filter((i) => w.map[i].owner === s).length ?? 0;
 export function siegeRight(w: World, s: Side) {

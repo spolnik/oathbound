@@ -1831,3 +1831,30 @@ test("Kingdoms sponsors a cut-off delegate and can recall the order after reload
     order.getByRole("button", { name: /Escort .*250 gold/ }),
   ).toBeDisabled();
 });
+
+test("Kingdoms warns a company when moving would cost the deciding vote", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const c = w.road!,
+    [a, b, d] = c.seats;
+  c.pledges[0] = [a, b, d];
+  for (const id of c.pledges[0]) w.map[id].owner = 0;
+  for (const v of w.map) if (v.kind === "O" || v.kind === "T") v.owner = 0;
+  c.escorts = { 0: { side: 0, at: b }, 1: { side: 0, at: d } };
+  w.sides[0].position = a;
+  w.sides[0].seen.push(a, b, d);
+  c.ceremony = { side: 0, dawn: 4 };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(
+    page.getByText(/This company carries the deciding vote/),
+  ).toBeVisible();
+  await button(page, /Defend the crown/).click();
+  await page.locator(".orderEscorts button").first().click();
+  await button(page, "Close council").click();
+  await expect(page.getByText(/Only 2 of 3 votes remain/)).toBeVisible();
+});

@@ -10,6 +10,7 @@ import {
   type World,
 } from "../src/kingdom/world";
 import {
+  carryingVote,
   hireEscort,
   recallEscort,
   escortFee,
@@ -206,6 +207,10 @@ for (const s of [0, 1] as const) {
         expect(proclaim(w, s)).toBe(true);
       }
       expect(w.road!.ceremony?.side).toBe(s);
+      expect(carryingVote(w, s)).toBe(true);
+      const fork = structuredClone(w);
+      fork.sides[s].position = seats[1];
+      expect(carryingVote(fork, s)).toBe(false);
       expect(w.sides[s].save.gold).toBe(0);
       w.map.find((v) => v.kind === "O" && v.owner === null)!.owner = 1 - s;
       w.day++;

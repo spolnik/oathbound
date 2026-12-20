@@ -87,3 +87,18 @@ it("Darius pays once, earns his oath and leaves the player's contracts intact", 
     false,
   );
 });
+
+import { vi } from "vitest";
+import { endDay } from "../src/kingdom/world";
+import { randomFor } from "../src/kingdom/land";
+it("Darius develops the Veteran opening instead of routing against the grain garrison every other day", () => {
+  const rng = vi.spyOn(Math, "random").mockImplementation(randomFor(9862));
+  try {
+    const w = startWorld(0, true, false, undefined, "", 2, true);
+    for (let i = 0; i < 10 && !w.pending; i++) endDay(w);
+    expect(w.sides[1].wins).toBeGreaterThan(0);
+    expect(w.map.some((v) => v.owner === 1 && v.kind !== "C")).toBe(true);
+  } finally {
+    rng.mockRestore();
+  }
+});

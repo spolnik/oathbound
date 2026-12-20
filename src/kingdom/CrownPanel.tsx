@@ -19,6 +19,7 @@ import { useRef } from "react";
 import { Crown, MapPin, Tent, Wheat, X } from "lucide-react";
 import type { World } from "./world";
 import {
+  carryingVote,
   guilds,
   escortFee,
   escortAt,
@@ -112,6 +113,18 @@ export function CrownPanel({
             ? "War council · " + threat + "/2 roads lost"
             : "War council · " + votes + " of 3 votes"}
       </button>
+      {carryingVote(w, 0) ? (
+        <p className="risk" role="status">
+          This company carries the deciding vote at{" "}
+          {w.map[w.sides[0].position].name}. Leaving puts your coronation at
+          risk.
+        </p>
+      ) : c.ceremony?.side === 0 && votes < 3 ? (
+        <p className="risk" role="status">
+          Only {votes} of 3 votes remain. Restore your majority before dawn or
+          the coronation ends.
+        </p>
+      ) : null}
       <dialog ref={ref} className="succession" aria-label="War council">
         <section>
           <button
@@ -196,8 +209,8 @@ export function CrownPanel({
             <h3>Delegate escorts</h3>
             <p>
               Each order can carry one cut-off vote for its patron. Hire once
-              for {escortFee} gold. Losing the town or tying or losing the lead
-              ends the escort. An alliance counts as two holdings.
+              for {escortFee} gold. Keep the town and a clear lead to retain the
+              escort. An alliance counts as two holdings.
             </p>
             {guilds.map((i) => {
               const owner = patron(w, i),

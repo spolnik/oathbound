@@ -217,6 +217,7 @@ import {
   type Succession,
   charter,
   crownPriority,
+  carryingVote,
   endFieldWar,
   reconcile,
   siegeRight,
@@ -1754,9 +1755,39 @@ export function avoidClash(w: World, s: Side, at: number) {
     road?.ceremony?.side === other(s) && road.pledges[other(s)].includes(at)
   );
 }
+// Advance toward public objectives by distance gained from this camp.
+// Absolute map coordinates used to reward revisiting the same western outpost.
+function rivalAdvance(w: World, board: ReturnType<typeof land>) {
+  const c = w.road;
+  if (!c)
+    return (at: number) =>
+      ready(w, 1) ? (board.cols - 5 - (board.at(at) % board.cols)) * 0.7 : 0;
+  const contested = c.ceremony?.side === 0;
+  const aims = contested
+    ? c.pledges[0]
+    : c.intention === "Coronation"
+      ? c.seats.filter((id) => w.map[id].owner !== 1)
+      : c.intention === "Surrender"
+        ? c.supply[0].filter((id) => w.map[id].owner !== 1)
+        : [];
+  const goals = aims.length ? aims : [home[0]];
+  const distance = (at: number) =>
+    Math.min(
+      ...goals.map((id) => range(board.at(at), board.at(id), board.cols)),
+    );
+  const from = distance(w.sides[1].position);
+  // Establish a foothold before committing to a distant objective.
+  const urgency = contested ? 4 : w.sides[1].wins < 3 ? 0.35 : 1.15;
+  return (at: number) =>
+    Math.max(-35, Math.min(50, (from - distance(at)) * urgency));
+}
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
+  const advance = rivalAdvance(w, nav.board);
+  const level =
+    p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) /
+    p.save.team.length;
   const losses = cutRoads(w, 1);
   const relief = activeId(p) === 0 && losses.length > 0;
   const distanceToBlockade = (at: number) =>
@@ -1801,12 +1832,18 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           ? 0
           : [...reach(w.map, [at], 2)].filter((j) => !p.seen.includes(j))
               .length;
-      const level =
-        p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) / 4;
+      const danger = difficulty(w, at);
       const tough =
-        difficulty(w, at) +
-          (v.kind === "D" || v.kind === "F" || v.kind === "T" ? 3 : 0) >
+        danger + (v.kind === "D" || v.kind === "F" || v.kind === "T" ? 3 : 0) >
         level + 1;
+      // A promising mine with far stronger guards should wait. Leave room
+      // for an emergency relief column or an attempt to break a coronation.
+      const overreach =
+        w.grand && type === "neutral"
+          ? Math.min(115, Math.max(0, danger - level - 4) * 15)
+          : 0;
+      const backtracking =
+        w.grand && !type && !goal && !unclaimed && !frontier && v.owner !== 0;
       const value =
         type === "gate"
           ? 200
@@ -1821,12 +1858,11 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
               (v.owner === 0 ? 8 : 0) +
               (type ? 10 : 0) +
               frontier * 2 +
-              (ready(w, 1)
-                ? (nav.board.cols - 5 - (nav.board.at(at) % nav.board.cols)) *
-                  0.7
-                : 0) +
+              advance(at) +
               (type && v.kind === "P" && p.wins >= 8 ? 16 : 0) -
-              (type && tough ? 24 : 0);
+              (type && tough ? 24 : 0) -
+              overreach -
+              (backtracking ? 80 : 0);
       return {
         at,
         path,
@@ -1843,6 +1879,10 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
 }
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
+  if (carryingVote(w, 1)) {
+    sighting(w, "Guarding a council delegate");
+    return;
+  }
   const before = w.log[0];
   for (let turn = 0; turn < 3 && p.moves; turn++) {
     const nav = navigation(w, 1);

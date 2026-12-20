@@ -15,7 +15,7 @@ const { randomFor, range } = await load("land");
 const { ranks, knightLevel } = await v.ssrLoadModule("/src/game.ts");
 const { enlist, rescue } = await load("tavern");
 const { chooseRoad } = await load("ironhold");
-const { promiseSeat, proclaim, delegates, secureMajority } =
+const { promiseSeat, proclaim, delegates, secureMajority, carryingVote } =
   await load("crown");
 const { keepTier } = await load("town");
 const original = Math.random;
@@ -237,7 +237,7 @@ function trial(seed, veteran, strategy) {
       if (w.winner !== undefined) break;
       if (activeId(p) !== a.id && !selectArmy(w, 0, a.id)) continue;
       for (let i = 0; i < 4 && left(p) > 0 && w.winner === undefined; i++) {
-        if (!ride()) break;
+        if (carryingVote(w, 0) || !ride()) break;
         moved = true;
       }
     }
