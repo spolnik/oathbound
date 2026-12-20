@@ -1,3 +1,4 @@
+import { planRecovery, recordRetreat, type Retreat } from "./rally";
 import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
 import {
@@ -158,6 +159,9 @@ import {
   resolveFrontier,
 } from "./frontier";
 export type Lord = {
+  retreats?: Partial<Record<number, Retreat>>;
+  nextRally?: number;
+  fieldHealth?: Partial<Record<number, number>>;
   levy?: number[];
   grand?: boolean;
   firstClears?: number[];
@@ -879,7 +883,11 @@ export function scoutClash(w: World, s: Side, at: number) {
       offense +=
         ((unit.atk * bonus.attack * unit.speed) / 100) *
         (1 + (Math.min(100, unit.crit) / 100) * (unit.damage / 100 - 1));
-      endurance += unit.hp * bonus.health * (1 + unit.def / 100);
+      endurance +=
+        unit.hp *
+        bonus.health *
+        (1 + unit.def / 100) *
+        (w.sides[side].fieldHealth?.[id] ?? 1);
       level += knightLevel(save, id);
       if (wounded(w, side, id)) hurt++;
     }
@@ -898,7 +906,15 @@ export function scoutClash(w: World, s: Side, at: number) {
   const ratio = ours.strength / theirs.strength;
   const risk =
     ratio < 0.83 ? "Outmatched" : ratio > 1.2 ? "Advantage" : "Even match";
-  return { ours, theirs, risk };
+  const loss = w.sides[s].retreats?.[activeId(w.sides[s])]?.lost;
+  const rematch =
+    loss &&
+    loss.against === enemy.id &&
+    loss.captain === enemy.team[0] &&
+    w.day - loss.day < 7
+      ? { day: loss.day, supported: support(w, s, at).length > 0 }
+      : undefined;
+  return { ours, theirs, risk, rematch };
 }
 
 export function makeBattle(
@@ -940,12 +956,16 @@ export function makeBattle(
   };
   return createBattle(save, 0, random, mode, undefined, {
     initialHealth:
-      type === "last" && challenge.breach
-        ? Array.from(
-            { length: 8 },
-            (_, slot) => challenge.breach!.health[slot - 4 * attacker] ?? 1,
+      type === "field" && w.road
+        ? [...save.team, ...lineup].map(
+            (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
           )
-        : undefined,
+        : type === "last" && challenge.breach
+          ? Array.from(
+              { length: 8 },
+              (_, slot) => challenge.breach!.health[slot - 4 * attacker] ?? 1,
+            )
+          : undefined,
     tactics: prepare(w, ally, at, save.team, below),
     siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
@@ -1355,6 +1375,9 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     return reward;
   }
   const duel = rivalFight(w, q);
+  if (q.type === "field")
+    for (const lord of w.sides.slice(0, 2))
+      if (lord.retreats) delete lord.retreats[activeId(lord)];
   const guards = defendingGate(w, q)
     ? w.sides[other(attacker)].garrison
     : undefined;
@@ -1368,6 +1391,21 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const chart = w.sides[victor].contract;
   const digging = chart?.stage === "map" && chart.target === at;
   const hp = fight.frames.at(-1)!.hp;
+  if (type === "field" && w.road) {
+    // Winning a skirmish does not refresh the company before a follow-up
+    // attack. Track actual participants, never the transient battle slots.
+    const holding = (w.sides[victor].fieldHealth ??= {});
+    w.sides[victor].save.team.forEach((id, i) => {
+      const slot = i + 4 * victor;
+      holding[id] = Math.min(
+        1,
+        Math.max(0.25, hp[slot] / fight.units[slot].hp),
+      );
+    });
+    const fallen = w.sides[loser];
+    if (fallen.fieldHealth)
+      for (const id of fallen.save.team) delete fallen.fieldHealth[id];
+  }
   if (q.underground !== undefined) clearChamber(w, q.underground, attackingWin);
   else if (v?.trap && v.owner !== attacker) delete v.trap;
   delete w.pending;
@@ -1539,6 +1577,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
           ".",
       );
     if (w.grand && type === "field" && w.winner === undefined) {
+      recordRetreat(w, loser);
       const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
       if (victor === 1)
         reward.routed = { at: w.sides[0].position, lost: taken.length, fitted };
@@ -1556,6 +1595,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
 
 function* upkeep(w: World) {
   w.day++;
+  delete w.sides[0].fieldHealth;
   if (w.parley && w.day > w.parley.until) {
     note(w, names[w.parley.id] + " returned to the rival camp without terms.");
     delete w.parley;
@@ -1642,6 +1682,7 @@ export const catchUp = welcomeRecruit;
 export function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;
+  planRecovery(w, s);
   // Computer rulers spend the same attack points, only at proven sites.
   const level = save.team.reduce((n, id) => n + knightLevel(save, id), 0) / 4;
   const site = gearSites(w, s)
@@ -1809,7 +1850,15 @@ export function govern(w: World, s: Side) {
     enhance(save, piece);
 }
 export function avoidClash(w: World, s: Side, at: number) {
-  if (scoutClash(w, s, at)?.risk !== "Outmatched") return false;
+  const report = scoutClash(w, s, at);
+  if (!report || report.risk === "Advantage") return false;
+  // After a recent loss against this commander, even odds warrant sending
+  // a second company into supporting distance before trying again.
+  if (
+    report.risk === "Even match" &&
+    (!report.rematch || report.rematch.supported)
+  )
+    return false;
   if (
     s === 1 &&
     activeId(w.sides[1]) === 0 &&
@@ -2058,6 +2107,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     captain: campaign[w.chapter].enemy,
     action: "Mustering forces",
   };
+  delete w.sides[1].fieldHealth;
   govern(w, 1);
   const p = w.sides[1];
   if (

@@ -140,6 +140,7 @@ export function disband(w: World, s: Side, id: number) {
     return false;
   if (id === activeId(p)) selectArmy(w, s, 0);
   if (p.ambushes) p.ambushes = p.ambushes.filter((k) => k !== id);
+  if (p.retreats) delete p.retreats[id];
   p.companies = p.companies?.filter((a) => a.id !== id);
   return true;
 }

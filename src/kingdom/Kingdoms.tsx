@@ -1,3 +1,6 @@
+import { Pursuit, Readiness } from "./Pursuit";
+import { RallyPanel } from "./RallyPanel";
+import { rallyOrder, rallyBenefits } from "./rally";
 import { campHealing } from "./relief";
 import { Courier, Dispatches } from "./Dispatches";
 import { TurnBanner } from "./TurnBanner";
@@ -323,6 +326,7 @@ function Realm({
     fight: LiveBattle;
     reward?: Spoils;
     hunt?: number;
+    clash?: number;
     replay?: boolean;
     title: string;
   }>();
@@ -546,15 +550,35 @@ function Realm({
                     : pending?.type === "last"
                       ? "The gates have fallen. Your marching party returns to defend the keep."
                       : reward?.routed
-                        ? "Routed to " +
+                        ? "Your company fell back to " +
                           w.map[reward.routed.at].name +
-                          ". Lost " +
-                          reward.routed.lost +
-                          " equipped items. The quartermaster fitted " +
-                          reward.routed.fitted +
-                          " replacements. Check your reserves in Knights."
+                          "." +
+                          (reward.routed.lost
+                            ? " Gear lost · " +
+                              reward.routed.lost +
+                              " · Replacements fitted · " +
+                              reward.routed.fitted +
+                              "."
+                            : "") +
+                          (p.nextRally && p.nextRally > w.day
+                            ? " The next rally is available on day " +
+                              p.nextRally +
+                              "."
+                            : "")
                         : "Your company retreats to the capital. The fallen will recover."}
               </p>
+            )}
+            {reward?.routed && <RallyPanel w={w} edit={edit} />}
+            {reward?.routed && result.clash !== undefined && (
+              <Pursuit
+                w={w}
+                at={result.clash}
+                focus={(id) => {
+                  end(undefined);
+                  lead(id);
+                  select(result.clash!);
+                }}
+              />
             )}
             {result.hunt !== undefined &&
               !pending &&
@@ -613,6 +637,7 @@ function Realm({
             fight,
             reward,
             title: battleTitle(w, pending),
+            clash: pending.type === "field" ? pending.at : undefined,
             replay: pending.replay,
             hunt:
               pending.type === "neutral" &&
@@ -904,6 +929,9 @@ function Realm({
                         : "")}
                 </button>
               )}
+              {!journey && !turn && tab === "Map" && (
+                <RallyPanel w={w} edit={edit} />
+              )}
               {!journey && <ParleyPanel w={w} edit={edit} />}
               {!journey && (
                 <TavernPanel
@@ -1012,6 +1040,7 @@ function Realm({
                     </button>
                   ))}
                 </div>
+                <Readiness w={w} side={0} team={save.team} />
                 {save.team.some((id) => wounded(w, 0, id)) && (
                   <p className="risk">
                     Wounded knights fight with {injuryPenalty(p)}% less HP until
@@ -1128,6 +1157,7 @@ function WarBattle({
 function Scouting({ w, at }: { w: World; at: number }) {
   const report = scoutClash(w, 0, at);
   if (!report) return null;
+  const rallied = rallyOrder(w, 1, companyAt(w.sides[1], at)!.id);
   return (
     <section
       className="scoutClash"
@@ -1157,7 +1187,21 @@ function Scouting({ w, at }: { w: World; at: number }) {
           ))}
         </tbody>
       </table>
+      <Readiness w={w} side={1} team={companyAt(w.sides[1], at)!.team} />
       <p>
+        {report.rematch && (
+          <strong>
+            This company lost to them on day {report.rematch.day}.{" "}
+            {report.rematch.supported
+              ? "Reinforcements are in range."
+              : "No reinforcements in range."}{" "}
+          </strong>
+        )}
+        {rallied && (
+          <strong>
+            Rival rallied · {rallyBenefits(rallied.order)} for 2 turns.{" "}
+          </strong>
+        )}
         {report.risk === "Outmatched"
           ? report.ours.hurt
             ? "Rest the wounded or send a fresh company."

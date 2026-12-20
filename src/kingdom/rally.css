@@ -1,0 +1,163 @@
+.reliefCall,
+.rallied {
+  width: 100%;
+  border: 1px solid #c5aa6e70;
+  padding: 12px;
+  color: #eee0c8;
+  text-align: left;
+  background:
+    linear-gradient(112deg, #25323af7, #111925ec 62%, #312317cf),
+    url(/book.webp) center / cover;
+}
+.reliefCall > div,
+.rallied {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reliefCall > div b,
+.reliefCall small,
+.rallied b {
+  display: block;
+}
+.reliefCall small {
+  color: #e7c994;
+  font:
+    600 11px/1.5 Inter,
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.reliefCall > div b {
+  font:
+    700 16px Cinzel,
+    serif;
+}
+.reliefCall > div .face {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+}
+.reliefCall p,
+.rallied {
+  font:
+    400 13px/1.45 Inter,
+    sans-serif;
+}
+.reliefCall p {
+  color: #d4d7de;
+  margin: 10px 0;
+}
+.reliefCall button {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  margin: 7px 0;
+  padding: 10px;
+  border: 1px solid #daba7b52;
+  border-radius: 3px;
+  background: #0a101bd9;
+  color: #fff1de;
+  font:
+    500 13px Inter,
+    sans-serif;
+}
+.reliefCall button:disabled {
+  opacity: 0.59;
+}
+.reliefCall button:enabled:hover,
+.reliefCall button:focus-visible {
+  border-color: var(--gold);
+  background: #352d23;
+}
+.reliefCall button span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.reliefCall button > span:first-child {
+  justify-content: space-between;
+}
+.reliefCall button > span:last-child {
+  gap: 6px 12px;
+  color: #b8dce2;
+  font-size: 12px;
+}
+.reliefCall button em {
+  font:
+    600 12px Inter,
+    sans-serif;
+  color: var(--gold);
+}
+.rallied b,
+.rallied svg {
+  color: #9edcb3;
+  flex-shrink: 0;
+}
+.rallied {
+  border-color: #9edcb352;
+  background: linear-gradient(110deg, #13362d, #131c24);
+}
+
+.fieldReadiness,
+.pursuit {
+  display: grid;
+  width: 100%;
+  gap: 7px;
+  color: #d5d0ca;
+  font:
+    500 12px/1.35 Inter,
+    sans-serif;
+}
+.fieldReadiness {
+  padding: 10px 0;
+}
+.fieldReadiness b {
+  color: #ffd7a3;
+}
+.fieldReadiness > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.fieldReadiness em {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-style: normal;
+}
+.fieldReadiness i {
+  display: block;
+  background: #352626;
+  height: 5px;
+  border-radius: 4px;
+  margin-top: 3px;
+}
+.fieldReadiness i i {
+  background: #83dab4;
+}
+.pursuit button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 14px;
+  padding: 8px;
+  background: #102131;
+  border: 1px solid var(--border);
+}
+.pursuit button:hover {
+  border-color: var(--gold);
+}
+.pursuit button small {
+  display: block;
+  font:
+    400 12px Inter,
+    sans-serif;
+  text-transform: none;
+  color: #ccd8df;
+  letter-spacing: normal;
+}

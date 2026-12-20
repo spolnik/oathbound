@@ -2244,3 +2244,60 @@ for (const width of [390, 1366])
       ).toBeVisible();
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms treats a field defeat once and saves the rally at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook(),
+        [p, r] = w.sides;
+      p.save.gold = 240;
+      p.save.ore = 4;
+      p.seen = w.map.map((_, i) => i);
+      for (const v of w.map)
+        if (v.kind !== "C") {
+          v.next = 18;
+          v.owner = null;
+        }
+      p.save.roster.push(4, 5, 6, 7);
+      const approach = navigation(w, 0).plan(19)!.steps;
+      p.companies = [
+        { id: 1, position: approach.at(-4)!, moves: 2, team: [4, 5, 6, 7] },
+      ];
+      r.position = 19;
+      r.save.xp.fill(xpAtLevel(r.save, 30));
+      w.pending = { type: "field", at: 19, attacker: 0 };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await playOut(page);
+      const panel = page.getByRole("region", { name: /Regroup Company I/ });
+      await expect(panel).toBeVisible();
+      await expect(panel).toContainText("Heal 4 wounded");
+      await expect(button(page, /Rally the watch/)).toBeDisabled();
+      await panel.scrollIntoViewIfNeeded();
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: ".cache/field-rally-" + width + ".jpg" });
+      await button(page, /Hire surgeons/).click();
+      await expect(page.locator(".rallied")).toContainText("Regeneration");
+      await button(page, /Review Company II/).click();
+      await expect(button(page, /Lead army 2/)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(button(page, /Lead army 2/)).toContainText("250 MP");
+      await expect(button(page, "Attack army")).toBeEnabled();
+      await expect(page.getByLabel("Gold 0")).toBeVisible();
+      await page.reload();
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await expect(page.locator(".rallied")).toContainText("Regeneration");
+      await expect(page.getByLabel("Gold 0")).toBeVisible();
+      await expect(button(page, /Hire surgeons/)).toHaveCount(0);
+    },
+  );

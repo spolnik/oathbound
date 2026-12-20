@@ -1,3 +1,4 @@
+import { rallyField } from "./rally";
 import { localService } from "./valleys";
 import { supplyLines } from "./supply";
 import { hostile } from "./diplomacy";
@@ -140,6 +141,10 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
   }
   for (const s of [0, 1] as const) {
     const friendly = s === ally;
+    if (q.type === "field") {
+      const order = rallyField(w, s, friendly);
+      if (order) orders.push(order);
+    }
     if (s !== q.attacker && q.ambush)
       orders.push({
         friendly,

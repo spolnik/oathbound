@@ -35,6 +35,7 @@ const {
 const { atBlockade, imported } = await load("relief");
 const { fortify, hidden } = await load("warfare");
 const { keepTier } = await load("town");
+const { rallyOrder } = await load("rally");
 const original = Math.random;
 
 function trial(seed, veteran, strategy) {
@@ -71,6 +72,11 @@ function trial(seed, veteran, strategy) {
     firstBreach: null,
     relief: 0,
     fieldDefeats: 0,
+    rallied: [0, 0],
+    ralliesWon: [0, 0],
+    firstField: null,
+    firstFieldLoss: null,
+    fieldRecovery: null,
     lossesAfterRout: 0,
     avoided: 0,
     veteranParty: null,
@@ -178,6 +184,16 @@ function trial(seed, veteran, strategy) {
         if (initial.includes(id) || !p.save.roster.includes(id)) continue;
         if (ranks[id] >= 3) stats.fieldedEpic ??= day;
         if (ranks[id] >= 4) stats.fieldedLegend ??= day;
+      }
+      if (q.type === "field") {
+        stats.firstField ??= f.won ? "won" : "lost";
+        if (!f.won) stats.firstFieldLoss ??= day;
+        if (f.won && stats.firstFieldLoss) stats.fieldRecovery ??= day;
+        for (const s of [0, 1]) {
+          if (!rallyOrder(w, s)) continue;
+          stats.rallied[s]++;
+          if (f.won === (s === 0)) stats.ralliesWon[s]++;
+        }
       }
       if (!f.won && stats.previousSite === q.at) stats.repeatLosses++;
       stats.previousSite = f.won ? null : q.at;
