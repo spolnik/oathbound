@@ -14,7 +14,7 @@ const original = Math.random;
 try {
   const {
     startWorld,
-    roadblock,
+    approach,
     govern,
     ready,
     navigation,
@@ -27,14 +27,19 @@ try {
   const { randomFor } = await load("land");
   const { issueEdict, rulers, trialKeys } = await load("reign");
   const { readBookmark, encodeBookmark, snapshot } = await load("archives");
-  const { pact, heraldry, otherCourt } = await load("diplomacy");
+  const { pact, heraldry, otherCourt, flag, negotiate } =
+    await load("diplomacy");
   const route = process.argv.includes("--accord")
     ? "accord"
     : process.argv.includes("--assault")
       ? "force"
       : undefined;
   const rival = !!route || process.argv.includes("--rival");
-  const days = route ? 90 : process.argv.includes("--long") ? 56 : 14;
+  // A single late war can be replayed beyond the normal cutoff.
+  const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
+  if (only !== undefined) assert.match(only, /^(?:[0-9]|[12][0-9]|3[0-5])$/);
+  const extended = process.argv.includes("--long");
+  const days = route ? (extended ? 150 : 90) : extended ? 56 : 14;
   const { chooseClaim, pledged, supportsAccord } = await load("counterclaim");
   const { campaign, home } = await load("realms");
   // The baseline stays a load test. Only the governed player seeks victory.
@@ -54,10 +59,13 @@ try {
     frontier: 0,
     interruptions: 0,
     noSeals: 0,
+    alliances: 0,
+    scouts: 0,
   };
   for (let chapter = 0; chapter < 6; chapter++) {
     for (let ally = 0; ally < 6; ally++) {
       const n = chapter * 6 + ally;
+      if (only !== undefined && String(n) !== only) continue;
       Math.random = randomFor(991 + n * 317);
       const rules = {
         ally,
@@ -130,11 +138,27 @@ try {
                     : []),
                 ]
               : [];
-          const priority = new Set(
-            goals
-              .map((id) => (nav.plan(id) ? id : roadblock(w, nav, id)))
-              .filter((id) => id !== undefined),
-          );
+          const priority = new Set();
+          const scouts = new Set();
+          let signed = false;
+          for (const id of goals) {
+            if (nav.plan(id)) {
+              priority.add(id);
+              continue;
+            }
+            const next = approach(w, nav, id);
+            if (!next) continue;
+            if (next.kind === "border") {
+              const court = flag(w, next.at);
+              if (court !== undefined && negotiate(w, court, "Alliance")) {
+                totals.alliances++;
+                signed = true;
+                break;
+              }
+            } else if (next.kind === "scout") scouts.add(next.at);
+            else priority.add(next.at);
+          }
+          if (signed) continue;
           if (route === "accord" && w.mandate.dawns > 0 && pledged(w) >= 2)
             break;
           const targets = [...nav.sites]
@@ -170,8 +194,20 @@ try {
                   ]
                 : [];
             })
+            .concat(
+              [
+                ...scouts,
+                ...[...priority].filter((at) => !nav.sites.has(at)),
+              ].flatMap((at) => {
+                const path = nav.plan(at);
+                return path?.today.length
+                  ? [{ to: path.today.at(-1), score: path.cost - 1000 }]
+                  : [];
+              }),
+            )
             .sort((a, b) => a.score - b.score);
           if (!targets.length || !march(w, 0, targets[0].to)) break;
+          if (scouts.has(targets[0].to)) totals.scouts++;
           resolve();
         }
         const streak = w.mandate?.dawns;

@@ -5230,6 +5230,68 @@ test("Rival crown decision points to a western seat and locks in across saves", 
   await expect(order.locator("summary")).toContainText("0/3 dawns");
 });
 
+test("Rival crown previews an uncharted approach and opens the right treaty on mobile", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  const book = secondReignFixture();
+  const w = startWorld(
+    0,
+    false,
+    true,
+    undefined,
+    "River",
+    6,
+    true,
+    "downs",
+    true,
+    { rival: true, ally: 0, trials: [] },
+  );
+  w.day = 8;
+  w.seenScenes = [0, 1];
+  w.sides[0].seals = [w.map.findIndex((v) => v.kind === "V")];
+  w.sides[0].save.gold = 800;
+  w.map[w.mandate!.sites[2]].owner = 4;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 8").click();
+  const order = page.locator(".rivalOrders");
+  await order.getByText("Publish the ledgers").click();
+  await order.locator("summary").click();
+  const seats = order.locator(".claimSeats button");
+  await seats.first().click();
+  const prompt = page.locator(".destination .routeLead");
+  await expect(prompt).toContainText("MP · Today");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 18000,
+  });
+  await prompt.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/waypoint.jpg" });
+  await button(page, "Preview route").click();
+  await expect(page.locator(".destination")).toContainText("Wilderness");
+  await expect(button(page, "Ride here")).toBeEnabled();
+  await button(page, "Back to " + w.map[w.mandate!.sites[0]].name).click();
+  await expect(prompt).toContainText("MP · Today");
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (!(await seats.last().isVisible())) await order.locator("summary").click();
+  await seats.last().click();
+  await expect(prompt).toContainText("count this seat");
+  await prompt.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/waypoint-phone.jpg" });
+  await button(page, "Review treaties").click();
+  const court = page.locator(".embassies article").first();
+  await expect(court).toHaveAttribute("aria-label", w.sides[4].court!.name);
+  await expect(court.locator("strong")).toHaveText("Neutral");
+  await court.getByRole("button", { name: /Ally/ }).click();
+  await expect(court.locator("strong")).toHaveText("Alliance");
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 8").click();
+  await order.locator("summary").click();
+  await expect(seats.last()).toContainText("Ally · " + w.sides[4].court!.name);
+});
+
 test("Rival crown wins by accord and sends Darius’s penny to Blackwood", async ({
   page,
 }) => {

@@ -6,6 +6,7 @@ import {
   navigation,
   siteAt,
   threatened,
+  approach,
   roadblock,
   march,
   encounterAt,
@@ -119,6 +120,77 @@ it("keeps dungeon loot tied to its hall and respects seven-day clears on the new
   }
 });
 
+const frontier = () =>
+  startWorld(0, false, true, undefined, "River", 6, true, "downs", true, {
+    rival: true,
+    ally: 0,
+    trials: [],
+  });
+
+it("previews only reachable charted ground and requires a real march to scout", () => {
+  const w = frontier(),
+    p = w.sides[0],
+    target = w.mandate!.sites[0];
+  const nav = navigation(w, 0),
+    before = structuredClone(w);
+  expect(nav.plan(target)).toBeUndefined();
+  expect(approach(w, nav, home[1])).toBeUndefined();
+  expect(approach(w, nav, p.position)).toBeUndefined();
+  const next = approach(w, nav, target)!;
+  expect(next.kind).toBe("scout");
+  const path = nav.plan(next.at)!;
+  expect(path.steps.every((id) => nav.allowed[nav.board.at(id)])).toBe(true);
+  expect(approach(w, nav, next.at)).toBeUndefined();
+  expect(w).toEqual(before);
+  expect(march(w, 0, target)).toBe(false);
+  expect(march(w, 0, next.at)).toBe(true);
+  expect(p.moves).toBeLessThan(before.sides[0].moves);
+  expect(p.seen.length).toBeGreaterThan(before.sides[0].seen.length);
+});
+
+it("cannot spend exhausted movement or negotiate by previewing a frontier", () => {
+  const w = frontier(),
+    p = w.sides[0],
+    [target, , seat] = w.mandate!.sites;
+  p.moves = 0;
+  w.map[seat].owner = 4;
+  const nav = navigation(w, 0);
+  const before = structuredClone(w);
+  expect(approach(w, nav, seat)).toEqual({ kind: "border", at: seat });
+  const scout = approach(w, nav, target)!;
+  expect(nav.plan(scout.at)?.today).toEqual([]);
+  expect(march(w, 0, scout.at)).toBe(false);
+  expect(march(w, 0, seat)).toBe(false);
+  expect(w).toEqual(before);
+});
+
+it("offers only known sites or legal waypoints in all six eastern starts", () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const w = startWorld(
+      chapter,
+      false,
+      true,
+      undefined,
+      "Charter" + chapter,
+      6,
+      true,
+      "downs",
+      true,
+      { rival: true, ally: 0, trials: [] },
+    );
+    for (const side of [0, 1] as const) {
+      const nav = navigation(w, side);
+      for (const to of w.mandate!.sites) {
+        const next = approach(w, nav, to, side);
+        if (!next) continue;
+        expect(nav.plan(to)).toBeUndefined();
+        if (next.kind === "border") expect(nav.sites.has(next.at)).toBe(true);
+        else expect(nav.plan(next.at)?.steps.length).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
 it("identifies the castle town holding Aldric outside Winter Throne", () => {
   const w = startWorld(2),
     [p, r] = w.sides,
@@ -136,6 +208,7 @@ it("identifies the castle town holding Aldric outside Winter Throne", () => {
   const nav = navigation(w, 0);
   expect(nav.plan(26)).toBeUndefined();
   expect(roadblock(w, nav, 26)).toBe(25);
+  expect(approach(w, nav, 26)).toEqual({ kind: "guard", at: 25 });
   expect(nav.plan(25)?.days).toBe(0);
   w.map[25].owner = 0;
   expect(roadblock(w, navigation(w, 0), 26)).toBeUndefined();

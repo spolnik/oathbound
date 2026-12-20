@@ -21,7 +21,7 @@ import { armies, activeId, left } from "./armies";
 import { tiers } from "./town";
 import { home, sites, production } from "./realms";
 import { localYield, repairRoad } from "./supply";
-import { type World, roadblock, sightings, observed, ready } from "./world";
+import { type World, approach, sightings, observed, ready } from "./world";
 import { nameOf } from "./diplomacy";
 import {
   type Roads,
@@ -93,7 +93,7 @@ export function WarTable({
   const lines = useMemo(() => chartRoads(nav), [nav]);
   const regions = regionLabels(w.chapter, w.epic);
   const route = nav.plan(target);
-  const stop = useMemo(() => roadblock(w, nav, target), [w, nav, target]);
+  const advice = useMemo(() => approach(w, nav, target), [w, nav, target]);
   const repair = useMemo(
     () =>
       repairRoad(w, 0, target, nav.supply, new Set(nav.sites.keys()), (id) =>
@@ -437,8 +437,14 @@ export function WarTable({
                     (route.days
                       ? "Arrival day " + (w.day + route.days)
                       : "Reachable today")
-                  : stop !== undefined
-                    ? "Blocked by " + title(stop)
+                  : advice
+                    ? advice.kind === "guard"
+                      ? "Blocked by " + title(advice.at)
+                      : advice.kind === "advance"
+                        ? "Advance via " + title(advice.at)
+                        : advice.kind === "border"
+                          ? "Treaty at " + title(advice.at)
+                          : "Scout toward " + title(target)
                     : target === home[1] && !ready(w, 0)
                       ? "Siege preparations incomplete"
                       : self
@@ -449,9 +455,14 @@ export function WarTable({
               <button className="primary" onClick={() => locate(target)}>
                 <Compass size={15} /> Show on map
               </button>
-              {stop !== undefined && !repair && (
-                <button className="link" onClick={() => show(stop)}>
-                  Inspect blocker <ChevronRight size={14} />
+              {advice && advice.at !== target && !repair && (
+                <button className="link" onClick={() => show(advice.at)}>
+                  {advice.kind === "scout"
+                    ? "Preview scouting route"
+                    : advice.kind === "guard"
+                      ? "Inspect blocker"
+                      : "Inspect approach"}{" "}
+                  <ChevronRight size={14} />
                 </button>
               )}
             </div>

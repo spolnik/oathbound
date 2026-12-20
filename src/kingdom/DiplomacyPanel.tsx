@@ -18,13 +18,16 @@ import "./diplomacy.css";
 export function DiplomacyPanel({
   w,
   edit,
+  first,
   locate,
 }: {
   w: World;
+  first?: number;
   edit: (fn: (next: World) => void) => void;
   locate: (i: number) => void;
 }) {
-  const rivals = w.sides.slice(1);
+  const rivals = w.sides.slice(1).map((_, n) => n + 1);
+  if (first) rivals.sort((a, b) => Number(b === first) - Number(a === first));
   return (
     <section className="royalTown diplomacy">
       <small>
@@ -33,8 +36,11 @@ export function DiplomacyPanel({
       </small>
       <h1>Diplomacy</h1>
       <p>
-        Take {nameOf(w, 1)} to win the campaign. The story rival can agree to a
-        truce. Defeat any other house at its capital to dissolve its realm.
+        {w.mandate?.path === "accord"
+          ? "Allied houses holding western seats count toward your accord."
+          : "Take " + nameOf(w, 1) + " to win the campaign."}{" "}
+        The story rival can agree to a truce. Defeat any other house at its
+        capital to dissolve its realm.
       </p>
       <div className="treatyTerms">
         <span>
@@ -51,8 +57,8 @@ export function DiplomacyPanel({
         </span>
       </div>
       <div className="embassies">
-        {rivals.map((p, n) => {
-          const i = n + 1,
+        {rivals.map((i) => {
+          const p = w.sides[i],
             r = pact(w, 0, i),
             seat = seatOf(w, i),
             name = nameOf(w, i);
@@ -72,6 +78,7 @@ export function DiplomacyPanel({
           );
           return (
             <article
+              data-requested={first === i || undefined}
               aria-label={name}
               key={i}
               style={{ borderTopColor: p.court?.color ?? "#b84740" }}

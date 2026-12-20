@@ -34,6 +34,10 @@
   background: linear-gradient(145deg, #292a30, #12161d);
   min-width: 0;
 }
+.embassies article[data-requested] {
+  outline: 2px solid #e6bf77;
+  outline-offset: 3px;
+}
 .ambassador {
   display: flex;
   align-items: center;

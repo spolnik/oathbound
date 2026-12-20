@@ -82,6 +82,8 @@ import {
   Map,
   Users,
   Flag,
+  Compass,
+  Handshake,
   Gem,
   Coins,
   Trees,
@@ -159,7 +161,7 @@ import {
   navigation,
   left,
   locationName,
-  roadblock,
+  approach,
   foes,
   encounterAt,
   difficulty,
@@ -378,6 +380,7 @@ function Realm({
     p = w.sides[0],
     save = p.save;
   const [tab, go] = useState<string>("Map");
+  const [embassy, prioritize] = useState<number>();
   const [selected, select] = useState(p.destination ?? p.position);
   const [recenter, center] = useState(0);
   const [recall, askRecall] = useState<World>();
@@ -442,7 +445,8 @@ function Realm({
       fn(player.save);
       catchUp(player, previous, next, "summon");
     });
-  function navigate(t: string) {
+  function navigate(t: string, court?: number) {
+    prioritize(court);
     go(t);
     showItem("");
     gear(false);
@@ -1040,6 +1044,7 @@ function Realm({
                 />
               ) : tab === "Diplomacy" ? (
                 <DiplomacyPanel
+                  first={embassy}
                   w={w}
                   edit={edit}
                   locate={(i) => {
@@ -1274,6 +1279,7 @@ function Realm({
                     </div>
                   )}
                   <Destination
+                    consult={(id) => navigate("Diplomacy", id)}
                     {...{ w, selected, edit }}
                     lead={(id) => {
                       lead(id);
@@ -1656,6 +1662,7 @@ function Scouting({
   );
 }
 function Destination({
+  consult,
   lead,
   locate,
   apply,
@@ -1669,6 +1676,7 @@ function Destination({
   edit: Edit;
   locate: (i: number) => void;
   apply: (next: World) => void;
+  consult: (id: number) => void;
   marchTo: (i: number) => void;
   lead: (id: number) => void;
 }) {
@@ -1676,6 +1684,22 @@ function Destination({
     p = w.sides[0],
     here = selected === p.position,
     capital = selected === home[1];
+  const [preview, setPreview] = useState<{
+    at: number;
+    goal: number;
+    day: number;
+  }>();
+  const back = preview?.at === selected && preview.day === w.day && (
+    <button
+      className="link returnToGoal"
+      onClick={() => {
+        setPreview(undefined);
+        locate(preview.goal);
+      }}
+    >
+      <ArrowLeft size={14} /> Back to {locationName(w, preview.goal)}
+    </button>
+  );
   const foreign = flag(w, selected);
   const known =
     observed(w, 0, selected) ||
@@ -1693,33 +1717,90 @@ function Destination({
       <Forage w={w} nav={nav} at={selected} route={route} edit={edit} />
     </>
   );
-  const block = here
-    ? nav.trappedBy
-    : !route && (!capital || ready(w, 0))
-      ? roadblock(w, nav, selected)
-      : undefined;
-  const obstacle =
-    block === undefined
-      ? undefined
-      : castleTown(w.chapter, block)
-        ? "Castle Town · " + locationName(w, block)
-        : !siteAt(w, block)
-          ? "Rival army"
-          : locationName(w, block);
-  const redirect = block !== undefined && (
-    <>
-      <p className="risk">
-        {nav.board.region[nav.board.at(p.position)] === block
-          ? "Your army is inside guarded territory."
-          : "Guards block the route."}{" "}
-        Defeat {obstacle} first.
-      </p>
-      <button className="secondary royalAction" onClick={() => locate(block)}>
-        <Swords size={16} />
-        Show {obstacle}
-      </button>
-    </>
-  );
+  const advice =
+    here && nav.trappedBy !== undefined
+      ? { kind: "guard" as const, at: nav.trappedBy }
+      : !here && !route && !closed
+        ? approach(w, nav, selected)
+        : undefined;
+  const redirect = (() => {
+    if (!advice) return null;
+    const { at, kind } = advice;
+    const place = locationName(w, at);
+    if (kind === "border") {
+      const court = flag(w, at) ?? (w.map[at]?.owner === 1 ? 1 : undefined);
+      if (court === undefined || !w.council) return null;
+      const status = pact(w, 0, court).status;
+      if (status === "Alliance" || status === "War") return null;
+      const vote =
+        w.mandate?.path === "accord" &&
+        w.mandate.sites.includes(at) &&
+        w.map[at].owner === court;
+      return (
+        <div className="routeLead">
+          <small>
+            <Handshake size={15} /> {nameOf(w, court)} · {status}
+          </small>
+          <p>
+            {vote
+              ? "An alliance will count this seat toward your accord while this house holds it."
+              : court === 1
+                ? "The truce must expire before your armies can fight again."
+                : "The border at " +
+                  place +
+                  " is closed. An alliance opens passage through this land."}
+          </p>
+          <button
+            className="secondary royalAction"
+            onClick={() => consult(court)}
+          >
+            Review treaties <ChevronRight size={15} />
+          </button>
+        </div>
+      );
+    }
+    const trip = nav.plan(at);
+    if (!trip) return null;
+    const obstacle = castleTown(w.chapter, at)
+      ? "Castle Town · " + place
+      : !siteAt(w, at)
+        ? "Rival army"
+        : place;
+    const scout = kind === "scout";
+    return (
+      <div className="routeLead">
+        <small>
+          <Compass size={15} />{" "}
+          {kind === "guard" ? "Road blocked" : scout ? "Scout" : "Advance"} ·{" "}
+          {trip.cost} MP · {trip.days ? "Day " + (w.day + trip.days) : "Today"}
+        </small>
+        <p>
+          {scout
+            ? "The road disappears into the fog. Ride to the edge of your chart to scout ahead."
+            : kind === "advance"
+              ? "The full route is unknown. Defeat the guards at " +
+                obstacle +
+                " to explore beyond them."
+              : (nav.board.region[nav.board.at(p.position)] === at
+                  ? "Your army is inside guarded territory."
+                  : "Guards block the route.") +
+                " Defeat " +
+                obstacle +
+                " first."}
+        </p>
+        <button
+          className="secondary royalAction"
+          onClick={() => {
+            setPreview({ at, goal: selected, day: w.day });
+            locate(at);
+          }}
+        >
+          {scout ? <Compass size={16} /> : <Swords size={16} />}
+          {scout ? "Preview route" : "Show " + obstacle}
+        </button>
+      </div>
+    );
+  })();
   if (!v) {
     const prize =
       boardFor(w).finds.has(selected) && !w.taken?.includes(selected);
@@ -1730,6 +1811,7 @@ function Destination({
         : undefined;
     return (
       <section className="destination">
+        {back}
         <small>
           {here
             ? "Your company"
@@ -1842,6 +1924,7 @@ function Destination({
                         : "March here";
   return (
     <section className="destination">
+      {back}
       <small>
         {siteTitle} ·{" "}
         {here
@@ -1928,13 +2011,14 @@ function Destination({
             Free the captives here to recruit an Epic knight at the tavern.
           </p>
         )}
-      {foreign !== undefined && (
-        <p>
-          {nameOf(w, foreign)} · {pact(w, 0, foreign).status}
-          {w.sides[foreign].court?.seat === selected ? " · Capital" : ""}
-        </p>
-      )}
-      {protectedSite(w, 0, selected) && (
+      {foreign !== undefined &&
+        !(advice?.kind === "border" && advice.at === selected && redirect) && (
+          <p>
+            {nameOf(w, foreign)} · {pact(w, 0, foreign).status}
+            {w.sides[foreign].court?.seat === selected ? " · Capital" : ""}
+          </p>
+        )}
+      {!redirect && protectedSite(w, 0, selected) && (
         <p>
           {foreign !== undefined && pact(w, 0, foreign).status === "Alliance"
             ? "Allied territory · Travel through the surrounding land without capturing this site."

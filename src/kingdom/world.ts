@@ -70,6 +70,7 @@ import {
 import {
   type Winter,
   createWinter,
+  openPass,
   winterRoads,
   dusk,
   siegeWeather,
@@ -707,6 +708,69 @@ export function navigation(w: World, s: Side) {
     trappedBy,
   };
 }
+type Waypoint = { kind: "guard" | "advance" | "scout" | "border"; at: number };
+
+// Prefer an actual obstruction on a charted road. Across gaps in the chart,
+// find a reachable edge from which the company can extend its sight.
+export function approach(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  to: number,
+  side: Side = 0,
+): Waypoint | undefined {
+  const b = nav.board,
+    p = w.sides[side];
+  if (
+    companyAt(p, to) ||
+    nav.plan(to) ||
+    (to === home[other(side)] && !ready(w, side)) ||
+    (nav.sites.get(to)?.kind === "P" && !openPass(w, to))
+  )
+    return;
+  if (protectedSite(w, side, to)) return { kind: "border", at: to };
+  const obstruction = obstructionOnRoad(w, nav, to, side);
+  if (obstruction || !nav.sites.has(to)) return obstruction;
+  const goal = b.at(to),
+    start = b.at(p.position);
+  let best: Waypoint | undefined;
+  let score = Infinity;
+  // A destination can be public even when its surrounding terrain is not.
+  // Never search beyond the explored mask or infer routes from unseen roads.
+  for (let k = 0; k < nav.dist.length; k++) {
+    if (!Number.isFinite(nav.dist[k]) || k === start) continue;
+    const id = b.ids[k],
+      zone = b.region[k];
+    const distance = range(k, goal, b.cols);
+    const cost = distance + nav.dist[k] / 42;
+    if (cost >= score) continue;
+    const guarded = nav.areas.has(zone);
+    const at = guarded ? zone : id;
+    if (guarded && !nav.sites.has(at)) continue;
+    if (
+      !guarded &&
+      (nav.sites.has(at) ||
+        b.finds.has(at) ||
+        range(k, start, b.cols) < 5 ||
+        !(
+          (k % b.cols > 0 && !nav.allowed[k - 1]) ||
+          (k % b.cols < b.cols - 1 && !nav.allowed[k + 1]) ||
+          (k >= b.cols && !nav.allowed[k - b.cols]) ||
+          (k + b.cols < nav.allowed.length && !nav.allowed[k + b.cols])
+        ))
+    )
+      continue;
+    const border = guarded && protectedSite(w, side, at);
+    const rank = cost + (border ? 18 : 0);
+    if (rank >= score || (!border && !nav.plan(at)?.steps.length)) continue;
+    const rival =
+      !guarded && observed(w, side, at) && companyAt(w.sides[other(side)], at);
+    if (rival && !hidden(w.sides[other(side)], rival.id)) continue;
+    score = rank;
+    best = { kind: border ? "border" : guarded ? "advance" : "scout", at };
+  }
+  return best;
+}
+
 // A relaxed search explains a blocked route. Only real routes can issue orders.
 export function roadblock(
   w: World,
@@ -714,6 +778,15 @@ export function roadblock(
   to: number,
   side: Side = 0,
 ) {
+  const obstacle = obstructionOnRoad(w, nav, to, side);
+  return obstacle?.kind === "guard" ? obstacle.at : undefined;
+}
+function obstructionOnRoad(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  to: number,
+  side: Side,
+): Waypoint | undefined {
   const p = w.sides[side],
     b = nav.board;
   if (protectedSite(w, side, to) || companyAt(p, to) || nav.plan(to)) return;
@@ -722,7 +795,8 @@ export function roadblock(
     nav.sites.has(i) &&
     nav.areas.has(i) &&
     nav.plan(i)?.steps.length;
-  if (nav.trappedBy !== undefined && nav.trappedBy !== to) return nav.trappedBy;
+  if (nav.trappedBy !== undefined && nav.trappedBy !== to)
+    return { kind: "guard", at: nav.trappedBy };
   const direct = search(
     b,
     p.position,
@@ -738,7 +812,13 @@ export function roadblock(
   ).course(to, left(p), allowance(p), marchRecovery(w, p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
-    if (blocking(zone)) return zone;
+    if (blocking(zone)) return { kind: "guard", at: zone };
+    if (
+      nav.sites.has(zone) &&
+      nav.areas.has(zone) &&
+      protectedSite(w, side, zone)
+    )
+      return { kind: "border", at: zone };
     if (
       id !== to &&
       companyAt(w.sides[other(side)], id) &&
@@ -746,7 +826,7 @@ export function roadblock(
       !hidden(w.sides[other(side)], companyAt(w.sides[other(side)], id)!.id) &&
       nav.plan(id)
     )
-      return id;
+      return { kind: "guard", at: id };
   }
 }
 // Pick a useful post from the current route, then recalculate the cheapest
@@ -2570,7 +2650,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       ),
     );
   const escorts = relief ? [] : escortTargets(w, 1);
-  const approach = relief ? distanceToBlockade(p.position) : 0;
+  const fromBlockade = relief ? distanceToBlockade(p.position) : 0;
   const contested = keepCount(w, 0) >= 4;
   const reclaim = canRatify(w)
     ? w.mandate!.sites.filter(
@@ -2595,13 +2675,16 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   // A pass can be closed even when its keep is close on the map. Prefer
   // a capture this turn to a long march through a different valley.
   const strike = targets.find((id) => nav.plan(id)?.today.at(-1) === id);
-  const step =
-    strike ??
-    (targets.length
-      ? nav.plan(targets[0])
-        ? targets[0]
-        : roadblock(w, nav, targets[0], 1)
-      : undefined);
+  const target = strike ?? targets[0];
+  const next =
+    target !== undefined && !nav.plan(target)
+      ? approach(w, nav, target, 1)
+      : undefined;
+  const step = next?.kind === "border" ? undefined : (next?.at ?? target);
+  if (step !== undefined && !pathsTo.has(step)) {
+    const trip = nav.plan(step);
+    if (trip) pathsTo.set(step, trip.steps);
+  }
   const priority = (at: number) => {
     if (at === strike && reclaim.length) return 950;
     if (at === strike && winsAtDawn(w, 0)) return 950;
@@ -2718,7 +2801,9 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           ashPriority(w, at) +
           courtPriority(w, at) +
           winterPriority(w, at) +
-          (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
+          (relief
+            ? Math.min(70, fromBlockade - distanceToBlockade(at)) * 7
+            : 0) -
           nav.dist[nav.board.at(at)] / 40,
       };
     })

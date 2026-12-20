@@ -74,4 +74,19 @@ The baseline script ignores capitals and targets cheap fights. Its losses cannot
 
 Run `node scripts/reign-trials.mjs --accord` or `node scripts/reign-trials.mjs --assault` for 36 eastern campaigns with a 90-turn limit. The player develops its capital and army, pursues chapter seals and follows known routes to blocking forces. The accord player defends the seats during talks. The assault player seeks a siege.
 
-In the original accord run the Golden Hart captured two seats on Charter0 by day 10. The player had to abandon its ally or abandon talks. Counting allied seats raised negotiated victories from 16 to 22 in the same 36 starts. One rival won on the frontier, 13 wars remained open and talks reset 31 times. All 13 unfinished wars had the necessary seals. The 36 assault runs saw 23 player assaults, 18 wins, two defeats and 16 unfinished wars. Review access to neutral territories and scouting on Epic maps before drawing conclusions about difficulty. The script never renegotiates its starting alliances.
+In the original accord run the Golden Hart captured two seats on Charter0 by day 10. The player had to abandon its ally or abandon talks. Counting allied seats raised negotiated victories from 16 to 22 in the same 36 starts. One rival won on the frontier, 13 wars remained open and talks reset 31 times. All 13 unfinished wars had the necessary seals. The 36 assault runs saw 23 player assaults, 18 wins, two defeats and 16 unfinished wars. That earlier script never renegotiated its starting alliances.
+
+### Reaching distant seats
+
+Choose a seat or a known objective on the map. A blocked road points to a specific guard when possible. If the route is incomplete, the scouts suggest a reachable stretch of open ground or a guarded approach. The estimate shows movement cost and arrival day. Preview the march and return to your original objective without spending movement. The War table shows the same advice. A closed border opens Diplomacy with the relevant house first. Only the player can authorize a treaty.
+
+The rival can also scout toward a disputed seat or frontier keep. Both sides still use the ordinary movement rules. Guarded regions, fog, siege requirements and exhausted movement remain in force.
+
+| Eastern campaign strategy | Finished by day 90 before | Finished by day 90 now | Player wins now | Rival wins now | Still open |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Accord | 23/36 | 35/36 | 34 | 1 | 1 |
+| Assault | 20/36 | 36/36 | 36 | 0 | 0 |
+
+The same 72 starts now use the shared route advice, pursue visible armies on open ground, and pay for alliances when a court blocks progress. The two runs included 2,176 turns, 339 save restores and 30 interruptions to talks. The simulation changes and rival changes were tested together. These results measure whether a determined strategy can finish. They cannot establish how easily a new player will find a route or whether the rival puts up enough resistance.
+
+Run `node scripts/reign-trials.mjs --accord --long --case=34` to replay the remaining Cinder Throne war. The rival recaptured a seat in the last week of the initial test. The next successful three-dawn hold ended the war on turn 108. Cases are numbered from 0 to 35 by chapter and starting ally.

@@ -227,6 +227,37 @@
   font-size: 23px;
   margin-top: 5px;
 }
+.destination .returnToGoal {
+  margin-bottom: 12px;
+  white-space: normal;
+}
+.routeLead {
+  margin: 12px 0;
+  padding: 12px;
+  background: linear-gradient(120deg, #19374b99, #111821);
+  border: 1px solid #78b9d355;
+  border-left: 3px solid #78b9d3;
+  border-radius: 4px;
+}
+.destination .routeLead small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #aadcf3;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+}
+.routeLead small svg {
+  flex: none;
+}
+.destination .routeLead p {
+  margin: 8px 0 12px;
+  color: #e4e6ec;
+}
+.destination .routeLead .royalAction {
+  margin: 0;
+  white-space: normal;
+}
 .warTime h2 em {
   font: 12px Inter;
   color: var(--gold);
