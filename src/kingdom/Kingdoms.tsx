@@ -1106,9 +1106,11 @@ export function Realm({
                 <FrontierPanel
                   w={w}
                   locate={locateCompany}
-                  key={
-                    (frontierWatch(w).leader ?? "open") + "-" + w.marches.dawns
-                  }
+                  key={[
+                    frontierWatch(w).leader ?? "open",
+                    w.marches.dawns,
+                    w.marches.campaignUntil,
+                  ].join("-")}
                 />
               )}
               {tab === "Map" && !journey && !turn && (
@@ -1715,8 +1717,13 @@ function Destination({
     if (kind === "border") {
       const court = flag(w, at) ?? (w.map[at]?.owner === 1 ? 1 : undefined);
       if (court === undefined || !w.council) return null;
-      const status = pact(w, 0, court).status;
-      if (status === "Alliance" || status === "War") return null;
+      const treaty = pact(w, 0, court);
+      const status = treaty.status;
+      const keep =
+        selected === at &&
+        w.marches?.sites.includes(at) &&
+        w.map[at].owner === court;
+      if ((!keep && status === "Alliance") || status === "War") return null;
       const vote =
         w.mandate?.path === "accord" &&
         w.mandate.sites.includes(at) &&
@@ -1727,13 +1734,23 @@ function Destination({
             <Handshake size={15} /> {nameOf(w, court)} · {status}
           </small>
           <p>
-            {vote
-              ? "An alliance will count this seat toward your accord while this house holds it."
-              : court === 1
-                ? "The truce must expire before your armies can fight again."
-                : "The border at " +
-                  place +
-                  " is closed. An alliance opens passage through this land."}
+            {keep
+              ? status === "Truce"
+                ? "You can challenge this keep when the truce ends" +
+                  (treaty.expires ? " on day " + treaty.expires : "") +
+                  "."
+                : status === "Alliance"
+                  ? "Allied keeps do not count toward your four. Ending the alliance now would start a truce through day " +
+                    (w.day + 6) +
+                    "."
+                  : "Only keeps under your banner count. An alliance opens roads, but you must be at war to take this keep."
+              : vote
+                ? "An alliance will count this seat toward your accord while this house holds it."
+                : court === 1
+                  ? "The truce must expire before your armies can fight again."
+                  : "The border at " +
+                    place +
+                    " is closed. An alliance opens passage through this land."}
           </p>
           <button
             className="secondary royalAction"

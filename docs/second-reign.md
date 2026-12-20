@@ -130,3 +130,20 @@ After 90 days, 62 of 72 wars had ended. The player reached four in 37 wars. The 
 | East | 18 | 16 | 1 | 1 | 22 | 8 | 18 | 8 |
 
 Eastern Charter17 ended on day 145 after four interruptions, three on the last dawn. Eastern Charter29 on High crags stayed open after 150 turns and 17 rival assaults. Inspect that siege cycle before tuning the rival further. Starting ally, terrain and challenge selections vary together, so these runs cannot isolate any one factor.
+
+### Frontier offensive
+
+Two failed rival sieges less than 14 days apart redirect the rival's main company toward the keeps for the next 14 days in Epic frontier wars. A defeat at the gate or in the last stand counts once. Further failures during this order cannot extend it. An open approach to a keep takes precedence over a fresh gate assault, and the rival skips protected keeps. The usual campaign threats, support, retreat and relief decisions still matter. The rival can fall back on a siege when no keep approach is open.
+
+The Frontier panel shows the expiry day, one immediate defence and a counterattack if a company can reach a rival keep before the order ends. An active victory countdown takes priority. Allied keeps do not count for either main crown. Select a protected keep to inspect its treaty and see how long the border stays closed. Try [the two companies on day 24](http://localhost:5181/scripts/siege-review.html?frontier=shift). Osric can relieve Kestrel Hall while Aldric threatens Redoubt.
+
+#### Repeat siege checks
+
+Run `node scripts/reign-trials.mjs --frontier --long` with and without `--rival`. The table includes two extended runs using `--overtime --case=17` in the west and `--overtime --case=34` in the east. Gate battles count encounters presented for player resolution. Defeats against automatic militia can trigger an order without presenting a gate battle.
+
+| Start | Median end day | Player wins | Rival wins | Wars redirected | Orders | Gate battles | Most in one war |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| West | 55.5 | 14 | 22 | 2 | 3 | 13 | 5 |
+| East | 46.5 | 20 | 16 | 13 | 16 | 38 | 8 |
+
+Eastern Charter29 previously had 17 gate battles without a winner through turn 150. It ended on day 116 after five gate battles and two changes of strategy. Across all 72 seeds, 70 ended within 150 turns compared with 71 before the change. Eastern Charter34 ended on day 153 with a player win. Western Charter17 ended on day 176 with a rival win, no gate battles and no redirection. Both saw allied houses holding keeps. The scripted player pursued the frontier even when another route to victory was available. Revisit these two wars with a strategy that weighs alternative endings and treaty costs.

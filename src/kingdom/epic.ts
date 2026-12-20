@@ -173,7 +173,23 @@ export type Contest = {
   leader?: Side;
   dawns: number;
   winner?: Side;
+  // Day of a failed rival invasion. A second defeat can redirect the war.
+  repulsed?: number;
+  campaignUntil?: number;
 };
+export function frontierOffensive(w: World) {
+  return (w.marches?.campaignUntil ?? 0) >= w.day;
+}
+
+export function repelSiege(w: World) {
+  const c = w.marches;
+  if (!c || frontierOffensive(w)) return false;
+  const previous = c.repulsed;
+  c.repulsed = w.day;
+  if (!previous || w.day - previous >= 14) return false;
+  c.campaignUntil = w.day + 14;
+  return true;
+}
 export function keepSites(map: Place[]) {
   return marches.map(([, , x, z]) =>
     map.findIndex((v) => v.x === x && v.z === z),
@@ -198,6 +214,12 @@ export function validContest(w: World) {
     Array.isArray(c.sites) &&
     c.sites.length === marches.length &&
     keepSites(w.map).every((id, i) => id >= 0 && id === c.sites[i]) &&
+    (c.repulsed === undefined ||
+      (Number.isInteger(c.repulsed) &&
+        c.repulsed > 0 &&
+        c.repulsed <= w.day)) &&
+    (c.campaignUntil === undefined ||
+      (c.repulsed !== undefined && c.campaignUntil === c.repulsed + 14)) &&
     Number.isInteger(c.dawns) &&
     c.dawns >= 0 &&
     c.dawns <= 3 &&
@@ -214,6 +236,10 @@ export function validContest(w: World) {
 export function frontierDawn(w: World, report: (s: string) => void) {
   const c = w.marches;
   if (!c || w.winner !== undefined || w.pending) return;
+  if (c.campaignUntil !== undefined && c.campaignUntil < w.day) {
+    delete c.campaignUntil;
+    delete c.repulsed;
+  }
   const leader = ([0, 1] as const).find((s) => keepCount(w, s) >= 4);
   if (c.leader !== leader) {
     if (c.dawns)

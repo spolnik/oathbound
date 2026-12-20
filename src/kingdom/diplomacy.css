@@ -342,3 +342,41 @@
   top: auto;
   bottom: calc(100% + 8px + 27px * var(--label));
 }
+
+.marchPanel[data-offensive] {
+  border-top: 1px solid #e6a862;
+}
+.frontierOrders {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: linear-gradient(115deg, #533622a6, #171f2d);
+  border-left: 2px solid #e6a862;
+  line-height: 1.45;
+  color: #f8cb8f;
+}
+.frontierOrders svg {
+  flex: none;
+}
+.frontierOrders span {
+  display: block;
+  margin-top: 3px;
+  color: #e3ddcf;
+}
+
+.marchPanel button .keepTreaty {
+  color: #e7c68b;
+}
+.embassies .keepTerms {
+  padding: 8px 10px;
+  background: #080f185c;
+  border-left: 2px solid #c69b58;
+  line-height: 1.4;
+}
+.embassies .keepTerms b {
+  display:block;
+  color:#efd197;
+  margin-bottom: 4px;
+}

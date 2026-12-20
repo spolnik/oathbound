@@ -11,7 +11,8 @@ import { startWorld, sight, navigation } from "../src/kingdom/world";
 import { chooseClaim } from "../src/kingdom/counterclaim";
 import { xpAtLevel } from "../src/game";
 
-function frontier(defending: boolean) {
+function frontier(mode: string) {
+  const defending = mode === "defend" || mode === "shift";
   const w = startWorld(
     0,
     false,
@@ -33,6 +34,17 @@ function frontier(defending: boolean) {
   c.dawns = 2;
   for (const id of c.sites.slice(0, 4)) w.map[id].owner = c.leader;
   w.map[east].owner = defending ? 1 : 0;
+  if (mode === "shift") {
+    delete c.leader;
+    c.dawns = 0;
+    c.repulsed = 23;
+    c.campaignUntil = 37;
+    for (const id of c.sites.slice(2, 4)) w.map[id].owner = 1;
+    p.position = b.ids[b.points[east] - 1];
+    w.log.unshift(
+      "Day 23 · Your watch held Ironhold for a second time. Riders report fresh banners in the marches.",
+    );
+  }
   r.position = b.ids[b.points[defending ? west : east] - 1];
   p.save.roster.push(4, 5, 6, 7);
   p.companies = [
@@ -56,7 +68,7 @@ function frontier(defending: boolean) {
 
 function scenario() {
   const mode = new URLSearchParams(location.search).get("frontier");
-  if (mode !== null) return frontier(mode === "defend");
+  if (mode !== null) return frontier(mode);
   const w = startWorld(
     0,
     false,

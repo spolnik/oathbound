@@ -1,7 +1,7 @@
 // Play two weeks (eight with --long) with every alliance in each campaign.
 // --frontier plays 36 Epic wars over three landscapes. Add --rival to start in the east.
-// Exercise the real
-// court turn queue and battle resolver, then resume each war from a snapshot.
+// --long allows 150 turns. Add --overtime for a single --case=N through turn 210.
+// Exercise the real court turn queue and battle resolver, then resume each war from a snapshot.
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 const v = await createServer({
@@ -44,7 +44,21 @@ try {
   const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
   if (only !== undefined) assert.match(only, /^(?:[0-9]|[12][0-9]|3[0-5])$/);
   const extended = process.argv.includes("--long");
-  const days = route || frontier ? (extended ? 150 : 90) : extended ? 56 : 14;
+  const overtime = process.argv.includes("--overtime");
+  if (overtime)
+    assert.ok(
+      frontier && only !== undefined,
+      "Use --overtime with --frontier --case=N",
+    );
+  const days = overtime
+    ? 210
+    : route || frontier
+      ? extended
+        ? 150
+        : 90
+      : extended
+        ? 56
+        : 14;
   const { chooseClaim, pledged, supportsAccord } = await load("counterclaim");
   const { campaign, home } = await load("realms");
   // The baseline stays a load test. Only the governed player seeks victory.
@@ -75,6 +89,9 @@ try {
             defended: 0,
             broken: 0,
             finalDawn: 0,
+            redirected: 0,
+            shifts: 0,
+            mostAssaults: 0,
             player: 0,
             rival: 0,
           },
@@ -112,6 +129,11 @@ try {
         rules,
       );
       const tag = chapter + "/" + ally;
+      // Only gates the human player would fight are in this counter.
+      // Automatic militia holds can trigger a shift too.
+      const initialGateBattles = totals.rivalAssaults;
+      let shiftUntil = 0,
+        shifts = 0;
       let fourth,
         resets = 0,
         lastStand = 0;
@@ -314,6 +336,10 @@ try {
           resets++;
           if (closing) lastStand++;
         }
+        if (frontier && w.marches.campaignUntil > shiftUntil) {
+          shiftUntil = w.marches.campaignUntil;
+          shifts++;
+        }
         if (streak && !w.mandate?.dawns) totals.interruptions++;
         totals.turns++;
         if (day % 7 === 0 || w.winner !== undefined) {
@@ -359,6 +385,10 @@ try {
         if (resets) c.defended++;
         c.broken += resets;
         c.finalDawn += lastStand;
+        const attacks = totals.rivalAssaults - initialGateBattles;
+        if (shifts) c.redirected++;
+        c.shifts += shifts;
+        c.mostAssaults = Math.max(c.mostAssaults, attacks);
         if (w.marches.winner === 0) c.player++;
         if (w.marches.winner === 1) c.rival++;
         console.log(
@@ -373,6 +403,10 @@ try {
           resets,
           "final",
           lastStand,
+          "assaults",
+          attacks,
+          "shifts",
+          shifts,
           "outcome",
           w.marches.winner === undefined
             ? w.winner === undefined

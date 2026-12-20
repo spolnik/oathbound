@@ -5714,3 +5714,100 @@ test("Epic defence rehearsal keeps the supply badge clear and offers a real defe
   await page.reload();
   await expect(page.locator(".keepRoute")).toContainText("Preview defence");
 });
+
+for (const width of [390, 1366])
+  test(
+    "Epic offers a counterattack or relief after two failed sieges at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/scripts/siege-review.html?frontier=shift");
+      const panel = page.locator(".marchPanel");
+      await expect(panel.locator("summary")).toContainText(
+        "Frontier offensive",
+      );
+      await expect(panel.locator(".frontierOrders")).toContainText(
+        "through day 37",
+      );
+      await expect(panel.locator(".keepRoute")).toHaveCount(2);
+      await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+        timeout: 15000,
+      });
+      if (width === 390) {
+        await panel.locator("summary").click();
+        await panel.locator("summary").click();
+      }
+      await expect(
+        panel.getByRole("button", { name: /Preview attack/ }),
+      ).toBeInViewport();
+      await page.screenshot({ path: ".cache/shift-" + width + ".jpg" });
+      for (const [role, id, at] of [
+        ["defence", 2, "Kestrel Hall"],
+        ["attack", 1, "Redoubt"],
+      ] as const) {
+        await panel
+          .getByRole("button", { name: new RegExp("Preview " + role) })
+          .click();
+        await expect(
+          button(page, new RegExp("Lead army " + id)),
+        ).toHaveAttribute("aria-pressed", "true");
+        await expect(button(page, new RegExp("Lead army " + id))).toContainText(
+          "250 MP",
+        );
+        await expect(page.locator(".destination h2")).toContainText(at);
+      }
+      await expect(page.locator(".warTime")).toContainText("Day 24");
+    },
+  );
+
+test("Epic explains how allied keeps affect the count before changing a treaty", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const w = startWorld(
+      0,
+      false,
+      false,
+      undefined,
+      "River",
+      4,
+      true,
+      "downs",
+      true,
+    ),
+    book = emptyBook();
+  w.day = 17;
+  w.seenScenes = [0, 1];
+  w.sides[0].save.gold = 800;
+  for (const id of w.marches!.sites.slice(0, 3)) w.map[id].owner = 2;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 17").click();
+  const panel = page.locator(".marchPanel");
+  await panel.locator("summary").click();
+  await expect(panel.locator(".keepBlocked")).toContainText("3 keeps");
+  const select = () =>
+    panel.getByRole("button", { name: /Kestrel Hall/ }).click();
+  await select();
+  const prompt = page.locator(".destination .routeLead");
+  await expect(prompt).toContainText("must be at war");
+  await button(page, "Review treaties").click();
+  const terms = page.locator(".embassies article").first();
+  await expect(terms).toHaveAttribute("aria-label", w.sides[2].court!.name);
+  await expect(terms.locator(".keepTerms")).toContainText("Kestrel Hall");
+  await expect(terms.locator(".keepTerms")).toContainText(
+    "Only your own keeps count",
+  );
+  await terms.getByRole("button", { name: /Ally/ }).click();
+  await button(page, "Back to map").click();
+  await expect(panel.locator(".keepTreaty").first()).toContainText("Allied");
+  await select();
+  await expect(prompt).toContainText("Allied keeps do not count");
+  await button(page, "Review treaties").click();
+  await terms.getByRole("button", { name: /End alliance/ }).click();
+  await expect(terms.locator(".keepTerms")).toContainText("day 24");
+  await button(page, "Back to map").click();
+  await expect(panel.locator(".keepTreaty").first()).toContainText(
+    "Truce ends day 24",
+  );
+});

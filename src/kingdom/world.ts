@@ -16,6 +16,8 @@ import {
 } from "./reign";
 import {
   frontierDawn,
+  frontierOffensive,
+  repelSiege,
   winsAtDawn,
   keepSites,
   keepCount,
@@ -2060,8 +2062,18 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
         ".",
     );
   }
-  if (!attackingWin && (type === "gate" || type === "last"))
+  if (!attackingWin && (type === "gate" || type === "last")) {
     crackKeep(w, other(attacker));
+    if (attacker === 1 && repelSiege(w))
+      note(
+        w,
+        "Twice repelled at " +
+          v.name +
+          ". The rival turns to the frontier keeps through day " +
+          w.marches!.campaignUntil +
+          ".",
+      );
+  }
   if (!attackingWin && !duel) {
     if (v?.fortified) note(w, "The defenders held " + v.name + ".");
     return;
@@ -2675,6 +2687,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const escorts = relief ? [] : escortTargets(w, 1);
   const fromBlockade = relief ? distanceToBlockade(p.position) : 0;
   const contested = keepCount(w, 0) >= 4;
+  const offensive = frontierOffensive(w);
   const reclaim = canRatify(w)
     ? w.mandate!.sites.filter(
         (id) => supportsAccord(w, id) && !protectedSite(w, 1, id),
@@ -2684,10 +2697,14 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     ? reclaim
     : w.marches &&
         (contested ||
+          offensive ||
           (level >= 8 && (activeId(p) !== 0 || !p.companies?.length)))
       ? w.marches.sites
           .filter(
-            (i) => w.map[i].owner !== 1 && (!contested || w.map[i].owner === 0),
+            (i) =>
+              w.map[i].owner !== 1 &&
+              (!contested || w.map[i].owner === 0) &&
+              !protectedSite(w, 1, i),
           )
           .sort(
             (a, b) =>
@@ -2698,12 +2715,32 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   // A pass can be closed even when its keep is close on the map. Prefer
   // a capture this turn to a long march through a different valley.
   const strike = targets.find((id) => nav.plan(id)?.today.at(-1) === id);
-  const target = strike ?? targets[0];
-  const next =
-    target !== undefined && !nav.plan(target)
-      ? approach(w, nav, target, 1)
-      : undefined;
-  const step = next?.kind === "border" ? undefined : (next?.at ?? target);
+  let step = strike;
+  if (step === undefined && offensive && !reclaim.length) {
+    // When the gate has held, commit to an open road even if another
+    // frontier looks closer across a mountain range or a closed border.
+    let cost = Infinity;
+    for (const id of targets) {
+      const plan = nav.plan(id);
+      if (plan?.steps.length && plan.cost < cost) {
+        step = id;
+        cost = plan.cost;
+      }
+    }
+  }
+  if (step === undefined)
+    for (const id of targets) {
+      if (nav.plan(id)) {
+        step = id;
+        break;
+      }
+      const next = approach(w, nav, id, 1);
+      if (next && next.kind !== "border") {
+        step = next.at;
+        break;
+      }
+      if (!offensive) break;
+    }
   if (step !== undefined && !pathsTo.has(step)) {
     const trip = nav.plan(step);
     if (trip) pathsTo.set(step, trip.steps);
@@ -2716,7 +2753,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
       return 720;
     if (relief && losses.includes(at)) return 600;
-    if (at === step) return contested || reclaim.length ? 630 : 235;
+    if (at === step)
+      return contested || reclaim.length ? 630 : offensive ? 520 : 235;
     if (at === nextSeat) return 540;
     if (escorts.includes(at)) return 530;
     // A wing takes the grain road and silences the home guard while the
@@ -2759,7 +2797,12 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     return 0;
   };
   const candidates = [...pathsTo]
-    .filter(([at, path]) => path.length && !avoidClash(w, 1, at))
+    .filter(
+      ([at, path]) =>
+        path.length &&
+        !(offensive && step !== undefined && at === home[0]) &&
+        !avoidClash(w, 1, at),
+    )
     .map(([at, path]) => {
       const v = siteAt(w, at);
       if (!v) return { at, path, value: priority(at) + (w.day > 14 ? 28 : 3) };

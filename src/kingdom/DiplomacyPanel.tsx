@@ -62,6 +62,9 @@ export function DiplomacyPanel({
             r = pact(w, 0, i),
             seat = seatOf(w, i),
             name = nameOf(w, i);
+          const keeps = w.marches?.sites
+            .filter((id) => w.map[id].owner === i)
+            .map((id) => w.map[id].name);
           const Banner =
             r.status === "Alliance"
               ? Handshake
@@ -116,6 +119,18 @@ export function DiplomacyPanel({
                       >
                         Decline
                       </button>
+                    </p>
+                  )}
+                  {!!keeps?.length && (
+                    <p className="keepTerms">
+                      <b>{keeps.join(" · ")}</b>
+                      {r.status === "War"
+                        ? "Only captured keeps count. A truce closes the border."
+                        : r.status === "Truce"
+                          ? "You can attack when the truce ends" +
+                            (r.expires ? " on day " + r.expires : "") +
+                            "."
+                          : "Only your own keeps count toward four. An alliance grants passage and protects their keeps."}
                     </p>
                   )}
                   <div className="treaties">

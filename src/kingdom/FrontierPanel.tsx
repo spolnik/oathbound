@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Castle, Route, Swords } from "lucide-react";
+import { Castle, Route, Swords, Flag } from "lucide-react";
 import { names } from "../game";
 import { activeId, armies, selectArmy } from "./armies";
-import { keepCount, marches, winsAtDawn } from "./epic";
+import { frontierOffensive, keepCount, marches, winsAtDawn } from "./epic";
 import { keepThreat, scoutReach } from "./exposure";
 import { pact } from "./pacts";
 import { navigation, type World } from "./world";
@@ -31,10 +31,15 @@ export function frontierRoutes(w: World) {
       return threat ? [[at, names[threat.a.team[0]]] as const] : [];
     }),
   );
-  const targets =
-    leader === 1
+  // During a change of strategy, offer a counterstroke alongside relief.
+  // Never advise an irrelevant attack when our own victory is imminent.
+  const shift = leader === undefined && frontierOffensive(w);
+  const targets = [
+    ...(leader === 1 ? [] : threats.keys()),
+    ...(leader === 1 || shift
       ? keeps.filter((at) => w.map[at].owner === 1)
-      : [...threats.keys()];
+      : []),
+  ];
   const routes = targets.length
     ? armies(w.sides[0])
         .flatMap((army) => {
@@ -44,27 +49,53 @@ export function frontierRoutes(w: World) {
           const chart = current ? nav : navigation(copy, 0);
           return targets.flatMap((at) => {
             const plan = chart.plan(at);
-            if (
-              !plan?.steps.length ||
-              w.day + plan.days >= (leader === 1 ? deadline : w.day + 1)
-            )
-              return [];
-            return [{ army, at, arrival: w.day + plan.days, cost: plan.cost }];
+            const attack = w.map[at].owner === 1;
+            const lastDay = !attack
+              ? w.day
+              : shift
+                ? w.marches!.campaignUntil!
+                : deadline - 1;
+            if (!plan?.steps.length || w.day + plan.days > lastDay) return [];
+            return [
+              { army, at, attack, arrival: w.day + plan.days, cost: plan.cost },
+            ];
           });
         })
         .sort((a, b) => a.arrival - b.arrival || a.cost - b.cost)
     : [];
-  return { threats, fastest: routes[0] };
+  const relief = routes.find((r) => !r.attack);
+  const counter = routes.find((r) => r.attack);
+  return {
+    threats,
+    fastest: relief ?? counter,
+    alternative: relief && counter,
+  };
 }
 
 function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
   const report = useMemo(() => frontierRoutes(w), [w]);
   const { ours, theirs, leader, deadline } = frontierWatch(w);
-  const route = report?.fastest;
+  const shift = frontierOffensive(w);
   const treaty = pact(w, 0, 1);
   const needed = theirs - 3;
+  const protectedKeeps = w.marches!.sites.filter((id) => {
+    const owner = w.map[id].owner;
+    return owner !== null && owner !== 0 && pact(w, 0, owner).status !== "War";
+  }).length;
   return (
     <>
+      {shift && (
+        <section className="frontierOrders">
+          <Flag size={16} aria-hidden="true" />
+          <div>
+            <b>Two sieges repelled</b>
+            <span>
+              The rival now favours keeps through day {w.marches!.campaignUntil}
+              . Keep a watch at home.
+            </span>
+          </div>
+        </section>
+      )}
       <p>
         {leader === 1 ? (
           <>
@@ -93,23 +124,34 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
           </>
         )}
       </p>
-      {route ? (
-        <button
-          className="keepRoute"
-          onClick={() => locate(route.at, route.army.id)}
-        >
-          <Route size={18} />
-          <span>
-            <strong>
-              Preview {leader === 1 ? "attack" : "defence"} ·{" "}
-              {w.map[route.at].name}
-            </strong>
-            {names[route.army.team[0]]} ·{" "}
-            {route.arrival === w.day ? "Today" : "Day " + route.arrival} ·{" "}
-            {route.cost} MP
-          </span>
-        </button>
-      ) : leader === 1 && report ? (
+      {protectedKeeps > 2 && (
+        <p className="keepBlocked">
+          {protectedKeeps} keeps are protected by treaties or neutral borders.
+          Select a keep to review treaties, or pursue your campaign goal.
+        </p>
+      )}
+      {[report?.fastest, report?.alternative].map(
+        (route) =>
+          route && (
+            <button
+              key={route.at}
+              className="keepRoute"
+              onClick={() => locate(route.at, route.army.id)}
+            >
+              <Route size={18} />
+              <span>
+                <strong>
+                  Preview {route.attack ? "attack" : "defence"} ·{" "}
+                  {w.map[route.at].name}
+                </strong>
+                {names[route.army.team[0]]} ·{" "}
+                {route.arrival === w.day ? "Today" : "Day " + route.arrival} ·{" "}
+                {route.cost} MP
+              </span>
+            </button>
+          ),
+      )}
+      {leader === 1 && report && !report.fastest ? (
         <p className="keepBlocked">
           {treaty.status !== "War"
             ? treaty.status +
@@ -124,6 +166,7 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
           const v = w.map[id],
             owner = v.owner;
           const danger = report?.threats.get(id);
+          const treaty = owner ? pact(w, 0, owner) : undefined;
           return (
             <button
               key={id}
@@ -144,6 +187,17 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
                       ? "Rival"
                       : w.sides[owner]?.court?.name}
               </span>
+              {treaty && treaty.status !== "War" && (
+                <span className="keepTreaty">
+                  {treaty.status === "Truce"
+                    ? treaty.expires
+                      ? "Truce ends day " + treaty.expires
+                      : "Truce"
+                    : treaty.status === "Neutral"
+                      ? "Neutral · Closed"
+                      : "Allied · No claim"}
+                </span>
+              )}
               {danger && <span className="keepRisk">{danger} in reach</span>}
             </button>
           );
@@ -161,12 +215,14 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
 export function FrontierPanel({ w, locate }: { w: World; locate: Locate }) {
   const { ours, leader } = frontierWatch(w);
   const urgent = winsAtDawn(w, 1);
-  const [expanded, expand] = useState(leader !== undefined);
+  const shift = frontierOffensive(w);
+  const [expanded, expand] = useState(leader !== undefined || shift);
   return (
     <details
       className="marchPanel"
       data-alert={urgent || undefined}
       data-leader={leader}
+      data-offensive={shift || undefined}
       open={expanded}
       onToggle={(e) => expand(e.currentTarget.open)}
     >
@@ -183,6 +239,8 @@ export function FrontierPanel({ w, locate }: { w: World; locate: Locate }) {
           "Stop rival by dawn"
         ) : leader === 1 ? (
           "Break their hold"
+        ) : shift && leader === undefined ? (
+          "Frontier offensive"
         ) : (
           <>Frontier · {ours > 4 ? ours + "/6" : ours + "/4"} keeps</>
         )}{" "}
