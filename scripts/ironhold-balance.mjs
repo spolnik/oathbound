@@ -36,6 +36,9 @@ const { chooseRoad } = await load("ironhold");
 const {
   appeal,
   appealOptions,
+  charterTargets,
+  grantCharter,
+  refusesVote,
   promiseSeat,
   proclaim,
   delegates,
@@ -173,6 +176,10 @@ function trial(seed, veteran, strategy) {
       const opt = appealOptions(w, 0);
       if (opt?.from.length && opt.targets.length)
         appeal(w, 0, opt.from[0], opt.targets[0]);
+    }
+    if (c.ceremony?.side === 1) {
+      const [at] = charterTargets(w, 0);
+      if (at !== undefined) grantCharter(w, 0, at);
     }
     visitDistricts();
     if (blockade) {
@@ -358,7 +365,9 @@ function trial(seed, veteran, strategy) {
       barns && !w.regions?.estates?.close ? storyGoal(w, barns) : undefined;
     const level =
       p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) / 4;
-    const royal = c.seats.filter((id) => w.map[id].owner !== 0);
+    const royal = c.seats.filter(
+      (id) => w.map[id].owner !== 0 && !refusesVote(w, 0, id),
+    );
     const missing = c.supply[1].filter((id) => w.map[id].owner !== 0);
     // A Builder invests in a forward camp. After a failed assault any
     // opening can adapt by targeting a supply village before retrying.
@@ -574,6 +583,7 @@ function trial(seed, veteran, strategy) {
         }
       : {}),
     ...(mail ? { letters: w.letters ?? {} } : {}),
+    charters: c.charters,
     appeals: [!!c.appeals?.[0], !!c.appeals?.[1]],
     escorts: Object.keys(c.escorts ?? {}).length,
     payroll: o.purse,

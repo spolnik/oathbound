@@ -455,3 +455,28 @@
   color: #b9dbe5;
   text-transform: none;
 }
+
+.succession .charter,
+.succession .freeTown {
+  border: 1px solid #63999270;
+  border-left: 3px solid #76c1aa;
+  color: #a7e4c9;
+  background: linear-gradient(110deg, #183435, #17212f);
+}
+.succession .freeTown,
+.charter strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.succession .freeTown {
+  margin: 12px 0;
+  padding: 10px 16px;
+  gap: 14px;
+}
+.freeTown > svg {
+  flex-shrink: 0;
+}
+.freeTown p {
+  margin: 4px 0 0;
+}

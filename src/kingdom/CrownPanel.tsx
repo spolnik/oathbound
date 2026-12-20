@@ -1,3 +1,4 @@
+import { canFortify, fortify, fortCost, fortPrice } from "./warfare";
 import { CouncilRoutes } from "./CouncilRoutes";
 import { orders, influence, patron } from "./tales";
 import { portrait } from "../art";
@@ -45,6 +46,12 @@ import {
 import type { World } from "./world";
 import {
   appeal,
+  charterCost,
+  charterTargets,
+  refusesVote,
+  replacementSeat,
+  grantCharter,
+  openSeats,
   appealFee,
   appealOptions,
   hearingAt,
@@ -120,6 +127,16 @@ export function CrownPanel({
       (id) => !present.includes(id) && !hearingAt(w, id),
     );
   const options = appealOptions(w, 0);
+  const petitions = charterTargets(w, 0);
+  const replacement = replacementSeat(w);
+  const exposed =
+    !c.charters?.[1] &&
+    votes >= 2 &&
+    votes <= 3 &&
+    (!c.ceremony || (c.ceremony.side === 0 && c.ceremony.dawn > w.day + 1))
+      ? openSeats(w, 0)
+      : [];
+  const short = charterCost - w.sides[0].save.gold;
   const estates = stories(w).find((e) => e.key === "estates");
   const embargo = localService(w, "estates");
   const sortie = breakout(w);
@@ -209,7 +226,7 @@ export function CrownPanel({
               ? c.ceremony.side
                 ? "Stop Darius before day " +
                   c.ceremony.dawn +
-                  ". Take enough pledged towns to leave him with fewer than three votes."
+                  ". Leave him with fewer than three votes."
                 : "Hold three votes until dawn on day " +
                   c.ceremony.dawn +
                   ". If you lose your majority, call the council again."
@@ -249,6 +266,116 @@ export function CrownPanel({
           </div>
         </section>
         <div>
+          {([0, 1] as const).map((s) => {
+            const freed = c.charters?.[s];
+            return freed ? (
+              <div key={s} className="freeTown" role="status">
+                <ShieldCheck size={21} />
+                <div>
+                  <strong>
+                    {visit(freed.at)} ·{" "}
+                    {w.map[freed.at].owner === null
+                      ? "Free town"
+                      : "Chartered town"}
+                  </strong>
+                  <p>
+                    {s ? "Darius" : "You"} funded the watch on day {freed.day}.
+                    The town refuses {s ? "your claim" : "Darius’s claim"} for
+                    the rest of the war.{" "}
+                    {w.map[freed.at].owner === null &&
+                      "Either army can fight the watch to claim the town."}
+                  </p>
+                  {!s && replacement !== undefined && (
+                    <p>
+                      Darius has sent Company III for a vote at{" "}
+                      {visit(replacement)}.{" "}
+                      {w.map[replacement].owner === 1
+                        ? "Take the town before the escort arrives."
+                        : "Secure the town and fortify it first."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : null;
+          })}
+          {c.ceremony?.side === 1 &&
+            !c.charters?.[0] &&
+            opposition.length === 3 && (
+              <div
+                className="crownAppeal charter"
+                aria-label="Free town charter"
+                role="group"
+              >
+                <strong>
+                  <ShieldCheck size={18} /> Back a free town
+                </strong>
+                {petitions.length ? (
+                  <>
+                    <p>
+                      Stop the coronation once per war, even without a vote. Pay{" "}
+                      {charterCost} gold to free one town. Its watch fights both
+                      armies. It will never vote for Darius again this war.
+                    </p>
+                    {short > 0 && <p>You need {short} more gold.</p>}
+                    <div>
+                      {petitions.map((at) => (
+                        <button
+                          className="secondary"
+                          key={at}
+                          disabled={short > 0}
+                          onClick={() =>
+                            edit((next) => grantCharter(next, 0, at))
+                          }
+                        >
+                          Free {w.map[at].name} · {charterCost} gold
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p>
+                    All three towns have forts, companies, escorts or a charter.
+                    Break their supply lines or take a town.
+                  </p>
+                )}
+              </div>
+            )}
+          {exposed.length > 0 && (
+            <div
+              className="crownAppeal charter"
+              role="group"
+              aria-label="Protect council towns"
+            >
+              <strong>
+                <ShieldCheck size={18} /> Protect your towns
+              </strong>
+              <p>
+                If you hold three votes, Darius can pay {charterCost} gold to
+                free one town
+                {c.ceremony
+                  ? " on day " + (c.ceremony.dawn - 1)
+                  : " a day before your coronation"}
+                . You lose that vote for the war. Secure a fourth vote, post a
+                company, use an escort or build a fort.
+              </p>
+              <p>
+                Each fort costs {fortCost(w, 0)} gold, {fortPrice.wood} wood and{" "}
+                {fortPrice.stone} stone.
+              </p>
+              <div>
+                {exposed.map((at) => (
+                  <button
+                    className="secondary"
+                    key={at}
+                    disabled={!canFortify(w, 0, at)}
+                    onClick={() => edit((next) => fortify(next, 0, at))}
+                  >
+                    Fortify {w.map[at].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {open && (
             <CouncilRoutes
               w={w}
@@ -337,16 +464,29 @@ export function CrownPanel({
                 </>
               )}
             </div>
-          ) : warning && !c.appeals?.[0] ? (
+          ) : warning && (!c.appeals?.[0] || !c.charters?.[0]) ? (
             <div className="crownAppeal">
               <strong>
                 Darius has {opposition.length} active{" "}
                 {opposition.length === 1 ? "vote" : "votes"}
               </strong>
               <p>
-                At three votes he can call a coronation. Hold a voting town and
-                save {appealFee} gold to challenge him, or take a pledged town
-                now.
+                Darius can call a coronation with three votes. Take a pledged
+                town now.
+                {!c.appeals?.[0] && (
+                  <>
+                    {" "}
+                    With a vote of your own, you can challenge him for{" "}
+                    {appealFee} gold.
+                  </>
+                )}
+                {!c.charters?.[0] && (
+                  <>
+                    {" "}
+                    Save {charterCost} gold to free an unprotected town if he
+                    calls the vote.
+                  </>
+                )}
               </p>
             </div>
           ) : null}
@@ -407,19 +547,21 @@ export function CrownPanel({
                     disabled={!promiseSeat(w, 0, id, false)}
                     onClick={() => edit((next) => promiseSeat(next, 0, id))}
                   >
-                    {hearingAt(w, id)
-                      ? "Hearing · Day " + hearingAt(w, id)!.until
-                      : pledged
-                        ? present.includes(id)
-                          ? "Pledged"
-                          : "Cut off"
-                        : rival
-                          ? opposition.includes(id)
-                            ? "Backs Darius"
-                            : "Darius · Cut off"
-                          : w.map[id].owner === 0
-                            ? "Pay for works"
-                            : "Capture first"}
+                    {refusesVote(w, 0, id)
+                      ? "Refuses you"
+                      : hearingAt(w, id)
+                        ? "Hearing · Day " + hearingAt(w, id)!.until
+                        : pledged
+                          ? present.includes(id)
+                            ? "Pledged"
+                            : "Cut off"
+                          : rival
+                            ? opposition.includes(id)
+                              ? "Backs Darius"
+                              : "Darius · Cut off"
+                            : w.map[id].owner === 0
+                              ? "Pay for works"
+                              : "Capture first"}
                   </button>
                 </article>
               );

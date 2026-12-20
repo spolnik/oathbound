@@ -1,3 +1,4 @@
+import { charterWar } from "../tests/charterWar";
 import { test, expect, type Page } from "@playwright/test";
 import { muster as clanVoices, clans, belfry } from "../src/kingdom/cinder";
 import { readFile } from "node:fs/promises";
@@ -1259,6 +1260,79 @@ test("Kingdoms Grand reveals districts and retains its scale after reload", asyn
   expect(weather.y).toBeGreaterThan(meter.y + meter.height);
   await page.screenshot({ path: ".cache/grand-touch.jpg" });
   expect(errors).toEqual([]);
+});
+
+test("Grand council can free a town without a delegate and remembers its independence", async ({
+  page,
+}) => {
+  const w = charterWar(1),
+    book = emptyBook();
+  const town = w.map[w.road!.seats[1]].name;
+  const target = w.road!.seats[3];
+  w.map[target].owner = null;
+  w.sides[1].save.roster.push(21, 22, 23, 24);
+  w.sides[1].companies = [
+    { id: 1, position: 11, moves: 2, team: [21, 22] },
+    { id: 2, position: 12, moves: 2, team: [23, 24] },
+  ];
+  book.games[0] = w;
+  await page.setViewportSize({ width: 1366, height: 840 });
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+      timeout: 15000,
+    });
+  };
+  await resume();
+  await button(page, /Stop Darius/).click();
+  const dialog = page.getByRole("dialog", { name: "War council" });
+  await expect(
+    dialog.getByRole("group", { name: "Free town charter" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: ".cache/charter-offer.jpg",
+    animations: "disabled",
+  });
+  await button(page, "Free " + town + " · 800 gold").click();
+  await expect(dialog.locator(".freeTown")).toContainText(town);
+  await expect(dialog.locator(".freeTown")).toContainText("refuses Darius");
+  await expect(dialog.locator(".royalBallot")).toContainText("Darius · 2");
+  await button(page, "Close council").click();
+  await page.reload();
+  await resume();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, /War council/).click();
+  await expect(dialog.locator(".freeTown")).toContainText(town);
+  await expect(dialog.locator(".freeTown")).toContainText("Company III");
+  await expect(
+    dialog
+      .locator(".freeTown")
+      .getByRole("button", { name: w.map[target].name }),
+  ).toBeVisible();
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await page.screenshot({
+    path: ".cache/charter-mobile.jpg",
+    animations: "disabled",
+  });
+});
+test("Grand council offers a fort for each exposed vote", async ({ page }) => {
+  const w = charterWar(0),
+    book = emptyBook();
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, /Defend the crown/).click();
+  const protection = page.getByRole("group", { name: "Protect council towns" });
+  await expect(protection.getByRole("button")).toHaveCount(2);
+  await button(page, "Fortify " + w.map[w.road!.seats[0]].name).click();
+  await expect(protection.getByRole("button")).toHaveCount(1);
+  await protection.getByRole("button").click();
+  await expect(protection).toHaveCount(0);
 });
 
 test("Kingdoms downloads a named turn and imports an independent branch", async ({

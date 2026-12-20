@@ -181,6 +181,14 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
         : w.winter
           ? winterOrders(w, q, ally)
           : bellOrders(w, q);
+  const estate = w.map[q.at];
+  if (q.type === "neutral" && estate?.owner === null && estate.fortified)
+    orders.push({
+      friendly: false,
+      effects: ["shield", "guard"],
+      label: "Free town watch",
+      turns: 2,
+    });
   const favour = battleFavour(w, q);
   if (favour)
     orders.push({

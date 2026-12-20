@@ -303,6 +303,8 @@ import {
   type Succession,
   charter,
   crownPriority,
+  refusesVote,
+  replacementSeat,
   carryingVote,
   escortTargets,
   endFieldWar,
@@ -422,7 +424,7 @@ export const leader = (w: World, s: Side) =>
   s === 0 ? "Your company" : names[campaign[w.chapter].enemy];
 export const wounded = (w: World, s: Side, id: number) =>
   injuryDays(w.sides[s], id, w.day);
-function note(w: World, t: string) {
+export function note(w: World, t: string) {
   w.log.unshift("Day " + w.day + " · " + t);
   w.log.length = Math.min(60, w.log.length);
 }
@@ -992,6 +994,7 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (w.patrols.includes(i)) return true;
   if (v.kind === "C") return false;
   if (v.owner !== null) return v.owner !== s && !!(v.fortified || v.trap);
+  if (v.fortified) return true;
   if (v.next > w.day) return false;
   return v.level > 1 || !production[v.kind] || v.kind === "T";
 }
@@ -2375,7 +2378,9 @@ export function avoidClash(w: World, s: Side, at: number) {
   // A last attempt to interrupt a coronation is worth risking the company.
   const road = w.road;
   return !(
-    road?.ceremony?.side === other(s) && road.pledges[other(s)].includes(at)
+    road?.ceremony?.side === other(s) &&
+    road.ceremony.dawn === w.day + 1 &&
+    road.pledges[other(s)].includes(at)
   );
 }
 // Advance toward public objectives by distance gained from this camp.
@@ -2416,7 +2421,7 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
   const aims = contested
     ? c.pledges[0]
     : c.intention === "Coronation"
-      ? c.seats.filter((id) => w.map[id].owner !== 1)
+      ? c.seats.filter((id) => w.map[id].owner !== 1 && !refusesVote(w, 1, id))
       : c.intention === "Surrender"
         ? c.supply[0].filter((id) => w.map[id].owner !== 1)
         : [];
@@ -2440,6 +2445,13 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   // With three companies, send the third toward a public objective even
   // during a siege. The first two can fight together on the threatened road.
   const detached = activeId(p) === 2 ? w.road : undefined;
+  const seat = detached ? replacementSeat(w) : undefined;
+  const nextSeat =
+    seat === undefined
+      ? undefined
+      : nav.plan(seat)
+        ? seat
+        : roadblock(w, nav, seat, 1);
   const level =
     p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) /
     p.save.team.length;
@@ -2459,6 +2471,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
       return 720;
     if (relief && losses.includes(at)) return 600;
+    if (at === nextSeat) return 540;
     if (escorts.includes(at)) return 530;
     // A wing takes the grain road and silences the home guard while the
     // main company marches on the gates.
@@ -2475,7 +2488,12 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       if (detached.ceremony?.side === 0 && detached.pledges[0].includes(at))
         return 275;
       if (at === home[0]) return 80;
-      if (detached.seats.includes(at) && w.map[at].owner !== 1) return 98;
+      if (
+        detached.seats.includes(at) &&
+        w.map[at].owner !== 1 &&
+        !refusesVote(w, 1, at)
+      )
+        return 98;
       if (detached.supply[0].includes(at) && w.map[at].owner !== 1) return 72;
       return advance(at);
     }

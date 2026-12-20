@@ -138,6 +138,7 @@ export function roadArrival(w: World, s: Side, id: number) {
   if (
     !s &&
     id === c.seats[0] &&
+    c.charters?.[1]?.at !== id &&
     o.purse === "escort" &&
     o.escort === activeId(p) &&
     w.map[id].owner === 0 &&

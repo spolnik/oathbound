@@ -23,6 +23,31 @@ If a supported company lost with the winner still at 60% HP or higher, scouts ma
 
 If two rival armies have survivors after round 40, the defending army holds the field. The attacker retreats and the winner takes the same spoils as in other victories. This applies to the main rival and border wars. It leaves the timer on dungeon, campaign and neutral fights unchanged.
 
+## Ironhold free towns
+
+If Darius calls a coronation with exactly three votes, the War council offers three ways to break his majority.
+
+- March on a town or cut its supply line. The route preview now prefers an approachable road guard over a direct fight that scouts rate outmatched. Automated commanders reserve desperate attacks on a pledged seat for the final day. The player can still order a risky attack at any time.
+- Spend 400 gold and one active vote on a hearing. Both delegates sit out for up to seven days.
+- Spend 800 gold to back a town's independence once per war. The charter cancels the ceremony immediately. A neutral watch holds the town against both sides. Either side can win its income by defeating the watch. Only the sponsor can earn its vote by fulfilling the town's request. A fort, posted company, escort or existing charter protects a town. A fourth active vote protects the ceremony from both political challenges.
+
+Darius can use the same charter one day before the player's ceremony if he cannot appeal. Check **Protect your towns** in the council to fortify exposed towns directly. After losing a vote to a charter, Darius can send Company III to secure a replacement. The council names the target and links to the map. A company only goes to escort a cut-off delegate if that would give Darius his third vote. Its orders still depend on reachable roads, immediate threats and scouting.
+
+### Paired campaign trials
+
+Each row covers the authored map and Highroad1–7 with four openings. The script tries a hearing first, then a charter. The comparison uses the rematch trials below. A crown counts as early if Darius wins by coronation before day 40. Field counts cover the entire war, including encounters after the first changed decision.
+
+| Orders | Difficulty | Median day | Player wins / 32 | Early rival crowns | Charters, player / rival | Field losses / battles |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Direct | Normal | 42 → 43 | 18 | 10 → 3 | 16 / 0 | 214 / 472 |
+| Cautious | Normal | 42 → 42 | 17 | 8 → 4 | 13 / 1 | 171 / 390 |
+| Direct | Veteran | 41.5 → 52 | 17 | 4 → 1 | 15 / 2 | 274 / 554 |
+| Cautious | Veteran | 40 → 42 | 15 | 5 → 2 | 14 / 1 | 171 / 392 |
+
+All 128 wars finished. Across both Normal sets, eight of 16 Builders had at least ten days with a stone keep. Attacks ordered directly on an outmatched visible target fell from 50 to 10 across all four sets. One succeeded. Longer wars and extra losses remain a concern. Direct orders lost 488 field fights versus 393 in the previous trial. Cautious losses rose from 332 to 342. Highroad3 Normal still produced a 120-day Builder with 42 field defeats and a 124-day cautious Diplomat with 40. Inspect the siege approaches and compare relief options there. The 50–70 day Normal median remains open.
+
+In an earlier trial the Highroad4 Veteran Blockader reached the 180-day cutoff. Company III kept moving to and from an isolated town even when escorting its delegate would leave Darius short of a majority. After revising the mission, Darius won on day 80. The player still suffered 31 field defeats. Check how a human responds to the public mission and whether the war council makes the cost of each choice clear.
+
 ## Ironhold rematch trials
 
 The original Middle Vale trace showed support on all four reserve attacks on days 123 and 125. Scouts called the matchups even at 86–91% of rival strength. Both reserve companies were wiped out both times. The defenders still had all four fighters standing each time. In the new run the same opening won by day 98 with 20 field defeats, down from 53 in 133 days. Other decisions changed long before day 123, so the trace alone cannot separate the effects of the two rules.

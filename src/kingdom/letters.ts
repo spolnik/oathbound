@@ -51,6 +51,8 @@ export function obstruction(w: World, e: Letter, path?: Route) {
     return "Bring a company to " + w.map[at].name + " and secure it";
   if (path?.needs === "fort" && !w.map[at].fortified)
     return "Fortify this holding in Field orders";
+  if (path?.needs === "pledge" && w.road?.charters?.[1]?.at === at)
+    return "This town refuses your pledge. Choose the other delivery.";
   if (path?.needs === "pledge" && !w.road?.pledges[0].includes(at))
     return "Win this seat’s pledge in the War council";
 }

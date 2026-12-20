@@ -32,8 +32,10 @@ for (const s of [0, 1] as const) {
       theirs: { level: 30, gear: 1 },
     });
     expect(avoidClash(w, s, at)).toBe(true);
-    w.road!.ceremony = { side: other, dawn: w.day + 1 };
+    w.road!.ceremony = { side: other, dawn: w.day + 2 };
     w.road!.pledges[other] = [at];
+    expect(avoidClash(w, s, at)).toBe(true);
+    w.road!.ceremony.dawn--;
     expect(avoidClash(w, s, at)).toBe(false);
     expect(scoutClash(w, other, at)?.risk).toBe("Advantage");
   });

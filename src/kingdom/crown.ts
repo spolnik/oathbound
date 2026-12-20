@@ -7,8 +7,8 @@ import {
   type Settlement,
 } from "./relief";
 import { orders, patron } from "./tales";
-import { companyAt } from "./armies";
-import { supplies, type World } from "./world";
+import { armies, companyAt } from "./armies";
+import { note, supplies, type World } from "./world";
 import type { Side, Place } from "./realms";
 import { buildingLevel } from "./town";
 
@@ -24,6 +24,7 @@ export type Succession = {
   appeals?: Partial<
     Record<Side, { from: number; against: number; until: number }>
   >;
+  charters?: Partial<Record<Side, { at: number; day: number }>>;
   breakoutDay?: number;
   mantlets?: Partial<Record<Side, boolean>>;
   grain?: Partial<Record<Side, Grain>>;
@@ -203,6 +204,10 @@ export function siegeRight(w: World, s: Side) {
     w.map.some((v) => v.kind === "O" && v.owner === s)
   );
 }
+export function refusesVote(w: World, s: Side, at: number) {
+  return w.road?.charters?.[s ? 0 : 1]?.at === at;
+}
+
 export function promiseSeat(w: World, s: Side, at: number, pay = true) {
   const road = w.road,
     lord = w.sides[s];
@@ -211,7 +216,8 @@ export function promiseSeat(w: World, s: Side, at: number, pay = true) {
     w.pending ||
     w.winner !== undefined ||
     w.map[at]?.owner !== s ||
-    road.pledges[s].includes(at)
+    road.pledges[s].includes(at) ||
+    refusesVote(w, s, at)
   )
     return false;
   const idx = road.seats.indexOf(at);
@@ -291,6 +297,64 @@ export function reconcile(w: World, log: (t: string) => void) {
     }
   }
 }
+// A council seat can declare independence once the rival calls a vote.
+// Its petition is public. No scout or hidden army details go to the council.
+export const charterCost = 800;
+export function openSeats(w: World, claimant: Side) {
+  return delegates(w, claimant).filter(
+    (at) =>
+      w.road?.charters?.[claimant]?.at !== at &&
+      !w.map[at].fortified &&
+      !escortAt(w, claimant, at) &&
+      !companyAt(w.sides[claimant], at),
+  );
+}
+
+export function charterTargets(w: World, s: Side) {
+  const c = w.road,
+    claimant = s ? 0 : 1;
+  if (
+    !c ||
+    w.pending ||
+    w.winner !== undefined ||
+    c.charters?.[s] ||
+    c.ceremony?.side !== claimant ||
+    c.ceremony.dawn <= w.day ||
+    delegates(w, claimant).length !== 3
+  )
+    return [];
+  return openSeats(w, claimant);
+}
+
+export function grantCharter(
+  w: World,
+  s: Side,
+  at: number,
+  log: (t: string) => void = (t) => note(w, t),
+) {
+  const save = w.sides[s].save;
+  if (save.gold < charterCost || !charterTargets(w, s).includes(at))
+    return false;
+  const town = w.map[at];
+  save.gold -= charterCost;
+  (w.road!.charters ??= {})[s] = { at, day: w.day };
+  town.owner = null;
+  town.fortified = true;
+  delete town.trap;
+  delete town.repairsUntil;
+  delete w.road!.ceremony;
+  reconcile(w, log);
+  log(
+    (s ? "Darius" : "You") +
+      " paid " +
+      charterCost +
+      " gold for " +
+      town.name +
+      "’s independence. The coronation is off. Defeat the watch to claim the town.",
+  );
+  return true;
+}
+
 export function successionDawn(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road || w.winner !== undefined || w.pending) return;
@@ -317,6 +381,9 @@ export function successionDawn(w: World, log: (t: string) => void) {
           (w.day + hearingDays) +
           ".",
       );
+    } else {
+      const [target] = charterTargets(w, 1);
+      if (target !== undefined) grantCharter(w, 1, target, log);
     }
   }
   for (const entry of Object.values(road.appeals ?? {}))
@@ -360,6 +427,34 @@ export function successionDawn(w: World, log: (t: string) => void) {
         ".",
     );
 }
+// Once a town refuses Darius, his third company gets a public mission.
+// Rank the seats by their public allegiance and distance west, never by
+// undiscovered guards or the player's position.
+export function replacementSeat(w: World) {
+  const c = w.road;
+  if (
+    !c?.charters?.[0] ||
+    c.ceremony ||
+    w.winner !== undefined ||
+    !armies(w.sides[1]).some((a) => a.id === 2)
+  )
+    return;
+  const votes = delegates(w, 1);
+  if (votes.length >= 3) return;
+  const score = (at: number) =>
+    w.map[at].x +
+    (w.map[at].owner === 1 ? 40 : w.map[at].owner === null ? 20 : 0);
+  return c.seats
+    .filter(
+      (at) =>
+        !refusesVote(w, 1, at) &&
+        !hearingAt(w, at) &&
+        !votes.includes(at) &&
+        (w.map[at].owner !== 1 ||
+          (votes.length === 2 && c.pledges[1].includes(at))),
+    )
+    .sort((a, b) => score(b) - score(a))[0];
+}
 export function crownPriority(w: World, at: number) {
   const road = w.road;
   if (!road || w.map[at]?.owner === 1) return 0;
@@ -376,7 +471,8 @@ export function crownPriority(w: World, at: number) {
     return 135;
   if (road.supply[1].includes(at) && w.map[at].owner === 0) return 196;
   if (road.intention === "Surrender" && road.supply[0].includes(at)) return 78;
-  if (road.seats.includes(at)) return road.intention === "Coronation" ? 64 : 28;
+  if (road.seats.includes(at) && !refusesVote(w, 1, at))
+    return road.intention === "Coronation" ? 64 : 28;
   if (
     road.intention === "Conquest" &&
     !siegeRight(w, 1) &&

@@ -75,6 +75,10 @@ for (const file of inputs) {
         finished: completed.length,
         median: median(completed.map((w) => w.day)),
         wins: rows.filter((w) => w.won === 0).length,
+        earlyRivalCrowns: rows.filter(
+          (w) => w.won === 1 && w.ending === "Coronation" && w.day < 40,
+        ).length,
+        charters: [0, 1].map((s) => rows.filter((w) => w.charters?.[s]).length),
         firstFieldLoss: recovered.length,
         recovered: recovered.filter((w) => w.won === 0).length,
         builders: builders.length,

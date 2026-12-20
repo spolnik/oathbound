@@ -27,9 +27,10 @@ export function intercept(
     const route = plan ?? nav.plan(step);
     if (!route?.steps.length || w.day + route.days >= deadline) return [];
     const risk = scoutClash(w, side, step)?.risk;
+    // Prefer clearing an approachable road over rushing a losing fight.
     const score =
-      (step === at ? 0 : 1e6) +
-      (risk === "Outmatched" ? 1e5 : 0) +
+      (risk === "Outmatched" ? 1e6 : 0) +
+      (step === at ? 0 : 1e5) +
       route.days * 1e4 +
       route.cost;
     return [

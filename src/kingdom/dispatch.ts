@@ -6,6 +6,12 @@ import {
   nextExposure,
 } from "./winter";
 import { belfry, clans, freed, sky, wind, wings } from "./cinder";
+import {
+  charterTargets,
+  charterCost,
+  replacementSeat,
+  refusesVote,
+} from "./crown";
 import { campaign, home } from "./realms";
 import { season } from "./tales";
 import type { World } from "./world";
@@ -53,6 +59,19 @@ export function writeDispatch(w: World, cut: number[]) {
   const lost = road?.supply[0].find((i) => w.map[i].owner === 1);
   if (road?.ceremony) {
     const { side, dawn } = road.ceremony;
+    const [town] = charterTargets(w, 0);
+    if (town !== undefined)
+      return file(
+        "A letter from the watch",
+        w.map[town].name +
+          " offers to break with Darius. Before day " +
+          dawn +
+          ", pay " +
+          charterCost +
+          " gold in the war council to back its independence. The watch will hold the town against both armies.",
+        town,
+        "court",
+      );
     return file(
       side ? "A crown for Darius" : "The bells of Ironhold",
       side
@@ -165,8 +184,27 @@ export function writeDispatch(w: World, cut: number[]) {
         road.supply[0][0],
         "road",
       );
+    const replacement = replacementSeat(w);
+    if (replacement !== undefined)
+      return file(
+        "The third company",
+        "Darius needs a new vote. His third company is heading for " +
+          w.map[replacement].name +
+          ". " +
+          (w.map[replacement].owner === 1
+            ? "Seize the town before the escort arrives."
+            : "Secure its roads and fortify the town to hold off his riders."),
+        replacement,
+        "court",
+      );
     const seat =
-      road.pledges[1][0] ?? road.seats.find((i) => w.map[i].owner !== 0);
+      road.pledges[1].find((i) => !refusesVote(w, 0, i)) ??
+      road.seats.find(
+        (i) =>
+          w.map[i].owner !== 0 &&
+          !refusesVote(w, 0, i) &&
+          !refusesVote(w, 1, i),
+      );
     if (seat !== undefined)
       return file(
         "The price of a vote",
