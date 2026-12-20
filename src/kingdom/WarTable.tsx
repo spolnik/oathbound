@@ -31,6 +31,7 @@ import {
   regionLabels,
   regionOf,
 } from "./chart";
+import { delegates, escortAt } from "./crown";
 import { ferryStatus } from "./ironhold";
 import { hallIndex } from "./land";
 import { halls } from "../modes";
@@ -66,7 +67,25 @@ export function WarTable({
   const [filter, search] = useState("");
   const b = nav.board,
     p = w.sides[0],
-    road = w.road;
+    road = w.road,
+    votes = [delegates(w, 0), delegates(w, 1)];
+  function voteLabel(id: number) {
+    for (const s of [0, 1] as const) {
+      if (!road?.pledges[s].includes(id)) continue;
+      const owner = s ? "Darius" : "You";
+      const guard = escortAt(w, s, id);
+      return (
+        owner +
+        " · " +
+        (guard
+          ? guard + " escort"
+          : votes[s].includes(id)
+            ? "Voting"
+            : "Cut off")
+      );
+    }
+    return kind(id);
+  }
   const own = armies(p),
     reports = useMemo(() => sightings(w), [w]);
   const lines = useMemo(() => chartRoads(nav), [nav]);
@@ -540,16 +559,7 @@ export function WarTable({
             ) : (
               <>
                 <h3>Council towns</h3>
-                {road?.seats.map((id) =>
-                  item(
-                    id,
-                    road.pledges[0].includes(id)
-                      ? "Pledged to you"
-                      : road.pledges[1].includes(id)
-                        ? "Pledged to Darius"
-                        : kind(id),
-                  ),
-                )}
+                {road?.seats.map((id) => item(id, voteLabel(id)))}
                 <h3>Grain roads</h3>
                 {road?.supply.flat().map((id) => item(id, regionOf(b, id)))}
               </>

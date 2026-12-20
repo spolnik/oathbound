@@ -147,7 +147,7 @@ export function roadArrival(w: World, s: Side, id: number) {
     outriders(w);
     tell(
       w,
-      "The ferrymen have their wages. They pledge their vote and will scout for you each week.",
+      "The ferrymen have their wages. They scout each week and ferry their own vote through blockades.",
     );
   }
 }

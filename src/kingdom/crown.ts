@@ -5,6 +5,7 @@ import {
   type Grain,
   type Settlement,
 } from "./relief";
+import { orders, patron } from "./tales";
 import { companyAt } from "./armies";
 import { supplies, type World } from "./world";
 import type { Side, Place } from "./realms";
@@ -17,6 +18,7 @@ export type Succession = {
   pledges: [number[], number[]];
   ceremony?: { side: Side; dawn: number };
   intention: Claim;
+  escorts?: Partial<Record<Order, { side: Side; at: number }>>;
   ending?: Claim;
   grain?: Partial<Record<Side, Grain>>;
   terms?: Settlement | "unsigned";
@@ -48,12 +50,68 @@ export function charter(map: Place[]): Succession {
 }
 export const seatsHeld = (w: World, s: Side) =>
   w.road?.pledges[s].filter((i) => w.map[i].owner === s) ?? [];
-// A paid pledge survives a blockade. A company can escort its delegate in person.
+export const escortFee = 250;
+export const guilds = [0, 1] as const;
+type Order = (typeof guilds)[number];
+
+// Escorts secure individual votes only. They never restore income to a cut town.
+export function escortAt(w: World, s: Side, at: number) {
+  const c = w.road;
+  if (!c?.pledges[s].includes(at) || w.map[at]?.owner !== s) return;
+  if (!s && at === c.seats[0] && w.opening?.purse === "delivered")
+    return "Ferrymen";
+  for (const i of guilds) {
+    const guard = c.escorts?.[i];
+    if (guard?.side === s && guard.at === at && patron(w, i) === s)
+      return orders[i].name;
+  }
+}
+export function hireEscort(w: World, s: Side, i: Order, at: number) {
+  const c = w.road,
+    save = w.sides[s].save;
+  if (
+    !c ||
+    w.pending ||
+    w.winner !== undefined ||
+    !guilds.includes(i) ||
+    c.escorts?.[i] ||
+    patron(w, i) !== s ||
+    save.gold < escortFee ||
+    !seatsHeld(w, s).includes(at) ||
+    delegates(w, s).includes(at)
+  )
+    return false;
+  save.gold -= escortFee;
+  (c.escorts ??= {})[i] = { side: s, at };
+  return true;
+}
+export function recallEscort(w: World, s: Side, i: Order) {
+  const guards = w.road?.escorts;
+  if (!guards || guards[i]?.side !== s || w.pending || w.winner !== undefined)
+    return false;
+  delete guards[i];
+  return true;
+}
+// Only spend if the available orders can complete a majority.
+export function secureMajority(w: World, s: Side) {
+  const c = w.road;
+  if (!c || c.ceremony || seatsHeld(w, s).length < 3) return;
+  const present = delegates(w, s),
+    needed = 3 - present.length;
+  if (needed <= 0 || w.sides[s].save.gold < needed * escortFee) return;
+  const available = guilds.filter((i) => !c.escorts?.[i] && patron(w, i) === s);
+  if (available.length < needed) return;
+  const cut = seatsHeld(w, s).filter((id) => !present.includes(id));
+  for (let i = 0; i < needed; i++) hireEscort(w, s, available[i], cut[i]);
+}
 export function delegates(w: World, s: Side) {
   const held = seatsHeld(w, s);
   if (!held.length) return [];
   const lines = supplies(w, s);
-  return held.filter((id) => lines.linked.has(id) || companyAt(w.sides[s], id));
+  return held.filter(
+    (id) =>
+      lines.linked.has(id) || companyAt(w.sides[s], id) || escortAt(w, s, id),
+  );
 }
 export const severed = (w: World, s: Side) =>
   w.road?.supply[1 - s].filter((i) => w.map[i].owner === s).length ?? 0;
@@ -111,6 +169,22 @@ export function reconcile(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road) return;
   cutImports(w, log);
+  for (const i of guilds) {
+    const guard = road.escorts?.[i];
+    if (
+      guard &&
+      (patron(w, i) !== guard.side ||
+        !seatsHeld(w, guard.side).includes(guard.at))
+    ) {
+      delete road.escorts![i];
+      log(
+        orders[i].name +
+          " withdrew its escort from " +
+          w.map[guard.at].name +
+          ".",
+      );
+    }
+  }
   for (const s of [0, 1] as const) {
     const live = seatsHeld(w, s);
     if (live.length < road.pledges[s].length)
@@ -126,6 +200,7 @@ export function successionDawn(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road || w.winner !== undefined || w.pending) return;
   reconcile(w, log);
+  const called = road.ceremony?.side;
   if (road.ceremony && delegates(w, road.ceremony.side).length < 3) {
     delete road.ceremony;
     log(
@@ -160,6 +235,9 @@ export function successionDawn(w: World, log: (t: string) => void) {
   for (const i of road.seats)
     if (promiseSeat(w, 1, i))
       log("Darius won a vote at " + w.map[i].name + ".");
+  // Give the other ruler a turn to exploit a broken ceremony.
+  if (called === 1 && !road.ceremony) return;
+  secureMajority(w, 1);
   if (proclaim(w, 1))
     log(
       "Darius has called the council. Take a pledged town before day " +
@@ -172,6 +250,15 @@ export function crownPriority(w: World, at: number) {
   if (!road || w.map[at]?.owner === 1) return 0;
   if (imported(w, 0)?.at === at) return 240;
   if (road.pledges[0].includes(at)) return road.ceremony?.side === 0 ? 300 : 55;
+  if (
+    road.ceremony?.side === 0 &&
+    w.map[at]?.owner === 0 &&
+    guilds.some(
+      (i) =>
+        road.escorts?.[i]?.side === 0 && w.map[at].kind === (i ? "O" : "T"),
+    )
+  )
+    return 135;
   if (road.supply[1].includes(at) && w.map[at].owner === 0) return 196;
   if (road.intention === "Surrender" && road.supply[0].includes(at)) return 78;
   if (road.seats.includes(at)) return road.intention === "Coronation" ? 64 : 28;

@@ -1,3 +1,4 @@
+import { orders, influence, patron } from "./tales";
 import { home } from "./realms";
 import type { Siege } from "../combat";
 import { Face } from "../ui";
@@ -18,6 +19,11 @@ import { useRef } from "react";
 import { Crown, MapPin, Tent, Wheat, X } from "lucide-react";
 import type { World } from "./world";
 import {
+  guilds,
+  escortFee,
+  escortAt,
+  hireEscort,
+  recallEscort,
   promises,
   promiseSeat,
   proclaim,
@@ -75,7 +81,9 @@ export function CrownPanel({
   const supplier = merchants(w, 0),
     threat = cutRoads(w, 0).length;
   const present = delegates(w, 0),
-    votes = present.length;
+    votes = present.length,
+    opposition = delegates(w, 1),
+    cut = c.pledges[0].filter((id) => !present.includes(id));
   const visit = (id: number) => (
     <button
       className="link"
@@ -139,12 +147,16 @@ export function CrownPanel({
             {c.seats.map((id, i) => {
               const [who, what, currency, cost] = promises[i],
                 pledged = c.pledges[0].includes(id),
-                rival = c.pledges[1].includes(id);
+                rival = c.pledges[1].includes(id),
+                guard = escortAt(w, rival ? 1 : 0, id);
               return (
                 <article key={id}>
                   <div>
                     {visit(id)}
                     <small>{flag(id)}</small>
+                    {guard && (
+                      <small className="guardedVote">{guard} escort</small>
+                    )}
                   </div>
                   <div>
                     <b>{who}</b>
@@ -162,7 +174,9 @@ export function CrownPanel({
                         ? "Pledged"
                         : "Cut off"
                       : rival
-                        ? "Backs Darius"
+                        ? opposition.includes(id)
+                          ? "Backs Darius"
+                          : "Darius · Cut off"
                         : w.map[id].owner === 0
                           ? "Pay for works"
                           : "Capture first"}
@@ -178,6 +192,69 @@ export function CrownPanel({
           >
             Call the council · {votes}/3
           </button>
+          <div className="orderEscorts">
+            <h3>Delegate escorts</h3>
+            <p>
+              Each order can carry one cut-off vote for its patron. Hire once
+              for {escortFee} gold. Losing the town or tying or losing the lead
+              ends the escort. An alliance counts as two holdings.
+            </p>
+            {guilds.map((i) => {
+              const owner = patron(w, i),
+                guard = c.escorts?.[i];
+              return (
+                <div key={i}>
+                  <div>
+                    <b>{orders[i].name}</b>
+                    <small>
+                      {i ? "Iron mines" : "Gem towers"} · You{" "}
+                      {influence(w, i, 0)} · Darius {influence(w, i, 1)}
+                    </small>
+                  </div>
+                  {guard ? (
+                    <div>
+                      <span>
+                        {guard.side ? "Darius" : "You"} · {w.map[guard.at].name}
+                      </span>
+                      {!guard.side && (
+                        <button
+                          className="secondary"
+                          onClick={() =>
+                            edit((next) => recallEscort(next, 0, i))
+                          }
+                        >
+                          Recall · No refund
+                        </button>
+                      )}
+                    </div>
+                  ) : owner === 0 && cut.length ? (
+                    <div>
+                      {cut.map((id) => (
+                        <button
+                          className="secondary"
+                          key={id}
+                          disabled={w.sides[0].save.gold < escortFee}
+                          onClick={() =>
+                            edit((next) => hireEscort(next, 0, i, id))
+                          }
+                        >
+                          Escort {w.map[id].name} · {escortFee} gold
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <span>
+                      {owner === 0
+                        ? "Yours · No votes cut off"
+                        : owner === 1
+                          ? "Backs Darius"
+                          : "Independent"}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           <h2>Force surrender</h2>
           <p>
             On either side, take both grain villages first. Then defeat Company

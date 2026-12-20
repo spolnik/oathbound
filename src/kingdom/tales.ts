@@ -232,18 +232,17 @@ export function seasonOrders(w: World, ally: number, enemy?: number) {
   return result;
 }
 
-// The orders choose their own patron each week. A tie leaves the order independent.
+export function influence(w: World, i: number, s: Side) {
+  const c = w.sides[s].contract;
+  return (
+    w.map.filter((v) => v.owner === s && v.kind === (i ? "O" : "T")).length +
+    (c?.order === i && c.reward === "alliance" ? 2 : 0)
+  );
+}
+// Patronage follows control of the estates. Tribute is paid weekly.
 export function patron(w: World, i: number) {
-  const strength = (s: Side) => {
-    const p = w.sides[s],
-      c = p.contract;
-    return (
-      w.map.filter((v) => v.owner === s && v.kind === (i ? "O" : "T")).length +
-      (c?.order === i && c.reward === "alliance" ? 2 : 0)
-    );
-  };
-  const a = strength(0),
-    b = strength(1);
+  const a = influence(w, i, 0),
+    b = influence(w, i, 1);
   return a === b ? undefined : a > b ? 0 : 1;
 }
 export function patronage(w: World, announce: (t: string) => void) {

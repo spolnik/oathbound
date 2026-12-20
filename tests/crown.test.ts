@@ -10,6 +10,11 @@ import {
   type World,
 } from "../src/kingdom/world";
 import {
+  hireEscort,
+  recallEscort,
+  escortFee,
+  escortAt,
+  secureMajority,
   reconcile,
   delegates,
   promiseSeat,
@@ -141,4 +146,85 @@ it("weakens both royal gates when an attacker seizes supply villages", () => {
     expect(before.max - after.max).toBe(190);
     expect(before.tower - after.tower).toBe(10);
   }
+});
+
+for (const s of [0, 1] as const) {
+  function isolated() {
+    const w = campaign(),
+      seats = w.road!.seats.slice(0, 3);
+    for (const id of seats) w.map[id].owner = s;
+    w.road!.pledges[s] = seats;
+    for (const v of w.map) if (v.kind === "O" || v.kind === "T") v.owner = null;
+    w.sides[s].save.gold = 2 * escortFee;
+    return { w, seats };
+  }
+  it("only lets the patron pay for each cut vote once, ruler " + s, () => {
+    const {
+        w,
+        seats: [at, other],
+      } = isolated(),
+      p = w.sides[s];
+    expect(delegates(w, s)).toEqual([]);
+    expect(hireEscort(w, s, 0, at)).toBe(false);
+    const towers = w.map.filter((v) => v.kind === "T");
+    towers[0].owner = s;
+    w.map.find((v) => v.kind === "O")!.owner = s;
+    expect(hireEscort(w, s, 0, at)).toBe(true);
+    expect(hireEscort(w, s, 0, other)).toBe(false);
+    expect(hireEscort(w, s, 1, at)).toBe(false);
+    expect(delegates(w, s)).toEqual([at]);
+    expect(p.save.gold).toBe(escortFee);
+    expect(recallEscort(w, s === 1 ? 0 : 1, 0)).toBe(false);
+    const fork = structuredClone(w);
+    expect(recallEscort(fork, s, 0)).toBe(true);
+    expect(fork.sides[s].save.gold).toBe(escortFee);
+    expect(delegates(fork, s)).toEqual([]);
+    towers[1].owner = 1 - s;
+    expect(delegates(w, s)).toEqual([]);
+    reconcile(w, silent);
+    towers[1].owner = null;
+    expect(escortAt(w, s, at)).toBeUndefined();
+    expect(hireEscort(w, s, 0, other)).toBe(true);
+    expect(hireEscort(w, s, 1, at)).toBe(false);
+    w.map[other].owner = 1 - s;
+    reconcile(w, silent);
+    expect(w.road!.escorts).toEqual({});
+    expect(w.road!.pledges[s]).not.toContain(other);
+  });
+  it(
+    "buys a majority only when attainable and breaks it on a tie, ruler " + s,
+    () => {
+      const { w, seats } = isolated();
+      for (const kind of ["O", "T"])
+        w.map.find((v) => v.kind === kind)!.owner = s;
+      secureMajority(w, s);
+      expect(w.sides[s].save.gold).toBe(2 * escortFee);
+      w.sides[s].position = seats[0];
+      if (s === 1) successionDawn(w, silent);
+      else {
+        secureMajority(w, s);
+        expect(proclaim(w, s)).toBe(true);
+      }
+      expect(w.road!.ceremony?.side).toBe(s);
+      expect(w.sides[s].save.gold).toBe(0);
+      w.map.find((v) => v.kind === "O" && v.owner === null)!.owner = 1 - s;
+      w.day++;
+      successionDawn(w, silent);
+      expect(w.road!.ceremony).toBeUndefined();
+      expect(delegates(w, s)).toHaveLength(2);
+    },
+  );
+}
+it("the paid ferrymen carry just their own pledged vote while Ironhold holds the town", () => {
+  const w = campaign(),
+    at = w.road!.seats[0];
+  w.opening!.purse = "delivered";
+  w.map[at].owner = 0;
+  w.road!.pledges[0] = [at];
+  expect(escortAt(w, 0, at)).toBe("Ferrymen");
+  expect(delegates(w, 0)).toEqual([at]);
+  w.map[at].owner = 1;
+  reconcile(w, silent);
+  w.map[at].owner = 0;
+  expect(delegates(w, 0)).toEqual([]);
 });

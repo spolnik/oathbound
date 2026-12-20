@@ -190,3 +190,41 @@
   text-transform: uppercase;
   color: #dda76c;
 }
+
+.townVotes .guardedVote {
+  color: #80e2c4;
+}
+.orderEscorts {
+  padding: 14px;
+  background: linear-gradient(110deg, #193038, #131c29);
+  border: 1px solid #66747366;
+}
+.orderEscorts h3 {
+  margin: 0;
+  color: #ffdc95;
+}
+.orderEscorts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #88989944;
+  padding: 9px 0;
+  gap: 8px;
+  font-size: 14px;
+}
+.orderEscorts > div > div {
+  display: grid;
+  gap: 4px;
+}
+.orderEscorts small {
+  color: #b5c2c8;
+}
+.orderEscorts span {
+  color: #f0cb8e;
+  font-size: 13px;
+}
+.orderEscorts .secondary {
+  font-size: 13px;
+  padding: 7px;
+}

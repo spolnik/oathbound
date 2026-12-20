@@ -15,7 +15,8 @@ const { randomFor, range } = await load("land");
 const { ranks, knightLevel } = await v.ssrLoadModule("/src/game.ts");
 const { enlist, rescue } = await load("tavern");
 const { chooseRoad } = await load("ironhold");
-const { promiseSeat, proclaim } = await load("crown");
+const { promiseSeat, proclaim, delegates, secureMajority } =
+  await load("crown");
 const { keepTier } = await load("town");
 const original = Math.random;
 
@@ -44,6 +45,8 @@ function trial(seed, veteran, strategy) {
     fieldedEpic: null,
     fieldedLegend: null,
     dragonTries: 0,
+    peakVotes: [0, 0],
+    peakPledges: [0, 0],
     firstSiege: null,
     firstBlockade: null,
     sieges: 0,
@@ -79,6 +82,7 @@ function trial(seed, veteran, strategy) {
     for (const id of w.hall.oaths ?? []) enlist(w, "oath", id);
     for (const id of c.seats)
       if (diplomat || w.day >= 21) promiseSeat(w, 0, id);
+    if (diplomat) secureMajority(w, 0);
     proclaim(w, 0);
   }
   function resolve() {
@@ -126,6 +130,13 @@ function trial(seed, veteran, strategy) {
     decisions();
   }
   function record() {
+    for (const s of [0, 1]) {
+      stats.peakVotes[s] = Math.max(stats.peakVotes[s], delegates(w, s).length);
+      stats.peakPledges[s] = Math.max(
+        stats.peakPledges[s],
+        c.pledges[s].length,
+      );
+    }
     if (armies(r).some((a) => world.observed(w, 0, a.position)))
       stats.contact ??= w.day;
     if (p.save.roster.some((i) => ranks[i] >= 3 && !initial.includes(i)))
@@ -155,6 +166,8 @@ function trial(seed, veteran, strategy) {
       const site = world.siteAt(w, id);
       const kind = site?.kind,
         type = world.encounterAt(w, 0, id);
+      // A diplomat protects the vote rather than entering a siege mid-ceremony.
+      if (diplomat && type === "gate" && c.ceremony?.side === 0) continue;
       if (type === "field" && world.avoidClash(w, 0, id)) {
         stats.avoided++;
         continue;
@@ -245,6 +258,7 @@ function trial(seed, veteran, strategy) {
     won: w.winner ?? "timeout",
     day: w.day,
     ending: c.ending ?? "unresolved",
+    escorts: Object.keys(c.escorts ?? {}).length,
     payroll: o.purse,
     mill: o.millChoice,
     stoneDays: stats.stone ? w.day - stats.stone : 0,

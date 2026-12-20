@@ -1687,6 +1687,7 @@ test("Kingdoms shows all starting effects on the first paint and gives immediate
   const arena = page.locator(".arena");
   await expect(arena).toHaveAttribute("data-initial", /^4,4,[4-8],4$/);
   await expect(arena.locator(".orders")).toBeVisible({ timeout: 20000 });
+  await expect(arena).toHaveAttribute("data-delay", /^\d/);
   expect(Number(await arena.getAttribute("data-delay"))).toBeLessThan(800);
   await expect(arena.locator(".lineup.enemy .effects .blind")).toHaveCount(4);
   await expect(
@@ -1794,4 +1795,39 @@ test("Kingdoms war table keeps undiscovered sites and hidden rivals out of the i
   await expect(page.locator(".chartIndex")).toContainText("No known sites");
   await button(page, "Close war table").click();
   await expect(page.locator(".warChart")).toHaveCount(0);
+});
+
+test("Kingdoms sponsors a cut-off delegate and can recall the order after reload", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const at = w.road!.seats[1];
+  w.map[at].owner = 0;
+  w.road!.pledges[0] = [at];
+  w.sides[0].save.gold = 250;
+  for (const v of w.map) if (v.kind === "O") v.owner = 0;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const open = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await button(page, /War council/).click();
+  };
+  await open();
+  const order = page.locator(".orderEscorts");
+  await order.getByRole("button", { name: /Escort .*250 gold/ }).click();
+  await expect(page.getByText("Call the council · 1/3")).toBeVisible();
+  await page.reload();
+  await open();
+  await expect(page.locator(".guardedVote")).toHaveText(
+    "The Iron Choir escort",
+  );
+  await order.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/escorts.jpg" });
+  await order.getByRole("button", { name: /Recall/ }).click();
+  await expect(page.getByText("Call the council · 0/3")).toBeVisible();
+  await expect(
+    order.getByRole("button", { name: /Escort .*250 gold/ }),
+  ).toBeDisabled();
 });

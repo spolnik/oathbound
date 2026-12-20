@@ -180,7 +180,8 @@ export function AtCrossroads({
             </button>
             <p>
               This company must reach {w.map[c.seats[0]].name} by day 14. If it
-              fails, Darius gets the gold.
+              fails, Darius gets the gold. On delivery, the ferrymen carry their
+              own vote through blockades.
             </p>
           </>
         )}
