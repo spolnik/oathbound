@@ -185,3 +185,68 @@
     padding: 12px;
   }
 }
+
+.newDawn .titleMenu {
+  max-width: 510px;
+  width: 100%;
+  gap: 16px;
+}
+.newDawn .titleCrest img {
+  width: clamp(70px, 12vh, 141px);
+}
+.newDawn .menuButtons {
+  gap: 12px;
+  width: min(100%, 405px);
+}
+.newDawn .menuButtons button {
+  font-size: clamp(14px, 1.3vw, 18px);
+  padding: 10px 14px;
+  min-height: 56px;
+}
+.newDawn .royalDispatch {
+  max-width: 385px;
+  text-align: left;
+  background: #08121b9c;
+  padding: 12px 18px;
+  border-block: 1px solid var(--border);
+}
+.titleExtras {
+  font-size: 13px;
+  color: #e7d4b0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.titleExtras button:hover {
+  color: white;
+  text-decoration: underline;
+}
+.titleExtras > span {
+  display: block;
+  width: 100%;
+  text-align: center;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: #bbab94;
+  margin-top: 8px;
+}
+.newDawn .titleMenu > p {
+  margin-top: 14px;
+  color: #aaafb4;
+}
+@media (max-width: 620px) {
+  .mainMenu.newDawn {
+    padding: 42px 18px;
+    background-position: 64% center;
+  }
+  .newDawn .titleMenu {
+    margin: auto;
+    gap: 9px;
+  }
+  .newDawn .titleMenu h1 {
+    font-size: clamp(27px, 9vw, 54px);
+  }
+}

@@ -16,7 +16,9 @@ import {
 import { Gallery } from "./Gallery";
 import { App } from "./App";
 import { type Save, stages, totalCleared, difficulties, cleared } from "./game";
-import { enter, library, type Slot } from "./storage";
+import { Dispatch } from "./kingdom/CampaignMap";
+import { chapters, scenery } from "./game";
+import { enter, readKingdoms, library, type Slot } from "./storage";
 import { Face } from "./ui";
 import "./menu.css";
 
@@ -52,7 +54,23 @@ export function Menu({ initial }: { initial: Library }) {
   const [{ saves, current }, setLibrary] = useState(initial);
   const [game, play] = useState<Save>();
   useEffect(listen, []);
-  const [kingdoms, rule] = useState(false);
+  const [kingdoms, rule] = useState<"quick" | "atlas">();
+  const [world, setWorld] = useState<import("./kingdom/world").World>();
+  useEffect(() => {
+    if (kingdoms || game) return;
+    let active = true;
+    readKingdoms()
+      .then((book) => {
+        if (active) setWorld(book?.games[book.last ?? 0]);
+      })
+      .catch(() => {
+        if (active)
+          warn("Kingdoms save unavailable. Open Kingdoms for details.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [kingdoms, game]);
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -74,7 +92,10 @@ export function Menu({ initial }: { initial: Library }) {
     setLibrary(await library());
     play(undefined);
   }
-  if (kingdoms) return <Kingdoms leave={() => rule(false)} />;
+  if (kingdoms)
+    return (
+      <Kingdoms quick={kingdoms === "quick"} leave={() => rule(undefined)} />
+    );
   if (gallery)
     return (
       <div className="titleGallery">
@@ -89,7 +110,15 @@ export function Menu({ initial }: { initial: Library }) {
     );
   if (game) return <App initial={game} home={home} />;
   return (
-    <main className="mainMenu">
+    <main
+      className="mainMenu newDawn"
+      style={{
+        backgroundImage:
+          "linear-gradient(90deg, #03090ff7 0%, #05101acc 29%, #04121a30 75%),linear-gradient(0deg,#040911a1,transparent 55%),url(/" +
+          scenery[world?.chapter ?? 0] +
+          ".webp)",
+      }}
+    >
       {!busy && <VersionNotice />}
       <Sound compact />
       <section className={listing ? "saveLibrary" : "titleMenu"}>
@@ -128,60 +157,66 @@ export function Menu({ initial }: { initial: Library }) {
         ) : (
           <>
             <h1>Oathbound</h1>
-            <small>Knights of the March</small>
-            {current && (
-              <div className="recentSave">
-                <Summary slot={current} />
-              </div>
-            )}
+            <small>Kingdoms of the March</small>
+            {world && world.winner === undefined && <Dispatch w={world} />}
             <div className="menuButtons">
-              <button
-                className="secondary kingdomsLaunch"
-                disabled={busy}
-                onClick={() => rule(true)}
-              >
-                <Castle size={18} /> Kingdoms
-              </button>
-              {current && (
+              {(!world || world.winner === undefined) && (
                 <button
                   className="primary"
+                  onClick={() => rule("quick")}
                   disabled={busy}
-                  onClick={() => launch(current.key)}
                 >
-                  <Play size={18} />
-                  Continue
+                  <Play size={16} />{" "}
+                  {world
+                    ? "Continue · " +
+                      chapters[world.chapter] +
+                      " · Day " +
+                      world.day
+                    : "Begin the King’s Road"}
                 </button>
               )}
-              {saves.length > 0 && (
+              <button
+                className={
+                  world?.winner !== undefined ? "primary" : "secondary"
+                }
+                onClick={() => rule("atlas")}
+                disabled={busy}
+                aria-label="Kingdoms"
+              >
+                <Castle size={18} />
+                {world ? "Campaigns" : "Choose another realm"}
+              </button>
+            </div>
+            <div className="titleExtras">
+              <button onClick={() => browse(true)}>
+                <Images size={15} /> Gallery
+              </button>
+              <span>Adventure</span>
+              {current && (
                 <button
-                  className="secondary"
                   disabled={busy}
-                  onClick={() => list(true)}
+                  onClick={() => launch(current.key)}
+                  aria-label="Continue"
+                  title={current.name}
                 >
-                  <BookOpen size={18} />
+                  <Play size={14} />
+                  Continue · {current.name}
+                </button>
+              )}
+              {!!saves.length && (
+                <button onClick={() => list(true)}>
+                  <BookOpen size={15} />
                   Load game
                 </button>
               )}
-              <button
-                className={current ? "secondary" : "primary"}
-                disabled={busy}
-                onClick={() => launch()}
-              >
-                <Plus size={18} />
+              <button onClick={() => launch()} disabled={busy}>
+                <Plus size={15} />
                 New game
-              </button>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => browse(true)}
-              >
-                <Images size={18} />
-                Gallery
               </button>
             </div>
             <p>
-              <HardDrive size={14} /> Saved in this browser · Each new game has
-              its own save
+              <HardDrive size={14} />
+              Single player · Saved in this browser
             </p>
           </>
         )}

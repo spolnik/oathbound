@@ -13,12 +13,8 @@ function button(page: Page, name: string | RegExp) {
   return page.getByRole("button", { name, exact: typeof name === "string" });
 }
 async function begin(page: Page, i: number) {
-  await page
-    .locator(".realmGrid article")
-    .nth(i)
-    .getByRole("button", { name: "Begin" })
-    .click();
-  await button(page, "Raise the banner").click();
+  await page.locator(".paintedRealms button").nth(i).click();
+  await button(page, "Begin campaign").click();
   await expect(
     page.locator(".atlasStage canvas[data-terrain=ready]"),
   ).toBeVisible({ timeout: 10000 });
@@ -115,7 +111,9 @@ test("Kingdoms opens all six realms at phone width, with working map controls", 
     ).toBeLessThanOrEqual(390);
     await button(page, "Campaigns").click();
   }
-  await expect(button(page, "Resume · Day 2")).toHaveCount(campaign.length);
+  await expect(
+    page.locator(".paintedRealms em").filter({ hasText: "Day 2" }),
+  ).toHaveCount(campaign.length);
 });
 
 test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", async ({
@@ -157,9 +155,9 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
   await page.reload();
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Conqueror");
-  await click("Play again");
+  await click("New run");
   await page.getByLabel(/Veteran/).check();
-  await click("Replace campaign");
+  await click("Raise the banner");
   await expect(page.locator(".warGoals")).toContainText("0/20");
   await expect(page.getByLabel("Gold 500")).toBeVisible();
 });
@@ -174,7 +172,7 @@ async function seedWorld(page: Page, book: ReturnType<typeof emptyBook>) {
       req.onerror = () => reject(req.error);
     });
     const tx = db.transaction("game", "readwrite");
-    tx.objectStore("game").put({ data, revision: 1 }, "kingdoms-v1");
+    tx.objectStore("game").put({ data, revision: 1 }, "kingdoms-v2");
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
@@ -704,7 +702,7 @@ test("Kingdoms chooses a banner, uses the market and keeps its research and poli
   await page.goto("/");
   const click = (name: string | RegExp) => button(page, name).first().click();
   await click("Kingdoms");
-  await click("Begin");
+  await click("Customize");
   await click("Elementals");
   const dialog = page.getByRole("dialog");
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
@@ -839,7 +837,7 @@ test("Kingdoms restores seeded terrain and an underground expedition", async ({
 }) => {
   await page.goto("/");
   await button(page, "Kingdoms").click();
-  await button(page, "Begin").first().click();
+  await button(page, "Customize").first().click();
   await page.getByLabel("Map seed").fill("Hearth");
   await button(page, "Raise the banner").click();
   await button(page, "Enter Underkeep").click();
@@ -868,7 +866,7 @@ test("Kingdoms restores eight rulers, alliances, truces and declarations", async
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await button(page, "Kingdoms").click();
-  await button(page, "Begin").first().click();
+  await button(page, "Customize").first().click();
   await page.getByLabel("Kingdoms on the map").selectOption("8");
   await button(page, "Raise the banner").click();
   await button(page, /Diplomacy · 8/).click();
@@ -998,7 +996,7 @@ test("Kingdoms recovers queued orders after reload and respects a newer writer",
     await page.evaluate(
       ({ data, base }) => {
         sessionStorage.setItem(
-          "oathbound.kingdoms.pending",
+          "oathbound.kingdoms.v2.pending",
           JSON.stringify({
             base,
             record: { writer: "interrupted", revision: base + 3, data },
@@ -1017,9 +1015,37 @@ test("Kingdoms recovers queued orders after reload and respects a newer writer",
   await button(page, "Save formation").click();
   await expect
     .poll(() =>
-      page.evaluate(() => sessionStorage.getItem("oathbound.kingdoms.pending")),
+      page.evaluate(() =>
+        sessionStorage.getItem("oathbound.kingdoms.v2.pending"),
+      ),
     )
     .toBeNull();
   await interrupt(4, 9);
   await expect(button(page, "Resume · Day 7")).toBeVisible();
+});
+
+test("Kingdoms begins directly, resumes the last realm and archives a displaced war", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Begin the King’s Road").click();
+  await button(page, "End turn").click();
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  await page.reload();
+  await button(page, /Continue · The King's Road · Day 2/).click();
+  await expect(page.locator(".warTime")).toContainText("Day 2");
+  await button(page, "Campaigns").click();
+  await button(page, "New run").click();
+  await button(page, "Raise the banner").click();
+  await button(page, "Cancel").click();
+  await expect(button(page, "Resume · Day 2")).toBeVisible();
+  await button(page, "New run").click();
+  await button(page, "Raise the banner").click();
+  await button(page, "Archive and continue").click();
+  await expect(page.locator(".warTime")).toContainText("Day 1");
+  await button(page, "Campaigns").click();
+  await button(page, "Archives").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Day 2/ }).click();
+  await button(page, "Archive and continue").click();
+  await expect(page.locator(".warTime")).toContainText("Day 2");
 });

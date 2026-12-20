@@ -174,12 +174,25 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 ## In progress
 
+- [ ] Phase 18 · Simplify starting and resuming a campaign, protect new runs and review three playable Ironhold art samples. The overhaul starts fresh in a separate Kingdoms save space.
+- [ ] Loot and unit progression · Reveal valuable finds, compare gear, add original item powers and let knights earn combat promotions.
+
 - [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
 
 ## Next
 
-- [ ] Playtest the value of the stone citadel. The scripted player finished with tier III in 3 of 44 completed wars. Check if players have enough time to use the third army and top-tier building bonuses.
-- [ ] Playtest all six campaigns in order and tune Normal and Veteran pacing. Investigate prolonged wars in Starfall, Briarwatch and Ironhold, and check whether players can tell when they are ready to attempt a dragon lair.
+### Kingdoms · single-player campaign overhaul
+
+[Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. All nine phases are proposed. The timetable and tuning targets are open to playtesting.
+
+- [ ] Phase 19 · Build the Grand map prototype with regional roads, three viable openings, underground connections and larger-map performance checks.
+- [ ] Phase 20 · Make an Epic rescue, the tavern, Kingdoms summon guarantees and a Legendary oath playable in the same run.
+- [ ] Phase 21 · Rebalance military growth, supply and keep upgrades. The scripted player finished with tier III in 3 of 44 completed wars. Check time to use the third army and top-tier bonuses.
+- [ ] Phase 22 · Give Darius visible, interruptible plans. Test the first fortnight on three routes and implement conquest, coronation and surrender.
+- [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
+- [ ] Phase 24 · Complete The King’s Road, compare Normal and Veteran, test dragon readiness and measure voluntary replays with players.
+- [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
+- [ ] Phase 26 · Expand single-player replay with custom worlds, short scenarios, dynasty stories and branching local saves.
 
 ## Proposed follow-ups
 

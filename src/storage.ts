@@ -174,8 +174,8 @@ export function persist(data: Save) {
 
 // Kingdoms uses a separate key and revision. Leave Adventure slots and checkpoints alone.
 type Chronicle = import("./kingdom/world").Chronicle;
-const kingdomsKey = "kingdoms-v1";
-const pendingKingdoms = "oathbound.kingdoms.pending";
+const kingdomsKey = "kingdoms-v2";
+const pendingKingdoms = "oathbound.kingdoms.v2.pending";
 type KingdomRecord = { data: Chronicle; revision: number; writer?: string };
 let kingdomRevision = 0,
   committedKingdom = 0;

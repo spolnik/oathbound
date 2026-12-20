@@ -1,0 +1,255 @@
+.kingdomList.sixRealms {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 32% 30%, #243336ad, transparent 70%),
+    linear-gradient(#050c13c9, #060911f5),
+    url(/book.webp) center/cover fixed;
+  padding: 0 clamp(16px, 3vw, 60px) 25px;
+  color: #fff4db;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.sixRealms > nav,
+.sixRealms > nav > div,
+.claimant,
+.royalDispatch span,
+.realmBrief .honours {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sixRealms > nav {
+  width: min(100%, 1780px);
+  justify-content: space-between;
+  min-height: 74px;
+  font-size: 14px;
+  color: #ebcf99;
+}
+.sixRealms > nav strong {
+  font: 600 23px Cinzel;
+  letter-spacing: 0.18em;
+}
+.realmSurface {
+  width: min(100%, 1780px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 26vw, 455px);
+  align-items: stretch;
+  border: 1px solid #bc975c;
+  box-shadow:
+    0 12px 50px #01060daa,
+    0 0 0 4px #081017,
+    0 0 0 5px #cea85a66;
+}
+.paintedRealms {
+  aspect-ratio: 3/2;
+  position: relative;
+  align-self: center;
+  background:
+    linear-gradient(180deg, #06132105, #02152220),
+    url(/atlas/kingdoms.png) center/100% 100%;
+  box-shadow: inset 0 0 42px 10px #020d18aa;
+}
+.paintedRealms button {
+  position: absolute;
+  transform: translate(-50%, -10px);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: center;
+  filter: drop-shadow(0 3px 4px #08080a);
+  transition:
+    filter 0.25s,
+    scale 0.25s;
+  color: #fff2d6;
+}
+.paintedRealms b {
+  font: 700 clamp(12px, 1.08vw, 20px) Cinzel;
+  padding: 4px 14px;
+  white-space: nowrap;
+  line-height: 1.3;
+  border: 1px solid #c2975d;
+  background: linear-gradient(#1b2935f5, #06101afa);
+  box-shadow:
+    inset 0 0 0 2px #141517,
+    inset 0 0 0 3px #8969435c;
+}
+.paintedRealms span {
+  display: grid;
+  place-items: center;
+  min-width: 31px;
+  height: 29px;
+  font: 700 16px Cinzel;
+  background: linear-gradient(140deg, #533421, #1d1313);
+  border: 1px solid #cca366;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+.paintedRealms em {
+  font-size: 11px;
+  color: #f9ddad;
+  background: #09121bd9;
+  padding: 3px 8px;
+  border-radius: 0 0 5px 5px;
+}
+.paintedRealms button:is(:hover, [aria-pressed="true"]) {
+  z-index: 1;
+  filter: drop-shadow(0 0 12px #fff3ae);
+}
+.paintedRealms button:is(:hover, [aria-pressed="true"]) :is(b, span) {
+  background: linear-gradient(#ffe5ab, #ca9451);
+  color: #281811;
+  border-color: #fff1b7;
+  box-shadow:
+    inset 0 0 0 2px #edd196,
+    inset 0 0 0 3px #623c1e;
+}
+.realmBrief {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: #0a1119;
+  border-left: 1px solid #c39b57;
+  animation: appear 0.32s both;
+}
+.realmBanner {
+  display: flex;
+  flex: 1;
+  justify-content: end;
+  align-items: start;
+  flex-direction: column;
+  padding: 50px 7% 0;
+  background-position: center;
+  background-size: cover;
+  min-height: 165px;
+  text-shadow: 0 2px 6px #000;
+}
+.realmBanner h1 {
+  font: 600 clamp(28px, 2.4vw, 47px)/1.07 Cinzel;
+  color: #ffe8b6;
+  margin-top: 8px;
+}
+.realmBriefBody {
+  display: grid;
+  gap: clamp(10px, 1.8vh, 22px);
+  padding: 17px 7% 6%;
+  font-size: 14px;
+}
+.realmBriefBody p {
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55;
+  color: #e3ddcf;
+}
+.claimant {
+  border-block: 1px solid var(--border);
+  padding-block: 14px;
+}
+.claimant .face {
+  width: 57px;
+}
+.claimant b {
+  display: block;
+  font: 600 19px Cinzel;
+}
+.campaignExpect,
+.royalDispatch {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d9cdb7;
+}
+.royalDispatch {
+  display: grid;
+  gap: 5px;
+}
+.royalDispatch svg {
+  flex-shrink: 0;
+  color: var(--gold);
+}
+.realmBrief .primary {
+  min-height: 51px;
+}
+.realmBrief .link {
+  justify-content: center;
+  padding: 5px;
+  color: var(--gold);
+}
+@media (max-width: 1030px) {
+  .sixRealms > nav {
+    min-height: 60px;
+  }
+  .kingdomList.sixRealms {
+    justify-content: start;
+    padding: 0 10px 24px;
+  }
+  .realmSurface {
+    width: min(100%, 745px);
+    display: block;
+  }
+  .realmBanner {
+    min-height: auto;
+    padding: 17px 5% 0;
+    background-image: none !important;
+  }
+  .realmBanner h1 {
+    margin-top: 3px;
+    font-size: 26px;
+  }
+  .realmBrief {
+    border-left: 0;
+    border-top: 1px solid #bc975c;
+  }
+  .realmBriefBody {
+    gap: 10px;
+    padding: 8px 5% 12px;
+  }
+  .claimant {
+    padding-block: 8px;
+  }
+  .claimant .face {
+    width: 43px;
+  }
+  .paintedRealms b {
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 600px) {
+  .sixRealms > nav strong {
+    display: none;
+  }
+  .sixRealms > nav {
+    font-size: 12px;
+    min-height: 50px;
+  }
+  .paintedRealms button {
+    transform: translate(-50%, -5px);
+  }
+  .paintedRealms b {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .paintedRealms span {
+    min-width: 20px;
+    height: 17px;
+    font-size: 11px;
+  }
+  .paintedRealms em {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .realmBrief {
+    animation: none;
+  }
+}
+.sixRealms > nav {
+  order: 0;
+  height: auto;
+}
+.sixRealms > nav button {
+  flex: none;
+  flex-direction: row;
+  gap: 6px;
+  color: #edcf98;
+  font-size: inherit;
+}

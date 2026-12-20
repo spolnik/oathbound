@@ -1,0 +1,354 @@
+import { useState } from "react";
+import {
+  Archive,
+  ArrowLeft,
+  BookOpen,
+  ChevronRight,
+  Crown,
+  Flag,
+  Settings2,
+  Swords,
+  X,
+} from "lucide-react";
+import { chapters, names, numerals, scenery } from "../game";
+import { Face } from "../ui";
+import { campaign } from "./realms";
+import { houses, native, readSociety, type House } from "./economy";
+import { MapSeed } from "./Underkeep";
+import { Banners } from "./RealmCouncil";
+import { startWorld, type World, type Chronicle } from "./world";
+import { project } from "./town";
+import "./campaign-map.css";
+
+const coordinates = [
+  [20, 59],
+  [23, 27],
+  [55, 19],
+  [49, 68],
+  [82, 33],
+  [78, 72],
+];
+export function remember(
+  book: Chronicle,
+  w: World,
+  archive = false,
+): Chronicle {
+  const old = book.games[w.chapter];
+  const next = {
+    ...book,
+    last: w.chapter,
+    playedAt: Date.now(),
+    games: { ...book.games, [w.chapter]: w },
+  };
+  if (archive && old)
+    next.archives = [
+      { name: chapters[w.chapter], world: old, time: Date.now() },
+      ...(book.archives ?? []),
+    ];
+  return next;
+}
+export function Dispatch({ w }: { w: World }) {
+  const p = w.sides[0];
+  return (
+    <div className="royalDispatch">
+      <span>
+        <Flag size={14} />
+        {w.log[0]}
+      </span>
+      {p.work && (
+        <span>
+          {project(p, p.work.id).name} · {Math.max(0, p.work.ready - w.day)}{" "}
+          days left
+        </span>
+      )}
+      {w.pending ? (
+        <span>
+          <Swords size={14} />
+          Battle awaiting orders
+        </span>
+      ) : w.scouts && w.scouts.day >= w.day - 2 ? (
+        <span>
+          <Swords size={14} />
+          {w.scouts.intent}
+        </span>
+      ) : (
+        <span>
+          {names[campaign[w.chapter].enemy]} · {w.sides[1].wins} victories
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function CampaignMap({
+  book,
+  leave,
+  open,
+  gallery,
+  initial,
+}: {
+  book: Chronicle;
+  leave: () => void;
+  open: (s: Chronicle, i: number) => void;
+  gallery: () => void;
+  initial?: number;
+}) {
+  const [id, select] = useState(initial ?? book.last ?? 0);
+  const w = book.games[id],
+    c = campaign[id],
+    record = book.records[id];
+  const [custom, configure] = useState(false),
+    [archive, show] = useState(false);
+  const [house, setHouse] = useState<House>(native(id)),
+    [count, setCount] = useState(2),
+    [seed, setSeed] = useState(""),
+    [hard, veteran] = useState(false);
+  const [confirm, replace] = useState<World>();
+  function setup() {
+    setHouse(w ? readSociety(w, 0).house : native(id));
+    setSeed(w?.seed ?? "");
+    setCount(w?.sides.length ?? 2);
+    veteran(w?.veteran ?? false);
+    configure(true);
+  }
+  function begin(world: World) {
+    configure(false);
+    if (
+      book.games[world.chapter] &&
+      book.games[world.chapter].winner === undefined
+    )
+      replace(world);
+    else open(remember(book, world, true), world.chapter);
+  }
+  const play = () =>
+    w && w.winner === undefined
+      ? open(remember(book, w), id)
+      : begin(
+          startWorld(
+            id,
+            w?.veteran ?? false,
+            !!record,
+            w ? readSociety(w, 0).house : native(id),
+            w?.seed ?? "",
+            w?.sides.length ?? 2,
+          ),
+        );
+  return (
+    <main className="kingdomList sixRealms">
+      <nav>
+        <button onClick={leave}>
+          <ArrowLeft size={17} /> Main menu
+        </button>
+        <strong>Kingdoms</strong>
+        <div>
+          {!!book.archives?.length && (
+            <button onClick={() => show(true)}>
+              <Archive size={16} /> Archives
+            </button>
+          )}
+          <button onClick={gallery}>
+            <BookOpen size={16} /> Gallery
+          </button>
+        </div>
+      </nav>
+      <div className="realmSurface">
+        <section className="paintedRealms" aria-label="Select a realm">
+          {campaign.map((realm, i) => (
+            <button
+              key={i}
+              style={{
+                left: coordinates[i][0] + "%",
+                top: coordinates[i][1] + "%",
+              }}
+              aria-pressed={i === id}
+              aria-label={chapters[i]}
+              onClick={() => select(i)}
+            >
+              <span>{numerals[i]}</span>
+              <b>{realm.homeland}</b>
+              {book.games[i] && (
+                <em>
+                  {book.games[i].winner === undefined
+                    ? "Day " + book.games[i].day
+                    : book.games[i].winner === 0
+                      ? "Victory"
+                      : "Defeat"}
+                </em>
+              )}
+            </button>
+          ))}
+        </section>
+        <aside className="realmBrief" key={id}>
+          <div
+            className="realmBanner"
+            style={{
+              backgroundImage:
+                "linear-gradient(transparent 25%,#0a1119),url(/" +
+                scenery[id] +
+                ".webp)",
+            }}
+          >
+            <small>
+              Chapter {numerals[id]} · {c.homeland}
+            </small>
+            <h1>{chapters[id]}</h1>
+          </div>
+          <div className="realmBriefBody">
+            <p>{c.story}</p>
+            <div className="claimant">
+              <Face id={c.enemy} />
+              <span>
+                <small>Rival · {c.citadel}</small>
+                <b>{names[c.enemy]}</b>
+              </span>
+            </div>
+            {w && w.winner === undefined ? (
+              <Dispatch w={w} />
+            ) : (
+              <div className="campaignExpect">
+                {w ? houses[readSociety(w, 0).house].name : c.faction} ·{" "}
+                {w?.veteran ? "Veteran" : "Normal"} · About 5 weeks
+              </div>
+            )}
+            {record && (
+              <div className="honours">
+                <Crown size={16} /> {record.honours?.join(" · ")} · Best{" "}
+                {record.best}d
+              </div>
+            )}
+            <button className="primary" onClick={play}>
+              {w
+                ? w.winner === undefined
+                  ? "Resume · Day " + w.day
+                  : "Play again"
+                : "Begin campaign"}{" "}
+              <ChevronRight size={18} />
+            </button>
+            <button className="link" onClick={setup}>
+              <Settings2 size={16} />
+              {w ? "New run" : "Customize"}
+            </button>
+          </div>
+        </aside>
+      </div>
+      {custom && (
+        <div className="veil">
+          <section
+            role="dialog"
+            aria-label="Customize campaign"
+            className="panel royalIntro"
+          >
+            <button
+              className="royalClose"
+              aria-label="Cancel"
+              onClick={() => configure(false)}
+            >
+              <X />
+            </button>
+            <small>New campaign</small>
+            <h2>{chapters[id]}</h2>
+            <Banners house={house} set={setHouse} />
+            <MapSeed seed={seed} set={setSeed} />
+            <label className="courtCount">
+              Kingdoms on the map
+              <select
+                aria-label="Kingdoms on the map"
+                value={count}
+                onChange={(e) => setCount(+e.target.value)}
+              >
+                {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>
+                    {n} · {n === 2 ? "Duel" : "Diplomacy"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {record && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={hard}
+                  onChange={(e) => veteran(e.target.checked)}
+                />{" "}
+                Veteran · stronger guards and a relentless rival
+              </label>
+            )}
+            <div className="faces">
+              {c.team.map((i) => (
+                <Face key={i} id={i} />
+              ))}
+              {record && <Face id={c.bonus} />}
+            </div>
+            <button
+              className="primary"
+              onClick={() =>
+                begin(startWorld(id, hard, !!record, house, seed.trim(), count))
+              }
+            >
+              Raise the banner
+            </button>
+          </section>
+        </div>
+      )}
+      {archive && (
+        <div className="veil">
+          <section
+            className="panel royalIntro"
+            role="dialog"
+            aria-label="Campaign archives"
+          >
+            <button
+              className="royalClose"
+              aria-label="Close"
+              onClick={() => show(false)}
+            >
+              <X />
+            </button>
+            <h2>Archives</h2>
+            <p>
+              Open a copy at the saved turn. Your current run will be archived.
+            </p>
+            {book.archives?.map(({ world, name, time }, i) => (
+              <button
+                key={i}
+                className="secondary"
+                onClick={() => {
+                  show(false);
+                  begin(structuredClone(world));
+                }}
+              >
+                {name} · Day {world.day} · {new Date(time).toLocaleString()}
+              </button>
+            ))}
+          </section>
+        </div>
+      )}
+      {confirm && (
+        <div className="veil">
+          <section
+            className="panel royalIntro"
+            role="alertdialog"
+            aria-label="Archive current campaign"
+          >
+            <h2>{chapters[confirm.chapter]}</h2>
+            <p>
+              Save day {book.games[confirm.chapter].day} in Archives and switch
+              to the new run? You can return to this campaign later.
+            </p>
+            <button
+              className="primary"
+              onClick={() =>
+                open(remember(book, confirm, true), confirm.chapter)
+              }
+            >
+              Archive and continue
+            </button>
+            <button className="link" onClick={() => replace(undefined)}>
+              Cancel
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

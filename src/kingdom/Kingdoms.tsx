@@ -9,7 +9,7 @@ import "./citadels.css";
 import { Formation } from "./Formation";
 import { DiplomacyPanel } from "./DiplomacyPanel";
 import { envoy, flag, nameOf, pact, protectedSite } from "./diplomacy";
-import { MapSeed, SeedLabel, Underkeep } from "./Underkeep";
+import { SeedLabel, Underkeep } from "./Underkeep";
 import { entrance, descend } from "./depths";
 import { TalesPanel } from "./TalesPanel";
 import { season, siteBoss } from "./tales";
@@ -45,7 +45,6 @@ import {
   ChevronRight,
   Sun,
   Swords,
-  Trophy,
   BookOpen,
 } from "lucide-react";
 import { chapters, fresh, names, numerals, scenery } from "../game";
@@ -65,8 +64,8 @@ import {
 import { laborCost, hireBuilders } from "./world";
 import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
-import { Banners, RealmCouncil } from "./RealmCouncil";
-import { houses, native, readSociety, type House } from "./economy";
+import { RealmCouncil } from "./RealmCouncil";
+import { houses, readSociety } from "./economy";
 import { usePower } from "./world";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
@@ -121,21 +120,34 @@ import { halls, spoils } from "../modes";
 import { sets } from "../game";
 import { land, hallIndex } from "./land";
 
-export function Kingdoms({ leave }: { leave: () => void }) {
+import { CampaignMap, remember } from "./CampaignMap";
+export function Kingdoms({
+  leave,
+  quick = false,
+}: {
+  leave: () => void;
+  quick?: boolean;
+}) {
   const [book, setBook] = useState<Chronicle>();
   const [active, play] = useState<number>();
-  const [confirm, ask] = useState<number>();
-  const [count, setCount] = useState(2);
-  const [seed, assignSeed] = useState("");
-  const [veteran, hard] = useState(false);
-  const [house, setHouse] = useState<House>("human");
   const [error, warn] = useState("");
   const [gallery, browse] = useState(false);
   useEffect(() => {
     let alive = true;
     readKingdoms()
       .then((s) => {
-        if (alive) setBook(s ?? emptyBook());
+        if (!alive) return;
+        const next = s ?? emptyBook();
+        if (quick) {
+          const chosen = next.last ?? 0;
+          const current = next.games[chosen];
+          if (!current || current.winner === undefined) {
+            store(remember(next, current ?? startWorld(chosen)));
+            play(chosen);
+            return;
+          }
+        }
+        setBook(next);
       })
       .catch((e) => warn(e.message));
     return () => {
@@ -182,8 +194,7 @@ export function Kingdoms({ leave }: { leave: () => void }) {
         back={() => play(undefined)}
         commit={(next) => {
           const s = {
-            ...book,
-            games: { ...book.games, [active]: next },
+            ...remember(book, next),
             records: { ...book.records },
           };
           if (world.winner === undefined) recordWin(s, next);
@@ -193,205 +204,24 @@ export function Kingdoms({ leave }: { leave: () => void }) {
     );
   }
   return (
-    <main className="kingdomList">
-      <div className="between">
-        <button
-          className="link"
-          onClick={() =>
-            void pendingSaves()
-              .then(leave)
-              .catch((e) => warn(e.message))
-          }
-        >
-          <ArrowLeft size={17} /> Main menu
-        </button>
-        <button className="link" onClick={() => browse(true)}>
-          <BookOpen size={17} /> Gallery · {book.discovered.length}
-        </button>
-      </div>
-      <div className="royalHeading">
-        <small>Oathbound · The six campaigns</small>
-        <h1>Kingdoms</h1>
-        <p>
-          Each realm has its own army, treasury and autosave. Move by day, rule
-          by conquest.
-        </p>
-      </div>
-      <div className="realmGrid">
-        {campaign.map((c, i) => {
-          const w = book.games[i],
-            rec = book.records[i];
-          return (
-            <article
-              key={i}
-              style={{
-                backgroundImage:
-                  "linear-gradient(180deg,#07101922,#080e17ed 77%),url(/" +
-                  scenery[i] +
-                  ".webp)",
-              }}
-            >
-              <div className="between">
-                <b>{numerals[i]}</b>
-                {rec && (
-                  <span>
-                    <Trophy size={14} /> {rec.best} days · {rec.wins} won
-                    {rec.veteran ? " · Veteran " + rec.veteran + "d" : ""}
-                  </span>
-                )}
-              </div>
-              {rec?.honours?.length ? (
-                <div className="honours">{rec.honours.join(" · ")}</div>
-              ) : null}
-              <div>
-                <small>
-                  {w ? houses[readSociety(w, 0).house].name : c.faction} ·{" "}
-                  {c.homeland}
-                </small>
-                <h2>{chapters[i]}</h2>
-              </div>
-              <div className="between">
-                <div className="rivalSigil">
-                  <Face id={c.enemy} />
-                  <span>
-                    Rival
-                    <br />
-                    <strong>{names[c.enemy]}</strong>
-                  </span>
-                </div>
-                {w && w.winner === undefined ? (
-                  <button className="primary" onClick={() => play(i)}>
-                    Resume · Day {w.day}
-                  </button>
-                ) : (
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      ask(i);
-                      setHouse(native(i));
-                      hard(false);
-                    }}
-                  >
-                    {w ? "Play again" : "Begin"}
-                    <ChevronRight size={16} />
-                  </button>
-                )}
-              </div>
-              {w && (
-                <button
-                  className="restartRealm"
-                  onClick={() => {
-                    ask(i);
-                    setHouse(native(i));
-                    hard(false);
-                  }}
-                >
-                  {w.winner === undefined
-                    ? "Restart campaign"
-                    : w.winner === 0
-                      ? "Victory"
-                      : "Defeat"}{" "}
-                  · Day {w.day}
-                  {w.veteran ? " · Veteran" : ""}
-                </button>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {confirm === undefined ? (
-        <VersionNotice />
-      ) : (
-        <div className="veil">
-          <section
-            role="dialog"
-            aria-label="Start campaign"
-            className="panel royalIntro"
-          >
-            <button
-              className="royalClose"
-              onClick={() => ask(undefined)}
-              aria-label="Cancel campaign"
-            >
-              <X />
-            </button>
-            <small>Campaign {numerals[confirm]}</small>
-            <h2>{chapters[confirm]}</h2>
-            <p>{campaign[confirm].story}</p>
-            <Banners house={house} set={setHouse} />
-            <MapSeed seed={seed} set={assignSeed} />
-            <label className="courtCount">
-              Kingdoms on the map
-              <select
-                aria-label="Kingdoms on the map"
-                value={count}
-                onChange={(e) => setCount(Number(e.target.value))}
-              >
-                {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-                  <option key={n} value={n}>
-                    {n === 2 ? "2 · Classic" : n + " · Diplomacy"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="faces">
-              {campaign[confirm].team.map((id) => (
-                <Face key={id} id={id} />
-              ))}
-              {book.records[confirm] && <Face id={campaign[confirm].bonus} />}
-            </div>
-            <p>
-              Select a site or open ground. Tap again to ride. Roads cost less
-              movement than open ground. A battle ends your march. Build at your
-              castle and press End turn to let your rival act.
-            </p>
-            <p>
-              <strong>{objective(confirm)}.</strong> Hold five estates and earn{" "}
-              {requiredWins({ chapter: confirm, veteran })} victories to besiege{" "}
-              {campaign[confirm].citadel}. Breach the gates and defeat the
-              defending army.
-            </p>
-            {book.records[confirm] && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={veteran}
-                  onChange={(e) => hard(e.target.checked)}
-                />{" "}
-                Veteran · stronger guards and a relentless rival
-              </label>
-            )}
-            {book.games[confirm] && (
-              <p className="risk">
-                Starting over replaces this realm’s campaign. Your records and
-                discoveries stay.
-              </p>
-            )}
-            <button
-              className="primary"
-              onClick={() => {
-                const next = startWorld(
-                  confirm,
-                  veteran,
-                  !!book.records[confirm],
-                  house,
-                  seed.trim(),
-                  count,
-                );
-                store({ ...book, games: { ...book.games, [confirm]: next } });
-                play(confirm);
-                ask(undefined);
-              }}
-            >
-              {book.games[confirm] ? "Replace campaign" : "Raise the banner"}
-            </button>
-          </section>
-        </div>
-      )}
-    </main>
+    <>
+      <CampaignMap
+        book={book}
+        gallery={() => browse(true)}
+        open={(s, id) => {
+          store(s);
+          play(id);
+        }}
+        leave={() =>
+          void pendingSaves()
+            .then(leave)
+            .catch((e) => warn(e.message))
+        }
+      />
+      <VersionNotice />
+    </>
   );
 }
-
 type Edit = (fn: (w: World) => void) => void;
 const tabs = [
   ["Map", Map],

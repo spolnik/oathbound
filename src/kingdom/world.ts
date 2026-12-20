@@ -214,6 +214,9 @@ export type World = {
   opened?: { id: number; prize: string }[];
 };
 export type Chronicle = {
+  last?: number;
+  playedAt?: number;
+  archives?: { name: string; world: World; time: number }[];
   version: 1;
   games: Record<number, World>;
   records: Record<
