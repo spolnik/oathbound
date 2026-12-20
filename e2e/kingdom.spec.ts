@@ -1894,26 +1894,41 @@ for (const width of [390, 1366])
     },
   );
 
-test("Kingdoms fires a 3D bolt at each exposed attacker during a covered siege", async ({
-  page,
-}) => {
-  const w = startWorld(0, false, false, undefined, "River", 2, true),
-    book = emptyBook();
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  w.sides[0].save.xp.fill(1000);
-  w.road!.mantlets = { 0: true };
-  w.pending = { type: "gate", at: 26, attacker: 0 };
-  book.games[0] = w;
-  await seedWorld(page, book);
-  await button(page, "Kingdoms").click();
-  await button(page, "Resume · Day 1").click();
-  await expect(page.locator(".siegeHud")).toContainText("Covered");
-  await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
-    "data-volley",
-    "3",
-    { timeout: 15000 },
+for (const width of [390, 1280])
+  test(
+    "Kingdoms fires a 3D bolt at each exposed attacker during a covered siege at " +
+      width,
+    async ({ page }) => {
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      w.sides[0].save.xp.fill(1000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+      w.road!.mantlets = { 0: true };
+      w.pending = { type: "gate", at: 26, attacker: 0 };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await expect(page.locator(".siegeHud")).toContainText("Covered");
+      await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+        "data-volley",
+        "3",
+        { timeout: 15000 },
+      );
+      await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+        "data-arena",
+        "causeway",
+      );
+      await page.screenshot({ path: ".cache/covered-siege-" + width + ".jpg" });
+      await page.getByLabel("Pause").click();
+      await page.getByLabel("Switch camera angle").click();
+      await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+        "data-camera",
+        "diagonal",
+      );
+      await page.screenshot({ path: ".cache/covered-angle-" + width + ".jpg" });
+      expect(errors).toEqual([]);
+    },
   );
-  await page.screenshot({ path: ".cache/covered-siege.jpg" });
-  expect(errors).toEqual([]);
-});

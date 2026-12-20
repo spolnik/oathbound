@@ -1,8 +1,10 @@
 import * as T from "three";
+import { gateDepth } from "./causeway";
+import { stonework } from "./court";
 import { Forge, joint, pi } from "./forge";
 import type { Frame, Siege } from "../combat";
 
-export function siegeScene(scene: T.Scene, s: Siege) {
+export function siegeScene(scene: T.Scene, s: Siege, wall: T.Texture) {
   const root = joint(scene),
     gate = joint(root),
     doors = joint(gate),
@@ -60,7 +62,7 @@ export function siegeScene(scene: T.Scene, s: Siege) {
     f.box(brass, x, 1.06, 0.62, 0.18, 0.18, 0.025, 0, 0, pi / 4);
   }
   f.box(edge, 0, 1.94, 0, 1.6, 0.32, 0.72);
-  f.mesh(gate, mat);
+  stonework(f, gate, wall);
   for (let j = -4; j <= 4; j++)
     f.box(j % 2 ? oak : 0x814428, j * 0.15, 0.9, 0, 0.145, 1.8, 0.14);
   for (const y of [0.23, 0.96, 1.6]) f.box(steel, 0, y, 0.09, 1.4, 0.13, 0.06);
@@ -167,26 +169,19 @@ export function siegeScene(scene: T.Scene, s: Siege) {
       b = Math.max(0, (p - impact) / (1 - impact));
     const engine = frame.volley === "engine",
       tower = frame.volley === "tower";
-    const x = portrait ? 0 : side * 3.48,
-      z = portrait ? -5.93 : -3.96;
+    const x = 0,
+      z = gateDepth(portrait);
     gate.position.set(x, 0, z);
     const broken = !a.gate;
     doors.position.y = broken ? -2 * (engine ? Math.min(1, b * 2.6) : 1) : 0;
     doors.rotation.z =
       engine && b > 0 ? Math.sin(b * pi * 5) * (1 - b) * 0.12 : 0;
-    const near = portrait ? 1.67 : 2.08;
     cart.position.set(
-      x - side * (ram ? near : portrait ? 2.45 : 6.45),
+      ram ? x : -side * (portrait ? 3.72 : 5.86),
       0,
-      z + (ram ? 1.16 : 0.38),
+      z + (ram ? 1.86 : 1.04),
     );
-    cart.rotation.y = ram
-      ? side === 1
-        ? 0.53
-        : pi - 0.53
-      : side === 1
-        ? 0
-        : pi;
+    cart.rotation.y = ram ? pi / 2 : side === 1 ? 0 : pi;
     lever.position.set(
       engine && ram ? Math.pow(t, 3) * (1 - b) * (portrait ? 0.85 : 1.26) : 0,
       ram ? 0.92 : 1.18,

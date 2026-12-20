@@ -1,4 +1,5 @@
 import { onGround } from "../kingdom/tactics";
+import { causeway } from "./causeway";
 import { siegeScene } from "./siege";
 import { waveOf, present } from "../routes";
 import { span } from "./procession";
@@ -51,7 +52,10 @@ export function battlefield(
   // Dungeons reuse the ice, overgrown ruins and volcanic terrain palettes.
   const region = chapter;
   if (chapter >= 6) chapter = [2, 3, 5, 1][chapter - 6];
-  lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
+  const sun = lights(
+    scene,
+    fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter,
+  );
   scene.fog = new T.Fog(
     [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
     23,
@@ -68,12 +72,24 @@ export function battlefield(
         : zone === 6
           ? "cavern"
           : "chapter-" + (chapter + 1);
-  const ambient =
-    fight.mode === "Tower"
+  const assault = fight.frames[0].siege;
+  if (assault) {
+    sun.color.set(
+      [0xc2dcff, 0xa7cec7, 0xceebff, 0xffebb2, 0xcecff8, 0xffba8b][chapter],
+    );
+    sun.intensity = 3.15;
+    sun.position.set(-2, 10, 5);
+    scene.background = new T.Color(0x0b1621);
+    scene.fog = new T.Fog(0x192947, 22, 32);
+    canvas.dataset.arena = "causeway";
+  }
+  const ambient = assault
+    ? causeway(scene, map, maps, assault.friendly, chapter)
+    : fight.mode === "Tower"
       ? court(scene, map, chapter, maps)
       : landscape(scene, map, zone, maps, fight.hard, region);
   const siege = fight.frames[0].siege
-    ? siegeScene(scene, fight.frames[0].siege)
+    ? siegeScene(scene, fight.frames[0].siege, maps[1])
     : undefined;
   const magicEffects = spells(scene, map);
   const homes = fight.ids.map(() => new V());
@@ -189,8 +205,10 @@ export function battlefield(
     fieldWidth = w;
     fieldHeight = h;
     const width = portrait
-      ? Math.max(9.4, aspect * 11.6)
-      : Math.max(14.2, aspect * (fight.frames[0].siege ? 10.3 : 8.45));
+      ? assault
+        ? Math.max(10.3, aspect * 13.45)
+        : Math.max(9.4, aspect * 11.6)
+      : Math.max(14.2, aspect * (assault ? 10.1 : 8.45));
     hud.forEach((bar, i) => {
       const base = portrait
         ? Math.max(46, Math.min(72, w * 0.15, (1.88 * w) / width - 5))
@@ -462,7 +480,7 @@ export function battlefield(
     if (frame.wave) canvas.dataset.wave = String(frame.wave);
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
-    ambient(time, portrait, distanceAlong);
+    ambient(assault ? scalar * time : time, portrait, distanceAlong);
     if (siege) {
       const bolts = siege(frame, scalar ? p : 1, portrait, homes, impact);
       if (bolts) canvas.dataset.volley = String(bolts);
@@ -489,7 +507,7 @@ export function battlefield(
     const distance = 20 * Math.cos(elevation);
     const shake = follow ? 0.022 * power : 0;
     const height = portrait ? 1.08 : 1.21;
-    if (portrait) point.z -= 1.46 * gallop;
+    if (portrait) point.z -= assault ? 1.13 : 1.46 * gallop;
     else point.x += 1.46 * gallop;
     camera.position.set(
       point.x + distance * Math.sin(yaw) + shake * Math.sin(p * 103),
