@@ -178,10 +178,14 @@ export function Battle({
     if (paused) stopBattleAudio();
     return stopBattleAudio;
   }, [paused, fight]);
-  const [step, display] = useState(0);
-  const [resolved, resolve] = useState(0);
+  // Display the final opening snapshot even while models load. Start any
+  // queued action at wind-up, or hand control to the first knight immediately.
+  const [step, display] = useState(() =>
+    Math.min(fight.openingStep + 1, frames.length - 1),
+  );
+  const [resolved, resolve] = useState(fight.openingStep);
   const scene = useRef<ReturnType<typeof battlefield> | null>(null);
-  const clock = useRef({ step: 0, p: 0, t: 0 });
+  const clock = useRef({ step, p: step === fight.openingStep ? 1 : 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
   useEffect(() => {
@@ -264,26 +268,23 @@ export function Battle({
       last = Math.max(last, now);
       c.t += elapsed;
       const previous = c.p;
-      const duration =
-        c.step === 0
-          ? 0.58
-          : frames[c.step].advancing
-            ? classic || reduced.current
-              ? 0.65
-              : 2.55
-            : frames[c.step].tick
-              ? fight.route
-                ? 0.42
-                : 0.76
-              : classic
-                ? 0.77
-                : (frames[c.step].wave ?? 3) < 3
-                  ? 1.08
-                  : !reduced.current &&
-                      ids[frames[c.step].actor] === 16 &&
-                      frames[c.step].skill?.effect
-                    ? 3.15
-                    : 1.55;
+      const duration = frames[c.step].advancing
+        ? classic || reduced.current
+          ? 0.65
+          : 2.55
+        : frames[c.step].tick
+          ? fight.route
+            ? 0.42
+            : 0.76
+          : classic
+            ? 0.77
+            : (frames[c.step].wave ?? 3) < 3
+              ? 1.08
+              : !reduced.current &&
+                  ids[frames[c.step].actor] === 16 &&
+                  frames[c.step].skill?.effect
+                ? 3.15
+                : 1.55;
       const progress = (elapsed * speed) / duration;
       // Preserve wind-up, contact and recovery samples on a slow GPU.
       c.p +=

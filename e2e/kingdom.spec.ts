@@ -1644,3 +1644,52 @@ test("Kingdoms warns about a stronger visible army before committing movement", 
   await report.scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".cache/scout.jpg" });
 });
+
+test("Kingdoms shows all starting effects on the first paint and gives immediate control at 1×", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, "elemental", "River", 2, true),
+    book = emptyBook();
+  w.sides[0].society!.until = 4;
+  const at = w.road!.supply[1][0];
+  w.map[at].owner = 1;
+  w.map[at].fortified = true;
+  w.pending = { type: "neutral", attacker: 0, at };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await page.evaluate(() => {
+    localStorage.setItem("oathbound.autoBattle", "off");
+    localStorage.setItem("oathbound.battleSpeed", "1");
+    const check = new MutationObserver(() => {
+      const arena = document.querySelector(".arena");
+      if (!arena) return;
+      const count = (cls: string) =>
+        arena.querySelectorAll(".lineup .effects ." + cls).length;
+      if (!arena.hasAttribute("data-initial"))
+        arena.setAttribute(
+          "data-initial",
+          ["haste", "blind", "shield", "guard"].map(count).join(","),
+        );
+      if (arena.querySelector(".battleLoading")) return;
+      if (!arena.hasAttribute("data-ready-at"))
+        arena.setAttribute("data-ready-at", String(performance.now()));
+      if (!arena.querySelector(".orders")) return;
+      arena.setAttribute(
+        "data-delay",
+        String(performance.now() - Number(arena.getAttribute("data-ready-at"))),
+      );
+      check.disconnect();
+    });
+    check.observe(document.body, { childList: true, subtree: true });
+  });
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  const arena = page.locator(".arena");
+  await expect(arena).toHaveAttribute("data-initial", /^4,4,[4-8],4$/);
+  await expect(arena.locator(".orders")).toBeVisible({ timeout: 20000 });
+  expect(Number(await arena.getAttribute("data-delay"))).toBeLessThan(800);
+  await expect(arena.locator(".lineup.enemy .effects .blind")).toHaveCount(4);
+  await expect(
+    arena.locator(".lineup:not(.enemy) .effects .haste"),
+  ).toHaveCount(4);
+});

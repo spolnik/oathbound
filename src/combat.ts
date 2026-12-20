@@ -1034,10 +1034,14 @@ export function createBattle(
     }
     return false;
   }
+  // Keep the individual order records for reports. Playback starts with all
+  // deployment effects in place, before a volley, upkeep or first action.
+  const openingStep = frames.length - 1;
   const iterator = turns();
   let pending = iterator.next();
   return {
     frames,
+    openingStep,
     route,
     gear,
     spent,
