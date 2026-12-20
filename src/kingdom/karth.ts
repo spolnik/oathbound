@@ -348,23 +348,6 @@ export function enlistSmith(w: World, id: number) {
   );
   return true;
 }
-// Permanent damage belongs to the fortress, independent of which company defends it.
-export const siegeHealth = (w: World, defender: Side) =>
-  100 - (w.cinder ? 25 : 15) * ((w.karth ?? w.cinder)?.cracks?.[defender] ?? 0);
-export function crackKeep(w: World, defender: Side) {
-  const siege = w.karth ?? w.cinder;
-  if (!siege) return;
-  const counts = (siege.cracks ??= [0, 0]);
-  if (counts[defender] >= 3) return;
-  counts[defender]++;
-  note(
-    w,
-    w.map[home[defender]].name +
-      " cracked under bombardment. Its defenders start the next siege at " +
-      siegeHealth(w, defender) +
-      "% HP.",
-  );
-}
 export function railOrders(w: World, q: Challenge, ally: Side): FieldOrder[] {
   if (
     !w.karth ||

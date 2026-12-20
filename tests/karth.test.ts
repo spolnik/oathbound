@@ -1,3 +1,4 @@
+import { crackKeep, siegeHealth } from "../src/kingdom/citadels";
 import { expect, test } from "vitest";
 import {
   startWorld,
@@ -16,8 +17,6 @@ import { type Challenge } from "../src/kingdom/world";
 import {
   shafts,
   stations,
-  siegeHealth,
-  crackKeep,
   junctions,
   halls,
   forges,

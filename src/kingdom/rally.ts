@@ -41,7 +41,7 @@ export const priceOf = (key: Treatment) => {
 // Held by the company that actually lost the battle. Switching commands,
 // filing a save or swapping a wounded knight never grants a second offer.
 export function recordRetreat(w: World, s: Side) {
-  if ((!w.road && !w.cinder) || w.winner !== undefined) return;
+  if ((!w.road && !w.cinder && !w.winter) || w.winner !== undefined) return;
   const p = w.sides[s];
   const rival = w.sides[1 - s];
   (p.retreats ??= {})[activeId(p)] = {
@@ -54,7 +54,8 @@ export function recordRetreat(w: World, s: Side) {
 export function rallyOrder(w: World, s: Side, company = activeId(w.sides[s])) {
   const p = w.sides[s],
     r = p.retreats?.[company];
-  if ((!w.road && !w.cinder) || !r?.order || r.until < w.day) return;
+  if ((!w.road && !w.cinder && !w.winter) || !r?.order || r.until < w.day)
+    return;
   const a = armies(p).find((a) => a.id === company);
   if (!a?.team.some((id) => r.squad.includes(id))) return;
   return { order: r.order, until: r.until };
@@ -63,7 +64,7 @@ export function rallyOptions(w: World, s: Side, company: number) {
   const p = w.sides[s],
     r = p.retreats?.[company];
   if (
-    (!w.road && !w.cinder) ||
+    (!w.road && !w.cinder && !w.winter) ||
     !r ||
     r.order ||
     w.pending ||

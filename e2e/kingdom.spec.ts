@@ -3184,6 +3184,92 @@ for (const width of [390, 1366])
       expect(errors).toEqual([]);
     },
   );
+for (const width of [390, 1366])
+  test(
+    "Frozen Pass burns a siege camp once and remembers the watch at " + width,
+    async ({ page }) => {
+      const w = startWorld(2, true, false, undefined, "", 2, true),
+        book = emptyBook();
+      w.day = 5;
+      w.seenScenes = [0, 1, 2];
+      w.sides[0].seals = [...w.winter!.lanes[0].beacons];
+      w.sides[0].wood = 12;
+      w.map[19].owner = 1;
+      w.winter!.camps = { 19: 4 };
+      book.last = 2;
+      book.games[2] = w;
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height: 844 });
+      await seedWorld(page, book);
+      const open = async () => {
+        for (const text of ["Kingdoms", "Resume · Day 5", "Pass forecast"])
+          await button(page, text).click();
+      };
+      await open();
+      const panel = page.getByRole("region", { name: "Firekeepers" });
+      const modal = page.locator(".winterBook");
+      await expect(
+        panel.getByRole("button", { name: /Supply the siege/ }),
+      ).toBeEnabled();
+      await panel.scrollIntoViewIfNeeded();
+      expect(
+        await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({
+        path: ".cache/fire-watch-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await button(page, /Burn engines at/).click();
+      await expect(panel).toContainText("Next signal · Day 9");
+      await expect(panel.getByRole("button")).toHaveCount(0);
+      await page.reload();
+      await open();
+      await expect(panel).toContainText("Burned siege engines");
+      await expect(panel).toContainText("Siege camp · Day 8");
+      await expect(modal.locator(".winterThreat")).toContainText(
+        "Siege camp · Day 8",
+      );
+      expect(errors).toEqual([]);
+    },
+  );
+test("Frozen Pass forecasts the storm, shows field health and updates the attack window", async ({
+  page,
+}) => {
+  const w = startWorld(2, false, false, undefined, "", 2, true),
+    book = emptyBook(),
+    p = w.sides[0];
+  w.day = 53;
+  w.seenScenes = [0, 1, 2];
+  p.wood = 12;
+  p.seals = [...w.winter!.lanes[0].beacons];
+  p.fieldHealth = { [p.save.team[0]]: 0.45 };
+  w.winter!.cracks = [1, 0];
+  book.games[2] = w;
+  book.last = 2;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 53").click();
+  await expect(page.getByLabel("Your field health")).toBeVisible();
+  await button(page, "Pass forecast").click();
+  const forecast = page.locator(".winterBook");
+  await expect(
+    forecast.getByLabel("Winter Throne day 53 protected"),
+  ).toBeVisible();
+  await expect(
+    forecast.getByLabel("Winter Throne day 57 exposed"),
+  ).toBeVisible();
+  await expect(forecast.locator(".deepFreeze")).toContainText("Day 57");
+  await expect(
+    forecast.getByRole("meter", { name: "Frosthaven defender HP" }),
+  ).toHaveAttribute("aria-valuenow", "75");
+  await button(page, /Supply the siege/).click();
+  await expect(
+    forecast.getByLabel("Winter Throne day 53 exposed"),
+  ).toBeVisible();
+  await expect(forecast.getByLabel("Abbey day 53 closed")).toBeVisible();
+  await expect(forecast.locator(".fireWatch")).toContainText("through day 56");
+});
 test("Frozen Pass sends sleds, recruits a guide and records an Exodus without besieging the Queen", async ({
   page,
 }) => {
@@ -3249,6 +3335,7 @@ test("Frozen Pass opens the two-part siege at thaw and records Winterbreaker", a
   p.position = w.map[26].links[0];
   p.moves = 6;
   p.wins = 18;
+  p.wood = 6;
   p.seen = w.map.map((_, i) => i);
   p.seals = w.winter!.lanes[0].beacons.slice();
   for (const v of w.map) if (production[v.kind]) v.owner = 0;
@@ -3267,9 +3354,19 @@ test("Frozen Pass opens the two-part siege at thaw and records Winterbreaker", a
   const click = (label: string | RegExp) => button(page, label).click();
   await click("Kingdoms");
   await click("Resume · Day 7");
+  await click("Pass forecast");
+  await click(/Supply the siege/);
+  await expect(page.locator(".fireWatch")).toContainText("through day 8");
+  await click("Close forecast");
   await click("Find enemy capital");
+  await expect(page.locator(".siegeChoice")).toContainText(
+    "Firekeepers restore 35%",
+  );
   await click("Begin siege");
   await playOut(page);
+  await expect(page.locator(".result")).toContainText(
+    "Firekeepers restore 35%",
+  );
   await click("Face the defending army");
   await playOut(page);
   await click("End campaign");

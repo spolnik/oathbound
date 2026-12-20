@@ -36,6 +36,15 @@ function trial(seed, veteran, evacuate) {
     defeats: 0,
     idle: 0,
     bossAttempts: 0,
+    breaches: 0,
+    queenBreaches: 0,
+    chances: 0,
+    fieldDefeats: 0,
+    fieldWins: 0,
+    recalls: 0,
+    rallies: 0,
+    relief: 0,
+    sabotage: 0,
     braced: 0,
     delays: 0,
   };
@@ -44,8 +53,28 @@ function trial(seed, veteran, evacuate) {
     while (w.pending) {
       const q = w.pending;
       if (q.type === "gate" && q.attacker === 0) stats.bossAttempts++;
+      if (q.type === "last" && q.attacker === 0) stats.breaches++;
+      if (q.type === "last" && q.attacker === 1) stats.queenBreaches++;
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
+      if (q.type === "field") {
+        stats.contact ??= w.day;
+        if (f.won) stats.fieldWins++;
+        else stats.fieldDefeats++;
+      }
+      if (process.env.TRACE && ["field", "gate", "last"].includes(q.type))
+        console.error(
+          seed,
+          veteran,
+          stats.route,
+          w.day,
+          q.type,
+          q.attacker,
+          q.at,
+          activeId(p),
+          f.won,
+          q.breach?.health.map((x) => Math.round(x * 100)).join(",") ?? "",
+        );
       if (!f.won) {
         stats.defeats++;
         failed.set(q.at, w.day);
@@ -56,6 +85,20 @@ function trial(seed, veteran, evacuate) {
   }
   function act() {
     if (w.pending || w.winner !== undefined) return;
+    const camp = snow
+      .occupiedValleys(w)
+      .find((i) => snow.campDay(w, i) <= w.day);
+    const siegePrep =
+      p.wins >= world.siegeWins(w, 0) &&
+      world.holdings(w, 0) >= 5 &&
+      w.day >= snow.watchEnd(w.day) - 3;
+    if (!evacuate && siegePrep && snow.signalWatch(w)) stats.relief++;
+    else if (
+      camp !== undefined &&
+      !snow.thaw(w.day) &&
+      snow.signalWatch(w, camp)
+    )
+      stats.sabotage++;
     for (const [i, lane] of b.lanes.entries()) {
       if (!evacuate || lane.stage >= 2) continue;
       if (
@@ -89,6 +132,12 @@ function trial(seed, veteran, evacuate) {
               ],
         )
       : [];
+    if (!evacuate && p.seals.length < 2)
+      objectives.push(
+        ...b.lanes.flatMap((l) =>
+          l.beacons.filter((i) => !p.seals.includes(i)),
+        ),
+      );
     if (!objectives.length) objectives.push(evacuate ? home[0] : home[1]);
     const distance = (id) =>
       Math.min(
@@ -142,12 +191,38 @@ function trial(seed, veteran, evacuate) {
   for (let turn = 0; turn < 100 && w.winner === undefined; turn++) {
     if (w.hall.freed || w.day >= 7) enlist(w, "rescue", rescue(w)[0]);
     for (const id of w.hall.oaths ?? []) enlist(w, "oath", id);
+    selectArmy(w, 0, 0);
+    act();
+    const last = p.nextRally;
     world.govern(w, 0);
+    if (p.nextRally !== last) stats.rallies++;
+    if (world.ready(w, 0)) stats.chances++;
+    if (process.env.TRACE && !evacuate && veteran && w.day % 4 === 3)
+      console.error(
+        "day",
+        w.day,
+        ...w.sides
+          .slice(0, 2)
+          .map((s, side) =>
+            [
+              s.position,
+              s.wins,
+              s.seals.length,
+              world.holdings(w, side),
+              s.save.team.map((id) => knightLevel(s.save, id)).join("-"),
+              s.save.gear.length,
+            ].join("/"),
+          ),
+      );
     let moved = false;
     for (const a of armies(p)) {
       if (w.winner !== undefined) break;
       if (activeId(p) !== a.id && !selectArmy(w, 0, a.id)) continue;
       act();
+      if (p.save.team.some((id) => p.defeatedOn?.[id])) {
+        if (world.recallToCastle(w)) stats.recalls++;
+        continue;
+      }
       for (
         let step = 0;
         step < 4 && w.winner === undefined && left(p);

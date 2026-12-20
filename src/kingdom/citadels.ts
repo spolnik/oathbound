@@ -157,3 +157,26 @@ export function gateStats(
           ),
   };
 }
+
+// Permanent damage belongs to the fortress, independent of which company defends it.
+export const siegeHealth = (w: World, defender: Side) =>
+  100 -
+  (w.karth ? 15 : 25) *
+    ((w.karth ?? w.cinder ?? w.winter)?.cracks?.[defender] ?? 0);
+export function crackKeep(w: World, defender: Side) {
+  const siege = w.karth ?? w.cinder ?? w.winter;
+  if (!siege) return;
+  const counts = (siege.cracks ??= [0, 0]);
+  if (counts[defender] >= 3) return;
+  counts[defender]++;
+  w.log.unshift(
+    "Day " +
+      w.day +
+      " · " +
+      w.map[home[defender]].name +
+      " cracked under bombardment. Its defenders start the next siege at " +
+      siegeHealth(w, defender) +
+      "% HP.",
+  );
+  w.log.length = Math.min(60, w.log.length);
+}

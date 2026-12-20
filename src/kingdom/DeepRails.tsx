@@ -1,3 +1,4 @@
+import { siegeHealth } from "./citadels";
 import { useState, useRef, useLayoutEffect } from "react";
 import {
   TrainFront,
@@ -23,7 +24,6 @@ import { home } from "./realms";
 import { descend, entrance, passages, railRoute, rideRail } from "./depths";
 import {
   quota,
-  siegeHealth,
   progress,
   output,
   royalForge,

@@ -10,20 +10,33 @@ import {
   Flag,
   X,
   Caravan,
+  Tent,
+  HeartPulse,
+  Swords,
 } from "lucide-react";
 import { Face } from "../ui";
 import { names } from "../game";
+import { siegeHealth } from "./citadels";
 import { home } from "./realms";
 import { type World, ready, holdings, siegeWins } from "./world";
 import {
   type Convoy,
   footholds,
   campStatus,
+  campDay,
+  canSignal,
+  sentSignal,
+  signalCost,
+  signalWatch,
+  watchEnd,
+  winterAid,
   occupiedValleys,
   brace,
   enlistGuide,
   lit,
-  nextThaw,
+  gateExposed,
+  nextExposure,
+  nextStorm,
   openPass,
   passes,
   recruits,
@@ -99,6 +112,108 @@ function Engineers({
       Open for two days · {reinforcement.wood} wood + {reinforcement.stone}{" "}
       stone
     </button>
+  );
+}
+function Firekeepers({ w, edit }: Pick<Props, "w" | "edit">) {
+  const sent = sentSignal(w),
+    end = watchEnd(w.day),
+    p = w.sides[0];
+  const camps = occupiedValleys(w);
+  return (
+    <section className="fireWatch" aria-label="Firekeepers">
+      <div className="fireHeading">
+        <Flame size={20} />
+        <h3>Firekeepers</h3>
+        <b>
+          {sent
+            ? "Next signal · Day " + (end + 1)
+            : "One signal · " + signalCost + " wood"}
+        </b>
+      </div>
+      {sent ? (
+        <p role="status">
+          {sent.camp === undefined
+            ? "Winter Throne exposed from day " +
+              nextExposure(w) +
+              ". Restore " +
+              winterAid(w) +
+              "% HP to all attackers after a breach through day " +
+              end +
+              "."
+            : "Burned siege engines at " +
+              w.map[sent.camp].name +
+              " on day " +
+              sent.day +
+              ". " +
+              (camps.includes(sent.camp)
+                ? campStatus(w, sent.camp) + "."
+                : "The Queen lost this camp.")}
+        </p>
+      ) : (
+        <>
+          <p>
+            {p.seals.length < 2
+              ? "Claim two towers to call the firekeepers. "
+              : p.wood < signalCost
+                ? "Gather " + (signalCost - p.wood) + " more wood. "
+                : ""}
+            Send one order before the freeze returns on day {end + 1}.
+          </p>
+          <div className="fireOrders">
+            <button
+              className="winterPin"
+              disabled={!canSignal(w)}
+              onClick={() => edit((n) => signalWatch(n))}
+            >
+              <HeartPulse size={21} />
+              <span>
+                Supply the siege
+                <em>
+                  Expose the gate{" "}
+                  {gateExposed(w, 0) || w.day >= end - 3
+                    ? "today"
+                    : "from day " + (end - 3)}
+                  . Restore 35% HP after a breach through day {end}.
+                </em>
+              </span>
+            </button>
+            {camps.length ? (
+              camps.map((id) => (
+                <button
+                  key={id}
+                  className="winterPin"
+                  disabled={!canSignal(w, id)}
+                  onClick={() => edit((n) => signalWatch(n, id))}
+                >
+                  <Tent size={21} />
+                  <span>
+                    Burn engines at {w.map[id].name}
+                    <em>
+                      {campDay(w, id) >= w.day + 3
+                        ? "Construction just started. Try tomorrow."
+                        : "Delay this camp until day " +
+                          (w.day + 3) +
+                          ". Other camps stay active."}
+                    </em>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <div className="winterPin">
+                <Tent size={21} />
+                <span>
+                  Burn siege engines
+                  <em>
+                    When the Queen builds a camp, force her to rebuild for three
+                    days.
+                  </em>
+                </span>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 export function AtPass({
@@ -189,6 +304,7 @@ export function WinterWatch({ w, edit, locate }: Props) {
     locate(id);
   };
   const days = Array.from({ length: 8 }, (_, k) => w.day + k);
+  const storm = nextStorm(w.day);
   const saved = lanes.filter((l) => l.stage === 3).length;
   const pin = (at: number, done: boolean, text: string) => (
     <button
@@ -274,6 +390,32 @@ export function WinterWatch({ w, edit, locate }: Props) {
                 })}
               </div>
             ))}
+            {([0, 1] as const).map((s) => (
+              <div key={s} className="iceRow">
+                <button onClick={() => jump(home[1 - s])}>
+                  {s ? "Our gate" : "Their gate"}
+                  <ChevronRight size={13} />
+                </button>
+                {days.map((d) => {
+                  const exposed = gateExposed(w, s, d);
+                  return (
+                    <span
+                      key={d}
+                      data-exposed={exposed}
+                      data-now={d === w.day}
+                      aria-label={
+                        w.map[home[1 - s]].name +
+                        " day " +
+                        d +
+                        (exposed ? " exposed" : " protected")
+                      }
+                    >
+                      {exposed ? <Swords size={15} /> : "–"}
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
           </div>
           <div className="iceKey">
             <span>
@@ -283,14 +425,60 @@ export function WinterWatch({ w, edit, locate }: Props) {
               <Snowflake size={15} /> Closed
             </span>
             <span>
-              <Sun size={15} /> Thaw · Siege
+              <Sun size={15} /> Thaw
+            </span>
+            <span>
+              <Swords size={15} /> Gate exposed
             </span>
           </div>
           <p>
             The Queen seals one bridge for three days, then the other. The thaw
-            lasts two days. Engineers open a pass to riders and wagons on both
-            sides, even during a storm. The bridge watch still fights.
+            lasts two days. Engineers reopen a bridge to both sides, guards
+            included. An exposed gate allows a siege once the other requirements
+            are met. A damaged gate stays exposed in all weather.
           </p>
+          {(storm || w.winter!.cracks) && (
+            <div className="deepFreeze">
+              <Snowflake size={20} />
+              <span>
+                <b>
+                  {storm
+                    ? "Deep freeze · Day " + storm
+                    : "After the last storm"}
+                </b>
+                <span className="frostHealth">
+                  {([0, 1] as const).map((s) => {
+                    const hp = siegeHealth(w, s);
+                    return (
+                      <span key={s}>
+                        {w.map[home[s]].name}
+                        <b>{hp}%</b>
+                        <span
+                          role="meter"
+                          aria-label={w.map[home[s]].name + " defender HP"}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={hp}
+                        >
+                          {[0, 25, 50, 75].map((t) => (
+                            <i key={t} data-intact={hp > t} />
+                          ))}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </span>
+                {storm && (
+                  <em>
+                    Both gates crack at dawn and stay exposed. Defenders lose up
+                    to 25 percentage points of starting HP. The Queen still
+                    needs a camp.
+                  </em>
+                )}
+              </span>
+            </div>
+          )}
+          <Firekeepers {...{ w, edit }} />
           <details
             className="winterThreat"
             open={occupiedValleys(w).length > 0}
@@ -302,7 +490,7 @@ export function WinterWatch({ w, edit, locate }: Props) {
             </summary>
             <p>
               The Queen needs three days to build a siege camp at Middle Vale or
-              Lower Bank. She can attack during a freeze with a camp, five
+              Lower Bank. She can attack an exposed gate with a camp, five
               estates, two towers and {siegeWins(w, 1)} victories. Take back
               both western villages to stop her.
             </p>
@@ -328,6 +516,9 @@ export function WinterWatch({ w, edit, locate }: Props) {
             Win without a siege. Light both towers on each route, defeat its
             bridge watch and hold the village. Dispatch the sleds and defend the
             crossing until dusk. A stranded convoy resumes when the road clears.
+            Light one beacon on each route for Shield and Counterattack at
+            Frosthaven. Dispatch the first sleds for Speed up and Regeneration
+            there. Both bonuses last two turns.
           </p>
           <div className="iceRoutes">
             {lanes.map((lane, k) => {
@@ -443,8 +634,14 @@ export function WinterWatch({ w, edit, locate }: Props) {
             </div>
             <p>
               Hold five estates, win {siegeWins(w, 0)} battles and claim any two
-              towers. Breach the gate during the thaw and defeat the returning
-              army. Your wounded carry their remaining health into the keep.
+              towers. Breach the exposed gate and defeat the returning army.
+              Gate wounds carry into the keep. Each failed siege cracks the
+              defending gate. A deep freeze cracks both gates. Each crack costs
+              defenders 25 percentage points of starting HP, down to 25%. The
+              first slows defenders and halves healing. The second gives
+              attackers Attack and Crit up too. These combat effects last two
+              turns. A third crack freezes the returning army for its first turn
+              inside the keep.
             </p>
             <strong>
               Estates {holdings(w, 0)}/5 · Victories {p.wins}/{siegeWins(w, 0)}{" "}
@@ -454,9 +651,9 @@ export function WinterWatch({ w, edit, locate }: Props) {
               <Sun size={16} />
               {ready(w, 0)
                 ? "Ready to siege"
-                : thaw(w.day)
-                  ? "Thaw today · Siege locked"
-                  : "Next thaw · Day " + nextThaw(w.day)}
+                : gateExposed(w, 0)
+                  ? "Gate exposed · Siege locked"
+                  : "Gate exposed · Day " + nextExposure(w)}
               <ChevronRight size={15} />
             </button>
           </section>

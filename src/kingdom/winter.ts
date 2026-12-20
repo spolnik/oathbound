@@ -1,3 +1,4 @@
+import { siegeHealth } from "./citadels";
 import type { World, Challenge } from "./world";
 import type { FieldOrder } from "../combat";
 import { land, type Land, type Itinerary } from "./land";
@@ -17,6 +18,8 @@ export type Winter = {
   lanes: Convoy[];
   captain?: number;
   camps?: Record<number, number>;
+  cracks?: [number, number];
+  signal?: { day: number; camp?: number };
   ending?: "Exodus" | "Thaw";
 };
 export const passes = ["Abbey", "Southwatch"];
@@ -71,6 +74,23 @@ export function validWinter(w: World, board: Land) {
           day < 1 ||
           day > w.day + 3,
       ))
+  )
+    return false;
+  if (
+    winter.cracks !== undefined &&
+    (!Array.isArray(winter.cracks) ||
+      winter.cracks.length !== 2 ||
+      !winter.cracks.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 3))
+  )
+    return false;
+  const signal = winter.signal;
+  if (
+    signal !== undefined &&
+    (!signal ||
+      !Number.isSafeInteger(signal.day) ||
+      signal.day < 1 ||
+      signal.day > w.day ||
+      (signal.camp !== undefined && !footholds.includes(signal.camp)))
   )
     return false;
   const expected = createWinter(board);
@@ -294,6 +314,47 @@ export function winterOrders(w: World, q: Challenge, ally: Side): FieldOrder[] {
   )
     return [];
   const orders: FieldOrder[] = [];
+  // A crack lets the blizzard into the keep. A second assault opens
+  // enough of the wall for a flanking charge on the next attempt.
+  const cracks = winter.cracks?.[1 - q.attacker] ?? 0;
+  if ((q.type === "gate" || q.type === "last") && cracks) {
+    orders.push({
+      friendly: ally !== q.attacker,
+      label: "Frostbite",
+      effects: ["slow", "rot"],
+      turns: 2,
+    });
+    if (cracks >= 2)
+      orders.push({
+        friendly: ally === q.attacker,
+        label: "Through the breach",
+        effects: ["might", "crit"],
+        turns: 2,
+      });
+  }
+  if (q.type === "last" && cracks === 3)
+    orders.push({
+      friendly: ally !== q.attacker,
+      label: "Frozen ramparts",
+      effects: ["freeze"],
+      turns: 1,
+    });
+  if ((q.type === "gate" || q.type === "last") && q.attacker === 1) {
+    if (winter.lanes.every((l) => lit(w, l) > 0))
+      orders.push({
+        friendly: ally === 0,
+        label: "Beacon watch",
+        effects: ["shield", "counter"],
+        turns: 2,
+      });
+    if (winter.lanes.some((l) => l.stage > 0))
+      orders.push({
+        friendly: ally === 0,
+        label: "Sled escort",
+        effects: ["haste", "regen"],
+        turns: 2,
+      });
+  }
   if (winter.captain === 37)
     orders.push({
       friendly: ally === 0,
@@ -343,6 +404,62 @@ export const campStatus = (w: World, id: number) =>
   w.day < campDay(w, id)
     ? "Siege camp · Day " + campDay(w, id)
     : "Siege camp ready";
+// Each eight-day watch can send one team out from the towers. Delaying
+// construction changes the actual camp clock, so recapture erases it.
+export const signalCost = 6;
+export const watchEnd = (day: number) => Math.ceil(day / 8) * 8;
+export function sentSignal(w: World) {
+  const signal = w.winter?.signal;
+  return signal && watchEnd(signal.day) === watchEnd(w.day)
+    ? signal
+    : undefined;
+}
+export function winterAid(w: World) {
+  const sent = sentSignal(w);
+  return sent && sent.camp === undefined ? 35 : 0;
+}
+export function canSignal(w: World, camp?: number) {
+  return (
+    !!w.winter &&
+    !w.pending &&
+    !w.rivalQueue &&
+    !w.depths?.party &&
+    w.winner === undefined &&
+    !sentSignal(w) &&
+    w.sides[0].seals.length >= 2 &&
+    w.sides[0].wood >= signalCost &&
+    (camp === undefined ||
+      (occupiedValleys(w).includes(camp) && campDay(w, camp) < w.day + 3))
+  );
+}
+export function signalWatch(w: World, camp?: number) {
+  if (!canSignal(w, camp)) return false;
+  w.sides[0].wood -= signalCost;
+  w.winter!.signal = { day: w.day, camp };
+  if (camp === undefined) {
+    note(
+      w,
+      "The firekeepers reach Winter Throne. Its gate is exposed from day " +
+        nextExposure(w) +
+        ". Restore " +
+        winterAid(w) +
+        "% HP after breaching the gate through day " +
+        watchEnd(w.day) +
+        ".",
+    );
+  } else {
+    (w.winter!.camps ??= {})[camp] = w.day + 3;
+    note(
+      w,
+      "The firekeepers burned the siege engines at " +
+        w.map[camp].name +
+        ". The Queen must rebuild until day " +
+        campDay(w, camp) +
+        ".",
+    );
+  }
+  return true;
+}
 export function winterPriority(w: World, id: number) {
   if (
     w.winter &&
@@ -355,12 +472,45 @@ export function winterPriority(w: World, id: number) {
   if (!lane || w.map[id].owner === 1) return 0;
   return lane.stage === 1 ? 110 : lit(w, lane) > 0 ? 45 : 9;
 }
+export const winterStorms = [57, 73, 89];
+export const nextStorm = (day: number) => winterStorms.find((d) => d > day);
+// Advance only at dawn. A bookmark made after a storm never receives
+// damage for an event it missed under an earlier version of the rules.
+export function winterDawn(w: World) {
+  if (!w.winter || !winterStorms.includes(w.day)) return;
+  const cracks = (w.winter.cracks ??= [0, 0]);
+  for (const s of [0, 1] as const) cracks[s] = Math.min(3, cracks[s] + 1);
+  note(
+    w,
+    "The deep freeze split the walls. Both gates stay exposed. Defender HP · Frosthaven " +
+      siegeHealth(w, 0) +
+      "% · Winter Throne " +
+      siegeHealth(w, 1) +
+      "%.",
+  );
+}
+export function gateExposed(w: World, s: Side, day = w.day) {
+  if (w.winter?.cracks?.[1 - s] || day >= (nextStorm(w.day) ?? Infinity))
+    return true;
+  if (s === 1) return !thaw(day);
+  return (
+    thaw(day) ||
+    (winterAid(w) > 0 && day >= watchEnd(w.day) - 3 && day <= watchEnd(w.day))
+  );
+}
+export function nextExposure(w: World) {
+  if (gateExposed(w, 0)) return w.day;
+  return Math.min(
+    winterAid(w) ? watchEnd(w.day) - 3 : nextThaw(w.day),
+    nextStorm(w.day) ?? Infinity,
+  );
+}
 export function siegeWeather(w: World, s: Side) {
   return (
     !w.winter ||
     (s === 0
-      ? thaw(w.day)
-      : !thaw(w.day) &&
+      ? gateExposed(w, 0)
+      : gateExposed(w, 1) &&
         occupiedValleys(w).some((id) => campDay(w, id) <= w.day))
   );
 }
@@ -372,11 +522,15 @@ export function watchFor(w: World) {
       waitingOn(w, convoy) ||
       "Hold " + w.map[convoy.village].name + " until dusk"
     );
+  const storm = nextStorm(w.day);
+  if (storm && storm - w.day <= 3)
+    return "Deep freeze · Both keeps take damage day " + storm;
   if (thaw(w.day)) return "Thaw · Winter Throne exposed";
+  if (gateExposed(w, 0)) return "Winter Throne exposed";
   const exposed = w.winter.lanes.filter((l) => openPass(w, l.bridge)).length;
   return exposed === 2
     ? "Both crossings open"
     : (openPass(w, w.winter.lanes[0].bridge) ? "Abbey" : "Southwatch") +
-        " open · Thaw on day " +
-        nextThaw(w.day);
+        " open · Gate exposed day " +
+        nextExposure(w);
 }

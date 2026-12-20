@@ -1,7 +1,7 @@
 import { writeDispatch } from "../src/kingdom/dispatch";
 import { ashGoal } from "../src/kingdom/cinder";
 import { test, expect } from "vitest";
-import { crackKeep, siegeHealth } from "../src/kingdom/karth";
+import { crackKeep, siegeHealth } from "../src/kingdom/citadels";
 import { rallyOptions, planRecovery, rallyOrder } from "../src/kingdom/rally";
 import {
   startWorld,

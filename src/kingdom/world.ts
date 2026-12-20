@@ -14,8 +14,6 @@ import {
 } from "./cinder";
 import {
   type Karth,
-  crackKeep,
-  siegeHealth,
   createKarth,
   canSiege,
   railDawn,
@@ -53,6 +51,8 @@ import {
   siegeWeather,
   winterPriority,
   winterCamp,
+  winterAid,
+  winterDawn,
 } from "./winter";
 import { intercept } from "./interception";
 import { type Postbag, spendFavour } from "./letters";
@@ -180,6 +180,8 @@ import {
   invoke,
 } from "./economy";
 import {
+  crackKeep,
+  siegeHealth,
   castleTown,
   strongholds,
   hasBranch,
@@ -381,6 +383,9 @@ export const emptyBook = (): Chronicle => ({
 });
 export const other = (s: Side): Side => (s === 1 ? 0 : 1);
 export const week = (w: World) => 1 + Math.floor((w.day - 1) / 7);
+// Surface campaigns keep the winning army's wounds through follow-up fights.
+export const fieldAttrition = (w: World) =>
+  !!(w.road || w.bells || w.winter || w.emerald || w.karth || w.cinder);
 export const holdings = (w: World, side: Side) =>
   w.map.filter((p) => p.owner === side && p.kind !== "C").length;
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
@@ -1225,18 +1230,12 @@ export function makeBattle(
     challenge.drake !== undefined ? null : undefined,
     {
       initialHealth:
-        (w.karth || w.cinder) && type === "gate"
+        (w.karth || w.cinder || w.winter) && type === "gate"
           ? [...save.team, ...lineup].map((_, i) => {
               const side = i < 4 ? ally : other(ally);
               return side === defender ? siegeHealth(w, defender) / 100 : 1;
             })
-          : type === "field" &&
-              (w.road ||
-                w.bells ||
-                w.winter ||
-                w.emerald ||
-                w.karth ||
-                w.cinder)
+          : type === "field" && fieldAttrition(w)
             ? [...save.team, ...lineup].map(
                 (id, i) => w.sides[i < 4 ? 0 : 1].fieldHealth?.[id] ?? 1,
               )
@@ -1766,10 +1765,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       attackingWin,
       hp.some((h, i) => h === 0 && fight.ids[i] >= 0),
     );
-  if (
-    (type === "field" || type === "last") &&
-    (w.road || w.bells || w.winter || w.emerald || w.karth || w.cinder)
-  ) {
+  if ((type === "field" || type === "last") && fieldAttrition(w)) {
     // Winning a skirmish does not refresh the company before a follow-up
     // attack. Track actual participants, never the transient battle slots.
     const holding = (w.sides[victor].fieldHealth ??= {});
@@ -1852,7 +1848,11 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       const offset = duel ? attacker * 4 : 0;
       const camp = siegeCamp(w, attacker);
       const aid =
-        w.karth || w.cinder ? 25 : attacker === 0 ? survivorAid(w) : 0;
+        w.karth || w.cinder
+          ? 25
+          : attacker === 0
+            ? winterAid(w) || survivorAid(w)
+            : 0;
       const health = hp
         .slice(offset, offset + 4)
         .map((current, i) =>
@@ -1870,7 +1870,9 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
               ? "Clan medics restore "
               : w.karth
                 ? "Forge medics restore "
-                : "Survivors restore ") +
+                : w.winter
+                  ? "Firekeepers restore "
+                  : "Survivors restore ") +
             aid +
             "% HP"
           : camp === undefined
@@ -1996,6 +1998,7 @@ function* upkeep(w: World) {
     note(w, names[w.parley.id] + " returned to the rival camp without terms.");
     delete w.parley;
   }
+  winterDawn(w);
   roadDawn(w);
   toll(w);
   emeraldDawn(w);
@@ -2607,8 +2610,9 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   delete w.sides[1].fieldHealth;
   govern(w, 1);
   const p = w.sides[1];
-  const musterUntil =
-    w.winter || w.emerald || w.karth || w.cinder
+  const musterUntil = w.winter
+    ? 14
+    : w.emerald || w.karth || w.cinder
       ? w.veteran
         ? 10
         : 14

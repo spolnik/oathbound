@@ -417,3 +417,111 @@
   border-left: 2px solid #e7a258;
   padding-left: 10px;
 }
+
+.fireWatch {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid #d5ab6959;
+  background:
+    linear-gradient(105deg, #281b16f5, #101b25e3 68%, #14202c93),
+    url(/atlas/winter-pass.webp) center 33.4% / auto 405%;
+}
+.fireHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #ffbf6a;
+}
+.fireHeading b {
+  margin-left: auto;
+  font-size: 13px;
+  color: #ffe3b4;
+}
+.fireOrders {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+}
+.fireOrders button:enabled {
+  background: #422f20ee;
+  border-color: #daa95699;
+  color: #ffdfa3;
+}
+.fireOrders button:enabled:is(:hover, :focus-visible) {
+  background: #603e20;
+  border-color: #ffd590;
+}
+.fireOrders button:enabled em {
+  color: #f0dfc8;
+}
+.fireOrders div.winterPin {
+  background: #0c1823df;
+  color: #b9c9d5;
+}
+
+.iceForecast [data-exposed="true"] {
+  background: #512e30;
+  color: #ffbea0;
+}
+.iceForecast [data-exposed="false"] {
+  background: #071422aa;
+  color: #96b5d3;
+}
+.iceKey span:nth-child(3) {
+  color: #ffe3a3;
+}
+.iceKey span:last-child {
+  color: #ffbea0;
+}
+
+.deepFreeze {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  color: #b6e4ff;
+  border-left: 2px solid #8bc4e9;
+  background: linear-gradient(100deg, #184165, #162c43);
+  font-size: 14px;
+}
+.deepFreeze svg {
+  flex: none;
+}
+
+.deepFreeze > span {
+  flex: 1;
+  min-width: 0;
+}
+.frostHealth {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 8px 14px;
+  margin: 7px 0;
+  font-size: 12px;
+  color: #f2f7ff;
+}
+.frostHealth b {
+  float: right;
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.frostHealth [role="meter"] {
+  display: flex;
+  clear: both;
+  gap: 3px;
+  padding-top: 4px;
+}
+.frostHealth i {
+  flex: 1;
+  height: 5px;
+  background: #0b1c2c;
+  border-radius: 1px;
+}
+.frostHealth i[data-intact="true"] {
+  background: #7fd2f5;
+}
+.frostHealth > span:last-child i[data-intact="true"] {
+  background: #ffa88a;
+}

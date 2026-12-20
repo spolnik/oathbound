@@ -1,3 +1,4 @@
+import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
 import { AtAsh, CinderCouncil } from "./CinderCouncil";
 import {
@@ -7,17 +8,20 @@ import {
   clans,
   wind,
 } from "./cinder";
-import { unionsReady, secured, quota, royalForge, siegeHealth } from "./karth";
+import { unionsReady, secured, quota, royalForge } from "./karth";
 import { AtGrove, HouseCouncil } from "./HouseCouncil";
 import { pledged, cuts, hasFoothold, palaceAccess } from "./emerald";
 import { WinterWatch, AtPass } from "./WinterWatch";
 import {
   iceWarning,
+  winterAid,
+  sentSignal,
+  watchEnd,
   campStatus,
   campDay,
-  nextThaw,
+  nextExposure,
   openPass,
-  thaw,
+  gateExposed,
   switchDay,
   occupiedValleys,
 } from "./winter";
@@ -161,6 +165,7 @@ import {
   honours,
   week,
   holdings,
+  fieldAttrition,
   daily,
   supplies,
   makeBattle,
@@ -532,22 +537,27 @@ function Realm({
                   ? "Clan medics restore 25% HP after the breach."
                   : w.karth
                     ? "Forge medics restore 25% HP after the breach."
-                    : w.bells && pending.attacker === 0
-                      ? "Survivors restore " +
-                        survivorAid(w) +
+                    : winterAid(w) && pending.attacker === 0
+                      ? "Firekeepers restore " +
+                        winterAid(w) +
                         "% HP after the breach."
-                      : pending.breach.camp === undefined
-                        ? "No siege camp. Gate losses carry into the keep."
-                        : "Treated by surgeons from " +
-                          w.map[pending.breach.camp].name +
-                          " (+" +
-                          campHealing +
-                          "% HP)."}
+                      : w.bells && pending.attacker === 0
+                        ? "Survivors restore " +
+                          survivorAid(w) +
+                          "% HP after the breach."
+                        : pending.breach.camp === undefined
+                          ? "No siege camp. Gate losses carry into the keep."
+                          : "Treated by surgeons from " +
+                            w.map[pending.breach.camp].name +
+                            " (+" +
+                            campHealing +
+                            "% HP)."}
               </p>
             )}
             {pending?.breach && (
               <Readiness
                 w={w}
+                atBreach
                 side={pending.attacker ? 0 : 1}
                 team={w.sides[pending.attacker ? 0 : 1].save.team}
               />
@@ -1793,6 +1803,22 @@ function Destination({
                 percentage points, down to 25%.
               </p>
             )}
+            {w.winter && selected === home[1] && (
+              <p>
+                Defenders start at {siegeHealth(w, 1)}% HP.{" "}
+                {winterAid(w)
+                  ? "Firekeepers restore " +
+                    winterAid(w) +
+                    "% HP after the breach."
+                  : sentSignal(w)
+                    ? "The firekeepers are away until day " +
+                      (watchEnd(w.day) + 1) +
+                      "."
+                    : "Check Pass forecast for firekeeper supplies before attacking."}
+                {w.winter.cracks?.[1] === 3 &&
+                  " The defending army starts frozen for one turn inside the keep."}
+              </p>
+            )}
             {w.karth && selected === home[1] && (
               <p>
                 Attack up for two turns. Control two forges for Speed up and all
@@ -1923,8 +1949,8 @@ function Destination({
                           ? "Cut the Moth road and one other at their springs"
                           : "Cut a second royal road"),
                       w.winter &&
-                        !thaw(w.day) &&
-                        "Thaw on day " + nextThaw(w.day),
+                        !gateExposed(w, 0) &&
+                        "Gate exposed on day " + nextExposure(w),
                       w.bells &&
                         w.bells.rescued.length < 2 &&
                         2 - w.bells.rescued.length + " more evacuations",
@@ -2073,9 +2099,9 @@ function Goals({ w }: { w: World }) {
       </p>
       {w.winter && (
         <p>
-          {thaw(w.day)
+          {gateExposed(w, 0)
             ? "Siege window open"
-            : "Next thaw · Day " + nextThaw(w.day)}
+            : "Gate exposed · Day " + nextExposure(w)}
           <strong>
             {w.winter.lanes.filter((l) => l.stage === 3).length}/2 safe
           </strong>
@@ -2649,9 +2675,9 @@ function Journal({
           siegeWins(w, 0) +
           " battles. Aurelion needs a western house to attack Starfall."
         ) : w.winter ? (
-          "Use Pass forecast to guide the two villages to safety or attack Winter Throne during the thaw with five estates, two claimed towers and " +
+          "Use Pass forecast to guide the two villages to safety or attack Winter Throne when its gate is exposed with five estates, two claimed towers and " +
           siegeWins(w, 0) +
-          " victories. The Ice Queen needs a western foothold and can attack in a freeze."
+          " victories. The Ice Queen needs a western camp. Spend a signal to burn her engines or send supplies to expose her gate early."
         ) : w.bells ? (
           "To break the bell, light all three sanctuaries and clear one ruin in each parish. For a siege, evacuate two villages, hold five estates, clear three ruins and win " +
           siegeWins(w, 0) +
@@ -2668,15 +2694,20 @@ function Journal({
         )}{" "}
         A siege requires breaking the gate and beating the returning army.
       </p>
-      {w.road && (
+      {fieldAttrition(w) && (
         <p>
           After winning in the field or defending the keep, survivors carry
           their remaining health into field fights and last stands until their
           side’s next turn. Each knight recovers to at least 25% of current
           maximum health between fights. Send a fresh company before the enemy
-          regroups. Once per week each kingdom can rally one routed company at
-          its refuge. Spend movement on the watch or pay for surgeons there
-          within two days of defeat.
+          regroups.{" "}
+          {(w.road || w.winter || w.cinder) && (
+            <>
+              Once per week each kingdom can rally one routed company at its
+              refuge. Spend movement on the watch or pay for surgeons there
+              within two days of defeat.
+            </>
+          )}
         </p>
       )}
       <p>

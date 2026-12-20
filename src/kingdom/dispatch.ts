@@ -1,3 +1,10 @@
+import {
+  canSignal,
+  campDay,
+  campStatus,
+  occupiedValleys,
+  nextExposure,
+} from "./winter";
 import { belfry, clans, freed, sky, wind, wings } from "./cinder";
 import { campaign, home } from "./realms";
 import { season } from "./tales";
@@ -75,6 +82,56 @@ export function writeDispatch(w: World, cut: number[]) {
       road?.seats[0],
       "road",
     );
+  if (w.winter) {
+    const camp = occupiedValleys(w).sort(
+      (a, b) => campDay(w, a) - campDay(w, b),
+    )[0];
+    if (camp !== undefined)
+      return file(
+        "Smoke in the west",
+        w.map[camp].name +
+          " · " +
+          campStatus(w, camp) +
+          ". Recapture the village to destroy the camp." +
+          (canSignal(w, camp)
+            ? " In Pass forecast you can burn the engines to buy time."
+            : ""),
+        camp,
+        "keep",
+      );
+    if (cut.length)
+      return file(
+        "Snow on the road",
+        "Reopen the road to " + w.map[cut[0]].name + " to restore deliveries.",
+        cut[0],
+        "road",
+      );
+    if (p.seals.length < 2) {
+      const tower = w.winter.lanes
+        .flatMap((l) => l.beacons)
+        .find((id) => !p.seals.includes(id));
+      return file(
+        "Send a signal",
+        "Claim any two towers. In Pass forecast, send firekeepers to supply the siege or burn the Queen’s engines.",
+        tower,
+      );
+    }
+    const convoy = w.winter.lanes.find((l) => l.stage === 1);
+    if (convoy)
+      return file(
+        "Guard the sleds",
+        "Protect the village and the crossing until the sleds reach the west bank.",
+        convoy.village,
+      );
+    return file(
+      "Winter Throne",
+      "The gate is exposed " +
+        (nextExposure(w) === w.day ? "today" : "on day " + nextExposure(w)) +
+        ". Check Pass forecast to prepare a siege or evacuate the villages.",
+      home[1],
+      "keep",
+    );
+  }
   if (cut.length)
     return file(
       "The silent road",
