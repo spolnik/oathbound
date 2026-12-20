@@ -1,6 +1,12 @@
 # Kingdoms · A single-player campaign overhaul
 
-Design proposal for phases 18–26. The proposed balance targets are starting points for playtesting. The current game continues to use its existing rules.
+Design and playtest targets for phases 18–26. See the [roadmap](../ROADMAP.md) for verified features. Classic is the default map size. Choose **Kingdoms → Customize → Grand** for the larger maps and branching construction. The King's Road also has an experimental war council in Grand.
+
+## How to check the current prototype
+
+Run `node scripts/grand.mjs` to check 100 layouts per realm, including the authored opening. It checks walkable connectivity, the river barrier, the first three destinations and rescue availability. These are geometry and recruitment checks. They do not measure party strength, player retention or device frame rates.
+
+The first sample of eight seeded unattended King's Road wars ended in four conquests and four coronations. Normal ended on days 35, 39, 39 and 41. Veteran ended on days 26, 29, 31 and 35. Darius won all eight against a passive ruler. Check active opposition and the surrender route separately before tuning from those figures. The automated battle tests use a prepared army to exercise both sides' victory rules.
 
 **Design goal.** By the time you take the enemy capital, you should be able to tell the story of a knight you fought to recruit, a place you regretted losing, and a decision that changed the ending. A second campaign on the same map should give you a different story.
 

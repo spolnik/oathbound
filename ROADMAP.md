@@ -172,27 +172,39 @@ Run `npm run kingdoms:balance` for four scripted Normal trials per chapter and c
 
 Finish days and castle tiers cover completed wars only. One original-map Starfall trial reached the time limit. Two seeded Ironhold trials and one seeded Briarwatch trial reached it.
 
+### Single-player overhaul checkpoints
+
+- [x] Phase 18 · Direct start and resume, six-realm selector, customizable campaigns, separate Kingdoms saves and local archive restore ([616af54](https://github.com/spolnik/oathbound/commit/616af54)).
+- [x] Equipment and character art · Fit closed helms, retain bespoke designs, add rear detailing to the Blender models, check body and head turntables and update both dragons ([9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07), [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6)).
+- [x] Phase 19 · Selectable Grand prototype in all six realms. Checked 600 maps for surface connectivity, guarded crossings and three early destinations. Verified campaign reload, the minimap and mobile region header ([bff489e](https://github.com/spolnik/oathbound/commit/bff489e)).
+- [x] Phase 20 · Weekly tavern offers, skill previews, an Epic rescue, 10/30 campaign guarantees, a three-way Legendary oath and catch-up XP ([ba4c87b](https://github.com/spolnik/oathbound/commit/ba4c87b)).
+- [x] Phase 21 · Grand keeps can advance after five timber buildings, then six reinforced buildings and a qualifying feat. Repeat camps, ruins and shrines pay less XP ([bff489e](https://github.com/spolnik/oathbound/commit/bff489e)).
+- [x] Phase 22 · Grand King’s Road war council, three interruptible victory routes shared with Darius, weekly intentions and route-specific story endings. Verified all three endings for both sides with staged battles and control changes ([35eeb6b](https://github.com/spolnik/oathbound/commit/35eeb6b)).
+- [x] Phase 24 · First unattended baseline on eight seeded Grand campaigns and a repeatable opening audit via `node scripts/grand.mjs` ([35eeb6b](https://github.com/spolnik/oathbound/commit/35eeb6b)).
+- [x] Phase 26 · Name and archive a turn, export a JSON copy, import into the archive and reopen with the active run preserved. Checked both map sizes in six realms and a real browser download and import ([cc5cab0](https://github.com/spolnik/oathbound/commit/cc5cab0)).
+- [x] Gear and promotions · Reveal, compare, equip and temper finds, apply six rolled inscriptions and choose knight specializations after two field victories ([ba4c87b](https://github.com/spolnik/oathbound/commit/ba4c87b)).
+- [x] Phases 23 and 25 · Painted building plans, Ironhold lighting, 30 illustrated story scenes with animated weather, replay and reduced motion. Inspected desktop and small-screen captures ([ba4c87b](https://github.com/spolnik/oathbound/commit/ba4c87b)). See the [art sources](docs/kingdoms-art.md).
+
 ## In progress
 
-- [ ] Phase 18 · Simplify starting and resuming a campaign, protect new runs and review three playable Ironhold art samples. The overhaul starts fresh in a separate Kingdoms save space.
-- [ ] Loot and unit progression · Reveal valuable finds, compare gear, add original item powers and let knights earn combat promotions.
+- [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. Next, refine the Rune Warden’s helm, dwarf beard braids and engraved details on the three royal suits. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. The new pass has not been rescored. Next, refine goblin napes, beard volume and crown detail. See the [individual notes](docs/model-review.md).
 
 ## Next
 
 ### Kingdoms · single-player campaign overhaul
 
-[Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. All nine phases are proposed. The timetable and tuning targets are open to playtesting.
+[Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. The checkpoints above cover playable parts of these phases. The following acceptance work remains.
 
-- [ ] Phase 19 · Build the Grand map prototype with regional roads, three viable openings, underground connections and larger-map performance checks.
-- [ ] Phase 20 · Make an Epic rescue, the tavern, Kingdoms summon guarantees and a Legendary oath playable in the same run.
-- [ ] Phase 21 · Rebalance military growth, supply and keep upgrades. The scripted player finished with tier III in 3 of 44 completed wars. Check time to use the third army and top-tier bonuses.
-- [ ] Phase 22 · Give Darius visible, interruptible plans. Test the first fortnight on three routes and implement conquest, coronation and surrender.
+- [ ] Phase 19 · Add regional services and conflicts, ferries and relays. Expand the Underkeep, test recovery from lost sites and measure chunked rendering on devices.
+- [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play. Add defeated captain decisions.
+- [ ] Phase 21 · Test supply cutoffs, loss recovery and the reserve captain. Measure how long a third army and top-tier bonuses remain useful in active wars.
+- [ ] Phase 22 · Test three openings against active opposition. Improve relief-army targeting, negotiated terms, weekly dispatches and consequences for missed opportunities.
 - [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
 - [ ] Phase 24 · Complete The King’s Road, compare Normal and Veteran, test dragon readiness and measure voluntary replays with players.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
-- [ ] Phase 26 · Expand single-player replay with custom worlds, short scenarios, dynasty stories and branching local saves.
+- [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
 
 ## Proposed follow-ups
 

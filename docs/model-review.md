@@ -80,3 +80,11 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Ice Queen | 9.0 | 9.2 | 9.1 | The ice diadem and cold blue gaze read from the side as well as the front. | The silver locks carry more volume than the painted fur collar. |
 | Lich Emperor | 8.9 | 8.9 | 8.9 | The grille, crown and luminous emerald staff give the silhouette a strong center. | The spikes are more regular than the original crown. |
 | Magma Titan | 8.7 | 9.2 | 8.9 | The swept horns and glowing fissures stay legible in profile. The hammer clearly sets him apart. | The cloak is cleaner and the torso narrower than in the painting. |
+
+## Follow-up turntables · Kingdoms overhaul
+
+The numeric review above predates the following pass. I checked the painted references and the front, profiles, rear and intervening angles on body and head contact sheets for all 68 units. The export changes are in [9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07) and [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6).
+
+- The cloak borders, heraldic devices and metal fastening details make the backs more readable. The three kings, Rune Warden, elemental casters and dragons received additional detail. The wings and tail carry the dragon silhouettes at battle distance.
+- Some goblin hairlines still look dome-shaped at the nape, particularly on Korr and Nix. The dwarf beard silhouettes could use more volume. Painted crowns contain more fine detail than the meshes. Preserve those distinctions in a future close-up pass.
+- A fitted closed bascinet replaces exposed faces when a helm is equipped. Existing enclosed designs retain their own silhouette and acquire the set finish. Checked eight angles on IDs 1, 11, 17, 29 and 42. A sample fit check does not establish exact likeness on every unit.
