@@ -275,11 +275,13 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phase 18 · Rebuilt the crests and shaved sides on Korr and Nix, coiled Rakka and Zetha’s topknots and set new tines and garnets into King Mardok’s crown. [Compared five full turns](docs/model-review.md#cinderclan-reassessment), checked four closed helmets, reopened all 14 packed rigs in Blender and tested Gallery stance on desktop and a touch layout. Passed 595 tests, 13 browser scenarios and the production build ([2086e9b](https://github.com/spolnik/oathbound/commit/2086e9b)).
 
+- [x] Phase 18 · Rebuilt the beards on eight dwarves, fitted metal braid clasps and shaped Durgrim’s crown, the Rune Warden’s helm and Thorek’s brow stone. [Compared full turns](docs/model-review.md#karth-reassessment) and five closed helmets, reopened all 14 Karth rigs and 119 packed images, checked Gallery battle stance on desktop and a touch viewport, and fielded a mixed company at Durgrim’s Keep. Passed 596 tests, 15 browser scenarios and the production build ([f74c85c](https://github.com/spolnik/oathbound/commit/f74c85c)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
-- [ ] Bring every model up to the 10/10 art target. The roster averages 8.7/10 across 68 characters. Five Cinderclan head scores have been updated. Next, refine dwarf beard volume, metalwork and the remaining royal crowns. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The roster averages 8.8/10 across 68 characters. Five Cinderclan and eight Karth head scores have been updated. Next, refine Aurelion’s crown and leaf ornament, the elven hairlines and distant armor silhouettes. See the [individual notes](docs/model-review.md).
 
 ## Next
 
