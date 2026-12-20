@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.8/10**, compared with 9.3/10 for the original 19. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -41,16 +41,16 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Ithil | 8.5 | 8.1 | 8.3 | The emerald staff balances the long white beard. | The beard covers more chest than the painted one. |
 | Vaelis | 8.8 | 8.7 | 8.8 | The bow, silver diadem and moon-white hair hold up in profile. | The front strands could part more naturally at the gorget. |
 | Caladren | 8.6 | 8.5 | 8.6 | The fan of gold around the green stone gives a strong brow line. | Gold hair and brass trim blend together from behind. |
-| Borin | 8.1 | 8.1 | 8.1 | His broad bronze shield and red beard make a compact silhouette. | The painted fur collar is fuller and rougher. |
+| Borin | 8.1 | 8.5 | 8.3 | Copper waves continue from his forehead over the shoulders, with a longer braid in the middle of his beard. | The front sweep is too regular and the painting has a rougher fur collar. |
 | Svala | 8.2 | 8.3 | 8.2 | The swept braids sit above the purple bow arm. | Hair detail is hard to read from the dark side. |
-| Durgan | 8.2 | 8.0 | 8.1 | The bare head contrasts well with the dense black beard. | His beard needs a softer curve under the ear. |
+| Durgan | 8.2 | 8.4 | 8.3 | His black beard follows the chin and gathers into three short bronze-bound tails. | The sideburns cut a sharp edge under the ears and the dark braids merge in shade. |
 | Helvi | 8.4 | 8.2 | 8.3 | The bright blue staff and white braids frame the face cleanly. | The robe could drape more freely around her leading boot. |
 | Runa | 8.2 | 8.3 | 8.2 | The low axe clears the red braid in both profiles. | The painted breastplate has more irregular dark metal plates. |
-| Keld | 8.0 | 7.9 | 8.0 | The ochre beard and green cloak are recognizable from a distance. | The brightest hair strands look too yellow under the rim light. |
+| Keld | 8.0 | 8.5 | 8.2 | The warmer blond hair and twin plaits read against the green mantle. The back has a continuous wave. | The front hairline still looks abrupt in profile. The two plaits could separate higher under the chin. |
 | Magna | 8.2 | 8.2 | 8.2 | The blue shield and steel circlet echo the portrait. | The shoulder mantle lacks the fluffy edge in the painting. |
-| Ormund | 8.4 | 8.4 | 8.4 | Forehead marks and the gray beard distinguish his profile. | The beard needs more of the painted metal clasps. |
+| Ormund | 8.4 | 8.7 | 8.5 | The forehead rune, gray whiskers and long central clasp distinguish him from Durgan. | The whiskers sit too high on the cheek and the center gem is more orange than in the portrait. |
 | Brynja | 8.6 | 8.5 | 8.6 | The red crown stone sits neatly over her brows and the shield clears her stance. | The hanging braids could use more individual gold ties. |
-| Thorek | 8.8 | 8.5 | 8.7 | A broad fur mantle, swept crown and double grip give him weight. | The white beard merges into the fur around the jaw. |
+| Thorek | 8.8 | 8.8 | 8.8 | The blue stone, swept silver wings and cool metal ties distinguish the white beard from the pelt. | The painted metal wings have more divisions and the rear locks fall in similar waves. |
 | Pik | 8.1 | 8.3 | 8.2 | The long ears and angular green nose read even at small size. | The back of the skull needs more skin variation. |
 | Rakka | 8.3 | 8.7 | 8.5 | A bronze cuff and a red pin break up the black coils above the spiked pauldrons. | The loose lock at her temple bends more sharply than the hair in the portrait. |
 | Mizzi | 8.4 | 8.5 | 8.4 | The pale braids and large ears frame a distinct green face. | The robe is simpler below the belt than in the painting. |
@@ -64,10 +64,10 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Naeris | 8.5 | 8.5 | 8.5 | The black thorn circlet, teal cloth and crystal staff make a strong color match. | The twin plaits could fall closer to the neck. |
 | Aelthorn | 8.4 | 8.2 | 8.3 | The copper armor and silver hair stand apart against the red cloak. | The headband is more ornate than the painted brow. |
 | King Aurelion | 8.8 | 8.7 | 8.8 | The branching gold crown, white mantle and emerald meet the king’s silhouette. | The shield and mantle still need finer leaf patterns. |
-| Rune Warden | 7.9 | 7.8 | 7.9 | The nasal bar shadows the eyes and leaves the red beard visible. | The helmet dome is too smooth for the worn steel in the reference. |
+| Rune Warden | 7.9 | 8.6 | 8.2 | The round iron bowl has raised ribs, studs and a bronze motif between them above dark overlapping neck plates. | The metal looks cleaner than in the painting. The cheek guards could flare outward more. |
 | Haldra | 8.3 | 8.3 | 8.3 | Purple cloth and a jeweled circlet pick up the staff light. | Her white hair needs the wild volume of the illustration. |
-| Vorn | 8.6 | 8.5 | 8.6 | Black horns, heavy fur and the red beard give the axe fighter a strong profile. | The fur is too light at the back. |
-| King Durgrim | 8.6 | 8.4 | 8.5 | The broad stance, scarlet cape and heavy gold crown read well together. | The white beard needs more distinct bronze rings against the breastplate. |
+| Vorn | 8.6 | 8.7 | 8.6 | Dark horns frame the red mane. Shorter knotted braids and copper whiskers sit clear of the axe grip. | His shoulder fur still looks too pale at the back and the horns lack the painted ridges. |
+| King Durgrim | 8.6 | 9.0 | 8.8 | Squared gold panels and garnets continue around the crown. Three silver plaits carry bronze clasps over the breastplate. | The side stones are too bright and the gold panels lack the fine scratches in the painting. |
 | Bog Skulker | 8.0 | 8.2 | 8.1 | The sharp ears and narrow nose are legible above the dark scarf. | The leather needs more weathering along the edges. |
 | Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
 | Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
@@ -83,15 +83,22 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 
 ## Follow-up turntables · Kingdoms overhaul
 
-The original scores predate this pass. The Cinderclan reassessment below updates five rows. I checked the painted references and the front, profiles, rear and intervening angles on body and head contact sheets for all 68 units. The export changes are in [9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07) and [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6).
+The original scores predate this pass. The Cinderclan and Karth reassessments below update 13 rows. I checked the painted references and the front, profiles, rear and intervening angles on body and head contact sheets for all 68 units. The export changes are in [9d20e07](https://github.com/spolnik/oathbound/commit/9d20e07) and [28f3fd6](https://github.com/spolnik/oathbound/commit/28f3fd6).
 
 - The cloak borders, heraldic devices and metal fastening details make the backs more readable. The three kings, Rune Warden, elemental casters and dragons received additional detail. The wings and tail carry the dragon silhouettes at battle distance.
 - The first turntables showed a rounded hair cap on Korr and Nix. The dwarf beard silhouettes could use more volume. Painted crowns contain more fine detail than the meshes. Preserve those distinctions in a future close-up pass.
 - A fitted closed bascinet replaces exposed faces when a helm is equipped. Existing enclosed designs retain their own silhouette and acquire the set finish. Checked eight angles on IDs 1, 11, 17, 29 and 42. A sample fit check does not establish exact likeness on every unit.
 
-
 ## Cinderclan reassessment
 
-I compared Korr, Nix, Rakka, Zetha and King Mardok to the illustrations and their previous exports. I checked the full figures, both profiles, rear views, intermediate angles and close-ups. The figure scores stand. The five head scores now average 8.8, up from 8.4. The other 63 rows retain their earlier scores.
+I compared Korr, Nix, Rakka, Zetha and King Mardok to the illustrations and their previous exports. I checked the full figures, both profiles, rear views, intermediate angles and close-ups. The figure scores stand. The five head scores now average 8.8, up from 8.4. This pass only changed those five rows.
 
 The four recruitable characters also wore the closed bascinet for a second turn. No crest, ear, braid or pin protruded through it. Mardok wears his own crown in the enemy roster.
+
+## Karth reassessment
+
+I compared Borin, Durgan, Keld, Ormund, Thorek, the Rune Warden, Vorn and King Durgrim against the paintings. The head scores for these eight went from 8.2 to 8.7 on average. Their figure scores stand. The remaining 55 roster entries still carry their earlier ratings.
+
+I checked the full figures and portraits every 45°, intermediate angles, both profiles, napes and close-ups. The clearest change from behind is the continuous sweep of hair below the crown. The five recruitable dwarves also wore closed helmets for a second turn. The head fittings hide the hair and beard cleanly. I checked all eight in Gallery battle stance on desktop and a phone-sized touch viewport, then the opening of the royal defense at Durgrim’s Keep with Thorek, Keld and Ormund in a mixed party.
+
+The shape and clasp guides live in [karth.py](../art/karth.py). Run [realms.py](../art/realms.py) with IDs 29–38 and 52–55 to pack all fourteen rigs into Karth.blend. Keep the rear views in the comparison when changing the braid lengths or crown height.

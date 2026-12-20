@@ -14,7 +14,7 @@ for (const [chapter, id] of [
       page.on("pageerror", (e) => errors.push(e.message));
       const stage = chapter * 5 + 4;
       const save = fresh();
-      save.team = [27, 37, 43, 40];
+      save.team = chapter === 4 ? [27, 38, 34, 36] : [27, 37, 43, 40];
       save.roster.push(...save.team);
       save.xp.fill(2600);
       save.cleared = stage;

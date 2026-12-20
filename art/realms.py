@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 import knights as k
+import karth
 import surfaces
 from human_head import Shape, head_grid, eye_grid
 from armour import rgb
@@ -81,13 +82,14 @@ SHIELDS = {
 # Compatible rest poses from the original rigid armor workshop.
 POSES = {"Guardian": 8, "Ranger": 1, "Reaver": 7, "Cleric": 6}
 TWO_HANDED = {38, 54}
-BEARDS = {26, 29, 31, 34, 36, 38, 46, 52, 54, 55, 57}
+BEARDS = {26, 46, 57}
 KING = {51, 55, 59}
 GEMS = {
     21: "9e4bfc",
     26: "2ef4a0",
     32: "43bcff",
     36: "ff4512",
+    38: "2472a6",
     41: "91ef49",
     46: "ffae22",
     49: "49e9ff",
@@ -118,6 +120,8 @@ class Fitting:
         self.__dict__.update(unit)
         self.rng = Random(586 + self.id)
         self.dwarf = self.race == "Dwarf"
+        if self.id in karth.BEARDS:
+            self.hair = karth.BEARDS[self.id][0]
         self.small = self.race == "Goblin"
         self.hob = self.race == "Hobgoblin"
         self.elf = self.race == "Elf"
@@ -462,6 +466,12 @@ class Fitting:
             * np.clip((gy - (0.18 if self.style != "bald" else 0.05)) * 11, 0, 1)
             * np.clip((0.69 - gy) * 15, 0, 1)
         )
+        if self.id in karth.BEARDS:
+            # Fade the portrait rim light before it can double across the temple.
+            weight *= np.clip((0.84 - abs(a)) * 4.3, 0, 1)
+            if self.id in (38, 54, 55):
+                # Keep the second painted brow stone off the forehead.
+                weight *= np.clip((gy - 0.284) * 28, 0, 1)
         if self.id in (40, 42, 43, 45, 59):
             # In the paintings metal rings overlap the cheek silhouette.
             # Blend these pixels out before the facial UV turns past the eye.
@@ -840,6 +850,8 @@ class Fitting:
         base = solid("Roots" + self.name, self.hair)
         if self.style == "crest":
             self.war_crest()
+        elif self.id in karth.BEARDS and self.style != "bald":
+            karth.mane(self, base)
         elif self.style != "bald":
 
             def cap(a, t):
@@ -1009,22 +1021,22 @@ class Fitting:
                                 ]
                             )
                         k.strand(pts, rng.uniform(0.8, 4))
-        if self.id in BEARDS:
-            short = self.id in (26, 46, 57)
+        if self.id in karth.BEARDS:
+            karth.beard(self)
+        elif self.id in BEARDS:
             for s in (-1, 1):
                 for i in range(64):
                     f = i / 63
                     x = s * w * 0.91 * f
                     q = rng.uniform(-4, 4)
                     z = 40 - 28 * f**2
-                    end = 186 if short else 235
                     k.strand(
                         [
                             (x, 139 - 23 * f, z - 2),
                             (x + q, 145 - 21 * f, z + 4),
                             (x * 1.1, 155 - 12 * f, z + 15),
                             (x * 0.95 + q, 174, z + 33),
-                            (x * 0.89 + q, end + q * 4, z + 51),
+                            (x * 0.89 + q, 186 + q * 4, z + 51),
                         ],
                         rng.uniform(1.8, 5.6),
                         6,
@@ -1041,24 +1053,20 @@ class Fitting:
                         ],
                         rng.uniform(1.3, 3.7),
                     )
-            if not short or self.id == 46:
-                for n in ([-1, 0, 1] if self.id != 34 else [-1, 1]):
+            if self.id == 46:
+                for n in (-1, 0, 1):
                     k.plait(22 * n, 150, 43, 149 - 28 * abs(n), 9 if n else 11, n * 5)
-                    # Cuffs follow the three plaits. The projected beard
-                    # extends beyond the centreline at the chin.
-                    for h in ([225, 269] if self.dwarf else [262]):
-                        y = h - 26 * abs(n)
-                        z = 89 if h < 240 else 84
-                        r = (16 if not n else 13) + (2 if h < 240 else 0)
-                        k.loft(
-                            "Brass",
-                            [(y + dy, r, r, 26 * n, z) for dy in (-7, 7)],
-                            n=16,
-                            flute=0.055,
-                        )
-                        for dy in (-7, 7):
-                            k.ring("Gold", 26 * n, y + dy, z, r, r, 1.6)
-                        k.orb(self.jewel, 26 * n, y, z + r, 3.6, 5, 2, n=8)
+                    y = 262 - 26 * abs(n)
+                    r = 13 if n else 16
+                    k.loft(
+                        "Brass",
+                        [(y + dy, r, r, 26 * n, 84) for dy in (-7, 7)],
+                        n=16,
+                        flute=0.055,
+                    )
+                    for dy in (-7, 7):
+                        k.ring("Gold", 26 * n, y + dy, 84, r, r, 1.6)
+                    k.orb(self.jewel, 26 * n, y, 84 + r, 3.6, 5, 2, n=8)
 
     def cinder_crown(self, band, tips):
         # Riveted bronze tines in relief on the iron circlet. Each band of
@@ -1120,11 +1128,14 @@ class Fitting:
     def regalia(self):
         uid = self.id
         if uid == 52:
+            karth.warden_helm()
             k.loft(
                 "Onyx",
                 [
                     (33, 1, 1, 0, -6),
-                    (44, 27, 29, 0, -6),
+                    (36, 19, 20, 0, -6),
+                    (44, 31, 33, 0, -6),
+                    (55, 42, 45, 0, -6),
                     (67, 47, 51, 0, -6),
                     (92, 48, 53, 0, -6),
                 ],
@@ -1139,12 +1150,14 @@ class Fitting:
                         (w * sin(a), y, d * cos(a) - 6)
                         for w, y, d in [
                             (1, 33, 1),
-                            (27, 44, 29),
+                            (19, 36, 20),
+                            (31, 44, 33),
+                            (42, 55, 45),
                             (47, 67, 51),
                             (48, 90, 53),
                         ]
                     ],
-                    [1.8, 2.5, 2.4, 2],
+                    [1.8, 2, 2.5, 2.5, 2.4, 2],
                 )
             for i in range(3):
                 rows = [
@@ -1165,7 +1178,19 @@ class Fitting:
                 a = tau * (j + 0.5) / 24
                 k.orb("Gold", 48 * sin(a), 85, -6 + 53 * cos(a), 2.1, 2.1, 2.1, n=7)
             k.ring("Brass", 0, 91, -6, 48, 53, 3)
-            k.cord("Iron", [(0, 32, -4), (0, 56, 40), (0, 98, 49)], 5, 6)
+            k.cord(
+                "Iron",
+                [
+                    (0, 32, -4),
+                    (0, 36, 15),
+                    (0, 44, 28),
+                    (0, 56, 40),
+                    (0, 70, 46),
+                    (0, 98, 49),
+                ],
+                5,
+                6,
+            )
             return
         if uid == 57:
             k.orb("Goose", 0, 66, 33, 27, 19, 14, n=16)
@@ -1191,6 +1216,9 @@ class Fitting:
         def band(a, y, d):
             return ((self.wide + 5 + d) * sin(a), y, (49 + d) * cos(a) - 3)
 
+        if uid == 55:
+            karth.high_crown(self, band)
+            return
         tips = 12 if self.dwarf else 9
         if king or self.dwarf:
             rows = []
@@ -1285,6 +1313,9 @@ class Fitting:
                     [(0, 66, 46), (22 * sin(a), 66 + 22 * cos(a), 48)],
                     [3, 0.08],
                 )
+        if uid in (38, 54):
+            karth.lozenge(0, 75, 49, 10, self.jewel, "Iron")
+            return
         k.jewel(0, 68 if uid == 28 else 77, 49, 10 if king else 7, self.jewel)
 
     def build(self):

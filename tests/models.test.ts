@@ -376,6 +376,47 @@ test("Korr and Nix have a narrow crest down the nape with cropped sides", async 
   }
 });
 
+test("Karth beard volume spans both cheeks and the chin with metalwork on the lower braids", async () => {
+  for (const id of [29, 31, 34, 36, 38, 52, 54, 55]) {
+    const root = await scene("knights/" + id);
+    const scale = 0.00265 * proportions(id).head;
+    const jaw = new Set<number>(),
+      cuffs = new Set<number>();
+    let chin = false,
+      rearCrown = false;
+    root.traverse((part) => {
+      if (!(part instanceof Mesh) || part.parent?.userData.rigJoint !== "Head")
+        return;
+      const name = part.material.name;
+      const hair = name.startsWith("Tresses");
+      const p = part.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i) / scale,
+          y = 164 - p.getY(i) / scale,
+          z = p.getZ(i) / scale;
+        if (hair) {
+          if (y > 130 && y < 152 && z > 8 && z < 32 && Math.abs(x) > 39)
+            jaw.add(Math.sign(x));
+          if (y > 152 && y < 164 && z > 74 && Math.abs(x) < 8) chin = true;
+        } else if (
+          /^(Gold|Iron|Brass)/.test(name) &&
+          y > 178 &&
+          z > 75 &&
+          Math.abs(x) > 18
+        ) {
+          cuffs.add(Math.sign(x));
+        }
+        if (id === 55 && name.startsWith("Crystal") && z < -45 && y < 68)
+          rearCrown = true;
+      }
+    });
+    expect(jaw.size, names[id]).toBe(2);
+    expect(chin, names[id]).toBe(true);
+    expect(cuffs.size, names[id]).toBe(2);
+    if (id === 55) expect(rearCrown).toBe(true);
+  }
+});
+
 test("Edric's loose hair stays inside the rolled edge of the crown", async () => {
   const root = await scene("knights/10");
   let samples = 0;
@@ -653,7 +694,7 @@ test.each(mages)(
 test("equipping a closed helmet covers the crown and nape without changing another recruit", async () => {
   const { dress } = await import("../src/arena/equipment");
   const { makeGear, sets } = await import("../src/game");
-  for (const id of [1, 11, 17, 29, 40, 42, 43, 45]) {
+  for (const id of [1, 11, 17, 29, 31, 34, 36, 38, 40, 42, 43, 45]) {
     const original = await scene("knights/" + id);
     original.traverse((node) => {
       if (node.userData.rigJoint) node.name = node.userData.rigJoint;
