@@ -220,6 +220,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phases 19 and 23 · Stream travel detail around the camera, show the built Ironhold districts, give all eight regional stories painted landmarks and put freight, repair crews and river crossings on the map. Verified in 367 unit tests, 67 Kingdoms browser tests and the [Grand atlas review](docs/ironhold-landmarks.md) ([33b130c](https://github.com/spolnik/oathbound/commit/33b130c)).
 - [x] Phases 21 and 22 · Supply Grand Ironhold marches from forts and linked villages. Show detour costs and fort savings, let grain villages defend the homeland and keep, carry wounds through same-day assaults and refit stripped companies from spare gear. Verified by 379 unit tests, 69 Kingdoms browser tests and [128 scripted wars](docs/ironhold-supply.md) ([680ebc0](https://github.com/spolnik/oathbound/commit/680ebc0)).
+- [x] Phases 22 and 24 · Deliver sixteen illustrated letters across eight Ironhold districts, intercept royal orders and reopen your book of choices after a war. Verified in 420 unit tests, 77 Kingdoms browser tests and [64 scripted story runs](docs/ironhold-letters.md) ([35f90ea](https://github.com/spolnik/oathbound/commit/35f90ea)).
 
 ## In progress
 
@@ -235,10 +236,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [ ] Phase 19 · Expand the Underkeep, extend regional skylines beyond Ironhold, test recovery from lost sites and measure map rendering on physical devices.
 - [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
-- [ ] Phase 21 · Extend the contested middle of Normal wars. Across eight maps the median was 38.5 days without regional stories and 39.5 with them, against a 50–70 day target. Seven of 16 Normal Builders spent ten days at tier III. Investigate the 42 field defeats on Highroad7 and the value of resupplying before raising travel costs.
-- [ ] Phase 22 · Improve Veteran recovery with regional stories. Three of 17 rulers who lost the first field fight went on to win. Bring more opening decisions into the late war and test counterplay with returning players.
+- [ ] Phase 21 · Extend the contested middle of Normal wars. Median duration rose from 38.5 to 43 days with commissions and letters, against a 50–70 day target. Investigate the 50 and 54 field losses on Highroad3 and Highroad4, especially the Veteran Raider’s third company.
+- [ ] Phase 22 · Test recovery and counterplay with returning players. Nine of 21 Veteran runs with letters recovered from losing their first field fight to win the war. Check how players recognise a losing matchup before an interception.
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
-- [ ] Phase 24 · Add two further independent stories per region in The King’s Road. Test first-battle recovery and dragon readiness with players and measure voluntary replays.
+- [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
 - [ ] Phase 26 · Expand single-player replay with Epic worlds, short scenarios, dynasty stories, alternate rulers and challenge modifiers.
 

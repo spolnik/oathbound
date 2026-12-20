@@ -55,6 +55,8 @@ The samples cover the authored map and Highroad1–3. Each uses legal orders, th
 
 ### How to try the latest systems
 
+Grand Ironhold now has [24 illustrated stories and a book of your decisions](ironhold-letters.md). The latest 64 scripted story runs reached 26 of the 32 letter endings. Separate route tests cover all 32.
+
 - In Grand Ironhold, select a distant site. Wheat on the path marks where foraging starts. When the orders panel offers a fort, compare movement savings and the new arrival date with the cost. Inspect the siege forecast before and after taking a grain village.
 - In Grand, march into a previously explored stretch beyond your current line of sight. When scouts spot an army on the route, **Review army** shows the danger and the unspent MP. Intentional attacks still work. Concealed ambushes still surprise you.
 - In Grand Ironhold, a victory in the field or a successful keep defense carries remaining health into further field fights and last stands until that ruler’s next turn. Each knight gets at least 25% of current maximum health. After defeat, inspect a fresh company in range from the results if the rival remains visible. Revisiting the same commander within a week can show the date of the previous rout and nearby support.
