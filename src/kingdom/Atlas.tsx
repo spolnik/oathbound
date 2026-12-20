@@ -424,6 +424,7 @@ export function Atlas({
       (recenter > 0 && nav.areas.has(selected)) ||
         selected === w.portents?.boss?.at ||
         selected === player.contract?.target ||
+        selected === w.hall?.rescueAt ||
         w.sides.some((r) => r.court?.seat === selected) ||
         selected === home[1]
         ? selected
@@ -801,6 +802,11 @@ export function Atlas({
                   </span>
                 )}
                 {goal && <span className="goldStar">✦</span>}
+                {w.hall?.rescueAt === id &&
+                  !w.hall.freed &&
+                  w.hall.rescued === undefined && (
+                    <span className="rescueMark">✦ Rescue</span>
+                  )}
                 {player.contract?.stage === "map" &&
                   player.contract.target === id && (
                     <span className="questMark">✕ Treasure</span>

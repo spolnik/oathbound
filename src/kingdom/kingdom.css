@@ -1038,3 +1038,218 @@
     width: 100%;
   }
 }
+
+.blueprintJump,
+.builderBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.blueprintJump {
+  background:
+    linear-gradient(90deg, #181417db, #381c06dc, #17141bdb),
+    url(/atlas/ironhold.png) center 68% / cover;
+  border: 1px solid #aa814b90;
+  justify-content: center;
+  min-height: 42px;
+  font:
+    600 16px Cinzel,
+    serif;
+  color: #ffdea4;
+}
+.builderBar {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+}
+.builderBar h2 {
+  color: #ffdc9b;
+  margin: 0;
+  font-size: 20px;
+}
+.builderBar span {
+  color: #dfd3bf;
+  font-size: 12px;
+}
+.builderBar button {
+  margin-left: auto;
+  font-size: 12px;
+}
+.buildingArt {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.buildingArt i {
+  display: block;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 101%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background-image: url(/atlas/ironhold.png);
+  background-size: 300% 300%;
+}
+.construction {
+  flex: none;
+  scroll-margin-top: 12px;
+}
+.construction button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 192px;
+  gap: 4px;
+  padding: 13px;
+  justify-content: flex-end;
+  box-shadow: 0 6px 16px #0006;
+  transition: border-color 0.2s;
+}
+.construction .buildingArt {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0e1219;
+}
+.construction .buildingArt:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #05091255,
+    transparent 25%,
+    #050913c7 62%,
+    #070d17fa 92%
+  );
+}
+.construction .buildingArt i {
+  min-width: 215px;
+  top: 50%;
+}
+.construction button h3 {
+  margin: 0;
+  color: #ffedc8;
+  font-size: 18px;
+  text-shadow: 0 1px 5px #000;
+}
+.construction button p {
+  margin: 0;
+  font:
+    13px/1.35 Inter,
+    sans-serif;
+  color: #f1e7d5;
+  text-shadow: 0 1px 4px #000;
+}
+.construction button small {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  background: #100f14ed;
+  padding: 5px 8px;
+  color: #ffcf80;
+  border: 1px solid #bd8f5499;
+}
+.construction button:disabled {
+  opacity: 1;
+}
+.construction button:disabled:not(.finished, .buildingNow) .buildingArt i {
+  filter: grayscale(0.33) brightness(0.66);
+}
+.construction button:hover:enabled,
+.construction button:focus-visible {
+  border-color: #ffdb91;
+  box-shadow: 0 0 16px #e6ad5236;
+}
+.construction button em {
+  font-size: 12px;
+  color: #efd09d;
+}
+.construction .shortage {
+  color: #ff998b;
+}
+.plotInfo .buildingArt {
+  width: 125px;
+  aspect-ratio: 1;
+  flex: none;
+  border: 1px solid #dcb57588;
+}
+.townScene .plotInfo {
+  background: linear-gradient(140deg, #271e17fa, #0a1019fa);
+  padding: 8px 12px 8px 8px;
+}
+.plotInfo h3 {
+  font-size: 21px;
+  color: #ffe4ae;
+}
+.plotInfo span:not(.buildingArt) {
+  display: block;
+  color: #ffefda;
+  margin: 6px 0;
+}
+@media (max-width: 720px) {
+  .builderBar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .builderBar span {
+    display: none;
+  }
+  .construction button {
+    min-height: 178px;
+    padding: 9px;
+  }
+  .construction button h3 {
+    font-size: 15px;
+  }
+  .construction button p {
+    font-size: 12px;
+  }
+  .construction button em {
+    font-size: 10px;
+  }
+}
+@container (max-width:680px) {
+  .plotInfo .buildingArt {
+    width: 70px;
+  }
+  .plotInfo h3 {
+    font-size: 15px;
+  }
+  .plotInfo span:not(.buildingArt) {
+    margin: 0;
+  }
+  .townScene .plotInfo {
+    padding: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .townScene .plotInfo > div {
+    flex: 1;
+  }
+  .townScene .plotInfo .secondary {
+    min-width: 62px;
+    padding: 5px;
+  }
+  .townScene .plotInfo > button:last-child {
+    min-width: 24px;
+    padding: 3px;
+  }
+}
+.roadRumors summary {
+  cursor: pointer;
+  color: #ecd5ab;
+  font-family: Georgia, serif;
+  padding-block: 6px;
+}
+.warOrders .lootHint {
+  color: #d8b8ff;
+}
+.warOrders .rescueLead {
+  color: #d9bdff;
+  white-space: normal;
+  text-align: left;
+  padding-block: 8px;
+}

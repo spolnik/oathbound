@@ -30,6 +30,8 @@ import {
   type Save,
 } from "./game";
 
+import { promotion } from "./kingdom/promotions";
+import { bestMarks } from "./kingdom/treasure";
 import { passives, partyStats } from "./talents";
 import { investment } from "./mastery";
 import { powers } from "./forge";
@@ -223,6 +225,11 @@ export function createBattle(
       (i < 4 ? save : field?.rival)?.gear.filter((g) => g.owner === id) ?? [],
   );
   const perks = gear.map(powers);
+  const marks = gear.map(bestMarks);
+  const escorts = ids.map((id, i) => {
+    const army = i < 4 ? save : field?.rival;
+    return army && promotion(army, id)?.effect === null;
+  });
   const blessed = (i: number, b: number) =>
     i < 4 && !!run?.blessings.includes(b);
   const spent = run?.spent.slice() ?? [];
@@ -453,7 +460,7 @@ export function createBattle(
   function heal(source: number, i: number, value: number) {
     const amount = Math.min(
       lost(i),
-      Math.round(value * (has(i, "rot") ? 0.5 : 1)),
+      Math.round(value * (1 + marks[source].mercy) * (has(i, "rot") ? 0.5 : 1)),
     );
     hp[i] += amount;
     totals[source].healing += amount;
@@ -521,6 +528,20 @@ export function createBattle(
           0,
         );
     if (source === boss && ids[source] === 16 && phase === 2) bonus += 0.15;
+    if (has(i, "poison") || has(i, "burn")) bonus *= 1 + marks[source].hunter;
+    if (hp[i] * 2 < units[i].hp) bonus *= 1 + marks[source].axe;
+    if (hp[i] * 2 > units[i].hp) bonus *= 1 - marks[i].ward;
+    if (
+      deployment &&
+      deployment.slots[i] >= 3 &&
+      living(i < 4).some(
+        (j) =>
+          escorts[j] &&
+          deployment.slots[j] === deployment.slots[i] - 3 &&
+          !has(j, "freeze"),
+      )
+    )
+      bonus *= 0.85;
     if (i === boss && ids[i] === 67) hits++;
     const dealt = hurt(
       source,
@@ -564,6 +585,8 @@ export function createBattle(
         2,
       );
       if (pairs[14]) proc(0.25, "burn", 1);
+      proc(marks[source].briar, "poison", 2);
+      proc(marks[source].cinder, "burn", 1);
     } else trigger(source, "kill");
     if (crit) trigger(source, "critical");
     return dealt;

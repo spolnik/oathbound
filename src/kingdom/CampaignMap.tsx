@@ -112,6 +112,7 @@ export function CampaignMap({
     configure(true);
   }
   function begin(world: World) {
+    world.seenScenes = [];
     configure(false);
     if (
       book.games[world.chapter] &&

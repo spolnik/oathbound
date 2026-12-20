@@ -45,7 +45,15 @@ import {
   type Gear,
   type Save,
 } from "./game";
-import { Currency, Face, Icon, Item, RoleBadge, type Update } from "./ui";
+import {
+  Currency,
+  Face,
+  GearArt,
+  Icon,
+  Item,
+  RoleBadge,
+  type Update,
+} from "./ui";
 import { RosterFilters, rosterMatches, unfiltered } from "./RosterFilters";
 import "./company.css";
 
@@ -135,7 +143,7 @@ function GearTile({
 }) {
   return (
     <span className={"gearTile " + (gear ? "r" + gear.rank : "vacant")}>
-      <Icon id={slot} gear weapon={gear ? weaponOf(gear) : weapon} />
+      {gear ? <GearArt g={gear} /> : <Icon id={slot} gear weapon={weapon} />}
       {gear ? (
         <>
           <span className="starCount">★{gear.tier}</span>
@@ -313,12 +321,14 @@ function KnightInfo({
   );
 }
 
+import { describeMark, temper } from "./kingdom/treasure";
 function EquipmentDetails({
   save,
   knight,
   update,
   g,
 }: Pick<Props, "save" | "knight" | "update"> & { g: Gear }) {
+  const mark = g.inscription && describeMark(g.inscription);
   const wearing = g.owner === knight;
   const compatible = canEquip(g, knight);
   const required = weaponNames[weaponFor(knight)!];
@@ -332,6 +342,23 @@ function EquipmentDetails({
   return (
     <div className="equipmentDetails">
       <Item g={g} />
+      {mark && g.inscription && (
+        <>
+          <p className="affix">
+            {mark.effect} · {mark.min}–{mark.max}% · {g.inscription.source}.
+            Only the strongest {mark.name} applies.
+          </p>
+          {g.inscription.value < mark.max && (
+            <button
+              className="secondary"
+              disabled={(save.ore ?? 0) < 8}
+              onClick={() => update((s) => temper(s, g.id))}
+            >
+              Temper +1% · 8 ore
+            </button>
+          )}
+        </>
+      )}
       <div className="mainBonus">
         <span>{stats[g.main]}</span>
         <strong>+{mainValue(g)}%</strong>
@@ -619,6 +646,17 @@ export function Company({
                   }}
                 >
                   Legacy
+                  {(save.service?.[knight]?.wins ?? 0) >= 2 &&
+                    save.service?.[knight]?.path === undefined && (
+                      <span
+                        aria-hidden
+                        title="Promotion available"
+                        style={{ color: "var(--gold)" }}
+                      >
+                        {" "}
+                        ✦
+                      </span>
+                    )}
                 </button>
               )}
               <button aria-pressed={inventory} onClick={() => open(true)}>

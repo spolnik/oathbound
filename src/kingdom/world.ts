@@ -190,7 +190,11 @@ import {
   sighting,
   type Maneuver,
 } from "./strategy";
+import { inscribe } from "./treasure";
+import { welcomeRecruit, refreshHall, type Hall } from "./tavern";
 export type World = {
+  hall?: Hall;
+  seenScenes?: number[];
   maneuver?: Maneuver;
   scouts?: { day: number; intent: string; at: number };
   depths?: Underground;
@@ -434,6 +438,7 @@ export function startWorld(
     const team = [...(side === 0 ? c.team : c.rival)];
     const save = {
       ...fresh(),
+      kingdom: true,
       shards: 200,
       gold: 500,
       ore: 12,
@@ -468,6 +473,34 @@ export function startWorld(
   foundCouncil(w, count, () => lord(1));
   explore(w, 0);
   explore(w, 1);
+  refreshHall(w);
+  const routes = navigation(w, 0);
+  // Prefer a nearby prison camp. If the terrain cuts it off, the
+  // captors have stopped at an accessible estate to change horses.
+  const stops = [...routes.sites.entries()]
+    .flatMap(([id, v]) => {
+      if (
+        id >= w.map.length ||
+        v.kind === "C" ||
+        v.kind === "P" ||
+        v.kind === "D" ||
+        v.kind === "F" ||
+        v.owner !== null
+      )
+        return [];
+      const trip = routes.plan(id);
+      return trip && trip.days < 7
+        ? [
+            {
+              id,
+              priority:
+                (["R", "B"].includes(v.kind) ? 0 : 1000) + trip.steps.length,
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => a.priority - b.priority);
+  w.hall!.rescueAt = stops[0]?.id;
   note(w, c.story);
   return w;
 }
@@ -756,6 +789,15 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     !p.seals.includes(i)
   )
     p.seals.push(i);
+  if (
+    s === 0 &&
+    w.hall?.rescueAt === i &&
+    !w.hall.freed &&
+    w.hall.rescued === undefined
+  ) {
+    w.hall.freed = true;
+    note(w, "The captives are safe. Choose an Epic knight at the tavern.");
+  }
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
   if (cleared && v.kind === "P") {
     v.next = w.day;
@@ -1081,6 +1123,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
           ".",
       );
   }
+  inscribe(item, v?.kind ?? "", locationName(w, at), p.wins === 1);
   save.gear.unshift(item);
   reward.item = item.id;
   if (q.underground === undefined)
@@ -1090,6 +1133,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
 
 function upkeep(w: World) {
   w.day++;
+  refreshHall(w);
   const monday = w.day % 7 === 1,
     c = campaign[w.chapter];
   for (const s of [0, 1] as const) {
@@ -1161,15 +1205,7 @@ function upkeep(w: World) {
   courtTurns(w, (t) => note(w, t));
 }
 
-// Recruits enter with half the deployed party's average XP so new arrivals can catch up.
-export function catchUp(p: Lord, previous: number[]) {
-  const xp = Math.floor(
-    p.save.team.reduce((n, id) => n + p.save.xp[id], 0) /
-      (2 * p.save.team.length),
-  );
-  for (const id of p.save.roster)
-    if (!previous.includes(id)) p.save.xp[id] = xp;
-}
+export const catchUp = welcomeRecruit;
 export function govern(w: World, s: Side) {
   const p = w.sides[s],
     save = p.save;

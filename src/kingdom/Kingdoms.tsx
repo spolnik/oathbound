@@ -1,3 +1,4 @@
+import { BuildingArt } from "./BuildingArt";
 import {
   castleTown,
   charters,
@@ -47,6 +48,9 @@ import {
   Swords,
   BookOpen,
 } from "lucide-react";
+import { TavernPanel } from "./TavernPanel";
+import { Treasure } from "./TreasureCard";
+import { Story, StoryShelf, unlocked } from "./Story";
 import { chapters, fresh, names, numerals, scenery } from "../game";
 import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
 import { VersionNotice } from "../VersionNotice";
@@ -142,7 +146,12 @@ export function Kingdoms({
           const chosen = next.last ?? 0;
           const current = next.games[chosen];
           if (!current || current.winner === undefined) {
-            store(remember(next, current ?? startWorld(chosen)));
+            store(
+              remember(
+                next,
+                current ?? { ...startWorld(chosen), seenScenes: [] },
+              ),
+            );
             play(chosen);
             return;
           }
@@ -363,13 +372,40 @@ function Realm({
                   +{reward.gold} gold · +{reward.gems} gems · +{reward.ore} ore
                   · +{reward.xp} XP
                 </strong>
+                {save.roster.some(
+                  (id) =>
+                    save.service?.[id]?.wins === 2 &&
+                    save.service[id].path === undefined,
+                ) && (
+                  <p>
+                    Promotion available in Knights → Legacy ·{" "}
+                    {save.roster
+                      .filter(
+                        (id) =>
+                          save.service?.[id]?.wins === 2 &&
+                          save.service[id].path === undefined,
+                      )
+                      .map((id) => names[id])
+                      .join(", ")}
+                  </p>
+                )}
                 {reward.relic !== undefined && (
                   <p>
                     Legendary artifact · {legends[reward.relic].name} · Equip in
                     Knights → Legacy
                   </p>
                 )}
-                {loot && <Item g={loot} />}
+                {loot && (
+                  <Treasure
+                    g={loot}
+                    save={save}
+                    update={
+                      pending || w.depths?.party || w.winner !== undefined
+                        ? undefined
+                        : update
+                    }
+                  />
+                )}
                 {!!reward.captured?.length && (
                   <details className="capturedLoot" open>
                     <summary>
@@ -441,6 +477,20 @@ function Realm({
     );
   if (w.depths?.party && w.winner === undefined)
     return <Underkeep w={w} apply={done} />;
+  const scene =
+    w.seenScenes && unlocked(w).find((i) => !w.seenScenes!.includes(i));
+  const cinema = scene !== undefined && !journey && !council && !party && (
+    <Story
+      key={scene}
+      w={w}
+      scene={scene}
+      close={() =>
+        edit((draft) => {
+          draft.seenScenes = [...(draft.seenScenes ?? []), scene];
+        })
+      }
+    />
+  );
   if (w.winner !== undefined)
     return (
       <main
@@ -452,6 +502,7 @@ function Realm({
             ".webp)",
         }}
       >
+        {cinema}
         <Crown size={58} />
         <small>
           {chapters[w.chapter]} · Day {w.day}
@@ -472,6 +523,7 @@ function Realm({
         {w.winner === 0 && (
           <div className="honours">{honours(w).join(" · ")}</div>
         )}
+        <StoryShelf w={w} />
         <button className="primary" onClick={back}>
           Campaigns
         </button>
@@ -488,6 +540,7 @@ function Realm({
           ".webp)",
       }}
     >
+      {cinema}
       {!party && <VersionNotice />}
       <div inert={party || council || !!journey}>
         <header>
@@ -662,6 +715,21 @@ function Realm({
                         ? " · New offer"
                         : "")}
                 </button>
+              )}
+              {!journey && (
+                <TavernPanel
+                  w={w}
+                  apply={commit}
+                  locate={(id) => {
+                    navigate("Map");
+                    select(id);
+                    center((n) => n + 1);
+                  }}
+                  inspect={(id) => {
+                    choose(id);
+                    navigate("Knights");
+                  }}
+                />
               )}
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
@@ -978,6 +1046,13 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {w.hall?.rescueAt === selected &&
+        !w.hall.freed &&
+        w.hall.rescued === undefined && (
+          <p className="risk">
+            Free the captives here to recruit an Epic knight at the tavern.
+          </p>
+        )}
       {foreign !== undefined && (
         <p>
           {nameOf(w, foreign)} · {pact(w, 0, foreign).status}
@@ -1041,6 +1116,24 @@ function Destination({
             .join(" · ")}
         </p>
       )}
+      {type === "neutral" &&
+        (v.kind === "D" ||
+          v.kind === "F" ||
+          v.kind === "R" ||
+          v.kind === "H") && (
+          <p className="lootHint">
+            Inscribed gear ·{" "}
+            {
+              {
+                D: "Burn or hunter",
+                F: "Execution or ward",
+                R: "Poison or hunter",
+                H: "Healing or ward",
+              }[v.kind]
+            }
+            {v.kind === "D" || v.kind === "F" ? " · 65% chance" : ""}
+          </p>
+        )}
       {v.kind === "P" && (
         <p>
           {v.next
@@ -1059,6 +1152,32 @@ function Destination({
             <button className="secondary" onClick={() => edit(descend)}>
               Enter Underkeep
             </button>
+          )}
+          {selected === home[0] && w.day <= 7 && w.hall && (
+            <>
+              {w.hall.rescueAt !== undefined &&
+                !w.hall.freed &&
+                w.hall.rescued === undefined && (
+                  <button
+                    className="link rescueLead"
+                    onClick={() => locate(w.hall!.rescueAt!)}
+                  >
+                    ✦ Rescue an Epic · {w.map[w.hall.rescueAt].name}{" "}
+                    <ChevronRight size={14} />
+                  </button>
+                )}
+              <details className="roadRumors">
+                <summary>Two rumours from the road</summary>
+                <p>
+                  “A broker brings the prison keys on day seven. He wants 450
+                  gold. We could break them out ourselves.”
+                </p>
+                <p>
+                  “Keep an eye on the tavern next week. Three legends are
+                  sending terms. One wants proof we can clear the Underkeep.”
+                </p>
+              </details>
+            </>
           )}
           <CommanderOrder {...{ w, edit }} />
           <Goals w={w} />
@@ -1300,6 +1419,7 @@ function Town({
 }) {
   const [model, showModel] = useState(true);
   const vista = useRef<HTMLDivElement>(null);
+  const plans = useRef<HTMLDivElement>(null);
   const p = w.sides[0],
     income = daily(w, 0);
   const tier = keepTier(p),
@@ -1348,6 +1468,12 @@ function Town({
           {model ? "Landscape" : "3D town"}
         </button>
       </div>
+      <button
+        className="blueprintJump"
+        onClick={() => plans.current?.scrollIntoView({ block: "start" })}
+      >
+        <Hammer size={16} /> Building plans <ChevronRight size={16} />
+      </button>
       <section className="keepProgress" aria-label="Castle upgrades">
         <ol>
           {[1, 2, 3].map((n) => (
@@ -1442,6 +1568,86 @@ function Town({
           Hire builders · Finish tomorrow for {laborCost(w, 0)} gold
         </button>
       )}
+      <div className="builderBar">
+        <h2>Construction</h2>
+        <span>
+          {p.work
+            ? "Builders busy · " + timeLeft(w)
+            : buildings.filter((_, i) => canBuild(p, i)).length + " available"}
+        </span>
+        <button
+          className="link"
+          onClick={() => vista.current?.scrollIntoView({ block: "start" })}
+        >
+          View castle ↑
+        </button>
+      </div>
+      <div className="construction" ref={plans}>
+        {buildings.map((_, i) => {
+          const {
+            name: label,
+            benefit,
+            gold,
+            wood,
+            stone,
+            time,
+            level,
+            target,
+            available,
+          } = project(p, i);
+          const done = !available;
+          return (
+            <button
+              key={i}
+              className={
+                done ? "finished" : p.work?.id === i ? "buildingNow" : ""
+              }
+              disabled={!canBuild(p, i)}
+              onClick={() => {
+                edit((next) => build(next, 0, i));
+                if (model) vista.current?.scrollIntoView({ block: "nearest" });
+              }}
+            >
+              <BuildingArt id={i} />
+              <small>
+                {done
+                  ? "Built · Tier " + tiers[level]
+                  : p.work?.id === i
+                    ? (level ? "Upgrading · " : "Building · ") + timeLeft(w)
+                    : (level ? "Upgrade to " + tiers[target] : "Build") +
+                      " · " +
+                      time +
+                      "d"}
+              </small>
+              <h3>{label}</h3>
+              <p>{benefit}</p>
+              {p.work?.id === i ? (
+                <progress
+                  aria-label={label + " progress"}
+                  max={time}
+                  value={time - (p.work.ready - w.day)}
+                />
+              ) : (
+                !done && (
+                  <em>
+                    <span className={p.save.gold < gold ? "shortage" : ""}>
+                      {gold} gold
+                    </span>{" "}
+                    ·{" "}
+                    <span className={p.wood < wood ? "shortage" : ""}>
+                      {wood} wood
+                    </span>{" "}
+                    ·{" "}
+                    <span className={p.stone < stone ? "shortage" : ""}>
+                      {stone} stone
+                    </span>
+                  </em>
+                )
+              )}
+            </button>
+          );
+        })}
+      </div>
       <button className="secondary" onClick={manage}>
         <Flag size={16} />
         Field command · {armies(p).length}/{tier} armies
@@ -1486,61 +1692,6 @@ function Town({
         </p>
       </section>
       <Garrison w={w} edit={edit} />
-      <div className="construction">
-        {buildings.map((_, i) => {
-          const {
-            name: label,
-            benefit,
-            gold,
-            wood,
-            stone,
-            time,
-            level,
-            target,
-            available,
-          } = project(p, i);
-          const done = !available;
-          return (
-            <button
-              key={i}
-              className={
-                done ? "finished" : p.work?.id === i ? "buildingNow" : ""
-              }
-              disabled={!canBuild(p, i)}
-              onClick={() => {
-                edit((next) => build(next, 0, i));
-                if (model) vista.current?.scrollIntoView({ block: "nearest" });
-              }}
-            >
-              <small>
-                {done
-                  ? "Built · Tier " + tiers[level]
-                  : p.work?.id === i
-                    ? (level ? "Upgrading · " : "Building · ") + timeLeft(w)
-                    : (level ? "Upgrade to " + tiers[target] : "Build") +
-                      " · " +
-                      time +
-                      "d"}
-              </small>
-              <h3>{label}</h3>
-              <p>{benefit}</p>
-              {p.work?.id === i ? (
-                <progress
-                  aria-label={label + " progress"}
-                  max={time}
-                  value={time - (p.work.ready - w.day)}
-                />
-              ) : (
-                !done && (
-                  <em>
-                    {gold} gold · {wood} wood · {stone} stone
-                  </em>
-                )
-              )}
-            </button>
-          );
-        })}
-      </div>
     </section>
   );
 }
@@ -1566,6 +1717,7 @@ function Journal({
       <SeedLabel w={w} />
       <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>
+      <StoryShelf w={w} />
       <div className="rivalSigil">
         <Face id={c.enemy} />
         <div>
@@ -1621,7 +1773,7 @@ function Journal({
         party stays in the field. At home you can swap two full parties.
       </p>
       <p>
-        New recruits start with half your party’s average XP. Duplicate summons
+        New recruits start with 85% of your party’s median XP. Duplicate summons
         give training XP in Knights. Forge equipment from the Knights screen.
         This campaign’s resources stay here.
       </p>

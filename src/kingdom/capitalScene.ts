@@ -38,11 +38,14 @@ export function capitalScene(
   const chapter = w.chapter,
     palette = campaign[chapter].land;
   scene.background = new T.Color(
-    [0x95afb4, 0x697f82, 0xafcfed, 0x8bc4af, 0x949597, 0x873f30][chapter],
+    [0x997d83, 0x697f82, 0xafcfed, 0x8bc4af, 0x949597, 0x873f30][chapter],
   );
   scene.fog = new T.Fog(scene.background, 34, 52);
-  const sun = new T.DirectionalLight(palette[5], 3.05);
-  sun.position.set(-7, 12, 6);
+  const sun = new T.DirectionalLight(
+    chapter === 0 ? 0xffbc82 : palette[5],
+    2.45,
+  );
+  sun.position.set(-10, 7, 3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
@@ -56,9 +59,14 @@ export function capitalScene(
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.012;
   sun.shadow.bias = -0.00015;
-  const rim = new T.DirectionalLight(0xffcb89, 1.35);
+  const rim = new T.DirectionalLight(0xffb261, 1.7);
   rim.position.set(6, 5, -7);
-  scene.add(sun, rim, new T.HemisphereLight(0xfff6e5, 0x808bb1, 1.52));
+  scene.add(sun, rim, new T.HemisphereLight(0xb7d2ff, 0x6461a2, 1.18));
+  for (const z of [-0.12, 2.4, 4.76]) {
+    const torch = new T.PointLight(0xff842b, z < 0 ? 8 : 4, 3.8, 1.65);
+    torch.position.set(0, 1.12, z);
+    scene.add(torch);
+  }
   let dirty = true;
   const loaded = () => {
     dirty = true;
@@ -74,7 +82,7 @@ export function capitalScene(
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let layouts: Plot[] = [];
   let active = -1;
-  let yaw = 0.16,
+  let yaw = 0.32,
     pitch = 0.69,
     zoom = 1,
     selected = -1;

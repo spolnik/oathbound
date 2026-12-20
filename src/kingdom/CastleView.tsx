@@ -1,3 +1,4 @@
+import { BuildingArt } from "./BuildingArt";
 import { useEffect, useRef, useState } from "react";
 import { Focus, Hammer, MapPin, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { keepId, tiers } from "./town";
@@ -151,6 +152,7 @@ export function CastleView({
       </div>
       {target && (
         <div className="plotInfo">
+          <BuildingArt id={target.id} />
           <div>
             <small>
               {target.active

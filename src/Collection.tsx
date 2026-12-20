@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import {
   names,
-  epicGuarantee,
+  guarantees,
   mythicalGuarantee,
   ranks,
   rarity,
@@ -205,8 +205,8 @@ export function Summon({
         <div className="altar">
           <div className="pity">
             <h3>
-              Epic+ in {epicGuarantee - save.epic} · Legendary in{" "}
-              {80 - save.legend} or better
+              Epic+ in {guarantees(save).epic - save.epic} · Legendary in{" "}
+              {guarantees(save).legend - save.legend} or better
             </h3>
             <p className="mythicPity">
               Mythical · Flamus 0.01% · Guaranteed within {left}{" "}
@@ -265,13 +265,17 @@ export function Summon({
           </div>
         ))}
         <p>
-          Every {epicGuarantee} summons guarantee an Epic or better. Every 80
+          Every {guarantees(save).epic} summons guarantee an Epic or better.
+          Every {guarantees(save).legend}
           guarantee a Legendary or better. Flamus is guaranteed within 1,000.
           Each counter resets when its requirement is met.
         </p>
         <p>
-          Duplicates give shared XP. Earn gems in the Tower. Previews and
-          replays are free.
+          Duplicates give shared XP.{" "}
+          {save.kingdom
+            ? "Claim gem towers for daily gems. Guaranteed draws favor missing knights of the rolled rarity."
+            : "Earn gems in the Tower."}{" "}
+          Previews and replays are free.
         </p>
       </dialog>
       <dialog ref={detail} className="vowDialog" aria-label="Summoned knight">

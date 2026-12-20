@@ -15,6 +15,7 @@ function button(page: Page, name: string | RegExp) {
 async function begin(page: Page, i: number) {
   await page.locator(".paintedRealms button").nth(i).click();
   await button(page, "Begin campaign").click();
+  await button(page, "Skip story").click();
   await expect(
     page.locator(".atlasStage canvas[data-terrain=ready]"),
   ).toBeVisible({ timeout: 10000 });
@@ -63,6 +64,15 @@ test("Kingdoms saves a company, pending encounter and spoils apart from Adventur
   await click("Resume · Day 4");
   await playOut(page);
   await expect(page.locator(".result")).toContainText("Victory");
+  await expect(page.locator(".newTreasure")).toBeVisible();
+  await page.screenshot({
+    path: ".cache/first-treasure.jpg",
+    animations: "disabled",
+  });
+  if (await button(page, "Equip now").count()) {
+    await button(page, "Equip now").click();
+    await expect(page.locator(".lootActions")).toContainText("Equipped by");
+  }
   await click("Return to map");
   await expect(page.locator(".warGoals")).toContainText("1/16");
   await click("Campaigns");
@@ -73,6 +83,7 @@ test("Kingdoms saves a company, pending encounter and spoils apart from Adventur
   await expect(button(page, "Continue")).toHaveCount(0);
   await page.reload();
   await click("Kingdoms");
+  await click("The King's Road");
   await click("Resume · Day 4");
   await expect(page.locator(".warGoals")).toContainText("1/16");
   await expect(page.locator(".warParty .faces button").first()).toHaveAttribute(
@@ -158,6 +169,7 @@ test("Kingdoms keeps a victory and unlocks Veteran after a two-part siege", asyn
   await click("New run");
   await page.getByLabel(/Veteran/).check();
   await click("Raise the banner");
+  await button(page, "Skip story").click();
   await expect(page.locator(".warGoals")).toContainText("0/20");
   await expect(page.getByLabel("Gold 500")).toBeVisible();
 });
@@ -709,6 +721,7 @@ test("Kingdoms chooses a banner, uses the market and keeps its research and poli
     true,
   );
   await click("Raise the banner");
+  await button(page, "Skip story").click();
   await click("Realm");
   await click(/Call a storm/);
   await expect(page.locator(".civicPair")).toContainText("0/30 mana");
@@ -840,6 +853,7 @@ test("Kingdoms restores seeded terrain and an underground expedition", async ({
   await button(page, "Customize").first().click();
   await page.getByLabel("Map seed").fill("Hearth");
   await button(page, "Raise the banner").click();
+  await button(page, "Skip story").click();
   await button(page, "Enter Underkeep").click();
   await page.locator("[data-node='6']").click();
   await button(page, /Explore · 35/).click();
@@ -869,6 +883,7 @@ test("Kingdoms restores eight rulers, alliances, truces and declarations", async
   await button(page, "Customize").first().click();
   await page.getByLabel("Kingdoms on the map").selectOption("8");
   await button(page, "Raise the banner").click();
+  await button(page, "Skip story").click();
   await button(page, /Diplomacy · 8/).click();
   const rulers = page.locator(".embassies article");
   await expect(rulers).toHaveCount(7);
@@ -1029,6 +1044,7 @@ test("Kingdoms begins directly, resumes the last realm and archives a displaced 
 }) => {
   await page.goto("/");
   await button(page, "Begin the King’s Road").click();
+  await button(page, "Skip story").click();
   await button(page, "End turn").click();
   await expect(page.locator(".warTime")).toContainText("Day 2");
   await page.reload();
@@ -1042,10 +1058,141 @@ test("Kingdoms begins directly, resumes the last realm and archives a displaced 
   await button(page, "New run").click();
   await button(page, "Raise the banner").click();
   await button(page, "Archive and continue").click();
+  await button(page, "Skip story").click();
   await expect(page.locator(".warTime")).toContainText("Day 1");
   await button(page, "Campaigns").click();
   await button(page, "Archives").click();
   await page.getByRole("dialog").getByRole("button", { name: /Day 2/ }).click();
   await button(page, "Archive and continue").click();
   await expect(page.locator(".warTime")).toContainText("Day 2");
+});
+
+test("Kingdoms tells the prologue once and replays it in the Chronicle", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Begin the King’s Road").click();
+  const story = page.getByRole("dialog", { name: "Campaign story" });
+  await expect(story).toContainText("king’s second seal");
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/atlas/chronicles.png";
+    await image.decode();
+  });
+  await page.screenshot({
+    path: ".cache/prologue.jpg",
+    animations: "disabled",
+  });
+  await button(page, "Continue").click();
+  await expect(story).toContainText("Ask the river towns");
+  await button(page, "Take command").click();
+  await page.reload();
+  await button(page, /Continue · The King's Road/).click();
+  await expect(story).toHaveCount(0);
+  await button(page, "Chronicle").click();
+  await button(page, "The king’s second seal").click();
+  await expect(story).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: ".cache/phoneprologue.jpg",
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await expect(story).toHaveCount(0);
+});
+
+test("Kingdoms tavern signs a recruit and retains the contract on reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Begin the King’s Road").click();
+  await button(page, "Skip story").click();
+  await button(page, "Tavern").click();
+  const inn = page.getByRole("dialog", { name: "The Crossed Stags" });
+  await expect(inn.locator("article")).toHaveCount(3);
+  await inn.getByRole("button", { name: "Skills" }).first().click();
+  await expect(inn.locator(".innSkills p").first()).toBeVisible();
+  await inn.getByRole("button", { name: "Skills" }).first().click();
+  await page.evaluate(async () => {
+    for (const path of ["/atlas/stags.png", "/knights.webp"]) {
+      const el = new Image();
+      el.src = path;
+      await el.decode();
+    }
+  });
+  await page.screenshot({ path: ".cache/inn.jpg", animations: "disabled" });
+  await inn.getByRole("button", { name: /^Pin / }).first().click();
+  await inn.getByRole("button", { name: "Epic rescue" }).click();
+  await expect(inn.locator("article")).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: ".cache/inn-phone.jpg",
+    animations: "disabled",
+  });
+  await inn.getByRole("button", { name: "Hire knights" }).click();
+  await inn
+    .getByRole("button", { name: /^\d+ gold/ })
+    .first()
+    .click();
+  await expect(inn.locator(".signed")).toContainText("joined your company");
+  await page.reload();
+  await button(page, /Continue · The King's Road/).click();
+  await button(page, "Tavern").click();
+  await expect(inn.getByRole("button", { name: "Recruited" })).toHaveCount(1);
+});
+
+test("Kingdoms Ironhold valley, keep and blacksmith at travel and phone sizes", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await begin(page, 0);
+  const save = async (name: string) => {
+    await page.screenshot({
+      path: ".cache/ironhold-" + name + ".jpg",
+      animations: "disabled",
+    });
+  };
+  for (const [name, width, height] of [
+    ["wide", 1440, 900],
+    ["touch", 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await button(page, "Map").click();
+    await expect(
+      page.locator(".atlasStage canvas[data-terrain=ready]"),
+    ).toBeVisible();
+    await save(name + "-map");
+    await button(page, "Castle").click();
+    await expect(
+      page.locator(".capitalView canvas[data-terrain=ready]"),
+    ).toBeVisible();
+    await save(name + "-keep");
+    await button(page, "Plots").click();
+    await page.locator('[data-plot="3"]').click();
+    await expect(page.locator(".plotInfo")).toContainText("Blacksmith");
+    await save(name + "-smith");
+    await button(page, "Close plot").click();
+    await button(page, "Building plans").click();
+    await save(name + "-build");
+  }
+});
+
+test("Kingdoms restores a veteran promotion on the same knight", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook();
+  w.sides[0].save.service = { 0: { wins: 2 } };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  for (let i = 0; i < 2; i++) {
+    for (const label of ["Kingdoms", "Resume · Day 1", "Knights", "Legacy"])
+      await button(page, label).click();
+    const option = button(page, /Avenger/);
+    if (!i) await option.click();
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    if (!i) await page.reload();
+  }
 });

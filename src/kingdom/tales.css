@@ -85,6 +85,7 @@
   color: #e3c587;
   background: linear-gradient(90deg, transparent, #3b302b, transparent);
 }
+.mapPlace .rescueMark,
 .mapPlace .questMark,
 .mapPlace .huntMark {
   position: absolute;
@@ -103,6 +104,13 @@
   font-size: 13px;
   pointer-events: none;
 }
+.mapPlace .rescueMark {
+  background: #261b42;
+  color: #efdcff;
+  border-color: #c995ff;
+}
+.mapPlace .rescueMark:has(~ .questMark) { top: -60px; }
+.mapPlace .rescueMark:has(~ .huntMark) { top: -82px; }
 .mapPlace .huntMark {
   background: #591e17;
   border-color: #ef8664;

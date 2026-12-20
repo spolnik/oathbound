@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, ChevronRight, Play, X } from "lucide-react";
+import { chapters, names } from "../game";
+import { portrait } from "../art";
+import { campaign, objective } from "./realms";
+import type { World } from "./world";
+import "./story.css";
+
+// Each row is a scene title, a stage direction read by the chronicler and
+// a line from the rival or witness. Only victories unlock the fourth scene.
+const scripts = [
+  [
+    [
+      "The king’s second seal",
+      "At dawn, a tax wagon burns on the bridge. In the ashes, Rowan finds two decrees. Both bear the late king’s seal. One gives you the crown. The other gives it to Darius.",
+      "Ask the river towns which decree they saw first. Ask before my collectors get there.",
+    ],
+    [
+      "A penny under the tongue",
+      "The ferryman pays you a single clipped penny. Beneath the new king’s face is an older stamp. The royal mint struck Darius’s coins three months before the king died.",
+      "He had the dies ready. Now I need the hand that cut them.",
+    ],
+    [
+      "The hand that cut the die",
+      "The second town gives up the engraver. She sets her tools on your table and rolls up her sleeve. Your father’s signet hangs by a thread around her wrist.",
+      "He made us both heirs. He thought we would keep each other honest.",
+    ],
+    [
+      "An empty chair",
+      "You carry two chairs into Highcastle. One is for the sovereign. The other is for a speaker elected by the river towns. By noon the speaker has vetoed your first tax.",
+      "I think he’d have laughed at that.",
+    ],
+    [
+      "The last toll",
+      "Darius melts your seal into pennies. For years the ferrymen turn each one over before they put it away.",
+      "They’re still looking for your face.",
+    ],
+  ],
+  [
+    [
+      "A bell beneath the roots",
+      "A bell rings under the floor of a roofless chapel. Osric hears his daughter counting the strokes. She has been dead nine winters.",
+      "Every night I give her one more hour. What would you give?",
+    ],
+    [
+      "The wrong verse",
+      "In the ruins a choir of the dead sings an old lullaby. Osric’s daughter always muddled the second verse. Tonight every word is perfect.",
+      "That isn’t her. Keep digging.",
+    ],
+    [
+      "The names in the bronze",
+      "Three broken seals reveal a single casting mould. The king has scraped the names off the graves and poured their voices into a bell.",
+      "Break it, and you will never hear her again.",
+    ],
+    [
+      "The second verse",
+      "At Briar Hold, Osric breaks the bell. In the quiet, a little girl in the crowd sings the wrong words. He kneels and teaches her the rest.",
+      "Let it be a song again.",
+    ],
+    [
+      "The fourth bell",
+      "Briar roots close over the road. At dawn a new voice calls from the chapel, asking for his daughter.",
+      "One more hour, Osric.",
+    ],
+  ],
+  [
+    [
+      "Lights in the pass",
+      "A line of lamps climbs the mountain in a storm. Each morning there are fewer lights. Each evening the same little red lantern leads them.",
+      "Keep your beacons dark. There are things in the snow that follow fire.",
+    ],
+    [
+      "A message in the snow",
+      "The first beacon melts a ring in the ice. Underneath lie hundreds of boot marks, all walking in the same circle.",
+      "They’ve been walking past us for a month.",
+    ],
+    [
+      "The red lantern",
+      "Between the two fires a path appears. Far below, the woman with the red lantern lifts her veil. She has the Ice Queen’s face.",
+      "My sister went out to guide them home. I froze the pass to keep her alive.",
+    ],
+    [
+      "The thaw",
+      "At the Winter Throne you open the shutters. The last traveller walks in on bleeding feet, puts down her lantern and takes her sister’s hand.",
+      "Tomorrow we build shelters between the fires.",
+    ],
+    [
+      "White night",
+      "The last beacon gutters. In the valley the red lantern starts another circuit of the ice.",
+      "She will find her way. She must.",
+    ],
+  ],
+  [
+    [
+      "A forest without shadows",
+      "At midday the exiles cast no shadows. Aurelion has cut the green roads and claimed even their reflections for his court.",
+      "A tree remembers where it was planted. Do you?",
+    ],
+    [
+      "The drowned orchard",
+      "The spring gives back a memory. An orchard under water. Children tying their names to branches before the king’s riders arrive.",
+      "I know that tree. I carved my name beside yours.",
+    ],
+    [
+      "Roots of the palace",
+      "The waters join beneath Lethwyn. Every white pillar is a living trunk. The names of the missing are still there beneath the paint.",
+      "Those roots hold up the whole city. Will you pull them free?",
+    ],
+    [
+      "A city in flower",
+      "You strip the paint from the palace. As the exiles read their names aloud the columns blossom. The roof rises with the trees.",
+      "For the first time in years I can see my shadow.",
+    ],
+    [
+      "The white forest",
+      "By spring a fresh coat of ivory covers the columns. No one sees the small green shoot above the throne.",
+      "I can wait another century.",
+    ],
+  ],
+  [
+    [
+      "The knocking shift",
+      "The miners have been on strike for six days. Yet every night the forges roar. From behind a bricked-up shaft comes a tapping in the old rescue code.",
+      "No one is trapped down there. I counted every man myself.",
+    ],
+    [
+      "A hammer’s answer",
+      "Your scouts tap back. The reply shakes the whole mountain. In the dust they find a bronze finger joint as long as a pickaxe.",
+      "He counted every man. He forgot who dug the first tunnel.",
+    ],
+    [
+      "The first smith",
+      "When the last ore cart stops, the answering blows fall silent. A vast bronze hand slips through a crack and offers you the key to Durgrim’s Keep.",
+      "I built my throne on his shoulders. So did my father.",
+    ],
+    [
+      "Daylight below",
+      "You turn the key. The first smith climbs out of the mountain and spends a long afternoon watching rain fall on his hands.",
+      "He’s asked for a day off every week. I’ve given him two.",
+    ],
+    [
+      "The night shift",
+      "The furnaces light again. Under Copperhall the tapping slows to a single blow at midnight.",
+      "He knows the count.",
+    ],
+  ],
+  [
+    [
+      "The taste of ash",
+      "At the clan feast Mardok makes each chief bite his crown. A sliver breaks off in your cup. It is warm, and there is a heartbeat inside it.",
+      "Two drakes gave me their fire. Who here can take it back?",
+    ],
+    [
+      "A borrowed heartbeat",
+      "When the first drake falls, half the crown goes black. The oldest clan mother whispers that her stolen son has opened his eyes.",
+      "It feeds on our sleeping children. The drakes were only the lock.",
+    ],
+    [
+      "A crown of teeth",
+      "The second drake dies. Across the marsh, hundreds of children wake at once. Mardok bars the gates as they begin to sing.",
+      "I kept the clans at peace for twenty years. Listen to what you’ve started.",
+    ],
+    [
+      "The loudest feast",
+      "At the Basalt Citadel the children melt the crown into little bells. Every clan takes one home. The marsh is never quiet again.",
+      "They’re still arguing about who sings first.",
+    ],
+    [
+      "The quiet feast",
+      "Mardok sets a place for you at the head of the table. Your cup is warm. Somewhere a child falls asleep.",
+      "Bite down.",
+    ],
+  ],
+];
+export function unlocked(w: World) {
+  const count = w.sides[0].seals.length;
+  const list = [0];
+  if (count) list.push(1);
+  if (count >= campaign[w.chapter].target) list.push(2);
+  if (w.winner !== undefined) list.push(w.winner === 0 ? 3 : 4);
+  return list;
+}
+export function Story({
+  w,
+  scene,
+  close,
+}: {
+  w: World;
+  scene: number;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [line, next] = useState(0);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const chapter = w.chapter,
+    c = campaign[chapter],
+    speaker = scene === 1 || scene === 3 ? c.team[0] : c.enemy;
+  const [title, narration, quote] = scripts[chapter][scene];
+  return (
+    <dialog
+      className={"storyTheatre theatre" + chapter}
+      ref={ref}
+      aria-label="Campaign story"
+      onCancel={close}
+    >
+      <div className="storyFrame">
+        <div
+          aria-hidden
+          className="storyVista"
+          style={{
+            backgroundPosition:
+              (chapter % 2) * 100 + "% " + Math.floor(chapter / 2) * 50 + "%",
+          }}
+        />
+        <div aria-hidden className="storyWeather">
+          {Array.from({ length: 42 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: ((i * 37) % 100) + "%",
+                animationDelay: -(i * 1.35) + "s",
+                animationDuration: 4 + (i % 7) + "s",
+              }}
+            />
+          ))}
+        </div>
+        <div className="storyWords" key={line} aria-live="polite">
+          <small>
+            {chapters[chapter]} ·{" "}
+            {
+              ["Prologue", "Discovery", "Reckoning", "Epilogue", "Lament"][
+                scene
+              ]
+            }
+          </small>
+          <h1>{title}</h1>
+          {line === 0 ? (
+            <p>{narration}</p>
+          ) : (
+            <div className="storyQuote">
+              <div style={portrait(speaker)} />
+              <p>
+                <strong>{names[speaker]}</strong>“{quote}”
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="storyNav">
+        <button className="link" onClick={close}>
+          <X size={15} /> Skip story
+        </button>
+        <span>
+          {line === 1 && scene < 3
+            ? scene === 2
+              ? "Prepare the siege of " + c.citadel
+              : objective(chapter)
+            : ""}
+        </span>
+        <button
+          className="primary"
+          onClick={() => (line === 0 ? next(1) : close())}
+        >
+          {line === 0
+            ? "Continue"
+            : scene === 0
+              ? "Take command"
+              : "Close scene"}{" "}
+          <ChevronRight size={17} />
+        </button>
+      </div>
+    </dialog>
+  );
+}
+export function StoryShelf({ w }: { w: World }) {
+  const [view, setView] = useState<number>();
+  return (
+    <section className="storyShelf">
+      <h3>
+        <BookOpen size={16} /> The tale of {campaign[w.chapter].homeland}
+      </h3>
+      {unlocked(w).map((i) => (
+        <button key={i} className="link" onClick={() => setView(i)}>
+          <Play size={14} />
+          {scripts[w.chapter][i][0]}
+        </button>
+      ))}
+      {view !== undefined && (
+        <Story w={w} scene={view} close={() => setView(undefined)} />
+      )}
+    </section>
+  );
+}

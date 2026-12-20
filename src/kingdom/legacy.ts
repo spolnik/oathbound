@@ -1,4 +1,5 @@
-import { knightLevel, names, roles } from "../game";
+import { promotion, promote, school } from "./promotions";
+import { attributes, knightLevel, names, roles } from "../game";
 import type { World, Lord } from "./world";
 import type { Side } from "./realms";
 import type { FieldOrder } from "../combat";
@@ -139,6 +140,10 @@ export function shareVictory(p: Lord, team: number[]) {
   const book = legacy(p);
   let gold = 0;
   for (const [i, id] of team.entries()) {
+    if (p.save.roster.includes(id) && school(id)) {
+      const records = (p.save.service ??= {});
+      (records[id] ??= { wins: 0 }).wins++;
+    }
     const c = book.careers[id];
     if (c?.cap && c.fork === 1) {
       if (c.path === 0) gold += 80;
@@ -169,6 +174,22 @@ export function careerOrders(p: Lord, team: number[], friendly: boolean) {
   const orders: FieldOrder[] = [];
   for (const id of team) {
     const c = p.legacy?.careers[id];
+    const veteran = promotion(p.save, id);
+    if (veteran?.effect) {
+      const unit =
+        veteran.effect === "shield"
+          ? team.reduce((a, b) =>
+              attributes(p.save, a).hp <= attributes(p.save, b).hp ? a : b,
+            )
+          : id;
+      orders.push({
+        unit,
+        friendly,
+        effects: [veteran.effect],
+        turns: veteran.turns,
+        label: names[id] + " · " + veteran.name,
+      });
+    }
     if (c?.fork !== undefined) {
       const f = paths[c.path].forks[c.fork];
       orders.push({
@@ -234,6 +255,8 @@ export function command(w: World, s: Side) {
 }
 export function trainRival(p: Lord) {
   for (const id of p.save.roster) {
+    if (p.save.service?.[id]?.path === undefined)
+      promote(p.save, id, id % 2 ? 1 : 0);
     const offensive = roles[id] === "Ranger" || roles[id] === "Reaver";
     train(p, id, 0, offensive ? 0 : 1);
     train(p, id, 1, id % 2 ? 1 : 0);

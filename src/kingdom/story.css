@@ -1,0 +1,210 @@
+.storyTheatre {
+  --dust: #ffc575;
+  color: #fff1d2;
+  width: min(1080px, 96vw);
+  max-height: 96dvh;
+  background: #0b0f15;
+  padding: 0;
+  border: 1px solid #ba9356;
+  margin: auto;
+  box-shadow: 0 12px 94px #000;
+  overflow: auto;
+}
+.storyTheatre::backdrop {
+  background: #02060ce8;
+}
+.storyFrame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  aspect-ratio: 2.24;
+  min-height: 320px;
+}
+.storyVista {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 2.25;
+  top: 0;
+  background-image: url(/atlas/chronicles.png);
+  background-size: 200% 300%;
+  z-index: -3;
+  transform: scale(1.035);
+  animation: storyDrift 24s ease-out both;
+}
+.storyWeather {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -2;
+}
+.storyWeather i {
+  position: absolute;
+  top: 100%;
+  background: var(--dust);
+  border-radius: 100%;
+  box-shadow: 0 0 9px 2px var(--dust);
+  width: 3px;
+  height: 3px;
+  animation: storyGlow 6s infinite linear;
+}
+.theatre1,
+.theatre2 {
+  --dust: #9fefff;
+}
+.theatre3 {
+  --dust: #befd74;
+}
+.theatre4,
+.theatre5 {
+  --dust: #ff7f28;
+}
+.theatre2 i,
+.theatre3 i {
+  animation-direction: reverse;
+  box-shadow: none;
+}
+.theatre3 i {
+  height: 9px;
+  border-radius: 0 80%;
+}
+.storyFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent 27%, #070a0f90 55%, #080b11f5 96%),
+    linear-gradient(75deg, #030710a0, transparent 58%);
+}
+.storyWords {
+  text-align: left;
+  padding: clamp(20px, 4vw, 48px);
+  animation: turnPage 0.45s ease-out both;
+}
+.storyWords small {
+  font:
+    600 11px Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.23em;
+  color: #ffcd83;
+}
+.storyWords h1 {
+  font:
+    600 clamp(24px, 3vw, 42px)/1.14 Cinzel,
+    serif;
+  color: #fff4d5;
+  margin: 10px 0;
+  text-shadow: 0 2px 6px black;
+}
+.storyWords p {
+  max-width: 62ch;
+  font:
+    clamp(18px, 1.5vw, 22px)/1.45 Georgia,
+    serif;
+  color: #fff6e5;
+  margin: 0;
+  text-shadow: 0 1px 5px #000;
+}
+.storyQuote,
+.storyNav,
+.storyShelf h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.storyQuote strong {
+  display: block;
+  color: #ffcd83;
+  font:
+    600 15px Cinzel,
+    serif;
+}
+.storyQuote div {
+  flex: 0 0 72px;
+  height: 72px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+}
+.storyNav {
+  justify-content: space-between;
+  padding: 15px 3%;
+  border-top: 1px solid #a87d424d;
+}
+.storyNav span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.storyShelf {
+  padding: 12px 0;
+  border-block: 1px solid #b88e535e;
+}
+.storyShelf button {
+  font:
+    600 14px Cinzel,
+    serif;
+}
+@keyframes storyDrift {
+  from {
+    transform: scale(1.035);
+  }
+  to {
+    transform: scale(1.22) translateX(-3%);
+  }
+}
+@keyframes storyGlow {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(100px, -64vh) rotate(295deg);
+  }
+}
+@keyframes turnPage {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-width: 810px) {
+  .storyFrame {
+    aspect-ratio: auto;
+    min-height: 0;
+    padding-top: 33vw;
+  }
+  .storyFrame::after {
+    background: linear-gradient(transparent 20vw, #080b11 44vw);
+  }
+  .storyNav span {
+    display: none;
+  }
+  .storyNav button {
+    font-size: 14px;
+    padding-inline: 12px;
+    min-width: 0;
+  }
+  .storyQuote div {
+    flex-basis: 54px;
+    height: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storyWeather {
+    display: none;
+  }
+  .storyVista,
+  .storyWords {
+    animation: none;
+  }
+}
+.storyQuote div {
+  background-image: url(/knights.webp);
+  background-size: 400% 400%;
+}

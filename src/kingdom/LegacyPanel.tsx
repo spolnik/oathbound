@@ -1,3 +1,4 @@
+import { promotion, promote, school } from "./promotions";
 import { Crown, Flame, Gem, Moon, Sun, ShieldCheck } from "lucide-react";
 import { knightLevel, names } from "../game";
 import { Face } from "../ui";
@@ -73,6 +74,7 @@ export function LegacyPanel({ w, id, edit }: Props & { id: number }) {
     <section className="career">
       <small>Campaign legacy · Lv. {lv}</small>
       <h2>{names[id]}</h2>
+      <Promotion save={p.save} edit={edit} id={id} />
       <p>
         Each choice lasts for this campaign. The first knight in your party
         commands it.
@@ -182,6 +184,57 @@ export function LegacyPanel({ w, id, edit }: Props & { id: number }) {
         .map((o) => (
           <strong key={o.label}>{o.label}</strong>
         ))}
+    </section>
+  );
+}
+
+function Promotion({
+  save,
+  id,
+  edit,
+}: {
+  save: import("../game").Save;
+  id: number;
+  edit: Props["edit"];
+}) {
+  const record = save.service?.[id],
+    wins = record?.wins ?? 0,
+    active = promotion(save, id);
+  if (!school(id)) return null;
+  return (
+    <section className="promotion">
+      <h3>
+        {active?.name ?? "Field promotion"} · {wins}{" "}
+        {wins === 1 ? "victory" : "victories"}
+      </h3>
+      <progress value={wins} max={wins < 2 ? 2 : 7} />
+      <p>
+        {wins < 2
+          ? "Win two battles with " + names[id] + " to promote."
+          : active
+            ? "Retrain for 250 gold."
+            : "Choose a discipline for free."}{" "}
+        Opening effects last{" "}
+        {wins >= 7 ? "three turns" : "two turns, three at seven victories"}.
+        Immortal lasts one turn.
+      </p>
+      <div className="forks">
+        {school(id).map(([name, detail], i) => (
+          <button
+            key={name}
+            aria-pressed={record?.path === i}
+            disabled={
+              wins < 2 || record?.path === i || (!!active && save.gold < 250)
+            }
+            onClick={() =>
+              edit((next) => promote(next.sides[0].save, id, i === 0 ? 0 : 1))
+            }
+          >
+            <b>{name}</b>
+            {detail}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

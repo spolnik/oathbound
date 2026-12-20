@@ -83,6 +83,7 @@ function seize(w: World, side: number, id: number, notify: Announce) {
   delete v.fortified;
   notify(nameOf(w, side) + " claimed " + v.name + ".");
 }
+import { inscribe } from "./treasure";
 function prize(w: World, side: number): Spoils {
   const p = w.sides[side];
   const gold = 180 + shareVictory(p, p.save.team);
@@ -91,6 +92,7 @@ function prize(w: World, side: number): Spoils {
   p.save.gold += gold;
   p.save.shards += 65;
   p.save.ore = (p.save.ore ?? 0) + 6;
+  inscribe(item, "", "Border skirmish", p.wins === 1);
   p.save.gear.unshift(item);
   awardPartyXp(p.save, 135);
   return { gold, xp: 135, gems: 65, ore: 6, item: item.id };

@@ -1,3 +1,5 @@
+import { describeMark } from "./kingdom/treasure";
+import { weapons } from "./game";
 import { portrait } from "./art";
 import {
   Swords,
@@ -94,14 +96,30 @@ export function Icon({
     />
   );
 }
+export function GearArt({ g }: { g: Gear }) {
+  const i = g.slot < 6 ? g.slot : 6 + weapons.indexOf(weaponOf(g) ?? "sword");
+  return (
+    <span
+      aria-hidden
+      className="gearArt"
+      style={{
+        backgroundPosition:
+          ((i % 4) * 100) / 3 + "% " + Math.floor(i / 4) * 50 + "%",
+      }}
+    />
+  );
+}
 export function Item({ g }: { g: Gear }) {
   return (
     <span className={"item r" + g.rank}>
-      <Icon id={g.slot} weapon={weaponOf(g)} gear />
+      <GearArt g={g} />
       <span>
         <small>
           {rarity[g.rank]} · {"★".repeat(g.tier)}
         </small>
+        {g.inscription && (
+          <b className="foundMark">{describeMark(g.inscription).name} · </b>
+        )}
         {sets[g.set]} {gearName(g)} +{g.plus}
         {g.owner !== null && <em> · {names[g.owner]}</em>}
       </span>

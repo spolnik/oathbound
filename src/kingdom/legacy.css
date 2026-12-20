@@ -108,3 +108,26 @@
   gap: 6px;
   padding: 8px 4px;
 }
+.promotion {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #aa824a88;
+  background:
+    linear-gradient(95deg, #302315c9, #0d151cd9),
+    url(/court.webp) center/cover;
+}
+.career .promotion h3 {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+.promotion progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #f1bf68;
+}
+.promotion button[aria-pressed="true"]:disabled {
+  opacity: 1;
+  border: 1px solid #e8ba74;
+  background: #56391d;
+}

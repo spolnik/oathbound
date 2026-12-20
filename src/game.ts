@@ -69,6 +69,8 @@ export const names = [
 export const flamus = 17,
   malrec = 18;
 export const epicGuarantee = 20;
+export const guarantees = (save: Save) =>
+  save.kingdom ? { epic: 10, legend: 30 } : { epic: epicGuarantee, legend: 80 };
 export const mythicalGuarantee = 1000;
 export const ranks = [
   2,
@@ -427,6 +429,7 @@ export const obtainableWeapons = weapons.filter((w) =>
   heroes.some((id) => weaponFor(id) === w),
 );
 export type Gear = {
+  inscription?: import("./kingdom/treasure").Inscription;
   weapon?: Weapon;
   id: string;
   slot: number;
@@ -458,6 +461,8 @@ export function canEquip(g: Gear, id: number) {
   );
 }
 export type Save = {
+  kingdom?: boolean;
+  service?: Record<number, { wins: number; path?: 0 | 1 }>;
   version: 1;
   gold: number;
   shards: number;
@@ -582,12 +587,15 @@ export function summon(save: Save, count: number) {
     const roll = Math.random();
     save.mythical = (save.mythical ?? 0) + 1;
     save.legend++;
+    const limits = guarantees(save);
+    const promised =
+      save.legend >= limits.legend || save.epic >= limits.epic - 1;
     const rank =
       save.mythical >= mythicalGuarantee || roll < 0.0001
         ? 5
-        : save.legend >= 80 || roll < 0.0101
+        : save.legend >= limits.legend || roll < 0.0101
           ? 4
-          : save.epic >= epicGuarantee - 1 || roll < 0.0501
+          : save.epic >= limits.epic - 1 || roll < 0.0501
             ? 3
             : roll < 0.2501
               ? 2
@@ -597,7 +605,12 @@ export function summon(save: Save, count: number) {
     if (rank === 5) save.mythical = 0;
     if (rank >= 4) save.legend = 0;
     save.epic = rank >= 3 ? 0 : save.epic + 1;
-    const id = pick(heroes.filter((id) => ranks[id] === rank));
+    const pool = heroes.filter((id) => ranks[id] === rank);
+    const missing =
+      save.kingdom && promised
+        ? pool.filter((id) => !save.roster.includes(id))
+        : [];
+    const id = pick(missing.length ? missing : pool);
     const duplicate = save.roster.includes(id);
     if (duplicate) {
       save.trainingXp = (save.trainingXp ?? 0) + duplicateXp(id);

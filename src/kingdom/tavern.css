@@ -1,0 +1,189 @@
+.innLink {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #ffda93;
+  font-size: 13px;
+  border: 1px solid #92673687;
+  background:
+    linear-gradient(90deg, #18120ebf, #42210cd9, #130f0eed),
+    url(/atlas/stags.png) center 60% / cover;
+  padding: 7px;
+}
+.inn {
+  width: min(930px, 96vw);
+  margin: auto;
+  padding: 0 3% 28px;
+  background: #0d0e12;
+  color: #f4ead5;
+  border: 1px solid #d6aa67;
+  max-height: 94dvh;
+  text-align: center;
+  box-shadow: 0 12px 110px #000;
+}
+.inn::backdrop {
+  background: #010309d9;
+}
+.innTitle {
+  margin: 0 -4vw;
+  position: relative;
+  padding: clamp(72px, 15vh, 168px) 0 16px;
+  background:
+    linear-gradient(transparent 25%, #0d0e12e0 86%, #0d0e12),
+    url(/atlas/stags.png) center 53% / cover;
+}
+.innTitle h2,
+.signed h2 {
+  color: #ffe7b5;
+  font:
+    600 clamp(23px, 3vw, 39px)/1.2 Cinzel,
+    serif;
+  margin: 5px;
+  text-shadow: 0 2px 6px #000;
+}
+.innTitle button {
+  position: absolute;
+  top: 10px;
+  right: 5vw;
+  background: #050609be;
+  padding: 7px;
+  color: var(--gold);
+  border: 1px solid var(--border);
+  display: flex;
+}
+.innTabs,
+.innActions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.innTabs button,
+.innActions button {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.3;
+  font-size: 14px;
+  padding: 8px 11px;
+}
+.innTabs button {
+  color: #dcc190;
+  border-bottom: 1px solid var(--border);
+}
+.inn [aria-pressed="true"] {
+  color: #ffeac4;
+  background: #ad742646;
+  border-color: var(--gold);
+}
+.innRumor,
+.innSkills {
+  margin: 15px auto;
+  line-height: 1.55;
+  font-size: 14px;
+  color: #ded6c9;
+}
+.innRumor .link {
+  padding: 0 5px;
+}
+.innBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.innBoard article {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--rank) 10%, #10141c),
+    #10141c
+  );
+  border: 1px solid color-mix(in srgb, var(--rank) 60%, #111);
+  padding: 14px 10px 18px;
+  box-shadow: inset 0 0 0 4px #0e0e11;
+}
+.innPortrait,
+.signed div {
+  margin: 4px auto 15px;
+  width: min(17vh, 84%);
+  aspect-ratio: 1;
+  border: 1px solid var(--rank);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px #13171a,
+    0 0 0 5px #ad884685,
+    0 0 28px #000;
+}
+.innBoard small {
+  font-size: 10px;
+  color: var(--rank);
+}
+.innBoard h3 {
+  margin: 4px 0;
+  color: #ffe5ba;
+}
+.innBoard p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.innSkills {
+  max-width: 65ch;
+  text-align: left;
+}
+.innSkills b {
+  color: var(--gold);
+}
+.signed {
+  margin: 32px auto;
+  --rank: var(--gold);
+}
+@media (max-width: 640px) {
+  .innBoard {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .innBoard article {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    align-items: center;
+    padding: 11px 6px;
+  }
+  .innPortrait {
+    width: 74px;
+    grid-row: 1/6;
+    margin: auto;
+  }
+  .innTabs button,
+  .innActions button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .innBoard .link,
+  .innBoard p {
+    padding: 1px;
+    margin: 2px;
+  }
+  .innTitle {
+    padding-top: 68px;
+  }
+  .innBoard h3 {
+    font-size: 16px;
+    margin: 0;
+  }
+}
+.innPortrait,
+.signed div {
+  background-image: url(/knights.webp);
+  background-size: 400% 400%;
+}
+.innTitle {
+  margin-inline: calc(-3vw - 3px);
+}
+.inn {
+  overflow-x: hidden;
+}
+.innTitle button {
+  right: calc(3vw + 16px);
+}
+.innBoard article:has([aria-expanded="true"]) {
+  border-color: #f5ce85;
+}

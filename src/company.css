@@ -695,3 +695,10 @@
     gap: 4px;
   }
 }
+.gearTile .gearArt {
+  width: 91%;
+  filter: drop-shadow(0 3px 4px #000b);
+}
+.gearTile .gearArt:has(+ .starCount) {
+  margin-top: -2px;
+}

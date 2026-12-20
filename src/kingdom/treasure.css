@@ -1,0 +1,142 @@
+.newTreasure {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 125px 1fr;
+  border: 1px solid color-mix(in srgb, var(--rank) 50%, #171a20);
+  background:
+    radial-gradient(
+      circle at 12% 35%,
+      color-mix(in srgb, var(--rank) 19%, transparent),
+      transparent 40%
+    ),
+    #0a111b;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.relicArt {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+}
+.relicArt::before {
+  content: "";
+  position: absolute;
+  inset: 0 40%;
+  background: var(--rank);
+  filter: blur(16px);
+  opacity: 0.42;
+  transform: skew(-10deg);
+  animation: findLight 0.86s ease-out;
+}
+.relicArt .gearArt {
+  width: 95%;
+  filter: drop-shadow(0 5px 4px #010309);
+  animation: findTreasure 0.72s cubic-bezier(0.16, 0.85, 0.27, 1.3);
+}
+.gearArt {
+  display: inline-block;
+  width: 54px;
+  aspect-ratio: 1;
+  flex: none;
+  background: url(/atlas/treasures.png) no-repeat;
+  background-size: 400% 300%;
+}
+.relicRoll {
+  padding: 15px 14px 14px 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.relicRoll small,
+.relicRoll h3,
+.relicRoll em,
+.item .foundMark {
+  color: var(--rank);
+}
+.relicRoll h3 {
+  margin: 4px 0;
+  font:
+    600 19px/1.2 Cinzel,
+    serif;
+}
+.relicRoll p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.relicRoll em {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.lootActions {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  gap: 12px;
+  grid-column: 1/-1;
+  background: #03060978;
+  border-top: 1px solid #ffffff20;
+  font-size: 12px;
+  color: #ddd5c7;
+}
+.lootActions div {
+  flex: 1;
+}
+.lootActions select,
+.lootActions button {
+  font-size: 13px;
+  padding: 8px;
+  min-height: 34px;
+  background: #1a222e;
+  color: #ffe4ad;
+  border: 1px solid #cfa66088;
+  border-radius: 4px;
+}
+.lootActions b {
+  display: inline-block;
+  margin-right: 8px;
+}
+.dropGain {
+  color: #7ee6ad;
+}
+.dropLoss {
+  color: #ff9684;
+}
+@keyframes findTreasure {
+  from {
+    transform: translateY(-28px) scale(0.5);
+    opacity: 0;
+    filter: brightness(4);
+  }
+}
+@keyframes findLight {
+  from {
+    transform: scaleX(4);
+    opacity: 1;
+  }
+}
+@media (max-width: 540px) {
+  .newTreasure {
+    grid-template-columns: 86px 1fr;
+  }
+  .lootActions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lootActions div {
+    order: 3;
+    flex: 0 0 100%;
+  }
+  .lootActions button {
+    margin-left: auto;
+  }
+  .relicRoll h3 {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relicArt .gearArt,
+  .relicArt::before {
+    animation: none;
+  }
+}
