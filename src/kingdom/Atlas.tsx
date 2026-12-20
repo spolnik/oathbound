@@ -1,3 +1,5 @@
+import { GreenMark, greenLabel } from "./HouseCouncil";
+import { houses as exiles } from "./emerald";
 import { WinterMark } from "./WinterWatch";
 import { openPass } from "./winter";
 import { BellMark } from "./BellCouncil";
@@ -71,10 +73,14 @@ function along(trail: Coord[], length: number[], distance: number) {
   let i = 1;
   while (i < trail.length - 1 && distance > length[i]) i++;
   const u = (distance - length[i - 1]) / (length[i] - length[i - 1] || 1);
-  const a = trail[i - 2] ?? trail[i - 1],
-    b = trail[i - 1],
-    c = trail[i],
-    d = trail[i + 1] ?? c;
+  const b = trail[i - 1],
+    c = trail[i];
+  // Long links cross the canopy or river. Avoid feeding their length into the
+  // adjacent ground splines, which would send riders backwards before a jump.
+  if (length[i] - length[i - 1] > 2 * tw)
+    return { x: b.x + (c.x - b.x) * u, y: b.y + (c.y - b.y) * u };
+  const a = length[i - 1] - length[i - 2] > 2 * tw ? b : (trail[i - 2] ?? b),
+    d = length[i + 1] - length[i] > 2 * tw ? c : (trail[i + 1] ?? c);
   function interpolate(axis: "x" | "y") {
     const delta = c[axis] - b[axis],
       m0 = (c[axis] - a[axis]) * 0.5,
@@ -332,6 +338,8 @@ export function Atlas({
   const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
   // A new world object is saved after every move. Only changing the fixed
   // shrine or bell sites warrants repainting the full terrain.
+  const tree = w.emerald?.tree;
+  const [hart, heron, moth] = w.emerald?.roads.map((r) => r.spring) ?? [];
   const source = w.bells?.source;
   const [abbeyWest, abbeyEast, southWest, southEast] =
     w.winter?.lanes.flatMap((l) => l.beacons) ?? [];
@@ -461,7 +469,8 @@ export function Atlas({
       loadArt(),
       b.chapter === 0 ||
       (b.chapter === 1 && source !== undefined) ||
-      (b.chapter === 2 && abbeyWest !== undefined)
+      (b.chapter === 2 && abbeyWest !== undefined) ||
+      tree !== undefined
         ? loadLandmarks(b.chapter)
         : undefined,
       ironhold ? loadWard() : undefined,
@@ -469,14 +478,20 @@ export function Atlas({
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
         const sites =
-          abbeyWest !== undefined
+          tree !== undefined
             ? {
-                beacons: [abbeyWest, abbeyEast, southWest, southEast],
-                villages: [upperVillage, lowerVillage],
+                tree,
+                springs: [hart, heron, moth],
+                seats: exiles.map((h) => h.seat),
               }
-            : source !== undefined
-              ? { source, shrines: [west, north, east] }
-              : undefined;
+            : abbeyWest !== undefined
+              ? {
+                  beacons: [abbeyWest, abbeyEast, southWest, southEast],
+                  villages: [upperVillage, lowerVillage],
+                }
+              : source !== undefined
+                ? { source, shrines: [west, north, east] }
+                : undefined;
         const painted = drawCountry(
           ground.current,
           b,
@@ -503,6 +518,10 @@ export function Atlas({
   }, [
     b,
     ironhold,
+    tree,
+    hart,
+    heron,
+    moth,
     source,
     west,
     north,
@@ -647,9 +666,14 @@ export function Atlas({
       const t = Math.min(1, (now - start) / duration),
         dist = total * (t - Math.sin(t * 2 * Math.PI) * 0.052);
       const { x, y } = along(trail, length, dist);
+      while (segment < length.length - 1 && length[segment] < dist) segment++;
+      if (journey?.next.emerald)
+        node.toggleAttribute(
+          "data-canopy",
+          length[segment] - length[segment - 1] > 2 * tw,
+        );
       const beat = Math.floor(((now / 1000) * trotRate) / Math.PI);
       if (t < 1 && beat !== lastBeat) {
-        while (segment < length.length - 1 && length[segment] < dist) segment++;
         const cell = b.at(steps[segment]);
         if (
           b.surface[cell] !== "water" &&
@@ -675,7 +699,10 @@ export function Atlas({
       else finish.current();
     }
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      node.removeAttribute("data-canopy");
+      cancelAnimationFrame(raf);
+    };
   }, [journey, b]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -751,6 +778,14 @@ export function Atlas({
     pointers.set(e.pointerId, next);
   }
   const route = path?.steps ?? [];
+  const livingTravel =
+    w.emerald &&
+    route.some(
+      (id, j) =>
+        !b.exits[b.at(route[j - 1] ?? p)].some(
+          (edge) => edge.cell === b.at(id),
+        ),
+    );
   const foraging = new Set(path?.forage);
   const siteName = (id: number) =>
     woodland(w, id) && !b.finds.has(id)
@@ -914,21 +949,24 @@ export function Atlas({
               (l) =>
                 l.bridge === id || l.village === id || l.beacons.includes(id),
             );
-            const landmarkName = winterLane
-              ? winterLane.bridge === id
-                ? openPass(w, id)
-                  ? v.name
-                  : "Snowbound"
-                : winterLane.village === id
-                  ? v.name
-                  : player.seals.includes(id)
-                    ? "Beacon lit"
-                    : "Signal tower"
-              : source === id
-                ? "Buried bell"
-                : w.bells?.shrines.includes(id)
-                  ? "Sanctuary"
-                  : undefined;
+            const green = greenLabel(w, id);
+            const landmarkName = green
+              ? green
+              : winterLane
+                ? winterLane.bridge === id
+                  ? openPass(w, id)
+                    ? v.name
+                    : "Snowbound"
+                  : winterLane.village === id
+                    ? v.name
+                    : player.seals.includes(id)
+                      ? "Beacon lit"
+                      : "Signal tower"
+                : source === id
+                  ? "Buried bell"
+                  : w.bells?.shrines.includes(id)
+                    ? "Sanctuary"
+                    : undefined;
             const label = camp
               ? "Siege camp"
               : grain >= 0
@@ -950,6 +988,7 @@ export function Atlas({
                           : sites[v.kind];
             const tag = roadBadge(w, id);
             const shown =
+              !!green ||
               !!winterLane ||
               grain >= 0 ||
               seat ||
@@ -973,6 +1012,7 @@ export function Atlas({
                 data-site={id}
                 data-important={
                   !!(
+                    green ||
                     winterLane ||
                     (w.bells &&
                       (w.bells.shrines.includes(id) ||
@@ -1021,6 +1061,7 @@ export function Atlas({
                   </span>
                 )}
                 {w.bells && <BellMark w={w} id={id} />}
+                {green && <GreenMark w={w} id={id} />}
                 {winterLane && <WinterMark w={w} id={id} />}
                 {v.fortified && (
                   <span className="estateShield">
@@ -1138,6 +1179,29 @@ export function Atlas({
                 const stop = path!.ends.indexOf(id);
                 return (
                   <g key={id} transform={"translate(" + x + " " + y + ")"}>
+                    {livingTravel && Math.hypot(x - a.x, y - a.y) > tw * 2 && (
+                      <g className="livingLine">
+                        <line
+                          x1={a.x - x}
+                          y1={a.y - y}
+                          stroke="#06261f"
+                          strokeWidth="10"
+                        />
+                        <line
+                          x1={a.x - x}
+                          y1={a.y - y}
+                          stroke="#46dca5"
+                          strokeWidth="5"
+                        />
+                        <line
+                          x1={a.x - x}
+                          y1={a.y - y}
+                          stroke="#ffffbf"
+                          strokeWidth="4"
+                          strokeDasharray="12 24"
+                        />
+                      </g>
+                    )}
                     {j === route.length - 1 ? (
                       <ellipse
                         rx="25"
@@ -1358,7 +1422,10 @@ export function Atlas({
           <span>{locked}</span>
         ) : selected !== p && path ? (
           <>
-            <span className="dayRoute">{path.spent} today</span>
+            <span className="dayRoute">
+              {livingTravel ? "Living road · " : ""}
+              {path.spent} today
+            </span>
             {path.days > 0 && <span>Arrival · Day {w.day + path.days}</span>}
             <button
               disabled={!path.today.length}

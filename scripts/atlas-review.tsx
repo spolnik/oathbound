@@ -52,6 +52,16 @@ function survey(chapter: number, tier: number) {
     episodes.forEach((e, i) => sites.set(seatOfStory(w, e), labels[i]));
     sites.set(w.opening!.payroll, "Repair crew");
   }
+  if (w.emerald) {
+    for (const [k, r] of w.emerald.roads.entries()) {
+      sites.set([9, 29, 33][k], "House " + (k + 1));
+      sites.set(r.spring, "Spring " + (k + 1));
+    }
+    sites.set(w.emerald.tree, "Council Oak");
+    w.emerald.roads[0].oath = "Pledged";
+    w.emerald.decree = { house: 0, until: 3 };
+    w.emerald.roads[2].oath = "Cut";
+  }
   if (w.winter)
     for (const [k, l] of w.winter.lanes.entries()) {
       sites.set(l.beacons[0], "West beacon " + k);

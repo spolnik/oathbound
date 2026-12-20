@@ -1,3 +1,5 @@
+import { AtGrove, HouseCouncil } from "./HouseCouncil";
+import { pledged, cuts, hasFoothold, palaceAccess } from "./emerald";
 import { WinterWatch, AtPass } from "./WinterWatch";
 import {
   iceWarning,
@@ -366,7 +368,11 @@ function Realm({
   }>();
   const control = useAutoBattle();
   const post = royalPost(w);
-  const ChapterPanel = w.winter ? WinterWatch : BellCouncil;
+  const ChapterPanel = w.emerald
+    ? HouseCouncil
+    : w.winter
+      ? WinterWatch
+      : BellCouncil;
   const edit: Edit = (fn) => {
     const next = structuredClone(w);
     fn(next);
@@ -741,17 +747,21 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.winter?.ending === "Exodus"
-                ? "Both valleys reached Frosthaven. "
-                : w.winter?.ending === "Thaw"
-                  ? "Winter Throne fell in the thaw. "
-                  : w.bells?.ending === "Silence"
-                    ? "The bell is broken. Briar Hold opened its gates. "
-                    : w.bells?.ending === "Coalition"
-                      ? "The survivors took Briar Hold. "
-                      : w.road?.ending
-                        ? w.road.ending + " secured your claim. "
-                        : c.citadel + " has fallen. ") +
+            ? (w.emerald?.ending === "Concord"
+                ? "The three houses made peace under the Council Oak. "
+                : w.emerald?.ending === "Conquest"
+                  ? "Lethwyn Palace fell as the roots gave way. "
+                  : w.winter?.ending === "Exodus"
+                    ? "Both valleys reached Frosthaven. "
+                    : w.winter?.ending === "Thaw"
+                      ? "Winter Throne fell in the thaw. "
+                      : w.bells?.ending === "Silence"
+                        ? "The bell is broken. Briar Hold opened its gates. "
+                        : w.bells?.ending === "Coalition"
+                          ? "The survivors took Briar Hold. "
+                          : w.road?.ending
+                            ? w.road.ending + " secured your claim. "
+                            : c.citadel + " has fallen. ") +
               "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
@@ -984,22 +994,25 @@ function Realm({
                     ? " · Royal mail"
                     : null}
               </button>
-              {(w.bells || w.winter) && tab === "Map" && !journey && !turn && (
-                <ChapterPanel
-                  w={w}
-                  edit={edit}
-                  locate={(i) => {
-                    select(i);
-                    center((n) => n + 1);
-                    if (matchMedia("(max-width:920px)").matches)
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector(".warOrders .destination")
-                          ?.scrollIntoView({ block: "start" }),
-                      );
-                  }}
-                />
-              )}
+              {(w.emerald || w.bells || w.winter) &&
+                tab === "Map" &&
+                !journey &&
+                !turn && (
+                  <ChapterPanel
+                    w={w}
+                    edit={edit}
+                    locate={(i) => {
+                      select(i);
+                      center((n) => n + 1);
+                      if (matchMedia("(max-width:920px)").matches)
+                        requestAnimationFrame(() =>
+                          document
+                            .querySelector(".warOrders .destination")
+                            ?.scrollIntoView({ block: "start" }),
+                        );
+                    }}
+                  />
+                )}
               {w.council && (
                 <button
                   className="envoys"
@@ -1100,14 +1113,18 @@ function Realm({
                         " · " +
                         delegates(w, 1).length +
                         "/3 votes"
-                      : w.winter && occupiedValleys(w).length
-                        ? campStatus(
-                            w,
-                            occupiedValleys(w).sort(
-                              (a, b) => campDay(w, a) - campDay(w, b),
-                            )[0],
-                          )
-                        : w.sides[1].seals.length + "/" + c.target + " goals"}
+                      : w.emerald
+                        ? hasFoothold(w)
+                          ? "Western seat taken"
+                          : "Needs Hart or Heron"
+                        : w.winter && occupiedValleys(w).length
+                          ? campStatus(
+                              w,
+                              occupiedValleys(w).sort(
+                                (a, b) => campDay(w, a) - campDay(w, b),
+                              )[0],
+                            )
+                          : w.sides[1].seals.length + "/" + c.target + " goals"}
                     {w.scouts && w.scouts.day >= w.day - 2 && (
                       <div style={{ color: "var(--gold)" }}>
                         Day {w.scouts.day} · {w.scouts.intent} ·{" "}
@@ -1641,6 +1658,7 @@ function Destination({
         )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       <AtEstate {...{ w, selected, locate, edit }} />
+      {w.emerald && <AtGrove {...{ w, selected, locate, edit }} />}
       {w.bells && <AtBell {...{ w, selected, locate, edit }} />}
       {w.winter && <AtPass {...{ w, selected, edit }} />}
       {q && <FavourPreview w={w} q={q} />}
@@ -1813,6 +1831,11 @@ function Destination({
                   <>
                     Before the siege ·{" "}
                     {[
+                      w.emerald &&
+                        !palaceAccess(w, 0) &&
+                        (w.emerald.roads[2].oath !== "Cut"
+                          ? "Cut the Moth road and one other at their springs"
+                          : "Cut a second royal road"),
                       w.winter &&
                         !thaw(w.day) &&
                         "Thaw on day " + nextThaw(w.day),
@@ -1913,6 +1936,11 @@ function Goals({ w }: { w: World }) {
           {p.seals.length}/{c.target}
         </strong>
       </p>
+      {w.emerald && (
+        <p>
+          {pledged(w)}/3 pledges <strong>{cuts(w)} roads cut</strong>
+        </p>
+      )}
       {w.bells && (
         <p>
           Evacuate villages{" "}
@@ -2483,7 +2511,11 @@ function Journal({
         Unspent movement expires at dawn. Stables add 125, 175 or 225 points
         each day as they improve. Explore the mist to reveal sites and caches.
         Capture mines and villages to fund your castle.{" "}
-        {w.winter ? (
+        {w.emerald ? (
+          "Open Living roads to pledge the three houses and summon the council. For a siege, cut the Moth road and one other at their springs, hold five estates, restore three shrines and win " +
+          siegeWins(w, 0) +
+          " battles. Aurelion needs a western house to attack Starfall."
+        ) : w.winter ? (
           "Use Pass forecast to guide the two villages to safety or attack Winter Throne during the thaw with five estates, two claimed towers and " +
           siegeWins(w, 0) +
           " victories. The Ice Queen needs a western foothold and can attack in a freeze."

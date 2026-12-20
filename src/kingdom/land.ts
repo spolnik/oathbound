@@ -500,7 +500,7 @@ export function search(
   stops: Set<number>,
   forbidden: number,
   guarded: Set<number> = new Set(),
-  passage?: Passage,
+  passage?: Passage | { links: Map<number, number>; cost: number },
   relays?: Set<number>,
   supplied?: { posts: Set<number>; cost: number },
 ) {
@@ -532,18 +532,19 @@ export function search(
       continue;
     const normal = board.exits[node.cell];
     let edges = normal;
-    if (
-      passage &&
-      node.cost + passage.cost <= passage.budget &&
-      (node.cell === passage.a || node.cell === passage.z)
-    ) {
-      edges = [
-        ...edges,
-        {
-          cell: node.cell === passage.a ? passage.z : passage.a,
-          cost: passage.cost,
-        },
-      ];
+    if (passage) {
+      const other =
+        "links" in passage
+          ? passage.links.get(node.cell)
+          : node.cost + passage.cost > passage.budget
+            ? undefined
+            : node.cell === passage.a
+              ? passage.z
+              : node.cell === passage.z
+                ? passage.a
+                : undefined;
+      if (other !== undefined)
+        edges = [...edges, { cell: other, cost: passage.cost }];
     }
     for (let j = 0; j < edges.length; j++) {
       const e = edges[j],

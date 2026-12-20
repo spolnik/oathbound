@@ -1,3 +1,4 @@
+import { CourtScene } from "./HouseCouncil";
 import { winterPainting } from "./WinterWatch";
 import { bellPainting } from "./BellCouncil";
 import { debt } from "./blackwood";
@@ -176,6 +177,20 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.emerald && scene === 3) {
+    if (w.emerald.ending === "Concord")
+      return [
+        "The fourth bench",
+        "Hart, Heron and Moth each take a bench beneath the oak. Aurelion comes alone. There is no place for him until a woman from the drowned orchard shifts her basket and pats the wood beside her.",
+        "My brother carved your name here. He thought you might come.",
+      ];
+    if (w.emerald.ending === "Conquest")
+      return [
+        "The long road home",
+        "When the last root snaps, Lethwyn settles six feet into the earth. The first exile climbs through a palace window and opens the gates from within. At sunset the people start laying a road of ordinary stones.",
+        "Pass me another. This one we can mend ourselves.",
+      ];
+  }
   if (w.winter && scene === 3) {
     if (w.winter.ending === "Exodus")
       return [
@@ -288,43 +303,61 @@ export function Story({
       onCancel={close}
     >
       <div className="storyFrame">
-        <div
-          aria-hidden
-          className="storyVista"
-          style={
-            w.winter
-              ? winterPainting(
-                  scene === 3
-                    ? w.winter.ending === "Thaw"
+        {w.emerald ? (
+          <div aria-hidden className="storyVista groveVista">
+            <CourtScene
+              cell={
+                scene === 3
+                  ? w.emerald.ending === "Conquest"
+                    ? 3
+                    : 2
+                  : scene === 0
+                    ? 0
+                    : scene === 2
                       ? 3
-                      : 2
-                    : scene === 1
-                      ? 1
-                      : scene === 2
-                        ? 2
-                        : 0,
-                )
-              : w.bells
-                ? bellPainting(
+                      : 1
+              }
+            />
+          </div>
+        ) : (
+          <div
+            aria-hidden
+            className="storyVista"
+            style={
+              w.winter
+                ? winterPainting(
                     scene === 3
-                      ? w.bells.ending === "Silence"
-                        ? 2
-                        : 1
+                      ? w.winter.ending === "Thaw"
+                        ? 3
+                        : 2
                       : scene === 1
                         ? 1
-                        : scene === 4
-                          ? 3
+                        : scene === 2
+                          ? 2
                           : 0,
                   )
-                : {
-                    backgroundPosition:
-                      (chapter % 2) * 100 +
-                      "% " +
-                      Math.floor(chapter / 2) * 50 +
-                      "%",
-                  }
-          }
-        />
+                : w.bells
+                  ? bellPainting(
+                      scene === 3
+                        ? w.bells.ending === "Silence"
+                          ? 2
+                          : 1
+                        : scene === 1
+                          ? 1
+                          : scene === 4
+                            ? 3
+                            : 0,
+                    )
+                  : {
+                      backgroundPosition:
+                        (chapter % 2) * 100 +
+                        "% " +
+                        Math.floor(chapter / 2) * 50 +
+                        "%",
+                    }
+            }
+          />
+        )}
         <div aria-hidden className="storyWeather">
           {Array.from({ length: 42 }, (_, i) => (
             <i
@@ -366,11 +399,13 @@ export function Story({
         <span>
           {line === 1 && scene < 3
             ? scene === 2
-              ? w.winter
-                ? "Guide the sleds or strike in the thaw"
-                : w.bells
-                  ? "Choose the bell or Briar Hold"
-                  : "Prepare the siege of " + c.citadel
+              ? w.emerald
+                ? "Unite the houses or cut the roads"
+                : w.winter
+                  ? "Guide the sleds or strike in the thaw"
+                  : w.bells
+                    ? "Choose the bell or Briar Hold"
+                    : "Prepare the siege of " + c.citadel
               : objective(chapter)
             : ""}
         </span>

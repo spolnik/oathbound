@@ -3366,3 +3366,179 @@ test("End turn forces a neighboring hostile company into a field battle", async 
   await expect(dock.locator(".woundSpeed")).toHaveText("−50% · 3d");
   expect(errors).toEqual([]);
 });
+for (const width of [390, 1366])
+  test(
+    "Emerald Court negotiates, rides a living road, saves the pledge and regrows a cut road at " +
+      width,
+    async ({ page }) => {
+      const w = startWorld(3, false, false, undefined, "", 2, true),
+        book = emptyBook(),
+        p = w.sides[0],
+        e = w.emerald!;
+      w.day = 8;
+      w.seenScenes = [0, 1, 2];
+      book.last = 3;
+      book.games[3] = w;
+      p.position = 9;
+      p.wood = 30;
+      p.stone = 10;
+      p.save.gold = 800;
+      const r = e.roads[0];
+      w.map[9].owner = 0;
+      w.map[r.spring].next = 15;
+      p.seals.push(r.spring);
+      w.map[29].owner = 1;
+      e.roads[1].oath = "Pledged";
+      e.roads[1].until = 10;
+      p.seals.push(e.roads[1].spring);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      await page.setViewportSize({ width, height: 844 });
+      page.setDefaultTimeout(7500);
+      await seedWorld(page, book);
+      const click = (label: string | RegExp) => button(page, label).click();
+      const open = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 8");
+        await click("Living roads");
+      };
+      await open();
+      const dialog = page.getByRole("dialog", { name: "The exiled houses" });
+      await expect(dialog).toContainText("Defects on day 10");
+      await dialog
+        .getByRole("button", { name: "Shelter · 400 gold + 6 wood" })
+        .click();
+      await expect(dialog).toContainText("In Starfall");
+      await dialog.getByRole("button", { name: "Pledge · 8 wood" }).click();
+      await expect(dialog).toContainText("Pledged · 50 MP");
+      await dialog.getByRole("button", { name: /Vaelis/ }).click();
+      await expect(dialog).toContainText("Vaelis joins you");
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await dialog.getByRole("button", { name: "Find Hart Spring" }).click();
+      await expect(page.locator(".mapStatus")).toContainText(
+        "Living road · 50 today",
+      );
+      await expect(page.locator(".livingLine")).toHaveCount(1);
+      await click("Confirm");
+      await expect(page.locator(".standardBearer").first()).toHaveAttribute(
+        "data-location",
+        String(r.spring),
+      );
+      await expect(page.locator(".turnDock")).toContainText("200 MP");
+      await page.reload();
+      await open();
+      await expect(dialog).toContainText("In Starfall");
+      await expect(dialog).toContainText("Vaelis joins you");
+      await dialog
+        .getByRole("button", { name: "Break pledge and cut road" })
+        .click();
+      await expect(dialog).toContainText("Road cut");
+      await dialog.getByRole("button", { name: /Regrow/ }).click();
+      await expect(dialog).toContainText("Need 2 more wood");
+      await dialog.getByRole("button", { name: "Return to map" }).click();
+      await expect(dialog).not.toBeVisible();
+      expect(errors).toEqual([]);
+    },
+  );
+test("Emerald Court holds the oak for three dawns and records Concord", async ({
+  page,
+}) => {
+  const w = startWorld(3, false, false, undefined, "", 2, true),
+    book = emptyBook(),
+    p = w.sides[0],
+    e = w.emerald!;
+  w.seenScenes = [0, 1, 2];
+  book.last = 3;
+  book.games[3] = w;
+  w.day = 8;
+  p.position = e.tree;
+  p.wood = 16;
+  p.seals = [e.tree, ...e.roads.map((r) => r.spring)];
+  for (const i of [9, 29, 33]) w.map[i].owner = 0;
+  for (const r of e.roads) r.oath = "Pledged";
+  e.decree = { house: 2, until: 11 };
+  await seedWorld(page, book);
+  page.setDefaultTimeout(9000);
+  const click = (label: string | RegExp) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Living roads");
+  const dialog = page.getByRole("dialog", { name: "The exiled houses" });
+  await dialog.getByRole("button", { name: "Reopen · 5 wood" }).click();
+  await expect(dialog).not.toContainText("Sealed until");
+  await dialog.getByRole("button", { name: "Call the council" }).click();
+  await expect(dialog).toContainText("Council meets on day 11");
+  await click("Close living roads");
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 9");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 9");
+  await expect(page.locator(".groveTrigger")).toContainText(
+    "Hold the oak until day 11",
+  );
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 10");
+  await click("End turn");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The fourth bench");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("made peace");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Voice of the houses");
+});
+
+test("Emerald Court opens Lethwyn after cutting the Moth road and one other", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const w = startWorld(3, false, false, undefined, "", 2, true),
+    book = emptyBook(),
+    p = w.sides[0];
+  w.day = 7;
+  w.seenScenes = [0, 1, 2];
+  book.last = 3;
+  book.games[3] = w;
+  p.position = w.map[26].links[0];
+  p.moves = 6;
+  p.wins = 19;
+  p.seen = w.map.map((_, i) => i);
+  p.seals = w.emerald!.roads.map((r) => r.spring);
+  w.emerald!.roads[0].oath = "Cut";
+  w.emerald!.roads[2].oath = "Cut";
+  for (const v of w.map) if (production[v.kind]) v.owner = 0;
+  p.save.xp.fill(xpAtLevel(p.save, 50));
+  p.save.gear = p.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await seedWorld(page, book);
+  page.setDefaultTimeout(9000);
+  const click = (label: string | RegExp) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 7");
+  await click("Find enemy capital");
+  await click("Begin siege");
+  await playOut(page);
+  await click("Face the defending army");
+  await playOut(page);
+  await click("End campaign");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The long road home");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("Lethwyn Palace fell");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Thornbreaker");
+  expect(errors).toEqual([]);
+});
