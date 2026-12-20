@@ -12,12 +12,13 @@ import { startWorld } from "../src/kingdom/world";
 import { welcomeRecruit } from "../src/kingdom/tavern";
 
 const start = () => startWorld(0, false, false, undefined, "River", 2, true);
-it("applies the slower Grand table to both rulers in the first four Grand campaigns", () => {
+it("applies the slower Grand table to both rulers in the first five Grand campaigns", () => {
   for (const p of [
     ...start().sides,
     ...startWorld(1, false, false, undefined, "River", 2, true).sides,
     ...startWorld(2, false, false, undefined, "River", 2, true).sides,
     ...startWorld(3, false, false, undefined, "River", 2, true).sides,
+    ...startWorld(4, false, false, undefined, "River", 2, true).sides,
   ]) {
     expect(p.save.xpCurve).toBe("ironhold");
     expect(xpAtLevel(p.save, 7)).toBe(600);
@@ -42,7 +43,8 @@ it("applies the slower Grand table to both rulers in the first four Grand campai
     startWorld(1).sides[0].save,
     startWorld(2).sides[0].save,
     startWorld(3).sides[0].save,
-    startWorld(4, false, false, undefined, "River", 2, true).sides[0].save,
+    startWorld(4).sides[0].save,
+    startWorld(5, false, false, undefined, "River", 2, true).sides[0].save,
   ]) {
     s.xp[0] = 2900;
     expect(knightLevel(s, 0)).toBe(30);

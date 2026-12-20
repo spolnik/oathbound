@@ -280,7 +280,9 @@ export function CampaignMap({
                       ? "Grand · The last crossing · 135 sites"
                       : id === 3
                         ? "Grand · The exiled houses · 135 sites"
-                        : "Grand · 135 sites"}
+                        : id === 4
+                          ? "Grand · The deep rails · 135 sites"
+                          : "Grand · 135 sites"}
                 </option>
               </select>
             </label>

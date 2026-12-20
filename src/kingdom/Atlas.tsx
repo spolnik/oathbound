@@ -338,6 +338,7 @@ export function Atlas({
   const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
   // A new world object is saved after every move. Only changing the fixed
   // shrine or bell sites warrants repainting the full terrain.
+  const liftKey = w.karth?.lifts.join(",");
   const tree = w.emerald?.tree;
   const [hart, heron, moth] = w.emerald?.roads.map((r) => r.spring) ?? [];
   const source = w.bells?.source;
@@ -470,6 +471,7 @@ export function Atlas({
       b.chapter === 0 ||
       (b.chapter === 1 && source !== undefined) ||
       (b.chapter === 2 && abbeyWest !== undefined) ||
+      liftKey !== undefined ||
       tree !== undefined
         ? loadLandmarks(b.chapter)
         : undefined,
@@ -478,20 +480,22 @@ export function Atlas({
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
         const sites =
-          tree !== undefined
-            ? {
-                tree,
-                springs: [hart, heron, moth],
-                seats: exiles.map((h) => h.seat),
-              }
-            : abbeyWest !== undefined
+          liftKey !== undefined
+            ? { lifts: liftKey.split(",").map(Number) }
+            : tree !== undefined
               ? {
-                  beacons: [abbeyWest, abbeyEast, southWest, southEast],
-                  villages: [upperVillage, lowerVillage],
+                  tree,
+                  springs: [hart, heron, moth],
+                  seats: exiles.map((h) => h.seat),
                 }
-              : source !== undefined
-                ? { source, shrines: [west, north, east] }
-                : undefined;
+              : abbeyWest !== undefined
+                ? {
+                    beacons: [abbeyWest, abbeyEast, southWest, southEast],
+                    villages: [upperVillage, lowerVillage],
+                  }
+                : source !== undefined
+                  ? { source, shrines: [west, north, east] }
+                  : undefined;
         const painted = drawCountry(
           ground.current,
           b,
@@ -518,6 +522,7 @@ export function Atlas({
   }, [
     b,
     ironhold,
+    liftKey,
     tree,
     hart,
     heron,
@@ -950,23 +955,26 @@ export function Atlas({
                 l.bridge === id || l.village === id || l.beacons.includes(id),
             );
             const green = greenLabel(w, id);
-            const landmarkName = green
-              ? green
-              : winterLane
-                ? winterLane.bridge === id
-                  ? openPass(w, id)
-                    ? v.name
-                    : "Snowbound"
-                  : winterLane.village === id
-                    ? v.name
-                    : player.seals.includes(id)
-                      ? "Beacon lit"
-                      : "Signal tower"
-                : source === id
-                  ? "Buried bell"
-                  : w.bells?.shrines.includes(id)
-                    ? "Sanctuary"
-                    : undefined;
+            const landmarkName =
+              v.kind === "O" && w.karth?.lifts.includes(id)
+                ? "Mine lift"
+                : green
+                  ? green
+                  : winterLane
+                    ? winterLane.bridge === id
+                      ? openPass(w, id)
+                        ? v.name
+                        : "Snowbound"
+                      : winterLane.village === id
+                        ? v.name
+                        : player.seals.includes(id)
+                          ? "Beacon lit"
+                          : "Signal tower"
+                    : source === id
+                      ? "Buried bell"
+                      : w.bells?.shrines.includes(id)
+                        ? "Sanctuary"
+                        : undefined;
             const label = camp
               ? "Siege camp"
               : grain >= 0
@@ -1046,7 +1054,10 @@ export function Atlas({
                 {owner !== null && <span className="pennant" />}
                 {v.kind === "O" &&
                   passages(w).some((room) => room.surface === id) && (
-                    <span className="tunnelMark" title="Underkeep">
+                    <span
+                      className="tunnelMark"
+                      title={w.karth ? "Deep rails" : "Underkeep"}
+                    >
                       <Pickaxe size={14} />
                     </span>
                   )}

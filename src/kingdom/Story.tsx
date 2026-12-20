@@ -1,3 +1,4 @@
+import { KarthArt } from "./DeepRails";
 import { CourtScene } from "./HouseCouncil";
 import { winterPainting } from "./WinterWatch";
 import { bellPainting } from "./BellCouncil";
@@ -177,6 +178,26 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.karth && scene === 3) {
+    if (w.karth.ending === "Strike")
+      return [
+        "The first rest day",
+        "On the third dawn, every hammer stays on its hook. With no one left to wind the chains, Durgrim turns the key himself. The First Smith climbs into the rain and opens his hands.",
+        "I asked him what he wanted. He said he’d like to hear it fall.",
+      ];
+    if (w.karth.ending === "Breach")
+      return [
+        "One last hammer blow",
+        "The guild cannon splits the lock beneath Durgrim’s gate. The First Smith steps out with the bent iron in his hand. He sets it on the anvil and makes a bell for the shift change.",
+        "From now on the workers ring it.",
+      ];
+  }
+  if (w.karth && scene === 2)
+    return [
+      "A key as long as a boat",
+      "A bronze palm rises between the rails. In it lies the key to the chains under the keep. The last lock will open when the forges stop, or when their own cannon breaks it.",
+      "My father forged those chains. You won’t live to see them fall.",
+    ];
   if (w.emerald && scene === 3) {
     if (w.emerald.ending === "Concord")
       return [
@@ -269,8 +290,15 @@ export function endingScript(w: World, scene: number) {
 export function unlocked(w: World) {
   const count = w.sides[0].seals.length;
   const list = [0];
-  if (count) list.push(1);
-  if (count >= campaign[w.chapter].target) list.push(2);
+  if (w.karth) {
+    if (w.depths?.cleared.some((id) => [2, 9, 16].includes(id)) || count)
+      list.push(1);
+    if (w.karth.cannon || w.karth.intercepted >= 2 || w.karth.strike)
+      list.push(2);
+  } else {
+    if (count) list.push(1);
+    if (count >= campaign[w.chapter].target) list.push(2);
+  }
   if (w.winner !== undefined) list.push(w.winner === 0 ? 3 : 4);
   return list;
 }
@@ -303,14 +331,29 @@ export function Story({
       onCancel={close}
     >
       <div className="storyFrame">
-        {w.emerald ? (
+        {w.karth ? (
+          <div aria-hidden className="storyVista groveVista">
+            <KarthArt
+              scene
+              cell={
+                scene === 3
+                  ? w.karth.ending === "Breach"
+                    ? 3
+                    : 2
+                  : scene === 0 || scene === 4
+                    ? 0
+                    : 1
+              }
+            />
+          </div>
+        ) : w.emerald ? (
           <div aria-hidden className="storyVista groveVista">
             <CourtScene
               cell={
                 scene === 3
                   ? w.emerald.ending === "Conquest"
-                    ? 3
-                    : 2
+                      ? 3
+                      : 2
                   : scene === 0
                     ? 0
                     : scene === 2
@@ -399,13 +442,15 @@ export function Story({
         <span>
           {line === 1 && scene < 3
             ? scene === 2
-              ? w.emerald
-                ? "Unite the houses or cut the roads"
-                : w.winter
-                  ? "Guide the sleds or strike in the thaw"
-                  : w.bells
-                    ? "Choose the bell or Briar Hold"
-                    : "Prepare the siege of " + c.citadel
+              ? w.karth
+                ? "Unite the guilds or cast the cannon"
+                : w.emerald
+                  ? "Unite the houses or cut the roads"
+                  : w.winter
+                    ? "Guide the sleds or strike in the thaw"
+                    : w.bells
+                      ? "Choose the bell or Briar Hold"
+                      : "Prepare the siege of " + c.citadel
               : objective(chapter)
             : ""}
         </span>

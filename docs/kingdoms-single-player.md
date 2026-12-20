@@ -8,6 +8,8 @@ Grand Frozen Pass adds [The last crossing](frozen-pass.md). Race the weather to 
 
 Grand Emerald Court adds [The exiled houses](emerald-court.md). Protect three delegations at the Council Oak or cut their roads and storm Lethwyn Palace.
 
+Grand Karth Deep adds [The knocking shift](karth-deep.md). Intercept Durgrim’s trains, rescue the First Smith through a guild strike or cast a cannon to breach his keep.
+
 Field companies intercept hostile marches on neighboring walkable tiles. Castle recall brings one company home for free each game week. Changing companies preserves the shared cooldown.
 
 After a defeat, each participating knight has half HP and slows their company to half movement. This applies once even when several knights are injured. If a company loses on day 1, it receives half MP on days 2, 3 and 4, then full MP on day 5. The Infirmary and medicine reduce recovery time. A tier III Infirmary reduces the HP penalty to 10%. Ordinary casualties in a victory keep the usual wound rules. Resting an injured knight in the reserves lets a healthy team march at full speed the next morning.

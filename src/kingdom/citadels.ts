@@ -139,7 +139,8 @@ export function gateStats(
     max,
     force:
       (engine === "Ram" ? 100 : 47) +
-      (hasBranch(lord, "Siege foundry") ? 30 : 0),
+      (hasBranch(lord, "Siege foundry") ? 30 : 0) +
+      (capital && attacker === 0 && w.karth?.cannon ? 90 : 0),
     archers: 1 + roads,
     ...(roads ? { reserves: roads } : {}),
     ...(covered ? { covered } : {}),

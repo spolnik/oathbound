@@ -52,6 +52,14 @@ function survey(chapter: number, tier: number) {
     episodes.forEach((e, i) => sites.set(seatOfStory(w, e), labels[i]));
     sites.set(w.opening!.payroll, "Repair crew");
   }
+  if (w.karth) {
+    for (const id of w.karth.lifts)
+      if (id !== home[0]) sites.set(id, "Lift · " + w.map[id].name);
+    for (const kind of ["O", "V", "B"]) {
+      const id = w.map.findIndex((v, i) => v.kind === kind && !sites.has(i));
+      if (id >= 0) sites.set(id, w.map[id].name);
+    }
+  }
   if (w.emerald) {
     for (const [k, r] of w.emerald.roads.entries()) {
       sites.set([9, 29, 33][k], "House " + (k + 1));

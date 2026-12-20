@@ -1,0 +1,624 @@
+.railBook {
+  margin: auto;
+  padding: 0;
+  width: min(1420px, 98vw);
+  max-width: 98vw;
+  max-height: 96dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a87b4a;
+  background: #0a1017;
+  color: #f3e5ce;
+}
+.railBook::backdrop {
+  background: #02060ad9;
+  backdrop-filter: blur(4px);
+}
+.deepRails {
+  --brass: #efbd7c;
+  --soot: #b7bdc2;
+  --line: #ac845344;
+  color: #f5e7d2;
+  background:
+    radial-gradient(ellipse at 38% 110%, #402219, transparent 58%), #0a1119;
+  width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.railBook .deepRails {
+  height: auto;
+  overflow: visible;
+}
+.deepRails h2,
+.deepRails h3,
+.deepRails p {
+  margin: 0;
+}
+.deepRails small {
+  color: var(--brass);
+  font:
+    700 10px/1.5 Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.75px;
+}
+.deepRails p {
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+  color: var(--soot);
+}
+.deepRails h2,
+.deepRails h3 {
+  color: #fff1cf;
+  font:
+    600 23px/1.18 Cinzel,
+    serif;
+}
+.deepRails > header,
+.railGrid {
+  max-width: 1660px;
+  margin: auto;
+}
+.deepRails > header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 20px;
+  background:
+    linear-gradient(90deg, #0b0f14e8, #231c18a8, #0b0f14ed),
+    url(/atlas/karth-deep.webp) center 12% / cover;
+  border-bottom: 1px solid #a87542a3;
+}
+.deepRails > header > div:first-child {
+  margin-right: auto;
+}
+.deepRails > header h2 {
+  font-size: clamp(22px, 2.1vw, 32px);
+}
+.deepRails > header button,
+.railDetails button:not(.primary),
+.deepRails .railAct,
+.railSchedule button,
+.railLifts button {
+  border: 1px solid #c8a05d70;
+  padding: 9px 13px;
+  color: #ffdca5;
+  background: #0f141bee;
+  font-size: 13px;
+  gap: 7px;
+  min-height: 36px;
+}
+.deepRails button:enabled:hover,
+.deepRails button:focus-visible {
+  border-color: #eaba75;
+  color: #fff4d8;
+  filter: brightness(1.25);
+}
+.railPurse,
+.railPurse span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f6cb90;
+  font-size: 14px;
+  font-weight: 600;
+}
+.railPurse {
+  gap: 18px;
+}
+.railGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(267px, 23vw, 324px);
+}
+.railJourney {
+  min-width: 0;
+}
+.railScroll {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #956a39 #17110e;
+  scrollbar-width: thin;
+}
+.railTerrain {
+  position: relative;
+  isolation: isolate;
+  min-width: 765px;
+  aspect-ratio: 2.06;
+  min-height: 386px;
+  max-height: 70dvh;
+  width: 100%;
+  background:
+    linear-gradient(#12131e12 65%, #0b11185a),
+    url(/atlas/karth-deep.webp) center center/100% 100%;
+}
+.railTracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.railTracks path {
+  fill: none;
+  stroke: #201510;
+  stroke-width: 11;
+}
+.railTracks path:nth-child(2) {
+  stroke: #c89764;
+  stroke-width: 7;
+  opacity: 0.86;
+}
+.railTracks path:nth-child(3) {
+  stroke: #48342a;
+  stroke-width: 5;
+  stroke-dasharray: 6 2;
+}
+.railTracks [data-route="true"] path:nth-child(2) {
+  stroke: #fff4bb;
+  opacity: 1;
+  filter: drop-shadow(0 0 5px #ffae26);
+}
+.railTracks [data-route="true"] path:nth-child(3) {
+  stroke: #ce7d18;
+}
+.deepRails .railStop {
+  --side: #deb47b;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  transform: translate(-50%, -55%);
+  width: 12.5%;
+  aspect-ratio: 1.3;
+  border: none;
+  padding: 0;
+  background: radial-gradient(ellipse closest-side, #15100eab, transparent);
+  color: #f3dec0;
+  overflow: visible;
+  min-height: 0;
+}
+.railStop[data-side="0"] {
+  --side: #6ecbff;
+}
+.railStop[data-side="1"] {
+  --side: #ff9372;
+}
+.railStop .railArt {
+  display: block;
+  width: 100%;
+  height: 95%;
+  overflow: hidden;
+  filter: drop-shadow(0 5px 3px #010613);
+}
+.railStop[data-here="true"] .railArt {
+  filter: drop-shadow(0 0 7px #65ccff);
+}
+.railStop[aria-pressed="true"]:before,
+.railStop[data-here="true"]:before {
+  content: "";
+  position: absolute;
+  bottom: 2%;
+  left: 5%;
+  right: 5%;
+  height: 35%;
+  border: 2px solid #8ce2ff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px #63d8ff,
+    inset 0 0 9px #59abff;
+}
+.railStop[aria-pressed="true"]:before {
+  border-color: #fff1ad;
+  box-shadow:
+    0 0 10px #ffb84f,
+    inset 0 0 9px #ff9726;
+}
+.railStop span {
+  position: absolute;
+  top: 88%;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #0a1018f7;
+  color: var(--side);
+  border: 1px solid color-mix(in srgb, var(--side) 69%, #000);
+  font:
+    600 clamp(10px, 0.87vw, 13px)/1.2 Inter,
+    sans-serif;
+  box-shadow: 0 2px 6px #000b;
+}
+.railStop[aria-pressed="true"] span {
+  background: #ffdf99;
+  color: #2d1f13;
+  border-color: #fff4cd;
+}
+.railStop[data-here="true"] span svg {
+  color: #089ceb;
+  fill: #b5efff;
+}
+.railTrain {
+  position: absolute;
+  right: 4%;
+  top: 5%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #ffd69d;
+  background: #704215;
+  box-shadow: 0 0 14px #ffad2e;
+  color: #ffe4ae;
+}
+.railTrain[data-troops="true"] {
+  background: #751b15;
+  box-shadow: 0 0 13px #d94611;
+  color: #ffe7d9;
+}
+.railTrain + .railTrain {
+  left: 4%;
+}
+.railDetails,
+.railSchedule {
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 20px;
+  background: #0b0e13aa;
+}
+.railDetails > div:first-child {
+  flex: 1;
+}
+.railDetails > div:last-child {
+  width: clamp(200px, 24vw, 280px);
+  display: grid;
+  gap: 7px;
+  text-align: center;
+}
+.railDetails .primary {
+  font-size: 14px;
+  min-height: 41px;
+}
+.railDetails .faces {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.railDetails .face,
+.railGuild .face {
+  width: 38px;
+}
+.railDetails h3 {
+  margin: 4px 0 6px;
+}
+.railSchedule {
+  flex-wrap: wrap;
+  gap: 7px;
+  background: #080e1590;
+}
+.railSchedule small {
+  margin-right: 5px;
+}
+.railSchedule button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.railSchedule button[data-troops="true"] {
+  color: #ffb1a3;
+  border-color: #db70598a;
+}
+.railSchedule p {
+  flex-basis: 100%;
+}
+.railGrid aside {
+  border-left: 1px solid var(--line);
+  background: #101820c9;
+}
+.railGrid aside section {
+  display: grid;
+  gap: 8px;
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.railGrid aside h3 {
+  font-size: 20px;
+}
+.deepRails .railGuild {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px 7px;
+  border: 1px solid #b7946233;
+  background: linear-gradient(90deg, #372d2655, #091018d4);
+  color: #e8c793;
+  text-align: left;
+  min-height: 55px;
+}
+.railGuild .railArt {
+  width: 45px;
+  height: 45px;
+}
+.railGuild span {
+  flex: 1;
+}
+.railGuild b {
+  display: block;
+  font:
+    600 15px Cinzel,
+    serif;
+  color: #f9eacf;
+}
+.railGuild em {
+  font:
+    12px/1.35 Inter,
+    sans-serif;
+  color: #c1cece;
+  display: block;
+}
+.railLifts {
+  display: flex;
+  gap: 4px;
+}
+.railLifts button {
+  flex: 1;
+  font-size: 11px;
+  padding: 4px;
+}
+.deepRails .railAct {
+  color: #ffda8d;
+  background: linear-gradient(#4a3522, #26190e);
+  border-color: #b67f38;
+}
+.deepRails .railAct:disabled,
+.railDetails button:disabled {
+  opacity: 1;
+  color: #afb9c2;
+  border-color: #46515c;
+  background: #16202a;
+}
+.deepRails .railLocate {
+  color: var(--brass);
+  font-size: 13px;
+  padding: 6px;
+}
+.railGrid aside b {
+  font-size: 14px;
+}
+@media (min-width: 1050px) and (max-height: 800px) {
+  .railGrid aside section {
+    gap: 5px;
+    padding: 10px 14px;
+  }
+  .deepRails > header {
+    padding: 7px 16px;
+  }
+  .railDetails,
+  .railSchedule {
+    padding: 9px 14px;
+  }
+  .deepRails .railGuild {
+    min-height: 48px;
+  }
+  .railGuild .railArt {
+    width: 39px;
+    height: 39px;
+  }
+}
+@media (max-width: 1049px) {
+  .railGrid {
+    display: block;
+  }
+  .railGrid aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .railGrid aside {
+    display: block;
+  }
+  .deepRails > header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 10px 14px;
+    gap: 5px 10px;
+  }
+  .deepRails > header button {
+    grid-row: 1/3;
+    grid-column: 2;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .railPurse span {
+    font-size: 12px;
+  }
+  .railDetails {
+    display: grid;
+    gap: 9px;
+  }
+  .railDetails,
+  .railSchedule {
+    padding: 12px 14px;
+  }
+  .railDetails > div:last-child {
+    width: 100%;
+  }
+  .railSchedule button {
+    flex: auto;
+  }
+  .railScroll {
+    scrollbar-width: auto;
+  }
+  .deepRails h3 {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .railTracks [data-route="true"] path:nth-child(3) {
+    animation: railMotion 2s linear infinite;
+  }
+  @keyframes railMotion {
+    to {
+      stroke-dashoffset: -32;
+    }
+  }
+  .railTrain {
+    animation: railPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes railPulse {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}
+.warOrders .groveTrigger.railTrigger {
+  color: #ffd49f;
+  border-color: #c4955f90;
+  background:
+    linear-gradient(90deg, #181616fa 30%, #2216108a),
+    url(/atlas/karth-deep.webp) right 17% / cover;
+}
+.railProjects {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: #0e151dba;
+}
+.railProjects > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 6px 0;
+}
+.railProjects > div > * {
+  display: grid;
+  gap: 4px;
+  padding: 8px 11px;
+  background: #0b0f14;
+  border: 1px solid #625746;
+  text-align: left;
+  justify-content: stretch;
+  align-content: center;
+  color: #e3ddcf;
+}
+.railProjects button[aria-pressed="true"] {
+  background: #352717;
+  border-color: #e8bc78;
+  color: #ffdf98;
+}
+.railProjects button:disabled {
+  opacity: 1;
+  color: #9bd2ae;
+}
+.railProjects span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.railProjects em {
+  font:
+    12px Inter,
+    sans-serif;
+  color: inherit;
+}
+.railProjects progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  background: #414041;
+}
+.railProjects progress::-webkit-progress-bar {
+  background: #414041;
+}
+.railProjects progress::-webkit-progress-value {
+  background: #7dcbec;
+}
+.railProjects button[aria-pressed="true"] progress::-webkit-progress-value {
+  background: #ffc067;
+}
+.railProjects > div > div progress::-webkit-progress-value {
+  background: #eb805b;
+}
+.railProjects > div > div {
+  color: #eda585;
+  border-color: #97442e77;
+}
+@media (min-width: 1050px) {
+  .deepRails .railTerrain {
+    max-height: 53dvh;
+  }
+}
+@media (max-width: 650px) {
+  .railProjects {
+    padding: 10px;
+  }
+  .railProjects > div > * {
+    padding: 7px;
+  }
+  .railProjects span {
+    font-size: 12px;
+  }
+  .railProjects em {
+    font-size: 11px;
+  }
+}
+
+.deepRails > header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.railScroll {
+  scroll-margin-top: 94px;
+}
+.deepRails .railStop:focus-visible {
+  outline: 2px solid #ffdb90;
+  outline-offset: 3px;
+}
+@media (min-width: 1050px) {
+  .railGrid aside {
+    max-height: calc(96dvh - 82px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #835f3a #121516;
+  }
+  .railJourney {
+    min-width: 0;
+  }
+}
+@media (max-width: 650px) {
+  .deepRails > header {
+    background-color: #0a1018;
+  }
+}
+.turnBanner .railArt {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 60px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turnBanner .railArt {
+    animation: cartArrival 0.72s cubic-bezier(0.15, 0.83, 0.31, 1) both;
+  }
+  @keyframes cartArrival {
+    from {
+      transform: translateX(-96px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}

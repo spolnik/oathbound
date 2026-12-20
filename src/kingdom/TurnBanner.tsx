@@ -1,3 +1,4 @@
+import { KarthArt } from "./DeepRails";
 import { names } from "../game";
 import { Face } from "../ui";
 import { nameOf } from "./diplomacy";
@@ -12,10 +13,14 @@ export function TurnBanner({ w, phase }: { w: World; phase: TurnStep }) {
       aria-live="polite"
     >
       <div className="turnBanner">
-        <Face id={phase.captain} />
+        {phase.rail ? <KarthArt cell={8} /> : <Face id={phase.captain} />}
         <div>
-          <small>Enemy turn · {nameOf(w, phase.side)}</small>
-          <strong>{names[phase.captain]}</strong>
+          <small>
+            {phase.rail
+              ? "Dawn · Day " + (w.day + 1)
+              : "Enemy turn · " + nameOf(w, phase.side)}
+          </small>
+          <strong>{phase.rail ? "Deep rails" : names[phase.captain]}</strong>
           <span>{phase.action}</span>
         </div>
         <div className="turnSequence" aria-hidden="true">

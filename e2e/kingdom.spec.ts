@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { readBookmark } from "../src/kingdom/archives";
+import { quota, halls, junctions, foundry, forges } from "../src/kingdom/karth";
 import { playOut } from "./battle";
 import { campaign, production } from "../src/kingdom/realms";
 import {
@@ -3541,4 +3542,196 @@ test("Emerald Court opens Lethwyn after cutting the Moth road and one other", as
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Thornbreaker");
   expect(errors).toEqual([]);
+});
+function karthGame() {
+  const book = emptyBook(),
+    w = startWorld(4, false, false, undefined, "", 2, true);
+  book.last = 4;
+  book.games[4] = w;
+  w.day = 8;
+  w.seenScenes = [0, 1, 2];
+  return { book, w, k: w.karth!, p: w.sides[0] };
+}
+for (const width of [390, 1366])
+  test(
+    "Karth Deep descends from Copperhall and saves supply orders and MP at " +
+      width,
+    async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height: 844 });
+      page.setDefaultTimeout(7500);
+      const click = (label: string) => button(page, label).click();
+      await page.goto("/");
+      await click("Kingdoms");
+      if (width === 390) await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.locator(".paintedRealms button").nth(4).click();
+      await click("Customize");
+      await page.getByLabel("Map size").selectOption("grand");
+      await click("Raise the banner");
+      await expect(
+        page.getByRole("dialog", { name: "Campaign story" }),
+      ).toContainText("The knocking shift");
+      await click("Skip story");
+      await click("Deep rails");
+      const modal = page.getByRole("dialog", { name: "Deep rails" });
+      await expect(modal.locator(".railStop")).toHaveCount(21);
+      expect(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+        true,
+      );
+      await click("Supply the forges");
+      await click("Descend at Copperhall");
+      await click("Engineers’ hall");
+      await expect(button(page, "Clear guards on the way")).toBeDisabled();
+      await click("Crown ore chute");
+      await click("Travel · 40 MP");
+      await expect(page.locator(".railPurse")).toContainText("210 MP");
+      await expect(page.locator(".railPurse")).toContainText("20 ore");
+      await page.reload();
+      await click("Kingdoms");
+      await click("Resume · Day 1");
+      await expect(page.locator(".railStop[data-here=true]")).toHaveAttribute(
+        "data-station",
+        "8",
+      );
+      await expect(button(page, "Supply the forges")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await click("Crown switch");
+      await expect(button(page, "Challenge · 40 MP")).toBeEnabled();
+      await click("Return to entrance");
+      await expect(page.locator(".warTime")).toContainText("Day 1");
+      expect(errors).toEqual([]);
+    },
+  );
+
+test("Karth Deep wins a real junction battle, barricades the track and recruits a champion", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(9000);
+  const { book, w, p } = karthGame();
+  w.karth!.traffic = [{ line: 1, node: 8, troops: false }];
+  p.save.xp.fill(xpAtLevel(p.save, 40));
+  w.depths = { cleared: [3, 17], seen: [3, 17] };
+  await seedWorld(page, book);
+  const click = (label: string | RegExp) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Deep rails");
+  await click("Descend at Copperhall");
+  await click("Crown switch");
+  await click("Challenge · 80 MP");
+  await playOut(page);
+  await click("Return underground");
+  await click("Barricade · 6 ore");
+  await expect(page.locator(".railDetails")).toContainText("Barricaded");
+  await click(/Recruit Ormund/);
+  await expect(button(page, /Recruit Brynja/)).toHaveCount(0);
+  await click("Return to entrance");
+  await click("End turn");
+  await expect(page.locator(".turnBanner")).toContainText(
+    "Crown cart diverted · +8 ore",
+  );
+  await expect(page.locator(".warTime")).toContainText("Day 9");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 9");
+  await click("Deep rails");
+  await click("Crown switch");
+  await expect(page.locator(".railDetails")).toContainText("Barricaded");
+});
+
+test("Karth Deep calls a strike and frees the First Smith after a reload", async ({
+  page,
+}) => {
+  const { book, w, p, k } = karthGame();
+  page.setDefaultTimeout(9000);
+  w.depths = {
+    cleared: [...halls, ...junctions],
+    seen: [...halls, ...junctions],
+  };
+  k.chains = quota.chains;
+  k.intercepted = 3;
+  k.traffic = [];
+  p.seals = k.lifts.slice(3);
+  w.map[k.lifts[3]].owner = 0;
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Deep rails");
+  await click("Call the strike");
+  await expect(button(page, "Hold until day 11")).toBeDisabled();
+  await click("Close deep rails");
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 9");
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 9");
+  await expect(page.locator(".railTrigger")).toContainText(
+    "Hold the strike · Day 11",
+  );
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 10");
+  await click("End turn");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("The first rest day");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText(
+    "Durgrim freed the First Smith",
+  );
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Voice of the forge");
+});
+
+test("Karth Deep casts a cannon, breaks the gate and records the siege ending", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  page.setDefaultTimeout(9000);
+  const { book, w, p, k } = karthGame();
+  w.depths = { cleared: [...forges, foundry], seen: [...forges, foundry] };
+  k.bronze = quota.bronze;
+  p.save.ore = 30;
+  p.seals = k.lifts.slice(3);
+  p.wins = 20;
+  p.position = w.map[26].links[0];
+  p.moves = 6;
+  p.seen = w.map.map((_, i) => i);
+  for (const v of w.map) if (production[v.kind]) v.owner = 0;
+  p.save.xp.fill(xpAtLevel(p.save, 50));
+  p.save.gear = p.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 8");
+  await click("Deep rails");
+  await click("Cast cannon · 30 ore");
+  await expect(page.locator(".railPurse")).toContainText("0 ore");
+  await click("March on Durgrim’s Keep");
+  await expect(page.locator(".destination")).toContainText("190 gate damage");
+  await click("Begin siege");
+  await playOut(page);
+  await expect(page.locator(".result")).toContainText("Forge medics");
+  await click("Face the defending army");
+  await playOut(page);
+  await click("End campaign");
+  await expect(
+    page.getByRole("dialog", { name: "Campaign story" }),
+  ).toContainText("One last hammer blow");
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("The guild cannon broke");
+  await page.reload();
+  await click("Kingdoms");
+  await expect(page.locator(".honours")).toContainText("Mountainbreaker");
 });
