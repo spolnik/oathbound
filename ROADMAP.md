@@ -273,11 +273,13 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phase 26 · [Frontier offensives](docs/second-reign.md#frontier-offensive) give rivals a new objective after two repelled sieges. Preview relief or a counterattack and inspect the treaty protecting a keep. Eastern Charter29 ended on day 116 after five player-controlled gate battles, down from 17 through turn 150. All 72 Epic wars finished by day 176. Verified the [two-company rehearsal](http://localhost:5181/scripts/siege-review.html?frontier=shift), 594 tests, 24 browser scenarios and the production build ([1f5bd2f](https://github.com/spolnik/oathbound/commit/1f5bd2f)).
 
+- [x] Phase 18 · Rebuilt the crests and shaved sides on Korr and Nix, coiled Rakka and Zetha’s topknots and set new tines and garnets into King Mardok’s crown. [Compared five full turns](docs/model-review.md#cinderclan-reassessment), checked four closed helmets, reopened all 14 packed rigs in Blender and tested Gallery stance on desktop and a touch layout. Passed 595 tests, 13 browser scenarios and the production build ([2086e9b](https://github.com/spolnik/oathbound/commit/2086e9b)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
-- [ ] Bring every model up to the 10/10 art target. The last scored review averaged 8.7/10 across 68 characters. The new pass has not been rescored. Next, refine goblin napes, beard volume and crown detail. See the [individual notes](docs/model-review.md).
+- [ ] Bring every model up to the 10/10 art target. The roster averages 8.7/10 across 68 characters. Five Cinderclan head scores have been updated. Next, refine dwarf beard volume, metalwork and the remaining royal crowns. See the [individual notes](docs/model-review.md).
 
 ## Next
 
