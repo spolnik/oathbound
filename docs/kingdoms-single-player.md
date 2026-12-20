@@ -8,6 +8,33 @@ Run `node scripts/grand.mjs` to check 100 layouts per realm, including the autho
 
 The first sample of eight seeded unattended King's Road wars ended in four conquests and four coronations. Normal ended on days 35, 39, 39 and 41. Veteran ended on days 26, 29, 31 and 35. Darius won all eight against a passive ruler. Check active opposition and the surrender route separately before tuning from those figures. The automated battle tests use a prepared army to exercise both sides' victory rules.
 
+### Active opposition check
+
+Run `node scripts/ironhold-balance.mjs 4` in the project directory for paired Grand trials. This covers the authored map and Highroad1–3, with Builder, Raider and Diplomat strategies against the same two-ruler campaign on Normal and Veteran. The players use legal orders, the governor, recruitment and simulated combat. Their decision rules include accepting a rescue and an eligible oath automatically. The script does not measure whether a human can find or understand those offers.
+
+| Observation | Normal | Veteran |
+| --- | ---: | ---: |
+| Completed within 90 days | 12 / 12 | 12 / 12 |
+| Scripted player victories | 11 / 12 | 7 / 12 |
+| Median finishing day | 27 | 32.5 |
+| First sighting or field encounter | Days 14–27 | Days 12–22 |
+| First new Epic or higher by day 10 | 12 / 12 | 12 / 12 |
+| Legendary or higher by day 30 among wars reaching day 30 | 4 / 4 | 8 / 8 |
+| Second army commissioned | Days 9–13 | Days 8–15 |
+| Reached a stone citadel and a third army | 4 / 12 | 8 / 12 |
+| Builders with ten or more days at tier III | 0 / 4 | 2 / 4 |
+| Conquest / coronation / surrender, either side | 5 / 1 / 6 | 10 / 0 / 2 |
+| Wars with a dragon victory | 8 / 12 | 6 / 12 |
+
+These results use the turn and targeting rules at `9f3330a`. In the earlier Normal sample at `cc91509`, all twelve runs won on days 21–38, second companies arrived on days 15–23, and only one stone citadel was completed. It lasted seven days. The new rules bring the reserve into week two. Normal raiders won on days 17, 16, 22 and 19. They can still end the war before most of the diplomatic and construction choices matter. Test relief-army targeting, fighting over a second front and the value of losing territory before making Grand the default. Record fielding a recruit and the number of failed dragon attempts separately in future trials.
+
+### How to try the latest systems
+
+- In a new Grand King's Road run, use **The three roads** to find the captives, the paymaster and the sawmill. Check **Chronicle** for deadlines, missed opportunities, weekly dispatches and cut supply roads.
+- A free village lets a timber keep commission a second company for 320 gold. In Grand field battles the winner takes the routed company's equipment. The quartermaster draws spares first, then offers a one-time basic kit per stripped knight. Check the white flag for an officer's terms.
+- In tactical battles a Guardian or Reaver must defeat the living front line before melee strikes can reach the rear. Ranged and magical attacks can reach either row.
+- Select **AP** above **End turn** after clearing a dragon lair or equipment dungeon in person. Replays use one shared point, preserve movement and position, and can wound knights. They pay the site's gear, ore and 10 XP. A keep refills one, two or three points each dawn. Older saves without a personal clear record need a fresh clear.
+
 **Design goal.** By the time you take the enemy capital, you should be able to tell the story of a knight you fought to recruit, a place you regretted losing, and a decision that changed the ending. A second campaign on the same map should give you a different story.
 
 Keep the local browser game, independent campaign economies, four-knight combat, summons, equipment, construction and AI rulers. Spend the production budget on authored places, character stories, rival plans and beautiful, legible scenes. All opponents are computer-controlled. No accounts, multiplayer services, online markets, real-time timers or daily login obligations.

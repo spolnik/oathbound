@@ -185,6 +185,12 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 - [x] Gear and promotions · Reveal, compare, equip and temper finds, apply six rolled inscriptions and choose knight specializations after two field victories ([ba4c87b](https://github.com/spolnik/oathbound/commit/ba4c87b)).
 - [x] Phases 23 and 25 · Painted building plans, Ironhold lighting, 30 illustrated story scenes with animated weather, replay and reduced motion. Inspected desktop and small-screen captures ([ba4c87b](https://github.com/spolnik/oathbound/commit/ba4c87b)). See the [art sources](docs/kingdoms-art.md).
 
+- [x] Phases 19 and 22 · Ironhold opens with a prisoner trail, a payroll escort or raid, and a mill bargain. Repair the ferry for scheduled crossings on either bank. Verified alternate outcomes, deadlines, map controls, reload and 600 layouts ([cc91509](https://github.com/spolnik/oathbound/commit/cc91509)).
+- [x] Phases 19–21 · Mounted relays, estate blockades, a village reserve, field spoils and emergency equipment for both armies. Choose mercy, ransom or a paid defection after a field victory. Verified both sides and browser persistence ([3639175](https://github.com/spolnik/oathbound/commit/3639175), [dcc8d1e](https://github.com/spolnik/oathbound/commit/dcc8d1e)).
+- [x] Phases 21–24 · Contest the council by cutting supply roads. Escort delegates, weaken gates by capturing supply villages and read the last twelve illustrated weekly dispatches with links to the map. Compared three openings in 24 active scripted wars ([4d6bbba](https://github.com/spolnik/oathbound/commit/4d6bbba), [fa14b5f](https://github.com/spolnik/oathbound/commit/fa14b5f)).
+- [x] Tactical combat and travel · Melee respects living front ranks in both directions. Hoofbeats follow the mounted rider. Opponent turns show active rulers and companies. The full-width End turn button has MP and AP immediately above it ([24bdd24](https://github.com/spolnik/oathbound/commit/24bdd24), [e71b0f8](https://github.com/spolnik/oathbound/commit/e71b0f8), [9f3330a](https://github.com/spolnik/oathbound/commit/9f3330a)).
+- [x] Gear hunts · After a first clear, spend daily keep points on three-wave replays from anywhere, including at zero MP. Check the actual stat change at gear precision. Tested saved charges and fractional crit rolls ([adda1ce](https://github.com/spolnik/oathbound/commit/adda1ce), [6cd6102](https://github.com/spolnik/oathbound/commit/6cd6102)).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
@@ -197,10 +203,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 [Design plan, evidence and acceptance tests](docs/kingdoms-single-player.md) · Prototype the first two weeks of The King’s Road before scaling up. The checkpoints above cover playable parts of these phases. The following acceptance work remains.
 
-- [ ] Phase 19 · Add regional services and conflicts, ferries and relays. Expand the Underkeep, test recovery from lost sites and measure chunked rendering on devices.
-- [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play. Add defeated captain decisions.
-- [ ] Phase 21 · Test supply cutoffs, loss recovery and the reserve captain. Measure how long a third army and top-tier bonuses remain useful in active wars.
-- [ ] Phase 22 · Test three openings against active opposition. Improve relief-army targeting, negotiated terms, weekly dispatches and consequences for missed opportunities.
+- [ ] Phase 19 · Connect more regional services and conflicts to the roads. Expand the Underkeep, test recovery from lost sites and measure chunked rendering on devices.
+- [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
+- [ ] Phase 21 · Extend the contested middle of Normal wars. In four builder trials no stone citadel lasted ten days. Retest the third army, injured companies and the retreat route.
+- [ ] Phase 22 · Improve relief-army targeting, negotiated terms and consequences for the other opening stories. Test counterplay with returning players.
 - [ ] Phase 23 · Finish the Ironhold region, its three castle stages, building art, construction previews and mobile controls.
 - [ ] Phase 24 · Complete The King’s Road, compare Normal and Veteran, test dragon readiness and measure voluntary replays with players.
 - [ ] Phase 25 · Release the other five campaigns one at a time with distinct geography, rival plans and endings. Recheck long wars in Ironhold, Briarwatch and Starfall.
