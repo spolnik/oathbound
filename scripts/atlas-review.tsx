@@ -23,16 +23,16 @@ function survey(chapter: number, tier: number) {
     for (let x = 0; x < b.cols; x += 10)
       p.scouted.push(Math.min(y, b.rows - 1) * b.cols + x);
   w.day = 2;
+  p.castleTier = tier;
+  p.built =
+    tier === 1
+      ? []
+      : tier === 2
+        ? [0, 1, 3, 7, 8]
+        : [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.upgrades = Object.fromEntries(p.built.map((i) => [i, tier]));
+  if (tier === 2) p.work = { id: 4, ready: 4 };
   if (!chapter) {
-    p.castleTier = tier;
-    p.built =
-      tier === 1
-        ? []
-        : tier === 2
-          ? [0, 1, 3, 7, 8]
-          : [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    p.upgrades = Object.fromEntries(p.built.map((i) => [i, tier]));
-    if (tier === 2) p.work = { id: 4, ready: 4 };
     const gold = w.opening!.payroll;
     for (const id of [gold, 19, 74, 95, w.opening!.mill]) w.map[id].owner = 0;
     w.map[gold].repairsUntil = 4;
@@ -137,19 +137,18 @@ function Proof() {
             </option>
           ))}
         </select>
-        {chapter === 0 &&
-          [1, 2, 3].map((n) => (
-            <button
-              key={n}
-              aria-pressed={n === tier}
-              onClick={() => {
-                setTier(n);
-                jump(home[0]);
-              }}
-            >
-              {tiers[n]} · {tierNames[n]}
-            </button>
-          ))}
+        {[1, 2, 3].map((n) => (
+          <button
+            key={n}
+            aria-pressed={n === tier}
+            onClick={() => {
+              setTier(n);
+              jump(home[0]);
+            }}
+          >
+            {tiers[n]} · {tierNames[n]}
+          </button>
+        ))}
         <button aria-pressed={clean} onClick={() => hide(!clean)}>
           {clean ? "Show markers" : "Hide markers"}
         </button>

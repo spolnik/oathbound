@@ -17,10 +17,10 @@ export function blueprint(root: T.Object3D) {
   });
 }
 
-// Ironhold is a single download. A module is installed at most once in the
+// Each city is a single download. A module is installed at most once in the
 // city, so reparent it when the site changes instead of cloning geometry.
-export async function ironholdKit() {
-  const { scene } = await new GLTFLoader().loadAsync("/atlas/ironhold.glb");
+export async function capitalKit(name: string) {
+  const { scene } = await new GLTFLoader().loadAsync("/atlas/" + name + ".glb");
   const parts = new Map<string, T.Mesh>();
   scene.traverse((node) => {
     if (node instanceof T.Mesh) parts.set(node.name, node);

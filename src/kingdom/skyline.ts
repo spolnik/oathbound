@@ -3,16 +3,12 @@ import { Forge, joint, pi } from "../arena/forge";
 import type { Animation } from "./architecture";
 import type { House } from "./economy";
 
-export const styleOf: Record<House, number> = {
-  human: 0,
-  elf: 3,
-  dwarf: 4,
-  goblin: 5,
-  undead: 6,
-  elemental: 7,
-};
-
-export function skyline(root: T.Group, house: House, motion: Animation[]) {
+export function skyline(
+  root: T.Group,
+  house: House,
+  motion: Animation[],
+  city: number,
+) {
   const gold = 0xe7ac51,
     wood = 0x613a28,
     metal = 0x403e44,
@@ -26,7 +22,75 @@ export function skyline(root: T.Group, house: House, motion: Animation[]) {
     const f = new Forge(),
       rotor = new Forge(),
       pivot = joint(base, 0, 2.38, 0.7);
-    if (house === "human") {
+    if (city === 1 || city === 2) {
+      // Briarwatch hangs a bell between its buttresses. Frosthaven keeps
+      // braziers above the snow line, pointing home through the pass.
+      const ice = city === 2;
+      const roof = ice ? 0xd4e7f2 : 0x1e514b;
+      pivot.position.set(0, 3.55, 0);
+      f.plate(
+        ice ? 0x82a1b5 : 0x8c8072,
+        0,
+        1.04,
+        0,
+        0.68,
+        0.92,
+        2.08,
+        1,
+        0,
+        0,
+        8,
+      );
+      for (const y of [0.23, 1.95, 2.1])
+        f.plate(wood, 0, y, 0, 0.86, 0.92, 0.16, 1, 0, 0, 8);
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) {
+          f.box(wood, 0.48 * a, 2.91, 0.48 * b, 0.11, 1.69, 0.11);
+          f.rod(gold, [0.48 * a, 3.02, 0.48 * b], [0, 3.66, 0.48 * b], 0.033);
+          f.box(gold, 0.48 * a, 2.46, 0.48 * b, 0.137, 0.16, 0.137);
+        }
+      for (let j = 0; j < 4; j++)
+        f.plate(
+          roof,
+          0,
+          3.8 + j * 0.32,
+          0,
+          0.71 - 0.21 * j,
+          1.09 - 0.26 * j,
+          0.35,
+          1,
+          0,
+          0,
+          8,
+        );
+      f.rod(gold, [0, 4.96, 0], [0, 5.48, 0], 0.078, 0.005);
+      if (ice) {
+        f.plate(metal, 0, 2.35, 0, 0.53, 0.27, 0.39);
+        pivot.position.y = 2.54;
+        for (let i = -1; i < 2; i++)
+          rotor.plate(
+            i ? 0xff8222 : 0xffe399,
+            i * 0.2,
+            0.2,
+            0,
+            0.01,
+            0.217,
+            0.59 + (!i ? 0.35 : 0),
+          );
+        motion.push((t) => {
+          pivot.scale.y =
+            1 + 0.13 * Math.sin(t * 7 + d) + 0.08 * Math.sin(t * 13);
+        });
+      } else {
+        rotor.plate(gold, 0, -0.52, 0, 0.23, 0.46, 0.74);
+        rotor.plate(0xb87537, 0, -0.94, 0, 0.48, 0.56, 0.14);
+        rotor.rod(metal, [0, -0.92, 0], [0, -1.23, 0], 0.045);
+        rotor.orb(gold, 0, -1.19, 0, 0.11, 0.14, 0.11);
+        motion.push((t) => {
+          pivot.rotation.z = 0.29 * Math.sin(t * 1.6 + d);
+        });
+      }
+    } else if (house === "human") {
       f.plate(0xceae8d, 0, 1.3, 0, 0.51, 0.73, 2.6);
       f.plate(0x243b60, 0, 3.04, 0, 0, 0.68, 0.97);
       f.box(wood, 0, 0.48, 0.68, 0.45, 0.96, 0.08);

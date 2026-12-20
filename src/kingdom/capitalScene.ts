@@ -1,11 +1,12 @@
 import * as T from "three";
 import { disposeScene, joint } from "../arena/forge";
 import { readSociety } from "./economy";
-import { skyline, styleOf } from "./skyline";
+import { skyline } from "./skyline";
+import { styleOf, styles } from "./wardStyle";
 import { keepId } from "./town";
 import { capitalPlots, keepPlot, type Plot } from "./capital";
 import { keep, buildPlot, worksite, type Animation } from "./architecture";
-import { ironholdKit, blueprint } from "./capitalKit";
+import { capitalKit, blueprint } from "./capitalKit";
 import { foundation } from "./capitalGrove";
 import { grounds } from "./castleGround";
 import { campaign } from "./realms";
@@ -68,7 +69,7 @@ export function capitalScene(
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-12, 12, 6, -6, 0.05, 95);
   const house = readSociety(w, 0).house,
-    city = styleOf[house];
+    city = styleOf(w.chapter, house);
   canvas.dataset.house = house;
   const chapter = w.chapter;
   capitalLighting(scene, chapter);
@@ -90,24 +91,23 @@ export function capitalScene(
       preview: boolean;
     }
   >();
-  let kit: Awaited<ReturnType<typeof ironholdKit>> | undefined;
+  let kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
   let disposed = false;
-  if (house === "human")
-    ironholdKit()
-      .then((model) => {
-        if (disposed) {
-          model.dispose();
-          return;
-        }
-        kit = model;
-        for (const site of sites.values())
-          kit.attach(site.root, site.plot, site.preview);
-        canvas.dataset.kit = "ironhold";
-        renderer.shadowMap.needsUpdate = dirty = true;
-      })
-      .catch(() => {
-        canvas.dataset.kit = "basic";
-      });
+  capitalKit(styles[city].name)
+    .then((model) => {
+      if (disposed) {
+        model.dispose();
+        return;
+      }
+      kit = model;
+      for (const site of sites.values())
+        kit.attach(site.root, site.plot, site.preview);
+      canvas.dataset.kit = styles[city].name;
+      renderer.shadowMap.needsUpdate = dirty = true;
+    })
+    .catch(() => {
+      canvas.dataset.kit = "basic";
+    });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let layouts: Plot[] = [];
   let active = -1;
@@ -173,7 +173,7 @@ export function capitalScene(
       root.name = p.name + (p.active ? " worksite" : "");
       if (p.id === keepId) {
         keep(root, city, wall, motions, p.level);
-        skyline(root, house, motions);
+        skyline(root, house, motions, city);
       } else if (p.complete) buildPlot(root, p, city, wall, motions);
       if (p.active) {
         const scaffold =
@@ -207,7 +207,7 @@ export function capitalScene(
     const heading = T.MathUtils.lerp(previousYaw, yaw, amount);
     const tilt = T.MathUtils.lerp(previousPitch, pitch, amount);
     const half =
-      Math.max(6.65, 7.96 / aspect) /
+      Math.max(city === 0 ? 6.65 : 7.29, 7.96 / aspect) /
       T.MathUtils.lerp(previousZoom, zoom, amount);
     camera.top = half;
     camera.bottom = -half;

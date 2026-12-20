@@ -65,7 +65,9 @@ import { ashGoal } from "./cinder";
 import { AshMark, ashLabel } from "./CinderCouncil";
 import { loadLandmarks } from "./landmarks";
 import { readSociety } from "./economy";
-import { MapWard, loadWard, RoadFreight } from "./MapIndustry";
+import { loadWard } from "./wardArt";
+import { styleOf } from "./wardStyle";
+import { MapWard, RoadFreight } from "./MapIndustry";
 import { Hamlet, Skies } from "./LivingMap";
 import { district, climate } from "./climate";
 
@@ -350,7 +352,7 @@ export function Atlas({
   const our = useRef<HTMLDivElement>(null),
     their = useRef<HTMLDivElement>(null);
   const [ward, setWard] = useState<Awaited<ReturnType<typeof loadWard>>>();
-  const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
+  const city = styleOf(w.chapter, readSociety(w, 0).house);
   // A new world object is saved after every move. Only changing the fixed
   // shrine or bell sites warrants repainting the full terrain.
   const ash = !!w.cinder;
@@ -492,7 +494,7 @@ export function Atlas({
       tree !== undefined
         ? loadLandmarks(b.chapter)
         : undefined,
-      ironhold ? loadWard() : undefined,
+      loadWard(b.chapter, city),
     ])
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
@@ -539,7 +541,7 @@ export function Atlas({
     };
   }, [
     b,
-    ironhold,
+    city,
     ash,
     liftKey,
     tree,

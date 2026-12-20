@@ -1,5 +1,4 @@
 import { CapitalPainting } from "./CapitalPainting";
-import { readSociety } from "./economy";
 import { BuildingArt } from "./BuildingArt";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -97,12 +96,6 @@ export function CastleView({
     select(id);
     scene.current?.view(id);
   }
-  if (failed && (w.chapter !== 0 || readSociety(w, 0).house !== "human"))
-    return (
-      <span className="townFallback">
-        3D view unavailable · Use the building list below
-      </span>
-    );
   return (
     <section
       className="capitalView"

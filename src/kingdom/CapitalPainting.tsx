@@ -1,4 +1,7 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { readSociety } from "./economy";
+import { loadWard, type WardArt } from "./wardArt";
+import { styleOf } from "./wardStyle";
 import { drawDistricts } from "./drawDistricts";
 import { capitalPlots, keepPlot } from "./capital";
 import type { World } from "./world";
@@ -20,16 +23,14 @@ export function CapitalPainting({
   plans: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [unavailable, fail] = useState(false);
   useEffect(() => {
     const canvas = ref.current!;
     const context = canvas.getContext("2d");
     if (!context) return;
     let live = true;
-    const sheets = ["background", "buildings"].map((name) => {
-      const image = new Image();
-      image.src = "/atlas/ward-" + name + ".webp";
-      return image;
-    });
+    let sheet: WardArt | undefined;
+    const city = styleOf(w.chapter, readSociety(w, 0).house);
     const lots = [...capitalPlots(w), keepPlot(w)];
     const draw = () => {
       const cw = canvas.clientWidth,
@@ -40,7 +41,7 @@ export function CapitalPainting({
       canvas.height = Math.round(ch * pixelRatio);
       const compact = cw <= 680;
       const zoom = selected < 0 || selected === 6 ? 1 : compact ? 1.83 : 1.55;
-      const scale = Math.min(cw / 1018, ch / 851) * zoom;
+      const scale = Math.min(cw / 1018, ch / (city === 0 ? 851 : 938)) * zoom;
       const [fx, fy] =
         selected < 0 ? [width / 2, height / 2] : centers[selected];
       const x =
@@ -61,7 +62,7 @@ export function CapitalPainting({
         button.style.top =
           Math.max(6, Math.min(ch - 32, y + py * scale)) + "px";
       }
-      if (sheets.some((s) => !s.complete || !s.naturalWidth)) return;
+      if (!sheet) return;
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.translate(x, y);
       context.scale(scale, scale);
@@ -82,32 +83,44 @@ export function CapitalPainting({
             flipY === 1 ? 2 * height : 0,
           );
           context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-          context.drawImage(sheets[0], 0, 0);
+          context.drawImage(sheet.background, 0, 0);
           context.restore();
         }
-      context.drawImage(sheets[0], 0, 0);
-      drawDistricts(context, sheets[1], lots, ghost);
+      context.drawImage(sheet.background, 0, 0);
+      drawDistricts(context, sheet, lots, ghost);
       canvas.dataset.terrain = "ready";
     };
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
-    Promise.all(sheets.map((s) => s.decode()))
-      .then(() => {
-        if (live) draw();
-      })
-      .catch(() => {
-        if (live) canvas.dataset.terrain = "missing";
-      });
+    loadWard(w.chapter, city).then((art) => {
+      if (!live) return;
+      if (!art) {
+        canvas.dataset.terrain = "missing";
+        fail(true);
+        return;
+      }
+      fail(false);
+      sheet = art;
+      canvas.dataset.kit = art.name;
+      draw();
+    });
     return () => {
       live = false;
       observer.disconnect();
     };
   }, [w, selected, ghost, plans, labels]);
   return (
-    <canvas
-      className="capitalPainting"
-      ref={ref}
-      aria-label="Illustrated capital"
-    />
+    <>
+      <canvas
+        className="capitalPainting"
+        ref={ref}
+        aria-label="Illustrated capital"
+      />
+      {unavailable && (
+        <span className="townFallback" role="status">
+          Castle artwork unavailable · Use the building list below
+        </span>
+      )}
+    </>
   );
 }

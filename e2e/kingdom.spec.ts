@@ -4448,3 +4448,88 @@ test("Grand Underkeep fits a phone and seals a private crossing", async ({
   await click("Return to entrance");
   await expect(page.locator(".warTime")).toContainText("Day 1");
 });
+
+for (const [chapter, house, name, flat] of [
+  [2, "human", "frosthaven", false],
+  [3, "elf", "starfall", true],
+  [4, "goblin", "emberfen", true],
+  [5, "undead", "nightfall", false],
+] as const)
+  test(
+    "Regional capital keeps construction aligned in " + name,
+    async ({ page }, info) => {
+      const book = emptyBook(),
+        w = startWorld(chapter, false, false, house, "Darkwater", 2, true);
+      book.last = chapter;
+      book.games[chapter] = w;
+      w.day = 8;
+      w.seenScenes = [0, 1, 2];
+      const p = w.sides[0];
+      p.castleTier = 2;
+      p.built = [0, 1, 3];
+      p.upgrades = { 0: 2, 1: 1, 3: 1 };
+      p.work = { id: 4, ready: 10 };
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      if (flat) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.addInitScript(() => {
+          const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+            return type.startsWith("webgl")
+              ? null
+              : get.call(this, type, ...args);
+          };
+        });
+      }
+      await seedWorld(page, book);
+      const click = (label: string) => button(page, label).click();
+      const resume = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 8");
+      };
+      await resume();
+      const ward = page.locator(".mapWard");
+      await expect(ward).toHaveAttribute("data-kit", name);
+      await expect(ward).toHaveAttribute("data-project", "4");
+      await expect(ward).toHaveAttribute("data-plots", "0,1,3");
+      await click("Castle");
+      const town = page.locator(".capitalView");
+      await expect(town.locator("canvas[data-terrain=ready]")).toHaveAttribute(
+        "data-kit",
+        name,
+      );
+      await expect(town.locator(".capitalPainting")).toHaveCount(flat ? 1 : 0);
+      await expect(town.locator("[data-plot='4']")).toHaveAttribute(
+        "data-state",
+        "building",
+      );
+      await town.screenshot({ path: info.outputPath(name + ".jpg") });
+      await town.locator("[data-plot='4']").click();
+      await expect(town.locator(".plotInfo")).toContainText("2 days left");
+      await page.reload();
+      await resume();
+      await expect(ward).toHaveAttribute("data-project", "4");
+      expect(errors).toEqual([]);
+    },
+  );
+test("A missing regional sheet keeps the original castle and building list usable", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(1, false, false, undefined, "Rain", 2, true);
+  book.last = 1;
+  book.games[1] = w;
+  w.day = 8;
+  w.seenScenes = [0, 1, 2];
+  await page.route("**/briarwatch-buildings.webp", (route) => route.abort());
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 8").click();
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible();
+  await expect(page.locator(".mapWard")).toHaveCount(0);
+  await button(page, "Castle").click();
+  await expect(
+    page.locator(".capitalView canvas[data-kit=briarwatch]"),
+  ).toBeVisible();
+});

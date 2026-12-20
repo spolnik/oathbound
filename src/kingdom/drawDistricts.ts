@@ -1,18 +1,27 @@
 import { keepId } from "./town";
 import type { Plot } from "./capital";
-import { centers, regions } from "./ward.json";
+import { centers } from "./ward.json";
+import type { WardArt } from "./wardArt";
 
 export function drawDistricts(
   context: CanvasRenderingContext2D,
-  sheet: HTMLImageElement,
+  sheet: WardArt,
   lots: Plot[],
   ghost = -1,
 ) {
   function tile(key: string, dx = 0, dy = 0) {
-    const [sx, sy, sw, sh, left, top] = (regions as Record<string, number[]>)[
-      key
-    ];
-    context.drawImage(sheet, sx, sy, sw, sh, left + dx, top + dy, sw, sh);
+    const [sx, sy, sw, sh, left, top] = sheet.regions[key];
+    context.drawImage(
+      sheet.buildings,
+      sx,
+      sy,
+      sw,
+      sh,
+      left + dx,
+      top + dy,
+      sw,
+      sh,
+    );
   }
   // Composite from the ridge to the outer gate.
   for (const id of [keepId, 4, 1, 0, 5, 2, 3, 8, 7, 6]) {

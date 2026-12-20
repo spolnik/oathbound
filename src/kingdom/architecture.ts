@@ -26,6 +26,15 @@ const stones = [
   0x827993,
   0xd1e4fd,
 ];
+const towerProfiles: Record<number, number[]> = {
+  1: [1.08, 0.76, 0.62, 0.62, 0.48, 0.27, 0.12, 0],
+  2: [1.13, 0.91, 0.7, 0.62, 0.49, 0.28, 0.18, 0],
+  3: [1.27, 0.85, 0.58, 0.44, 0.33, 0.23, 0.12, 0],
+  4: [1.04, 1.08, 1.01, 0.92, 0.79, 0.63, 0.36, 0],
+  5: [1.24, 0.75, 0.73, 0.45, 0.5, 0.27, 0.19, 0],
+  6: [1, 0.61, 0.45, 0.33, 0.22, 0.13, 0.06, 0],
+  7: [0.89, 0.81, 0.97, 0.85, 0.62, 0.4, 0.21, 0],
+};
 export type Animation = (seconds: number) => void;
 
 // Batch masonry separately so mortar courses keep the same scale on every wall.
@@ -251,32 +260,57 @@ class Mason {
     color = this.roof,
   ) {
     const f = this.f;
+    // Copper cupolas, flared tiled eaves and crystal needles give the
+    // towers the same profile at street level and on the travel map.
+    const profile = towerProfiles[this.chapter];
+    const sides = this.chapter === 4 ? 8 : this.chapter === 7 ? 6 : 16;
+    const ring = (j: number) => profile?.[j] ?? 1 - j / 7;
     for (let j = 0; j < 7; j++) {
-      const a = 1 - j / 7;
       this.tiled = true;
       this.tile.plate(
-        j === 0 ? iron : color,
+        j === 0
+          ? iron
+          : this.chapter === 2 && j % 3 !== 0
+            ? 0xe0f3ff
+            : this.chapter === 4 && j % 2 === 0
+              ? 0xd48246
+              : color,
         x,
         y + ((j + 0.5) * h) / 7,
         z,
-        r * (a - 1 / 7),
-        r * (a + 0.06),
+        r * ring(j + 1),
+        r * (ring(j) + 0.06),
         h / 7 + 0.012,
         1,
         0,
         0,
-        16,
+        sides,
       );
     }
     for (let j = 0; j < 8; j++) {
       const a = (j * pi) / 4;
-      f.rod(
-        ledge,
-        [x + Math.sin(a) * r * 1.06, y, z + Math.cos(a) * r * 1.06],
-        [x, y + h, z],
-        0.016,
-        0.009,
-      );
+      if (profile) {
+        const point = (k: number): [number, number, number] => [
+          x + Math.sin(a) * r * (ring(k) + 0.044),
+          y + (h * k) / 7,
+          z + Math.cos(a) * r * (ring(k) + 0.044),
+        ];
+        for (const k of [0, 2, 4, 6])
+          f.rod(
+            this.chapter === 3 || this.chapter === 4 ? brass : ledge,
+            point(k),
+            point(Math.min(k + 2, 7)),
+            0.016,
+            0.013,
+          );
+      } else
+        f.rod(
+          ledge,
+          [x + Math.sin(a) * r * 1.06, y, z + Math.cos(a) * r * 1.06],
+          [x, y + h, z],
+          0.016,
+          0.009,
+        );
     }
     f.plate(brass, x, y + h + 0.055, z, 0.005, 0.053, 0.27);
     f.orb(brass, x, y + h - 0.035, z, 0.057, 0.06, 0.057);
@@ -373,7 +407,13 @@ class Mason {
       }
       section.computeVertexNormals();
       this.tiled = true;
-      this.tile.add(section, i ? color : iron, x, y + ((i + 0.5) * h) / 6, z);
+      const shingle =
+        this.chapter === 2 && i > 1
+          ? 0xd5eafa
+          : this.chapter === 4 && i % 2 === 0
+            ? 0xb75826
+            : color;
+      this.tile.add(section, i ? shingle : iron, x, y + ((i + 0.5) * h) / 6, z);
     }
     f.box(brass, x, y + h, z, w - d * 0.84, 0.055, 0.12);
     for (const s of [-1, 1])
@@ -426,7 +466,16 @@ class Mason {
       d + 0.11,
     );
     f.box(oak, x, h - 0.025, z, w + 0.08, 0.135, d + 0.08);
-    this.hip(x, h, z, w + 0.29, d + 0.29, 0.48 + d * 0.18, color);
+    const regional = this.chapter >= 3;
+    this.hip(
+      x,
+      h,
+      z,
+      w + 0.29,
+      d + 0.29,
+      0.48 + d * 0.18,
+      regional ? this.roof : color,
+    );
     for (const s of [-1, 1]) {
       for (const k of [-1, 1])
         f.box(oak, x + (s * w) / 2, h * 0.5, z + (k * d) / 2, 0.095, h, 0.095);
@@ -685,7 +734,18 @@ export function buildPlot(
       break;
     case 4: // Academy observatory
       m.tower(0, 0, 0.96, 1.55, 0);
-      f.orb(0x368280, 0, 1.63, 0, 1.03, 0.96, 1.03);
+      f.orb(
+        [
+          0x368280, 0x23504b, 0x9fcee7, 0x51b688, 0xae6031, 0x5c2e32, 0x573964,
+          0x7ddee1,
+        ][chapter],
+        0,
+        1.63,
+        0,
+        1.03,
+        0.96,
+        1.03,
+      );
       for (let j = 0; j < 10; j++)
         f.rod(
           brass,

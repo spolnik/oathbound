@@ -1,48 +1,31 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { World, navigation } from "./world";
 import { capitalPlots, keepPlot } from "./capital";
-import { buildingLevel, keepTier } from "./town";
+import { buildingLevel, keepTier, keepId } from "./town";
 import { centers } from "./ward.json";
 import { drawDistricts } from "./drawDistricts";
 import { shipments } from "./freight";
-
+import type { WardArt } from "./wardArt";
 import "./industry.css";
-
-type WardArt = [HTMLImageElement, HTMLImageElement];
-let painting: Promise<WardArt | undefined> | undefined;
-export function loadWard() {
-  if (!painting) {
-    const sheets = ["background", "buildings"].map((name) => {
-      const image = new Image();
-      image.src = "/atlas/ward-" + name + ".webp";
-      return image;
-    }) as WardArt;
-    painting = Promise.all(sheets.map((s) => s.decode()))
-      .then(() => sheets)
-      .catch(() => {
-        painting = undefined;
-        return undefined;
-      });
-  }
-  return painting;
-}
 
 export function MapWard({ w, sheet }: { w: World; sheet: WardArt }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const p = w.sides[0];
   const projects = [...capitalPlots(w), keepPlot(w)];
   const settled = projects.filter((l) => l.complete || l.active).length;
-  const scale = settled === 1 ? 0.79 : settled <= 4 ? 0.67 : 0.62;
+  const gate = settled === 1 ? 950 : 1070;
+  const roof = sheet.regions[keepId + "-" + keepTier(p)][5];
+  const scale = Math.min(
+    496 / (gate - roof),
+    settled === 1 ? 0.79 : settled <= 4 ? 0.67 : 0.62,
+  );
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     ctx.resetTransform();
     ctx.clearRect(0, 0, 660, 540);
     ctx.scale(scale, scale);
-    ctx.translate(
-      330 / scale - 768,
-      510 / scale - (settled === 1 ? 950 : 1070),
-    );
+    ctx.translate(330 / scale - 768, 510 / scale - gate);
     // Blend the streets into the surrounding valley, keeping the gate at
     // the end of the road even before the ramparts go up.
     ctx.save();
@@ -56,15 +39,16 @@ export function MapWard({ w, sheet }: { w: World; sheet: WardArt }) {
     ctx.fillRect(-1.04, -1.04, 2.08, 2.08);
     ctx.restore();
     ctx.globalCompositeOperation = "source-in";
-    ctx.drawImage(sheet[0], 0, 0);
+    ctx.drawImage(sheet.background, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    drawDistricts(ctx, sheet[1], projects);
+    drawDistricts(ctx, sheet, projects);
     ctx.resetTransform();
   }, [w, sheet]);
   return (
     <div
       className="mapWard"
       aria-hidden="true"
+      data-kit={sheet.name}
       data-tier={keepTier(p)}
       data-plots={projects
         .slice(0, 9)
@@ -77,7 +61,7 @@ export function MapWard({ w, sheet }: { w: World; sheet: WardArt }) {
       {buildingLevel(p, 3) > 0 && (
         <ForgeLight
           left={((centers[3][0] - 50 - 768) * scale) / 2}
-          top={((centers[3][1] - (settled === 1 ? 950 : 1070)) * scale) / 2}
+          top={((centers[3][1] - gate) * scale) / 2}
         />
       )}
     </div>

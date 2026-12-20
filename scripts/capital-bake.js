@@ -4,7 +4,8 @@ import { foundation } from "../src/kingdom/capitalGrove";
 import { grounds } from "../src/kingdom/castleGround";
 import { keep, buildPlot, worksite } from "../src/kingdom/architecture";
 import { skyline } from "../src/kingdom/skyline";
-import { ironholdKit } from "../src/kingdom/capitalKit";
+import { styles } from "../src/kingdom/wardStyle";
+import { capitalKit } from "../src/kingdom/capitalKit";
 import { plots } from "../src/kingdom/capital";
 import { keepId } from "../src/kingdom/town";
 
@@ -15,7 +16,8 @@ function canvas(w, h) {
   return element.getContext("2d", { willReadFrequently: true });
 }
 
-window.bake = async () => {
+window.bake = async (city = 0) => {
+  const { name, chapter, house } = styles[city];
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   const w = 1536,
     h = 1408;
@@ -23,7 +25,7 @@ window.bake = async () => {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
-  capitalLighting(scene, 0);
+  capitalLighting(scene, chapter);
   const camera = new T.OrthographicCamera(-12, 12, 11, -11, 0.05, 95);
   const center = new T.Vector3(0, 1.57, -0.71);
   camera.position
@@ -31,17 +33,17 @@ window.bake = async () => {
     .add(center);
   camera.lookAt(center);
   camera.updateMatrixWorld();
-  const kit = await ironholdKit();
+  const kit = await capitalKit(name);
   const [stone, paving, turf, trees] = await Promise.all(
     ["masonry", "court", "atlas/ground", "atlas/wilds"].map(
       (name) => new Promise((resolve) => surface(name, resolve)),
     ),
   );
-  grounds(scene, 0, paving, turf, trees);
+  grounds(scene, chapter, paving, turf, trees);
   renderer.render(scene, camera);
   const background = renderer.domElement.toDataURL("image/webp", 0.89);
   const props = new T.Scene();
-  capitalLighting(props, 0);
+  capitalLighting(props, chapter);
   props.background = null;
   const g = canvas(w, h);
   const tiles = [];
@@ -92,9 +94,9 @@ window.bake = async () => {
         motions = [];
       root.position.set(x, 0, z);
       if (id === keepId) {
-        keep(root, 0, stone, motions, level);
-        skyline(root, "human", motions);
-      } else buildPlot(root, lot, 0, stone, motions);
+        keep(root, city, stone, motions, level);
+        skyline(root, house, motions, city);
+      } else buildPlot(root, lot, city, stone, motions);
       foundation(root, id);
       kit.attach(root, lot, false);
       render(id + "-" + level, root, motions);
@@ -125,7 +127,11 @@ window.bake = async () => {
   }
   const packed = canvas(2048, next);
   packed.drawImage(sheet.canvas, 0, 0);
+  renderer.dispose();
+  kit.dispose();
   return {
+    name,
+    chapter,
     background,
     buildings: packed.canvas.toDataURL("image/webp", 0.94),
     manifest: { w, h, centers, regions },

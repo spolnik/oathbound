@@ -10,8 +10,10 @@ import { CastleView } from "../src/kingdom/CastleView";
 import { build, startWorld } from "../src/kingdom/world";
 import { buildings, tierNames, tiers } from "../src/kingdom/town";
 
-function example(tier: number) {
-  const world = startWorld(0),
+import { styles } from "../src/kingdom/wardStyle";
+function example(tier: number, city = 0) {
+  const { chapter, house } = styles[city];
+  const world = startWorld(chapter, false, false, house),
     lord = world.sides[0];
   lord.castleTier = tier;
   lord.save.gold = 5000;
@@ -31,17 +33,34 @@ function Workshop() {
   const [world, set] = useState(() => example(3)),
     lord = world.sides[0],
     tier = lord.castleTier!;
+  const [city, setCity] = useState(0);
   const [serial, reset] = useState(0);
   const work = lord.work;
   return (
     <section className="workshop">
       <div className="workbar">
+        <select
+          aria-label="Capital style"
+          value={city}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            setCity(next);
+            set(example(tier, next));
+            reset(serial + 1);
+          }}
+        >
+          {styles.map(({ name }, i) => (
+            <option key={i} value={i}>
+              {name[0].toUpperCase() + name.slice(1)}
+            </option>
+          ))}
+        </select>
         {[1, 2, 3].map((n) => (
           <button
             key={n}
             aria-pressed={tier === n}
             onClick={() => {
-              set(example(n));
+              set(example(n, city));
               reset(serial + 1);
             }}
           >
@@ -61,7 +80,7 @@ function Workshop() {
         />
         <div>
           <small>Castle workshop · Tier {tiers[tier]}</small>
-          <h1>Ironhold</h1>
+          <h1>{styles[city].name}</h1>
           <p>
             {work
               ? buildings[work.id][0] + " · Ready day " + work.ready
