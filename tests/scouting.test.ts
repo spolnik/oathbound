@@ -50,3 +50,40 @@ it("pays full rewards to recruits and on dangerous expeditions, less XP for over
   expect(rewards(w, dragon)).toEqual(lair);
   expect(rewards(w, { ...patrol, attacker: 1 })).toEqual(full);
 });
+
+import { rivalContracts, refreshHall } from "../src/kingdom/tavern";
+import { ranks } from "../src/game";
+it("Darius pays once, earns his oath and leaves the player's contracts intact", () => {
+  const w = start(),
+    p = w.sides[1];
+  w.day = 6;
+  p.save.gold = 450;
+  expect(rivalContracts(w)).toBe(false);
+  w.day = 7;
+  p.save.gold = 449;
+  expect(rivalContracts(w)).toBe(false);
+  p.save.gold = 450;
+  expect(rivalContracts(w)).toBe(true);
+  expect(p.save.gold).toBe(0);
+  expect(ranks[w.rivalHall!.rescued!]).toBe(3);
+  expect(w.hall!.rescued).toBeUndefined();
+  w.day = 8;
+  refreshHall(w);
+  const player = structuredClone(w.hall);
+  p.wins = 10;
+  expect(rivalContracts(w)).toBe(false);
+  w.day = 21;
+  p.wins = 9;
+  expect(rivalContracts(w)).toBe(false);
+  p.wins++;
+  expect(rivalContracts(w)).toBe(true);
+  expect(w.rivalHall!.sworn).toBe(w.rivalHall!.oaths![2]);
+  expect(ranks[w.rivalHall!.sworn!]).toBe(4);
+  expect(w.hall).toEqual(player);
+  p.save.gold = 500;
+  expect(rivalContracts(w)).toBe(false);
+  expect(p.save.gold).toBe(500);
+  expect(rivalContracts({ ...w, road: undefined, rivalHall: undefined })).toBe(
+    false,
+  );
+});

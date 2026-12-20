@@ -207,7 +207,12 @@ import {
   type Maneuver,
 } from "./strategy";
 import { inscribe } from "./treasure";
-import { welcomeRecruit, refreshHall, type Hall } from "./tavern";
+import {
+  welcomeRecruit,
+  refreshHall,
+  rivalContracts,
+  type Hall,
+} from "./tavern";
 import {
   type Succession,
   charter,
@@ -233,6 +238,7 @@ export type World = {
   opening?: Opening;
   road?: Succession;
   hall?: Hall;
+  rivalHall?: Hall;
   seenScenes?: number[];
   maneuver?: Maneuver;
   scouts?: { day: number; intent: string; at: number };
@@ -1589,10 +1595,14 @@ export function govern(w: World, s: Side) {
     build(w, s, nextBuild);
   }
   if (save.gold >= laborCost(w, s) + 300) hireBuilders(w, s);
-  if (save.shards >= 100) {
+  const hired = s === 1 && rivalContracts(w);
+  const draw = save.shards >= 100;
+  if (draw) {
     const before = [...save.roster];
     summon(save, 1);
     catchUp(p, before);
+  }
+  if (draw || hired) {
     // Keep a balanced party. A stronger recruit can replace a wounded or inexperienced peer.
     const score = (id: number) =>
       knightLevel(save, id) + ranks[id] * 1.4 - (wounded(w, s, id) ? 4 : 0);

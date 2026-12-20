@@ -1,5 +1,5 @@
 import { heroes, roles, ranks, names } from "../game";
-import { seedKey } from "./realms";
+import { seedKey, type Side } from "./realms";
 import type { World, Lord } from "./world";
 
 export type Hall = {
@@ -18,8 +18,14 @@ export function welcomeRecruit(p: Lord, previous: number[]) {
   for (const id of p.save.roster)
     if (!previous.includes(id)) p.save.xp[id] = Math.floor(median * 0.85);
 }
-function options(w: World, rank: number[], salt: number, pin?: number) {
-  const s = w.sides[0].save,
+function options(
+  w: World,
+  rank: number[],
+  salt: number,
+  pin?: number,
+  side: Side = 0,
+) {
+  const s = w.sides[side].save,
     eligible = heroes.filter(
       (id) => rank.includes(ranks[id]) && !s.roster.includes(id),
     );
@@ -48,6 +54,10 @@ export function refreshHall(w: World) {
   }
   // Lock the candidates to their particular contracts.
   if (w.day >= 8 && !h.oaths) h.oaths = options(w, [4], 197);
+  if (w.road && w.day >= 8) {
+    const rival = (w.rivalHall ??= {});
+    rival.oaths ??= options(w, [4], 197, undefined, 1);
+  }
 }
 export function pin(w: World, id: number) {
   const board = w.hall?.board;
@@ -55,33 +65,33 @@ export function pin(w: World, id: number) {
     return;
   board.pin = board.pin === id ? undefined : id;
 }
-export function rescue(w: World) {
-  const h = w.hall;
+export function rescue(w: World, side: Side = 0) {
+  const h = side ? w.rivalHall : w.hall;
   if (h?.rescued !== undefined) return [];
-  return options(w, [3], 71);
+  return options(w, [3], 71, undefined, side);
 }
-export function conditions(w: World) {
-  const p = w.sides[0];
+export function conditions(w: World, side: Side = 0) {
+  const p = w.sides[side];
   return [
     [
       "The road below",
       "Clear Underkeep chambers",
-      w.depths?.cleared.length ?? 0,
+      side ? 0 : (w.depths?.cleared.length ?? 0),
       3,
     ],
     [
       "A seat at the table",
       "Hold estates",
-      w.map.filter((v) => v.owner === 0 && v.kind !== "C").length,
+      w.map.filter((v) => v.owner === side && v.kind !== "C").length,
       7,
     ],
     ["The broken spear", "Win battles", p.wins, 10],
   ] as const;
 }
 export type Offer = "tavern" | "rescue" | "oath";
-export function terms(w: World, kind: Offer, id: number) {
-  const h = w.hall,
-    p = w.sides[0];
+export function terms(w: World, kind: Offer, id: number, side: Side = 0) {
+  const h = side ? w.rivalHall : w.hall,
+    p = w.sides[side];
   if (
     !h ||
     w.winner !== undefined ||
@@ -91,20 +101,20 @@ export function terms(w: World, kind: Offer, id: number) {
   )
     return;
   if (kind === "tavern" && h.board?.ids.includes(id)) return price(id);
-  if (kind === "rescue" && rescue(w).includes(id)) {
+  if (kind === "rescue" && rescue(w, side).includes(id)) {
     if (h.freed) return 0;
     if (w.day >= 7 || (h.rescueAt !== undefined && w.map[h.rescueAt].next > 0))
       return 450;
   }
   if (kind === "oath" && h.sworn === undefined && w.day >= 21) {
-    const q = conditions(w)[h.oaths?.indexOf(id) ?? -1];
+    const q = conditions(w, side)[h.oaths?.indexOf(id) ?? -1];
     if (q && q[2] >= q[3]) return 0;
   }
 }
-export function enlist(w: World, kind: Offer, id: number) {
-  const cost = terms(w, kind, id),
-    p = w.sides[0],
-    h = w.hall;
+export function enlist(w: World, kind: Offer, id: number, side: Side = 0) {
+  const cost = terms(w, kind, id, side),
+    p = w.sides[side],
+    h = side ? w.rivalHall : w.hall;
   if (cost === undefined || !h || p.save.gold < cost) return false;
   const old = [...p.save.roster];
   p.save.gold -= cost;
@@ -113,7 +123,38 @@ export function enlist(w: World, kind: Offer, id: number) {
   if (kind === "oath") h.sworn = id;
   if (kind === "rescue") h.rescued = id;
   if (h.board?.pin === id) delete h.board.pin;
-  w.log.unshift("Day " + w.day + " · " + names[id] + " joined your company.");
+  w.log.unshift(
+    "Day " +
+      w.day +
+      " · " +
+      names[id] +
+      (side
+        ? kind === "oath"
+          ? " swore a Legendary oath to Darius."
+          : " joined Darius for 450 gold."
+        : " joined your company."),
+  );
   w.log.length = Math.min(60, w.log.length);
   return true;
+}
+
+// Darius can pay the same late ransom or fulfill one estate or battle oath.
+// He cannot use the player's prisoners, dungeon progress or recruitment slots.
+export function rivalContracts(w: World) {
+  if (!w.road || w.pending || w.winner !== undefined || w.day < 7) return false;
+  const hall = (w.rivalHall ??= {});
+  const save = w.sides[1].save;
+  const match = (id: number) =>
+    Number(save.team.some((member) => roles[member] === roles[id]));
+  const preferred = (ids: number[]) =>
+    [...ids].sort((a, b) => match(b) - match(a));
+  if (w.day >= 21 && !hall.oaths)
+    hall.oaths = options(w, [4], 197, undefined, 1);
+  const oath = preferred(hall.oaths ?? []).some((id) =>
+    enlist(w, "oath", id, 1),
+  );
+  const epic =
+    save.gold >= 450 &&
+    preferred(rescue(w, 1)).some((id) => enlist(w, "rescue", id, 1));
+  return epic || oath;
 }

@@ -1083,9 +1083,9 @@ function Scouting({ w, at }: { w: World; at: number }) {
       aria-label="Scouting report"
       data-risk={report.risk}
     >
-      <header>
+      <div>
         Scouts’ estimate <strong>{report.risk}</strong>
-      </header>
+      </div>
       <table>
         <thead>
           <tr>
