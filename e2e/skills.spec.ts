@@ -170,3 +170,46 @@ test("manual play tracks cooldowns and cannot target later defenders", async ({
   });
   await expect(button(/^Quick shot/)).toBeEnabled();
 });
+
+test("Auto focuses a tapped model or portrait without interrupting play", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto("/");
+  const button = (name: RegExp) => page.getByRole("button", { name });
+  await button(/^New game$/).click();
+  await button(/^Begin battle/).click();
+  const arena = page.locator(".arena");
+  await expect(arena.locator(".battleLoading")).toHaveCount(0, {
+    timeout: 20000,
+  });
+  await button(/^Pause$/).click();
+  const bar = arena.locator(".unitHud").nth(6);
+  const pos = await bar.boundingBox();
+  const x = pos!.x + pos!.width / 2,
+    y = pos!.y + pos!.height + 48;
+  const pick = button(/^Focus Raider 2$/);
+  await page.mouse.click(x, y);
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await expect(bar).toHaveClass(/marked/);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 18, y + 12, { steps: 4 });
+  await page.mouse.up();
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.click(pos!.x + pos!.width / 2, pos!.y + 5);
+  await expect(pick).toHaveAttribute("aria-pressed", "false");
+  await button(/^Portraits/).click();
+  await pick.click();
+  const auto = arena.getByRole("switch", { name: "Auto battle" });
+  await expect(auto).toBeChecked();
+  await button(/^Play$/).click();
+  await expect(
+    arena.locator(".enemy .fighter").nth(2).locator("meter"),
+  ).not.toHaveAttribute("value", "255");
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await auto.click();
+  await expect(pick).toHaveCount(0);
+  await auto.click();
+  await expect(pick).toHaveAttribute("aria-pressed", "false");
+});

@@ -262,6 +262,7 @@ export function battlefield(
   const ray = new T.Raycaster();
   const cursor = new T.Vector2();
   const projected = new V();
+  const automatic = () => canvas.dataset.auto === "true";
   let deciding = false;
   function hitTest(e: PointerEvent, precise: boolean) {
     const rect = canvas.getBoundingClientRect();
@@ -328,6 +329,7 @@ export function battlefield(
         x: number;
         y: number;
         moved: boolean;
+        focusSlot?: number;
         turn: LiveBattle["turn"];
       }
     | undefined;
@@ -335,7 +337,7 @@ export function battlefield(
     if (
       !e.isPrimary ||
       e.button !== 0 ||
-      (!deciding && !Number(canvas.dataset.zoom))
+      (!automatic() && !deciding && !Number(canvas.dataset.zoom))
     )
       return;
     canvas.setPointerCapture(e.pointerId);
@@ -344,12 +346,14 @@ export function battlefield(
       x: e.clientX,
       y: e.clientY,
       moved: false,
+      // At high speeds the unit can move away before pointerup.
+      focusSlot: automatic() ? hitTest(e, true) : undefined,
       turn: deciding ? fight.turn : undefined,
     };
   };
   const dragView = (e: PointerEvent) => {
     if (!drag) {
-      if (deciding && e.pointerType !== "touch")
+      if ((automatic() || deciding) && e.pointerType !== "touch")
         pointAt(hitTest(e, false), false);
       return;
     }
@@ -375,11 +379,14 @@ export function battlefield(
     if (
       e.type === "pointerup" &&
       !tap.moved &&
-      deciding &&
-      tap.turn === fight.turn &&
       Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6
-    )
-      pointAt(hitTest(e, true), true);
+    ) {
+      if (tap.focusSlot !== undefined) {
+        if (automatic()) pointAt(tap.focusSlot, true);
+      } else if (!automatic() && deciding && tap.turn === fight.turn) {
+        pointAt(hitTest(e, true), true);
+      }
+    }
   };
   const leave = () => pointAt(-1, false);
   canvas.addEventListener("pointerdown", startDrag);

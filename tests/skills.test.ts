@@ -121,3 +121,52 @@ it("restricts manual attacks during an enemy Taunt and lets Cleave hit the whole
   }
   expect(checked).toBe(true);
 });
+
+it("Auto prioritizes living focused enemies while retaining healing, group and taunt rules", () => {
+  const save = fresh();
+  const battle = createBattle(save, 0, () => 0.5);
+  const hits = new Set<number>();
+  let fallback = false;
+  while (battle.turn) {
+    const { actor, options } = battle.turn;
+    const next = battle.frames.length;
+    battle.advance({ focus: 6 });
+    const frame = battle.frames[next];
+    expect(frame.actor).toBe(actor);
+    const skill = frame.skill!;
+    const legal = options.find((o) => o.skill.name === skill.name)!.targets;
+    if (skill.healing) expect(frame.affected.every((i) => i < 4)).toBe(true);
+    else if (skill.group) expect(frame.affected).toEqual(legal);
+    else if (legal.includes(6)) {
+      expect(frame.affected).toEqual([6]);
+      hits.add(actor);
+    } else {
+      expect(legal).toContain(frame.affected[0]);
+      fallback = true;
+    }
+  }
+  expect(hits.size).toBeGreaterThan(1);
+  expect(fallback).toBe(true);
+});
+
+it("Auto ignores invalid focus orders and cannot attack a screened back row", () => {
+  const baseline = createBattle(fresh(), 0, () => 0.42);
+  baseline.advance();
+  for (const focus of [0, -1, 25]) {
+    const f = createBattle(fresh(), 0, () => 0.42);
+    f.advance({ focus });
+    expect(f.frames).toEqual(baseline.frames);
+  }
+  const save = fresh();
+  save.team = [2, 2, 2, 2];
+  const f = createBattle(save, 0, () => 0.42, "Campaign", null, {
+    tactics: { terrain: "High ground", slots: [1, 3, 4, 5] },
+    foes: [14, 13, 13, 13],
+    boss: false,
+    lv: 1,
+    bonus: () => ({ health: 1, attack: 1 }),
+  });
+  const next = f.frames.length;
+  f.advance({ focus: 7 });
+  expect(f.frames[next].affected).toEqual([4]);
+});

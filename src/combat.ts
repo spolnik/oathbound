@@ -43,7 +43,7 @@ export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
 export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
 export type LiveBattle = ReturnType<typeof createBattle>;
-type Choice = { skill: number; target: number };
+type Choice = { skill: number; target: number } | { focus: number };
 type Option = {
   shocked?: boolean;
   screened?: boolean;
@@ -940,7 +940,7 @@ export function createBattle(
               ? [taunt]
               : targets,
         }));
-        const choice = allied
+        const order = allied
           ? yield { actor, round, options, taunting: activeTaunts() }
           : undefined;
         const available = options.filter(
@@ -979,10 +979,20 @@ export function createBattle(
             (o) => o.skill.cooldown && !o.skill.effect && !o.skill.ignite,
           ) ??
           options[0];
+        const choice = order && "skill" in order ? order : undefined;
         const option = choice ? options[choice.skill] : best;
         const { skill, targets: legal } = option;
         if (actor !== boss || actions % 3 !== 2)
           readyAt[actor][options.indexOf(option)] = round + skill.cooldown;
+        // Focus is a preference for this allied action. Never bypass screens,
+        // taunts or the target list of the automatically chosen skill.
+        const focus =
+          order &&
+          "focus" in order &&
+          !skill.healing &&
+          legal.includes(order.focus)
+            ? order.focus
+            : undefined;
         const mark = deployment?.goal;
         const priority =
           allied &&
@@ -994,6 +1004,7 @@ export function createBattle(
             : undefined;
         const target =
           choice?.target ??
+          focus ??
           priority ??
           (skill.healing
             ? legal.reduce((a, b) => (lost(b) > lost(a) ? b : a))
@@ -1088,7 +1099,7 @@ export function createBattle(
     },
     advance(choice?: Choice) {
       if (pending.done) throw new Error("Battle has ended");
-      if (choice) {
+      if (choice && "skill" in choice) {
         const option = pending.value.options[choice.skill];
         if (
           !option ||

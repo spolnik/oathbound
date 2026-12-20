@@ -115,7 +115,15 @@ export function Battle({
   const turn = waiting && !auto ? fight.turn : undefined;
   const option = turn?.options[skillIndex];
   const eligible = (i: number) => option?.targets.includes(i);
+  const [focus, setFocus] = useState(-1);
+  function canFocus(i: number) {
+    return auto && i >= 4 && !!state.hp[i] && present(i, frame.wave);
+  }
   function issue(target: number) {
+    if (canFocus(target)) {
+      setFocus((current) => (current === target ? -1 : target));
+      return;
+    }
     if (!turn || turn !== fight.turn || !eligible(target)) return;
     fight.advance({ skill: skillIndex, target });
     hoverUnit(-1);
@@ -126,7 +134,7 @@ export function Battle({
   }
   const pointAt = useEffectEvent((slot: number, cast: boolean) => {
     if (cast) issue(slot);
-    else hoverUnit(eligible(slot) ? slot : -1);
+    else hoverUnit(eligible(slot) || canFocus(slot) ? slot : -1);
   });
   const canvas = useRef<HTMLCanvasElement>(null);
   const [classic, switchView] = useState(false);
@@ -188,6 +196,13 @@ export function Battle({
   const clock = useRef({ step, p: step === fight.openingStep ? 1 : 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
+  const focused = canFocus(focus) ? focus : -1;
+  useEffect(() => {
+    if (focused === -1) setFocus(-1);
+  }, [focused]);
+  const advanceAuto = useEffectEvent(() =>
+    fight.advance(focused < 0 ? undefined : { focus: focused }),
+  );
   useEffect(() => {
     lens.current = { diagonal, zoom, action };
     const c = clock.current;
@@ -315,7 +330,7 @@ export function Battle({
             scene.current?.draw(c.step, c.p, c.t, lens.current);
             return;
           }
-          fight.advance();
+          advanceAuto();
           wait(false);
         }
         c.step++;
@@ -341,14 +356,23 @@ export function Battle({
   ]);
   const actor = turn?.actor ?? (frame.tick ? -1 : frame.actor);
   const marked = (i: number) =>
-    eligible(i) &&
-    (option?.skill.group || option?.targets.length === 1 || i === hover);
+    i === focused ||
+    (eligible(i) &&
+      (option?.skill.group || option?.targets.length === 1 || i === hover));
   function targetButton(i: number) {
-    if (!eligible(i)) return null;
+    if (!eligible(i) && !canFocus(i)) return null;
     return (
       <button
         className="pickTarget"
-        aria-label={"Target " + fighterName(ids, i)}
+        aria-label={(auto ? "Focus " : "Target ") + fighterName(ids, i)}
+        aria-pressed={auto ? i === focused : undefined}
+        title={
+          auto
+            ? i === focused
+              ? "Clear focus"
+              : "Focus attacks when in reach"
+            : undefined
+        }
         onPointerEnter={() => hoverUnit(i)}
         onPointerLeave={() => hoverUnit(-1)}
         onFocus={() => hoverUnit(i)}
@@ -582,10 +606,15 @@ export function Battle({
       )}
       {line(4)}
       {!classic && (
-        <div className={"field" + (eligible(hover) ? " aiming" : "")}>
+        <div
+          className={
+            "field" + (eligible(hover) || canFocus(hover) ? " aiming" : "")
+          }
+        >
           <canvas
             ref={canvas}
             aria-label="3D battlefield"
+            data-auto={auto}
             data-camera={diagonal ? "diagonal" : "overhead"}
             data-zoom={zoom}
           />

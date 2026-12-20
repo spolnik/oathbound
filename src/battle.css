@@ -564,7 +564,11 @@ button.autoBattle[aria-checked="true"] i {
   border-radius: 5px;
   cursor: crosshair;
 }
-.fighter .pickTarget {
+.fighter .pickTarget[aria-pressed] {
+  border: 0;
+  background: transparent;
+}
+.fighter .pickTarget:not([aria-pressed]) {
   border: 1px dashed #c3ad8266;
 }
 .fighter.marked .pickTarget,
