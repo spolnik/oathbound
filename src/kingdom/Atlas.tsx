@@ -26,7 +26,7 @@ import { armies, activeId, companyAt, type Army } from "./armies";
 import { Wagon } from "./Wagon";
 import { hidden, woodland, convoyPace } from "./warfare";
 import { roadBadge } from "./ironhold";
-import { Crown, Pickaxe, Anchor, Coins } from "lucide-react";
+import { Wheat, Tent, Crown, Pickaxe, Anchor, Coins } from "lucide-react";
 import { flag, nameOf } from "./diplomacy";
 import { passages } from "./depths";
 import { Face } from "../ui";
@@ -34,6 +34,7 @@ import { names } from "../game";
 import { tiers } from "./town";
 import { campaign, home, sites, type Side } from "./realms";
 import {
+  difficulty,
   navigation,
   observed,
   left,
@@ -758,19 +759,33 @@ export function Atlas({
               v.kind === campaign[w.chapter].aim &&
               !player.seals.includes(id) &&
               w.day >= v.next;
-            const label = castleTown(w.chapter, id)
-              ? "Castle town"
-              : v.kind === "F"
-                ? halls[hallIndex(w.chapter, id, v)]
-                : v.kind === "P"
-                  ? guard
-                    ? "Guarded bridge"
-                    : "Open bridge"
-                  : v.kind === "C"
-                    ? v.name
-                    : sites[v.kind];
+            const seat = w.road?.seats.includes(id);
+            const grain =
+              w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
+            const camp = grain >= 0 && owner === 1 - grain && v.fortified;
+            const label = camp
+              ? "Siege camp"
+              : grain >= 0
+                ? grain === 0
+                  ? "Ironhold grain"
+                  : "Royal grain"
+                : seat
+                  ? "Council seat"
+                  : castleTown(w.chapter, id)
+                    ? "Castle town"
+                    : v.kind === "F"
+                      ? halls[hallIndex(w.chapter, id, v)]
+                      : v.kind === "P"
+                        ? guard
+                          ? "Guarded bridge"
+                          : "Open bridge"
+                        : v.kind === "C"
+                          ? v.name
+                          : sites[v.kind];
             const tag = roadBadge(w, id);
             const shown =
+              grain >= 0 ||
+              seat ||
               selected === id ||
               hover === id ||
               castleTown(w.chapter, id) ||
@@ -845,7 +860,7 @@ export function Atlas({
                 {guard && (
                   <span className="ward">
                     <Swords size={16} />
-                    {w.patrols.includes(id) ? "Patrol" : v.level}
+                    {w.patrols.includes(id) ? "Patrol" : difficulty(w, id)}
                   </span>
                 )}
                 {goal && <span className="goldStar">✦</span>}
@@ -882,7 +897,18 @@ export function Atlas({
                     {names[w.portents.boss.id]}
                   </span>
                 )}
-                {shown && <span className="mapName">{label}</span>}
+                {shown && (
+                  <span className="mapName">
+                    {camp ? (
+                      <Tent size={14} />
+                    ) : grain >= 0 ? (
+                      <Wheat size={14} />
+                    ) : seat ? (
+                      <Crown size={14} />
+                    ) : null}
+                    {label}
+                  </span>
+                )}
               </button>
             );
           })}

@@ -10,6 +10,10 @@ export const grainDays = 4;
 export const cutRoads = (w: World, defender: Side) =>
   w.road?.supply[defender].filter((id) => w.map[id].owner === 1 - defender) ??
   [];
+export const campHealing = 30;
+export function siegeCamp(w: World, attacker: Side) {
+  return cutRoads(w, attacker === 0 ? 1 : 0).find((id) => w.map[id].fortified);
+}
 export function merchants(w: World, defender: Side) {
   return (
     w.road?.seats.filter((id) => {

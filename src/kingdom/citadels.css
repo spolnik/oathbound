@@ -64,3 +64,54 @@
   width: clamp(38px, 18vw, 220px);
   accent-color: #e4b25c;
 }
+
+.siegeForecast dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 0;
+  background: linear-gradient(110deg, #35271b88, #1b1b20);
+  border: 1px solid var(--border);
+}
+.siegeForecast dl div {
+  text-align: center;
+  padding: 8px 0;
+}
+.siegeForecast dl div + div {
+  border-left: 1px solid var(--border);
+}
+.siegeForecast dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.siegeForecast dd {
+  margin: 3px 0 0;
+  color: #ffdea3;
+  font:
+    700 13px Cinzel,
+    serif;
+}
+.siegeChoice .siegeForecast button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin: 4px 0;
+  padding: 7px 9px;
+  border: 1px solid #bc966248;
+  color: #efdfc3;
+  background: #0003;
+}
+.siegeForecast button strong {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 12px;
+}
+.siegeForecast button:hover {
+  border-color: var(--gold);
+  background: #906c3626;
+}
+.mapPlace .mapName svg {
+  vertical-align: -3px;
+  margin-right: 5px;
+  color: #ffdb91;
+}

@@ -1,3 +1,4 @@
+import { campHealing } from "./relief";
 import { Courier, Dispatches } from "./Dispatches";
 import { TurnBanner } from "./TurnBanner";
 import { localYield } from "./supply";
@@ -54,7 +55,12 @@ import {
   BookOpen,
 } from "lucide-react";
 import { cutRoads, reliefAtRisk, villageWatch, imported } from "./relief";
-import { CrownProgress, CrownPanel, PeaceConference } from "./CrownPanel";
+import {
+  SiegeForecast,
+  CrownProgress,
+  CrownPanel,
+  PeaceConference,
+} from "./CrownPanel";
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
@@ -428,6 +434,25 @@ function Realm({
             <small>{result.title}</small>
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
             <Report fight={result.fight} />
+            {pending?.breach && (
+              <p className="risk">
+                {pending.attacker ? "Rival" : "Your"} assault ·{" "}
+                {pending.breach.health.filter(Boolean).length}/4 standing ·{" "}
+                {pending.breach.health
+                  .map((f) =>
+                    f ? Math.max(1, Math.round(f * 100)) + "%" : "fallen",
+                  )
+                  .join(" · ")}
+                <br />
+                {pending.breach.camp === undefined
+                  ? "No siege camp. Gate losses carry into the keep."
+                  : "Treated by surgeons from " +
+                    w.map[pending.breach.camp].name +
+                    " (+" +
+                    campHealing +
+                    "% HP)."}
+              </p>
+            )}
             <ParleyPanel w={w} edit={edit} />
             {reward && result.fight.won ? (
               <>
@@ -1175,6 +1200,9 @@ function Destination({
   const visible = sight(w, 0).has(selected);
   const income = production[v.kind];
   const active = weekly.includes(v.kind) && v.next > w.day;
+  const defense =
+    capital && w.road ? gateStats(w, 0, 0, selected, true) : undefined;
+
   const gate = capital && !ready(w, 0);
   const affordable = !!cost && !route?.days;
   const partial = !!route?.today.length && !affordable;
@@ -1245,7 +1273,16 @@ function Destination({
           grain village ·{" "}
           {villageWatch(w, 0, selected)
             ? "Defeat its watch to weaken the gate."
-            : "Hold to control the road."}
+            : v.owner !== null &&
+                v.owner < 2 &&
+                w.road.supply[1 - v.owner].includes(selected)
+              ? (v.fortified
+                  ? "Siege camp"
+                  : "Fortify to establish a siege camp") +
+                " · +" +
+                campHealing +
+                "% HP to all attackers after the breach."
+              : "Hold to control the road."}
         </p>
       )}
       {w.road && type === "field" && reliefAtRisk(w, 0, selected) && (
@@ -1317,15 +1354,10 @@ function Destination({
                 ? " and 9% max HP to all defenders."
                 : ". Breach quickly to silence towers."}{" "}
               Walls block 28% of strikes until breached.
-              {capital && w.road && (
-                <>
-                  {" "}
-                  Gate strength {gateStats(w, 0, 0, selected, true).max} · Tower{" "}
-                  {gateStats(w, 0, 0, selected, true).tower}% HP. Seize supply
-                  villages to weaken both.
-                </>
-              )}
             </p>
+            {defense && (
+              <SiegeForecast w={w} defense={defense} locate={locate} />
+            )}
           </div>
         )}
       {v.kind === "F" && (

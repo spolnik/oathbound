@@ -1,6 +1,10 @@
+import { home } from "./realms";
+import type { Siege } from "../combat";
 import { Face } from "../ui";
 import {
   buyGrain,
+  campHealing,
+  siegeCamp,
   grainCost,
   grainDays,
   merchants,
@@ -11,7 +15,7 @@ import {
   type Settlement,
 } from "./relief";
 import { useRef } from "react";
-import { Crown, MapPin, X } from "lucide-react";
+import { Crown, MapPin, Tent, Wheat, X } from "lucide-react";
 import type { World } from "./world";
 import {
   promises,
@@ -231,14 +235,16 @@ export function CrownPanel({
                 <p>No independent supplier remains at peace with Ironhold.</p>
               ))}
           </div>
-          <h2>Take Highcastle</h2>
+          <h2>Besiege {visit(home[1])}</h2>
           <p>
             {siegeRight(w, 0)
               ? "Your siege engineer is ready."
               : "Control any iron mine or upgrade the Blacksmith to tier II to hire a siege engineer."}{" "}
             Break the gates, then beat the returning defenders. Each supply
-            village you seize removes 95 gate strength and 5 percentage points
-            of tower damage. Your own villages protect Ironhold the same way.
+            village you seize silences one archer and removes 95 gate strength
+            and 5 percentage points of tower damage. Gate casualties carry into
+            the keep. Fortify a captured grain village to restore {campHealing}%
+            HP to all attackers, including the fallen. Both rulers can do this.
           </p>
         </div>
       </dialog>
@@ -284,5 +290,71 @@ export function PeaceConference({
         </div>
       </section>
     </main>
+  );
+}
+
+export function SiegeForecast({
+  w,
+  defense,
+  locate,
+}: {
+  w: World;
+  defense: Siege;
+  locate: (id: number) => void;
+}) {
+  const camp = siegeCamp(w, 0);
+  const rounds = Math.ceil(defense.max / defense.force);
+  return (
+    <section className="siegeForecast" aria-label="Siege forecast">
+      <dl>
+        <div>
+          <dt>Gate</dt>
+          <dd>{defense.max} HP</dd>
+        </div>
+        <div>
+          <dt>Breach</dt>
+          <dd>Round {rounds}</dd>
+        </div>
+        <div>
+          <dt>Volleys</dt>
+          <dd>{defense.tower ? rounds - 1 : 0}</dd>
+        </div>
+      </dl>
+      <p>
+        {!defense.tower || rounds === 1
+          ? "The tower won’t fire."
+          : "Each volley hits " +
+            defense.archers +
+            " " +
+            (defense.archers === 1 ? "knight" : "knights") +
+            " for " +
+            defense.tower +
+            "% HP while guards live."}
+      </p>
+      {w.road!.supply[1].map((id) => {
+        const v = w.map[id],
+          taken = v.owner === 0;
+        return (
+          <button key={id} onClick={() => locate(id)}>
+            {taken && v.fortified ? <Tent size={15} /> : <Wheat size={15} />}
+            {v.name}
+            <strong>
+              {taken ? (v.fortified ? "Camp" : "Captured") : "+1 archer"}
+            </strong>
+          </button>
+        );
+      })}
+      <p>
+        {camp === undefined
+          ? "Gate casualties carry into the keep. Fortify either captured village to restore " +
+            campHealing +
+            "% HP to all attackers, including the fallen."
+          : "Surgeons at " +
+            w.map[camp].name +
+            " restore " +
+            campHealing +
+            "% HP after the breach and rally the fallen."}
+      </p>
+    </section>
   );
 }

@@ -91,7 +91,11 @@ function trial(seed, veteran, strategy) {
         stats.sieges++;
         if (q.attacker) stats.defended++;
       }
-      if (q.type === "last") stats.firstBreach ??= day;
+      if (q.type === "last") {
+        stats.firstBreach ??= day;
+        if (q.breach?.camp !== undefined) stats.camp ??= day;
+        if (q.breach?.health.includes(0)) stats.outnumbered ??= day;
+      }
       if (q.type === "field" && c.supply.flat().includes(q.at)) stats.relief++;
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
@@ -227,6 +231,7 @@ function trial(seed, veteran, strategy) {
     }
     record();
   }
+  delete stats.previousSite;
   return {
     ...stats,
     won: w.winner ?? "timeout",

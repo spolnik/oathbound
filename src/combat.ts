@@ -64,6 +64,7 @@ export type Siege = {
   max: number;
   force: number;
   tower: number;
+  archers?: number;
 };
 export type Frame = {
   slots?: number[];
@@ -98,6 +99,8 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  // Health at the breach, indexed by battlefield slot (both companies can attack).
+  initialHealth?: number[];
   tactics?: Tactics;
   siege?: Siege;
   orders?: FieldOrder[];
@@ -270,13 +273,11 @@ export function createBattle(
         : "in " + (3 - (actions % 3)) + " actions")
     );
   };
-  const hp = units.map((u, i) =>
-    run && i < 4
-      ? run.health[i]
-        ? Math.max(1, Math.round(u.hp * run.health[i]))
-        : 0
-      : u.hp,
-  );
+  const hp = units.map((u, i) => {
+    const fraction =
+      run && i < 4 ? run.health[i] : (field?.initialHealth?.[i] ?? 1);
+    return fraction ? Math.max(1, Math.round(u.hp * fraction)) : 0;
+  });
   const notices = new Set<string>();
   const deaths: { i: number; source: number; poison: boolean }[] = [];
   const intercepts: { source: number; guard: number; damage: number }[] = [];
@@ -826,13 +827,28 @@ export function createBattle(
     aftermath();
     const captain = living(!s.friendly)[0];
     if (!s.gate || !s.tower || captain === undefined) return;
-    const i = attackers[(round - 1) % attackers.length],
-      bolt = hp.map(() => 0);
-    bolt[i] = -hurt(captain, i, (units[i].hp * s.tower) / 100, false);
-    record(captain, "Watchtower · " + names[ids[i]], bolt, [i], {
-      tick: "passive",
-      volley: "tower",
-    });
+    const line = living(s.friendly);
+    const targetsHit = Array.from(
+      { length: Math.min(s.archers ?? 1, line.length) },
+      (_, j) => line[(round - 1 + j) % line.length],
+    );
+    if (!targetsHit.length) return;
+    const bolt = hp.map(() => 0);
+    for (const i of targetsHit)
+      bolt[i] = -hurt(captain, i, (units[i].hp * s.tower) / 100, false);
+    record(
+      captain,
+      "Watchtower · " +
+        (targetsHit.length > 1
+          ? targetsHit.length + " archers"
+          : names[ids[targetsHit[0]]]),
+      bolt,
+      targetsHit,
+      {
+        tick: "passive",
+        volley: "tower",
+      },
+    );
     aftermath();
   }
   function checkGoal(end = false) {

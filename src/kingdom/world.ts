@@ -2,6 +2,8 @@ import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
 import {
   buyGrain,
+  campHealing,
+  siegeCamp,
   cutRoads,
   merchants,
   villageWatch,
@@ -186,6 +188,7 @@ export type Lord = {
 };
 import { clearChamber, passages, sentries, type Underground } from "./depths";
 export type Challenge = {
+  breach?: { health: number[]; camp?: number };
   replay?: boolean;
   foreign?: number;
   incoming?: boolean;
@@ -797,6 +800,13 @@ export function makeBattle(
         : fieldTeam(company.save.team),
   };
   return createBattle(save, 0, random, mode, undefined, {
+    initialHealth:
+      type === "last" && challenge.breach
+        ? Array.from(
+            { length: 8 },
+            (_, slot) => challenge.breach!.health[slot - 4 * attacker] ?? 1,
+          )
+        : undefined,
     tactics: prepare(w, ally, at, save.team, below),
     siege: below ? undefined : siegePlan(w, challenge, ally),
     orders: [
@@ -1229,6 +1239,30 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     selectArmy(w, other(attacker), 0);
     revealArmy(w.sides[other(attacker)]);
     w.pending = { attacker, at, type: "last" };
+    if (w.road) {
+      // Against automatic militia the invaders always occupy the first four slots.
+      const offset = duel ? attacker * 4 : 0;
+      const camp = siegeCamp(w, attacker);
+      const health = hp
+        .slice(offset, offset + 4)
+        .map((current, i) =>
+          Math.min(
+            1,
+            current / fight.units[offset + i].hp +
+              (camp === undefined ? 0 : campHealing / 100),
+          ),
+        );
+      w.pending.breach = { health, camp };
+      note(
+        w,
+        (camp === undefined
+          ? "No siege camp"
+          : "Surgeons from " + w.map[camp].name) +
+          " · " +
+          health.filter(Boolean).length +
+          " attackers enter the keep.",
+      );
+    }
     w.sides[other(attacker)].position = at;
     delete w.sides[other(attacker)].destination;
   } else {
@@ -1440,7 +1474,11 @@ export function govern(w: World, s: Side) {
   }
   governEconomy(w, s);
   aiContract(w, s);
-  p.engine = hasBranch(w.sides[other(s)], "Bastion") ? "Ram" : "Catapult";
+  p.engine =
+    hasBranch(w.sides[other(s)], "Bastion") ||
+    (w.road && cutRoads(w, other(s)).length < 2)
+      ? "Ram"
+      : "Catapult";
   for (const c of charters)
     if (!p.branches?.[c.id])
       specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
@@ -1505,6 +1543,9 @@ export function govern(w: World, s: Side) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7)
     p.garrison = reserves(p).slice(0, 4);
+  const outpost = cutRoads(w, other(s))[0];
+  if (outpost !== undefined && siegeCamp(w, s) === undefined)
+    fortify(w, s, outpost);
   const exposed = w.map
     .flatMap((v, i) =>
       v.owner === s && production[v.kind] && !v.fortified ? [i] : [],

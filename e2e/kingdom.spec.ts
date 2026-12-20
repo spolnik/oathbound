@@ -1586,3 +1586,39 @@ test("Kingdoms pays for emergency grain in the war council and persists the cost
   await button(page, "Close council").click();
   await expect(page.getByLabel("Gold 50", { exact: true })).toBeVisible();
 });
+
+test("Kingdoms forecasts tower volleys and turns captured grain into a siege camp", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const village = w.road!.supply[1][0];
+  w.map[village].owner = 0;
+  w.map.find((v) => v.kind === "O")!.owner = 0;
+  w.sides[0].seen.push(village, 26);
+  w.sides[0].wood = w.sides[0].stone = 30;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  async function forecast() {
+    await button(page, /War council/).click();
+    await page.locator(".succession h2 button").click();
+    await expect(page.locator(".siegeForecast")).toBeVisible();
+  }
+  await forecast();
+  const report = page.locator(".siegeForecast");
+  await expect(report).toContainText("Round 3");
+  await button(page, "Catapult").click();
+  await expect(report).toContainText("Round 5");
+  await report.locator("button").first().click();
+  await button(page, "Fortify estate").click();
+  await expect(
+    page.locator('[data-site="' + village + '"] .mapName'),
+  ).toHaveText("Siege camp");
+  await forecast();
+  await expect(report).toContainText("Surgeons");
+  await expect(report).toContainText("30%");
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".cache/siege-camp.jpg" });
+});

@@ -106,6 +106,7 @@ export function gateStats(
     force:
       (engine === "Ram" ? 100 : 47) +
       (hasBranch(lord, "Siege foundry") ? 30 : 0),
+    archers: 1 + roads,
     tower:
       w.portents?.index === 7
         ? 0
