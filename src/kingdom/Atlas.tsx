@@ -449,6 +449,7 @@ export function Atlas({
           selected === w.opening?.report?.at ||
           selected === w.opening?.mill ||
           selected === w.opening?.payroll ||
+          w.dispatches?.some((d) => d.target === selected) ||
           nav.supply.isolated.includes(selected) ||
           nav.areas.has(selected) ||
           w.road?.seats.includes(selected) ||

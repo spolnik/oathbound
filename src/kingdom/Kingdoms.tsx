@@ -1,3 +1,4 @@
+import { Courier, Dispatches } from "./Dispatches";
 import { TurnBanner } from "./TurnBanner";
 import { localYield } from "./supply";
 import { BuildingArt } from "./BuildingArt";
@@ -66,6 +67,7 @@ import { Company } from "../Company";
 import { Commands, Council } from "./Command";
 import {
   armies,
+  companyLimit,
   activeId,
   companyAt,
   deployedElsewhere,
@@ -786,6 +788,9 @@ function Realm({
                     }}
                   />
                 )}
+              {tab === "Map" && !journey && !turn && (
+                <Courier w={w} edit={edit} open={() => navigate("Chronicle")} />
+              )}
               <button
                 className="weekBadge"
                 onClick={() => navigate("Chronicle")}
@@ -1843,7 +1848,7 @@ function Town({
       </div>
       <button className="secondary" onClick={manage}>
         <Flag size={16} />
-        Field command · {armies(p).length}/{tier} armies
+        Field command · {armies(p).length}/{companyLimit(w, 0)} armies
       </button>
       <section className="charters">
         <small>
@@ -1909,6 +1914,7 @@ function Journal({
       </small>
       <h1>War chronicle</h1>
       <SeedLabel w={w} />
+      <Dispatches w={w} locate={locate} />
       <RoadStories w={w} locate={locate} />
       <TalesPanel {...{ w, edit, locate }} />
       <p>{c.story}</p>

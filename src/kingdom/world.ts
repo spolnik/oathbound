@@ -1,4 +1,5 @@
 import { parley, refit, refuge, type Parley } from "./aftermath";
+import { writeDispatch, type Dispatch } from "./dispatch";
 import { supplyLines } from "./supply";
 import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
@@ -214,6 +215,7 @@ import {
   roadDawn,
 } from "./ironhold";
 export type World = {
+  dispatches?: Dispatch[];
   parley?: Parley;
   spared?: number[];
   opening?: Opening;
@@ -1394,6 +1396,7 @@ function* upkeep(w: World) {
     (text) => note(w, text),
   );
   successionDawn(w, (t) => note(w, t));
+  if (monday && w.grand) writeDispatch(w, supplies(w, 0).isolated);
   if (w.winner === undefined) yield* courtSteps(w, (t) => note(w, t));
   reconcile(w, (t) => note(w, t));
 }

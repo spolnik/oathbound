@@ -135,3 +135,22 @@ it("makes the ferry a paid two-way route for both rulers without bypassing the l
   expect(left(w.sides[1])).toBe(250 - ferryFare);
   expect(w.map[a].owner).toBe(1);
 });
+
+it("keeps a historical weekly dispatch and a recovery route for the lost payroll", async () => {
+  const { endDay } = await import("../src/kingdom/world");
+  const w = trial();
+  w.day = 7;
+  endDay(w);
+  expect(w.dispatches?.[0]).toMatchObject({
+    title: "A broken seal",
+    target: w.road!.seats[0],
+    day: 8,
+  });
+  const paper = structuredClone(w.dispatches![0]);
+  w.day = 14;
+  w.map[w.road!.supply[0][0]].owner = 1;
+  endDay(w);
+  expect(w.dispatches).toHaveLength(2);
+  expect(w.dispatches![0].target).toBe(w.road!.supply[0][0]);
+  expect(w.dispatches![1]).toEqual(paper);
+});

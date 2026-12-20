@@ -1,0 +1,144 @@
+import { campaign, home } from "./realms";
+import { season } from "./tales";
+import type { World } from "./world";
+import { names, scenery } from "../game";
+export type Dispatch = {
+  day: number;
+  title: string;
+  report: string;
+  target?: number;
+  art: string;
+  victories: number;
+  estates: number;
+  season: string;
+  read?: boolean;
+};
+export function writeDispatch(w: World, cut: number[]) {
+  if (
+    !w.grand ||
+    w.winner !== undefined ||
+    w.day <= 1 ||
+    w.day % 7 !== 1 ||
+    w.dispatches?.[0]?.day === w.day
+  )
+    return;
+  const [p] = w.sides,
+    c = campaign[w.chapter],
+    road = w.road,
+    prior = w.dispatches?.[0];
+  const estates = w.map.filter((v) => v.owner === 0 && v.kind !== "C").length;
+  const edition = {
+    day: w.day,
+    victories: p.wins,
+    estates,
+    season: season(w)[0],
+  };
+  const file = (
+    title: string,
+    report: string,
+    target?: number,
+    art = scenery[w.chapter],
+  ) => {
+    (w.dispatches ??= []).unshift({ ...edition, art, report, target, title });
+    w.dispatches.length = Math.min(12, w.dispatches.length);
+  };
+  const lost = road?.supply[0].find((i) => w.map[i].owner === 1);
+  if (road?.ceremony) {
+    const { side, dawn } = road.ceremony;
+    return file(
+      side ? "A crown for Darius" : "The bells of Ironhold",
+      side
+        ? "His delegates gather on day " +
+            dawn +
+            ". Seize a pledged town or cut its road before the bells ring."
+        : "Keep three delegates safe until dawn on day " +
+            dawn +
+            ". Post a company at a cut-off town to escort its delegate.",
+      road.pledges[side][0],
+      "court",
+    );
+  }
+  if (lost !== undefined)
+    return file(
+      "Highcastle has our grain",
+      "Rival soldiers have taken " +
+        w.map[lost].name +
+        ". Take it back to strengthen the gate. If both villages fall, a field defeat can end the war.",
+      lost,
+      "keep",
+    );
+  if (w.day === 8 && w.opening?.purse === "lost")
+    return file(
+      "A broken seal",
+      "The paymaster slipped past the patrols with 520 gold for Darius. The ferrymen will still back you if you rebuild their landing.",
+      road?.seats[0],
+      "road",
+    );
+  if (cut.length)
+    return file(
+      "The silent road",
+      "No wagon came from " +
+        w.map[cut[0]].name +
+        ". The estate sends just a third of its main yield. Clear a road home to restore deliveries.",
+      cut[0],
+      "road",
+    );
+  if (p.contract?.stage === "map" && p.contract.target !== undefined)
+    return file(
+      "A road in faded ink",
+      "Your allies have marked " +
+        w.map[p.contract.target].name +
+        " on the old chart. Search the site to recover the Moonshard.",
+      p.contract.target,
+      "book",
+    );
+  if (road) {
+    if (road.intention === "Conquest")
+      return file(
+        "The siege train",
+        "Darius has ordered the engines west. Post a garrison at Ironhold and keep both grain villages out of his hands.",
+        home[0],
+        "keep",
+      );
+    if (road.intention === "Surrender")
+      return file(
+        "A war of hunger",
+        "Darius means to starve the capital. Guard your two supply villages before challenging him in the field.",
+        road.supply[0][0],
+        "road",
+      );
+    const seat =
+      road.pledges[1][0] ?? road.seats.find((i) => w.map[i].owner !== 0);
+    if (seat !== undefined)
+      return file(
+        "The price of a vote",
+        "Darius is courting the towns. " +
+          w.map[seat].name +
+          " can deny him a delegate. Take the town, then fulfil its request in the war council.",
+        seat,
+        "court",
+      );
+  }
+  if (w.portents?.boss) {
+    const { at, id } = w.portents.boss;
+    return file(
+      "Tracks at dawn",
+      names[id] +
+        " was sighted at " +
+        w.map[at].name +
+        ". Check the latest sighting before setting out for the bounty.",
+      at,
+      "ashwing",
+    );
+  }
+  const change = estates - (prior?.estates ?? 0);
+  file(
+    c.homeland + " sends word",
+    change > 0
+      ? "We hold " +
+          change +
+          " more estates than last week. Keep the roads open to protect their income."
+      : c.story,
+    home[0],
+  );
+}

@@ -1,0 +1,65 @@
+.courierPost {
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(115deg, #492f22e6, #181927d6),
+    url(/book.webp) center/cover;
+  border: 1px solid #ba925c74;
+  border-radius: 4px;
+}
+.courierPost button:first-child {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  padding: 9px 10px;
+  gap: 3px;
+  flex: 1;
+}
+.courierPost button:last-child {
+  padding: 10px;
+  align-self: stretch;
+}
+.courierPost button:hover {
+  background: #ffdfa612;
+}
+.courierPost small,
+.warLetters small {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  color: #f7ce87;
+  text-transform: uppercase;
+}
+.courierPost strong {
+  font:
+    600 14px Cinzel,
+    serif;
+  color: #fff4db;
+}
+.warLetters article {
+  background-position: center;
+  background-size: cover;
+  padding: 20px;
+  margin: 12px 0;
+  border: 1px solid #94735188;
+  border-radius: 5px;
+  text-shadow: 0 2px 6px #000;
+}
+.warLetters article p {
+  max-width: 460px;
+  margin: 5px 0 10px;
+  color: #edebea;
+}
+.warLetters article div {
+  font-size: 12px;
+  color: #d4be9e;
+}
+.warLetters article .link {
+  margin: 10px 0 0;
+  padding: 5px 0;
+}
+.warLetters summary {
+  cursor: pointer;
+  padding: 7px 0;
+  color: #d9c3a2;
+  font-size: 13px;
+}

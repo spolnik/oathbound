@@ -1495,3 +1495,34 @@ test("Kingdoms anchors both currencies by End turn and announces moving rulers b
   await expect(page.locator(".turnBanner")).toHaveCount(0);
   await expect(button(page, "End turn")).toBeEnabled();
 });
+
+test("Kingdoms dismisses a weekly report, preserves it on reload and locates the named town", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.day = 7;
+  w.seenScenes = [0, 1, 2];
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 7").click();
+  await button(page, "End turn").click();
+  await expect(page.locator(".courierPost")).toContainText("A broken seal");
+  await button(page, "Dismiss dispatch").click();
+  await expect(page.locator(".courierPost")).toHaveCount(0);
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 8").click();
+  await expect(page.locator(".courierPost")).toHaveCount(0);
+  await button(page, "Chronicle").click();
+  await expect(page.locator(".warLetters")).toContainText("520 gold");
+  await page.screenshot({
+    path: ".cache/weekly-letter.jpg",
+    animations: "disabled",
+  });
+  await page.locator(".warLetters button").first().click();
+  await expect(page.locator(".destination")).toContainText(
+    w.map[w.road!.seats[0]].name,
+  );
+});
