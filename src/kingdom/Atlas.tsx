@@ -436,7 +436,10 @@ export function Atlas({
   }, []);
   useLayoutEffect(() => {
     focus(
-      (recenter > 0 && nav.areas.has(selected)) ||
+      (recenter > 0 &&
+        (nav.areas.has(selected) ||
+          w.road?.seats.includes(selected) ||
+          w.road?.supply.flat().includes(selected))) ||
         selected === w.portents?.boss?.at ||
         selected === player.contract?.target ||
         selected === w.hall?.rescueAt ||

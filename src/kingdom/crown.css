@@ -1,0 +1,106 @@
+.decree {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  background: linear-gradient(90deg, #181222, #3b2944, #171124);
+  border: 1px solid #ae825375;
+  font-size: 13px;
+  color: #ffda90;
+}
+.succession {
+  width: min(720px, 96vw);
+  max-height: 92dvh;
+  background: #101722;
+  color: #eddfca;
+  border: 1px solid #bc9960;
+  padding: 0;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.succession::backdrop {
+  background: #040912ce;
+  backdrop-filter: blur(4px);
+}
+.succession section {
+  position: relative;
+  padding: 28px 8% 12px 5%;
+  background:
+    linear-gradient(90deg, #091222fa, #11192866),
+    linear-gradient(0deg, #101722, transparent 90%),
+    url(/atlas/chronicles.png) left 4% / 200% auto;
+}
+.succession > div {
+  padding: 0 5% 22px;
+}
+.succession h1,
+.succession h2 {
+  color: #ffdc95;
+  margin: 7px 0;
+}
+.succession h2 {
+  font-size: 20px;
+  margin-top: 18px;
+}
+.succession p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #d9d4ca;
+  margin: 6px 0 12px;
+}
+.townVotes article {
+  display: grid;
+  grid-template-columns: 1fr 2fr 130px;
+  gap: 6px;
+  align-items: center;
+  background: linear-gradient(90deg, #242a36, #19202c);
+  margin: 4px 0;
+  border-left: 2px solid #967246;
+  padding: 7px 12px;
+}
+.townVotes article > div {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+.townVotes .secondary,
+.succession .link {
+  font-size: 13px;
+  padding: 4px;
+}
+.townVotes span,
+.townVotes small,
+.royalRoad {
+  font-size: 12px;
+  color: #cbcbd1;
+}
+.succession .primary {
+  margin: 12px auto;
+  font-size: 14px;
+}
+.royalRoad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.royalRoad b {
+  min-width: 84px;
+}
+@media (max-width: 580px) {
+  .townVotes article {
+    grid-template-columns: 1fr 1.5fr;
+    font-size: 13px;
+  }
+  .townVotes .secondary {
+    grid-column: span 2;
+  }
+  .royalRoad b {
+    width: 100%;
+  }
+  .succession h1 {
+    font-size: 24px;
+  }
+}

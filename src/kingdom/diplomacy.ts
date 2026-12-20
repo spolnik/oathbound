@@ -98,6 +98,8 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
         v.owner === null &&
         production[v.kind] &&
         !castleTown(w.chapter, i) &&
+        !w.road?.seats.includes(i) &&
+        !w.road?.supply.flat().includes(i) &&
         i !== 19 &&
         i !== 25
           ? [i]

@@ -1214,6 +1214,12 @@ test("Kingdoms Grand reveals districts and retains its scale after reload", asyn
   await expect(page.locator(".districtTitle")).toHaveText("Ironhold Vale");
   await expect(page.locator(".overland")).toHaveCSS("width", "7980px");
   await page.screenshot({ path: ".cache/grand.jpg" });
+  await page.getByRole("button", { name: /War council/ }).click();
+  const council = page.getByRole("dialog", { name: "War council" });
+  await expect(council.locator("article")).toHaveCount(5);
+  await expect(council.getByText("Call the council · 0/3")).toBeDisabled();
+  await page.screenshot({ path: ".cache/council.jpg" });
+  await button(page, "Close council").click();
   const mini = page.getByLabel("Minimap", { exact: true });
   await mini.click({ position: { x: 12, y: 8 } });
   await expect(page.locator(".districtTitle")).toHaveText("Abbey Uplands");

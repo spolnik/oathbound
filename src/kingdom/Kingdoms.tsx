@@ -49,6 +49,7 @@ import {
   Swords,
   BookOpen,
 } from "lucide-react";
+import { CrownProgress, CrownPanel } from "./CrownPanel";
 import { TavernPanel } from "./TavernPanel";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
@@ -511,11 +512,15 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? c.citadel +
-              " has fallen. Veteran difficulty and " +
+            ? (w.road?.ending
+                ? w.road.ending + " secured your claim. "
+                : c.citadel + " has fallen. ") +
+              "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
-            : names[c.enemy] + " has taken " + c.homeland + "."}
+            : w.road?.ending
+              ? "Darius won by " + w.road.ending.toLowerCase() + "."
+              : names[c.enemy] + " has taken " + c.homeland + "."}
         </p>
         <strong>
           {p.wins} victories · {save.roster.length} recruits · {p.built.length}{" "}
@@ -729,6 +734,17 @@ function Realm({
                   inspect={(id) => {
                     choose(id);
                     navigate("Knights");
+                  }}
+                />
+              )}
+              {w.road && !journey && (
+                <CrownPanel
+                  w={w}
+                  edit={edit}
+                  locate={(id) => {
+                    navigate("Map");
+                    select(id);
+                    center((n) => n + 1);
                   }}
                 />
               )}
@@ -1195,18 +1211,25 @@ function Destination({
             <>
               <Goals w={w} />
               <p className="risk">
-                Before the siege ·{" "}
-                {[
-                  campaign[w.chapter].target > p.seals.length &&
-                    campaign[w.chapter].target -
-                      p.seals.length +
-                      " more chapter sites",
-                  holdings(w, 0) < 5 && 5 - holdings(w, 0) + " more estates",
-                  p.wins < requiredWins(w) &&
-                    requiredWins(w) - p.wins + " more victories",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {w.road ? (
+                  "Hold an iron mine or build a tier II Blacksmith to employ a siege engineer."
+                ) : (
+                  <>
+                    Before the siege ·{" "}
+                    {[
+                      campaign[w.chapter].target > p.seals.length &&
+                        campaign[w.chapter].target -
+                          p.seals.length +
+                          " more chapter sites",
+                      holdings(w, 0) < 5 &&
+                        5 - holdings(w, 0) + " more estates",
+                      p.wins < requiredWins(w) &&
+                        requiredWins(w) - p.wins + " more victories",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </>
+                )}
               </p>
             </>
           ) : (
@@ -1266,6 +1289,7 @@ function Destination({
   );
 }
 function Goals({ w }: { w: World }) {
+  if (w.road) return <CrownProgress w={w} />;
   const p = w.sides[0],
     c = campaign[w.chapter];
   return (
@@ -1769,8 +1793,15 @@ function Journal({
         open ground 16 and rough ground 23. Diagonal steps cost about 40% more.
         Unspent movement expires at dawn. Stables add 125, 175 or 225 points
         each day as they improve. Explore the mist to reveal sites and caches.
-        Capture mines and villages to fund your castle. Each crown needs five
-        estates, the chapter objective and {requiredWins(w)} victories to siege.
+        Capture mines and villages to fund your castle.{" "}
+        {w.road ? (
+          "The war council tracks three paths to the throne. An iron mine or a tier II Blacksmith enables a siege."
+        ) : (
+          <>
+            Each crown needs five estates, the chapter objective and{" "}
+            {requiredWins(w)} victories to siege.
+          </>
+        )}{" "}
         Both sides must break the gate and beat the returning army.
       </p>
       <p>
@@ -1822,8 +1853,9 @@ function Journal({
       </p>
       <h2>Castle upgrades</h2>
       <p>
-        Finish all nine buildings at tier I to reinforce your keep in five days.
-        Upgrade all nine to tier II to build a stone citadel in seven days.
+        {w.grand
+          ? "Build any five timber buildings to reinforce your keep. Six reinforced buildings and a campaign seal, town specialization or ten victories unlock the citadel."
+          : "Finish all nine buildings at tier I to reinforce your keep in five days. Upgrade all nine to tier II to build a stone citadel in seven days."}{" "}
         Buildings keep their current bonuses until the upgrade finishes at dawn.
         For ordinary buildings you can hire extra builders at 65 gold per day
         saved to finish tomorrow.

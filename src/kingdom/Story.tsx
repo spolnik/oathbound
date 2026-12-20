@@ -172,6 +172,33 @@ const scripts = [
     ],
   ],
 ];
+export function endingScript(w: World, scene: number) {
+  const kind = w.road?.ending;
+  if (!kind || scene < 3 || kind === "Conquest") return;
+  if (kind === "Coronation")
+    return scene === 3
+      ? [
+          "Five stools and a crown",
+          "The ferrymen have carried a stool from each council hall. You kneel on the cobbles between them. The crown passes from hand to hand before it reaches your head.",
+          "They made me swear to leave the square open. They’ll meet here again every spring.",
+        ]
+      : [
+          "The bells of Highcastle",
+          "Three bells sound across the water. By the time your riders reach the steps, the last council clerk has signed. Darius sends the crown guard home.",
+          "They chose me. I can afford to let you live.",
+        ];
+  return scene === 3
+    ? [
+        "The price of bread",
+        "At the old mill, Darius lays his sword beside a sack of flour. His last demand is safe passage for the bakers. You give him the keys to the granaries instead.",
+        "By dawn we had the ovens going. His men ate beside ours.",
+      ]
+    : [
+        "An empty granary",
+        "You hear the scrape of a wooden scoop against stone. There is nothing left to divide. The last rider brings a fresh loaf and the terms of surrender.",
+        "Feed them first. They can swear their oaths tomorrow.",
+      ];
+}
 export function unlocked(w: World) {
   const count = w.sides[0].seals.length;
   const list = [0];
@@ -199,7 +226,8 @@ export function Story({
   const chapter = w.chapter,
     c = campaign[chapter],
     speaker = scene === 1 || scene === 3 ? c.team[0] : c.enemy;
-  const [title, narration, quote] = scripts[chapter][scene];
+  const [title, narration, quote] =
+    endingScript(w, scene) ?? scripts[chapter][scene];
   return (
     <dialog
       className={"storyTheatre theatre" + chapter}
@@ -286,7 +314,7 @@ export function StoryShelf({ w }: { w: World }) {
       {unlocked(w).map((i) => (
         <button key={i} className="link" onClick={() => setView(i)}>
           <Play size={14} />
-          {scripts[w.chapter][i][0]}
+          {(endingScript(w, i) ?? scripts[w.chapter][i])[0]}
         </button>
       ))}
       {view !== undefined && (

@@ -111,5 +111,8 @@ export function grandMap(chapter: number, seed: string) {
     // Keep an unbroken north/south route on each river bank and at both capitals.
     if (v.z < 8 && ([0, 7, 8, 14].includes(v.x) || roll() > 0.28)) link(k + 15);
   }
+  if (chapter === 0) {
+    for (const k of [20, 114, 82, 47, 77, 57, 87]) map[grid.get(k)!].kind = "V";
+  }
   return map;
 }

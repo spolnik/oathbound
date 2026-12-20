@@ -181,7 +181,17 @@ import {
 } from "./strategy";
 import { inscribe } from "./treasure";
 import { welcomeRecruit, refreshHall, type Hall } from "./tavern";
+import {
+  type Succession,
+  charter,
+  crownPriority,
+  endFieldWar,
+  reconcile,
+  siegeRight,
+  successionDawn,
+} from "./crown";
 export type World = {
+  road?: Succession;
   hall?: Hall;
   seenScenes?: number[];
   maneuver?: Maneuver;
@@ -232,9 +242,11 @@ export const holdings = (w: World, side: Side) =>
 export const requiredWins = (w: Pick<World, "chapter" | "veteran">) =>
   16 + w.chapter + (w.veteran ? 4 : 0);
 export const ready = (w: World, s: Side) =>
-  w.sides[s].wins >= requiredWins(w) &&
-  holdings(w, s) >= 5 &&
-  w.sides[s].seals.length >= campaign[w.chapter].target;
+  w.road
+    ? siegeRight(w, s)
+    : w.sides[s].wins >= requiredWins(w) &&
+      holdings(w, s) >= 5 &&
+      w.sides[s].seals.length >= campaign[w.chapter].target;
 export const leader = (w: World, s: Side) =>
   s === 0 ? "Your company" : names[campaign[w.chapter].enemy];
 export const wounded = (w: World, s: Side, id: number) =>
@@ -468,6 +480,11 @@ export function startWorld(
     log: [],
     patrols: [],
   };
+  if (grand && chapter === 0) {
+    w.road = charter(w.map);
+    for (const p of w.sides)
+      p.seen.push(...w.road.seats, ...w.road.supply.flat());
+  }
   foundCouncil(w, count, () => lord(1));
   explore(w, 0);
   explore(w, 1);
@@ -778,6 +795,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     }
     delete v.trap;
     v.owner = s;
+    reconcile(w, (t) => note(w, t));
     delete v.fortified;
     note(w, leader(w, s) + " took " + sites[v.kind] + " · " + v.name + ".");
   }
@@ -1031,6 +1049,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     );
   } else if (type === "last" && attackingWin) {
     w.winner = victor;
+    if (w.road) w.road.ending = "Conquest";
     v.owner = victor;
     p.position = at;
     note(w, leader(w, victor) + " won the war for " + v.name + ".");
@@ -1057,6 +1076,11 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       explore(w, victor);
     }
   }
+  if (type === "field" && endFieldWar(w, victor))
+    note(
+      w,
+      "The relief army fell. The starving court has offered its surrender.",
+    );
   const e = society(w, victor);
   if (e.house === "undead")
     e.charge += hp.filter(
@@ -1216,7 +1240,9 @@ function upkeep(w: World) {
     (s, i) => threatened(w, i, s),
     (text) => note(w, text),
   );
-  courtTurns(w, (t) => note(w, t));
+  successionDawn(w, (t) => note(w, t));
+  if (w.winner === undefined) courtTurns(w, (t) => note(w, t));
+  reconcile(w, (t) => note(w, t));
 }
 
 export const catchUp = welcomeRecruit;
@@ -1374,7 +1400,11 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       return {
         at,
         path,
-        value: value + priority(at) - nav.dist[nav.board.at(at)] / 40,
+        value:
+          value +
+          priority(at) +
+          crownPriority(w, at) -
+          nav.dist[nav.board.at(at)] / 40,
       };
     })
     .sort((a, b) => b.value - a.value);
@@ -1465,7 +1495,12 @@ export function finishBattle(w: World, fight: LiveBattle) {
 export function honours(w: World) {
   const p = w.sides[0];
   return [
-    w.winner === 0 && "Conqueror",
+    w.winner === 0 &&
+      (w.road?.ending === "Coronation"
+        ? "Crowned by council"
+        : w.road?.ending === "Surrender"
+          ? "Peacemaker"
+          : "Conqueror"),
     w.winner === 0 && w.veteran && "Veteran",
     p.built.length === buildings.length && "Master builder",
     holdings(w, 0) >= 10 && "High steward",
