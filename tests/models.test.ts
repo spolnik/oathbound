@@ -417,6 +417,33 @@ test("Karth beard volume spans both cheeks and the chin with metalwork on the lo
   }
 });
 
+test("Lethwyn leaves stay attached to the mantle, shoulder plates and shield", async () => {
+  for (const id of [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 49, 50, 51]) {
+    const root = await scene("knights/" + id);
+    const joints = new Set<string>();
+    const stones = new Box3();
+    root.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      if (part.material.name.startsWith("Laurel"))
+        joints.add(part.parent!.userData.rigJoint);
+      if (
+        part.parent?.userData.rigJoint === "Head" &&
+        part.material.name.startsWith("Crystal")
+      )
+        stones.expandByObject(part);
+    });
+    const expected = ["ArmR", "ArmL", "Mantle"];
+    if (![21, 22, 23, 26].includes(id)) expected.push("Spine");
+    if (id === 51) expected.push("GripL");
+    expect(joints, names[id]).toEqual(new Set(expected));
+    if (id === 50) expect(stones.isEmpty()).toBe(true);
+    if (id === 51) {
+      expect(stones.min.z).toBeLessThan(-0.06);
+      expect(stones.max.z).toBeGreaterThan(0.1);
+    }
+  }
+});
+
 test("Edric's loose hair stays inside the rolled edge of the crown", async () => {
   const root = await scene("knights/10");
   let samples = 0;
@@ -694,7 +721,10 @@ test.each(mages)(
 test("equipping a closed helmet covers the crown and nape without changing another recruit", async () => {
   const { dress } = await import("../src/arena/equipment");
   const { makeGear, sets } = await import("../src/game");
-  for (const id of [1, 11, 17, 29, 31, 34, 36, 38, 40, 42, 43, 45]) {
+  for (const id of [
+    1, 11, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 34, 36, 38, 40,
+    42, 43, 45,
+  ]) {
     const original = await scene("knights/" + id);
     original.traverse((node) => {
       if (node.userData.rigJoint) node.name = node.userData.rigJoint;

@@ -97,6 +97,24 @@ for (const mobile of [false, true]) {
     });
     for (const [chapter, names] of [
       [
+        "II · Elves",
+        [
+          "Lethiel",
+          "Oryn",
+          "Nimue",
+          "Talan",
+          "Eirwen",
+          "Faelar",
+          "Sylra",
+          "Ithil",
+          "Vaelis",
+          "Caladren",
+          "Naeris",
+          "Aelthorn",
+          "King Aurelion",
+        ],
+      ],
+      [
         "IV · Goblins & hobgoblins",
         ["Korr", "Nix", "Zetha", "Rakka", "King Mardok"],
       ],

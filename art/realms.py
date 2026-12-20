@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import knights as k
 import karth
+import lethwyn
 import surfaces
 from human_head import Shape, head_grid, eye_grid
 from armour import rgb
@@ -82,17 +83,16 @@ SHIELDS = {
 # Compatible rest poses from the original rigid armor workshop.
 POSES = {"Guardian": 8, "Ranger": 1, "Reaver": 7, "Cleric": 6}
 TWO_HANDED = {38, 54}
-BEARDS = {26, 46, 57}
+BEARDS = {46, 57}
 KING = {51, 55, 59}
 GEMS = {
-    21: "9e4bfc",
+    **lethwyn.STONES,
     26: "2ef4a0",
     32: "43bcff",
     36: "ff4512",
     38: "2472a6",
     41: "91ef49",
     46: "ffae22",
-    49: "49e9ff",
     53: "cd6afb",
     57: "adff26",
 }
@@ -115,6 +115,8 @@ def solid(key, color, metal=0, glow=0):
 
 class Fitting:
     casting_hand = None
+    leaf_mantle = lethwyn.mantle
+    leaf_shield = lethwyn.shield
 
     def __init__(self, unit):
         self.__dict__.update(unit)
@@ -125,6 +127,22 @@ class Fitting:
         self.small = self.race == "Goblin"
         self.hob = self.race == "Hobgoblin"
         self.elf = self.race == "Elf"
+        self.leaf_collar = self.elf and self.id not in (21, 22, 23, 26)
+        if self.elf:
+            self.hair = lethwyn.HAIR[self.id][0]
+            self.leaf_alloy = solid(
+                "Laurel" + self.name,
+                {
+                    19: "566633",
+                    20: "475939",
+                    24: "935829",
+                    25: "532337",
+                    28: "427249",
+                    49: "184141",
+                    51: "976632",
+                }.get(self.id, self.metal),
+                0.63,
+            )
         self.female = unit.get("stance") == "seraph"
         self.pose = (
             10
@@ -350,6 +368,11 @@ class Fitting:
                 14,
             )
             k.ring(self.trim, 0, 765, 0, 142, 95, 1.6, 14)
+        if self.elf:
+            if self.leaf_collar:
+                k.part = "Spine"
+                lethwyn.collar(self)
+            lethwyn.pauldrons(self)
         if self.id in (48, 59, 58, 40):
             k.steel = k.pauldron
             for sign in (-1, 1):
@@ -440,6 +463,9 @@ class Fitting:
             # Use real forehead skin above the temple, never an ear or sky.
             px *= np.interp(gy, [0, 0.13, 0.29, 0.36, 1], [0.28, 0.52, 0.87, 1, 1])
             py = np.maximum(py, eye - spacing * 1.53)
+        if self.elf:
+            # Stay within the hairline of the painting above the outer brow.
+            px *= np.interp(gy, [0, 0.24, 0.31, 0.36, 1], [0.3, 0.55, 0.80, 1, 1])
         face = read(px * spacing / 15, py)
         if self.style in ("bald", "crest"):
             # The forehead can contain runes or a helmet. Use the cheek tone
@@ -479,6 +505,15 @@ class Fitting:
                 gy, [0, 0.37, 0.49, 0.62, 0.7, 1], [0.87, 0.87, 0.72, 0.73, 0.90, 0.90]
             )
             weight *= np.clip((limit - abs(a)) * 4.6, 0, 1)
+        if self.elf:
+            # End the projection at skin before the temple or ear picks up
+            # painted rim light from adjacent hair.
+            limit = np.interp(
+                gy, [0, 0.33, 0.41, 0.58, 0.7, 1], [0.68, 0.77, 0.78, 0.64, 0.72, 0.85]
+            )
+            weight *= np.clip((limit - abs(a)) * 5, 0, 1)
+            if self.id in (27, 28, 49, 51):
+                weight *= np.clip((gy - 0.268) * 27, 0, 1)
         color = face * weight[..., None] + skin * shade[..., None] * (
             1 - weight[..., None]
         )
@@ -568,7 +603,7 @@ class Fitting:
                 y = 110 - lift * t**0.86 + (16 if self.small else 13) * h * thick
                 z = 10 - 18 * t + (7 * cos(a) + rim - 2) * thick
                 light = 0.15 + 0.09 * cos(a) + 0.145 * rim + 0.14 * t
-                if self.id in (40, 42, 43, 45, 59):
+                if self.elf or self.id in (40, 42, 43, 45, 59):
                     # An arched upper rim with a secondary fold in the bowl.
                     y -= (8 if self.small else 4) * sin(t * pi)
                     fold = exp(-(((h - 0.36 + 0.7 * t) / 0.15) ** 2)) * max(0, cos(a))
@@ -848,6 +883,9 @@ class Fitting:
         )
         k.fiber_mat = k.painted_material("Tresses" + self.name, k.LOCK, hair)
         base = solid("Roots" + self.name, self.hair)
+        if self.elf:
+            lethwyn.hair(self, base)
+            return
         if self.style == "crest":
             self.war_crest()
         elif self.id in karth.BEARDS and self.style != "bald":
@@ -1127,6 +1165,9 @@ class Fitting:
 
     def regalia(self):
         uid = self.id
+        if self.elf:
+            lethwyn.diadem(self)
+            return
         if uid == 52:
             karth.warden_helm()
             k.loft(
@@ -1208,10 +1249,10 @@ class Fitting:
                 )
             k.cord("Goose", [(0, 68, 46), (0, 89, 44)], [11, 4])
             return
-        if self.rank < 4 and uid not in (23, 35):
+        if self.rank < 4 and uid != 35:
             return
         king = uid in KING
-        alloy = "Onyx" if uid in (59, 54, 49) else self.trim
+        alloy = "Onyx" if uid in (59, 54) else self.trim
 
         def band(a, y, d):
             return ((self.wide + 5 + d) * sin(a), y, (49 + d) * cos(a) - 3)
@@ -1242,27 +1283,7 @@ class Fitting:
             2.3,
         )
         for s in (-1, 1):
-            if uid == 51:
-                for j in range(4):
-                    bx = s * (12 + 7 * j)
-                    pts = [
-                        (bx, 74, 45 - j * 4),
-                        (bx * 1.1, 56, 42 - j * 4),
-                        (bx * 1.53, 43 - 2 * j, 33 - j * 5),
-                        (bx * 1.27, 29 - 2 * j, 29 - j * 4),
-                        (bx * 1.51, 13 - 2 * j, 21 - j * 4),
-                    ]
-                    k.cord("Gold", pts, [4, 3.8, 2.4, 1.9, 0.2])
-                    k.cord(
-                        "Gold",
-                        [
-                            pts[2],
-                            (bx * 1.53 + 9 * s, 34, 32 - j * 5),
-                            (bx * 1.53 + 12 * s, 23, 29 - j * 4),
-                        ],
-                        [2.5, 1.6, 0.1],
-                    )
-            elif uid in (54, 58):
+            if uid in (54, 58):
                 k.cord(
                     alloy,
                     [
@@ -1299,13 +1320,7 @@ class Fitting:
                         [2.5, 3.6, 0.1],
                         6,
                     )
-        if uid == 27:
-            k.cord(
-                "Iron",
-                [(13 * sin(a / 10), 64 + 13 * cos(a / 10), 49) for a in range(-23, 24)],
-                [0.2 + 3.1 * cos(a * pi / 47) for a in range(-23, 24)],
-            )
-        if uid in (28, 47):
+        if uid == 47:
             for i in range(14):
                 a = tau * i / 14
                 k.cord(
@@ -1316,7 +1331,7 @@ class Fitting:
         if uid in (38, 54):
             karth.lozenge(0, 75, 49, 10, self.jewel, "Iron")
             return
-        k.jewel(0, 68 if uid == 28 else 77, 49, 10 if king else 7, self.jewel)
+        k.jewel(0, 77, 49, 10 if king else 7, self.jewel)
 
     def build(self):
         k.collection = bpy.data.collections.new(self.name)

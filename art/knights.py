@@ -693,7 +693,7 @@ def body():
             (1107, 817, 12, 10),
             40,
         )
-    elif idx not in SHAPES:
+    elif idx not in SHAPES and not (fitting and fitting.elf):
         loft(
             SKIN if not helm else DARK,
             [(112, 26, 24, 0, 0), (175, 27, 27, 0, 0), (219, 38, 34, 0, 0)],
@@ -1039,6 +1039,8 @@ def cloak():
         surface(inset[::sign], brocade)
     for t in (0.33, 0.41, 0.88):
         cord(trim, [yoke(j / 64 - 1, t)[:3] for j in range(129)], 0.74, 5)
+    if fitting and fitting.elf:
+        fitting.leaf_mantle(fold)
     if fitting and fitting.id >= 60:
         # The elemental courts fasten chains to the mantle itself. Follow
         # each fold to keep the fine chain visible from the back in motion.
@@ -1098,6 +1100,8 @@ def cloak():
                 ],
                 1.8,
             )
+        return
+    if fitting and fitting.leaf_collar:
         return
     if fitting and fitting.casting_hand:
         # The mage's pauldrons sit over the cape. Leave the brooch area
@@ -5776,6 +5780,8 @@ def shield(x, y, z):
         METAL,
         True,
     )
+    if fitting and fitting.elf:
+        fitting.leaf_shield(point)
     for r, size in ((1, 4), (0.93, 1.8)):
         cord(trim, [point(j * tau / 56, r)[:3] for j in range(57)], size)
     for j in range(24):
