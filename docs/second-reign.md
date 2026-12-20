@@ -46,7 +46,7 @@ After winning a chapter, choose **New run → Second Reign** and select that cha
 Earn a seal by completing part of the chapter objective. Open the ruler’s portrait under the day counter to choose once for this reign.
 
 - **Force** reduces the siege requirement by four victories. You still need five estates and the full chapter objective. The royal order lasts two turns.
-- **Accord** keeps the standard siege available. Earn all chapter seals and 12 to 17 victories depending on the realm, plus four on Veteran. Hold any two of three western seats through three consecutive dawns. The rival can retake them. Fewer than two at dawn resets the count. The royal order lasts one turn.
+- **Accord** keeps the standard siege available. Earn all chapter seals and 12 to 17 victories depending on the realm, plus four on Veteran. Your realm and its active allies must hold any two of three western seats through three consecutive dawns. A visiting army gives no credit. If an ally falls or its treaty lapses, its seats stop counting. The rival can retake them. Fewer than two at dawn resets the count. The royal order lasts one turn.
 
 | Sovereign | Capital | Order | Force | Accord |
 | --- | --- | --- | --- | --- |
@@ -68,4 +68,10 @@ Add `--rival` to test eastern starts. Add `--long --governed` for eight weeks of
 | Western, governed | 1,741 | 253 | 8 | 5 | 23 |
 | Eastern, governed | 1,841 | 270 | 10 | 0 | 26 |
 
-The baseline script ignores capitals and targets cheap fights. Its losses cannot establish player difficulty. The governed script still favours a reachable siege even when a negotiated ending is available. Only one eastern accord completed in this sample. Test a dedicated peace strategy, contested seats and longer wars before changing the victory thresholds.
+The baseline script ignores capitals and targets cheap fights. Its losses cannot establish player difficulty. The governed script still favours a reachable siege even when a negotiated ending is available. Only one eastern accord completed in this sample. The following trials test a dedicated strategy before changing the victory thresholds.
+
+### Committing to a route
+
+Run `node scripts/reign-trials.mjs --accord` or `node scripts/reign-trials.mjs --assault` for 36 eastern campaigns with a 90-turn limit. The player develops its capital and army, pursues chapter seals and follows known routes to blocking forces. The accord player defends the seats during talks. The assault player seeks a siege.
+
+In the original accord run the Golden Hart captured two seats on Charter0 by day 10. The player had to abandon its ally or abandon talks. Counting allied seats raised negotiated victories from 16 to 22 in the same 36 starts. One rival won on the frontier, 13 wars remained open and talks reset 31 times. All 13 unfinished wars had the necessary seals. The 36 assault runs saw 23 player assaults, 18 wins, two defeats and 16 unfinished wars. Review access to neutral territories and scouting on Epic maps before drawing conclusions about difficulty. The script never renegotiates its starting alliances.
