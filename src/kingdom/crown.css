@@ -104,3 +104,89 @@
     font-size: 24px;
   }
 }
+
+.grainPact {
+  margin-top: 16px;
+  background: #1a2131;
+  padding: 13px;
+  border: 1px solid #af946b54;
+}
+.grainPact .secondary {
+  margin: 4px;
+  padding: 8px;
+  font-size: 13px;
+}
+.peaceConference {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(15px, 4vw, 70px);
+  background:
+    linear-gradient(90deg, #050c15d6, #0c131dc7),
+    url(/court.webp) center/cover;
+}
+.peaceConference section {
+  width: min(755px, 100%);
+  background: linear-gradient(150deg, #111822eb, #151720f5);
+  border: 1px solid #ac8354;
+  box-shadow:
+    0 12px 55px #01081198,
+    inset 0 0 0 5px #090f17;
+  padding: clamp(20px, 4vw, 50px);
+}
+.peaceConference h1 {
+  font-size: clamp(30px, 4vw, 49px);
+  color: #ffe8b7;
+  margin: 12px 0;
+}
+.peaceConference blockquote {
+  margin: 16px 0;
+  color: #ead6bd;
+  font:
+    italic 20px/1.5 Georgia,
+    serif;
+}
+.peaceConference p,
+.peaceConference span {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #d0cdcc;
+}
+.peaceConference section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 15px;
+  margin-top: 25px;
+}
+.peaceConference button {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  text-align: left;
+  gap: 12px;
+  padding: 19px;
+  border: 1px solid #987653;
+  background: linear-gradient(140deg, #341f1b, #100f17);
+}
+.peaceConference button + button {
+  background: linear-gradient(135deg, #15303a, #0c141c);
+}
+.peaceConference button:is(:hover, :focus-visible) {
+  border-color: #f8cc85;
+  box-shadow: inset 0 0 25px #e1b05422;
+}
+.peaceConference .face {
+  width: 64px;
+}
+.peaceConference strong {
+  font:
+    600 19px Cinzel,
+    serif;
+  color: #ffdd97;
+}
+.peaceConference small {
+  letter-spacing: 0.11em;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #dda76c;
+}

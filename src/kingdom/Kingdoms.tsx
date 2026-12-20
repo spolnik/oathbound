@@ -53,7 +53,8 @@ import {
   Swords,
   BookOpen,
 } from "lucide-react";
-import { CrownProgress, CrownPanel } from "./CrownPanel";
+import { cutRoads, reliefAtRisk, villageWatch, imported } from "./relief";
+import { CrownProgress, CrownPanel, PeaceConference } from "./CrownPanel";
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
@@ -158,7 +159,11 @@ export function Kingdoms({
         if (quick) {
           const chosen = next.last ?? 0;
           const current = next.games[chosen];
-          if (!current || current.winner === undefined) {
+          if (
+            !current ||
+            current.winner === undefined ||
+            current.road?.terms === "unsigned"
+          ) {
             store(
               remember(
                 next,
@@ -220,6 +225,17 @@ export function Kingdoms({
             records: { ...book.records },
           };
           if (world.winner === undefined) recordWin(s, next);
+          if (
+            world.road?.terms === "unsigned" &&
+            next.winner === 0 &&
+            next.road?.terms &&
+            next.road.terms !== "unsigned"
+          ) {
+            s.treaty = next.road.terms;
+            const record = s.records[next.chapter];
+            if (record)
+              s.records[next.chapter] = { ...record, honours: honours(next) };
+          }
           store(s);
         }}
       />
@@ -477,7 +493,11 @@ function Realm({
                 {result.replay
                   ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
                   : w.winner === 1
-                    ? "The rival army has claimed your capital."
+                    ? w.road?.ending === "Surrender"
+                      ? "Your relief company has fallen. Ironhold surrenders."
+                      : w.road?.ending === "Coronation"
+                        ? "The council has crowned your rival."
+                        : "The rival army has claimed your capital."
                     : pending?.type === "last"
                       ? "The gates have fallen. Your marching party returns to defend the keep."
                       : reward?.routed
@@ -511,7 +531,9 @@ function Realm({
                     ? "Defend the keep"
                     : "Face the defending army"
                 : w.winner !== undefined
-                  ? "End campaign"
+                  ? w.road?.terms === "unsigned"
+                    ? "Negotiate peace"
+                    : "End campaign"
                   : w.depths?.party
                     ? "Return underground"
                     : "Return to map"}
@@ -576,6 +598,8 @@ function Realm({
       }
     />
   );
+  if (w.winner === 0 && w.road?.terms === "unsigned")
+    return <PeaceConference w={w} edit={edit} />;
   if (w.winner !== undefined)
     return (
       <main
@@ -843,6 +867,12 @@ function Realm({
                     center((n) => n + 1);
                   }}
                 />
+              )}
+              {w.road && cutRoads(w, 0).length === 2 && !imported(w, 0) && (
+                <p className="risk">
+                  Ironhold is blockaded. Keep Company I safe near your grain
+                  villages. Reclaim a village or buy grain in the war council.
+                </p>
               )}
               <Commands w={w} lead={lead} open={() => showCouncil(true)} />
               {tab === "Map" ? (
@@ -1209,6 +1239,24 @@ function Destination({
       {(v.kind === "F" || v.kind === "D") && (
         <ReplaySite w={w} at={selected} apply={apply} />
       )}
+      {w.road?.supply.flat().includes(selected) && (
+        <p className="risk">
+          {w.road.supply[0].includes(selected) ? "Ironhold" : "Highcastle"}{" "}
+          grain village ·{" "}
+          {villageWatch(w, 0, selected)
+            ? "Defeat its watch to weaken the gate."
+            : "Hold to control the road."}
+        </p>
+      )}
+      {w.road && type === "field" && reliefAtRisk(w, 0, selected) && (
+        <p className="risk">A defeat here will force Ironhold to surrender.</p>
+      )}
+      {w.road &&
+        type === "field" &&
+        companyAt(w.sides[1], selected)?.id === 0 &&
+        reliefAtRisk(w, 1, selected, 0) && (
+          <p>Defeat the relief company here to force surrender.</p>
+        )}
       <AtCrossroads {...{ w, selected, locate, edit }} />
       {w.hall?.rescueAt === selected &&
         !w.hall.freed &&

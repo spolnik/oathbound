@@ -1,3 +1,10 @@
+import {
+  cutImports,
+  imported,
+  reliefAtRisk,
+  type Grain,
+  type Settlement,
+} from "./relief";
 import { companyAt } from "./armies";
 import { supplies, type World } from "./world";
 import type { Side, Place } from "./realms";
@@ -11,6 +18,8 @@ export type Succession = {
   ceremony?: { side: Side; dawn: number };
   intention: Claim;
   ending?: Claim;
+  grain?: Partial<Record<Side, Grain>>;
+  terms?: Settlement | "unsigned";
 };
 export const promises = [
   ["The ferrymen", "Rebuild the landing", "wood", 10],
@@ -101,6 +110,7 @@ export function proclaim(w: World, s: Side) {
 export function reconcile(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road) return;
+  cutImports(w, log);
   for (const s of [0, 1] as const) {
     const live = seatsHeld(w, s);
     if (live.length < road.pledges[s].length)
@@ -160,6 +170,7 @@ export function successionDawn(w: World, log: (t: string) => void) {
 export function crownPriority(w: World, at: number) {
   const road = w.road;
   if (!road || w.map[at]?.owner === 1) return 0;
+  if (imported(w, 0)?.at === at) return 240;
   if (road.pledges[0].includes(at)) return road.ceremony?.side === 0 ? 300 : 55;
   if (road.supply[1].includes(at) && w.map[at].owner === 0) return 196;
   if (road.intention === "Surrender" && road.supply[0].includes(at)) return 78;
@@ -172,9 +183,16 @@ export function crownPriority(w: World, at: number) {
     return 60;
   return 0;
 }
-export function endFieldWar(w: World, s: Side) {
-  if (!w.road || w.winner !== undefined || severed(w, s) < 2) return false;
+export function endFieldWar(w: World, s: Side, at?: number) {
+  if (
+    !w.road ||
+    w.winner !== undefined ||
+    at === undefined ||
+    !reliefAtRisk(w, s === 1 ? 0 : 1, at)
+  )
+    return false;
   w.winner = s;
   w.road.ending = "Surrender";
+  if (s === 0) w.road.terms = "unsigned";
   return true;
 }

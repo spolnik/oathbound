@@ -1,3 +1,15 @@
+import { Face } from "../ui";
+import {
+  buyGrain,
+  grainCost,
+  grainDays,
+  merchants,
+  cutRoads,
+  imported,
+  signTerms,
+  treaties,
+  type Settlement,
+} from "./relief";
 import { useRef } from "react";
 import { Crown, MapPin, X } from "lucide-react";
 import type { World } from "./world";
@@ -17,7 +29,7 @@ const counters = {
   Conquest:
     "His captains are marching for Ironhold. Deny him iron and reinforce the capital.",
   Surrender:
-    "He wants to cut your two supply roads. Guard their villages and avoid a field defeat.",
+    "He wants to cut your two supply roads. Guard the grain villages. Keep your first company safe if both are lost.",
 };
 export function CrownProgress({ w }: { w: World }) {
   const c = w.road!;
@@ -56,6 +68,8 @@ export function CrownPanel({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const c = w.road!;
+  const supplier = merchants(w, 0),
+    threat = cutRoads(w, 0).length;
   const present = delegates(w, 0),
     votes = present.length;
   const visit = (id: number) => (
@@ -82,7 +96,9 @@ export function CrownPanel({
             " · " +
             (c.ceremony.dawn - w.day) +
             " days"
-          : "War council · " + votes + " of 3 votes"}
+          : threat
+            ? "War council · " + threat + "/2 roads lost"
+            : "War council · " + votes + " of 3 votes"}
       </button>
       <dialog ref={ref} className="succession" aria-label="War council">
         <section>
@@ -160,9 +176,10 @@ export function CrownPanel({
           </button>
           <h2>Force surrender</h2>
           <p>
-            Occupy both of Highcastle’s supply villages, then defeat Darius’s
-            army in the field while you hold them. Reclaim either of your own
-            villages to prevent the same fate.
+            On either side, take both grain villages first. Then defeat Company
+            I at either village or within ten tiles of it. A reserve company
+            cannot surrender the kingdom. Recapture a village to lift a
+            blockade.
           </p>
           {c.supply.map((list, s) => (
             <div className="royalRoad" key={s}>
@@ -174,6 +191,46 @@ export function CrownPanel({
               ))}
             </div>
           ))}
+          <div className="grainPact">
+            <h3>Emergency grain</h3>
+            <p>
+              Once per war, after losing a grain village, pay an independent
+              town {grainCost} gold to prevent surrender for {grainDays} days.
+              Seizing the supplier cuts the shipments.
+            </p>
+            {([0, 1] as const).map((s) => {
+              const order = imported(w, s);
+              return order ? (
+                <p key={s}>
+                  {s ? "Highcastle" : "Ironhold"} supplied by {visit(order.at)}{" "}
+                  until dawn on day {order.until}.
+                </p>
+              ) : c.grain?.[s] ? (
+                <p key={s}>
+                  {s ? "Highcastle" : "Ironhold"} ·{" "}
+                  {c.grain[s]?.intercepted
+                    ? "Shipments intercepted"
+                    : "Contract expired"}
+                </p>
+              ) : null;
+            })}
+            {!!threat &&
+              !c.grain?.[0] &&
+              (supplier.length ? (
+                supplier.map((i) => (
+                  <button
+                    className="secondary"
+                    key={i}
+                    disabled={w.sides[0].save.gold < grainCost}
+                    onClick={() => edit((next) => buyGrain(next, 0, i))}
+                  >
+                    Buy from {w.map[i].name} · {grainCost} gold
+                  </button>
+                ))
+              ) : (
+                <p>No independent supplier remains at peace with Ironhold.</p>
+              ))}
+          </div>
           <h2>Take Highcastle</h2>
           <p>
             {siegeRight(w, 0)
@@ -186,5 +243,46 @@ export function CrownPanel({
         </div>
       </dialog>
     </>
+  );
+}
+
+export function PeaceConference({
+  w,
+  edit,
+}: {
+  w: World;
+  edit: (fn: (draft: World) => void) => void;
+}) {
+  return (
+    <main className="peaceConference">
+      <section>
+        <small>The King's Road · Day {w.day} · Victory</small>
+        <h1>The last sack of flour</h1>
+        <blockquote>
+          “My sword is yours. Give my bakers a way home and my children a name
+          they can keep.”
+        </blockquote>
+        <p>
+          Darius waits at the mill. The guilds have drawn up two treaties. The
+          one you seal determines who can join you in Grand Blackwood.
+        </p>
+        <div>
+          {(Object.keys(treaties) as Settlement[]).map((choice) => {
+            const option = treaties[choice];
+            return (
+              <button
+                key={choice}
+                onClick={() => edit((next) => signTerms(next, choice))}
+              >
+                <Face id={option.id} />
+                <strong>{option.label}</strong>
+                <span>{option.terms}</span>
+                <small>Seal the treaty · {option.honour}</small>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </main>
   );
 }

@@ -63,7 +63,7 @@ export function writeDispatch(w: World, cut: number[]) {
       "Highcastle has our grain",
       "Rival soldiers have taken " +
         w.map[lost].name +
-        ". Take it back to strengthen the gate. If both villages fall, a field defeat can end the war.",
+        ". Take it back to strengthen the gate. If both villages fall, a defeat for Company I near either village can end the war.",
       lost,
       "keep",
     );

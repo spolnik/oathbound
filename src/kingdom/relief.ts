@@ -1,0 +1,172 @@
+import { activeId } from "./armies";
+import { pact } from "./diplomacy";
+import { land, range } from "./land";
+import { type Side, home } from "./realms";
+import type { World } from "./world";
+
+export type Grain = { at: number; until: number; intercepted?: boolean };
+export const grainCost = 450;
+export const grainDays = 4;
+export const cutRoads = (w: World, defender: Side) =>
+  w.road?.supply[defender].filter((id) => w.map[id].owner === 1 - defender) ??
+  [];
+export function merchants(w: World, defender: Side) {
+  return (
+    w.road?.seats.filter((id) => {
+      const owner = w.map[id].owner;
+      return (
+        owner === null ||
+        (owner >= 2 &&
+          !w.sides[owner].court?.fallen &&
+          pact(w, owner, defender).status !== "War")
+      );
+    }) ?? []
+  );
+}
+export function imported(w: World, defender: Side) {
+  const order = w.road?.grain?.[defender];
+  if (
+    order &&
+    !order.intercepted &&
+    order.until > w.day &&
+    w.map[order.at]?.owner !== 1 - defender
+  )
+    return order;
+}
+export function buyGrain(w: World, defender: Side, at: number) {
+  const road = w.road,
+    treasury = w.sides[defender].save;
+  if (
+    !road ||
+    w.pending ||
+    w.winner !== undefined ||
+    road.grain?.[defender] ||
+    !cutRoads(w, defender).length ||
+    treasury.gold < grainCost ||
+    !merchants(w, defender).includes(at)
+  )
+    return false;
+  treasury.gold -= grainCost;
+  const owner = w.map[at].owner;
+  if (owner !== null) w.sides[owner].save.gold += grainCost;
+  const until = w.day + grainDays;
+  (road.grain ??= {})[defender] = { at, until };
+  w.log.unshift(
+    "Day " +
+      w.day +
+      " · " +
+      w.map[at].name +
+      " will supply " +
+      w.map[home[defender]].name +
+      " until dawn on day " +
+      until +
+      ".",
+  );
+  return true;
+}
+export function cutImports(w: World, log: (message: string) => void) {
+  for (const defender of [0, 1] as const) {
+    const route = w.road?.grain?.[defender];
+    if (
+      !route ||
+      route.intercepted ||
+      w.day >= route.until ||
+      w.map[route.at].owner !== 1 - defender
+    )
+      continue;
+    route.intercepted = true;
+    log("The grain shipments from " + w.map[route.at].name + " have stopped.");
+  }
+}
+// A field battle must take place at a supply village or its gates. The first
+// company carries the royal banner and cannot be disbanded.
+export function atBlockade(w: World, defender: Side, at: number) {
+  const b = land(w.chapter, w.seed, w.grand);
+  return !!w.road?.supply[defender].some(
+    (i) => b.region[b.at(at)] === i || range(b.at(at), b.at(i), b.cols) <= 10,
+  );
+}
+export function reliefAtRisk(
+  w: World,
+  defender: Side,
+  at: number,
+  company = activeId(w.sides[defender]),
+) {
+  return (
+    !!w.road &&
+    company === 0 &&
+    cutRoads(w, defender).length === 2 &&
+    !imported(w, defender) &&
+    atBlockade(w, defender, at)
+  );
+}
+// An invader meets local watchmen even if the village has never been visited.
+export function villageWatch(w: World, attacker: Side, at: number) {
+  return (
+    !!w.road?.supply[1 - attacker].includes(at) &&
+    w.map[at].owner !== attacker &&
+    (w.map[at].owner === null || w.map[at].owner === 1 - attacker)
+  );
+}
+export type Settlement = "wardens" | "freeTowns";
+export const treaties = {
+  wardens: {
+    label: "Keep Darius as warden",
+    honour: "Two seals",
+    id: 8,
+    terms:
+      "His house keeps Highcastle under oath. Darius must ride with the next expedition into Blackwood.",
+  },
+  freeTowns: {
+    label: "Grant the towns their charter",
+    honour: "Free towns",
+    id: 1,
+    terms:
+      "Darius yields his lands and leaves by river. The ferrymen send Rowan to scout the ruins of Blackwood.",
+  },
+} as const;
+export function signTerms(w: World, choice: Settlement) {
+  if (
+    w.winner !== 0 ||
+    w.road?.ending !== "Surrender" ||
+    w.road.terms !== "unsigned" ||
+    !Object.hasOwn(treaties, choice)
+  )
+    return false;
+  w.road.terms = choice;
+  w.log.unshift("Day " + w.day + " · " + treaties[choice].terms);
+  return true;
+}
+export function inherit(w: World, choice: Settlement) {
+  const p = w.sides[0];
+  if (
+    w.chapter !== 1 ||
+    !w.grand ||
+    w.day !== 1 ||
+    w.inheritance ||
+    !Object.hasOwn(treaties, choice) ||
+    w.winner !== undefined ||
+    w.pending
+  )
+    return false;
+  const { id } = treaties[choice];
+  if (p.save.roster.includes(id)) return false;
+  w.inheritance = choice;
+  p.save.roster.push(id);
+  if (choice === "freeTowns") {
+    const b = land(w.chapter, w.seed, true);
+    const d = (i: number) => range(b.at(home[0]), b.at(i), b.cols);
+    const ruins = w.map
+      .flatMap((v, i) => (v.kind === "R" && !p.seen.includes(i) ? [i] : []))
+      .sort((a, b) => d(a) - d(b))
+      .slice(0, 2);
+    p.seen.push(...ruins);
+    (p.scouted ??= []).push(...ruins.map(b.at));
+  }
+  w.log.unshift(
+    choice === "wardens"
+      ? "Darius arrived from Highcastle to honour his oath. He is in reserve."
+      : "Rowan joined your reserves. Scouts marked two ruins on the map.",
+  );
+  return true;
+}

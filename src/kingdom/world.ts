@@ -1,5 +1,12 @@
 import { parley, refit, refuge, type Parley } from "./aftermath";
 import { writeDispatch, type Dispatch } from "./dispatch";
+import {
+  buyGrain,
+  cutRoads,
+  merchants,
+  villageWatch,
+  type Settlement,
+} from "./relief";
 import { supplyLines } from "./supply";
 import { land, search, range, terrainNames, bounty, hallIndex } from "./land";
 import {
@@ -215,6 +222,7 @@ import {
   roadDawn,
 } from "./ironhold";
 export type World = {
+  inheritance?: Settlement;
   dispatches?: Dispatch[];
   parley?: Parley;
   spared?: number[];
@@ -246,6 +254,7 @@ export type World = {
   opened?: { id: number; prize: string }[];
 };
 export type Chronicle = {
+  treaty?: Settlement;
   last?: number;
   playedAt?: number;
   archives?: { name: string; world: World; time: number }[];
@@ -630,6 +639,7 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (w.council && (flag(w, i) !== undefined || protectedSite(w, s, i)))
     return true;
   if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
+  if (villageWatch(w, s, i)) return true;
   if (castleTown(w.chapter, i)) return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
@@ -721,6 +731,7 @@ export function foes(w: World, challenge: Challenge) {
       : [lord, ...(d ? c.guards : c.team.slice(1)).slice(0, 3)];
   }
   if (holdingPrisoners(w, at)) return [14, 12, 13, 12];
+  if (villageWatch(w, attacker, at)) return [14, 12, 13, 18];
   if (v.fortified || castleTown(w.chapter, at)) return [14, 12, 13, 14];
   if (v.kind === "P") return [14, c.guards[0], 13, 18];
   if (v.kind === "D") return [16];
@@ -736,6 +747,8 @@ export function difficulty(w: World, i: number) {
   if (holdingPrisoners(w, i)) return 3 + Number(w.veteran);
   if (siteBoss(w, i) !== undefined)
     return Math.min(20, 3 + w.chapter + week(w) + (w.veteran ? 3 : 0));
+  if (w.road?.supply.flat().includes(i))
+    return Math.max(v.level, 8 + week(w) + (w.veteran ? 3 : 0));
   if (v.fortified) return 4 + week(w) + w.chapter + (w.veteran ? 3 : 0);
   return (
     (v.kind === "C"
@@ -1187,6 +1200,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     if (v?.fortified) note(w, "The defenders held " + v.name + ".");
     return;
   }
+  const surrendered = type === "field" && endFieldWar(w, victor, at);
   const caravan =
     q.underground === undefined ? cargoAt(w, loser, at) : undefined;
   if (caravan) note(w, payCargo(w, caravan, victor)!);
@@ -1225,7 +1239,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       explore(w, victor);
     }
   }
-  if (type === "field" && endFieldWar(w, victor))
+  if (surrendered)
     note(
       w,
       "The relief army fell. The starving court has offered its surrender.",
@@ -1420,6 +1434,10 @@ export function govern(w: World, s: Side) {
       if (!settle(w, raid)) break;
     }
   }
+  if (w.road && cutRoads(w, s).length && !w.road.grain?.[s]) {
+    const source = merchants(w, s)[0];
+    if (source !== undefined) buyGrain(w, s, source);
+  }
   governEconomy(w, s);
   aiContract(w, s);
   p.engine = hasBranch(w.sides[other(s)], "Bastion") ? "Ram" : "Catapult";
@@ -1539,8 +1557,18 @@ export function govern(w: World, s: Side) {
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
+  const losses = cutRoads(w, 1);
+  const relief = activeId(p) === 0 && losses.length > 0;
+  const distanceToBlockade = (at: number) =>
+    Math.min(
+      ...losses.map((i) =>
+        range(nav.board.at(at), nav.board.at(i), nav.board.cols),
+      ),
+    );
+  const approach = relief ? distanceToBlockade(p.position) : 0;
   const priority = (at: number) => {
     const enemy = companyAt(w.sides[0], at);
+    if (relief && losses.includes(at)) return 600;
     if (cargoAt(w, 0, at)) return 52;
     if (p.contract?.stage === "map" && at === p.contract.target) return 28;
     if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
@@ -1605,7 +1633,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         value:
           value +
           priority(at) +
-          crownPriority(w, at) -
+          crownPriority(w, at) +
+          (relief ? Math.min(70, approach - distanceToBlockade(at)) * 7 : 0) -
           nav.dist[nav.board.at(at)] / 40,
       };
     })
@@ -1617,7 +1646,10 @@ function moveRival(w: World, trace?: number[]) {
   const before = w.log[0];
   for (let turn = 0; turn < 3 && p.moves; turn++) {
     const nav = navigation(w, 1);
-    const tactic = turn === 0 && maneuverStep(w, nav);
+    const tactic =
+      turn === 0 &&
+      !(activeId(p) === 0 && cutRoads(w, 1).length) &&
+      maneuverStep(w, nav);
     if (tactic && (p.position === tactic.at || march(w, 1, tactic.at, trace))) {
       sighting(w, tactic.intent);
       break;
@@ -1739,6 +1771,8 @@ export function honours(w: World) {
         : w.road?.ending === "Surrender"
           ? "Peacemaker"
           : "Conqueror"),
+    w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
+    w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
     w.winner === 0 && w.veteran && "Veteran",
     p.built.length === buildings.length && "Master builder",
     holdings(w, 0) >= 10 && "High steward",

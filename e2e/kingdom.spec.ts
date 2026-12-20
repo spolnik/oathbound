@@ -1526,3 +1526,63 @@ test("Kingdoms dismisses a weekly report, preserves it on reload and locates the
     w.map[w.road!.seats[0]].name,
   );
 });
+
+test("Kingdoms negotiates the grain blockade, restores the treaty and sends a reserve to Blackwood", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  book.games[0] = w;
+  w.road!.ending = "Surrender";
+  w.road!.terms = "unsigned";
+  w.winner = 0;
+  w.seenScenes = [0, 1, 2];
+  book.records[0] = { wins: 1, best: 20 };
+  await seedWorld(page, book);
+  const click = async (name: string | RegExp) => button(page, name).click();
+  await click("Kingdoms");
+  await click("Negotiate peace");
+  await expect(page.locator(".peaceConference")).toBeVisible();
+  await page.screenshot({
+    path: ".cache/negotiation.jpg",
+    animations: "disabled",
+  });
+  await click(/Keep Darius as warden/);
+  await click("Skip story");
+  await expect(page.locator(".warEnd")).toContainText("Two seals");
+  await click("Campaigns");
+  await page.reload();
+  await click("Kingdoms");
+  await page.locator(".paintedRealms button").nth(1).click();
+  await click("Customize");
+  await page.getByLabel("Map size").selectOption("grand");
+  await expect(page.getByLabel(/Two seals/)).toBeChecked();
+  await click("Raise the banner");
+  await click("Skip story");
+  await click("Manage armies");
+  await expect(
+    page.getByRole("button", { name: "Assign Darius" }),
+  ).toBeVisible();
+});
+test("Kingdoms pays for emergency grain in the war council and persists the cost", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.map[w.road!.supply[0][0]].owner = 1;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const open = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await button(page, /War council/).click();
+  };
+  await open();
+  await page.locator(".grainPact button").first().click();
+  await expect(page.locator(".grainPact")).toContainText("day 5");
+  await page.reload();
+  await open();
+  await expect(page.locator(".grainPact")).toContainText("day 5");
+  await button(page, "Close council").click();
+  await expect(page.getByLabel("Gold 50", { exact: true })).toBeVisible();
+});

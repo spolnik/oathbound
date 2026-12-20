@@ -1,3 +1,4 @@
+import { inherit, treaties } from "./relief";
 import { ArchivesPanel } from "./ArchivesPanel";
 import type { Bookmark } from "./archives";
 import { useState } from "react";
@@ -108,6 +109,8 @@ export function CampaignMap({
     [seed, setSeed] = useState(""),
     [grand, setGrand] = useState(false),
     [hard, veteran] = useState(false);
+  const [legacy, carry] = useState(true);
+  const witness = id === 1 && grand ? book.treaty : undefined;
   const [confirm, replace] = useState<World>();
   function setup() {
     setHouse(w ? readSociety(w, 0).house : native(id));
@@ -118,7 +121,11 @@ export function CampaignMap({
     configure(true);
   }
   function begin(world: World, restore = false) {
-    if (!restore) world.seenScenes = [];
+    if (!restore) {
+      world.seenScenes = [];
+      if (world.grand && world.chapter === 1 && legacy && book.treaty)
+        inherit(world, book.treaty);
+    }
     configure(false);
     if (
       book.games[world.chapter] &&
@@ -128,7 +135,7 @@ export function CampaignMap({
     else open(remember(book, world, true), world.chapter);
   }
   const play = () =>
-    w && w.winner === undefined
+    w && (w.winner === undefined || w.road?.terms === "unsigned")
       ? open(remember(book, w), id)
       : begin(
           startWorld(
@@ -224,9 +231,11 @@ export function CampaignMap({
             )}
             <button className="primary" onClick={play}>
               {w
-                ? w.winner === undefined
-                  ? "Resume · Day " + w.day
-                  : "Play again"
+                ? w.road?.terms === "unsigned"
+                  ? "Negotiate peace"
+                  : w.winner === undefined
+                    ? "Resume · Day " + w.day
+                    : "Play again"
                 : "Begin campaign"}{" "}
               <ChevronRight size={18} />
             </button>
@@ -290,7 +299,21 @@ export function CampaignMap({
                 Veteran · stronger guards and a relentless rival
               </label>
             )}
+            {witness && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={legacy}
+                  onChange={(e) => carry(e.target.checked)}
+                />{" "}
+                {treaties[witness].honour} ·{" "}
+                {witness === "wardens"
+                  ? "Darius joins the reserve"
+                  : "Rowan joins the reserve and scouts two ruins"}
+              </label>
+            )}
             <div className="faces">
+              {witness && legacy && <Face id={treaties[witness].id} />}
               {c.team.map((i) => (
                 <Face key={i} id={i} />
               ))}

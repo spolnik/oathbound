@@ -41,6 +41,20 @@ function trial(seed, veteran, strategy) {
     invasion: null,
     epic: null,
     legend: null,
+    fieldedEpic: null,
+    fieldedLegend: null,
+    dragonTries: 0,
+    firstSiege: null,
+    firstBlockade: null,
+    sieges: 0,
+    defended: 0,
+    firstBreach: null,
+    relief: 0,
+    fieldDefeats: 0,
+    lossesAfterRout: 0,
+    firstRecovery: null,
+    previousSite: null,
+    repeatLosses: 0,
     second: null,
     third: null,
     stone: null,
@@ -69,9 +83,28 @@ function trial(seed, veteran, strategy) {
     while (w.pending) {
       const q = w.pending,
         day = w.day;
-      const dragon = q.type === "neutral" && w.map[q.at]?.kind === "D";
+      const dragon =
+        q.type === "neutral" && world.siteAt(w, q.at)?.kind === "D";
+      if (dragon) stats.dragonTries++;
+      if (q.type === "gate") {
+        stats.firstSiege ??= day;
+        stats.sieges++;
+        if (q.attacker) stats.defended++;
+      }
+      if (q.type === "last") stats.firstBreach ??= day;
+      if (q.type === "field" && c.supply.flat().includes(q.at)) stats.relief++;
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
+      for (const id of f.ids.slice(0, 4)) {
+        if (initial.includes(id) || !p.save.roster.includes(id)) continue;
+        if (ranks[id] >= 3) stats.fieldedEpic ??= day;
+        if (ranks[id] >= 4) stats.fieldedLegend ??= day;
+      }
+      if (!f.won && stats.previousSite === q.at) stats.repeatLosses++;
+      stats.previousSite = f.won ? null : q.at;
+      if (f.won && stats.fieldDefeats) stats.firstRecovery ??= day;
+      if (!f.won && stats.fieldDefeats) stats.lossesAfterRout++;
+      if (!f.won && q.type === "field") stats.fieldDefeats++;
       if (!f.won) {
         stats.losses++;
         stats.firstLoss ??= day;
@@ -96,6 +129,8 @@ function trial(seed, veteran, strategy) {
     if (armies(p).length >= 2) stats.second ??= w.day;
     if (armies(p).length >= 3) stats.third ??= w.day;
     if (keepTier(p) === 3) stats.stone ??= w.day;
+    if (c.supply.some((ids, s) => ids.every((id) => w.map[id].owner === 1 - s)))
+      stats.firstBlockade ??= w.day;
   }
   function ride() {
     const n = world.navigation(w, 0),

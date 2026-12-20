@@ -175,6 +175,20 @@ const scripts = [
 export function endingScript(w: World, scene: number) {
   const kind = w.road?.ending;
   if (!kind || scene < 3 || kind === "Conquest") return;
+  if (scene === 3 && kind === "Surrender") {
+    if (w.road?.terms === "wardens")
+      return [
+        "Two seals",
+        "Darius brings his father's signet down beside yours. The first order bearing both seals opens the granaries. The second sends the new warden to Blackwood.",
+        "He asked for a horse. I gave him the grey that threw me every spring. He knew her name.",
+      ];
+    if (w.road?.terms === "freeTowns")
+      return [
+        "The ferryman’s law",
+        "The guilds cut the royal seal into five pieces. Each town keeps one. Darius boards the last ferry without a sword. Rowan unrolls a charcoal map of Blackwood.",
+        "The ferrymen have marked two ruined chapels. They’ve been sending boats into that forest for years.",
+      ];
+  }
   if (kind === "Coronation")
     return scene === 3
       ? [
