@@ -9,7 +9,7 @@ import {
   requiredWins,
   navigation,
 } from "../src/kingdom/world";
-import { makeGear, weaponFor } from "../src/game";
+import { makeGear, weaponFor, xpAtLevel } from "../src/game";
 
 function button(page: Page, name: string | RegExp) {
   return page.getByRole("button", { name, exact: typeof name === "string" });
@@ -1632,7 +1632,7 @@ test("Kingdoms warns about a stronger visible army before committing movement", 
   w.sides[0].position = w.map[at].links[0];
   w.map[w.sides[0].position].owner = 0;
   w.sides[1].position = at;
-  w.sides[1].save.xp.fill(2900);
+  w.sides[1].save.xp.fill(xpAtLevel(w.sides[1].save, 30));
   book.games[0] = w;
   await seedWorld(page, book);
   await button(page, "Kingdoms").click();
@@ -1957,3 +1957,72 @@ test("Kingdoms quotes Grand training and restores level and XP after Max", async
   await expect(panel).toContainText("0 / 124 XP");
   await expect(panel.getByRole("button", { name: /Max/ })).toBeDisabled();
 });
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms challenges a coronation without marching and preserves the hearing at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook();
+      const c = w.road!,
+        [from, a, b, target] = c.seats;
+      c.pledges[0] = [from];
+      c.pledges[1] = [a, b, target];
+      for (const id of [a, b, target]) w.map[id].owner = 1;
+      w.map[from].owner = 0;
+      w.sides[0].position = from;
+      w.sides[0].seen.push(...c.seats);
+      w.sides[0].save.gold = 400;
+      w.sides[1].position = target;
+      for (const v of w.map) if (v.kind === "O" || v.kind === "T") v.owner = 1;
+      c.escorts = { 0: { side: 1, at: a }, 1: { side: 1, at: b } };
+      c.ceremony = { side: 1, dawn: 4 };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      const open = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 1").click();
+      };
+      await open();
+      await button(page, /Stop Darius/).click();
+      const council = page.getByRole("dialog", { name: "War council" });
+      const offer = council.getByRole("button", {
+        name: /^Challenge .*400 gold/,
+      });
+      await expect(offer).toHaveCount(1);
+      await expect(offer).toBeVisible();
+      expect(
+        await council.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: ".cache/appeal-" + width + ".jpg" });
+      await offer.click();
+      await expect(
+        council.getByText("Hearing · Day 8", { exact: true }),
+      ).toHaveCount(2);
+      await page.reload();
+      await open();
+      await button(page, /War council/).click();
+      await expect(council.getByText(/You challenged Darius/)).toBeVisible();
+      await expect(council.getByText("Call the council · 0/3")).toBeDisabled();
+      await expect(offer).toHaveCount(0);
+      const seals = council.getByRole("group", { name: "Council votes" });
+      await expect(seals.getByRole("button")).toHaveCount(5);
+      await expect(seals.locator("i").first()).toHaveCSS(
+        "background-image",
+        /knights\.webp/,
+      );
+      await expect(seals.locator("i").last()).toHaveCSS(
+        "background-image",
+        /knights\.webp/,
+      );
+      await expect(seals.locator('[data-seat="Hearing"]')).toHaveCount(2);
+      await seals
+        .getByRole("button", {
+          name: "Inspect " + w.map[target].name + " · Hearing",
+        })
+        .click();
+      await expect(council.locator("#council-seat-" + target)).toBeFocused();
+    },
+  );

@@ -50,7 +50,7 @@ export function writeDispatch(w: World, cut: number[]) {
       side
         ? "His delegates gather on day " +
             dawn +
-            ". Seize a pledged town or cut its road before the bells ring."
+            ". Check the war council for an appeal or seize a pledged town before the bells ring."
         : "Keep three delegates safe until dawn on day " +
             dawn +
             ". Post a company at a cut-off town to escort its delegate.",

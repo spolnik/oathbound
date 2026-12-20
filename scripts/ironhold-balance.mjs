@@ -15,8 +15,15 @@ const { randomFor, range } = await load("land");
 const { ranks, knightLevel } = await v.ssrLoadModule("/src/game.ts");
 const { enlist, rescue } = await load("tavern");
 const { chooseRoad } = await load("ironhold");
-const { promiseSeat, proclaim, delegates, secureMajority, carryingVote } =
-  await load("crown");
+const {
+  appeal,
+  appealOptions,
+  promiseSeat,
+  proclaim,
+  delegates,
+  secureMajority,
+  carryingVote,
+} = await load("crown");
 const { atBlockade, imported } = await load("relief");
 const { fortify, hidden } = await load("warfare");
 const { keepTier } = await load("town");
@@ -87,6 +94,17 @@ function trial(seed, veteran, strategy) {
       chooseRoad(w, diplomat ? "escort" : "seize");
     if (w.hall.freed || w.day >= 7) enlist(w, "rescue", rescue(w)[0]);
     for (const id of w.hall.oaths ?? []) enlist(w, "oath", id);
+    // Each opening can defend against a hostile coronation without seeking
+    // the crown itself. Only fund the first available seat needed for a hearing.
+    if (c.ceremony?.side === 1 && !c.appeals?.[0]) {
+      if (!delegates(w, 0).length) {
+        for (const at of c.seats)
+          if (promiseSeat(w, 0, at) && delegates(w, 0).length) break;
+      }
+      const opt = appealOptions(w, 0);
+      if (opt?.from.length && opt.targets.length)
+        appeal(w, 0, opt.from[0], opt.targets[0]);
+    }
     if (blockade) {
       // Hold the grain villages with militia while the main company hunts
       // the relief force. Do not call a council during this experiment.
@@ -311,6 +329,7 @@ function trial(seed, veteran, strategy) {
     won: w.winner ?? "timeout",
     day: w.day,
     ending: c.ending ?? "unresolved",
+    appeals: [!!c.appeals?.[0], !!c.appeals?.[1]],
     escorts: Object.keys(c.escorts ?? {}).length,
     payroll: o.purse,
     mill: o.millChoice,

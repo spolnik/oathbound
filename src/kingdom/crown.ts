@@ -20,6 +20,9 @@ export type Succession = {
   intention: Claim;
   escorts?: Partial<Record<Order, { side: Side; at: number }>>;
   ending?: Claim;
+  appeals?: Partial<
+    Record<Side, { from: number; against: number; until: number }>
+  >;
   mantlets?: Partial<Record<Side, boolean>>;
   grain?: Partial<Record<Side, Grain>>;
   terms?: Settlement | "unsigned";
@@ -51,6 +54,53 @@ export function charter(map: Place[]): Succession {
 }
 export const seatsHeld = (w: World, s: Side) =>
   w.road?.pledges[s].filter((i) => w.map[i].owner === s) ?? [];
+// A petition uses one delegate from each side. The entry stays after the
+// hearing so that retaking a seat or reloading never restores a spent appeal.
+export const appealFee = 400;
+export const hearingDays = 7;
+export function hearingAt(w: World, at: number) {
+  return Object.values(w.road?.appeals ?? {}).find(
+    (h) => h.until > w.day && (h.from === at || h.against === at),
+  );
+}
+export function appealOptions(w: World, side: Side) {
+  const c = w.road,
+    other = side ? 0 : 1;
+  if (
+    !c ||
+    w.pending ||
+    w.winner !== undefined ||
+    c.appeals?.[side] ||
+    c.ceremony?.side !== other ||
+    c.ceremony.dawn <= w.day
+  )
+    return;
+  const from = delegates(w, side);
+  const votes = delegates(w, other);
+  const targets = votes.filter((at) => !escortAt(w, other, at));
+  return {
+    from,
+    targets,
+    votes: votes.length,
+    funded: w.sides[side].save.gold >= appealFee,
+  };
+}
+export function appeal(w: World, side: Side, from: number, against: number) {
+  const c = w.road,
+    options = appealOptions(w, side);
+  if (
+    !c ||
+    !options?.funded ||
+    !options.from.includes(from) ||
+    !options.targets.includes(against) ||
+    options.votes !== 3
+  )
+    return false;
+  w.sides[side].save.gold -= appealFee;
+  (c.appeals ??= {})[side] = { from, against, until: w.day + hearingDays };
+  delete c.ceremony;
+  return true;
+}
 export const escortFee = 250;
 export const guilds = [0, 1] as const;
 type Order = (typeof guilds)[number];
@@ -79,6 +129,8 @@ export function hireEscort(w: World, s: Side, i: Order, at: number) {
     patron(w, i) !== s ||
     save.gold < escortFee ||
     !seatsHeld(w, s).includes(at) ||
+    hearingAt(w, at) ||
+    !!escortAt(w, s, at) ||
     delegates(w, s).includes(at)
   )
     return false;
@@ -102,11 +154,14 @@ export function secureMajority(w: World, s: Side) {
   if (needed <= 0 || w.sides[s].save.gold < needed * escortFee) return;
   const available = guilds.filter((i) => !c.escorts?.[i] && patron(w, i) === s);
   if (available.length < needed) return;
-  const cut = seatsHeld(w, s).filter((id) => !present.includes(id));
+  const cut = seatsHeld(w, s).filter(
+    (id) => !present.includes(id) && !hearingAt(w, id),
+  );
+  if (cut.length < needed) return;
   for (let i = 0; i < needed; i++) hireEscort(w, s, available[i], cut[i]);
 }
 export function delegates(w: World, s: Side) {
-  const held = seatsHeld(w, s);
+  const held = seatsHeld(w, s).filter((at) => !hearingAt(w, at));
   if (!held.length) return [];
   const lines = supplies(w, s);
   return held.filter(
@@ -121,6 +176,7 @@ export function carryingVote(w: World, s: Side) {
   return (
     c?.ceremony?.side === s &&
     c.pledges[s].includes(at) &&
+    !hearingAt(w, at) &&
     w.map[at].owner === s &&
     !escortAt(w, s, at) &&
     !supplies(w, s).linked.has(at) &&
@@ -183,6 +239,18 @@ export function reconcile(w: World, log: (t: string) => void) {
   const road = w.road;
   if (!road) return;
   cutImports(w, log);
+  for (const s of [0, 1] as const) {
+    const hearing = road.appeals?.[s];
+    if (
+      hearing &&
+      hearing.until > w.day &&
+      (w.map[hearing.from].owner !== s ||
+        w.map[hearing.against].owner !== 1 - s)
+    ) {
+      hearing.until = w.day;
+      log("The hearing ended when a council town changed hands.");
+    }
+  }
   for (const i of guilds) {
     const guard = road.escorts?.[i];
     if (
@@ -221,6 +289,26 @@ export function successionDawn(w: World, log: (t: string) => void) {
       "The delegation was cut off at dawn. The coronation is called off, but the towns keep their pledges.",
     );
   }
+  // Give the player two turns to secure a fourth delegate or cut off the petitioner.
+  if (road.ceremony?.side === 0 && road.ceremony.dawn === w.day + 1) {
+    const option = appealOptions(w, 1);
+    if (
+      option?.from.length &&
+      option.targets.length &&
+      appeal(w, 1, option.from[0], option.targets[0])
+    ) {
+      log(
+        "Darius challenged " +
+          w.map[option.targets[0]].name +
+          ". The coronation is off. Both votes return on day " +
+          (w.day + hearingDays) +
+          ".",
+      );
+    }
+  }
+  for (const entry of Object.values(road.appeals ?? {}))
+    if (entry.until === w.day)
+      log("The hearing is over. Delegates can vote again.");
   if (road.ceremony && w.day >= road.ceremony.dawn) {
     w.winner = road.ceremony.side;
     road.ending = "Coronation";
@@ -250,7 +338,7 @@ export function successionDawn(w: World, log: (t: string) => void) {
     if (promiseSeat(w, 1, i))
       log("Darius won a vote at " + w.map[i].name + ".");
   // Give the other ruler a turn to exploit a broken ceremony.
-  if (called === 1 && !road.ceremony) return;
+  if (called !== undefined && !road.ceremony) return;
   secureMajority(w, 1);
   if (proclaim(w, 1))
     log(

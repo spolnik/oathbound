@@ -1,5 +1,6 @@
 import { orders, influence, patron } from "./tales";
-import { home } from "./realms";
+import { portrait } from "../art";
+import { campaign, home } from "./realms";
 import type { Siege } from "../combat";
 import { names } from "../game";
 import {
@@ -23,9 +24,25 @@ import {
   type Settlement,
 } from "./relief";
 import { useRef } from "react";
-import { Crown, MapPin, Tent, Wheat, X, ShieldCheck } from "lucide-react";
+import {
+  Crown,
+  MapPin,
+  Tent,
+  Wheat,
+  X,
+  ShieldCheck,
+  Ship,
+  Church,
+  BookOpen,
+  Hourglass,
+} from "lucide-react";
 import type { World } from "./world";
 import {
+  appeal,
+  appealFee,
+  appealOptions,
+  hearingAt,
+  hearingDays,
   carryingVote,
   guilds,
   escortFee,
@@ -41,6 +58,7 @@ import {
 } from "./crown";
 import "./crown.css";
 
+const seals = [Ship, Wheat, Church, ShieldCheck, BookOpen];
 const counters = {
   Coronation:
     "He is courting the five towns. Seize a pledged town to cost him a vote.",
@@ -91,7 +109,24 @@ export function CrownPanel({
   const present = delegates(w, 0),
     votes = present.length,
     opposition = delegates(w, 1),
-    cut = c.pledges[0].filter((id) => !present.includes(id));
+    cut = c.pledges[0].filter(
+      (id) => !present.includes(id) && !hearingAt(w, id),
+    );
+  const options = appealOptions(w, 0);
+  const warning = !c.ceremony && c.pledges[1].length >= 2;
+  const hearings = Object.values(c.appeals ?? {}).filter(
+    (h) => h.until > w.day,
+  );
+  const ballot = (id: number) =>
+    hearingAt(w, id)
+      ? "Hearing"
+      : present.includes(id)
+        ? "Yours"
+        : opposition.includes(id)
+          ? "Darius"
+          : c.pledges.some((ids) => ids.includes(id))
+            ? "Isolated"
+            : "Undecided";
   const visit = (id: number) => (
     <button
       className="link"
@@ -109,16 +144,24 @@ export function CrownPanel({
     (w.map[id].owner === null ? "Independent" : "Other house");
   return (
     <>
-      <button className="decree" onClick={() => ref.current?.showModal()}>
+      <button
+        className="decree"
+        data-danger={c.ceremony?.side === 1 || warning}
+        onClick={() => ref.current?.showModal()}
+      >
         <Crown size={16} />{" "}
         {c.ceremony
           ? (c.ceremony.side ? "Stop Darius" : "Defend the crown") +
             " · " +
             (c.ceremony.dawn - w.day) +
-            " days"
-          : threat
-            ? "War council · " + threat + "/2 roads lost"
-            : "War council · " + votes + " of 3 votes"}
+            (c.ceremony.dawn - w.day === 1 ? " day" : " days")
+          : warning && !hearings.length
+            ? "War council · Darius has " + c.pledges[1].length + " pledges"
+            : hearings.length
+              ? "War council · Hearing in session"
+              : threat
+                ? "War council · " + threat + "/2 roads lost"
+                : "War council · " + votes + " of 3 votes"}
       </button>
       {carryingVote(w, 0) ? (
         <p className="risk" role="status">
@@ -154,8 +197,151 @@ export function CrownPanel({
                   ". If you lose your majority, call the council again."
               : counters[c.intention]}
           </p>
+          <div className="royalBallot" role="group" aria-label="Council votes">
+            <div>
+              <i style={portrait(w.sides[0].save.team[0])} />
+              You · {votes}
+            </div>
+            {c.seats.map((at, i) => {
+              const state = ballot(at),
+                Icon = state === "Hearing" ? Hourglass : seals[i];
+              const label = w.map[at].name + " · " + state;
+              return (
+                <button
+                  key={at}
+                  data-seat={state}
+                  aria-label={"Inspect " + label}
+                  title={label}
+                  onClick={() => {
+                    const seat = ref.current?.querySelector<HTMLElement>(
+                      "#council-seat-" + at,
+                    );
+                    seat?.focus({ preventScroll: true });
+                    seat?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  <Icon />
+                </button>
+              );
+            })}
+            <div>
+              <i style={portrait(campaign[w.chapter].enemy)} />
+              Darius · {opposition.length}
+            </div>
+          </div>
         </section>
         <div>
+          {hearings.map((h) => (
+            <div key={h.from} className="crownAppeal" role="status">
+              <strong>
+                {c.appeals?.[1] === h
+                  ? "Darius challenged your vote"
+                  : "You challenged Darius"}{" "}
+                · Day {h.until}
+              </strong>
+              <p>
+                {visit(h.from)} and {visit(h.against)} return to the council on
+                day {h.until}. Take either town to end the hearing early.
+              </p>
+            </div>
+          ))}
+          {options ? (
+            <div className="crownAppeal">
+              <strong>Challenge the vote</strong>
+              <p>
+                Spend {appealFee} gold to stop the coronation once per war. Both
+                delegates sit out until day {w.day + hearingDays} or until
+                either town falls. Escorted votes are protected.
+              </p>
+              {options.votes > 3 ? (
+                <p>
+                  First reduce Darius to three votes. He has {options.votes}.
+                </p>
+              ) : options.votes < 3 ? (
+                <p>
+                  His majority is already broken. Keep it broken until dawn.
+                </p>
+              ) : !options.targets.length ? (
+                <p>
+                  All three delegates have escorts. Take a town or break an
+                  order’s support.
+                </p>
+              ) : !options.from.length ? (
+                <p>
+                  You need a vote. Pay for works in a town you hold and connect
+                  it to Ironhold or post a company there.
+                </p>
+              ) : (
+                <>
+                  {" "}
+                  {!options.funded && (
+                    <p>
+                      You need {appealFee - w.sides[0].save.gold} more gold.
+                    </p>
+                  )}
+                  {options.from.map((from) => (
+                    <div key={from}>
+                      <span>Send {w.map[from].name} against</span>
+                      {options.targets.map((at) => (
+                        <button
+                          key={at}
+                          className="secondary"
+                          disabled={!options.funded}
+                          aria-label={
+                            "Challenge " +
+                            w.map[at].name +
+                            " from " +
+                            w.map[from].name +
+                            " for " +
+                            appealFee +
+                            " gold"
+                          }
+                          onClick={() =>
+                            edit((next) => {
+                              appeal(next, 0, from, at);
+                            })
+                          }
+                        >
+                          {w.map[at].name} · {appealFee} gold
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          ) : warning && !c.appeals?.[0] ? (
+            <div className="crownAppeal">
+              <strong>
+                Darius has {opposition.length} active{" "}
+                {opposition.length === 1 ? "vote" : "votes"}
+              </strong>
+              <p>
+                At three votes he can call a coronation. Hold a voting town and
+                save {appealFee} gold to challenge him, or take a pledged town
+                now.
+              </p>
+            </div>
+          ) : null}
+          {!c.appeals?.[1] &&
+            votes >= 2 &&
+            votes <= 3 &&
+            (!c.ceremony ||
+              (c.ceremony.side === 0 && c.ceremony.dawn > w.day + 1)) && (
+              <div className="crownAppeal">
+                <strong>Protect your majority</strong>
+                <p>
+                  With one vote and {appealFee} gold, Darius can challenge a
+                  three-vote majority{" "}
+                  {c.ceremony
+                    ? "on day " + (c.ceremony.dawn - 1)
+                    : "one day before your coronation"}
+                  . Secure a fourth vote or cut off his delegates. Escorted
+                  votes are protected. A challenge suspends both delegates for{" "}
+                  {hearingDays} days.
+                </p>
+              </div>
+            )}
           <h2>Call a coronation</h2>
           <p>
             Hold a town and fulfil its request. For three dawns, keep three
@@ -170,10 +356,15 @@ export function CrownPanel({
                 rival = c.pledges[1].includes(id),
                 guard = escortAt(w, rival ? 1 : 0, id);
               return (
-                <article key={id}>
+                <article
+                  key={id}
+                  id={"council-seat-" + id}
+                  data-seat={ballot(id)}
+                  tabIndex={-1}
+                >
                   <div>
                     {visit(id)}
-                    <small>{flag(id)}</small>
+                    <small className="rulerFlag">{flag(id)}</small>
                     {guard && (
                       <small className="guardedVote">{guard} escort</small>
                     )}
@@ -189,17 +380,19 @@ export function CrownPanel({
                     disabled={!promiseSeat(w, 0, id, false)}
                     onClick={() => edit((next) => promiseSeat(next, 0, id))}
                   >
-                    {pledged
-                      ? present.includes(id)
-                        ? "Pledged"
-                        : "Cut off"
-                      : rival
-                        ? opposition.includes(id)
-                          ? "Backs Darius"
-                          : "Darius · Cut off"
-                        : w.map[id].owner === 0
-                          ? "Pay for works"
-                          : "Capture first"}
+                    {hearingAt(w, id)
+                      ? "Hearing · Day " + hearingAt(w, id)!.until
+                      : pledged
+                        ? present.includes(id)
+                          ? "Pledged"
+                          : "Cut off"
+                        : rival
+                          ? opposition.includes(id)
+                            ? "Backs Darius"
+                            : "Darius · Cut off"
+                          : w.map[id].owner === 0
+                            ? "Pay for works"
+                            : "Capture first"}
                   </button>
                 </article>
               );

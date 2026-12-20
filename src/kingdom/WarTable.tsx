@@ -31,7 +31,7 @@ import {
   regionLabels,
   regionOf,
 } from "./chart";
-import { delegates, escortAt } from "./crown";
+import { delegates, escortAt, hearingAt } from "./crown";
 import { ferryStatus } from "./ironhold";
 import { hallIndex } from "./land";
 import { halls } from "../modes";
@@ -73,6 +73,8 @@ export function WarTable({
     for (const s of [0, 1] as const) {
       if (!road?.pledges[s].includes(id)) continue;
       const owner = s ? "Darius" : "You";
+      const hearing = hearingAt(w, id);
+      if (hearing) return owner + " · Hearing until day " + hearing.until;
       const guard = escortAt(w, s, id);
       return (
         owner +
