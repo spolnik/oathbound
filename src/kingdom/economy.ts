@@ -269,7 +269,10 @@ export function invoke(w: World, s: Side, to?: number) {
     case "elemental":
       e.charge -= e.house === "undead" ? 4 : 6;
       e.until = w.day + 3;
-      if (e.house === "undead") p.hurt = {};
+      if (e.house === "undead") {
+        p.hurt = {};
+        delete p.defeatedOn;
+      }
       break;
     case "goblin":
       p.wood -= 2;

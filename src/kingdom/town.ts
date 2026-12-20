@@ -50,7 +50,8 @@ const scoutTiles = [21, 30, 34, 38],
 export const yields = { gold: 90, gems: 100, xp: 30, ore: 4 };
 export const sightRadius = (p: Lord) => scoutTiles[buildingLevel(p, 7)];
 export const recoverDays = (p: Lord) => [3, 2, 1, 1][buildingLevel(p, 5)];
-export const injuryPenalty = (p: Lord) => (buildingLevel(p, 5) === 3 ? 10 : 30);
+export const injuryPenalty = (p: Lord, defeat = false) =>
+  buildingLevel(p, 5) === 3 ? 10 : defeat ? 50 : 30;
 export const extraMovement = (p: Lord) => stablePoints[buildingLevel(p, 8)];
 export const attackBonus = (p: Lord) => attackPercent[buildingLevel(p, 4)];
 export const wallBonus = (p: Lord) => defensePercent[buildingLevel(p, 6)];

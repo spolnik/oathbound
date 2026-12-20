@@ -240,3 +240,17 @@
     width: 45px;
   }
 }
+.turnDock .travelPoints:has(.woundSpeed) {
+  row-gap: 1px;
+  --point: #ffac96;
+}
+.turnDock .woundSpeed {
+  display: block;
+  grid-column: 1/-1;
+  text-transform: none;
+  text-align: left;
+  color: #ffb6a2;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font-size: 12px;
+}

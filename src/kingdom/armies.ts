@@ -1,3 +1,4 @@
+import { recoveryDay } from "./injuries";
 import type { World, Lord } from "./world";
 import { keepTier, extraMovement } from "./town";
 import { strongholds } from "./citadels";
@@ -13,8 +14,19 @@ export type Army = {
   team: number[];
 };
 export const stride = 125;
-export const allowance = (p: Lord) => 2 * stride + extraMovement(p);
-export const moves = (p: Lord) => allowance(p) / stride;
+export const healthyAllowance = (p: Lord) => 2 * stride + extraMovement(p);
+export const allowance = (p: Lord, team = p.save.team) =>
+  recoveryDay(p, team)
+    ? Math.floor(healthyAllowance(p) / 2)
+    : healthyAllowance(p);
+export const moves = (p: Lord, team = p.save.team) =>
+  allowance(p, team) / stride;
+export function limitMarch(p: Lord) {
+  if (!p.defeatedOn) return;
+  p.moves = Math.min(p.moves, moves(p));
+  for (const army of p.companies ?? [])
+    army.moves = Math.min(army.moves, moves(p, army.team));
+}
 export const left = (p: Pick<Army, "moves">) => Math.round(p.moves * stride);
 export const activeId = (p: Lord) => p.command ?? 0;
 export const current = (p: Lord): Army => ({
@@ -107,6 +119,7 @@ export function muster(
     if (!army) return false;
     if (id === activeId(p)) p.save.team = [...team];
     else army.team = [...team];
+    limitMarch(p);
     return true;
   }
   const vacant = [0, 1, 2].find(
@@ -121,7 +134,7 @@ export function muster(
     id: vacant,
     team: [...team],
     position: at,
-    moves: moves(p),
+    moves: moves(p, team),
   });
   return true;
 }
@@ -135,7 +148,7 @@ export function disband(w: World, s: Side, id: number) {
     !id ||
     (s === 0 && w.opening?.purse === "escort" && w.opening.escort === id) ||
     a.position !== home[s] ||
-    left(a) < allowance(p)
+    left(a) < allowance(p, a.team)
   )
     return false;
   if (id === activeId(p)) selectArmy(w, s, 0);

@@ -1,3 +1,4 @@
+import { heal } from "./injuries";
 import { promotion, promote, school } from "./promotions";
 import { attributes, knightLevel, names, roles } from "../game";
 import type { World, Lord } from "./world";
@@ -250,7 +251,7 @@ export function command(w: World, s: Side) {
     c = book.careers[p.save.team[0]];
   book.ordered = Math.ceil(w.day / 7);
   if (c.path === 0) p.moves += 1;
-  else for (const id of p.save.team) delete p.hurt[id];
+  else for (const id of p.save.team) heal(p, id);
   return true;
 }
 export function trainRival(p: Lord) {

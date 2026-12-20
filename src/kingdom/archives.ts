@@ -163,6 +163,21 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     const s = p.save;
     if (
       !valid(p.position) ||
+      (p.defeatedOn !== undefined &&
+        (!p.defeatedOn ||
+          typeof p.defeatedOn !== "object" ||
+          Array.isArray(p.defeatedOn) ||
+          Object.entries(p.defeatedOn).some(
+            ([key, day]) =>
+              !Number.isSafeInteger(day) ||
+              day < 1 ||
+              day > w.day ||
+              !Number.isInteger(+key) ||
+              !names[+key] ||
+              !Number.isSafeInteger(p.hurt?.[+key]) ||
+              p.hurt[+key] <= w.day ||
+              p.hurt[+key] > w.day + 4,
+          ))) ||
       (p.recalledWeek !== undefined &&
         (!Number.isInteger(p.recalledWeek) ||
           p.recalledWeek < 1 ||

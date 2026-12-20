@@ -16,6 +16,7 @@ import {
   reserves,
   selectArmy,
 } from "./armies";
+import { recoveryDay } from "./injuries";
 import { home } from "./realms";
 import { keepTier, tiers, tierNames } from "./town";
 import { locationName, wounded, type World } from "./world";
@@ -47,7 +48,9 @@ export function Commands({ w, lead, open }: Props) {
             <Face id={a.team[0]} />
             <span>
               <b>{names[a.team[0]]}</b>
-              <em>{left(a)} MP</em>
+              <em>
+                {left(a)} MP{recoveryDay(p, a.team) ? " · −50%" : ""}
+              </em>
             </span>
           </button>
         ))}
@@ -262,7 +265,8 @@ export function Council({
         {!!original?.id &&
           (w.opening?.purse === "escort" && w.opening.escort === original.id ? (
             <p>Deliver the payroll before disbanding.</p>
-          ) : original.position !== home[0] || left(original) < allowance(p) ? (
+          ) : original.position !== home[0] ||
+            left(original) < allowance(p, original.team) ? (
             <p>Disband at home before moving.</p>
           ) : (
             <button

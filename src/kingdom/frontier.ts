@@ -5,7 +5,8 @@ import { createBattle, type LiveBattle } from "../combat";
 import { drop, awardPartyXp, canEquip, equip } from "../game";
 import { careerBonus, careerOrders, shareVictory, trainRival } from "./legacy";
 import { fieldTeam, companyAt, selectArmy } from "./armies";
-import { attackBonus, injuryPenalty, recoverDays } from "./town";
+import { attackBonus } from "./town";
+import { hpLoss, injure, recoveryDay } from "./injuries";
 import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
 import { land, search } from "./land";
@@ -63,7 +64,7 @@ export function frontierBattle(
         health:
           (1 + bonus.hp) *
           (friendly === incoming ? health : 1) *
-          ((p.hurt[id] ?? 0) > w.day ? 1 - injuryPenalty(p) / 100 : 1),
+          (1 - hpLoss(p, id, w.day) / 100),
         attack:
           1 + bonus.attack + attackBonus(p) / 100 + (studied(p, 5) ? 0.08 : 0),
       };
@@ -115,6 +116,8 @@ function outcome(
     defeated = w.sides[loser];
   const attacking = won !== incoming;
   if (defeated.position === at || !attacking) {
+    for (const id of defeated.save.team)
+      injure(defeated, id, w.day, true, studied(defeated, 4));
     defeated.position = seatOf(w, loser);
     defeated.moves = 0;
     delete defeated.destination;
@@ -160,9 +163,7 @@ export function resolveFrontier(
   ]) {
     const p = w.sides[side];
     p.save.team.forEach((id, j) => {
-      if (!hp[k + j])
-        p.hurt[id] =
-          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
+      if (!hp[k + j]) injure(p, id, w.day, false, studied(p, 4));
     });
   }
   const reward = outcome(
@@ -179,6 +180,17 @@ export function resolveFrontier(
 function simulate(f: LiveBattle) {
   while (f.turn) f.advance();
   return f.won;
+}
+// A border house travels one whole link on alternating days. While wounded
+// it may take only every second such order.
+function courtCanMarch(w: World, i: number) {
+  const p = w.sides[i];
+  return (
+    w.day > 3 &&
+    w.day % 2 === i % 2 &&
+    !!p.moves &&
+    (!recoveryDay(p) || (w.day - i) % 4 === 0)
+  );
 }
 function borderTurn(w: World, i: number, notify: Announce) {
   const p = w.sides[i];
@@ -199,7 +211,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
     if (target !== undefined) equip(p.save, item, target);
   }
   trainRival(p);
-  if (w.day <= 3 || w.day % 2 !== i % 2 || !p.moves) {
+  if (!courtCanMarch(w, i)) {
     p.moves = 2;
     return;
   }
@@ -373,10 +385,7 @@ export function* courtSteps(w: World, notify: Announce) {
     yield {
       side,
       captain: p.save.team[0],
-      action:
-        w.day <= 3 || w.day % 2 !== side % 2 || !p.moves
-          ? "Mustering troops"
-          : "Issuing orders",
+      action: !courtCanMarch(w, side) ? "Mustering troops" : "Issuing orders",
     };
     borderTurn(w, side, notify);
   }

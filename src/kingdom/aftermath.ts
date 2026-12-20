@@ -1,3 +1,4 @@
+import { heal } from "./injuries";
 import {
   canEquip,
   equip,
@@ -131,7 +132,7 @@ export function settleTerms(w: World, choice: Terms) {
     welcomeRecruit(p, old);
     p.save.xp[id] = Math.max(p.save.xp[id], r.save.xp[id]);
     r.save.xp[id] = 0;
-    delete r.hurt[id];
+    heal(r, id);
     outcome =
       " swore allegiance to you. You paid " +
       price +

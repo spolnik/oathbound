@@ -583,6 +583,7 @@ export function search(
     to: number,
     left: number,
     full: number,
+    recovery?: { after: number; full: number },
   ): Itinerary | undefined {
     const end = board.at(to);
     if (!Number.isFinite(dist[end]) || board.ids[end] !== to) return;
@@ -597,7 +598,7 @@ export function search(
       if (
         !supplied ||
         !stops.has(guard) ||
-        course(guard, left, full)?.today.at(-1) !== to
+        course(guard, left, full, recovery)?.today.at(-1) !== to
       )
         return;
     }
@@ -618,9 +619,11 @@ export function search(
         guarded.has(board.region[k]) &&
         board.region[k] !== board.region[parent[k]];
       const approach = dist[end] - dist[parent[k]];
-      if (cost > left || (enter && approach > left && approach <= full)) {
+      const tomorrow =
+        recovery && days + 1 >= recovery.after ? recovery.full : full;
+      if (cost > left || (enter && approach > left && approach <= tomorrow)) {
         days++;
-        left = full;
+        left = tomorrow;
         ends.push(board.ids[parent[k]]);
       }
       left -= cost;

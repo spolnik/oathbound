@@ -1,3 +1,4 @@
+import { injure, recover, injuryDays, hpLoss, recoveryDay } from "./injuries";
 import {
   createBells,
   type Bells,
@@ -85,8 +86,6 @@ import {
   sightRadius,
   attackBonus,
   wallBonus,
-  recoverDays,
-  injuryPenalty,
   yields,
 } from "./town";
 export { buildings, canBuild } from "./town";
@@ -104,6 +103,8 @@ import {
   commission,
   selectArmy,
   moves,
+  limitMarch,
+  healthyAllowance,
   allowance,
   stride,
   left,
@@ -223,6 +224,7 @@ export type Lord = {
   upgrades?: Record<number, number>;
   work?: { id: number; ready: number };
   hurt: Record<number, number>;
+  defeatedOn?: Record<number, number>;
   wins: number;
   seals: number[];
 };
@@ -357,7 +359,7 @@ export const ready = (w: World, s: Side) =>
 export const leader = (w: World, s: Side) =>
   s === 0 ? "Your company" : names[campaign[w.chapter].enemy];
 export const wounded = (w: World, s: Side, id: number) =>
-  Math.max(0, (w.sides[s].hurt[id] ?? 0) - w.day);
+  injuryDays(w.sides[s], id, w.day);
 function note(w: World, t: string) {
   w.log.unshift("Day " + w.day + " · " + t);
   w.log.length = Math.min(60, w.log.length);
@@ -508,6 +510,10 @@ export function currentSight(w: World, s: Side) {
   });
   return lit;
 }
+function marchRecovery(w: World, p: Lord) {
+  const after = recoveryDay(p) - w.day;
+  return after > 0 ? { after, full: healthyAllowance(p) } : undefined;
+}
 export function navigation(w: World, s: Side) {
   const p = w.sides[s],
     board = land(w.chapter, w.seed, w.grand),
@@ -566,9 +572,10 @@ export function navigation(w: World, s: Side) {
     supply.relays,
     supplied,
   );
+  const recovery = marchRecovery(w, p);
   const plan = (id: number) => {
     if (occupied.has(id) || protectedSite(w, s, id)) return;
-    const itinerary = routes.course(id, left(p), allowance(p));
+    const itinerary = routes.course(id, left(p), allowance(p), recovery);
     if (itinerary)
       while (itinerary.today.length && occupied.has(itinerary.today.at(-1)!))
         itinerary.today.pop();
@@ -618,7 +625,7 @@ export function roadblock(
     ferryPassage(w, side, b),
     nav.supply.relays,
     nav.supplied,
-  ).course(to, left(p), allowance(p));
+  ).course(to, left(p), allowance(p), marchRecovery(w, p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];
     if (blocking(zone)) return zone;
@@ -936,6 +943,7 @@ export function swapCompanies(w: World) {
   )
     return false;
   [p.save.team, p.garrison] = [p.garrison, p.save.team];
+  limitMarch(p);
   return true;
 }
 // An empty garrison retains the original automatic militia defense.
@@ -1020,7 +1028,7 @@ function companyBonus(
   return {
     health:
       (1 + walls / 100 + bonus.hp) *
-      (team && wounded(w, s, id) ? 1 - injuryPenalty(lord) / 100 : 1),
+      (team ? 1 - hpLoss(lord, id, w.day) / 100 : 1),
     attack: team
       ? 1 +
         bonus.attack +
@@ -1571,9 +1579,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     const p = w.sides[attacker],
       hp = fight.frames.at(-1)!.hp;
     for (const [j, id] of p.save.team.entries())
-      if (!hp[j])
-        p.hurt[id] =
-          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
+      if (!hp[j] || !fight.won) injure(p, id, w.day, !fight.won, studied(p, 4));
+    limitMarch(p);
     if (!fight.won) {
       note(
         w,
@@ -1644,9 +1651,8 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     if (!duel && s !== attacker) continue;
     const p = w.sides[s];
     (s !== attacker && guards ? guards : p.save.team).forEach((id, j) => {
-      if (!hp[j + (duel && s === 1 ? 4 : 0)])
-        p.hurt[id] =
-          w.day + Math.max(1, recoverDays(p) - Number(studied(p, 4)));
+      if (s === loser || !hp[j + (duel && s === 1 ? 4 : 0)])
+        injure(p, id, w.day, s === loser, studied(p, 4));
     });
   }
   if (!attackingWin || type === "field") {
@@ -1832,6 +1838,7 @@ function* upkeep(w: World) {
   dusk(w);
   if (w.winner !== undefined) return;
   w.day++;
+  for (const p of w.sides) recover(p, w.day);
   delete w.sides[0].fieldHealth;
   if (w.parley && w.day > w.parley.until) {
     note(w, names[w.parley.id] + " returned to the rival camp without terms.");
@@ -1865,7 +1872,7 @@ function* upkeep(w: World) {
     save.ore = (save.ore ?? 0) + income.ore;
     save.trainingXp = (save.trainingXp ?? 0) + income.xp;
     p.moves = moves(p);
-    for (const army of p.companies ?? []) army.moves = moves(p);
+    for (const army of p.companies ?? []) army.moves = moves(p, army.team);
     if (monday) {
       save.shards += yields.gems * buildingLevel(p, 1);
       if (c.yield === "gold") save.gold += 200;
@@ -2075,6 +2082,7 @@ export function govern(w: World, s: Side) {
   }
   trainRival(p);
   command(w, s);
+  limitMarch(p);
   const piece = save.gear
     .filter((g) => g.owner !== null)
     .sort((a, b) => a.plus - b.plus)[0];

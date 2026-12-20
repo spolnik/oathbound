@@ -3339,6 +3339,7 @@ test("End turn forces a neighboring hostile company into a field battle", async 
   w.seenScenes = [0, 1, 2];
   w.sides[0].position = 13978;
   w.sides[1].position = 13768;
+  w.sides[1].save.xp.fill(100000);
   book.last = 2;
   book.games[2] = w;
   const errors: string[] = [];
@@ -3350,7 +3351,18 @@ test("End turn forces a neighboring hostile company into a field battle", async 
   await expect(page.locator(".arena")).toBeVisible({ timeout: 10000 });
   await playOut(page);
   await expect(page.locator(".result")).toContainText("Hold the line");
+  await expect(page.locator(".result")).toContainText("−50% MP · −50% HP");
   await button(page, "Return to map").click();
   await expect(page.locator(".warTime")).toContainText("Day 2");
+  const dock = page.locator(".turnDock");
+  await expect(dock).toContainText("125 MP");
+  await expect(dock.locator(".woundSpeed")).toBeVisible();
+  await expect(dock.locator(".woundSpeed")).toHaveText("−50% · 3d");
+  await dock.screenshot({ path: ".cache/wounded.jpg" });
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 2").click();
+  await expect(dock).toContainText("125 MP");
+  await expect(dock.locator(".woundSpeed")).toHaveText("−50% · 3d");
   expect(errors).toEqual([]);
 });

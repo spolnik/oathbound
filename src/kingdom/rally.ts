@@ -1,3 +1,4 @@
+import { heal } from "./injuries";
 import type { World } from "./world";
 import type { Side } from "./realms";
 import type { FieldOrder } from "../combat";
@@ -103,7 +104,7 @@ export function rally(w: World, s: Side, company: number, order: Treatment) {
     if (company === activeId(p)) p.moves -= t.mp / stride;
     else a.moves -= t.mp / stride;
   }
-  for (const id of options.wounded) delete p.hurt[id];
+  for (const id of options.wounded) heal(p, id);
   const r = p.retreats![company]!;
   r.order = order;
   r.until = w.day + duration - 1;

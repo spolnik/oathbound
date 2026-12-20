@@ -26,6 +26,15 @@ The Queen needs five estates, two towers, 23 victories on Normal or 27 on Vetera
 
 Run `node scripts/winter-balance.mjs 8` for two strategies on eight layouts at each difficulty. Each trial starts with an ordinary roster. The simulated player uses automatic combat. A trial stops after 100 days. These runs measure the script's decisions and leave player balance open for testing.
 
+### First balance check with interception and recovery
+
+| Route | Normal wins | Veteran wins |
+| --- | --- | --- |
+| Exodus | 6 of 8 | 5 of 8 |
+| Thaw | 6 of 8 | 1 of 8 |
+
+The Queen musters on even days through day 14 on Normal and through day 10 on Veteran. One Normal siege run on Flurry1 reached the 100-day limit after four assaults. The Veteran siege route still needs work. Check whether a human commander using Castle recall can interrupt a camp and counterattack during the next thaw.
+
 ## Art sources
 
 [Story scenes](../public/atlas/winter-pass.webp) and [atlas miniatures](../public/atlas/winter-landmarks.webp) were generated for Oathbound. The game selects cells from each sheet locally.

@@ -102,6 +102,7 @@ import { readKingdoms, writeKingdoms, pendingSaves } from "../storage";
 import { VersionNotice } from "../VersionNotice";
 import { type LiveBattle } from "../combat";
 import { Company } from "../Company";
+import { hpLoss, recoveryDay } from "./injuries";
 import { Commands, Council } from "./Command";
 import {
   armies,
@@ -330,6 +331,13 @@ function Realm({
   const [selected, select] = useState(p.destination ?? p.position);
   const [recenter, center] = useState(0);
   const [recall, askRecall] = useState<World>();
+  const healing = recoveryDay(p);
+  const penalty = healing
+    ? "Defeat · −50% MP · −" +
+      Math.max(...save.team.map((id) => hpLoss(p, id, w.day))) +
+      "% HP for defeated knights · Full strength day " +
+      healing
+    : "";
   const spentRecall = p.recalledWeek === week(w);
   const [knight, choose] = useState(save.team[0]);
   const [inventory, gear] = useState(false);
@@ -606,6 +614,9 @@ function Realm({
                             : "")
                         : "Your company retreats to the capital. The fallen will recover."}
               </p>
+            )}
+            {!result.fight.won && healing > 0 && (
+              <p className="risk">{penalty}</p>
             )}
             {reward?.routed && <RallyPanel w={w} edit={edit} />}
             {reward?.routed && result.clash !== undefined && (
@@ -1133,8 +1144,10 @@ function Realm({
                 <Readiness w={w} side={0} team={save.team} />
                 {save.team.some((id) => wounded(w, 0, id)) && (
                   <p className="risk">
-                    Wounded knights fight with {injuryPenalty(p)}% less HP until
-                    healed.
+                    {penalty ||
+                      "Wounded knights fight with " +
+                        injuryPenalty(p) +
+                        "% less HP until healed."}
                   </p>
                 )}
               </div>
@@ -1174,7 +1187,19 @@ function Realm({
                       }}
                     />
                   </span>
-                  <small>Movement</small>
+                  <small className={healing ? "woundSpeed" : undefined}>
+                    {healing
+                      ? "−50% · " +
+                        Math.max(
+                          ...save.team.map((id) =>
+                            p.defeatedOn?.[id] !== undefined
+                              ? wounded(w, 0, id)
+                              : 0,
+                          ),
+                        ) +
+                        "d"
+                      : "Movement"}
+                  </small>
                 </button>
                 <GearHunts w={w} apply={commit} />
                 {recall === w && !turn && !journey ? (
@@ -2502,7 +2527,9 @@ function Journal({
         fighters wore. Fight at camps, shrines, ruins, dungeons and lairs for
         fresh spoils every seven days. Towers pay gems daily. Patrols leave war
         camps at the start of the week. Defeat sends the company home. Fallen
-        units recover over three days.
+        units recover over three days. After a defeat each injured knight loses
+        half their HP and slows their company to half movement. The penalty
+        applies once per company. Healing and the Infirmary speed recovery.
       </p>
       <p>
         A hostile army marching beside your field company must fight it.

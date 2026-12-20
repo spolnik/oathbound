@@ -550,6 +550,7 @@ export function resolveStory(w: World, key: RegionKey, order: Order) {
     }
     if (e.key === "abbey") {
       p.hurt = {};
+      delete p.defeatedOn;
       give(w, "training XP", 60);
       receipt = "Knights healed · +60 training XP";
     }
