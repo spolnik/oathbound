@@ -21,7 +21,7 @@ export type Court = {
   color: string;
   fallen?: boolean;
 };
-const heraldry: [string, House, string][] = [
+export const heraldry: [string, House, string][] = [
   ["The Golden Hart", "human", "#f7c253"],
   ["The Ashen Bell", "undead", "#c197ef"],
   ["Alder Court", "elf", "#74da86"],
@@ -29,6 +29,11 @@ const heraldry: [string, House, string][] = [
   ["Cloudspire", "elemental", "#7de6e7"],
   ["The Wolf Banner", "goblin", "#f485b6"],
 ];
+// Explicit sworn enemies, in the same order as the six banners.
+const rivals = [1, 0, 3, 2, 5, 4] as const;
+export const otherCourt = (banner: number) => rivals[banner];
+export const swornTeam = (banner: number) =>
+  campaign[[0, 1, 3, 4, 2, 5][banner]].team;
 const key = (a: number, b: number) => Math.min(a, b) + "-" + Math.max(a, b);
 export function nameOf(w: World, i: number) {
   return (
@@ -83,8 +88,19 @@ export function protectedSite(w: World, s: Side, i: number) {
 export function foundCouncil(w: World, count: number, create: () => Lord) {
   if (!Number.isInteger(count) || count <= 2 || count > 8) return;
   w.council = { pacts: {} };
+  const ally = w.reign?.ally;
+  const banners = heraldry.map((_, i) => i);
+  const order =
+    ally === undefined
+      ? banners
+      : [
+          ally,
+          otherCourt(ally),
+          ...banners.filter((i) => i !== ally && i !== otherCourt(ally)),
+        ];
   for (let k = 0; k < count - 2; k++) {
-    const [name, house, color] = heraldry[k];
+    const banner = order[k];
+    const [name, house, color] = heraldry[banner];
     const distance = (i: number, j: number) =>
       w.grand
         ? Math.abs(w.map[i].x - w.map[j].x) + Math.abs(w.map[i].z - w.map[j].z)
@@ -117,7 +133,11 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
       .sort((a, b) => score(b) - score(a))[0];
     if (seat === undefined) break;
     const p = create(),
-      team = [...campaign[(k + 3) % 6].team];
+      team = [
+        ...(ally === undefined
+          ? campaign[(banner + 3) % 6].team
+          : swornTeam(banner)),
+      ];
     p.position = seat;
     p.court = { seat, name, color };
     p.society = found(house);
@@ -131,6 +151,19 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
   }
   for (let i = 2; i < w.sides.length; i++)
     for (let j = 1; j < i; j++) if ((i + j) % 3 !== 0) sign(w, i, j, "War");
+  if (ally !== undefined && w.sides.length >= 4) {
+    for (const s of [0, 1] as const) {
+      sign(w, s, s + 2, "Alliance");
+      sign(w, s, 3 - s, "War");
+      shareScouts(w, s, s + 2);
+    }
+    sign(w, 2, 3, "War");
+  }
+}
+function shareScouts(w: World, s: Side, i: number) {
+  const at = w.sides[i].position;
+  for (const id of [at, ...w.map[at].links])
+    if (!w.sides[s].seen.includes(id)) w.sides[s].seen.push(id);
 }
 function sign(w: World, a: number, b: number, status: Treaty) {
   w.council!.pacts[key(a, b)] = {
@@ -246,8 +279,16 @@ export function summit(w: World, note: (text: string) => void) {
     if (treaty.status === "Alliance") {
       p.save.gold += 35;
       w.sides[0].save.gold += 35;
-      for (const j of [p.position, ...w.map[p.position].links])
-        if (!w.sides[0].seen.includes(j)) w.sides[0].seen.push(j);
+      shareScouts(w, 0, i);
+    }
+    if (
+      w.reign?.ally !== undefined &&
+      i === 3 &&
+      pact(w, 1, i).status === "Alliance"
+    ) {
+      p.save.gold += 35;
+      w.sides[1].save.gold += 35;
+      shareScouts(w, 1, i);
     }
     if (treaty.status === "War" && treaty.since === w.day)
       note("Truce expired · " + nameOf(w, i) + " is at war with you.");

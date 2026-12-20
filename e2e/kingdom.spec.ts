@@ -4922,3 +4922,198 @@ test("Epic warns before the rival's third dawn and explains the loss", async ({
   await click("Skip story");
   await expect(page.locator(".warEnd h1")).toHaveText("Kingdom lost");
 });
+
+function secondReignFixture() {
+  const book = emptyBook();
+  const w = startWorld(0, false, false, undefined, "River", 2, true);
+  w.winner = 0;
+  w.day = 44;
+  w.road!.ending = "Coronation";
+  book.games[0] = w;
+  book.records[0] = { wins: 1, best: 44 };
+  return book;
+}
+test("Second Reign crowns Thorek, binds two courts and retains an issued decree through reload", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(7500);
+  await seedWorld(page, secondReignFixture());
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("New run");
+  await click("Second Reign");
+  const modal = page.getByRole("dialog", { name: "Second Reign" });
+  await click("Crown Thorek");
+  await page.getByLabel("Starting ally").selectOption("1");
+  await modal.getByText("No recall", { exact: true }).click();
+  await modal.getByText("One banner", { exact: true }).click();
+  await expect(modal).toContainText("The Golden Hart");
+  await expect(modal.locator(".reignPortrait")).toHaveCount(4);
+  await modal.locator(".reignPortrait").evaluateAll(async (els) => {
+    await document.fonts.ready;
+    await Promise.all(
+      els.map(async (el) => {
+        const img = new Image();
+        img.src = getComputedStyle(el).backgroundImage.split('"')[1];
+        await img.decode();
+      }),
+    );
+  });
+  await modal.locator(".reignScroll").evaluate((el) => (el.scrollTop = 0));
+  await page.screenshot({ path: ".cache/reign-court.jpg" });
+  await click("Confirm choices");
+  await expect(page.getByLabel("Kingdoms on the map")).toHaveValue("4");
+  await click("Raise the banner");
+  await click("Continue");
+  await expect(page.locator(".storyQuote")).toContainText("Darius");
+  await click("Take the crown");
+  await expect(page.locator(".coronationText")).toContainText(
+    "Thorek takes the crown",
+  );
+  await page.locator(".coronationArt").evaluate(async (el) => {
+    const img = new Image();
+    img.src = getComputedStyle(el).backgroundImage.split('"')[1];
+    await img.decode();
+    await Promise.all(
+      el
+        .parentElement!.querySelector(".storyWords")!
+        .getAnimations()
+        .map((anim) => anim.finished),
+    );
+  });
+  await page.screenshot({ path: ".cache/reign-prologue.jpg" });
+  await click("Take command");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.locator(".castleRecall")).toBeDisabled();
+  await expect(page.locator(".castleRecall")).toContainText("Oath sworn");
+  await click("Diplomacy · 4 kingdoms");
+  await expect(
+    page
+      .getByRole("article", { name: "The Ashen Bell" })
+      .locator("strong[data-relation]"),
+  ).toHaveText("Alliance");
+  await expect(
+    page
+      .getByRole("article", { name: "The Golden Hart" })
+      .locator("strong[data-relation]"),
+  ).toHaveText("War");
+  await click("Back to map");
+  await click("Castle");
+  await page
+    .locator(".construction button")
+    .filter({ hasText: "Hall of Vows" })
+    .first()
+    .click();
+  await click("Map");
+  await expect(page.locator(".siteWork")).toHaveText("3d left");
+  await page.locator(".reignOrders summary").click();
+  await click("Issue decree · 4 ore");
+  await expect(page.locator(".siteWork")).toHaveText("2d left");
+  await expect(button(page, "Ready day 8").first()).toBeDisabled();
+  await page.screenshot({ path: ".cache/reign-map.jpg" });
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await page.locator(".reignOrders summary").click();
+  await expect(page.locator(".reignOrders button")).toHaveText("Ready day 8");
+  await expect(page.locator(".siteWork")).toHaveText("2d left");
+  await click("Manage armies");
+  await expect(page.getByText(/One banner · Your oath/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Second Reign adapts to a phone, cancels and resets before a new campaign", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedWorld(page, secondReignFixture());
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("New run");
+  await click("Second Reign");
+  await click("Crown Veska");
+  await expect(button(page, "Confirm choices")).toBeInViewport();
+  expect(
+    await page
+      .locator(".reignScroll")
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBe(0);
+  await page.screenshot({ path: ".cache/reign-phone.jpg" });
+  await click("Cancel Second Reign");
+  await click("Second Reign");
+  await expect(button(page, "Crown Veska")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await click("Crown Seraph");
+  await page.getByLabel("Starting ally").selectOption("5");
+  await page.getByText("War levy", { exact: true }).click();
+  await page.screenshot({ path: ".cache/reign-phone2.jpg" });
+  await click("Reset choices");
+  await click("Confirm choices");
+  await expect(page.getByLabel("Kingdoms on the map")).toHaveValue("2");
+  await click("Raise the banner");
+  await click("Skip story");
+  await expect(page.locator(".warTime")).toBeVisible();
+  await expect(page.locator(".reignOrders")).toHaveCount(0);
+});
+test("Second Reign does not complicate first-time campaign setup", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await button(page, "Customize").first().click();
+  await expect(page.getByLabel("Map size")).toBeVisible();
+  await expect(button(page, "Second Reign")).toHaveCount(0);
+});
+
+test("Second Reign keeps Dynasty letters and captains through every coronation on a phone", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const click = (s: string) => button(page, s).click();
+  for (const name of ["Seraph", "Caladren", "Veska", "Thorek"]) {
+    const book = secondReignFixture();
+    book.games[5] = dynastyFixture().games[5];
+    await seedWorld(page, book);
+    await click("Kingdoms");
+    await click("New run");
+    await click("Second Reign");
+    await click("Crown " + name);
+    await page.getByLabel("Starting ally").selectOption("4");
+    await click("Confirm choices");
+    await page.getByLabel("Dynasty letter").selectOption("chorus");
+    await click("Lead with Rowan");
+    await click("Raise the banner");
+    await expect(page.locator(".storyQuote")).toContainText("to Rowan");
+    await click("Read prologue");
+    await click("Continue");
+    await click("Take the crown");
+    await expect(page.locator(".coronationText")).toContainText(
+      name + " takes the crown",
+    );
+    await expect(button(page, "Take command")).toBeInViewport();
+    await page.locator(".coronationArt").evaluate(async (el) => {
+      const img = new Image();
+      img.src = getComputedStyle(el).backgroundImage.split('"')[1];
+      await img.decode();
+      await Promise.all(
+        el
+          .parentElement!.querySelector(".storyWords")!
+          .getAnimations()
+          .map((anim) => anim.finished),
+      );
+    });
+    await page.screenshot({ path: ".cache/reign-" + name + ".jpg" });
+    await click("Take command");
+    await expect(button(page, "Lead army 1 · Rowan")).toBeVisible();
+    await expect(page.locator(".reignOrders summary")).toContainText(name);
+  }
+  expect(errors).toEqual([]);
+});

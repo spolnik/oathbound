@@ -262,7 +262,12 @@ export function Council({
           </button>
         )}
       </div>
-      {reserve ? (
+      {w.reign?.trials.includes("lone") ? (
+        <p>
+          One banner · Your oath limits you to one field company. Castle guards
+          remain available.
+        </p>
+      ) : reserve ? (
         <p>
           {castles.length
             ? "A rescued village can commission a second company for " +

@@ -1,3 +1,4 @@
+import { ReignOrders, summaryOf } from "./SecondReign";
 import { keepCount, marches, winsAtDawn } from "./epic";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
@@ -385,6 +386,7 @@ function Realm({
       "% HP for defeated knights · Full strength day " +
       healing
     : "";
+  const noRecall = w.reign?.trials.includes("foot");
   const spentRecall = p.recalledWeek === week(w);
   const [knight, choose] = useState(save.team[0]);
   const [inventory, gear] = useState(false);
@@ -859,7 +861,7 @@ function Realm({
                                     : w.road?.ending
                                       ? w.road.ending + " secured your claim. "
                                       : c.citadel + " has fallen. ") +
-              "Veteran difficulty and " +
+              "Second Reign, Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
             : w.marches?.winner === 1
@@ -1069,6 +1071,9 @@ function Realm({
                   </h2>
                 </div>
               </div>
+              {tab === "Map" && !journey && !turn && (
+                <ReignOrders w={w} edit={edit} />
+              )}
               {tab === "Map" &&
                 p.position === home[0] &&
                 selected === home[0] &&
@@ -1435,22 +1440,29 @@ function Realm({
                       disabled={
                         !!journey ||
                         !!turn ||
+                        noRecall ||
                         spentRecall ||
                         p.position === home[0] ||
                         !!w.depths?.party
                       }
-                      title="Teleport the selected company to your castle once per week. Costs no MP."
+                      title={
+                        noRecall
+                          ? "No recall · You swore to return on foot."
+                          : "Teleport the selected company to your castle once per week. Costs no MP."
+                      }
                       onClick={() => askRecall(w)}
                     >
                       <Castle size={18} />
                       <span>
                         Castle recall
                         <small>
-                          {spentRecall
-                            ? "Ready day " + (week(w) * 7 + 1)
-                            : p.position === home[0]
-                              ? "At home"
-                              : "Free · 1 left"}
+                          {noRecall
+                            ? "Oath sworn"
+                            : spentRecall
+                              ? "Ready day " + (week(w) * 7 + 1)
+                              : p.position === home[0]
+                                ? "At home"
+                                : "Free · 1 left"}
                         </small>
                       </span>
                     </button>
@@ -1609,15 +1621,17 @@ function Scouting({
             Rival rallied · {rallyBenefits(rallied.order)} for 2 turns.{" "}
           </strong>
         )}
-        {rematch?.failedSupport
-          ? "Support fell short last time. Change the lineup or send a stronger company."
-          : report.risk === "Outmatched"
-            ? report.ours.hurt
-              ? "Rest the wounded or send a fresh company."
-              : report.ours.gear < report.theirs.gear
-                ? "Fit spare gear in Knights before attacking."
-                : "Bring a second company within seven tiles for support."
-            : "Skills, formation and nearby allies can turn the fight."}{" "}
+        {w.reign?.trials.includes("lone") && report.risk === "Outmatched"
+          ? "Reinforce your company with reserves or seek help near an allied estate."
+          : rematch?.failedSupport
+            ? "Support fell short last time. Change the lineup or send a stronger company."
+            : report.risk === "Outmatched"
+              ? report.ours.hurt
+                ? "Rest the wounded or send a fresh company."
+                : report.ours.gear < report.theirs.gear
+                  ? "Fit spare gear in Knights before attacking."
+                  : "Bring a second company within seven tiles for support."
+              : "Skills, formation and nearby allies can turn the fight."}{" "}
         The winner takes all equipped gear.
       </p>
       {(rematch || report.risk === "Outmatched") && (
@@ -2722,6 +2736,7 @@ function Journal({
         Autosaved locally
       </small>
       <h1>War chronicle</h1>
+      {w.reign && <p>Second Reign · {summaryOf(w.reign)}</p>}
       <SeedLabel w={w} />
       <MusterRoll w={w} deploy={deploy} inspect={inspect} locate={locate} />
       <Dispatches w={w} locate={locate} />
@@ -2792,7 +2807,7 @@ function Journal({
               MP per step.
             </p>
           )}
-          {keepTier(w.sides[0]) === 1 && (
+          {keepTier(w.sides[0]) === 1 && !w.reign?.trials.includes("lone") && (
             <p>
               Leave a captured village unoccupied to commission a second company
               for 320 gold.
@@ -2905,9 +2920,10 @@ function Journal({
       <p>
         A hostile army marching beside your field company must fight it.
         Diagonal steps count if the ground is passable. A castle uses its own
-        siege rules. Choose Castle recall beside End turn to teleport the
-        selected company home for free. Your companies share one use each week,
-        even at zero MP.
+        siege rules.{" "}
+        {w.reign?.trials.includes("foot")
+          ? "Your No recall oath prevents teleporting home."
+          : "Choose Castle recall beside End turn to teleport the selected company home for free. Your companies share one use each week, even at zero MP."}
       </p>
       <p>
         In Castle, post up to four reserve knights at the gate. The first leads.

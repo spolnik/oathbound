@@ -1,3 +1,4 @@
+import { summaryOf } from "./SecondReign";
 import { sizeLabel } from "./epic";
 import { useState, useRef } from "react";
 import { Download, Upload, X } from "lucide-react";
@@ -120,6 +121,7 @@ export function ArchivesPanel({
               {entry.name} · Day {entry.world.day}
               <small>
                 {sizeLabel(entry.world)} ·{" "}
+                {entry.world.reign ? summaryOf(entry.world.reign) + " · " : ""}
                 {new Date(entry.time).toLocaleString()}
               </small>
             </button>

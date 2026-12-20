@@ -1,3 +1,4 @@
+import { validReign } from "./reign";
 import { geography, validContest } from "./epic";
 import { validInheritance } from "./dynasty";
 import { validRoll } from "./roll";
@@ -94,7 +95,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
   )
     return damaged();
-  if (!validContest(w)) return damaged();
+  if (!validReign(w) || !validContest(w)) return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
   if (
     (w.cinder !== undefined || w.pending?.drake !== undefined) &&

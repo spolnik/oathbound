@@ -1,3 +1,5 @@
+import { choices } from "./reign";
+import { SecondReign, summaryOf } from "./SecondReign";
 import { geographies, geography, readCode, type Geography } from "./epic";
 import { DynastyBook, DynastyStart } from "./DynastyBook";
 import { carryStory, dynasty, type Gift } from "./dynasty";
@@ -124,6 +126,7 @@ export function CampaignMap({
     [contest, setContest] = useState(true),
     [codeHint, hint] = useState(""),
     [hard, veteran] = useState(false);
+  const [rules, setRules] = useState(() => choices());
   const [legacy, carry] = useState(true);
   const [gift, setGift] = useState<Gift>();
   const [captain, lead] = useState(c.team[0]);
@@ -139,6 +142,7 @@ export function CampaignMap({
     setHouse(w ? readSociety(w, 0).house : native(id));
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
+    setRules(choices(book.records[id] ? w?.reign : undefined));
     setGrand(w?.grand ?? !!letter);
     setEpic(w?.epic);
     setContest(w?.epic ? !!w.marches : true);
@@ -182,6 +186,7 @@ export function CampaignMap({
             w?.grand,
             w?.epic,
             !!w?.marches,
+            w?.reign,
           ),
         );
   return (
@@ -266,6 +271,7 @@ export function CampaignMap({
                 {w?.veteran ? "Veteran" : "Normal"} · About 5 weeks
               </div>
             )}
+            {w?.reign && <p>Second Reign · {summaryOf(w.reign)}</p>}
             {record && (
               <div className="honours">
                 <Crown size={16} /> {record.honours?.join(" · ")} · Best{" "}
@@ -319,6 +325,16 @@ export function CampaignMap({
             </button>
             <small>New campaign</small>
             <h2>{chapters[id]}</h2>
+            {record && (
+              <SecondReign
+                rules={rules}
+                count={count}
+                apply={(r) => {
+                  setRules(r);
+                  if (r.ally !== undefined) setCount((n) => Math.max(4, n));
+                }}
+              />
+            )}
             <Banners house={house} set={setHouse} />
             <label className="courtCount">
               Map size
@@ -406,7 +422,12 @@ export function CampaignMap({
                 setContest(data.contest);
                 setSeed(data.seed);
                 setCount(data.count);
-                hint("Epic map settings restored.");
+                if (data.count < 4 && rules.ally !== undefined) {
+                  setRules({ ...rules, ally: undefined });
+                  hint(
+                    "Map restored. Fewer than four kingdoms clears your starting alliance.",
+                  );
+                } else hint("Epic map settings restored.");
                 return true;
               }}
             />
@@ -423,7 +444,11 @@ export function CampaignMap({
                 onChange={(e) => setCount(+e.target.value)}
               >
                 {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-                  <option key={n} value={n}>
+                  <option
+                    key={n}
+                    value={n}
+                    disabled={n < 4 && rules.ally !== undefined}
+                  >
                     {n} · {n === 2 ? "Duel" : "Diplomacy"}
                   </option>
                 ))}
@@ -466,7 +491,7 @@ export function CampaignMap({
             <div className="faces">
               {witness && !gift && legacy && <Face id={treaties[witness].id} />}
               {!gift && c.team.map((i) => <Face key={i} id={i} />)}
-              {record && <Face id={c.bonus} />}
+              {record && <Face id={rules.ruler ?? c.bonus} />}
             </div>
             <button
               className="primary"
@@ -482,6 +507,7 @@ export function CampaignMap({
                     grand,
                     epic,
                     contest,
+                    rules,
                   ),
                 )
               }

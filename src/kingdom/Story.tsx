@@ -1,3 +1,4 @@
+import { edicts } from "./reign";
 import { gifts } from "./dynasty";
 import { AshArt } from "./CinderCouncil";
 import { KarthArt } from "./DeepRails";
@@ -8,7 +9,8 @@ import { debt } from "./blackwood";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronRight, Play, X } from "lucide-react";
 import { chapters, names } from "../game";
-import { portrait } from "../art";
+import { heraldry, otherCourt } from "./diplomacy";
+import { illustration, portrait } from "../art";
 import { campaign, objective } from "./realms";
 import type { World } from "./world";
 import "./story.css";
@@ -367,8 +369,12 @@ export function Story({
   const memory = w.dynasty;
   const [line, next] = useState(memory && scene === 0 ? -1 : 0);
   const passage =
-    memory && (line === -1 || line === 2) ? gifts[memory.gift] : undefined;
-  const last = memory && scene === 3 ? 2 : 1;
+    memory && (line === -1 || (line === 2 && scene === 3))
+      ? gifts[memory.gift]
+      : undefined;
+  const ruler = scene === 0 ? w.reign?.ruler : undefined;
+  const ally = w.reign?.ally;
+  const last = ruler || (memory && scene === 3) ? 2 : 1;
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -484,8 +490,27 @@ export function Story({
             />
           ))}
         </div>
+        {line === 2 && ruler && (
+          <div
+            className="coronationArt"
+            aria-hidden
+            style={illustration(ruler, true)}
+          />
+        )}
         <div className="storyWords" key={line} aria-live="polite">
-          {passage && memory ? (
+          {line === 2 && ruler ? (
+            <div className="coronationText">
+              <small>Second Reign · {c.homeland}</small>
+              <h1>{names[ruler]} takes the crown</h1>
+              <p>“{edicts[ruler][3]}”</p>
+              {ally !== undefined && (
+                <p>
+                  {heraldry[ally][0]} rides with you.{" "}
+                  {heraldry[otherCourt(ally)][0]} has sworn to {names[c.enemy]}.
+                </p>
+              )}
+            </div>
+          ) : passage && memory ? (
             <>
               <small>
                 {line === -1
@@ -562,7 +587,9 @@ export function Story({
           {line === -1
             ? "Read prologue"
             : line === 1 && last === 2
-              ? "Read the reply"
+              ? ruler
+                ? "Take the crown"
+                : "Read the reply"
               : line === 0
                 ? "Continue"
                 : scene === 0

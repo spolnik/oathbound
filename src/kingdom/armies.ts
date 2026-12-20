@@ -90,6 +90,7 @@ export function recruitingTowns(w: World, s: Side) {
   );
 }
 export function companyLimit(w: World, s: Side) {
+  if (!s && w.reign?.trials.includes("lone")) return 1;
   const p = w.sides[s];
   if (!w.grand || keepTier(p) > 1) return keepTier(p);
   return armies(p).length > 1 || recruitingTowns(w, s).length ? 2 : 1;

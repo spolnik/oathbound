@@ -1,4 +1,11 @@
 import {
+  choices,
+  hasRules,
+  validRules,
+  royalHonours,
+  type Reign,
+} from "./reign";
+import {
   frontierDawn,
   winsAtDawn,
   keepSites,
@@ -365,6 +372,7 @@ export type World = {
   grand?: boolean;
   epic?: Geography;
   marches?: Contest;
+  reign?: Reign;
   portents?: Portents;
   convoys?: Convoy[];
   chapter: number;
@@ -530,6 +538,7 @@ export function recallToCastle(w: World) {
     w.rivalQueue ||
     w.depths?.party ||
     p.position === home[0] ||
+    w.reign?.trials.includes("foot") ||
     p.recalledWeek === week(w)
   )
     return false;
@@ -791,7 +800,14 @@ export function startWorld(
   grand = false,
   epic?: Geography,
   contest = false,
+  rules?: Reign,
 ): World {
+  const reign =
+    bonus && rules && validRules(rules) && hasRules(rules)
+      ? choices(rules)
+      : undefined;
+  if (reign?.ally !== undefined)
+    count = Number.isInteger(count) ? Math.max(4, Math.min(count, 8)) : 4;
   if (epic) grand = true;
   const c = campaign[chapter];
   function lord(side: Side): Lord {
@@ -806,7 +822,8 @@ export function startWorld(
       team,
       roster: [...team],
     };
-    if (!side && bonus && !team.includes(c.bonus)) save.roster.push(c.bonus);
+    const reserve = reign?.ruler ?? c.bonus;
+    if (!side && bonus && !team.includes(reserve)) save.roster.push(reserve);
     return {
       save,
       ...(grand ? { grand } : {}),
@@ -829,6 +846,7 @@ export function startWorld(
     ...(seed ? { seed } : {}),
     ...(grand ? { grand, roll: { since: 1, knights: {} } } : {}),
     ...(epic ? { epic } : {}),
+    ...(reign ? { reign } : {}),
     map: structuredClone(land(chapter, seed, grand, epic).map),
     sides: [lord(0), lord(1)],
     log: [],
@@ -942,7 +960,7 @@ export function daily(w: World, s: Side) {
     isolated.filter((i) => w.map[i].kind === kind).length;
   const count = (kind: string) =>
     w.map.filter((v) => v.kind === kind && v.owner === s).length - local(kind);
-  return {
+  const income = {
     gold:
       55 +
       tolls(w, s) +
@@ -967,6 +985,9 @@ export function daily(w: World, s: Side) {
       12 * count("T") + 4 * local("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
     xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
+  if (!s && w.reign?.trials.includes("levy"))
+    income.gold = Math.floor(income.gold * 0.75);
+  return income;
 }
 export function build(w: World, s: Side, id: number) {
   const p = w.sides[s];
@@ -2864,6 +2885,7 @@ export function honours(w: World) {
                                 : "Conqueror"),
     w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
     w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
+    ...royalHonours(w),
     w.winner === 0 && w.veteran && "Veteran",
     p.built.length === buildings.length && "Master builder",
     holdings(w, 0) >= 10 && "High steward",
