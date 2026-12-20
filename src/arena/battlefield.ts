@@ -13,6 +13,7 @@ import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
+import { targetRing } from "./targetRing";
 import { wounds } from "./wounds";
 export { stoneMaps } from "./court";
 import { spells } from "./spells";
@@ -174,6 +175,7 @@ export function battlefield(
     glow(scene, map, 0xff5414, 1.05),
   );
   const mouth = new V();
+  const showTarget = targetRing(scene);
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
   const hud = Array.from(
@@ -887,6 +889,14 @@ export function battlefield(
       scalar && !frame.tick ? p : 0,
       rigs[frame.actor]?.unit.root.position ?? origin,
       homes,
+    );
+    const selected = Number(canvas.dataset.focus ?? -1);
+    showTarget(
+      selected >= 4 && resolved.hp[selected]
+        ? rigs[selected].unit.root
+        : undefined,
+      fight.ids[selected] === 16,
+      time,
     );
     renderer.render(scene, camera);
   }

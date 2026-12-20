@@ -3,6 +3,7 @@ import {
   Swords,
   Camera,
   Crosshair,
+  X,
   ZoomIn,
   ZoomOut,
   Pause,
@@ -207,7 +208,7 @@ export function Battle({
     lens.current = { diagonal, zoom, action };
     const c = clock.current;
     scene.current?.draw(c.step, c.p, c.t, lens.current);
-  }, [diagonal, zoom, action]);
+  }, [diagonal, zoom, action, focused]);
   useEffect(() => {
     if (classic) return;
     let disposed = false;
@@ -412,10 +413,18 @@ export function Battle({
               className={
                 "fighter " +
                 (marked(i) ? "marked " : "") +
+                (i === focused ? "lockedOn " : "") +
                 (actor === i ? "active" : state.hp[i] ? "" : "fallen")
               }
             >
               {targetButton(i)}
+              {i === focused && (
+                <Crosshair
+                  className="focusBadge"
+                  size={22}
+                  aria-hidden="true"
+                />
+              )}
               <Face id={id} />
               <b
                 data-rank={
@@ -545,15 +554,31 @@ export function Battle({
         )
       )}
       <div className="battleBar">
-        <small>
-          {mode === "Campaign"
-            ? code(stage)
-            : (fight.hard ? "Hard " : "") +
-              (["Forge", "Cathedral", "Necropolis"].includes(mode)
-                ? "Dungeon"
-                : mode)}{" "}
-          · {title}
-        </small>
+        {focused !== -1 ? (
+          <button
+            className="focusLock"
+            aria-label={"Clear focus on " + fighterName(ids, focused)}
+            title="Clear focus"
+            onClick={() => setFocus(-1)}
+          >
+            <Crosshair size={17} aria-hidden="true" />
+            <span>
+              <em>Focus · </em>
+              {fighterName(ids, focused)}
+            </span>
+            <X size={15} aria-hidden="true" />
+          </button>
+        ) : (
+          <small>
+            {mode === "Campaign"
+              ? code(stage)
+              : (fight.hard ? "Hard " : "") +
+                (["Forge", "Cathedral", "Necropolis"].includes(mode)
+                  ? "Dungeon"
+                  : mode)}{" "}
+            · {title}
+          </small>
+        )}
         <BattleEffects
           fight={fight}
           state={state}
@@ -615,6 +640,7 @@ export function Battle({
             ref={canvas}
             aria-label="3D battlefield"
             data-auto={auto}
+            data-focus={focused >= 0 ? focused : undefined}
             data-camera={diagonal ? "diagonal" : "overhead"}
             data-zoom={zoom}
           />
@@ -628,7 +654,8 @@ export function Battle({
                 (id === 16 ? " dragon" : "") +
                 (actor === i ? " acting" : "") +
                 (eligible(i) ? " eligible" : "") +
-                (marked(i) ? " marked" : "")
+                (marked(i) ? " marked" : "") +
+                (i === focused ? " lockedOn" : "")
               }
               aria-hidden="true"
               hidden={!state.hp[i] || !present(i, frame.wave)}

@@ -1025,3 +1025,103 @@ button.autoBattle[aria-checked="true"] i {
   background: #203911;
   color: #beff5b;
 }
+
+/* Use shape, outline and the target's name as well as color. */
+.battleBar button.focusLock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 45%;
+  padding: 5px 10px;
+  border: 1px solid #ffab66;
+  border-radius: 4px;
+  background: linear-gradient(110deg, #8c2117, #3d1213);
+  color: #fff6d6;
+  font-weight: 700;
+  box-shadow: inset 0 0 10px #ed472644;
+}
+.focusLock svg {
+  flex: none;
+  color: #ffd082;
+}
+.focusLock span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.focusLock em {
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px;
+  color: #ffd493;
+}
+.battleBar .focusLock:hover {
+  background: #942815;
+}
+.fighter.lockedOn .pickTarget[aria-pressed="true"] {
+  border: 2px solid #ff623d;
+  background: linear-gradient(115deg, #ff36152b, #ff621216);
+  outline: 1px solid #ffdc8d;
+  box-shadow:
+    0 0 12px #fe2f12a3,
+    inset 0 0 12px #ff431c52;
+}
+.fighter .focusBadge {
+  position: absolute;
+  z-index: 4;
+  right: -9px;
+  top: -9px;
+  background: #a02312;
+  border: 1px solid #ffd488;
+  border-radius: 50%;
+  color: #fff3c7;
+  padding: 2px;
+  box-shadow: 0 2px 6px #000;
+  pointer-events: none;
+}
+.unitHud.lockedOn.marked .hpStrip {
+  outline: 2px solid #fff3bb;
+  box-shadow:
+    0 0 0 5px #fa3415,
+    0 0 14px 5px #e5321399;
+}
+.unitHud.marked.lockedOn:before {
+  display: none;
+}
+.unitHud.lockedOn:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 5px);
+  width: 32px;
+  height: 20px;
+  transform: translateX(-50%);
+  background: linear-gradient(#ffb846, #ff330a 70%);
+  clip-path: polygon(0 0, 50% 33%, 100% 0, 50% 100%);
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .battleBar button.focusLock {
+    gap: 4px;
+    padding: 5px;
+    max-width: 37%;
+    font-size: 11px;
+    flex-shrink: 1;
+  }
+  .focusLock em {
+    display: none;
+  }
+  .fighter .focusBadge {
+    width: 18px;
+    height: 18px;
+    top: -6px;
+    right: -4px;
+  }
+  .unitHud.lockedOn:after {
+    width: 24px;
+    height: 16px;
+  }
+}
