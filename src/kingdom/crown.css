@@ -353,3 +353,65 @@
   letter-spacing: 0.04em;
   font-size: 11px;
 }
+
+.succession .checkRoutes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #203145;
+  color: #d4e5ef;
+  font-size: 13px;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #7691a35e;
+}
+.councilRoutes {
+  padding: 10px 0;
+}
+.councilRoutes select {
+  width: 100%;
+  max-width: 100%;
+  font-size: 13px;
+  color: #ffe4ad;
+  padding: 10px;
+  background: #1a2532;
+  border: 1px solid #ac925c63;
+}
+.councilRoutes button {
+  margin-top: 5px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px 1.1fr 1fr 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  color: #e4ecfc;
+  white-space: normal;
+  text-align: left;
+  font: 600 13px/1.35 Inter;
+  background: linear-gradient(100deg, #253343, #1a2934);
+  border: 1px solid #72849460;
+}
+.councilRoutes button:hover,
+.succession .checkRoutes:hover {
+  border-color: #e2c283;
+}
+.councilRoutes button span:nth-child(3) {
+  color: #eac48b;
+  text-align: right;
+}
+.councilRoutes button em {
+  display: block;
+  color: #b9c9d4;
+  font: 11px/1.42 Inter;
+  margin-top: 3px;
+}
+.councilRoutes button span:nth-child(3) em {
+  color: #ffa798;
+}
+.succession .councilRoutes p {
+  font-size: 12px;
+  color: #b0c2d1;
+  margin: 7px 0 0;
+}

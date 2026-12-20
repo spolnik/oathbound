@@ -2138,3 +2138,61 @@ test("Kingdoms shows the breakout deadline and navigates to the carter’s grain
     page.getByRole("dialog", { name: "The last sheaf" }),
   ).toContainText("Kit · Royal carter");
 });
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms compares two routes to a grain village and changes companies without moving at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook();
+      const [a, b] = w.road!.supply[1],
+        p = w.sides[0];
+      p.companies = [{ id: 1, position: 25, team: [5, 6], moves: 2 }];
+      p.save.roster.push(5, 6);
+      p.seen = w.map.map((_, i) => i);
+      for (const [i, v] of w.map.entries())
+        if (v.kind !== "C") {
+          if (production[v.kind]) v.owner = 0;
+          else v.next = 18;
+        }
+      p.position = a;
+      w.road!.breakoutDay = 6;
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await button(page, /War council/).click();
+      await button(page, "Compare company routes").click();
+      const choice = page.getByLabel("Compare routes to");
+      await expect(choice).toHaveValue(String(b));
+      const options = page.locator(".councilRoutes button");
+      await expect(options).toHaveCount(2);
+      await choice.selectOption(String(a));
+      await expect(options).toHaveCount(1);
+      await expect(options.first()).toContainText("Stationed");
+      await choice.selectOption(String(b));
+      const wing = options.filter({ hasText: "Company II" });
+      await expect(wing).toContainText("250 MP");
+      const council = page.getByRole("dialog", { name: "War council" });
+      expect(
+        await council.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: ".cache/route-compare-" + width + ".jpg" });
+      await wing.click();
+      await expect(council).not.toBeVisible();
+      await expect(button(page, /Lead army 2/)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(button(page, /Lead army 2/)).toContainText("250 MP");
+      await expect(
+        page.locator('.mapPlace[data-site="' + b + '"]'),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator('.mapPlace[data-site="25"]')).toHaveAttribute(
+        "aria-label",
+        /Your company/,
+      );
+    },
+  );

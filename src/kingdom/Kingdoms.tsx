@@ -907,7 +907,9 @@ function Realm({
                 <CrownPanel
                   w={w}
                   edit={edit}
-                  locate={(id) => {
+                  locate={(id, company) => {
+                    if (company !== undefined && company !== activeId(p))
+                      lead(company);
                     navigate("Map");
                     select(id);
                     center((n) => n + 1);

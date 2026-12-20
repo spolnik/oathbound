@@ -1,3 +1,4 @@
+import { CouncilRoutes } from "./CouncilRoutes";
 import { orders, influence, patron } from "./tales";
 import { portrait } from "../art";
 import { stories, localService, destination } from "./valleys";
@@ -25,7 +26,7 @@ import {
   treaties,
   type Settlement,
 } from "./relief";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   Crown,
   MapPin,
@@ -102,9 +103,10 @@ export function CrownPanel({
 }: {
   w: World;
   edit: (fn: (draft: World) => void) => void;
-  locate: (id: number) => void;
+  locate: (id: number, company?: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const c = w.road!;
   const supplier = merchants(w, 0),
     threat = cutRoads(w, 0).length;
@@ -152,7 +154,10 @@ export function CrownPanel({
       <button
         className="decree"
         data-danger={c.ceremony?.side === 1 || warning}
-        onClick={() => ref.current?.showModal()}
+        onClick={() => {
+          setOpen(true);
+          ref.current?.showModal();
+        }}
       >
         <Crown size={16} />{" "}
         {c.ceremony
@@ -180,7 +185,12 @@ export function CrownPanel({
           the coronation ends.
         </p>
       ) : null}
-      <dialog ref={ref} className="succession" aria-label="War council">
+      <dialog
+        ref={ref}
+        onClose={() => setOpen(false)}
+        className="succession"
+        aria-label="War council"
+      >
         <section>
           <button
             className="royalClose"
@@ -236,6 +246,15 @@ export function CrownPanel({
           </div>
         </section>
         <div>
+          {open && (
+            <CouncilRoutes
+              w={w}
+              focus={(site, army) => {
+                ref.current?.close();
+                locate(site, army);
+              }}
+            />
+          )}
           {hearings.map((h) => (
             <div key={h.from} className="crownAppeal" role="status">
               <strong>

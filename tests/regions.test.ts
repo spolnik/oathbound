@@ -7,6 +7,7 @@ import {
 } from "../src/kingdom/world";
 import { district, grandMap } from "../src/kingdom/grand";
 import {
+  carterTip,
   episodes,
   errandEnds,
   firstDeal,
@@ -28,6 +29,8 @@ import { ferryStatus } from "../src/kingdom/ironhold";
 import { fieldOrders } from "../src/kingdom/warfare";
 import { canEquip } from "../src/game";
 
+import { compareRoutes } from "../src/kingdom/CouncilRoutes";
+
 const sample = () => startWorld(0, false, false, undefined, "River", 2, true);
 function secure(w: World, id: number) {
   const v = w.map[id];
@@ -35,6 +38,52 @@ function secure(w: World, id: number) {
   else v.next = w.day + 7;
   if (!w.sides[0].seen.includes(id)) w.sides[0].seen.push(id);
 }
+it("only reveals the carter once, after taking a Highcastle supply village", () => {
+  const w = sample(),
+    p = w.sides[0],
+    seat = seatOfStory(
+      w,
+      episodes.find((e) => e.key === "estates")!,
+    ),
+    notes: string[] = [];
+  p.seen = p.seen.filter((id) => id !== seat);
+  const log = (msg: string) => notes.push(msg);
+  carterTip(w, w.road!.supply[0][0], log);
+  expect(p.seen).not.toContain(seat);
+  for (const id of w.road!.supply[1]) {
+    secure(w, id);
+    carterTip(w, id, log);
+  }
+  expect(p.seen.filter((id) => id === seat)).toHaveLength(1);
+  expect(notes).toHaveLength(1);
+  expect(notes[0]).toContain(w.map[seat].name);
+});
+it("compares visible routes without changing armies or exploring unknown ground", () => {
+  const w = sample(),
+    p = w.sides[0],
+    c = w.road!;
+  const at = c.supply[1][0];
+  p.seen = [p.position];
+  const before = structuredClone(w);
+  expect(compareRoutes(w, at)).toMatchObject([
+    { task: "Scout the road", arrival: undefined },
+  ]);
+  expect(w).toEqual(before);
+  expect(compareRoutes(w, home[1])).toEqual([]);
+  for (const [i, v] of w.map.entries()) if (v.kind !== "C") secure(w, i);
+  p.seen = w.map.map((_, i) => i);
+  const seat = c.seats.at(-1)!;
+  const day = navigation(w, 0).plan(seat)!.days + w.day;
+  expect(day).toBeGreaterThan(w.day);
+  c.ceremony = { side: 1, dawn: day };
+  expect(compareRoutes(w, seat)).toMatchObject([
+    { arrival: day, warning: "After coronation" },
+  ]);
+  c.ceremony.dawn++;
+  expect(compareRoutes(w, seat)[0].warning).toBe("");
+  w.winner = 1;
+  expect(compareRoutes(w, seat)).toEqual([]);
+});
 function arrived(e: Story) {
   const w = sample(),
     p = w.sides[0];

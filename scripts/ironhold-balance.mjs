@@ -301,6 +301,13 @@ function trial(seed, veteran, strategy) {
         (activeId(p) !== 0 || missing.length === 1)
           ? 255
           : 0) +
+        // Post a reserve on the empty road while Company I holds the other.
+        (blockade &&
+        !missing.length &&
+        activeId(p) !== 0 &&
+        c.supply[1].includes(id)
+          ? 265
+          : 0) +
         (blockade && missing.includes(id) ? 230 : 0) +
         (blockade && imported(w, 1)?.at === id ? 95 : 0) +
         (blockade && type === "field" && atBlockade(w, 1, id) ? 330 : 0) +
