@@ -4891,3 +4891,34 @@ test("Epic settles the fourth keep on the third dawn and records the frontier ho
   await click("Skip story");
   await expect(page.locator(".warEnd h1")).toHaveText("Kingdom won");
 });
+
+test("Epic warns before the rival's third dawn and explains the loss", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0, false, false, undefined, "Ash", 2, true, "wilds", true);
+  w.day = 4;
+  w.seenScenes = [0];
+  const claim = w.marches!;
+  for (const id of claim.sites.slice(0, 4)) w.map[id].owner = 1;
+  claim.leader = 1;
+  claim.dawns = 2;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 4");
+  await expect(page.locator(".marchPanel[data-alert] summary")).toContainText(
+    "Stop rival by dawn",
+  );
+  await click("End turn");
+  await expect(page.locator(".warEnd")).toContainText(
+    "Your rival held four frontier keeps",
+    { timeout: 12000 },
+  );
+  await expect(
+    page.getByRole("heading", { name: "The last watch" }),
+  ).toBeVisible();
+  await click("Skip story");
+  await expect(page.locator(".warEnd h1")).toHaveText("Kingdom lost");
+});

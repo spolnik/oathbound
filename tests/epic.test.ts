@@ -1,4 +1,6 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
+import { xpAtLevel } from "../src/game";
+import { randomFor } from "../src/kingdom/land";
 import {
   startWorld,
   navigation,
@@ -132,5 +134,45 @@ it("rejects malformed or reassigned keeps even with a fresh checksum", async () 
     await expect(
       readBookmark(await encodeBookmark(snapshot(w, "test"))),
     ).rejects.toThrow("intact");
+  }
+});
+
+it("breaks an imminent frontier victory on a reserve day when a rival army can reach the keep", () => {
+  const rng = vi.spyOn(Math, "random");
+  try {
+    for (let chapter = 0; chapter < 6; chapter++) {
+      rng.mockImplementation(randomFor(75 + chapter));
+      const w = startWorld(
+        chapter,
+        false,
+        false,
+        undefined,
+        "Ash",
+        2,
+        true,
+        "downs",
+        true,
+      );
+      const c = w.marches!,
+        keep = c.sites[5];
+      w.day = 4;
+      c.dawns = 2;
+      c.leader = 0;
+      for (const i of [...c.sites.slice(0, 3), keep]) w.map[i].owner = 0;
+      const rival = w.sides[1];
+      for (const id of rival.save.team)
+        rival.save.xp[id] = xpAtLevel(rival.save, 35);
+      const b = navigation(w, 1).board;
+      rival.position = b.ids[b.points[keep] - 1];
+      expect(navigation(w, 1).plan(keep)?.today.at(-1)).toBe(keep);
+      const trace: number[] = [];
+      Array.from(turnSteps(w, trace));
+      expect(trace).toContain(keep);
+      expect(w.map[keep].owner).toBe(1);
+      expect(c.dawns).toBe(0);
+      expect(w.winner).toBeUndefined();
+    }
+  } finally {
+    rng.mockRestore();
   }
 });

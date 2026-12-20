@@ -1,4 +1,4 @@
-import { keepCount, marches } from "./epic";
+import { keepCount, marches, winsAtDawn } from "./epic";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
 import { AtAsh, CinderCouncil } from "./CinderCouncil";
@@ -889,6 +889,7 @@ function Realm({
         <VersionNotice />
       </main>
     );
+  const frontierAlert = winsAtDawn(w, 1);
   return (
     <div
       className="game warSession"
@@ -1163,9 +1164,16 @@ function Realm({
                 />
               )}
               {w.marches && !journey && (
-                <details className="marchPanel">
+                <details
+                  className="marchPanel"
+                  data-alert={frontierAlert || undefined}
+                >
                   <summary>
-                    Frontier · {keepCount(w, 0)}/4 keeps{" "}
+                    {frontierAlert ? (
+                      "Stop rival by dawn"
+                    ) : (
+                      <>Frontier · {keepCount(w, 0)}/4 keeps</>
+                    )}{" "}
                     <span>
                       {w.marches.leader === 1 ? "Rival · " : ""}
                       {w.marches.dawns}/3 dawns

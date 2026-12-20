@@ -1,5 +1,6 @@
 import {
   frontierDawn,
+  winsAtDawn,
   keepSites,
   keepCount,
   type Geography,
@@ -2502,7 +2503,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const escorts = relief ? [] : escortTargets(w, 1);
   const approach = relief ? distanceToBlockade(p.position) : 0;
   const contested = keepCount(w, 0) >= 4;
-  const frontier =
+  const targets =
     w.marches &&
     (contested || (level >= 8 && (activeId(p) !== 0 || !p.companies?.length)))
       ? w.marches.sites
@@ -2513,15 +2514,20 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
             (a, b) =>
               range(nav.board.at(p.position), nav.board.at(a), nav.board.cols) -
               range(nav.board.at(p.position), nav.board.at(b), nav.board.cols),
-          )[0]
-      : undefined;
+          )
+      : [];
+  // A pass can be closed even when its keep is close on the map. Prefer
+  // a capture this turn to a long march through a different valley.
+  const strike = targets.find((id) => nav.plan(id)?.today.at(-1) === id);
   const step =
-    frontier === undefined
-      ? undefined
-      : nav.plan(frontier)
-        ? frontier
-        : roadblock(w, nav, frontier, 1);
+    strike ??
+    (targets.length
+      ? nav.plan(targets[0])
+        ? targets[0]
+        : roadblock(w, nav, targets[0], 1)
+      : undefined);
   const priority = (at: number) => {
+    if (at === strike && winsAtDawn(w, 0)) return 950;
     if (at === nav.trappedBy) return 500;
     const enemy = companyAt(w.sides[0], at);
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
@@ -2803,7 +2809,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
         : w.road || w.bells
           ? 4
           : 32 - w.chapter * 2;
-  if (w.day % 2 === 0 && w.day <= musterUntil) {
+  if (w.day % 2 === 0 && w.day <= musterUntil && !winsAtDawn(w, 0)) {
     note(w, leader(w, 1) + " mustered reserves.");
     yield* upkeep(w);
     return;

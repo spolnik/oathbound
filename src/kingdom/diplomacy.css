@@ -251,3 +251,9 @@
 .marchPanel > div > button span {
   font-size: 10px;
 }
+
+.marchPanel[data-alert] summary {
+  background: linear-gradient(90deg, #812b20a8, #431919);
+  color: #fff1d1;
+  border-left: 3px solid #ff9a71;
+}

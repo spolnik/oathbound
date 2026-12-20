@@ -182,6 +182,13 @@ export function keepSites(map: Place[]) {
 export function keepCount(w: World, side: Side) {
   return w.marches?.sites.filter((i) => w.map[i].owner === side).length ?? 0;
 }
+export function winsAtDawn(w: World, side: Side) {
+  return (
+    w.marches?.leader === side &&
+    w.marches.dawns === 2 &&
+    keepCount(w, side) >= 4
+  );
+}
 export function validContest(w: World) {
   const c = w.marches;
   if (c === undefined) return true;
