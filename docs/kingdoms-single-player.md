@@ -10,34 +10,51 @@ The first sample of eight seeded unattended King's Road wars ended in four conqu
 
 ### Active opposition check
 
-Compare `node scripts/ironhold-balance.mjs 4` with `node scripts/ironhold-balance.mjs 4 --stories`. Both runs cover the authored map and Highroad1–3, with Builder, Raider, Diplomat and Blockader strategies in two-ruler Grand campaigns. Each strategy uses legal orders, the governor, recruitment and simulated combat, automatically accepting a rescue and an eligible oath. The second run also pursues the regional stories. Decisions change the sequence of random draws, so these 64 wars show possible outcomes and cannot isolate a single cause.
+Run these from the project root to compare identical seeds on both difficulties. The final command creates the table below. The extended horizon follows wars through day 180 to distinguish a long war from a timeout. The report rejects duplicate or unpaired trials.
+
+```sh
+node scripts/ironhold-balance.mjs 4 --extended > basic.jsonl
+node scripts/ironhold-balance.mjs 4 --extended --stories > stories.jsonl
+node scripts/ironhold-report.mjs basic.jsonl stories.jsonl
+```
+
+The samples cover the authored map and Highroad1–3. Each uses legal orders, the governor, recruitment and simulated combat, automatically accepting a rescue and an eligible oath. The second sample pursues regional stories. A Builder tries to take a siege camp first. A Raider can rush the gate. A Diplomat protects an active vote. The Blockader commits to the two villages and the relief army. After a failed assault the script can divert to a supply village. It follows the War Council recommendation with one company and leaves the rest on their own fronts. Decisions change subsequent random draws, so the results cannot isolate the effect of one feature.
 
 | Observation | Normal | Veteran | Normal with stories | Veteran with stories |
 | --- | ---: | ---: | ---: | ---: |
-| Completed within 90 days | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
-| Scripted player victories | 14 / 16 | 7 / 16 | 10 / 16 | 9 / 16 |
-| Median finishing day | 33.5 | 36 | 30.5 | 30 |
-| Earliest to latest finish | 17–86 | 20–73 | 22–42 | 19–76 |
-| First sighting or field encounter | Days 11–18 | Days 12–21 | Days 11–19 | Days 14–22 |
+| Finished by day 90 | 15 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
+| Unresolved at simulation limit | 0 / 16 | 0 / 16 | 0 / 16 | 0 / 16 |
+| Scripted player victories | 15 / 16 | 11 / 16 | 10 / 16 | 8 / 16 |
+| Median finishing day, completed wars | 36.5 | 31 | 29.5 | 35.5 |
+| Earliest to latest finish | 17–101 | 24–79 | 23–86 | 19–81 |
+| First sighting or field encounter | 11–17 | 13–21 | 11–17 | 14–23 |
 | New Epic or higher recruited by day 10 | 16 / 16 | 16 / 16 | 16 / 16 | 16 / 16 |
 | New Epic or higher fielded by day 10 | 8 / 16 | 5 / 16 | 7 / 16 | 7 / 16 |
-| New Legendary or higher recruited by day 30 among wars reaching day 30 | 9 / 9 | 13 / 13 | 9 / 9 | 8 / 8 |
-| New Legendary or higher fielded by day 30 among wars reaching day 30 | 9 / 9 | 11 / 13 | 7 / 9 | 7 / 8 |
-| Second army commissioned | Days 9–17 | Days 9–19 | Days 9–19 | Days 8–21 |
-| Reached a stone citadel | 10 / 16 | 12 / 16 | 8 / 16 | 10 / 16 |
-| Builders with ten or more days at tier III | 1 / 4 | 2 / 4 | 0 / 4 | 1 / 4 |
-| Conquest / coronation / surrender, either side | 6 / 5 / 5 | 5 / 10 / 1 | 5 / 7 / 4 | 7 / 6 / 3 |
-| Wars with a dragon victory | 9 / 16 | 5 / 16 | 5 / 16 | 5 / 16 |
-| Consecutive losses at the same target | 6 | 28 | 12 | 11 |
+| New Legendary or higher recruited by day 30 among wars reaching day 30 | 11 / 11 | 9 / 9 | 8 / 8 | 12 / 12 |
+| New Legendary or higher fielded by day 30 among wars reaching day 30 | 9 / 11 | 8 / 9 | 8 / 8 | 8 / 12 |
+| Second army commissioned | 9–17 | 9–21 | 9–20 | 8–21 |
+| Reached a stone citadel | 11 / 16 | 9 / 16 | 9 / 16 | 12 / 16 |
+| Builders with ten or more days at tier III | 2 / 4 | 0 / 4 | 0 / 4 | 1 / 4 |
+| Conquest / coronation / surrender, either side | 7 / 5 / 4 | 5 / 7 / 4 | 10 / 5 / 1 | 8 / 6 / 2 |
+| Wars with a dragon victory | 8 / 16 | 5 / 16 | 5 / 16 | 5 / 16 |
+| Consecutive losses at the same target | 4 | 4 | 6 | 7 |
+| Later field victory after losing first field battle | 4 / 4 | 4 / 5 | 5 / 6 | 6 / 8 |
+| War won after losing first field battle | 4 / 4 | 1 / 5 | 3 / 6 | 1 / 8 |
+| War won after appealing | 4 / 5 | 3 / 5 | 1 / 5 | 1 / 5 |
+| Player field victories with rally / rallies used in combat | 10 / 20 | 1 / 14 | 9 / 18 | 15 / 27 |
 
-Fielding excludes automatic gear replays. In all 32 story runs, at least one errand finished on time. Every region had at least two timely endings per difficulty. Of 132 stories accepted, 71 ended with a service and 47 with an heirloom. Fourteen were still open when the war ended. The script missed 24 deadlines across both finished and open stories. These runs measure scripted access. Human discoverability and voluntary replay remain open.
+**Recovery.** In 23 wars the player lost the first field battle. Nineteen later won a field battle and nine won the war. On the authored Veteran map, without taking regional commissions, the Raider appealed, lost the first clash on day 17, won a field fight on day 19 and conquered Highcastle on day 29 from a fortified supply village. The Diplomat also appealed, survived three gate assaults and secured a coronation on day 47. Darius won all four authored Veteran runs with regional stories. Check whether a human can identify the relief route without following the script.
 
-**Blockade recovery.** Highcastle now attempts a relief sortie if both grain roads stay cut for five days without imports. In longer trials, a lone company kept marching from one village to the other. Posting a reserve to the empty village brought Highroad3 Normal from 151 to 42 days and Highroad2 Veteran from 105 to 71. The reserve order is a change to the test strategy. Players can use the War Council to compare their own companies and decide whom to send.
+**Regional detours.** In all 32 story runs, at least one errand finished on time. Every region had a timely ending on each difficulty. Of 138 stories accepted, 72 ended with a service and 50 with an heirloom. Sixteen remained open at the end of the war. The script missed 29 deadlines across both finished and open stories. Fielding excludes automatic gear replays.
 
-**Balance remains open.** Normal is short of the 50–70 day target, especially for Builders who need time to use the citadel. On the authored Veteran map the Raider recovered from a day 20 defeat and won by conquest on day 29 with stories. That run did not use an appeal. A comeback after appealing still needs to be demonstrated there. Keep Classic as the default during testing.
+**Balance remains open.** Normal is short of the 50–70 day target. Only two of eight Normal Builders got ten days at tier III. At the opposite extreme, the Highroad1 Normal Builder without stories took 101 days and suffered 33 field defeats. The story Blockader on Highroad2 Normal suffered 33 field defeats in 86 days. Investigate why a long war can consume so many companies, alongside measuring real play time, recovery and replay interest with players. Keep Classic as the default during testing.
 
 ### How to try the latest systems
 
+- In Grand, march into a previously explored stretch beyond your current line of sight. When scouts spot an army on the route, **Review army** shows the danger and the unspent MP. Intentional attacks still work. Concealed ambushes still surprise you.
+- In Grand Ironhold, a field victory carries remaining health into follow-up field fights until that ruler’s next turn. Each knight gets at least 25% of current maximum health. After defeat, inspect a fresh company in range from the results if the rival remains visible. Revisiting the same commander within a week can show the date of the previous rout and nearby support.
+- Rally one routed company per kingdom each campaign week. Choose at its refuge through the second day after defeat. Spend 125 MP on **Rally the watch** for Shield and Attack up or 240 gold and 4 ore on **Hire surgeons** for Speed up and Regeneration. Both heal the returning wounded. The bonuses last two turns in the next field battle within five days. Keep at least one original survivor in the company.
+- During an appeal or an enemy coronation, open **War council**. A suggested company can inspect a voting town or the first accessible obstacle. Times on an obstructed route apply only to that first obstacle. Recheck after opening the road. Darius can also send his third company against public objectives while the first two fight together.
 - In Grand **The King’s Road**, enter **Chronicle → Tales of Ironhold** or open the book at a discovered story site. Win the holding, choose how to help and send a company to the second site within six days. Return to the story after dawn to choose between an inscribed heirloom and a local service. Losing the holding suspends its service. Recapture it to restore the benefit. The illustrated ending records the settlements.
 - Open **War council → Compare company routes**. Choose one of five voting towns or four grain villages. Compare arrival days, MP, known obstacles and deadline warnings. Selecting a company focuses the map without marching. A stationed company can defend the first village while a reserve holds the second. Seizing a Highcastle grain village reveals the carter’s estate, where a local agreement can stop emergency grain shipments.
 - In Grand Ironhold, open **War council** when Darius secures a second pledge. Tap one of the five seals to inspect its town. If he calls a coronation with three votes, you can pay 400 gold and commit a voting delegate to challenge one unescorted rival. Each ruler can do this once. Both votes are suspended for seven days or until either town falls. Darius can challenge you one day before the coronation. Four active votes prevent a challenge.
