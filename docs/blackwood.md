@@ -45,3 +45,17 @@ Original fantasy strategy game environment art for Oathbound, a SQUARE full-blee
 ```
 
 </details>
+
+[Blackwood map architecture](../public/atlas/blackwood-landmarks.webp) uses the saved bell and sanctuary IDs. The remaining ruins, two castles, fortified towns, camps and farms have distinct silhouettes. A missing sheet falls back to the original buildings. The lights follow the map motion setting. To inspect them, open the [development map viewer](http://localhost:5181/scripts/atlas-review.html), choose Briarwatch and use the landmark selector.
+
+<details><summary>Architecture prompt</summary>
+
+```text
+Create one SQUARE transparent PNG sprite atlas for a premium original dark medieval fantasy strategy RPG set in haunted Blackwood. Exactly NINE individual isometric architecture miniatures, arranged in a precise 3 by 3 grid of equal invisible square cells. No words, no decoration between cells, no borders, transparent background. Each completely separate object must be centered at the center of its own tile with ample breathing space, contained in the inner 84% of its cell. Do not cut off any object. Camera looks down 30 degrees from above, showing rooftops and entrances facing the viewer and slightly to the left. Luxurious painterly realism like hand painted historical wargaming dioramas, crisply defined readable silhouettes at tiny game size, warm light from top left, deep shadows, bronze and moss over dark weathered stone, old timber, iron, autumn ivy, dark green pines. Cutout sprites with compact irregular bases, no floor platforms or big terrain islands. Each row equally sized.
+TOP LEFT: an enormous verdigris bronze funeral bell suspended in a tall broken Gothic bell tower, framed by bare twisting roots with spectral teal light beneath the bell. TOP MIDDLE: a sacred white stone open air chapel shrine, three lancet windows and a golden chalice on a tall pedestal. TOP RIGHT: ruined low overgrown grey abbey arch and fallen column with a spectral turquoise stone engraved with a spiral in its center.
+MIDDLE LEFT: tall grotesque medieval black fortress of the undead king, spiked black slate spires of many heights, narrow blood red glowing windows and tall portcullis. MIDDLE CENTER: bright friendly human forest castle with blue pennants, steep blue green shingle roofs, a prominent large keep, timber outbuildings, protective circular stone wall and a welcoming arched gate. MIDDLE RIGHT: a small but imposing gothic necromancer's fortified watchtower with a red banner, palisade and dark crenelated stone wall.
+BOTTOM LEFT: group of ramshackle timber houses in a forest village with steep brown roofs, lit windows, amber lanterns. BOTTOM MIDDLE: threatening camp of dark crimson tents around a bright campfire with crooked spears and sharp defensive stakes. BOTTOM RIGHT: prosperous medieval farming hamlet with a windmill, thatched cottages and hay cart.
+Produce all nine sprites as one 3x3 sheet with alpha and totally clear gaps, aligned in exact thirds with even spacing.
+```
+
+</details>

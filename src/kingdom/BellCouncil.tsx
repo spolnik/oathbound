@@ -85,15 +85,26 @@ export function BellMark({ w, id }: { w: World; id: number }) {
           ? "Survivors safe"
           : "Evacuate families";
   return (
-    <span
-      className="bellMark"
-      data-fire={
-        risen ? "risen" : (lit ?? (saved ? "dawn" : bell ? "bell" : undefined))
-      }
-      title={label}
-    >
-      <Icon size={16} />
-    </span>
+    <>
+      {(bell || lit || risen) && (
+        <span
+          aria-hidden="true"
+          className="bellLight"
+          data-flame={risen ? "risen" : bell ? "bell" : lit}
+        />
+      )}
+      <span
+        className="bellMark"
+        data-fire={
+          risen
+            ? "risen"
+            : (lit ?? (saved ? "dawn" : bell ? "bell" : undefined))
+        }
+        title={label}
+      >
+        <Icon size={16} />
+      </span>
+    </>
   );
 }
 

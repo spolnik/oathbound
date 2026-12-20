@@ -346,3 +346,46 @@
   display: block;
   margin-top: 12px;
 }
+
+.mapPlace .bellLight {
+  position: absolute;
+  pointer-events: none;
+  width: 62%;
+  height: 68%;
+  left: 19%;
+  bottom: 12%;
+  color: #ffd06d;
+  background: radial-gradient(
+    ellipse,
+    #fff8d5 0%,
+    currentColor 5%,
+    transparent 55%
+  );
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.bellLight[data-flame="shadow"] {
+  color: #dc71ff;
+}
+.bellLight[data-flame="risen"] {
+  color: #ff5342;
+}
+.bellLight[data-flame="bell"] {
+  bottom: 18%;
+  color: #39ffe0;
+  background: radial-gradient(ellipse, #8cffec99, transparent 65%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas:not([data-paused]) .bellLight {
+    animation: bellLight 2.8s ease-in-out alternate infinite;
+  }
+  @keyframes bellLight {
+    from {
+      opacity: 0.64;
+      transform: scale(0.88);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+}

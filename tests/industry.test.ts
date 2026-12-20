@@ -118,3 +118,26 @@ it("keeps live fog identical to scouting for every site and travel tile", () => 
     }
   }
 });
+
+it("paints only the actual Blackwood bell and its three sanctuaries across shuffled realms", () => {
+  for (const seed of ["", "Crow", "Ferry", "Moss"]) {
+    const w = startWorld(1, false, false, undefined, seed, 2, true),
+      board = land(1, seed, true),
+      b = w.bells!;
+    expect(landmarks(board).size).toBe(0);
+    const cells = landmarks(board, b);
+    expect(cells.get(b.source)).toBe(0);
+    expect(
+      [...cells]
+        .filter(([, n]) => n === 1)
+        .map(([id]) => id)
+        .sort(),
+    ).toEqual([...b.shrines].sort());
+    expect(b.verses.map((i) => cells.get(i))).toEqual([2, 2, 2]);
+    expect(cells.get(home[1])).toBe(3);
+    expect(cells.get(home[0])).toBe(4);
+    expect(cells.get(27)).toBe(5);
+    expect(cells.get(16)).toBe(5);
+    expect(new Set(cells.values()).size).toBe(9);
+  }
+});

@@ -328,6 +328,10 @@ export function Atlas({
     their = useRef<HTMLDivElement>(null);
   const [ward, setWard] = useState<Awaited<ReturnType<typeof loadWard>>>();
   const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
+  // A new world object is saved after every move. Only changing the fixed
+  // shrine or bell sites warrants repainting the full terrain.
+  const source = w.bells?.source;
+  const [west, north, east] = w.bells?.shrines ?? [];
   const [table, openTable] = useState(false);
   const [loaded, show] = useState(false),
     [overview, toggle] = useState(true);
@@ -449,12 +453,25 @@ export function Atlas({
     let alive = true;
     Promise.all([
       loadArt(),
-      b.chapter === 0 ? loadLandmarks() : undefined,
+      b.chapter === 0 || (b.chapter === 1 && source !== undefined)
+        ? loadLandmarks(b.chapter)
+        : undefined,
       ironhold ? loadWard() : undefined,
     ])
       .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
-        const painted = drawCountry(ground.current, b, a, landmarks, !!sheet);
+        const bells =
+          source !== undefined
+            ? { source, shrines: [west, north, east] }
+            : undefined;
+        const painted = drawCountry(
+          ground.current,
+          b,
+          a,
+          landmarks,
+          !!sheet,
+          bells,
+        );
         detail.current = atlasDetail(scenery.current!, painted, ground.current);
         camera();
         setWard(sheet);
@@ -470,7 +487,7 @@ export function Atlas({
       alive = false;
       detail.current = null;
     };
-  }, [b, ironhold]);
+  }, [b, ironhold, source, west, north, east]);
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () =>
@@ -867,6 +884,12 @@ export function Atlas({
             const grain =
               w.road?.supply.findIndex((list) => list.includes(id)) ?? -1;
             const camp = grain >= 0 && owner === 1 - grain && v.fortified;
+            const landmarkName =
+              source === id
+                ? "Buried bell"
+                : w.bells?.shrines.includes(id)
+                  ? "Sanctuary"
+                  : undefined;
             const label = camp
               ? "Siege camp"
               : grain >= 0
@@ -927,7 +950,9 @@ export function Atlas({
                   (v.kind === "C"
                     ? v.name
                     : (castleTown(w.chapter, id) ? "Castle town · " : "") +
-                      siteName(id)) + (p === id ? " · Your company" : "")
+                      (landmarkName
+                        ? landmarkName + " · " + v.name
+                        : siteName(id))) + (p === id ? " · Your company" : "")
                 }
                 aria-pressed={selected === id}
                 onClick={(e) => {
@@ -1037,7 +1062,7 @@ export function Atlas({
                     ) : seat ? (
                       <Crown size={14} />
                     ) : null}
-                    {label}
+                    {landmarkName ?? label}
                   </span>
                 )}
               </button>

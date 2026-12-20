@@ -2992,6 +2992,9 @@ for (const width of [390, 1366])
       });
       await click(/Middle Pass · Bell/);
       await expect(modal).toBeHidden();
+      await expect(
+        page.locator('.mapPlace[data-site="23"] .mapName'),
+      ).toHaveText("Buried bell");
       await expect(page.locator('.mapPlace[data-site="23"]')).toHaveAttribute(
         "aria-pressed",
         "true",

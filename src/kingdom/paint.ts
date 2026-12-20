@@ -1,7 +1,7 @@
 import type { Decoration } from "./atlasDetail";
 import { type Land, randomFor, banks, noise } from "./land";
 import { castleTown } from "./citadels";
-import { landmarks, paintLandmark } from "./landmarks";
+import { landmarks, paintLandmark, type BellSites } from "./landmarks";
 import { home } from "./realms";
 
 export const tw = 38,
@@ -138,8 +138,11 @@ export function drawCountry(
   a: Art,
   illustrations?: HTMLImageElement,
   liveCapital = false,
+  bells?: BellSites,
 ) {
-  const special = illustrations ? landmarks(b) : new Map<number, number>();
+  const special = illustrations
+    ? landmarks(b, bells)
+    : new Map<number, number>();
   const g = canvas.getContext("2d", { alpha: false })!;
   const c = b.chapter,
     r = randomFor(991 + c * 131),
@@ -538,7 +541,7 @@ export function drawCountry(
       const town = castleTown(c, i);
       // A town retains its battlements. The Free City's workshop can be a
       // different resource on a seeded road so preserve its resource sprite.
-      const companion = town || landmark === 3;
+      const companion = c === 0 && (town || landmark === 3);
       deco.push({
         x,
         y: y - 5,
@@ -559,7 +562,12 @@ export function drawCountry(
             landmark,
             x - (companion ? w * 0.32 : 0),
             y - 3,
-            companion ? w * 0.68 : w * 1.04,
+            companion
+              ? w * 0.68
+              : c === 1 && landmark === 0
+                ? w * 1.25
+                : w * 1.04,
+            c,
           );
         },
       });

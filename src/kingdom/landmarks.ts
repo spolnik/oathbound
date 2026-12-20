@@ -1,3 +1,6 @@
+import type { Bells } from "./blackwood";
+import { home } from "./realms";
+import { castleTown } from "./citadels";
 import type { Land } from "./land";
 import { episodes, seatOfStory, type RegionKey } from "./valleys";
 
@@ -12,8 +15,21 @@ const cells: Record<RegionKey, number> = {
   estates: 6,
   gate: 7,
 };
-export function landmarks(board: Land) {
+export type BellSites = Pick<Bells, "source" | "shrines">;
+export function landmarks(board: Land, bells?: BellSites) {
   const result = new Map<number, number>();
+  if (board.chapter === 1 && board.grand && bells) {
+    board.map.forEach((v, id) => {
+      if (id === bells.source) result.set(id, 0);
+      else if (bells.shrines.includes(id)) result.set(id, 1);
+      else if (v.kind === "R") result.set(id, 2);
+      else if (id === home[1]) result.set(id, 3);
+      else if (id === home[0]) result.set(id, 4);
+      else if (castleTown(board.chapter, id)) result.set(id, 5);
+      else if (v.kind === "V") result.set(id, id % 2 === 0 ? 6 : 8);
+      else if (v.kind === "B") result.set(id, 7);
+    });
+  }
   if (board.chapter !== 0) return result;
   if (board.grand) {
     for (const story of episodes)
@@ -40,9 +56,10 @@ export function paintLandmark(
   x: number,
   y: number,
   width: number,
+  chapter: number,
 ) {
-  const rows = [0, 410, 830, 1254],
-    cols = [0, 414, 833, 1254];
+  const rows = chapter === 1 ? [0, 405, 828, 1254] : [0, 410, 830, 1254],
+    cols = chapter === 1 ? [0, 410, 838, 1254] : [0, 414, 833, 1254];
   const r = Math.floor(cell / 3),
     c = cell % 3;
   const sw = cols[c + 1] - cols[c],
@@ -51,18 +68,22 @@ export function paintLandmark(
   g.drawImage(image, cols[c], rows[r], sw, sh, x - width / 2, y - h, width, h);
 }
 
-let pending: Promise<HTMLImageElement | undefined> | undefined;
-export function loadLandmarks() {
-  if (!pending) {
-    const image = new Image();
-    image.src = "/atlas/ironhold-landmarks.webp";
-    pending = image
-      .decode()
-      .then(() => image)
-      .catch(() => {
-        pending = undefined;
-        return undefined;
-      });
-  }
-  return pending;
+const pending = new Map<number, Promise<HTMLImageElement | undefined>>();
+export function loadLandmarks(chapter: number) {
+  const cached = pending.get(chapter);
+  if (cached) return cached;
+  const image = new Image();
+  image.src =
+    chapter === 1
+      ? "/atlas/blackwood-landmarks.webp"
+      : "/atlas/ironhold-landmarks.webp";
+  const loaded = image
+    .decode()
+    .then(() => image)
+    .catch(() => {
+      pending.delete(chapter);
+      return undefined;
+    });
+  pending.set(chapter, loaded);
+  return loaded;
 }
