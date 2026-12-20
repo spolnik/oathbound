@@ -1,0 +1,136 @@
+import { it, expect } from "vitest";
+import {
+  startWorld,
+  navigation,
+  turnSteps,
+  honours,
+  encounterAt,
+} from "../src/kingdom/world";
+import {
+  readBookmark,
+  snapshot,
+  encodeBookmark,
+} from "../src/kingdom/archives";
+import {
+  mapCode,
+  readCode,
+  frontierDawn,
+  validContest,
+  keepCount,
+  sizeLabel,
+  type Geography,
+} from "../src/kingdom/epic";
+import { regionLabels, regionOf } from "../src/kingdom/chart";
+import { victoryScene } from "../src/kingdom/Story";
+import { land } from "../src/kingdom/land";
+const epic = (chapter = 0, geo: Geography = "downs", count = 2) =>
+  startWorld(
+    chapter,
+    false,
+    false,
+    undefined,
+    "West/1",
+    count,
+    true,
+    geo,
+    true,
+  );
+it("keeps all six campaign openings, district names and victory options after an Epic snapshot", async () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const w = epic(chapter, "wilds", 8);
+    expect(w.sides).toHaveLength(8);
+    const board = navigation(w, 0).board;
+    expect(board.map).toHaveLength(247);
+    expect([board.cols, board.rows]).toEqual([315, 195]);
+    const regions = regionLabels(chapter, w.epic);
+    expect(regions).toHaveLength(14);
+    expect(new Set(board.map.map((_, i) => regionOf(board, i)))).toEqual(
+      new Set(regions.map((r) => r.name)),
+    );
+    for (const id of w.marches!.sites)
+      expect(encounterAt(w, 0, id, true)).toBe("neutral");
+    const restored = await readBookmark(
+      await encodeBookmark(snapshot(w, "Epic")),
+    );
+    expect(restored.world.marches).toEqual(w.marches);
+    expect(navigation(restored.world, 0).board).toBe(board);
+    expect(readCode(mapCode(w)!)).toEqual({
+      chapter,
+      count: 8,
+      seed: "West/1",
+      contest: true,
+      epic: "wilds",
+    });
+  }
+});
+it("separates classic, grand, and Epic terrain caches and codes", () => {
+  const sizes = [false, true].map((grand) =>
+    startWorld(0, false, false, undefined, "West/1", 2, grand),
+  );
+  expect(sizes.map(sizeLabel)).toEqual(["Classic", "Grand"]);
+  expect(sizes.map((w) => w.map.length)).toEqual([45, 135]);
+  const boards = (["downs", "wilds", "crags"] as const).map((g) =>
+    land(0, "West/1", true, g),
+  );
+  expect(boards[0].crossings.length - boards[2].crossings.length).toBe(2);
+  for (const b of boards)
+    expect(b.map.slice(0, 135).map((v) => v.name)).toEqual(
+      sizes[1].map.map((v) => v.name),
+    );
+  expect(boards[1].surface.filter((v) => v === "wood").length).toBeGreaterThan(
+    boards[0].surface.filter((v) => v === "wood").length,
+  );
+  expect(boards[2].surface.filter((v) => v === "rock").length).toBeGreaterThan(
+    boards[1].surface.filter((v) => v === "rock").length,
+  );
+  const w = startWorld(2, false, false, undefined, "", 2, true, "downs");
+  expect(w.marches).toBeUndefined();
+  expect(navigation(w, 1).board.crossings).toHaveLength(2);
+  expect(readCode(mapCode(w)!)).toMatchObject({ seed: "", contest: false });
+  expect(readCode("OB1/4/constructor/8/keeps/X")).toBeUndefined();
+});
+it("counts a majority at dawn and resets an interrupted claim for either ruler", () => {
+  for (const winner of [0, 1] as const) {
+    const w = epic(),
+      sites = w.marches!.sites;
+    const advance = () => frontierDawn(w, () => {});
+    for (const i of sites.slice(0, 4)) w.map[i].owner = winner;
+    expect(keepCount(w, winner)).toBe(4);
+    expect(encounterAt(w, winner === 0 ? 1 : 0, sites[0], true)).toBe(
+      "neutral",
+    );
+    expect(encounterAt(w, winner, sites[0], true)).toBeUndefined();
+    Array.from(turnSteps(w));
+    expect(w.marches!.dawns).toBe(1);
+    w.map[sites[0]].owner = 1 - winner;
+    w.day++;
+    advance();
+    expect(w.marches!.dawns).toBe(0);
+    w.map[sites[4]].owner = winner;
+    w.day++;
+    advance();
+    w.day++;
+    advance();
+    expect(w.winner).toBeUndefined();
+    w.day++;
+    advance();
+    expect(w.winner).toBe(winner);
+    expect(validContest(w)).toBe(true);
+    if (winner === 0) {
+      expect(honours(w)).toContain("Warden of the marches");
+      expect(victoryScene(w)[0]).toBe("The third dawn");
+    }
+  }
+});
+it("rejects malformed or reassigned keeps even with a fresh checksum", async () => {
+  for (const field of [
+    { epic: "bad" },
+    { grand: false },
+    { marches: { sites: [18], dawns: 1 } },
+  ]) {
+    const w = Object.assign(epic(), field);
+    await expect(
+      readBookmark(await encodeBookmark(snapshot(w, "test"))),
+    ).rejects.toThrow("intact");
+  }
+});

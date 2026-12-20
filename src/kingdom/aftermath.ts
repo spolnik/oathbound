@@ -19,7 +19,7 @@ import type { World } from "./world";
 
 export function refuge(w: World, side: Side, at: number) {
   if (!w.grand) return home[side];
-  const board = land(w.chapter, w.seed, true);
+  const board = land(w.chapter, w.seed, true, w.epic);
   const dist = (i: number) => range(board.at(i), board.at(at), board.cols);
   return strongholds(w, side)
     .filter(

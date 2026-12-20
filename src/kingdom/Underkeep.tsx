@@ -1,3 +1,4 @@
+import { mapCode } from "./epic";
 import { protectedSite } from "./diplomacy";
 import { useState } from "react";
 import {
@@ -20,8 +21,10 @@ import "./depths.css";
 export function MapSeed({
   seed,
   set,
+  paste,
 }: {
   seed: string;
+  paste?: (s: string) => boolean;
   set: (s: string) => void;
 }) {
   return (
@@ -31,7 +34,10 @@ export function MapSeed({
         <input
           aria-label="Map seed"
           maxLength={26}
-          placeholder="Original terrain · Enter a seed to vary it"
+          onPaste={(e) => {
+            if (paste?.(e.clipboardData.getData("text"))) e.preventDefault();
+          }}
+          placeholder="Enter a seed or paste a map code"
           value={seed}
           onChange={(e) => set(e.target.value)}
         />
@@ -54,20 +60,22 @@ export function MapSeed({
 }
 export function SeedLabel({ w }: { w: World }) {
   const [copied, show] = useState(false);
-  return w.seed ? (
+  const code = mapCode(w);
+  return code ? (
     <p>
-      Map seed · {chapters[w.chapter]} · <code>{w.seed}</code>{" "}
+      {w.epic ? "Map code" : "Map seed"} · {chapters[w.chapter]} ·{" "}
+      <code style={{ overflowWrap: "anywhere" }}>{code}</code>{" "}
       <button
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText(w.seed!);
+            await navigator.clipboard.writeText(code);
             show(true);
           } catch {
             show(false);
           }
         }}
       >
-        {copied ? "Copied" : "Copy seed"}
+        {copied ? "Copied" : w.epic ? "Copy map code" : "Copy seed"}
       </button>
     </p>
   ) : null;

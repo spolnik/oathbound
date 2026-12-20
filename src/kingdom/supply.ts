@@ -15,7 +15,7 @@ export type Supply = {
   relays: Set<number>;
 };
 function network(w: World, s: Side, guarded: (id: number) => boolean) {
-  const b = land(w.chapter, w.seed, true);
+  const b = land(w.chapter, w.seed, true, w.epic);
   const bridges = new Map(
     [...b.extras].flatMap(([id, v]) =>
       v.kind === "P" ? [[v.z, id] as const] : [],

@@ -218,7 +218,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
   }
   const at = p.position;
   // The additional houses march along the atlas roads. Crossings stay closed until cleared.
-  const board = land(w.chapter, w.seed, w.grand);
+  const board = land(w.chapter, w.seed, w.grand, w.epic);
   const options = w.map[at].links
     .flatMap((j) => {
       const v = w.map[j];

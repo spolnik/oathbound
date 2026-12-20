@@ -1,3 +1,4 @@
+import { epicMap, epicCol, epicRow, outerPasses, type Geography } from "./epic";
 import { grandMap, grandPass } from "./grand";
 import { halls } from "../modes";
 import { campaign, createMap, seedKey, home, type Place } from "./realms";
@@ -56,7 +57,7 @@ export function noise(x: number, y: number, seed: number) {
 }
 export function banks(chapter: number, y: number, cols = 105) {
   const center =
-    (cols === 210 ? 111 : 57) +
+    (cols === 315 ? 165 : cols === 210 ? 111 : 57) +
     Math.sin(y * 0.28 + chapter) * 1.5 +
     Math.sin(y * 0.55 + chapter * 2) * 0.52;
   return { center, width: 1.55 + 0.48 * Math.cos(y * 0.37 + chapter) };
@@ -109,20 +110,35 @@ const outposts = [
 export const hallIndex = (chapter: number, id: number, site: Place) =>
   site.dungeon ?? (chapter + id) % 3;
 
-function build(chapter: number, seed = "", attempt = 0, grand = false) {
+function build(
+  chapter: number,
+  seed = "",
+  attempt = 0,
+  grand = false,
+  epic?: Geography,
+) {
   const rng = randomFor(7286 + chapter * 973);
-  const map = grand ? grandMap(chapter, seed) : createMap(chapter, seed);
-  const cols = grand ? 210 : 105,
-    rows = grand ? 130 : 65,
+  const map = epic
+    ? epicMap(chapter, seed, epic)
+    : grand
+      ? grandMap(chapter, seed)
+      : createMap(chapter, seed);
+  const cols = epic ? 315 : grand ? 210 : 105,
+    rows = epic ? 195 : grand ? 130 : 65,
     offset = map.length;
   const cell = (x: number, y: number) => x + y * cols;
   const xy = (k: number) => ({ x: k % cols, y: Math.floor(k / cols) });
-  const center = grand ? 111 : 57;
+  const center = epic ? 165 : grand ? 111 : 57;
   const posts = grand ? [] : outposts[chapter];
   const salt = seed ? (seedKey(seed) + attempt * 311) >>> 0 : 0;
   const points = map.map((v, i) => {
     if (grand) {
       const shift = () => Math.round((rng() - 0.5) * 3);
+      if (epic)
+        return cell(
+          epicCol(v.x) + ([7, 8].includes(v.x) ? 0 : shift()),
+          epicRow(v.z) + ([7, 8].includes(v.x) ? 0 : shift()),
+        );
       return cell(
         v.x === 7
           ? 103
@@ -167,7 +183,13 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
     const n = noise(x, y, chapter + (salt % 65413));
     if (x < 5 + n || x > cols - 6 + n || y < 5 + n || y > rows - 6 + n)
       return n > 0 || chapter > 3 ? "rock" : "wood";
-    if (n > (chapter === 1 ? 0.36 : 0.78))
+    if (epic && n > { downs: 1.26, wilds: 0.38, crags: 0.52 }[epic]) {
+      const ridge = Math.sin(y * 0.4 + chapter + x * 0.15);
+      return ridge > { downs: 0.6, wilds: 0.87, crags: -0.6 }[epic]
+        ? "rock"
+        : "wood";
+    }
+    if (!epic && n > (chapter === 1 ? 0.36 : 0.78))
       return Math.sin(y * 0.4 + chapter + x * 0.15) >
         (chapter > 3 ? -0.15 : 0.68)
         ? "rock"
@@ -186,8 +208,12 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
     return k;
   };
   // Each pass has one horizontal bridge. No other road is allowed to fill in a stream.
-  for (const row of campaign[chapter].passes) {
-    const y = grand ? grandPass(row) : 12 + row * 10;
+  const passes = [
+    ...campaign[chapter].passes,
+    ...(epic ? outerPasses(chapter, epic).map((z) => z / 2) : []),
+  ];
+  for (const row of passes) {
+    const y = epic ? epicRow(row * 2) : grand ? grandPass(row) : 12 + row * 10;
     crossings.push(y);
     for (let x = center - 4; x <= center + 4; x++)
       surface[cell(x, y)] = water[cell(x, y)] ? "bridge" : "road";
@@ -353,7 +379,8 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
   const chests = seed ? twist : rng;
   for (
     let n = 0;
-    n < (grand ? 8000 : 2000) && finds.size < (grand ? 165 : 62);
+    n < (epic ? 16000 : grand ? 8000 : 2000) &&
+    finds.size < (epic ? 300 : grand ? 165 : 62);
     n++
   ) {
     const k = Math.floor(chests() * ids.length);
@@ -391,15 +418,19 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
       level: 5 + Math.floor(chapter / 2),
     });
   }
-  for (const y of crossings) {
+  for (const [index, y] of crossings.entries()) {
     const x = Math.round(banks(chapter, y, cols).center);
     extras.set(ids[cell(x, y)], {
       kind: "P",
       name:
         (grand
-          ? ["Northwatch", "Abbey", "Crown", "Mill", "Southwatch"][
-              (y - 10) / 27
-            ]
+          ? passes[index] < 0
+            ? "Gull"
+            : passes[index] > 4
+              ? "Cinder"
+              : ["Northwatch", "Abbey", "Crown", "Mill", "Southwatch"][
+                  passes[index]
+                ]
           : y < 32
             ? "North"
             : y > 32
@@ -441,6 +472,7 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
     rows,
     map,
     grand,
+    epic,
     extras,
     region,
     chapter,
@@ -466,17 +498,35 @@ function linked(b: Land) {
     [...b.extras.keys()].every((id) => seen.has(b.at(id)))
   );
 }
-export function land(chapter: number, seed = "", grand = false) {
-  const key = (grand ? "grand-" : "") + chapter + "-" + seed;
+export function land(
+  chapter: number,
+  seed = "",
+  grand = false,
+  epic?: Geography,
+) {
+  if (epic) grand = true;
+  const key =
+    (epic ? "epic-" + epic + "-" : grand ? "grand-" : "") +
+    chapter +
+    "-" +
+    seed;
   let board = cache.get(key);
   if (!board) {
-    board = build(chapter, seed, 0, grand);
+    board = build(chapter, seed, 0, grand, epic);
     if (seed || grand) {
       for (let i = 1; i <= 12 && !linked(board); i++)
-        board = build(chapter, seed, i, grand);
-      if (!linked(board)) board = { ...build(chapter, "", 0, grand), seed };
+        board = build(chapter, seed, i, grand, epic);
+      if (!linked(board))
+        board = { ...build(chapter, "", 0, grand, epic), seed };
     }
-    if (cache.size >= 12) cache.delete(cache.keys().next().value!);
+    // Cap the cache by terrain cells as well as board count.
+    let cells = board.ids.length;
+    for (const entry of cache.values()) cells += entry.ids.length;
+    for (const [old, entry] of cache) {
+      if (cache.size < 12 && cells <= 330000) break;
+      cells -= entry.ids.length;
+      cache.delete(old);
+    }
     cache.set(key, board);
   }
   return board;

@@ -1,3 +1,4 @@
+import { sizeLabel } from "./epic";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Crown, Feather, X } from "lucide-react";
 import { chapters, names, numerals, scenery } from "../game";
@@ -76,8 +77,8 @@ export function DynastyBook({
             <b>{names[captain]}</b>
             {w && (
               <span>
-                {w.grand ? "Grand" : "Classic"} ·{" "}
-                {w.veteran ? "Veteran" : "Normal"} · Day {w.day}
+                {sizeLabel(w)} · {w.veteran ? "Veteran" : "Normal"} · Day{" "}
+                {w.day}
               </span>
             )}
           </div>

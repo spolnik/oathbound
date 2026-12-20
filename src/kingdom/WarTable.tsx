@@ -91,7 +91,7 @@ export function WarTable({
   const own = armies(p),
     reports = useMemo(() => sightings(w), [w]);
   const lines = useMemo(() => chartRoads(nav), [nav]);
-  const regions = regionLabels(w.chapter);
+  const regions = regionLabels(w.chapter, w.epic);
   const route = nav.plan(target);
   const stop = useMemo(() => roadblock(w, nav, target), [w, nav, target]);
   const repair = useMemo(
@@ -131,11 +131,15 @@ export function WarTable({
         Number(nav.supply.isolated.includes(j)) -
         Number(nav.supply.isolated.includes(i)),
     );
-  const diplomatic = road ? [...road.seats, ...road.supply.flat()] : [];
+  const diplomatic = [
+    ...(road ? [...road.seats, ...road.supply.flat()] : []),
+    ...(w.marches?.sites ?? []),
+  ];
   const crossings = links.filter(([, v]) => v.kind === "P").map(([i]) => i);
   const kind = (id: number) => {
     const v = nav.sites.get(id);
     if (!v) return "Open country";
+    if (w.marches?.sites.includes(id)) return "Frontier keep";
     if (v.kind === "F") return halls[hallIndex(w.chapter, id, v)];
     if (road?.seats.includes(id)) return "Council seat";
     if (road?.supply.flat().includes(id)) return "Grain village";
@@ -186,10 +190,10 @@ export function WarTable({
   );
   const pinIds =
     layer === "Council"
-      ? diplomatic
+      ? [...(road?.seats ?? []), ...(road?.supply.flat() ?? [])]
       : layer === "Supply"
         ? stores.map(([id]) => id)
-        : [...crossings, ...(road?.seats ?? [])];
+        : [...crossings, ...(road?.seats ?? []), ...(w.marches?.sites ?? [])];
   const highlight = links.filter(([id]) => regionOf(b, id) === region);
   const searchFor = filter.toLowerCase().trim();
   const list = (region ? highlight : links).filter(([id, v]) =>
@@ -315,9 +319,11 @@ export function WarTable({
                   ? Warehouse
                   : crossings.includes(id)
                     ? Swords
-                    : road?.seats.includes(id)
-                      ? Crown
-                      : Wheat;
+                    : w.marches?.sites.includes(id)
+                      ? Castle
+                      : road?.seats.includes(id)
+                        ? Crown
+                        : Wheat;
               return (
                 <button
                   key={id}
@@ -531,6 +537,12 @@ export function WarTable({
                     </em>
                   </button>
                 ))}
+                {w.marches && (
+                  <>
+                    <h3>Frontier keeps · {w.marches.dawns}/3 dawns</h3>
+                    {w.marches.sites.map((id) => item(id, regionOf(b, id)))}
+                  </>
+                )}
                 <h3>Crossings</h3>
                 {!crossings.length && !ferryStatus(w, 0) && (
                   <p>Scout the riverbanks to chart a crossing.</p>

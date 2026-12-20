@@ -45,7 +45,7 @@ export function councilOfWar(w: World, target: number) {
         (a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position),
       )
     : [];
-  const board = land(w.chapter, w.seed, w.grand);
+  const board = land(w.chapter, w.seed, w.grand, w.epic);
   const distance = (a: number, b: number) =>
     range(board.at(a), board.at(b), board.cols);
   const finalPush =

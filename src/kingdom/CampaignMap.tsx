@@ -1,3 +1,4 @@
+import { geographies, geography, readCode, type Geography } from "./epic";
 import { DynastyBook, DynastyStart } from "./DynastyBook";
 import { carryStory, dynasty, type Gift } from "./dynasty";
 import { ashBrief } from "./cinder";
@@ -119,6 +120,9 @@ export function CampaignMap({
     [count, setCount] = useState(2),
     [seed, setSeed] = useState(""),
     [grand, setGrand] = useState(false),
+    [epic, setEpic] = useState<Geography>(),
+    [contest, setContest] = useState(true),
+    [codeHint, hint] = useState(""),
     [hard, veteran] = useState(false);
   const [legacy, carry] = useState(true);
   const [gift, setGift] = useState<Gift>();
@@ -136,6 +140,9 @@ export function CampaignMap({
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
     setGrand(w?.grand ?? !!letter);
+    setEpic(w?.epic);
+    setContest(w?.epic ? !!w.marches : true);
+    hint("");
     veteran(w?.veteran ?? false);
     configure(true);
   }
@@ -173,6 +180,8 @@ export function CampaignMap({
             w?.seed ?? "",
             w?.sides.length ?? 2,
             w?.grand,
+            w?.epic,
+            !!w?.marches,
           ),
         );
   return (
@@ -299,6 +308,7 @@ export function CampaignMap({
             role="dialog"
             aria-label="Customize campaign"
             className="panel royalIntro"
+            data-epic={epic}
           >
             <button
               className="royalClose"
@@ -314,8 +324,12 @@ export function CampaignMap({
               Map size
               <select
                 aria-label="Map size"
-                value={grand ? "grand" : "classic"}
-                onChange={(e) => setGrand(e.target.value === "grand")}
+                value={epic ? "epic" : grand ? "grand" : "classic"}
+                onChange={(e) => {
+                  setGrand(e.target.value !== "classic");
+                  setEpic(e.target.value === "epic" ? "downs" : undefined);
+                  hint("");
+                }}
               >
                 <option value="classic">Classic · 45 sites</option>
                 <option value="grand">
@@ -331,9 +345,76 @@ export function CampaignMap({
                             ? "Grand · Dragon bonds · 135 sites"
                             : "Grand · 135 sites"}
                 </option>
+                <option value="epic">Epic · 14 regions · 247 sites</option>
               </select>
             </label>
-            <MapSeed seed={seed} set={setSeed} />
+            {epic && (
+              <>
+                <label className="courtCount">
+                  Geography
+                  <select
+                    aria-label="Geography"
+                    value={epic}
+                    onChange={(e) => {
+                      if (geography(e.target.value)) setEpic(e.target.value);
+                    }}
+                  >
+                    {Object.entries(geographies).map(([v, [name]]) => (
+                      <option key={v} value={v}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="epicTip">{geographies[epic][1]}</p>
+                <label className="courtCount">
+                  Victory
+                  <select
+                    aria-label="Victory"
+                    value={contest ? "keeps" : "story"}
+                    onChange={(e) => setContest(e.target.value === "keeps")}
+                  >
+                    <option value="keeps">Campaign or four keeps</option>
+                    <option value="story">Campaign only</option>
+                  </select>
+                </label>
+                {contest && (
+                  <p className="epicTip">
+                    You or your main rival can also win by holding four of six
+                    frontier keeps for three consecutive dawns.
+                  </p>
+                )}
+              </>
+            )}
+            <MapSeed
+              seed={seed}
+              set={(s) => {
+                setSeed(s);
+                hint("");
+              }}
+              paste={(s) => {
+                const data = readCode(s);
+                if (!data) return false;
+                if (id !== data.chapter) {
+                  hint(
+                    "Open " + chapters[data.chapter] + " to use this map code.",
+                  );
+                  return true;
+                }
+                setGrand(true);
+                setEpic(data.epic);
+                setContest(data.contest);
+                setSeed(data.seed);
+                setCount(data.count);
+                hint("Epic map settings restored.");
+                return true;
+              }}
+            />
+            {codeHint && (
+              <p role="status" className="epicTip">
+                {codeHint}
+              </p>
+            )}
             <label className="courtCount">
               Kingdoms on the map
               <select
@@ -399,6 +480,8 @@ export function CampaignMap({
                     seed.trim(),
                     count,
                     grand,
+                    epic,
+                    contest,
                   ),
                 )
               }

@@ -139,6 +139,7 @@ export function drawCountry(
   illustrations?: HTMLImageElement,
   liveCapital = false,
   sites?: LandmarkSites,
+  frontier: number[] = [],
 ) {
   const special = illustrations
     ? landmarks(b, sites)
@@ -150,7 +151,15 @@ export function drawCountry(
   const W = tw * cols,
     H = th * rows,
     point = (k: number) => project(k, cols);
-  const ratio = b.grand ? (window.innerWidth < 900 ? 0.42 : 0.54) : 1;
+  const ratio = b.epic
+    ? window.innerWidth < 900
+      ? 0.25
+      : 0.34
+    : b.grand
+      ? window.innerWidth < 900
+        ? 0.42
+        : 0.54
+      : 1;
   canvas.width = W * ratio;
   canvas.height = H * ratio;
   g.scale(ratio, ratio);
@@ -214,9 +223,9 @@ export function drawCountry(
   // Light the districts as large masses so the same roads and trees keep
   // their relief when the player pulls out to the strategic view.
   if (b.grand && c === 0) {
-    for (const v of map) {
-      const px = (10.5 + 13.5 * v.x) * tw,
-        py = (10.5 + 13.5 * v.z) * th;
+    for (const [i, v] of map.entries()) {
+      const px = b.epic ? point(b.points[i]).x : (10.5 + 13.5 * v.x) * tw,
+        py = b.epic ? point(b.points[i]).y : (10.5 + 13.5 * v.z) * th;
       const tint =
         v.x === 7 || v.x === 8
           ? "#5fc9cc48"
@@ -465,13 +474,14 @@ export function drawCountry(
         Record<string, number>
       >
     )[v.kind];
-    const castle = castleTown(c, i)
-      ? c
-      : i === home[1]
+    const castle =
+      frontier.includes(i) || castleTown(c, i)
         ? c
-        : i === home[0] && c >= 3
+        : i === home[1]
           ? c
-          : -1;
+          : i === home[0] && c >= 3
+            ? c
+            : -1;
     const index =
       castle >= 0
         ? castle

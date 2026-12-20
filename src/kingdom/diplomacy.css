@@ -146,3 +146,108 @@
   display: grid;
   pointer-events: none;
 }
+
+.royalIntro .epicTip {
+  color: #c8cbc2;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0 0 6px;
+}
+.marchPanel {
+  margin: 8px 0;
+  border-block: 1px solid #b78a504a;
+  background: linear-gradient(100deg, #62533636, transparent);
+  font-size: 12px;
+}
+.marchPanel summary {
+  color: #f0d097;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 9px 5px;
+}
+.marchPanel summary span {
+  float: right;
+  color: #f1eee8;
+}
+.marchPanel > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 0 10px;
+}
+.marchPanel button {
+  text-align: left;
+  padding: 6px;
+  color: #f4d293;
+  background: #0b1524;
+  border: 1px solid #9a7c5155;
+}
+.marchPanel button:hover,
+.marchPanel button:focus-visible {
+  border-color: #f4d293;
+}
+.marchPanel button span {
+  display: block;
+  color: #c0bdb4;
+  font-size: 11px;
+}
+.marchPanel [data-side="0"] strong {
+  color: #8ce3ff;
+}
+.marchPanel [data-side="1"] strong {
+  color: #ff987c;
+}
+.marchMark {
+  position: absolute;
+  left: 50%;
+  top: -20%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transform: translateX(-50%) scale(var(--label));
+  transform-origin: bottom;
+  background: #1b1210ed;
+  color: #ffda8b;
+  border: 1px solid #c49755;
+  padding: 3px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  box-shadow: 0 3px 8px #0008;
+}
+
+.kingdomList .veil > .royalIntro[data-epic] {
+  gap: 8px;
+  scrollbar-color: #836438 #131720;
+}
+.royalIntro[data-epic] .courtCount {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) minmax(0, 1.65fr);
+  margin: 0;
+  color: #dec69c;
+}
+.royalIntro[data-epic] .courtCount select {
+  min-width: 0;
+  width: 100%;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.royalIntro[data-epic] .epicTip {
+  margin: 0 0 6px;
+}
+.royalIntro[data-epic] > .primary {
+  position: sticky;
+  bottom: -5px;
+  box-shadow:
+    0 10px 0 8px #111722,
+    0 -7px 12px #111722;
+  z-index: 1;
+}
+.marchPanel > div > button {
+  display: grid;
+  justify-content: stretch;
+  gap: 2px;
+  line-height: 1.35;
+}
+.marchPanel > div > button span {
+  font-size: 10px;
+}

@@ -1,4 +1,11 @@
 import {
+  frontierDawn,
+  keepSites,
+  keepCount,
+  type Geography,
+  type Contest,
+} from "./epic";
+import {
   type Cinder,
   ashBrief,
   belfry,
@@ -355,6 +362,8 @@ export type World = {
   depths?: Underground;
   seed?: string;
   grand?: boolean;
+  epic?: Geography;
+  marches?: Contest;
   portents?: Portents;
   convoys?: Convoy[];
   chapter: number;
@@ -437,7 +446,7 @@ export function reach(map: Place[], start: number[], steps: number) {
 }
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed, w.grand),
+    board = land(w.chapter, w.seed, w.grand, w.epic),
     k = board.at(i);
   return (
     range(k, board.at(p.position), board.cols) <= sightRadius(p) ||
@@ -455,7 +464,7 @@ export function sight(w: World, s: Side) {
 // Keep only what our scouts actually saw. A change of captain in the fog
 // must not update a report. Empty camps are marked as vacated.
 export function sightings(w: World) {
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   const known = new Map<string, Sighting & { live: boolean }>();
   for (const r of w.sightings ?? []) {
     if (
@@ -499,7 +508,7 @@ export function scoutRoads(w: World) {
 }
 function explore(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed, w.grand);
+    board = land(w.chapter, w.seed, w.grand, w.epic);
   p.seen = [...new Set([...p.seen, ...sight(w, s)])];
   scoutRoads(w);
   const marks = (p.scouted ??= []);
@@ -509,7 +518,7 @@ function explore(w: World, s: Side) {
 export function siteAt(w: World, id: number): Place | undefined {
   const original = w.map[id];
   if (original) return original;
-  const extra = land(w.chapter, w.seed, w.grand).extras.get(id);
+  const extra = land(w.chapter, w.seed, w.grand, w.epic).extras.get(id);
   return extra ? { ...extra, next: w.clearedSites?.[id] ?? 0 } : undefined;
 }
 export function recallToCastle(w: World) {
@@ -543,7 +552,7 @@ export function usePower(w: World, s: Side, to?: number) {
   return true;
 }
 export function locationName(w: World, id: number) {
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   return siteAt(w, id)?.name ?? terrainNames[b.surface[b.at(id)]];
 }
 function illuminate(board: ReturnType<typeof land>, allowed: Uint8Array) {
@@ -565,7 +574,7 @@ function illuminate(board: ReturnType<typeof land>, allowed: Uint8Array) {
 // Rasterize each watch radius once. The explored mask in navigation also
 // includes remembered ground and must never be treated as live intelligence.
 export function currentSight(w: World, s: Side) {
-  const board = land(w.chapter, w.seed, w.grand);
+  const board = land(w.chapter, w.seed, w.grand, w.epic);
   const lit = new Uint8Array(board.ids.length);
   const light = illuminate(board, lit);
   const p = w.sides[s];
@@ -581,7 +590,7 @@ function marchRecovery(w: World, p: Lord) {
 }
 export function navigation(w: World, s: Side) {
   const p = w.sides[s],
-    board = land(w.chapter, w.seed, w.grand),
+    board = land(w.chapter, w.seed, w.grand, w.epic),
     allowed = new Uint8Array(board.ids.length);
   const light = illuminate(board, allowed);
   for (const v of p.seen) light(board.points[v], v === home[other(s)] ? 4 : 7);
@@ -770,6 +779,7 @@ export function paths(w: World, s: Side, nav = navigation(w, s)) {
   }
   return paths;
 }
+
 export function startWorld(
   chapter: number,
   veteran = false,
@@ -778,7 +788,10 @@ export function startWorld(
   seed = "",
   count = 2,
   grand = false,
+  epic?: Geography,
+  contest = false,
 ): World {
+  if (epic) grand = true;
   const c = campaign[chapter];
   function lord(side: Side): Lord {
     const team = [...(side === 0 ? c.team : c.rival)];
@@ -814,7 +827,8 @@ export function startWorld(
     veteran,
     ...(seed ? { seed } : {}),
     ...(grand ? { grand, roll: { since: 1, knights: {} } } : {}),
-    map: structuredClone(land(chapter, seed, grand).map),
+    ...(epic ? { epic } : {}),
+    map: structuredClone(land(chapter, seed, grand, epic).map),
     sides: [lord(0), lord(1)],
     log: [],
     patrols: [],
@@ -841,7 +855,7 @@ export function startWorld(
       ];
   }
   if (grand && chapter === 2) {
-    const winter = (w.winter = createWinter(land(chapter, seed, true)));
+    const winter = (w.winter = createWinter(land(chapter, seed, true, epic)));
     for (const side of w.sides)
       side.seen = [
         ...new Set([
@@ -874,6 +888,11 @@ export function startWorld(
       side.seen = [
         ...new Set([...side.seen, ...wings.flatMap((d) => d.route)]),
       ];
+  }
+  if (epic && contest) {
+    const sites = keepSites(w.map);
+    w.marches = { sites, dawns: 0 };
+    for (const p of w.sides) p.seen.push(...sites);
   }
   foundCouncil(w, count, () => lord(1));
   explore(w, 0);
@@ -990,7 +1009,8 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
   if (villageWatch(w, s, i)) return true;
   if (w.bells?.risen.includes(i)) return s === 0;
-  if (castleTown(w.chapter, i)) return v.owner !== s;
+  if (castleTown(w.chapter, i) || w.marches?.sites.includes(i))
+    return v.owner !== s;
   if (v.kind === "P") return v.next === 0;
   if (w.patrols.includes(i)) return true;
   if (v.kind === "C") return false;
@@ -1364,7 +1384,15 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     protection(w);
     reconcile(w, (t) => note(w, t));
     delete v.fortified;
-    note(w, leader(w, s) + " took " + sites[v.kind] + " · " + v.name + ".");
+    note(
+      w,
+      leader(w, s) +
+        " took " +
+        (w.marches?.sites.includes(i) ? "Frontier keep" : sites[v.kind]) +
+        " · " +
+        v.name +
+        ".",
+    );
   }
   if (
     (cleared || !weekly.includes(v.kind)) &&
@@ -1399,7 +1427,10 @@ function claim(w: World, s: Side, i: number, cleared = false) {
   explore(w, s);
 }
 function collect(w: World, s: Side, id: number) {
-  if (!land(w.chapter, w.seed, w.grand).finds.has(id) || w.taken?.includes(id))
+  if (
+    !land(w.chapter, w.seed, w.grand, w.epic).finds.has(id) ||
+    w.taken?.includes(id)
+  )
     return;
   const item = (["coffer", "timber", "crystal", "supplies"] as const)[
     Math.floor(Math.random() * 4)
@@ -1552,7 +1583,10 @@ export function march(
     }
     p.position = i;
     if (w.grand && i >= w.map.length) scoutRoads(w);
-    if (i < w.map.length || land(w.chapter, w.seed, w.grand).extras.has(i))
+    if (
+      i < w.map.length ||
+      land(w.chapter, w.seed, w.grand, w.epic).extras.has(i)
+    )
       claim(w, s, i);
     else if (!nav.areas.has(nav.board.region[nav.board.at(i)]))
       collect(w, s, i);
@@ -2178,7 +2212,8 @@ function* upkeep(w: World) {
     (s, i) => threatened(w, i, s) || diverted(w, s, i),
     (text) => note(w, text),
   );
-  successionDawn(w, (t) => note(w, t));
+  frontierDawn(w, (t) => note(w, t));
+  if (w.winner === undefined) successionDawn(w, (t) => note(w, t));
   if (monday && w.grand) writeDispatch(w, supplies(w, 0).isolated);
   if (w.winner === undefined) yield* courtSteps(w, (t) => note(w, t));
   scoutRoads(w);
@@ -2280,7 +2315,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   const enemies = armies(w.sides[other(s)]).filter(
     (a) => !hidden(w.sides[other(s)], a.id) && observed(w, s, a.position),
   );
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   const danger = (id: number) =>
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
@@ -2466,12 +2501,33 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     );
   const escorts = relief ? [] : escortTargets(w, 1);
   const approach = relief ? distanceToBlockade(p.position) : 0;
+  const contested = keepCount(w, 0) >= 4;
+  const frontier =
+    w.marches &&
+    (contested || (level >= 8 && (activeId(p) !== 0 || !p.companies?.length)))
+      ? w.marches.sites
+          .filter(
+            (i) => w.map[i].owner !== 1 && (!contested || w.map[i].owner === 0),
+          )
+          .sort(
+            (a, b) =>
+              range(nav.board.at(p.position), nav.board.at(a), nav.board.cols) -
+              range(nav.board.at(p.position), nav.board.at(b), nav.board.cols),
+          )[0]
+      : undefined;
+  const step =
+    frontier === undefined
+      ? undefined
+      : nav.plan(frontier)
+        ? frontier
+        : roadblock(w, nav, frontier, 1);
   const priority = (at: number) => {
     if (at === nav.trappedBy) return 500;
     const enemy = companyAt(w.sides[0], at);
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
       return 720;
     if (relief && losses.includes(at)) return 600;
+    if (at === step) return contested ? 630 : 235;
     if (at === nextSeat) return 540;
     if (escorts.includes(at)) return 530;
     // A wing takes the grain road and silences the home guard while the
@@ -2773,31 +2829,33 @@ export function honours(w: World) {
   const p = w.sides[0];
   return [
     w.winner === 0 &&
-      (w.cinder?.ending === "Chorus"
-        ? "Keeper of the bells"
-        : w.cinder?.ending === "Ashes"
-          ? "Crown of ash"
-          : w.karth?.ending === "Strike"
-            ? "Voice of the forge"
-            : w.karth?.ending === "Breach"
-              ? "Mountainbreaker"
-              : w.emerald?.ending === "Concord"
-                ? "Voice of the houses"
-                : w.emerald?.ending === "Conquest"
-                  ? "Thornbreaker"
-                  : w.winter?.ending === "Exodus"
-                    ? "Keeper of the pass"
-                    : w.winter?.ending === "Thaw"
-                      ? "Winterbreaker"
-                      : w.bells?.ending === "Silence"
-                        ? "Bell breaker"
-                        : w.bells?.ending === "Coalition"
-                          ? "Voice of the living"
-                          : w.road?.ending === "Coronation"
-                            ? "Crowned by council"
-                            : w.road?.ending === "Surrender"
-                              ? "Peacemaker"
-                              : "Conqueror"),
+      (w.marches?.winner === 0
+        ? "Warden of the marches"
+        : w.cinder?.ending === "Chorus"
+          ? "Keeper of the bells"
+          : w.cinder?.ending === "Ashes"
+            ? "Crown of ash"
+            : w.karth?.ending === "Strike"
+              ? "Voice of the forge"
+              : w.karth?.ending === "Breach"
+                ? "Mountainbreaker"
+                : w.emerald?.ending === "Concord"
+                  ? "Voice of the houses"
+                  : w.emerald?.ending === "Conquest"
+                    ? "Thornbreaker"
+                    : w.winter?.ending === "Exodus"
+                      ? "Keeper of the pass"
+                      : w.winter?.ending === "Thaw"
+                        ? "Winterbreaker"
+                        : w.bells?.ending === "Silence"
+                          ? "Bell breaker"
+                          : w.bells?.ending === "Coalition"
+                            ? "Voice of the living"
+                            : w.road?.ending === "Coronation"
+                              ? "Crowned by council"
+                              : w.road?.ending === "Surrender"
+                                ? "Peacemaker"
+                                : "Conqueror"),
     w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
     w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
     w.winner === 0 && w.veteran && "Veteran",

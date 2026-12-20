@@ -4805,3 +4805,89 @@ test("Dynasty leaves an independent start unchanged before the first victory", a
   await expect(button(page, "Continue")).toBeVisible();
   await expect(button(page, "Read prologue")).toHaveCount(0);
 });
+
+test("Epic offers a frontier contest, maps all 14 districts and resumes on mobile", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const click = (name: string | RegExp) => button(page, name).click();
+  await page.goto("/");
+  await click("Kingdoms");
+  await button(page, "Customize").first().click();
+  await page.getByLabel("Map size").selectOption("epic");
+  await page.getByLabel("Geography").selectOption("wilds");
+  await page.getByLabel("Victory").selectOption("story");
+  await page.getByLabel("Map seed").evaluate((input) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "OB1/1/crags/4/keeps/Blue Valley");
+    input.dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: data,
+      }),
+    );
+  });
+  await expect(page.getByLabel("Geography")).toHaveValue("crags");
+  await expect(page.getByLabel("Kingdoms on the map")).toHaveValue("4");
+  await expect(page.getByLabel("Map seed")).toHaveValue("Blue Valley");
+  await page.screenshot({ path: ".cache/epic-setup.jpg" });
+  await click("Raise the banner");
+  await click("Skip story");
+  const terrain = page.locator(".country[data-terrain=ready]");
+  await expect(terrain).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".overland")).toHaveCSS("width", "11970px");
+  await expect(page.locator(".districtTitle")).toHaveText("Ironhold Vale");
+  await page.locator(".marchPanel summary").click();
+  await expect(page.locator(".marchPanel button")).toHaveCount(6);
+  await page.locator(".marchPanel button").first().click();
+  await expect(page.locator(".districtTitle")).toHaveText("Westreach");
+  await page.screenshot({ path: ".cache/epic-site.jpg" });
+  await click("War table");
+  await expect(page.locator(".chartRegion")).toHaveCount(14);
+  await page.screenshot({ path: ".cache/epic-chart.jpg" });
+  await click("Close war table");
+  await click("End turn");
+  await expect(page.locator(".warTime")).toContainText("Day 2", {
+    timeout: 12000,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 2");
+  await expect(terrain).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".overland")).toHaveCSS("height", "5655px");
+  await expect(page.locator(".districtTitle")).toBeInViewport();
+  expect(
+    await terrain.evaluate((c) => (c as HTMLCanvasElement).width),
+  ).toBeLessThan(3100);
+  await page.screenshot({ path: ".cache/epic-phone.jpg" });
+  expect(errors).toEqual([]);
+});
+
+test("Epic settles the fourth keep on the third dawn and records the frontier honour", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0, false, false, undefined, "Ash", 2, true, "downs", true);
+  w.day = 4;
+  w.seenScenes = [0];
+  const claim = w.marches!;
+  for (const id of claim.sites.slice(0, 4)) w.map[id].owner = 0;
+  claim.leader = 0;
+  claim.dawns = 2;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 4");
+  await expect(page.locator(".marchPanel summary")).toContainText("2/3 dawns");
+  await click("End turn");
+  await expect(page.locator(".warEnd")).toContainText("Warden of the marches", {
+    timeout: 12000,
+  });
+  await expect(page.locator(".warEnd")).toContainText("The third dawn");
+  await click("Skip story");
+  await expect(page.locator(".warEnd h1")).toHaveText("Kingdom won");
+});

@@ -53,7 +53,7 @@ export function fortify(w: World, s: Side, i: number) {
   return true;
 }
 export function woodland(w: World, id: number) {
-  const b = land(w.chapter, w.seed, w.grand),
+  const b = land(w.chapter, w.seed, w.grand, w.epic),
     k = b.at(id);
   if (
     id < w.map.length ||
@@ -68,7 +68,7 @@ export function woodland(w: World, id: number) {
 }
 // Measure proximity on foot. A cliff face or a river is not a shortcut.
 export function within(w: World, a: number, b: number, steps: number) {
-  const board = land(w.chapter, w.seed, w.grand),
+  const board = land(w.chapter, w.seed, w.grand, w.epic),
     start = board.at(a),
     target = board.at(b);
   if (start === target) return true;
@@ -118,7 +118,7 @@ export function roadGuard(
   guarded?: Set<number>,
 ) {
   if (!hostile(w, 0, hostileSide)) return;
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   const k = b.at(from);
   if (!roads[k]) return;
   const p = w.sides[0];
@@ -166,7 +166,7 @@ export function supportEffect(id: number): Effect {
 }
 export function watchAt(w: World, at: number): Side | undefined {
   if (!w.road) return;
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   const x = w.map[b.region[b.at(at)]]?.x;
   const side = x <= 2 ? 0 : x >= 12 ? 1 : undefined;
   if (side !== undefined && lastWatch(w, side).length === 2) return side;
@@ -228,7 +228,7 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
     }
   }
   if (q.type === "field" && localService(w, "moor")) {
-    const b = land(w.chapter, w.seed, w.grand);
+    const b = land(w.chapter, w.seed, w.grand, w.epic);
     if (b.at(q.at) % b.cols >= b.cols / 2)
       orders.push({
         friendly: ally === 0,
@@ -305,7 +305,7 @@ export function trade(
   blocked: (s: Side, id: number) => boolean,
   note: (text: string) => void,
 ) {
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   for (const c of [...(w.convoys ?? [])]) {
     const rival = c.side ? 0 : 1;
     for (let n = 0; n < convoyPace && c.road.length; n++) {

@@ -1,3 +1,4 @@
+import { sizeLabel } from "./epic";
 import { useState, useRef } from "react";
 import { Download, Upload, X } from "lucide-react";
 import {
@@ -118,7 +119,7 @@ export function ArchivesPanel({
             >
               {entry.name} · Day {entry.world.day}
               <small>
-                {entry.world.grand ? "Grand" : "Classic"} ·{" "}
+                {sizeLabel(entry.world)} ·{" "}
                 {new Date(entry.time).toLocaleString()}
               </small>
             </button>

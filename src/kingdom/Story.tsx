@@ -180,6 +180,18 @@ const scripts = [
   ],
 ];
 export function endingScript(w: World, scene: number) {
+  if (w.marches?.winner === 0 && scene === 3)
+    return [
+      "The third dawn",
+      "The watchfires burn through the rain. At sunrise a fourth flame answers from the hills. By noon the frontier riders have carried your writ to the capital.",
+      "We left a chair for their king. He came on foot, with his seal in his hand.",
+    ];
+  if (w.marches?.winner === 1 && scene === 4)
+    return [
+      "The last watch",
+      "The last rider arrives from the frontier with an empty saddle behind him. Four gates have sworn to your rival.",
+      "At first light, even the ferrymen turned us back.",
+    ];
   if (w.cinder) {
     const lost = w.cinder.bonds.filter((b) => b.fate === "Slain").length;
     if (scene === 1)

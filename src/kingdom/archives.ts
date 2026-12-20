@@ -1,3 +1,4 @@
+import { geography, validContest } from "./epic";
 import { validInheritance } from "./dynasty";
 import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
@@ -64,6 +65,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     !Number.isSafeInteger(w.day) ||
     w.day < 1 ||
     typeof w.veteran !== "boolean" ||
+    (w.epic !== undefined && (!geography(w.epic) || !w.grand)) ||
     typeof (w.grand ?? false) !== "boolean" ||
     typeof (w.seed ?? "") !== "string" ||
     !Array.isArray(w.log) ||
@@ -74,7 +76,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     w.sides.length > 8
   )
     return damaged();
-  const b = land(w.chapter, w.seed, w.grand);
+  const b = land(w.chapter, w.seed, w.grand, w.epic);
   const valid = (id: number) =>
     Number.isInteger(id) &&
     id >= 0 &&
@@ -92,6 +94,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
   )
     return damaged();
+  if (!validContest(w)) return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
   if (
     (w.cinder !== undefined || w.pending?.drake !== undefined) &&

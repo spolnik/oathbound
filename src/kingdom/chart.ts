@@ -1,3 +1,4 @@
+import { epicDistrict, marches, type Geography } from "./epic";
 import { district } from "./grand";
 import { banks, randomFor, type Land } from "./land";
 import { supplyRoute } from "./supply";
@@ -14,15 +15,24 @@ export const positionOnChart = (b: Land, id: number) => {
 };
 export function regionOf(b: Land, id: number) {
   const point = positionOnChart(b, id);
-  return district(
-    b.chapter,
-    Math.round((point.x * b.cols - 10.5) / 13.5),
-    Math.round((point.y * b.rows - 10.5) / 13.5),
-  );
+  return regionAt(b, point.x * b.cols, point.y * b.rows);
+}
+export function regionAt(b: Land, x: number, y: number) {
+  return b.epic
+    ? epicDistrict(
+        b.chapter,
+        Math.round((x - 45.5) / 16),
+        Math.round((y - 40) / 14.25),
+      )
+    : district(
+        b.chapter,
+        Math.round((x - 10.5) / 13.5),
+        Math.round((y - 10.5) / 13.5),
+      );
 }
 // Public geographic names. No unknown settlements, guards or prizes on the chart.
-export const regionLabels = (chapter: number) =>
-  [
+export const regionLabels = (chapter: number, epic?: Geography) => {
+  const labels = [
     [0, 4, 12, 36],
     [2, 1, 18, 14],
     [2, 7, 18, 86],
@@ -31,7 +41,38 @@ export const regionLabels = (chapter: number) =>
     [10, 4, 67, 51],
     [13, 1, 85, 14],
     [14, 4, 88, 36],
-  ].map(([x, z, left, top]) => ({ name: district(chapter, x, z), left, top }));
+  ];
+  if (!epic)
+    return labels.map(([x, z, left, top]) => ({
+      name: district(chapter, x, z),
+      left,
+      top,
+    }));
+  // Place lettering between the public strongholds and river pins.
+  const positions = [
+    [18, 40],
+    [24, 22],
+    [24, 78],
+    [36, 55],
+    [52, 35],
+    [67, 54],
+    [80, 22],
+    [84, 40],
+    [8, 60],
+    [28, 10],
+    [28, 90],
+    [74, 10],
+    [74, 90],
+    [92, 60],
+  ];
+  return [...labels, ...marches.map(([, , x, z]) => [x, z])].map(
+    ([x, z], i) => ({
+      name: epicDistrict(chapter, x, z),
+      left: positions[i][0],
+      top: positions[i][1],
+    }),
+  );
+};
 
 export function visibleLines(nav: Roads) {
   const result = new Map<number, number>();

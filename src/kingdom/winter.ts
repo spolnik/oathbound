@@ -191,7 +191,7 @@ export function brace(w: World, bridge: number) {
   note(
     w,
     "Engineers reopened " +
-      land(w.chapter, w.seed, true).extras.get(bridge)!.name +
+      land(w.chapter, w.seed, true, w.epic).extras.get(bridge)!.name +
       " to both armies through day " +
       lane.bracedUntil +
       ".",

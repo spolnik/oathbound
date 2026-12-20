@@ -1,3 +1,4 @@
+import { keepCount, marches } from "./epic";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
 import { AtAsh, CinderCouncil } from "./CinderCouncil";
@@ -663,11 +664,13 @@ function Realm({
                 {result.replay
                   ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
                   : w.winner === 1
-                    ? w.road?.ending === "Surrender"
-                      ? "Your relief company has fallen. Ironhold surrenders."
-                      : w.road?.ending === "Coronation"
-                        ? "The council has crowned your rival."
-                        : "The rival army has claimed your capital."
+                    ? w.marches?.winner === 1
+                      ? "Four frontier keeps have sworn to your rival."
+                      : w.road?.ending === "Surrender"
+                        ? "Your relief company has fallen. Ironhold surrenders."
+                        : w.road?.ending === "Coronation"
+                          ? "The council has crowned your rival."
+                          : "The rival army has claimed your capital."
                     : pending?.type === "last"
                       ? "The gates have fallen. Your marching party returns to defend the keep."
                       : reward?.routed
@@ -831,35 +834,39 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.cinder?.ending === "Chorus"
-                ? "Both drakes flew free. The bells woke every child in Emberfen. "
-                : w.cinder?.ending === "Ashes"
-                  ? "Your company broke Mardok’s crown at Basalt Citadel. "
-                  : w.karth?.ending === "Strike"
-                    ? "The three guilds fell silent. Durgrim freed the First Smith. "
-                    : w.karth?.ending === "Breach"
-                      ? "The guild cannon broke Durgrim’s Keep. "
-                      : w.emerald?.ending === "Concord"
-                        ? "The three houses made peace under the Council Oak. "
-                        : w.emerald?.ending === "Conquest"
-                          ? "Lethwyn Palace fell as the roots gave way. "
-                          : w.winter?.ending === "Exodus"
-                            ? "Both valleys reached Frosthaven. "
-                            : w.winter?.ending === "Thaw"
-                              ? "Winter Throne fell in the thaw. "
-                              : w.bells?.ending === "Silence"
-                                ? "The bell is broken. Briar Hold opened its gates. "
-                                : w.bells?.ending === "Coalition"
-                                  ? "The survivors took Briar Hold. "
-                                  : w.road?.ending
-                                    ? w.road.ending + " secured your claim. "
-                                    : c.citadel + " has fallen. ") +
+            ? (w.marches?.winner === 0
+                ? "Four frontier keeps swore fealty at the third dawn. "
+                : w.cinder?.ending === "Chorus"
+                  ? "Both drakes flew free. The bells woke every child in Emberfen. "
+                  : w.cinder?.ending === "Ashes"
+                    ? "Your company broke Mardok’s crown at Basalt Citadel. "
+                    : w.karth?.ending === "Strike"
+                      ? "The three guilds fell silent. Durgrim freed the First Smith. "
+                      : w.karth?.ending === "Breach"
+                        ? "The guild cannon broke Durgrim’s Keep. "
+                        : w.emerald?.ending === "Concord"
+                          ? "The three houses made peace under the Council Oak. "
+                          : w.emerald?.ending === "Conquest"
+                            ? "Lethwyn Palace fell as the roots gave way. "
+                            : w.winter?.ending === "Exodus"
+                              ? "Both valleys reached Frosthaven. "
+                              : w.winter?.ending === "Thaw"
+                                ? "Winter Throne fell in the thaw. "
+                                : w.bells?.ending === "Silence"
+                                  ? "The bell is broken. Briar Hold opened its gates. "
+                                  : w.bells?.ending === "Coalition"
+                                    ? "The survivors took Briar Hold. "
+                                    : w.road?.ending
+                                      ? w.road.ending + " secured your claim. "
+                                      : c.citadel + " has fallen. ") +
               "Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
-            : w.road?.ending
-              ? "Darius won by " + w.road.ending.toLowerCase() + "."
-              : names[c.enemy] + " has taken " + c.homeland + "."}
+            : w.marches?.winner === 1
+              ? "Your rival held four frontier keeps through three dawns."
+              : w.road?.ending
+                ? "Darius won by " + w.road.ending.toLowerCase() + "."
+                : names[c.enemy] + " has taken " + c.homeland + "."}
         </p>
         <strong>
           {p.wins} victories · {save.roster.length} recruits · {p.built.length}{" "}
@@ -1154,6 +1161,50 @@ function Realm({
                     navigate("Knights");
                   }}
                 />
+              )}
+              {w.marches && !journey && (
+                <details className="marchPanel">
+                  <summary>
+                    Frontier · {keepCount(w, 0)}/4 keeps{" "}
+                    <span>
+                      {w.marches.leader === 1 ? "Rival · " : ""}
+                      {w.marches.dawns}/3 dawns
+                    </span>
+                  </summary>
+                  <p>
+                    Hold four keeps for three consecutive dawns. Your rival
+                    holds {keepCount(w, 1)} of six. Campaign victories still
+                    apply.
+                  </p>
+                  <div>
+                    {w.marches.sites.map((id, i) => {
+                      const v = w.map[id],
+                        owner = v.owner;
+                      return (
+                        <button
+                          key={id}
+                          data-side={owner}
+                          onClick={() => {
+                            select(id);
+                            center((n) => n + 1);
+                          }}
+                        >
+                          <strong>{v.name}</strong>
+                          <span>
+                            {marches[i][0]} ·{" "}
+                            {owner === null
+                              ? "Free"
+                              : owner === 0
+                                ? "Yours"
+                                : owner === 1
+                                  ? "Rival"
+                                  : w.sides[owner]?.court?.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
               )}
               {w.road && !journey && (
                 <CrownPanel
@@ -1634,7 +1685,7 @@ function Destination({
   );
   if (!v) {
     const prize =
-      land(w.chapter, w.seed, w.grand).finds.has(selected) &&
+      land(w.chapter, w.seed, w.grand, w.epic).finds.has(selected) &&
       !w.taken?.includes(selected);
     const candidate = companyAt(w.sides[1], selected);
     const rival =
@@ -1715,6 +1766,11 @@ function Destination({
   const loot = q ? rewards(w, q) : undefined;
   const visible = sight(w, 0).has(selected);
   const income = production[v.kind];
+  const siteTitle = w.marches?.sites.includes(selected)
+    ? "Frontier keep"
+    : castleTown(w.chapter, selected)
+      ? "Castle Town"
+      : sites[v.kind];
   const active = weekly.includes(v.kind) && v.next > w.day;
   const defense =
     capital && w.road ? gateStats(w, 0, 0, selected, true) : undefined;
@@ -1744,17 +1800,14 @@ function Destination({
                   : type === "field"
                     ? "Attack army"
                     : type
-                      ? "Fight for " +
-                        (castleTown(w.chapter, selected)
-                          ? "Castle Town"
-                          : sites[v.kind])
+                      ? "Fight for " + siteTitle
                       : income && v.owner !== 0
                         ? "Capture " + sites[v.kind]
                         : "March here";
   return (
     <section className="destination">
       <small>
-        {castleTown(w.chapter, selected) ? "Castle Town" : sites[v.kind]} ·{" "}
+        {siteTitle} ·{" "}
         {here
           ? "Company here"
           : v.owner === 0

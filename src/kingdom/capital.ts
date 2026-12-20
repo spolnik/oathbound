@@ -42,7 +42,7 @@ export type Plot = ReturnType<typeof plot>;
 
 export function shortfalls(w: World, plot: Plot) {
   const lord = w.sides[0];
-  const board = land(w.chapter, w.seed, w.grand);
+  const board = land(w.chapter, w.seed, w.grand, w.epic);
   const position = board.at(lord.position);
   const stock = { gold: lord.save.gold, wood: lord.wood, stone: lord.stone };
   const producers = { gold: "G", wood: "W", stone: "S" } as const;
