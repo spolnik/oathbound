@@ -133,12 +133,14 @@ export function WarTable({
     );
   const diplomatic = [
     ...(road ? [...road.seats, ...road.supply.flat()] : []),
+    ...(w.mandate?.sites ?? []),
     ...(w.marches?.sites ?? []),
   ];
   const crossings = links.filter(([, v]) => v.kind === "P").map(([i]) => i);
   const kind = (id: number) => {
     const v = nav.sites.get(id);
     if (!v) return "Open country";
+    if (w.mandate?.sites.includes(id)) return "Western seat";
     if (w.marches?.sites.includes(id)) return "Frontier keep";
     if (v.kind === "F") return halls[hallIndex(w.chapter, id, v)];
     if (road?.seats.includes(id)) return "Council seat";
@@ -193,7 +195,12 @@ export function WarTable({
       ? [...(road?.seats ?? []), ...(road?.supply.flat() ?? [])]
       : layer === "Supply"
         ? stores.map(([id]) => id)
-        : [...crossings, ...(road?.seats ?? []), ...(w.marches?.sites ?? [])];
+        : [
+            ...crossings,
+            ...(road?.seats ?? []),
+            ...(w.mandate?.sites ?? []),
+            ...(w.marches?.sites ?? []),
+          ];
   const highlight = links.filter(([id]) => regionOf(b, id) === region);
   const searchFor = filter.toLowerCase().trim();
   const list = (region ? highlight : links).filter(([id, v]) =>
@@ -321,7 +328,8 @@ export function WarTable({
                     ? Swords
                     : w.marches?.sites.includes(id)
                       ? Castle
-                      : road?.seats.includes(id)
+                      : w.mandate?.sites.includes(id) ||
+                          road?.seats.includes(id)
                         ? Crown
                         : Wheat;
               return (
@@ -537,6 +545,12 @@ export function WarTable({
                     </em>
                   </button>
                 ))}
+                {w.mandate && (
+                  <section>
+                    <h3>Western seats</h3>
+                    {w.mandate.sites.map((id) => item(id, regionOf(b, id)))}
+                  </section>
+                )}
                 {w.marches && (
                   <>
                     <h3>Frontier keeps · {w.marches.dawns}/3 dawns</h3>

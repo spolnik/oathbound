@@ -3,6 +3,8 @@ import {
   carryStory,
   dynasty,
   gifts,
+  rivalGifts,
+  siegeGifts,
   keepsake,
   nextChapter,
   type Gift,
@@ -42,7 +44,9 @@ const routes: [number, Gift, string?, ("freeTowns" | "wardens")?][] = [
   [5, "ash", "Ashes"],
 ];
 it("links each outcome to a letter, commander and reply without importing power", () => {
-  expect(new Set(routes.map((r) => r[1]))).toEqual(new Set(Object.keys(gifts)));
+  expect(
+    new Set([...rivalGifts, ...siegeGifts, ...routes.map((r) => r[1])]),
+  ).toEqual(new Set(Object.keys(gifts)));
   for (const [chapter, key, result, treaty] of routes) {
     const from = result ? grand(chapter) : startWorld(chapter);
     if (result)

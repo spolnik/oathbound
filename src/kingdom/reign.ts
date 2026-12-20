@@ -47,19 +47,30 @@ export const trials = {
 export type Trial = keyof typeof trials;
 export const trialKeys = Object.keys(trials) as Trial[];
 export type Reign = {
+  rival?: boolean;
   ruler?: Ruler;
   ally?: number;
   trials: Trial[];
   issued?: number;
 };
 export function choices(r?: Reign): Reign {
-  return { ruler: r?.ruler, ally: r?.ally, trials: [...(r?.trials ?? [])] };
+  return {
+    ...(r?.rival ? { rival: true } : {}),
+    ruler: r?.ruler,
+    ally: r?.ally,
+    trials: [...(r?.trials ?? [])],
+  };
 }
 export const hasRules = (r: Reign) =>
-  r.ruler !== undefined || r.ally !== undefined || r.trials.length > 0;
+  !!r.rival ||
+  r.ruler !== undefined ||
+  r.ally !== undefined ||
+  r.trials.length > 0;
 export function validRules(r: Reign) {
   return (
     !!r &&
+    (r.rival === undefined || typeof r.rival === "boolean") &&
+    (!r.rival || r.ruler === undefined) &&
     Array.isArray(r.trials) &&
     r.trials.every((t) => trialKeys.includes(t)) &&
     new Set(r.trials).size === r.trials.length &&

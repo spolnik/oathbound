@@ -1,3 +1,4 @@
+import { campaignFor } from "./counterclaim";
 import {
   canSignal,
   campDay,
@@ -12,7 +13,7 @@ import {
   replacementSeat,
   refusesVote,
 } from "./crown";
-import { campaign, home } from "./realms";
+import { home } from "./realms";
 import { season } from "./tales";
 import type { World } from "./world";
 import { names, scenery } from "../game";
@@ -37,7 +38,7 @@ export function writeDispatch(w: World, cut: number[]) {
   )
     return;
   const [p] = w.sides,
-    c = campaign[w.chapter],
+    c = campaignFor(w),
     road = w.road,
     prior = w.dispatches?.[0];
   const estates = w.map.filter((v) => v.owner === 0 && v.kind !== "C").length;

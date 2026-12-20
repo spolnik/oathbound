@@ -1,4 +1,5 @@
 import type { World, Challenge, Spoils } from "./world";
+import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
 import { production } from "./realms";
 import { createBattle, type LiveBattle } from "../combat";
@@ -9,7 +10,7 @@ import { attackBonus } from "./town";
 import { hpLoss, injure, recoveryDay } from "./injuries";
 import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
-import { land, search } from "./land";
+import { boardFor, search } from "./land";
 import { roadGuard } from "./warfare";
 import { winterRoads } from "./winter";
 import { home } from "./realms";
@@ -51,6 +52,7 @@ export function frontierBattle(
       : undefined,
     orders: [
       ...seasonOrders(w, ally, enemy),
+      ...(ally === 0 || enemy === 0 ? commandOrders(w, ally === 0) : []),
       ...(ally === 0 || ally === 1 ? realmOrders(w, ally, at, true) : []),
       ...(enemy === 0 || enemy === 1 ? realmOrders(w, enemy, at, false) : []),
       ...foreignAid(w, ally, at, true),
@@ -218,7 +220,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
   }
   const at = p.position;
   // The additional houses march along the atlas roads. Crossings stay closed until cleared.
-  const board = land(w.chapter, w.seed, w.grand, w.epic);
+  const board = boardFor(w);
   const options = w.map[at].links
     .flatMap((j) => {
       const v = w.map[j];

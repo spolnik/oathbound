@@ -1,4 +1,5 @@
-// Play two weeks with every alliance on each campaign. Exercise the real
+// Play two weeks (eight with --long) with every alliance in each campaign.
+// Use --rival for the eastern starts. Exercise the real
 // court turn queue and battle resolver, then resume each war from a snapshot.
 import assert from "node:assert/strict";
 import { createServer } from "vite";
@@ -13,6 +14,8 @@ const original = Math.random;
 try {
   const {
     startWorld,
+    govern,
+    ready,
     navigation,
     march,
     makeBattle,
@@ -24,6 +27,12 @@ try {
   const { issueEdict, rulers, trialKeys } = await load("reign");
   const { readBookmark, encodeBookmark, snapshot } = await load("archives");
   const { pact, heraldry, otherCourt } = await load("diplomacy");
+  const rival = process.argv.includes("--rival");
+  const days = process.argv.includes("--long") ? 56 : 14;
+  const { chooseClaim, pledged } = await load("counterclaim");
+  const { campaign, home } = await load("realms");
+  // The baseline stays a load test. Only the governed player seeks victory.
+  const governed = process.argv.includes("--governed");
   const totals = {
     wars: 0,
     turns: 0,
@@ -32,6 +41,11 @@ try {
     orders: 0,
     fallen: 0,
     restores: 0,
+    assaults: 0,
+    wins: 0,
+    losses: 0,
+    accords: 0,
+    frontier: 0,
   };
   for (let chapter = 0; chapter < 6; chapter++) {
     for (let ally = 0; ally < 6; ally++) {
@@ -39,7 +53,7 @@ try {
       Math.random = randomFor(991 + n * 317);
       const rules = {
         ally,
-        ruler: rulers[n % 4],
+        ...(rival ? { rival: true } : { ruler: rulers[n % 4] }),
         trials: trialKeys.filter((_, i) => n & (1 << i)),
       };
       let w = startWorld(
@@ -62,31 +76,58 @@ try {
         while (w.pending) {
           assert.ok(++guard < 24, tag + " battle loop");
           totals.battles++;
+          if (w.pending.type === "gate" && w.pending.attacker === 0)
+            totals.assaults++;
           if (w.pending.type === "border") totals.borders++;
           const f = makeBattle(w, w.pending);
           while (f.turn) f.advance();
           finishBattle(w, f);
         }
       };
-      for (let day = 1; day <= 14 && w.winner === undefined; day++) {
+      for (let day = 1; day <= days && w.winner === undefined; day++) {
         assert.equal(w.day, day, tag);
         const p = w.sides[0];
-        if (!p.work)
+        if (governed) govern(w, 0);
+        else if (!p.work)
           for (const id of [1, 0, 2, 3, 7])
             if (!p.built.includes(id) && build(w, 0, id)) break;
         for (let turn = 0; turn < 3 && w.winner === undefined; turn++) {
-          if (issueEdict(w)) totals.orders++;
+          if (
+            rival ? chooseClaim(w, n % 2 ? "accord" : "force") : issueEdict(w)
+          )
+            totals.orders++;
           const nav = navigation(w, 0);
+          const c = campaign[chapter],
+            siege = governed && ready(w, 0),
+            talks = governed && w.mandate?.path === "accord";
           const targets = [...nav.sites]
             .flatMap(([at, site]) => {
-              if (site.owner === 0 || site.kind === "C" || site.next > w.day)
+              const assault = siege && at === home[1];
+              if (
+                site.owner === 0 ||
+                (site.kind === "C" && !assault) ||
+                site.next > w.day
+              )
                 return [];
               const path = nav.plan(at);
               return path?.today.length
                 ? [
                     {
                       to: path.today.at(-1),
-                      score: path.cost + site.level * 28,
+                      score:
+                        path.cost +
+                        site.level * 28 -
+                        (assault ? 2400 : 0) -
+                        (governed &&
+                        site.kind === c.aim &&
+                        p.seals.length < c.target &&
+                        !p.seals.includes(at)
+                          ? 420
+                          : 0) -
+                        (talks && pledged(w) < 2 && w.mandate.sites.includes(at)
+                          ? 600
+                          : 0) -
+                        (governed && w.marches?.sites.includes(at) ? 180 : 0),
                     },
                   ]
                 : [];
@@ -100,7 +141,7 @@ try {
           resolve();
         }
         totals.turns++;
-        if (day === 7 || day === 14) {
+        if (day % 7 === 0 || w.winner !== undefined) {
           const saved = await encodeBookmark(snapshot(w, tag));
           const restored = await readBookmark(saved);
           assert.deepEqual(
@@ -108,6 +149,7 @@ try {
             JSON.parse(JSON.stringify(w.reign)),
             tag,
           );
+          if (rival) assert.deepEqual(restored.world.mandate, w.mandate, tag);
           w = restored.world;
           totals.restores++;
         }
@@ -117,6 +159,10 @@ try {
       }
       totals.fallen += w.sides.slice(2).filter((s) => s.court.fallen).length;
       totals.wars++;
+      if (w.winner === 0) totals.wins++;
+      if (w.winner === 1) totals.losses++;
+      if (w.mandate?.peace) totals.accords++;
+      if (w.marches?.winner !== undefined) totals.frontier++;
     }
     console.log("Realm", chapter + 1, JSON.stringify(totals));
   }

@@ -4,7 +4,95 @@ import type { Chronicle, World } from "./world";
 
 // Each gift travels one chapter. Emberfen opens a new cycle in Ironhold.
 // Keep these ids stable. Snapshots carry a reference, never a copy of the old army.
+export const rivalGifts = [
+  "penny",
+  "shoes",
+  "thread",
+  "seed",
+  "tag",
+  "ember",
+] as const;
+export const siegeGifts = [
+  "die",
+  "charcoal",
+  "key",
+  "spade",
+  "ledger",
+  "collar",
+] as const;
 export const gifts = {
+  die: [
+    0,
+    "The ruined die",
+    "I struck one penny before I broke this die. If your chapel floor bears the same mark, have someone lift the flagstones.",
+    "Beneath the stones the sexton finds a silver hoard wrapped in a page of the burial rolls.",
+  ],
+  charcoal: [
+    1,
+    "A charcoal path",
+    "My daughter drew this way through the woods. The line ends at your border. Send a rider if you know what lies beyond.",
+    "A rider follows the map until the snow turns black under the hooves. There the old road begins again.",
+  ],
+  key: [
+    2,
+    "The second key",
+    "I wear the key to the dam. This one opens the drowned tower. Take a boat and see whose banner flies beneath the water.",
+    "The boatman brings up a green pennant. A gardener recognises the stitch of her grandmother’s house.",
+  ],
+  spade: [
+    3,
+    "The bent spade",
+    "We broke this spade digging up the road. Your guild stamped the blade. Ask the smith what he put beneath those stones.",
+    "The smith draws a lift shaft on the table in flour. His grandson puts a finger on the spot where the track turns east.",
+  ],
+  ledger: [
+    4,
+    "The last page",
+    "These six men took the eastbound train. Tell me if they reached your furnaces. Their wives are waiting at the gate.",
+    "Six sooty handprints come back on the paper. Underneath the smallest, a child has added a seventh.",
+  ],
+  collar: [
+    5,
+    "A ring of iron",
+    "The collar was too heavy to wear for long. Melt it down and make something small enough for a child to carry.",
+    "The iron becomes a set of weights. The miller lets his youngest daughter weigh the first sack of winter grain.",
+  ],
+  penny: [
+    0,
+    "The king’s penny",
+    "A miller gave me this coin. Listen when it rings against the table. Your bell maker might know the sound.",
+    "The bell maker cuts the penny in two. Inside the silver is bronze from the missing bell.",
+  ],
+  shoes: [
+    1,
+    "The little shoes",
+    "She outgrew these while I was looking for her. Give them to the smallest child walking over the pass.",
+    "At the last milepost a little girl takes off her shoes and ties them to the pack of a smaller child.",
+  ],
+  thread: [
+    2,
+    "The blue thread",
+    "Tie this where the flood reached your oldest orchard. I need to know how far our water ran.",
+    "The thread circles the trunk twice. In spring a swallow weaves the blue into her nest.",
+  ],
+  seed: [
+    3,
+    "The exile’s seed",
+    "Plant this in a place that has forgotten the sun. Its roots will find the names the rock has swallowed.",
+    "In the lamp room a sapling lifts a flagstone. Underneath lie twelve brass tags on a blackened cord.",
+  ],
+  tag: [
+    4,
+    "A miner’s tag",
+    "My father wore this on his first shift. He always said the furnace should know the name of the hand that fed it.",
+    "The new furnace bears a row of names. The last is written in the hooked script of dragons.",
+  ],
+  ember: [
+    5,
+    "A feather of flame",
+    "No one owns this little flame. Take it to the mint and see how little fire you need to change a king’s face.",
+    "The first coins from the mint bear a feather on one side and a pair of empty scales on the other.",
+  ],
   chair: [
     0,
     "The empty chair",
@@ -127,11 +215,18 @@ export const gifts = {
   ],
 } as const;
 export type Gift = keyof typeof gifts;
+export function letterOrigin(key: Gift) {
+  const c = campaign[gifts[key][0]];
+  return [...rivalGifts, ...siegeGifts].some((k) => k === key)
+    ? c.citadel
+    : c.homeland;
+}
 export type Inheritance = { gift: Gift; sender: number; captain: number };
 export const nextChapter = (chapter: number) => (chapter + 1) % campaign.length;
 
 export function keepsake(w: World): Gift | undefined {
   if (w.winner !== 0 || w.road?.terms === "unsigned") return;
+  if (w.mandate) return (w.mandate.peace ? rivalGifts : siegeGifts)[w.chapter];
   switch (w.chapter) {
     case 0:
       if (w.road?.ending === "Coronation") return "stools";
@@ -210,6 +305,7 @@ export function carryStory(w: World, source: World, captain: number) {
   const team = w.sides[0].save.team,
     slot = team.indexOf(captain);
   if (
+    w.mandate ||
     !gift ||
     nextChapter(source.chapter) !== w.chapter ||
     slot < 0 ||
@@ -220,8 +316,9 @@ export function carryStory(w: World, source: World, captain: number) {
     w.seenScenes?.length
   )
     return false;
-  const sender =
-    source.sides[0].save.team[0] ?? campaign[source.chapter].team[0];
+  const sender = source.mandate
+    ? campaign[source.chapter].enemy
+    : (source.sides[0].save.team[0] ?? campaign[source.chapter].team[0]);
   const memory = { gift, sender, captain };
   if (!validInheritance({ ...w, dynasty: memory })) return false;
   w.dynasty = memory;

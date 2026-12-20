@@ -498,14 +498,64 @@ function linked(b: Land) {
     [...b.extras.keys()].every((id) => seen.has(b.at(id)))
   );
 }
+// Keep home[0] as the player seat for all movement and siege rules. In a
+// rival campaign the same terrain is viewed from the eastern stronghold.
+// Re-key its two capitals before publishing the board to the cache.
+function easternSeat(b: Land): Land {
+  const [west, east] = home;
+  const swap = (id: number) => (id === west ? east : id === east ? west : id);
+  const points = b.points.map((_, i) => b.points[swap(i)]);
+  const map = b.map.map((_, i) => {
+    const site = b.map[swap(i)];
+    return {
+      ...site,
+      links: site.links.map(swap),
+      owner: i === west ? 0 : i === east ? 1 : site.owner,
+    };
+  });
+  const ends = b.trackEnds.map(([a, z]): [number, number] => [
+    swap(a),
+    swap(z),
+  ]);
+  ends.forEach(([a, z], i) => {
+    if (a > z) {
+      ends[i] = [z, a];
+      b.roads[i].reverse();
+      b.tracks[i].reverse();
+    }
+  });
+  return {
+    ...b,
+    map,
+    points,
+    ids: b.ids.map(swap),
+    region: b.region.map(swap),
+    trackEnds: ends,
+    at: (id: number) => (id < map.length ? points[id] : id - map.length),
+  };
+}
+export function boardFor(
+  w: {
+    chapter: number;
+    seed?: string;
+    grand?: boolean;
+    epic?: Geography;
+    reign?: { rival?: boolean };
+  },
+  grand = w.grand,
+) {
+  return land(w.chapter, w.seed, grand, w.epic, w.reign?.rival);
+}
 export function land(
   chapter: number,
   seed = "",
   grand = false,
   epic?: Geography,
+  rival = false,
 ) {
   if (epic) grand = true;
   const key =
+    (rival ? "east-" : "") +
     (epic ? "epic-" + epic + "-" : grand ? "grand-" : "") +
     chapter +
     "-" +
@@ -519,6 +569,7 @@ export function land(
       if (!linked(board))
         board = { ...build(chapter, "", 0, grand, epic), seed };
     }
+    if (rival) board = easternSeat(board);
     // Cap the cache by terrain cells as well as board count.
     let cells = board.ids.length;
     for (const entry of cache.values()) cells += entry.ids.length;

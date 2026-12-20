@@ -1,4 +1,5 @@
-import { ReignOrders, summaryOf } from "./SecondReign";
+import { accordWins, campaignFor } from "./counterclaim";
+import { RivalCouncil, ReignOrders, summaryOf } from "./SecondReign";
 import { keepCount, marches, winsAtDawn } from "./epic";
 import { siegeHealth } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
@@ -148,7 +149,7 @@ import { Battle } from "../Battle";
 import { Report } from "../Report";
 import { useAutoBattle, AutoBattle } from "../AutoBattle";
 import { Face, Item, type Update } from "../ui";
-import { campaign, home, objective, sites, production, weekly } from "./realms";
+import { home, objective, sites, production, weekly } from "./realms";
 import {
   postGuards,
   swapCompanies,
@@ -197,7 +198,7 @@ import { CastleView } from "./CastleView";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
 import { sets } from "../game";
-import { land, hallIndex } from "./land";
+import { boardFor, hallIndex } from "./land";
 
 import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
 import { readyLetter, royalPost } from "./letters";
@@ -372,7 +373,7 @@ function Realm({
   commit: (world: World) => void;
   back: () => void;
 }) {
-  const c = campaign[w.chapter],
+  const c = campaignFor(w),
     p = w.sides[0],
     save = p.save;
   const [tab, go] = useState<string>("Map");
@@ -836,31 +837,34 @@ function Realm({
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
           {w.winner === 0
-            ? (w.marches?.winner === 0
-                ? "Four frontier keeps swore fealty at the third dawn. "
-                : w.cinder?.ending === "Chorus"
-                  ? "Both drakes flew free. The bells woke every child in Emberfen. "
-                  : w.cinder?.ending === "Ashes"
-                    ? "Your company broke Mardok’s crown at Basalt Citadel. "
-                    : w.karth?.ending === "Strike"
-                      ? "The three guilds fell silent. Durgrim freed the First Smith. "
-                      : w.karth?.ending === "Breach"
-                        ? "The guild cannon broke Durgrim’s Keep. "
-                        : w.emerald?.ending === "Concord"
-                          ? "The three houses made peace under the Council Oak. "
-                          : w.emerald?.ending === "Conquest"
-                            ? "Lethwyn Palace fell as the roots gave way. "
-                            : w.winter?.ending === "Exodus"
-                              ? "Both valleys reached Frosthaven. "
-                              : w.winter?.ending === "Thaw"
-                                ? "Winter Throne fell in the thaw. "
-                                : w.bells?.ending === "Silence"
-                                  ? "The bell is broken. Briar Hold opened its gates. "
-                                  : w.bells?.ending === "Coalition"
-                                    ? "The survivors took Briar Hold. "
-                                    : w.road?.ending
-                                      ? w.road.ending + " secured your claim. "
-                                      : c.citadel + " has fallen. ") +
+            ? (w.mandate?.peace
+                ? "On the third dawn, the western seats signed the accord. "
+                : w.marches?.winner === 0
+                  ? "Four frontier keeps swore fealty at the third dawn. "
+                  : w.cinder?.ending === "Chorus"
+                    ? "Both drakes flew free. The bells woke every child in Emberfen. "
+                    : w.cinder?.ending === "Ashes"
+                      ? "Your company broke Mardok’s crown at Basalt Citadel. "
+                      : w.karth?.ending === "Strike"
+                        ? "The three guilds fell silent. Durgrim freed the First Smith. "
+                        : w.karth?.ending === "Breach"
+                          ? "The guild cannon broke Durgrim’s Keep. "
+                          : w.emerald?.ending === "Concord"
+                            ? "The three houses made peace under the Council Oak. "
+                            : w.emerald?.ending === "Conquest"
+                              ? "Lethwyn Palace fell as the roots gave way. "
+                              : w.winter?.ending === "Exodus"
+                                ? "Both valleys reached Frosthaven. "
+                                : w.winter?.ending === "Thaw"
+                                  ? "Winter Throne fell in the thaw. "
+                                  : w.bells?.ending === "Silence"
+                                    ? "The bell is broken. Briar Hold opened its gates. "
+                                    : w.bells?.ending === "Coalition"
+                                      ? "The survivors took Briar Hold. "
+                                      : w.road?.ending
+                                        ? w.road.ending +
+                                          " secured your claim. "
+                                        : c.citadel + " has fallen. ") +
               "Second Reign, Veteran difficulty and " +
               names[c.bonus] +
               " as a starting reserve are unlocked."
@@ -1072,7 +1076,17 @@ function Realm({
                 </div>
               </div>
               {tab === "Map" && !journey && !turn && (
-                <ReignOrders w={w} edit={edit} />
+                <>
+                  <RivalCouncil
+                    w={w}
+                    edit={edit}
+                    locate={(id) => {
+                      select(id);
+                      center((n) => n + 1);
+                    }}
+                  />
+                  <ReignOrders w={w} edit={edit} />
+                </>
               )}
               {tab === "Map" &&
                 p.position === home[0] &&
@@ -1707,8 +1721,7 @@ function Destination({
   );
   if (!v) {
     const prize =
-      land(w.chapter, w.seed, w.grand, w.epic).finds.has(selected) &&
-      !w.taken?.includes(selected);
+      boardFor(w).finds.has(selected) && !w.taken?.includes(selected);
     const candidate = companyAt(w.sides[1], selected);
     const rival =
       candidate && observed(w, 0, selected) && !hidden(w.sides[1], candidate.id)
@@ -2136,8 +2149,8 @@ function Destination({
                         w.cinder.voices < voicesNeeded &&
                         voicesNeeded - w.cinder.voices + " more voices",
                       !w.cinder &&
-                        campaign[w.chapter].target > p.seals.length &&
-                        campaign[w.chapter].target -
+                        campaignFor(w).target > p.seals.length &&
+                        campaignFor(w).target -
                           p.seals.length +
                           " more chapter sites",
                       holdings(w, 0) < 5 &&
@@ -2223,7 +2236,7 @@ function Destination({
 function Goals({ w }: { w: World }) {
   if (w.road) return <CrownProgress w={w} />;
   const p = w.sides[0],
-    c = campaign[w.chapter];
+    c = campaignFor(w);
   return (
     <div className="warGoals">
       <h3>{ready(w, 0) ? "March on " + c.citadel : "Road to " + c.citadel}</h3>
@@ -2449,7 +2462,7 @@ function Town({
           <small>
             {tierNames[tier]} · {count}/{buildings.length} at tier {tiers[tier]}
           </small>
-          <h1>{campaign[w.chapter].homeland}</h1>
+          <h1>{campaignFor(w).homeland}</h1>
           <p>
             {p.work
               ? project(p, p.work.id).name +
@@ -2725,7 +2738,7 @@ function Journal({
   edit: Edit;
   locate: (i: number) => void;
 }) {
-  const c = campaign[w.chapter],
+  const c = campaignFor(w),
     r = w.sides[1],
     routes = supplies(w, 0),
     income = daily(w, 0);
@@ -2870,6 +2883,20 @@ function Journal({
           " wins, three ruins and five estates."
         ) : w.road ? (
           "Both grain villages protect the home districts with Defense up and Counterattack for two turns. Capture one to disrupt that protection. An iron mine or a tier II Blacksmith enables a siege."
+        ) : w.mandate ? (
+          <>
+            Hold five estates, complete the chapter objective and win{" "}
+            {siegeWins(w, 0)} battles to besiege {c.citadel}. {names[c.enemy]}{" "}
+            needs {siegeWins(w, 1)} victories to attack {c.homeland}.{" "}
+            {w.mandate.path !== "force" && (
+              <>
+                The accord offers another way to win. Earn {accordWins(w)}{" "}
+                victories and {c.target} seals, then keep two western seats
+                through three dawns. Losing your second seat at dawn resets the
+                talks.
+              </>
+            )}
+          </>
         ) : (
           <>
             Each crown needs five estates, the chapter objective and{" "}

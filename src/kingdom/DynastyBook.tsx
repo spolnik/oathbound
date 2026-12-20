@@ -5,7 +5,14 @@ import { chapters, names, numerals, scenery } from "../game";
 import { illustration, portrait } from "../art";
 import { aura } from "../talents";
 import { campaign } from "./realms";
-import { dynasty, gifts, keepsake, nextChapter, type Gift } from "./dynasty";
+import {
+  dynasty,
+  gifts,
+  letterOrigin,
+  keepsake,
+  nextChapter,
+  type Gift,
+} from "./dynasty";
 import { honours, type Chronicle, type World } from "./world";
 import { Story, victoryScene } from "./Story";
 import "./dynasty.css";
@@ -34,7 +41,9 @@ export function DynastyBook({
   const options = pages[id];
   const w = (picked && options.get(picked)) ?? options.values().next().value;
   const gift = w && keepsake(w);
-  const captain = w?.sides[0].save.team[0] ?? campaign[id].team[0];
+  const captain = w?.mandate
+    ? campaign[id].enemy
+    : (w?.sides[0].save.team[0] ?? campaign[id].team[0]);
   const next = nextChapter(id);
   const current = book.games[id];
   const record = book.records[id];
@@ -85,7 +94,8 @@ export function DynastyBook({
         </div>
         <div className="dynastyText">
           <small>
-            {numerals[id]} · {campaign[id].homeland}{" "}
+            {numerals[id]} ·{" "}
+            {w?.mandate ? campaign[id].citadel : campaign[id].homeland}{" "}
             {w && " · " + honours(w)[0]}
           </small>
           <h2>{title}</h2>
@@ -200,7 +210,7 @@ export function DynastyStart({
           <option value="">Independent campaign</option>
           {[...options.keys()].map((k) => (
             <option key={k} value={k}>
-              {gifts[k][1]} · {campaign[gifts[k][0]].homeland}
+              {gifts[k][1]} · {letterOrigin(k)}
             </option>
           ))}
         </select>

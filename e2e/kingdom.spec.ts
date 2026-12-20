@@ -5117,3 +5117,148 @@ test("Second Reign keeps Dynasty letters and captains through every coronation o
   }
   expect(errors).toEqual([]);
 });
+
+test("Rival crown starts in Highcastle and survives a reload", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(9000);
+  await seedWorld(page, secondReignFixture());
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("New run");
+  await click("Second Reign");
+  await click("Play as Darius");
+  await expect(button(page, "Play as Darius")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.screenshot({ path: ".cache/rival-court.jpg" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const modal = page.locator(".reignScroll");
+  expect(
+    await modal.evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThan(2);
+  await page.screenshot({ path: ".cache/rival-phone.jpg" });
+  await page.setViewportSize({ width: 1440, height: 910 });
+  await click("Confirm choices");
+  await click("Raise the banner");
+  await expect(page.locator(".storyWords")).toContainText("the mint");
+  await click("Continue");
+  await expect(page.locator(".storyQuote")).toContainText("Darius");
+  await page.locator(".coronationArt").evaluate(async (e) => {
+    const img = new Image();
+    img.src = getComputedStyle(e).backgroundImage.split('"')[1];
+    await img.decode();
+    await Promise.all(
+      e
+        .parentElement!.querySelector(".storyWords")!
+        .getAnimations()
+        .map((anim) => anim.finished),
+    );
+  });
+  await page.screenshot({ path: ".cache/rival-story.jpg" });
+  await click("Take command");
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 18000,
+  });
+  await page.locator(".rivalOrders summary").click();
+  await expect(page.locator(".claimSeats button")).toHaveCount(3);
+  await expect(page.locator(".claimPath").first()).toBeDisabled();
+  await page.screenshot({ path: ".cache/rival-map.jpg" });
+  await page.reload();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await expect(page.locator(".rivalOrders")).toContainText("Darius");
+  expect(errors).toEqual([]);
+});
+test("Rival crown decision points to a western seat and locks in across saves", async ({
+  page,
+}) => {
+  const book = secondReignFixture();
+  const w = startWorld(
+    0,
+    false,
+    true,
+    undefined,
+    "River",
+    2,
+    true,
+    undefined,
+    false,
+    { rival: true, trials: [] },
+  );
+  w.day = 8;
+  w.sides[0].seals = [w.map.findIndex((v) => v.kind === "V")];
+  w.seenScenes = [0, 1];
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 8").click();
+  };
+  await resume();
+  const order = page.locator(".rivalOrders");
+  await expect(order.locator(".claimPath")).toHaveCount(2);
+  await order.getByText("Publish the ledgers").click();
+  await order.locator("summary").click();
+  await expect(order.locator(".claimPath")).toHaveCount(1);
+  await order.locator(".claimSeats button").first().click();
+  await expect(
+    page.getByRole("button", {
+      name: "Western seat · " + w.map[w.mandate!.sites[0]].name,
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: ".cache/rival-seat.jpg" });
+  await page.reload();
+  await resume();
+  await expect(order.locator("summary")).toContainText("0/3 dawns");
+});
+
+test("Rival crown wins by accord and sends Darius’s penny to Blackwood", async ({
+  page,
+}) => {
+  const book = secondReignFixture(),
+    w = startWorld(
+      0,
+      false,
+      true,
+      undefined,
+      "River",
+      2,
+      true,
+      undefined,
+      false,
+      { rival: true, trials: [] },
+    );
+  w.day = 4;
+  w.seenScenes = [0, 1, 2];
+  w.sides[0].seals = [10, 15];
+  w.sides[0].wins = 12;
+  for (const id of w.mandate!.sites) w.map[id].owner = 0;
+  Object.assign(w.mandate!, { path: "accord", dawns: 2 });
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const click = (s: string) => button(page, s).click();
+  await click("Kingdoms");
+  await click("Resume · Day 4");
+  await expect(page.locator(".rivalOrders summary")).toContainText("2/3 dawns");
+  await click("End turn");
+  await expect(page.locator(".warEnd")).toContainText("Keeper of the accord", {
+    timeout: 12000,
+  });
+  await expect(page.locator(".warEnd")).not.toContainText(
+    "Ironhold has fallen",
+  );
+  await click("Skip story");
+  await click("Open dynasty chronicle");
+  await expect(page.locator(".dynastyLetter")).toContainText(
+    "The king’s penny",
+  );
+  await click("Carry to Briarwatch");
+  await click("Raise the banner");
+  await expect(page.locator(".storyQuote")).toContainText("Darius to Osric");
+  await expect(page.locator(".storyWords")).toContainText("Highcastle");
+});

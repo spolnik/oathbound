@@ -1,9 +1,10 @@
+import { campaignFor } from "./counterclaim";
 import { canFortify, fortify, fortCost, fortPrice } from "./warfare";
 import { CouncilRoutes } from "./CouncilRoutes";
 import { orders, influence, patron } from "./tales";
 import { portrait } from "../art";
 import { stories, localService, destination } from "./valleys";
-import { campaign, home } from "./realms";
+import { home } from "./realms";
 import { effects } from "../status";
 import { buildingLevel } from "./town";
 import type { Siege } from "../combat";
@@ -260,7 +261,7 @@ export function CrownPanel({
               );
             })}
             <div>
-              <i style={portrait(campaign[w.chapter].enemy)} />
+              <i style={portrait(campaignFor(w).enemy)} />
               Darius · {opposition.length}
             </div>
           </div>

@@ -1,5 +1,6 @@
+import { campaignFor, rivalScene } from "./counterclaim";
 import { edicts } from "./reign";
-import { gifts } from "./dynasty";
+import { gifts, letterOrigin } from "./dynasty";
 import { AshArt } from "./CinderCouncil";
 import { KarthArt } from "./DeepRails";
 import { CourtScene } from "./HouseCouncil";
@@ -194,6 +195,7 @@ export function endingScript(w: World, scene: number) {
       "The last rider arrives from the frontier with an empty saddle behind him. Four gates have sworn to your rival.",
       "At first light, even the ferrymen turned us back.",
     ];
+  if (w.mandate) return rivalScene(w, scene);
   if (w.cinder) {
     const lost = w.cinder.bonds.filter((b) => b.fate === "Slain").length;
     if (scene === 1)
@@ -351,7 +353,7 @@ export function unlocked(w: World) {
       list.push(2);
   } else {
     if (count) list.push(1);
-    if (count >= campaign[w.chapter].target) list.push(2);
+    if (count >= campaignFor(w).target) list.push(2);
   }
   if (w.winner !== undefined) list.push(w.winner === 0 ? 3 : 4);
   return list;
@@ -381,8 +383,14 @@ export function Story({
     return () => dialog.close();
   }, []);
   const chapter = w.chapter,
-    c = campaign[chapter],
-    speaker = scene === 1 || scene === 3 ? c.team[0] : c.enemy;
+    c = campaignFor(w),
+    speaker = w.mandate
+      ? scene === 1 || scene === 4
+        ? c.enemy
+        : campaign[chapter].enemy
+      : scene === 1 || scene === 3
+        ? c.team[0]
+        : c.enemy;
   const [title, narration, quote] =
     endingScript(w, scene) ?? scripts[chapter][scene];
   return (
@@ -497,7 +505,20 @@ export function Story({
             style={illustration(ruler, true)}
           />
         )}
-        <div className="storyWords" key={line} aria-live="polite">
+        {line === 1 && w.mandate && (
+          <div
+            className="coronationArt"
+            aria-hidden
+            style={illustration(speaker, true)}
+          />
+        )}
+        <div
+          className={
+            "storyWords" + (line === 1 && w.mandate ? " rivalText" : "")
+          }
+          key={line}
+          aria-live="polite"
+        >
           {line === 2 && ruler ? (
             <div className="coronationText">
               <small>Second Reign · {c.homeland}</small>
@@ -514,7 +535,7 @@ export function Story({
             <>
               <small>
                 {line === -1
-                  ? "A letter from " + campaign[passage[0]].homeland
+                  ? "A letter from " + letterOrigin(memory.gift)
                   : "The letter answered"}
               </small>
               <h1>{passage[1]}</h1>
@@ -574,7 +595,9 @@ export function Story({
                       ? "Guide the sleds or strike in the thaw"
                       : w.bells
                         ? "Choose the bell or Briar Hold"
-                        : "Prepare the siege of " + c.citadel
+                        : w.mandate?.path === "accord"
+                          ? "Defend the western seats"
+                          : "Prepare the siege of " + c.citadel
               : w.cinder
                 ? "Open Dragon bonds to find the drakes"
                 : objective(chapter)
@@ -606,7 +629,7 @@ export function StoryShelf({ w }: { w: World }) {
   return (
     <section className="storyShelf">
       <h3>
-        <BookOpen size={16} /> The tale of {campaign[w.chapter].homeland}
+        <BookOpen size={16} /> The tale of {campaignFor(w).homeland}
       </h3>
       {unlocked(w).map((i) => (
         <button key={i} className="link" onClick={() => setView(i)}>

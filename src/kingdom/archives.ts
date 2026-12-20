@@ -1,3 +1,4 @@
+import { validMandate } from "./counterclaim";
 import { validReign } from "./reign";
 import { geography, validContest } from "./epic";
 import { validInheritance } from "./dynasty";
@@ -9,7 +10,7 @@ import { validEmerald } from "./emerald";
 import { validWinter } from "./winter";
 import { createBells } from "./blackwood";
 import { chapters, names } from "../game";
-import { land, travel } from "./land";
+import { boardFor, travel } from "./land";
 import { navigation, type World, type Chronicle } from "./world";
 
 export type Bookmark = NonNullable<Chronicle["archives"]>[number];
@@ -77,7 +78,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     w.sides.length > 8
   )
     return damaged();
-  const b = land(w.chapter, w.seed, w.grand, w.epic);
+  const b = boardFor(w);
   const valid = (id: number) =>
     Number.isInteger(id) &&
     id >= 0 &&
@@ -95,7 +96,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
   )
     return damaged();
-  if (!validReign(w) || !validContest(w)) return damaged();
+  if (!validReign(w) || !validContest(w) || !validMandate(w)) return damaged();
   if (w.pending && !valid(w.pending.at)) return damaged();
   if (
     (w.cinder !== undefined || w.pending?.drake !== undefined) &&

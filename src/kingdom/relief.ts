@@ -1,7 +1,7 @@
 import { localService } from "./valleys";
 import { activeId } from "./armies";
 import { pact } from "./diplomacy";
-import { land, range } from "./land";
+import { boardFor, range } from "./land";
 import { type Side, home } from "./realms";
 import type { World } from "./world";
 
@@ -110,7 +110,7 @@ export function cutImports(w: World, log: (message: string) => void) {
 // A field battle must take place at a supply village or its gates. The first
 // company carries the royal banner and cannot be disbanded.
 export function atBlockade(w: World, defender: Side, at: number) {
-  const b = land(w.chapter, w.seed, w.grand, w.epic);
+  const b = boardFor(w);
   return !!w.road?.supply[defender].some(
     (i) => b.region[b.at(at)] === i || range(b.at(at), b.at(i), b.cols) <= 10,
   );
@@ -185,7 +185,7 @@ export function inherit(w: World, choice: Settlement) {
   p.save.roster.push(id);
   signRoll(w, id, "inheritance");
   if (choice === "freeTowns") {
-    const b = land(w.chapter, w.seed, true, w.epic);
+    const b = boardFor(w, true);
     const d = (i: number) => range(b.at(home[0]), b.at(i), b.cols);
     const ruins = w.map
       .flatMap((v, i) => (v.kind === "R" && !p.seen.includes(i) ? [i] : []))

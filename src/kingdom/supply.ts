@@ -3,7 +3,7 @@ import { districtFire } from "./blackwood";
 import { pact } from "./diplomacy";
 import type { World } from "./world";
 import { home, production, type Side } from "./realms";
-import { land } from "./land";
+import { boardFor } from "./land";
 import { buildingLevel } from "./town";
 
 // Estates ship surpluses by high road. Off-road shortcuts available to riders
@@ -15,7 +15,7 @@ export type Supply = {
   relays: Set<number>;
 };
 function network(w: World, s: Side, guarded: (id: number) => boolean) {
-  const b = land(w.chapter, w.seed, true, w.epic);
+  const b = boardFor(w, true);
   const bridges = new Map(
     [...b.extras].flatMap(([id, v]) =>
       v.kind === "P" ? [[v.z, id] as const] : [],

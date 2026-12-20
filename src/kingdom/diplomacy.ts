@@ -1,3 +1,4 @@
+import { campaignFor } from "./counterclaim";
 import type { World, Lord } from "./world";
 import { production, campaign, home, type Side } from "./realms";
 import { found, type House } from "./economy";
@@ -38,7 +39,7 @@ const key = (a: number, b: number) => Math.min(a, b) + "-" + Math.max(a, b);
 export function nameOf(w: World, i: number) {
   return (
     w.sides[i]?.court?.name ??
-    (i ? campaign[w.chapter].citadel : campaign[w.chapter].homeland)
+    (i ? campaignFor(w).citadel : campaignFor(w).homeland)
   );
 }
 export function pact(w: World, a: number, b: number): Pact {
@@ -122,6 +123,7 @@ export function foundCouncil(w: World, count: number, create: () => Lord) {
         !w.winter?.lanes.some(
           (l) => l.village === i || l.beacons.includes(i),
         ) &&
+        !w.mandate?.sites.includes(i) &&
         !w.marches?.sites.includes(i) &&
         !w.road?.seats.includes(i) &&
         !w.road?.supply.flat().includes(i) &&

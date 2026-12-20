@@ -4,7 +4,7 @@ import { armies, current, activeId, type Army } from "./armies";
 import { home } from "./realms";
 import { hidden, within } from "./warfare";
 import { hostile } from "./diplomacy";
-import { land, range } from "./land";
+import { boardFor, range } from "./land";
 import {
   observed,
   wounded,
@@ -45,7 +45,7 @@ export function councilOfWar(w: World, target: number) {
         (a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position),
       )
     : [];
-  const board = land(w.chapter, w.seed, w.grand, w.epic);
+  const board = boardFor(w);
   const distance = (a: number, b: number) =>
     range(board.at(a), board.at(b), board.cols);
   const finalPush =

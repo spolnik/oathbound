@@ -1,7 +1,7 @@
 import { siegeHealth } from "./citadels";
 import type { World, Challenge } from "./world";
 import type { FieldOrder } from "../combat";
-import { land, type Land, type Itinerary } from "./land";
+import { boardFor, type Land, type Itinerary } from "./land";
 import { type Side } from "./realms";
 import { names } from "../game";
 import { welcomeRecruit } from "./tavern";
@@ -191,7 +191,7 @@ export function brace(w: World, bridge: number) {
   note(
     w,
     "Engineers reopened " +
-      land(w.chapter, w.seed, true, w.epic).extras.get(bridge)!.name +
+      boardFor(w, true).extras.get(bridge)!.name +
       " to both armies through day " +
       lane.bracedUntil +
       ".",

@@ -1,3 +1,4 @@
+import { campaignFor } from "./counterclaim";
 import { heal } from "./injuries";
 import {
   canEquip,
@@ -12,14 +13,14 @@ import {
 import { armies, companyAt, reserves } from "./armies";
 import { strongholds } from "./citadels";
 import { readSociety, society } from "./economy";
-import { land, range } from "./land";
-import { campaign, home, type Side } from "./realms";
+import { boardFor, range } from "./land";
+import { home, type Side } from "./realms";
 import { welcomeRecruit } from "./tavern";
 import type { World } from "./world";
 
 export function refuge(w: World, side: Side, at: number) {
   if (!w.grand) return home[side];
-  const board = land(w.chapter, w.seed, true, w.epic);
+  const board = boardFor(w, true);
   const dist = (i: number) => range(board.at(i), board.at(at), board.cols);
   return strongholds(w, side)
     .filter(
@@ -62,7 +63,7 @@ export function parley(w: World) {
   if (!w.grand || w.winner !== undefined || w.parley) return;
   const [player, rival] = w.sides;
   const eligible = rival.save.team.filter(
-    (i) => isHero(i) && i !== campaign[w.chapter].rival[0] && ranks[i] < 5,
+    (i) => isHero(i) && i !== campaignFor(w).rival[0] && ranks[i] < 5,
   );
   const id = eligible.sort(
     (a, b) =>

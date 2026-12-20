@@ -1,3 +1,4 @@
+import { campaignFor, claims } from "./counterclaim";
 import { choices } from "./reign";
 import { SecondReign, summaryOf } from "./SecondReign";
 import { geographies, geography, readCode, type Geography } from "./epic";
@@ -84,7 +85,7 @@ export function Dispatch({ w }: { w: World }) {
         </span>
       ) : (
         <span>
-          {names[campaign[w.chapter].enemy]} · {w.sides[1].wins} victories
+          {names[campaignFor(w).enemy]} · {w.sides[1].wins} victories
         </span>
       )}
     </div>
@@ -114,7 +115,7 @@ export function CampaignMap({
 }) {
   const [id, select] = useState(initial ?? book.last ?? 0);
   const w = book.games[id],
-    c = campaign[id],
+    c = campaignFor(w ?? { chapter: id }),
     record = book.records[id];
   const [custom, configure] = useState(false),
     [archive, show] = useState(false);
@@ -131,7 +132,8 @@ export function CampaignMap({
   const [gift, setGift] = useState<Gift>();
   const [captain, lead] = useState(c.team[0]);
   const options = dynasty(book, (id + campaign.length - 1) % campaign.length);
-  const witness = id === 1 && grand ? book.treaty : undefined;
+  const selectedCampaign = campaignFor({ chapter: id, reign: rules });
+  const witness = !rules.rival && id === 1 && grand ? book.treaty : undefined;
   const [confirm, replace] = useState<World>();
   function setup(id: number, letter?: Gift) {
     const w = book.games[id];
@@ -139,10 +141,12 @@ export function CampaignMap({
     setGift(letter);
     lead(campaign[id].team[0]);
     carry(!letter);
-    setHouse(w ? readSociety(w, 0).house : native(id));
+    setHouse(
+      w && !(letter && w.mandate) ? readSociety(w, 0).house : native(id),
+    );
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
-    setRules(choices(book.records[id] ? w?.reign : undefined));
+    setRules(choices(book.records[id] && !letter ? w?.reign : undefined));
     setGrand(w?.grand ?? !!letter);
     setEpic(w?.epic);
     setContest(w?.epic ? !!w.marches : true);
@@ -153,9 +157,10 @@ export function CampaignMap({
   function begin(world: World, restore = false) {
     if (!restore) {
       world.seenScenes = [];
-      const source = custom && gift && options.get(gift);
+      const source = !world.mandate && custom && gift && options.get(gift);
       if (source) carryStory(world, source, captain);
       if (
+        !world.mandate &&
         world.grand &&
         world.chapter === 1 &&
         (!custom || legacy) &&
@@ -327,9 +332,13 @@ export function CampaignMap({
             <h2>{chapters[id]}</h2>
             {record && (
               <SecondReign
+                chapter={id}
                 rules={rules}
                 count={count}
                 apply={(r) => {
+                  if (!!r.rival !== !!rules.rival)
+                    setHouse(native(id, r.rival ? 1 : 0));
+                  if (r.rival) setGift(undefined);
                   setRules(r);
                   if (r.ally !== undefined) setCount((n) => Math.max(4, n));
                 }}
@@ -349,17 +358,19 @@ export function CampaignMap({
               >
                 <option value="classic">Classic · 45 sites</option>
                 <option value="grand">
-                  {id === 1
-                    ? "Grand · The buried bell · 135 sites"
-                    : id === 2
-                      ? "Grand · The last crossing · 135 sites"
-                      : id === 3
-                        ? "Grand · The exiled houses · 135 sites"
-                        : id === 4
-                          ? "Grand · The deep rails · 135 sites"
-                          : id === 5
-                            ? "Grand · Dragon bonds · 135 sites"
-                            : "Grand · 135 sites"}
+                  {rules.rival
+                    ? "Grand · " + claims[id].title + " · 135 sites"
+                    : id === 1
+                      ? "Grand · The buried bell · 135 sites"
+                      : id === 2
+                        ? "Grand · The last crossing · 135 sites"
+                        : id === 3
+                          ? "Grand · The exiled houses · 135 sites"
+                          : id === 4
+                            ? "Grand · The deep rails · 135 sites"
+                            : id === 5
+                              ? "Grand · Dragon bonds · 135 sites"
+                              : "Grand · 135 sites"}
                 </option>
                 <option value="epic">Epic · 14 regions · 247 sites</option>
               </select>
@@ -464,17 +475,19 @@ export function CampaignMap({
                 Veteran · stronger guards and a relentless rival
               </label>
             )}
-            <DynastyStart
-              options={options}
-              gift={gift}
-              setGift={(k) => {
-                setGift(k);
-                carry(!k);
-              }}
-              captain={captain}
-              lead={lead}
-              id={id}
-            />
+            {!rules.rival && (
+              <DynastyStart
+                options={options}
+                gift={gift}
+                setGift={(k) => {
+                  setGift(k);
+                  carry(!k);
+                }}
+                captain={captain}
+                lead={lead}
+                id={id}
+              />
+            )}
             {witness && !gift && (
               <label>
                 <input
@@ -490,7 +503,8 @@ export function CampaignMap({
             )}
             <div className="faces">
               {witness && !gift && legacy && <Face id={treaties[witness].id} />}
-              {!gift && c.team.map((i) => <Face key={i} id={i} />)}
+              {!gift &&
+                selectedCampaign.team.map((i) => <Face key={i} id={i} />)}
               {record && <Face id={rules.ruler ?? c.bonus} />}
             </div>
             <button

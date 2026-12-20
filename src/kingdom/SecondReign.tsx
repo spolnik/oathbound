@@ -2,7 +2,10 @@ import { useState, useRef, useEffect } from "react";
 import { Crown, Check, X, Handshake, ScrollText, Flame } from "lucide-react";
 import { names } from "../game";
 import { portrait } from "../art";
-import type { World } from "./world";
+import { siegeWins, type World } from "./world";
+import { claims, chooseClaim, accordWins, pledged } from "./counterclaim";
+import { campaign, objective } from "./realms";
+import { effects } from "../status";
 import { heraldry, otherCourt, swornTeam } from "./diplomacy";
 import {
   choices,
@@ -19,6 +22,7 @@ import "./reign.css";
 
 export function summaryOf(r: Reign) {
   return [
+    r.rival && "Rival crown",
     r.ruler && names[r.ruler],
     r.ally !== undefined && heraldry[r.ally][0],
     ...r.trials.map((t) => trials[t][0]),
@@ -27,10 +31,12 @@ export function summaryOf(r: Reign) {
     .join(" · ");
 }
 export function SecondReign({
+  chapter,
   rules,
   count,
   apply,
 }: {
+  chapter: number;
   rules: Reign;
   count: number;
   apply: (r: Reign) => void;
@@ -55,6 +61,7 @@ export function SecondReign({
       </button>
       {open && (
         <ReignDialog
+          chapter={chapter}
           rules={rules}
           count={count}
           cancel={() => show(false)}
@@ -68,11 +75,13 @@ export function SecondReign({
   );
 }
 function ReignDialog({
+  chapter,
   rules,
   count,
   cancel,
   apply,
 }: {
+  chapter: number;
   rules: Reign;
   count: number;
   cancel: () => void;
@@ -80,6 +89,7 @@ function ReignDialog({
 }) {
   const [draft, set] = useState(() => choices(rules));
   const { ally, ruler } = draft;
+  const c = campaign[chapter];
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -103,34 +113,65 @@ function ReignDialog({
         </button>
       </div>
       <div className="reignScroll">
-        <h3>
-          <Crown size={17} /> Choose a ruler
-        </h3>
-        <p>
-          Your ruler takes the reserve slot and can issue one decree each week.
-          Select again to keep the usual reserve.
-        </p>
-        <div className="reignCourt">
-          {rulers.map((id) => (
-            <button
-              key={id}
-              aria-label={"Crown " + names[id]}
-              aria-pressed={id === ruler}
-              onClick={() =>
-                set({ ...draft, ruler: id === ruler ? undefined : id })
-              }
-            >
-              <div className="reignCrop">
-                <div className="reignPortrait" style={portrait(id)} />
-              </div>
-              {id === ruler && <Check size={19} />}
-              <strong>{names[id]}</strong>
-              <span>{edicts[id][0]}</span>
-              <p>{edicts[id][2]}</p>
-              <em>{edicts[id][1]}</em>
-            </button>
-          ))}
-        </div>
+        <button
+          className="rivalChoice"
+          aria-label={"Play as " + names[c.enemy]}
+          aria-pressed={!!draft.rival}
+          onClick={() =>
+            set({ ...draft, ruler: undefined, rival: !draft.rival })
+          }
+        >
+          <span className="reignSeal" style={portrait(c.enemy)} />
+          <span>
+            <small>Rival crown · {c.citadel}</small>
+            <strong>
+              {names[c.enemy]} · {claims[chapter].title}
+            </strong>
+            <span>
+              Command the eastern army from {c.citadel}. Take {c.homeland} by
+              force or win the western towns over to your cause.
+            </span>
+          </span>
+          {draft.rival ? <Check size={23} /> : <Crown size={23} />}
+        </button>
+        {draft.rival ? (
+          <p>
+            Your first seal unlocks a royal decision. The rival story replaces
+            your usual campaign events, dynasty letter and weekly decree. Select
+            the crown again to switch back.
+          </p>
+        ) : (
+          <>
+            <h3>
+              <Crown size={17} /> Choose a ruler
+            </h3>
+            <p>
+              Your ruler takes the reserve slot and can issue one decree each
+              week. Select again to keep the usual reserve.
+            </p>
+            <div className="reignCourt">
+              {rulers.map((id) => (
+                <button
+                  key={id}
+                  aria-label={"Crown " + names[id]}
+                  aria-pressed={id === ruler}
+                  onClick={() =>
+                    set({ ...draft, ruler: id === ruler ? undefined : id })
+                  }
+                >
+                  <div className="reignCrop">
+                    <div className="reignPortrait" style={portrait(id)} />
+                  </div>
+                  {id === ruler && <Check size={19} />}
+                  <strong>{names[id]}</strong>
+                  <span>{edicts[id][0]}</span>
+                  <p>{edicts[id][2]}</p>
+                  <em>{edicts[id][1]}</em>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <h3>
           <Handshake size={18} /> Starting alliance
         </h3>
@@ -209,7 +250,7 @@ export function ReignOrders({
   edit: (change: (next: World) => void) => void;
 }) {
   const r = w.reign;
-  if (!r) return null;
+  if (!r || (r.rival && !r.trials.length && r.ally === undefined)) return null;
   const id = r.ruler,
     block = edictBlock(w);
   return (
@@ -255,6 +296,102 @@ export function ReignOrders({
           <b>{trials[t][0]}</b> · {trials[t][1]}
         </p>
       ))}
+    </details>
+  );
+}
+export function RivalCouncil({
+  w,
+  edit,
+  locate,
+}: {
+  w: World;
+  edit: (change: (next: World) => void) => void;
+  locate: (id: number) => void;
+}) {
+  const m = w.mandate;
+  if (!m) return null;
+  const story = claims[w.chapter],
+    c = campaign[w.chapter],
+    p = w.sides[0],
+    canChoose = !m.path && !!p.seals.length;
+  const [effect, help] = effects[story.effect];
+  return (
+    <details
+      key={m.path ?? String(canChoose)}
+      className="reignOrders rivalOrders"
+      open={canChoose || undefined}
+    >
+      <summary>
+        <span style={portrait(c.enemy)} className="reignSeal" />
+        <b>{names[c.enemy]}</b>
+        <span>
+          {canChoose
+            ? "Choose a path"
+            : m.path === "force"
+              ? "Conquest"
+              : m.path === "accord"
+                ? m.dawns + "/3 dawns"
+                : "First seal"}
+        </span>
+      </summary>
+      {!m.path && (
+        <p>
+          {canChoose
+            ? "Choose once for this reign."
+            : "Earn your first seal to choose a path."}{" "}
+          {objective(w.chapter)} · {p.seals.length}/{c.target}
+        </p>
+      )}
+      {m.path !== "accord" && (
+        <button
+          className="claimPath"
+          disabled={!canChoose}
+          onClick={() => edit((next) => chooseClaim(next, "force"))}
+        >
+          <b>{story.force}</b>{" "}
+          <span>
+            Besiege {c.homeland} four victories sooner · {p.wins}/
+            {siegeWins(w, 0) - (m.path ? 0 : 4)} victories. {effect} for 2
+            turns.
+          </span>
+        </button>
+      )}
+      {m.path !== "force" && (
+        <>
+          <button
+            className="claimPath"
+            disabled={!canChoose}
+            onClick={() => edit((next) => chooseClaim(next, "accord"))}
+          >
+            <b>{story.demand}</b>
+            <span>
+              Win without a siege. Hold two western seats for three consecutive
+              dawns after earning {c.target} seals and {accordWins(w)}{" "}
+              victories. {effect} for 1 turn.
+            </span>
+          </button>
+          {m.path && (
+            <p aria-live="polite">
+              {p.wins}/{accordWins(w)} victories · {p.seals.length}/{c.target}{" "}
+              seals · {pledged(w)}/2 seats
+            </p>
+          )}
+          <div className="claimSeats">
+            {m.sites.map((id) => {
+              const v = w.map[id];
+              return (
+                <button key={id} onClick={() => locate(id)} data-side={v.owner}>
+                  <b>{v.name}</b>{" "}
+                  {v.owner === 0 ? "Yours" : v.owner === 1 ? "Rival" : "Free"}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <p>
+        {effect} · {help}. Applies at the start of field battles.
+      </p>
     </details>
   );
 }

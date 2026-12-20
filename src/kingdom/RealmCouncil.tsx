@@ -1,3 +1,4 @@
+import { campaignFor } from "./counterclaim";
 import { useState } from "react";
 import {
   Crown,
@@ -35,7 +36,6 @@ import {
   taxPolicy,
 } from "./economy";
 import { daily, type World } from "./world";
-import { campaign } from "./realms";
 import "./economy.css";
 
 const seals = {
@@ -149,7 +149,7 @@ export function RealmCouncil({ w, edit, power }: Props) {
         </div>
         <div>
           <small>
-            {campaign[w.chapter].homeland} · {house.name}
+            {campaignFor(w).homeland} · {house.name}
           </small>
           <h1>{house.trait}</h1>
           <p>{house.passive}</p>

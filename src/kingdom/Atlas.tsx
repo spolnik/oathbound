@@ -1000,27 +1000,29 @@ export function Atlas({
                       : w.bells?.shrines.includes(id)
                         ? "Sanctuary"
                         : undefined;
-            const label = w.marches?.sites.includes(id)
-              ? "Frontier keep"
-              : camp
-                ? "Siege camp"
-                : grain >= 0
-                  ? grain === 0
-                    ? "Ironhold grain"
-                    : "Royal grain"
-                  : seat
-                    ? "Council seat"
-                    : castleTown(w.chapter, id)
-                      ? "Castle town"
-                      : v.kind === "F"
-                        ? halls[hallIndex(w.chapter, id, v)]
-                        : v.kind === "P"
-                          ? guard
-                            ? "Guarded bridge"
-                            : "Open bridge"
-                          : v.kind === "C"
-                            ? v.name
-                            : sites[v.kind];
+            const label = w.mandate?.sites.includes(id)
+              ? "Western seat"
+              : w.marches?.sites.includes(id)
+                ? "Frontier keep"
+                : camp
+                  ? "Siege camp"
+                  : grain >= 0
+                    ? grain === 0
+                      ? "Ironhold grain"
+                      : "Royal grain"
+                    : seat
+                      ? "Council seat"
+                      : castleTown(w.chapter, id)
+                        ? "Castle town"
+                        : v.kind === "F"
+                          ? halls[hallIndex(w.chapter, id, v)]
+                          : v.kind === "P"
+                            ? guard
+                              ? "Guarded bridge"
+                              : "Open bridge"
+                            : v.kind === "C"
+                              ? v.name
+                              : sites[v.kind];
             const tag = roadBadge(w, id);
             const shown =
               !!signature ||
@@ -1056,6 +1058,7 @@ export function Atlas({
                     v.kind === "C" ||
                     v.kind === "P" ||
                     goal ||
+                    w.mandate?.sites.includes(id) ||
                     w.marches?.sites.includes(id) ||
                     seat ||
                     tag ||
@@ -1064,14 +1067,17 @@ export function Atlas({
                   ) || undefined
                 }
                 aria-label={
-                  (w.marches?.sites.includes(id)
-                    ? "Frontier keep · " + v.name
-                    : v.kind === "C"
-                      ? v.name
-                      : (castleTown(w.chapter, id) ? "Castle town · " : "") +
-                        (landmarkName
-                          ? landmarkName + " · " + v.name
-                          : siteName(id))) + (p === id ? " · Your company" : "")
+                  (w.mandate?.sites.includes(id)
+                    ? "Western seat · " + v.name
+                    : w.marches?.sites.includes(id)
+                      ? "Frontier keep · " + v.name
+                      : v.kind === "C"
+                        ? v.name
+                        : (castleTown(w.chapter, id) ? "Castle town · " : "") +
+                          (landmarkName
+                            ? landmarkName + " · " + v.name
+                            : siteName(id))) +
+                  (p === id ? " · Your company" : "")
                 }
                 aria-pressed={selected === id}
                 onClick={(e) => {
@@ -1081,7 +1087,8 @@ export function Atlas({
                   if (e.target.matches(":focus-visible")) focus(id);
                 }}
               >
-                {w.marches?.sites.includes(id) && (
+                {(w.mandate?.sites.includes(id) ||
+                  w.marches?.sites.includes(id)) && (
                   <span className="marchMark">
                     <Crown size={16} /> {v.name}
                   </span>

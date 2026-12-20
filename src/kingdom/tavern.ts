@@ -1,5 +1,6 @@
+import { campaignFor } from "./counterclaim";
 import { heroes, roles, ranks, names } from "../game";
-import { campaign, seedKey, type Side } from "./realms";
+import { seedKey, type Side } from "./realms";
 import type { World, Lord } from "./world";
 
 import { signRoll, type Origin } from "./roll";
@@ -142,10 +143,8 @@ export function enlist(w: World, kind: Offer, id: number, side: Side = 0) {
       names[id] +
       (side
         ? kind === "oath"
-          ? " swore a Legendary oath to " +
-            names[campaign[w.chapter].enemy] +
-            "."
-          : " joined " + names[campaign[w.chapter].enemy] + " for 450 gold."
+          ? " swore a Legendary oath to " + names[campaignFor(w).enemy] + "."
+          : " joined " + names[campaignFor(w).enemy] + " for 450 gold."
         : " joined your company."),
   );
   w.log.length = Math.min(60, w.log.length);

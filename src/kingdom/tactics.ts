@@ -1,6 +1,6 @@
 import { roles } from "../game";
 import { activeId } from "./armies";
-import { land } from "./land";
+import { boardFor } from "./land";
 import { castleTown } from "./citadels";
 import type { World } from "./world";
 
@@ -32,7 +32,7 @@ export type Goal = {
   status: "Open" | "Won" | "Lost";
 };
 export function ground(w: World, at: number, below = false): Terrain {
-  const b = land(w.chapter, w.seed, w.grand, w.epic),
+  const b = boardFor(w),
     kind = (w.map[at] ?? b.extras.get(at))?.kind;
   if (below || kind === "D" || kind === "F" || kind === "O") return "Caverns";
   if (kind === "P" || b.surface[b.at(at)] === "bridge") return "River crossing";
