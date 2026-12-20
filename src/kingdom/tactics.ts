@@ -149,6 +149,12 @@ export function goalText(goal: Goal, names: string[]) {
     : "Defeat " + names[goal.target] + " by end of R2";
 }
 // Positions never replace combat indices. Damage, status sources and XP keep their original owners.
+// Apply the screen to the living wave only, using the current formation.
+export function inReach(id: number, enemies: number[], slots?: number[]) {
+  if (!slots || !["Guardian", "Reaver"].includes(roles[id])) return enemies;
+  const front = enemies.filter((i) => slots[i] < 3);
+  return front.length ? front : enemies;
+}
 export function strikeFactor(
   terrain: Terrain,
   slots: number[],

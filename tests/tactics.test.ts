@@ -106,3 +106,64 @@ it("sets the terrain for bridges, dungeons and foreign armies with wave-safe slo
     frontierBattle(w, 0, 2, w.sides[2].position, false).deployment,
   ).toBeDefined();
 });
+
+it("screens the rear from direct hits, sweeps and enemy melee, then opens it on the last front death", () => {
+  const w = startWorld(0),
+    p = w.sides[0];
+  p.save.team = [2, 2, 2, 2];
+  p.save.xp.fill(2900);
+  const f = createBattle(p.save, 0, () => 0.42, "Campaign", null, {
+    tactics: { terrain: "High ground", slots: [1, 3, 4, 5] },
+    foes: [14, 13, 13, 13],
+    boss: false,
+    lv: 1,
+    bonus: () => ({ health: 1, attack: 1 }),
+  });
+  expect(f.turn!.options[0].targets).toEqual([4]);
+  expect(f.turn!.options[1].targets).toEqual([4]);
+  expect(() => f.advance({ skill: 0, target: 5 })).toThrow(
+    "Invalid skill or target",
+  );
+  let unlocked = false;
+  while (f.turn) {
+    if (!f.frames.at(-1)!.hp[4] && f.turn.options[0].targets.some((i) => i > 4))
+      unlocked = true;
+    f.advance();
+  }
+  expect(unlocked).toBe(true);
+  const g = createBattle(
+    startWorld(0).sides[0].save,
+    0,
+    () => 0.9,
+    "Campaign",
+    null,
+    {
+      tactics: { terrain: "High ground", slots: [1, 3, 4, 5] },
+      foes: [13, 13, 13, 13],
+      boss: false,
+      lv: 2,
+      bonus: () => ({ health: 1, attack: 1 }),
+    },
+  );
+  let attacks = 0;
+  while (g.turn) {
+    if (
+      [1, 3].includes(g.turn.actor) &&
+      g.frames.at(-1)!.hp.slice(4).every(Boolean)
+    )
+      expect(g.turn.options[0].targets).toHaveLength(4);
+    g.advance();
+  }
+  for (const [j, frame] of g.frames.entries()) {
+    if (
+      j === 0 ||
+      frame.actor < 4 ||
+      !g.frames[j - 1].hp[0] ||
+      !frame.change.some((v) => v < 0)
+    )
+      continue;
+    expect(frame.change.slice(1, 4).every((v) => v >= 0)).toBe(true);
+    attacks++;
+  }
+  expect(attacks).toBeGreaterThan(0);
+});

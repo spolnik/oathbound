@@ -1,6 +1,7 @@
 import {
   setup,
   strikeFactor,
+  inReach,
   moveSlot,
   valid,
   type Tactics,
@@ -45,6 +46,7 @@ export type LiveBattle = ReturnType<typeof createBattle>;
 type Choice = { skill: number; target: number };
 type Option = {
   shocked?: boolean;
+  screened?: boolean;
   skill: Skill;
   remaining: number;
   targets: number[];
@@ -693,7 +695,7 @@ export function createBattle(
         ...(id === 16 ? { burn: 1 } : {}),
         ...(id === 65 ? { effect: "freeze" as Effect, duration: 1 } : {}),
       };
-      affected = living(actor >= 4);
+      affected = inReach(id, living(actor >= 4), deployment?.slots);
       hits = 0;
     }
     let tithe = 0,
@@ -770,7 +772,10 @@ export function createBattle(
         !hp[defender] ||
         has(defender, "freeze") ||
         has(defender, "shock") ||
-        !has(defender, "counter")
+        !has(defender, "counter") ||
+        !inReach(ids[defender], living(allies), deployment?.slots).includes(
+          actor,
+        )
       )
         continue;
       const response = hp.map(() => 0);
@@ -884,7 +889,8 @@ export function createBattle(
           );
           continue;
         }
-        const targets = living(!allied);
+        const exposed = living(!allied);
+        const targets = inReach(ids[actor], exposed, deployment?.slots);
         const shocked = has(actor, "shock");
         const friends = living(allied);
         const taunt = taunts[Number(!allied)];
@@ -893,6 +899,7 @@ export function createBattle(
         const options = kit(ids[actor]).map((skill, k) => ({
           skill,
           shocked: shocked && k > 0,
+          screened: !skill.healing && targets.length < exposed.length,
           remaining: Math.max(
             shocked && k > 0 ? 1 : 0,
             readyAt[actor][k] - round,

@@ -678,7 +678,9 @@ export function Battle({
               : option.skill.group
                 ? option.skill.healing
                   ? "Tap a wounded ally to heal all"
-                  : "Tap a foe to hit all"
+                  : option.screened
+                    ? "Tap a foe to strike the front line"
+                    : "Tap a foe to hit all"
                 : eligible(hover)
                   ? (option.skill.healing ? "Heal " : "Attack ") +
                     fighterName(ids, hover)
@@ -686,9 +688,11 @@ export function Battle({
                     ? "Tap a wounded ally"
                     : turn.taunting.includes(option.targets[0])
                       ? "Taunt · Tap " + fighterName(ids, option.targets[0])
-                      : classic
-                        ? "Tap an enemy portrait"
-                        : "Tap an enemy"}
+                      : option.screened
+                        ? "Melee · Target the front line"
+                        : classic
+                          ? "Tap an enemy portrait"
+                          : "Tap an enemy"}
           </div>
         </section>
       ) : (

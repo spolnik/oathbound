@@ -73,6 +73,8 @@ function Board({
         })}
       </div>
       <p>
+        Guardians and Reavers must break the front line before striking the
+        rear, even with sweeps. Ranged attacks and spells can reach both rows.
         Front knights deal 6% more strike damage. A living front knight shields
         the ally directly behind them from 20% of strike damage.
       </p>
