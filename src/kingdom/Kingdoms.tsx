@@ -218,6 +218,9 @@ export function Kingdoms({
     <>
       <CampaignMap
         book={book}
+        addBookmark={(entry) =>
+          store({ ...book, archives: [entry, ...(book.archives ?? [])] })
+        }
         gallery={() => browse(true)}
         open={(s, id) => {
           store(s);

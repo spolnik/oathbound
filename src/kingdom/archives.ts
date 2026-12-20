@@ -1,0 +1,108 @@
+import { chapters, names } from "../game";
+import { land, travel } from "./land";
+import { navigation, type World, type Chronicle } from "./world";
+
+export type Bookmark = NonNullable<Chronicle["archives"]>[number];
+export function snapshot(world: World, label: string): Bookmark {
+  const name =
+    chapters[world.chapter] +
+    (label.trim() ? " · " + label.trim().slice(0, 40) : "");
+  return { name, world: structuredClone(world), time: Date.now() };
+}
+const format = "oathbound.kingdoms.v2";
+async function digest(text: string) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(bytes), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+export async function encodeBookmark(entry: Bookmark) {
+  const payload = JSON.stringify(entry);
+  return JSON.stringify({ format, payload, checksum: await digest(payload) });
+}
+// A checksum catches damaged transfers. Validate the structure separately.
+// Imports are archived as copies and can never replace an active run directly.
+export async function readBookmark(text: string): Promise<Bookmark> {
+  const damaged = () => {
+    throw Error("Choose an intact Oathbound Kingdoms v2 snapshot.");
+  };
+  if (text.length > 5000000) return damaged();
+  const { format: kind, payload, checksum } = JSON.parse(text);
+  if (
+    kind !== format ||
+    typeof payload !== "string" ||
+    checksum !== (await digest(payload))
+  )
+    return damaged();
+  const {
+    world: w,
+    name,
+    time,
+  }: Bookmark = JSON.parse(payload, (key, value) => {
+    if (key === "__proto__" || key === "constructor" || key === "prototype")
+      return damaged();
+    return value;
+  });
+  if (
+    typeof name !== "string" ||
+    name.length > 120 ||
+    !Number.isSafeInteger(time) ||
+    !Number.isInteger(w.chapter) ||
+    !chapters[w.chapter] ||
+    !Number.isSafeInteger(w.day) ||
+    w.day < 1 ||
+    typeof w.veteran !== "boolean" ||
+    typeof (w.grand ?? false) !== "boolean" ||
+    typeof (w.seed ?? "") !== "string" ||
+    !Array.isArray(w.log) ||
+    !w.log.every((t) => typeof t === "string") ||
+    !Array.isArray(w.patrols) ||
+    !Array.isArray(w.sides) ||
+    w.sides.length < 2 ||
+    w.sides.length > 8
+  )
+    return damaged();
+  const b = land(w.chapter, w.seed, w.grand);
+  const valid = (id: number) =>
+    Number.isInteger(id) &&
+    id >= 0 &&
+    b.ids[b.at(id)] === id &&
+    !!travel[b.surface[b.at(id)]];
+  if (
+    !Array.isArray(w.map) ||
+    w.map.length !== b.map.length ||
+    w.map.some(
+      (v, i) =>
+        v.kind !== b.map[i].kind ||
+        v.name !== b.map[i].name ||
+        JSON.stringify(v.links) !== JSON.stringify(b.map[i].links) ||
+        (v.owner !== null && !w.sides[v.owner]),
+    )
+  )
+    return damaged();
+  if (w.pending && !valid(w.pending.at)) return damaged();
+  for (const p of w.sides) {
+    const s = p.save;
+    if (
+      !valid(p.position) ||
+      p.seen.some((i) => !w.map[i]) ||
+      !Array.isArray(p.built) ||
+      !Array.isArray(p.seals) ||
+      !Array.isArray(s.gear) ||
+      !Array.isArray(s.xp) ||
+      !Array.isArray(s.team) ||
+      !Array.isArray(s.roster) ||
+      !s.roster.every((id) => Number.isInteger(id) && !!names[id]) ||
+      s.team.length > 4 ||
+      !s.team.every((id) => s.roster.includes(id)) ||
+      p.companies?.some((a) => !valid(a.position))
+    )
+      return damaged();
+  }
+  navigation(w, 0);
+  navigation(w, 1);
+  return { world: w, name, time };
+}

@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { readBookmark } from "../src/kingdom/archives";
 import { playOut } from "./battle";
 import { campaign, production } from "../src/kingdom/realms";
 import {
@@ -1236,4 +1238,54 @@ test("Kingdoms Grand reveals districts and retains its scale after reload", asyn
   expect(weather.y).toBeGreaterThan(meter.y + meter.height);
   await page.screenshot({ path: ".cache/grand-touch.jpg" });
   expect(errors).toEqual([]);
+});
+
+test("Kingdoms downloads a named turn and imports an independent branch", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await button(page, "Kingdoms").click();
+  await begin(page, 0);
+  await button(page, "Campaigns").click();
+  await button(page, "Archives").click();
+  await page.getByLabel("Bookmark name").fill("Before the siege");
+  await button(page, "Bookmark turn").click();
+  const saved = page.waitForEvent("download");
+  await button(page, "Export snapshot 1").click();
+  const downloaded = await saved;
+  expect(await downloaded.failure()).toBeNull();
+  const path = await downloaded.path();
+  await expect
+    .poll(
+      async () => (await readFile(path).catch(() => Buffer.alloc(0))).length,
+    )
+    .toBeGreaterThan(1000);
+  const file = {
+    name: downloaded.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: await readFile(path),
+  };
+  expect(file.buffer.length).toBeGreaterThan(1000);
+  expect((await readBookmark(file.buffer.toString())).world.day).toBe(1);
+  await page.reload();
+  await button(page, "Kingdoms").click();
+  await button(page, "Archives").click();
+  const input = page.getByLabel("Import snapshot");
+  await input.setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.getByRole("status")).toContainText("Import failed");
+  await input.setInputFiles(file);
+  await expect(page.locator(".archivedTurn")).toHaveCount(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: ".cache/archives.jpg",
+    animations: "disabled",
+  });
+  await page.locator(".archivedTurn").first().locator(".secondary").click();
+  await button(page, "Archive and continue").click();
+  await expect(page.locator(".warTime")).toContainText("Day 1");
+  await expect(page.getByLabel("Campaign story")).toHaveCount(0);
 });

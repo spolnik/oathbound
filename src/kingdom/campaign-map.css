@@ -253,3 +253,47 @@
   color: #edcf98;
   font-size: inherit;
 }
+
+.kingdomList .archiveShelf {
+  max-height: 88dvh;
+  overflow: auto;
+  width: min(550px, 96vw);
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.archiveShelf form,
+.archivedTurn {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.archiveShelf form input {
+  border: 1px solid #aa8557;
+  background: #080e18;
+  color: #ffe5bd;
+  min-width: 0;
+  padding: 8px;
+  flex: 1;
+}
+.archivedTurn .secondary {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.archivedTurn small {
+  font-size: 11px;
+  color: #c0b29f;
+  letter-spacing: 1px;
+}
+.archiveShelf .secondary {
+  font-size: 13px;
+  padding: 10px;
+}
+.archiveShelf [role="status"] {
+  color: #e6c48f;
+}

@@ -1,3 +1,5 @@
+import { ArchivesPanel } from "./ArchivesPanel";
+import type { Bookmark } from "./archives";
 import { useState } from "react";
 import {
   Archive,
@@ -86,7 +88,9 @@ export function CampaignMap({
   open,
   gallery,
   initial,
+  addBookmark,
 }: {
+  addBookmark: (entry: Bookmark) => void;
   book: Chronicle;
   leave: () => void;
   open: (s: Chronicle, i: number) => void;
@@ -113,8 +117,8 @@ export function CampaignMap({
     veteran(w?.veteran ?? false);
     configure(true);
   }
-  function begin(world: World) {
-    world.seenScenes = [];
+  function begin(world: World, restore = false) {
+    if (!restore) world.seenScenes = [];
     configure(false);
     if (
       book.games[world.chapter] &&
@@ -145,11 +149,9 @@ export function CampaignMap({
         </button>
         <strong>Kingdoms</strong>
         <div>
-          {!!book.archives?.length && (
-            <button onClick={() => show(true)}>
-              <Archive size={16} /> Archives
-            </button>
-          )}
+          <button onClick={() => show(true)}>
+            <Archive size={16} /> Archives
+          </button>
           <button onClick={gallery}>
             <BookOpen size={16} /> Gallery
           </button>
@@ -316,37 +318,16 @@ export function CampaignMap({
         </div>
       )}
       {archive && (
-        <div className="veil">
-          <section
-            className="panel royalIntro"
-            role="dialog"
-            aria-label="Campaign archives"
-          >
-            <button
-              className="royalClose"
-              aria-label="Close"
-              onClick={() => show(false)}
-            >
-              <X />
-            </button>
-            <h2>Archives</h2>
-            <p>
-              Open a copy at the saved turn. Your current run will be archived.
-            </p>
-            {book.archives?.map(({ world, name, time }, i) => (
-              <button
-                key={i}
-                className="secondary"
-                onClick={() => {
-                  show(false);
-                  begin(structuredClone(world));
-                }}
-              >
-                {name} · Day {world.day} · {new Date(time).toLocaleString()}
-              </button>
-            ))}
-          </section>
-        </div>
+        <ArchivesPanel
+          w={w}
+          book={book}
+          save={addBookmark}
+          close={() => show(false)}
+          open={(world) => {
+            show(false);
+            begin(world, true);
+          }}
+        />
       )}
       {confirm && (
         <div className="veil">
