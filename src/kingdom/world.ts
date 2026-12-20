@@ -557,6 +557,7 @@ export function startWorld(
     const save = {
       ...fresh(),
       kingdom: true,
+      ...(grand && chapter === 0 ? { xpCurve: "ironhold" as const } : {}),
       shards: 200,
       gold: 500,
       ore: 12,

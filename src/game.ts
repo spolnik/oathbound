@@ -472,6 +472,8 @@ export function canEquip(g: Gear, id: number) {
 }
 export type Save = {
   kingdom?: boolean;
+  // Opt in at world creation. Saves without this key keep their level table.
+  xpCurve?: "ironhold";
   service?: Record<number, { wins: number; path?: 0 | 1 }>;
   version: 1;
   gold: number;
@@ -562,18 +564,33 @@ export function fresh(): Save {
     legend: 0,
   };
 }
+// The first six promotions still cost 100 XP. After that each promotion
+// costs eight more than the last. Store actual XP, including for recruits.
+export function xpAtLevel(save: Save, level: number) {
+  const extra = save.xpCurve === "ironhold" ? Math.max(0, level - 7) : 0;
+  return (level - 1) * xpPerLevel + (8 * extra * (extra + 1)) / 2;
+}
+function levelForXp(save: Save, xp: number) {
+  let low = 1,
+    high = Math.min(maxLevel, 1 + Math.floor(xp / xpPerLevel));
+  if (!save.xpCurve || high <= 7) return high;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (xpAtLevel(save, mid) <= xp) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
 export const knightLevel = (save: Save, id: number) =>
-  Math.min(maxLevel, 1 + Math.floor(save.xp[id] / xpPerLevel));
+  levelForXp(save, save.xp[id] ?? 0);
 export const duplicateXp = (id: number) => xpPerLevel * (ranks[id] + 1);
 export function trainingQuote(save: Save, id: number, max = false) {
   const current = knightLevel(save, id);
   const balance = save.trainingXp ?? 0;
-  const levels = Math.min(
-    maxLevel - current,
-    max ? Math.floor(((save.xp[id] % xpPerLevel) + balance) / xpPerLevel) : 1,
-  );
-  const target = current + levels;
-  const cost = levels > 0 ? (target - 1) * xpPerLevel - save.xp[id] : 0;
+  const target = max
+    ? levelForXp(save, save.xp[id] + balance)
+    : Math.min(maxLevel, current + 1);
+  const cost = target > current ? xpAtLevel(save, target) - save.xp[id] : 0;
   return {
     target,
     cost,
@@ -631,7 +648,7 @@ export function summon(save: Save, count: number) {
       if (save.xpTenths)
         while (save.xpTenths.length <= id) save.xpTenths.push(0);
       save.roster.push(id);
-      save.xp[id] = Math.min(maxLevel - 1, totalCleared(save)) * xpPerLevel;
+      save.xp[id] = xpAtLevel(save, Math.min(maxLevel, totalCleared(save) + 1));
     }
     draws.push({ id, duplicate });
   }
@@ -708,7 +725,7 @@ export function equip(save: Save, item: Gear, id: number | null) {
   item.owner = id;
 }
 export function awardPartyXp(save: Save, xp: number) {
-  const cap = (maxLevel - 1) * xpPerLevel;
+  const cap = xpAtLevel(save, maxLevel);
   return save.team.map((id) => {
     if (save.xp[id] >= cap) return 0;
     const remainder = save.xpTenths?.[id] ?? 0;

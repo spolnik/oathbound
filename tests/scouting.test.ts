@@ -5,7 +5,7 @@ import {
   avoidClash,
   rewards,
 } from "../src/kingdom/world";
-import { makeGear } from "../src/game";
+import { makeGear, xpAtLevel, maxLevel } from "../src/game";
 
 const start = () => startWorld(0, false, false, undefined, "River", 2, true);
 for (const s of [0, 1] as const) {
@@ -21,7 +21,7 @@ for (const s of [0, 1] as const) {
     enemy.ambushes = [0];
     expect(scoutClash(w, s, at)).toBeUndefined();
     delete enemy.ambushes;
-    enemy.save.xp.fill(2900);
+    enemy.save.xp.fill(xpAtLevel(enemy.save, maxLevel));
     enemy.save.gear = [{ ...makeGear(2, 0, 3, 2), owner: enemy.save.team[0] }];
     p.hurt[p.save.team[0]] = w.day + 1;
     expect(scoutClash(w, s, at)).toMatchObject({

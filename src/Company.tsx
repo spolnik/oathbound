@@ -38,7 +38,7 @@ import {
   trainingQuote,
   train,
   maxLevel,
-  xpPerLevel,
+  xpAtLevel,
   cost,
   enhance,
   equip,
@@ -164,17 +164,19 @@ function Training({
 }: Pick<Props, "save" | "knight" | "update">) {
   const lv = knightLevel(save, knight),
     maxed = lv === maxLevel;
+  const threshold = xpAtLevel(save, lv);
+  const needed = maxed ? 1 : xpAtLevel(save, lv + 1) - threshold;
   const xp = maxed
-    ? xpPerLevel
-    : (save.xp[knight] % xpPerLevel) + (save.xpTenths?.[knight] ?? 0) / 10;
+    ? needed
+    : save.xp[knight] - threshold + (save.xpTenths?.[knight] ?? 0) / 10;
   const [notice, announce] = useState("");
   return (
     <div className="training">
       <div className="between">
         <h3>Level {lv}</h3>
-        {maxed ? "Maximum level" : xp + " / " + xpPerLevel + " XP"}
+        {maxed ? "Maximum level" : xp + " / " + needed + " XP"}
       </div>
-      <progress aria-label="Knight experience" max={xpPerLevel} value={xp} />
+      <progress aria-label="Knight experience" max={needed} value={xp} />
       <div className="between">
         Shared XP<strong>{save.trainingXp ?? 0}</strong>
       </div>
@@ -209,7 +211,9 @@ function Training({
         {notice ||
           (maxed
             ? "This knight has reached the level cap."
-            : "Spend XP from duplicate summons on any knight.")}
+            : save.xpCurve === "ironhold"
+              ? "After level 7, each level costs 8 more XP. Spend shared XP on any knight."
+              : "Spend XP from duplicate summons on any knight.")}
       </p>
     </div>
   );

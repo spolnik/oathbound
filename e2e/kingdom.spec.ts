@@ -1932,3 +1932,28 @@ for (const width of [390, 1280])
       expect(errors).toEqual([]);
     },
   );
+
+test("Kingdoms quotes Grand training and restores level and XP after Max", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  w.sides[0].save.xp.fill(694);
+  w.sides[0].save.trainingXp = 130;
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const open = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await button(page, "Knights").click();
+  };
+  await open();
+  const panel = page.locator(".training");
+  await expect(panel).toContainText("94 / 108 XP");
+  await panel.getByRole("button", { name: /Max.*130 XP/ }).click();
+  await expect(panel).toContainText("Level 9");
+  await page.reload();
+  await open();
+  await expect(panel).toContainText("0 / 124 XP");
+  await expect(panel.getByRole("button", { name: /Max/ })).toBeDisabled();
+});
