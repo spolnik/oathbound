@@ -10,7 +10,11 @@ The first sample of eight seeded unattended King's Road wars ended in four conqu
 
 ### Active opposition check
 
-Run these from the project root to compare identical seeds on both difficulties. The final command creates the table below. The extended horizon follows wars through day 180 to distinguish a long war from a timeout. The report rejects duplicate or unpaired trials.
+The [current supply and siege report](ironhold-supply.md) covers 128 wars, includes the new route rules and tracks long losing streaks. The earlier sample below is preserved for comparison.
+
+### Before supply posts and village watches
+
+Run these from the project root to compare identical seeds on both difficulties. The final command reports results for the current build. Use revision `1878e48` to reproduce the earlier table. The extended horizon follows wars through day 180 to distinguish a long war from a timeout. The report rejects duplicate or unpaired trials.
 
 ```sh
 node scripts/ironhold-balance.mjs 4 --extended > basic.jsonl
@@ -51,8 +55,9 @@ The samples cover the authored map and Highroad1–3. Each uses legal orders, th
 
 ### How to try the latest systems
 
+- In Grand Ironhold, select a distant site. Wheat on the path marks where foraging starts. When the orders panel offers a fort, compare movement savings and the new arrival date with the cost. Inspect the siege forecast before and after taking a grain village.
 - In Grand, march into a previously explored stretch beyond your current line of sight. When scouts spot an army on the route, **Review army** shows the danger and the unspent MP. Intentional attacks still work. Concealed ambushes still surprise you.
-- In Grand Ironhold, a field victory carries remaining health into follow-up field fights until that ruler’s next turn. Each knight gets at least 25% of current maximum health. After defeat, inspect a fresh company in range from the results if the rival remains visible. Revisiting the same commander within a week can show the date of the previous rout and nearby support.
+- In Grand Ironhold, a victory in the field or a successful keep defense carries remaining health into further field fights and last stands until that ruler’s next turn. Each knight gets at least 25% of current maximum health. After defeat, inspect a fresh company in range from the results if the rival remains visible. Revisiting the same commander within a week can show the date of the previous rout and nearby support.
 - Rally one routed company per kingdom each campaign week. Choose at its refuge through the second day after defeat. Spend 125 MP on **Rally the watch** for Shield and Attack up or 240 gold and 4 ore on **Hire surgeons** for Speed up and Regeneration. Both heal the returning wounded. The bonuses last two turns in the next field battle within five days. Keep at least one original survivor in the company.
 - During an appeal or an enemy coronation, open **War council**. A suggested company can inspect a voting town or the first accessible obstacle. Times on an obstructed route apply only to that first obstacle. Recheck after opening the road. Darius can also send his third company against public objectives while the first two fight together.
 - In Grand **The King’s Road**, enter **Chronicle → Tales of Ironhold** or open the book at a discovered story site. Win the holding, choose how to help and send a company to the second site within six days. Return to the story after dawn to choose between an inscribed heirloom and a local service. Losing the holding suspends its service. Recapture it to restore the benefit. The illustrated ending records the settlements.
