@@ -1,6 +1,13 @@
 import { orders, influence, patron } from "./tales";
 import { home } from "./realms";
 import type { Siege } from "../combat";
+import { names } from "../game";
+import {
+  canPrepareCover,
+  prepareCover,
+  mantletCover,
+  mantletCost,
+} from "./citadels";
 import { Face } from "../ui";
 import {
   buyGrain,
@@ -16,7 +23,7 @@ import {
   type Settlement,
 } from "./relief";
 import { useRef } from "react";
-import { Crown, MapPin, Tent, Wheat, X } from "lucide-react";
+import { Crown, MapPin, Tent, Wheat, X, ShieldCheck } from "lucide-react";
 import type { World } from "./world";
 import {
   carryingVote,
@@ -387,13 +394,27 @@ export function SiegeForecast({
   w,
   defense,
   locate,
+  edit,
 }: {
   w: World;
+  edit: (fn: (w: World) => void) => void;
   defense: Siege;
   locate: (id: number) => void;
 }) {
   const camp = siegeCamp(w, 0);
   const rounds = Math.ceil(defense.max / defense.force);
+  const volleys = defense.tower ? rounds - 1 : 0;
+  const p = w.sides[0];
+  const remaining = Math.max(0, defense.tower - mantletCover);
+  const guards = defense.archers ?? 1;
+  const reserve = defense.reserves ?? 0;
+  const missing = [
+    p.wood < mantletCost.wood && mantletCost.wood - p.wood + " wood",
+    (p.save.ore ?? 0) < mantletCost.ore &&
+      mantletCost.ore - (p.save.ore ?? 0) + " ore",
+  ]
+    .filter(Boolean)
+    .join(" and ");
   return (
     <section className="siegeForecast" aria-label="Siege forecast">
       <dl>
@@ -406,21 +427,53 @@ export function SiegeForecast({
           <dd>Round {rounds}</dd>
         </div>
         <div>
-          <dt>Volleys</dt>
-          <dd>{defense.tower ? rounds - 1 : 0}</dd>
+          <dt>Max volleys</dt>
+          <dd>{volleys}</dd>
         </div>
       </dl>
-      <p>
-        {!defense.tower || rounds === 1
-          ? "The tower won’t fire."
-          : "Each volley hits " +
-            defense.archers +
-            " " +
-            (defense.archers === 1 ? "knight" : "knights") +
-            " for " +
-            defense.tower +
-            "% HP while guards live."}
-      </p>
+      {volleys ? (
+        <>
+          <div className="siegeFire" aria-label="Tower targets by round">
+            {p.save.team.map((id, i) => {
+              const hits = Array.from(
+                { length: volleys },
+                (_, j) => (i - (j % 4) + 4) % 4 < guards,
+              );
+              const loss = hits.filter(Boolean).length * defense.tower;
+              return (
+                <div
+                  key={id}
+                  title={names[id] + " · " + loss + "% maximum HP exposed"}
+                >
+                  <Face id={id} />
+                  <div>
+                    {hits.map((hit, j) => (
+                      <i key={j} className={hit ? "targeted" : ""} />
+                    ))}
+                  </div>
+                  <b>{loss}%</b>
+                </div>
+              );
+            })}
+          </div>
+          <p>
+            Each mark is one hit for {defense.tower}% max HP. Assumes all four
+            attackers and the guards survive until breach. Shields and healing
+            can reduce losses.
+          </p>
+          {!!reserve && (
+            <p className="reserveFire">
+              {reserve === 1
+                ? "One village archer keeps"
+                : "Two village archers keep"}{" "}
+              firing after the guards fall. Capture their villages to silence
+              them.
+            </p>
+          )}
+        </>
+      ) : (
+        <p>The tower won’t damage your party.</p>
+      )}
       {w.road!.supply[1].map((id) => {
         const v = w.map[id],
           taken = v.owner === 0;
@@ -434,6 +487,32 @@ export function SiegeForecast({
           </button>
         );
       })}
+      {(defense.covered || volleys > 0) && (
+        <div className="siegeCover">
+          {defense.covered ? (
+            <strong>
+              <ShieldCheck size={17} /> Mantlets ready · Next capital siege
+            </strong>
+          ) : (
+            <>
+              <button
+                disabled={!canPrepareCover(w, 0)}
+                onClick={() => edit((next) => prepareCover(next, 0))}
+              >
+                <ShieldCheck size={16} /> Build mantlets{" "}
+                <strong>
+                  {mantletCost.wood} wood · {mantletCost.ore} ore
+                </strong>
+              </button>
+              <p>
+                Mobile shields reduce each hit from {defense.tower}% to{" "}
+                {remaining}% HP for one capital assault.
+                {missing && " Need " + missing + " more."}
+              </p>
+            </>
+          )}
+        </div>
+      )}
       <p>
         {camp === undefined
           ? "Gate casualties carry into the keep. Fortify either captured village to restore " +

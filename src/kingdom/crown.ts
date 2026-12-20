@@ -20,6 +20,7 @@ export type Succession = {
   intention: Claim;
   escorts?: Partial<Record<Order, { side: Side; at: number }>>;
   ending?: Claim;
+  mantlets?: Partial<Record<Side, boolean>>;
   grain?: Partial<Record<Side, Grain>>;
   terms?: Settlement | "unsigned";
 };

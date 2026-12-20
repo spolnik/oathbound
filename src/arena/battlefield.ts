@@ -463,7 +463,11 @@ export function battlefield(
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
     ambient(time, portrait, distanceAlong);
-    siege?.(frame, scalar ? p : 1, portrait, homes, impact);
+    if (siege) {
+      const bolts = siege(frame, scalar ? p : 1, portrait, homes, impact);
+      if (bolts) canvas.dataset.volley = String(bolts);
+      else if (canvas.dataset.volley) delete canvas.dataset.volley;
+    }
     blood(step, after, distanceAlong, portrait);
     // Manual panning takes priority until the view is recentered.
     // Status and passive frames update the HUD without replaying an attack.

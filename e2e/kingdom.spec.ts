@@ -1858,3 +1858,62 @@ test("Kingdoms warns a company when moving would cost the deciding vote", async 
   await button(page, "Close council").click();
   await expect(page.getByText(/Only 2 of 3 votes remain/)).toBeVisible();
 });
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms forecasts each tower hit and equips mobile cover at " + width,
+    async ({ page }) => {
+      const w = startWorld(0, false, false, undefined, "River", 2, true),
+        book = emptyBook();
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      w.sides[0].wood = 12;
+      w.sides[0].save.ore = 16;
+      w.map.find((v) => v.kind === "O")!.owner = 0;
+      book.games[0] = w;
+      await seedWorld(page, book);
+      const open = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 1").click();
+        await button(page, /War council/).click();
+        await page.locator(".succession h2 button").click();
+      };
+      await open();
+      const report = page.locator(".siegeForecast");
+      await expect(report.locator(".targeted")).toHaveCount(9);
+      await expect(report).toContainText("18% to 10%");
+      await report.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: ".cache/cover-" + width + ".jpg" });
+      await button(page, /Build mantlets/).click();
+      await expect(report).toContainText("Mantlets ready");
+      await expect(report).toContainText("one hit for 10%");
+      await page.reload();
+      await open();
+      await expect(report).toContainText("Mantlets ready");
+      await button(page, "Catapult").click();
+      await expect(report.locator(".targeted")).toHaveCount(18);
+    },
+  );
+
+test("Kingdoms fires a 3D bolt at each exposed attacker during a covered siege", async ({
+  page,
+}) => {
+  const w = startWorld(0, false, false, undefined, "River", 2, true),
+    book = emptyBook();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  w.sides[0].save.xp.fill(1000);
+  w.road!.mantlets = { 0: true };
+  w.pending = { type: "gate", at: 26, attacker: 0 };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await button(page, "Resume · Day 1").click();
+  await expect(page.locator(".siegeHud")).toContainText("Covered");
+  await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+    "data-volley",
+    "3",
+    { timeout: 15000 },
+  );
+  await page.screenshot({ path: ".cache/covered-siege.jpg" });
+  expect(errors).toEqual([]);
+});

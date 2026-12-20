@@ -166,3 +166,57 @@
   line-height: 1.45;
   margin: 6px 0 0;
 }
+
+.siegeFire {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-block: 8px;
+  background: linear-gradient(180deg, #271e1ae0, #0e1119af);
+  padding: 8px;
+  border-top: 1px solid #bf795c44;
+  border-bottom: 1px solid #bf795c44;
+}
+.siegeFire > div {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.siegeFire .face {
+  width: 34px;
+}
+.siegeFire > div > div {
+  display: flex;
+  width: 90%;
+  gap: 2px;
+  height: 5px;
+}
+.siegeFire i {
+  flex: 1;
+  background: #393c45;
+}
+.siegeFire .targeted {
+  background: linear-gradient(#ffbd71, #da5928);
+  box-shadow: 0 0 5px #da582842;
+}
+.siegeFire b {
+  color: #fec69b;
+  font-size: 12px;
+}
+.siegeChoice .siegeForecast .reserveFire {
+  color: #ffbc91;
+}
+.siegeChoice .siegeCover button,
+.siegeCover > strong {
+  margin-top: 10px;
+  background: linear-gradient(95deg, #223739, #16212a);
+  border: 1px solid #598985;
+  color: #b5eddb;
+}
+.siegeCover > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  font-size: 13px;
+}

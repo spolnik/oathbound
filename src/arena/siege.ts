@@ -90,6 +90,63 @@ export function siegeScene(scene: T.Scene, s: Siege) {
     f.box(brass, 0.48, 0, 0, 0.27, 0.39, 0.35);
   }
   f.mesh(lever, mat);
+  // The cover travels with the carriage. Leave the catapult's arm clear.
+  if (s.covered) {
+    for (const d of [-1, 1]) {
+      const z = d * 0.49;
+      for (let j = 0; j < 7; j++) {
+        const x = (j - 3) * 0.23;
+        f.box(j % 2 ? oak : 0x9a5c32, x, 0.96, z, 0.219, 1.14, 0.07, d * 0.12);
+        for (const y of [0.59, 1.33])
+          f.orb(brass, x, y, z + d * 0.076, 0.025, 0.025, 0.02);
+      }
+      for (const y of [0.59, 1.33])
+        f.box(steel, 0, y, z + d * 0.05, 1.68, 0.085, 0.06);
+      if (ram) {
+        f.box(steel, 0, 1.61, d * 0.31, 1.85, 0.055, 0.75, d * 0.47);
+        for (const x of [-0.86, 0, 0.86])
+          f.box(brass, x, 1.645, d * 0.31, 0.04, 0.033, 0.75, d * 0.47);
+      }
+    }
+    f.mesh(cart, mat);
+  }
+  // Fire a quarrel at every actual target. The shaft follows the tangent
+  // of the arc so the point, rather than its tail, reaches the shield first.
+  const bolts = Array.from({ length: Math.min(4, s.archers ?? 1) }, () => {
+    const bolt = joint(root);
+    f.rod(0xdd8f47, [0, 0, -0.65], [0, 0, 0], 0.017);
+    f.rod(0xffe6af, [0, 0, -0.1], [0, 0, 0.07], 0.05, 0);
+    for (let i = 0; i < 3; i++)
+      f.box(0xd24928, 0, 0, -0.56, 0.014, 0.098, 0.17, 0, 0, (i * pi) / 3);
+    f.mesh(bolt, mat);
+    const streak = new T.Mesh(
+      new T.ConeGeometry(0.038, 1.32, 6),
+      new T.MeshBasicMaterial({
+        color: 0xffae53,
+        opacity: 0.64,
+        transparent: true,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    streak.rotation.x = -pi / 2;
+    streak.position.z = -0.76;
+    bolt.add(streak);
+    const sparks = joint(root);
+    for (let i = 0; i < 9; i++) {
+      const r = 0.25 + (i % 3) * 0.1;
+      const theta = i * 2.4;
+      f.rod(
+        i % 2 ? 0xffbe5b : 0xfff2ae,
+        [Math.cos(theta) * r * 0.5, Math.sin(theta) * r * 0.5, 0],
+        [Math.cos(theta) * r, Math.sin(theta) * r, ((i % 3) - 1) * 0.12],
+        0.019,
+        0,
+      );
+    }
+    f.mesh(sparks, new T.MeshBasicMaterial({ vertexColors: true }));
+    return { bolt, sparks };
+  });
   const shot = new T.Mesh(
     new T.IcosahedronGeometry(0.15, 1),
     new T.MeshBasicMaterial({ color: 0xffb345 }),
@@ -138,23 +195,37 @@ export function siegeScene(scene: T.Scene, s: Siege) {
     lever.rotation.z = ram
       ? 0
       : -0.34 - (engine ? Math.min(1, t * 3) * (1 - b) * 1.57 : 0);
-    shot.visible = (tower || (engine && !ram)) && t < 1;
-    if (shot.visible) {
-      const target = homes[frame.affected[0]];
-      const from = tower
-        ? [x - side * 1.1, 2.6, z]
-        : [cart.position.x, 1.8, cart.position.z];
-      const to = tower ? [target.x, 1, target.z] : [x, 1, z];
+    shot.visible = engine && !ram && t < 1;
+    if (shot.visible)
       shot.position.set(
-        ...(from.map(
-          (v, i) =>
-            v + (to[i] - v) * t + (i === 1 ? Math.sin(pi * t) * 1.45 : 0),
-        ) as [number, number, number]),
+        T.MathUtils.lerp(cart.position.x, x, t),
+        1.8 - 0.8 * t + 5.8 * t * (1 - t),
+        T.MathUtils.lerp(cart.position.z, z, t),
       );
-      shot.scale.setScalar(tower ? 0.54 : 1);
-    }
+    bolts.forEach(({ bolt, sparks }, j) => {
+      const target = homes[frame.affected[j]];
+      bolt.visible = tower && !!target && t < 1;
+      sparks.visible = tower && !!target && b > 0 && b < 0.44;
+      if (!tower || !target) return;
+      const startX = x + (j === 0 ? -side : side) * (j === 2 ? 2.54 : 1.13);
+      const u = Math.max(0, (t - 0.055 * j) / (1 - 0.055 * j));
+      const arc = 3.7 + j * 0.48;
+      bolt.position.set(
+        T.MathUtils.lerp(startX, target.x, u),
+        2.65 - 1.6 * u + arc * u * (1 - u),
+        T.MathUtils.lerp(z, target.z, u),
+      );
+      bolt.lookAt(
+        bolt.position.x + target.x - startX,
+        bolt.position.y - 1.6 + arc * (1 - 2 * u),
+        bolt.position.z + target.z - z,
+      );
+      sparks.position.set(target.x, 1.05, target.z + 0.12);
+      sparks.scale.setScalar(Math.sin(Math.min(b / 0.44, 1) * pi) * 1.25);
+    });
     glow.position.set(x, 1, z + 0.8);
     glow.intensity = engine && b > 0 ? 12 * (1 - b) ** 3 : 0;
+    return tower && t < 1 ? bolts.filter(({ bolt }) => bolt.visible).length : 0;
   };
 }
 type TVector = T.Vector3;

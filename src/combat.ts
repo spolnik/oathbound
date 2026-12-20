@@ -65,6 +65,10 @@ export type Siege = {
   force: number;
   tower: number;
   archers?: number;
+  // Village archers remain on the walls after the gate company falls.
+  reserves?: number;
+  covered?: boolean;
+  towerDamage?: number;
 };
 export type Frame = {
   slots?: number[];
@@ -806,7 +810,8 @@ export function createBattle(
     }
   }
 
-  // Engines fire before units move. Tower fire and shrapnel are credited to the surviving captains.
+  // Siege crews credit damage to the company commanding them. Once the
+  // gate company falls, its captain retains credit for the wall reserves.
   function bombard(s: Siege) {
     const attackers = living(s.friendly),
       defenders = living(!s.friendly);
@@ -825,20 +830,24 @@ export function createBattle(
       { tick: "passive", volley: "engine" },
     );
     aftermath();
-    const captain = living(!s.friendly)[0];
-    if (!s.gate || !s.tower || captain === undefined) return;
+    const guard = living(!s.friendly)[0];
+    const count = guard === undefined ? (s.reserves ?? 0) : (s.archers ?? 1);
+    if (!s.gate || !s.tower || !count) return;
+    const captain = guard ?? (s.friendly ? 4 : 0);
     const line = living(s.friendly);
     const targetsHit = Array.from(
-      { length: Math.min(s.archers ?? 1, line.length) },
+      { length: Math.min(count, line.length) },
       (_, j) => line[(round - 1 + j) % line.length],
     );
     if (!targetsHit.length) return;
     const bolt = hp.map(() => 0);
-    for (const i of targetsHit)
+    for (const i of targetsHit) {
       bolt[i] = -hurt(captain, i, (units[i].hp * s.tower) / 100, false);
+      s.towerDamage = (s.towerDamage ?? 0) - bolt[i];
+    }
     record(
       captain,
-      "Watchtower · " +
+      (guard === undefined ? "Village archers · " : "Watchtower · ") +
         (targetsHit.length > 1
           ? targetsHit.length + " archers"
           : names[ids[targetsHit[0]]]),
@@ -1012,7 +1021,12 @@ export function createBattle(
         living(won).length &&
         !living(!won).length
       ) {
-        while (siege.gate > 0 && siege.force > 0) bombard(siege);
+        while (siege.gate > 0 && siege.force > 0) {
+          round++;
+          bombard(siege);
+          // Both formations may now be down. An intact capital holds.
+          if (!living(won).length) return !won;
+        }
       }
       if (!won) return false;
       if (!living(true).length) return false;

@@ -73,3 +73,85 @@ it("loses the forward camp when a grain village changes sides", () => {
   expect(siegeCamp(w, 0)).toBeUndefined();
   expect(siegeCamp(w, 1)).toBeUndefined();
 });
+
+import { prepareCover, mantletCost, gateStats } from "../src/kingdom/citadels";
+import { createBattle } from "../src/combat";
+import { fresh } from "../src/game";
+
+for (const side of [0, 1] as const) {
+  it(
+    "pays for a single capital assault, persists the cover through save and spends it after battle for side " +
+      side,
+    () => {
+      const w = sample(),
+        p = w.sides[side],
+        at = home[1 - side];
+      p.wood = mantletCost.wood;
+      p.save.ore = mantletCost.ore - 1;
+      expect(prepareCover(w, side)).toBe(false);
+      p.save.ore++;
+      expect(prepareCover(w, side)).toBe(true);
+      expect(prepareCover(w, side)).toBe(false);
+      expect([p.wood, p.save.ore]).toEqual([0, 0]);
+      const covered = gateStats(w, side, side, at, true);
+      expect(covered).toMatchObject({ tower: 10, covered: true, reserves: 2 });
+      expect(gateStats(w, side, side, 15, false).covered).toBeUndefined();
+      expect(gateStats(w, 1 - side, side, home[side], true).tower).toBe(18);
+      w.pending = { type: "gate", at, attacker: side };
+      const copy = structuredClone(w);
+      const battle = makeBattle(copy, copy.pending!, () => 0.5);
+      expect(battle.frames[0].siege).toEqual(covered);
+      while (battle.turn) battle.advance();
+      settle(copy, battle);
+      expect(gateStats(copy, side, side, at, true).covered).toBeUndefined();
+      expect(prepareCover(startWorld(0), side)).toBe(false);
+    },
+  );
+}
+function exposed(reserves: number, tower: number) {
+  const p = fresh();
+  p.xp.fill(2900);
+  const f = createBattle(p, 0, () => 0.4, "Campaign", null, {
+    foes: [12],
+    lv: 1,
+    boss: false,
+    bonus: () => ({ health: 1, attack: 10 }),
+    siege: {
+      friendly: true,
+      engine: "Ram",
+      max: 650,
+      gate: 650,
+      force: 100,
+      tower,
+      archers: 3,
+      reserves,
+    },
+  });
+  while (f.turn) f.advance();
+  return f;
+}
+it("keeps supplied village archers firing after a one-round rout without inventing living guards", () => {
+  const f = exposed(2, 8);
+  expect(f.won).toBe(true);
+  const arrows = f.frames.filter((frame) => frame.volley === "tower");
+  expect(arrows).toHaveLength(6);
+  expect(arrows[1].hp[4]).toBe(0);
+  expect(arrows[1].affected).toHaveLength(2);
+  expect(arrows[1].log).toContain("Village archers");
+  expect(arrows[2].affected).not.toEqual(arrows[1].affected);
+  const end = f.frames.at(-1)!;
+  expect(end.siege?.gate).toBe(0);
+  expect(end.siege?.towerDamage).toBe(
+    arrows.flatMap((frame) => frame.change).reduce((sum, d) => sum - d, 0),
+  );
+  expect(end.totals.reduce((sum, t) => sum + t.dealt - t.taken, 0)).toBe(0);
+  expect(
+    exposed(0, 8).frames.filter((frame) => frame.volley === "tower"),
+  ).toHaveLength(1);
+});
+it("the gate holds if reserve archers kill the last attackers", () => {
+  const f = exposed(2, 75);
+  expect(f.won).toBe(false);
+  expect(f.frames.at(-1)!.siege!.gate).toBeGreaterThan(0);
+  expect(f.frames.at(-1)!.hp.every((x) => x === 0)).toBe(true);
+});

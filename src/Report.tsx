@@ -29,7 +29,7 @@ export function sideTotal(
 export function Report({ fight }: { fight: Fight }) {
   const [metric, select] = useState<keyof Totals>("dealt");
   const { ids, frames } = fight;
-  const { totals, round, wave } = frames[frames.length - 1];
+  const { totals, round, wave, siege } = frames[frames.length - 1];
   const max = Math.max(1, ...totals.map((t) => t[metric]));
   return (
     <section className="report" aria-label="Battle report">
@@ -50,6 +50,14 @@ export function Report({ fight }: { fight: Fight }) {
               <span>{start ? "Enemies" : "Your party"}</span>
               <b>{format(sideTotal(totals, start, metric))}</b>
             </div>
+            {metric === "dealt" &&
+              !!siege?.towerDamage &&
+              (start === 4) === siege.friendly && (
+                <small>
+                  Includes {format(siege.towerDamage)} tower damage credited to
+                  the defending captains
+                </small>
+              )}
             {ids.slice(start, start ? undefined : 4).map((id, j) => {
               const i = start + j;
               if (wave && waveOf(i) > wave) return null;

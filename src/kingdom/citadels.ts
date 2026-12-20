@@ -60,6 +60,30 @@ export function specializeTown(w: World, s: Side, id: number, branch: Branch) {
   (p.branches ??= {})[id] = branch;
   return true;
 }
+export const mantletCost = { wood: 12, ore: 16 };
+export const mantletCover = 8;
+export function canPrepareCover(w: World, s: Side) {
+  const lord = w.sides[s];
+  return (
+    !!w.road &&
+    !w.pending &&
+    !w.depths?.party &&
+    w.winner === undefined &&
+    !w.road.mantlets?.[s] &&
+    lord.wood >= mantletCost.wood &&
+    (lord.save.ore ?? 0) >= mantletCost.ore
+  );
+}
+// A kingdom owns one train of mobile shields. Supply it to the next
+// capital assault regardless of which company or engine makes the attack.
+export function prepareCover(w: World, s: Side) {
+  if (!w.road || !canPrepareCover(w, s)) return false;
+  const p = w.sides[s];
+  p.wood -= mantletCost.wood;
+  p.save.ore = (p.save.ore ?? 0) - mantletCost.ore;
+  (w.road.mantlets ??= {})[s] = true;
+  return true;
+}
 export function siegePlan(
   w: World,
   q: Challenge,
@@ -97,6 +121,10 @@ export function gateStats(
     (rank - 1) * 35 +
     roads * 95 +
     (d && hasBranch(d, "Bastion") ? 80 : 0);
+  const covered =
+    capital &&
+    (attacker === 0 || attacker === 1) &&
+    !!w.road?.mantlets?.[attacker];
   const engine = lord.engine ?? "Ram";
   return {
     friendly: attacker === ally,
@@ -107,9 +135,18 @@ export function gateStats(
       (engine === "Ram" ? 100 : 47) +
       (hasBranch(lord, "Siege foundry") ? 30 : 0),
     archers: 1 + roads,
+    ...(roads ? { reserves: roads } : {}),
+    ...(covered ? { covered } : {}),
     tower:
       w.portents?.index === 7
         ? 0
-        : 6 + rank * 2 + roads * 5 + (d && hasBranch(d, "Fire arrows") ? 6 : 0),
+        : Math.max(
+            0,
+            6 +
+              rank * 2 +
+              roads * 5 +
+              (d && hasBranch(d, "Fire arrows") ? 6 : 0) -
+              (covered ? mantletCover : 0),
+          ),
   };
 }

@@ -116,6 +116,7 @@ import {
   charters,
   specializeTown,
   siegePlan,
+  prepareCover,
   type Branch,
 } from "./citadels";
 import {
@@ -1319,6 +1320,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const guards = defendingGate(w, q)
     ? w.sides[other(attacker)].garrison
     : undefined;
+  if (type === "gate" && w.road?.mantlets) delete w.road.mantlets[attacker];
   const attackingWin = duel ? fight.won === (attacker === 0) : fight.won;
   const victor = attackingWin ? attacker : other(attacker);
   const loser = other(victor);
@@ -1695,6 +1697,12 @@ export function govern(w: World, s: Side) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7)
     p.garrison = reserves(p).slice(0, 4);
+  if (
+    w.road &&
+    ready(w, s) &&
+    armies(p).some((a) => within(w, a.position, home[other(s)], 36))
+  )
+    prepareCover(w, s);
   const outpost = cutRoads(w, other(s))[0];
   if (outpost !== undefined && siegeCamp(w, s) === undefined)
     fortify(w, s, outpost);

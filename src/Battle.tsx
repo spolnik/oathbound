@@ -485,6 +485,7 @@ export function Battle({
           <span>
             {state.siege.friendly ? "Attacking" : "Defending"} ·{" "}
             {state.siege.engine}
+            {state.siege.covered && " · Covered"}
           </span>
           <progress
             aria-label="Gate strength"

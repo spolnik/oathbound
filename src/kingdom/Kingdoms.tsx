@@ -1405,7 +1405,12 @@ function Destination({
               Walls block 28% of strikes until breached.
             </p>
             {defense && (
-              <SiegeForecast w={w} defense={defense} locate={locate} />
+              <SiegeForecast
+                w={w}
+                defense={defense}
+                locate={locate}
+                edit={edit}
+              />
             )}
           </div>
         )}
