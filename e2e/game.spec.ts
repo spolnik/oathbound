@@ -294,7 +294,7 @@ test("3D battle can pause, switch views, accelerate and resolve", async ({
   await expect(page.getByText("Victory")).toBeVisible({ timeout: 70000 });
   await expect(page.locator(".allies .sideTotal b")).toHaveText("1,020");
   await page.reload();
-  await page.getByText("Continue", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByText("Begin battle").click();
   await expect(page.getByTitle("Battle speed")).toHaveText("4×");
   await expect(action).toBeChecked();

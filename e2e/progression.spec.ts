@@ -59,6 +59,20 @@ for (const width of [1366, 390])
     );
     await capture("huntModel");
     await click("Artwork");
+    // Make the four-stack HUD assertion reproducible. A random resistance
+    // roll can legitimately prevent one of the four debuffs.
+    if (width === 1366)
+      await page.evaluate(() => {
+        const original = Math.random;
+        Math.random = () => 0.5;
+        window.addEventListener(
+          "restore-rolls",
+          () => {
+            Math.random = original;
+          },
+          { once: true },
+        );
+      });
     await click("Begin battle");
     await expect(page.getByText("Preparing battlefield…")).toHaveCount(0, {
       timeout: 15000,
@@ -94,6 +108,9 @@ for (const width of [1366, 390])
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(page.locator(".unitHud:visible")).toHaveCount(5);
       await capture("breath-mobile");
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("restore-rolls")),
+      );
       await click("Switch camera angle");
       await capture("breath-diagonal-mobile");
       await page.setViewportSize({ width, height: 768 });
