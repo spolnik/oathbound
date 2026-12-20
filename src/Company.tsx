@@ -23,6 +23,7 @@ import {
   houses,
   rarity,
   attributes,
+  statText,
   stats,
   sets,
   slots,
@@ -598,10 +599,7 @@ export function Company({
               {Object.values(values).map((v, i) => (
                 <div key={i}>
                   <span>{stats[i]}</span>
-                  <strong>
-                    {v}
-                    {i === 4 || i === 5 ? "%" : ""}
-                  </strong>
+                  <strong>{statText(i, v)}</strong>
                 </div>
               ))}
             </div>

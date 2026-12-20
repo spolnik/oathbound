@@ -245,6 +245,16 @@ export const stats = [
   "Accuracy",
   "Resistance",
 ];
+// Gear rolls have one decimal place. Keep full precision inside combat.
+export function statText(index: number, raw: number, change = false) {
+  const value = Math.round(raw * 10) / 10;
+  if (change && !value) return "";
+  return (
+    (change && value > 0 ? "+" : "") +
+    value +
+    (index === 4 || index === 5 ? "%" : "")
+  );
+}
 export const setBonus = [15, 15, 15, 10, 12, 30, 25, 25];
 export const mains = [
   [2, 0],

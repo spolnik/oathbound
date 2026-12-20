@@ -8,6 +8,7 @@ import {
   rarity,
   sets,
   stats,
+  statText,
   type Gear,
   type Save,
 } from "../game";
@@ -59,10 +60,10 @@ export function Treasure({
       b = partyStats(preview, who);
     return fields.map((f, i) => {
       const n = b[f] - a[f];
-      return n ? (
+      const delta = statText(i, n, true);
+      return delta ? (
         <b className={n < 0 ? "dropLoss" : "dropGain"} key={f}>
-          {stats[i]} {n > 0 ? "+" : ""}
-          {n}
+          {stats[i]} {delta}
         </b>
       ) : null;
     });
