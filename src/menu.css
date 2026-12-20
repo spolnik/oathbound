@@ -250,3 +250,66 @@
     font-size: clamp(27px, 9vw, 54px);
   }
 }
+
+.practiceHall {
+  --bar: 0px;
+  position: relative;
+}
+.practiceNav {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 3vw;
+  pointer-events: none;
+}
+.practiceNav > * {
+  pointer-events: auto;
+}
+.practiceNav .soundControl.compact {
+  position: static;
+}
+.practiceNav .link {
+  min-height: 36px;
+  padding: 0 12px;
+  color: #ffe1a3;
+  background: #07101acc;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.practiceHall .practiceNote {
+  margin: 8px 0 0;
+  color: #e3d6c1;
+  font-size: 13px;
+}
+.practiceBook {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: #080e15;
+  overscroll-behavior: contain;
+}
+body:has(.practiceBook[open]) {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .practiceNav {
+    padding: 8px 12px;
+  }
+  .practiceHall .chapelHeading {
+    padding-top: 54px;
+  }
+  .practiceHall .practiceNote {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}

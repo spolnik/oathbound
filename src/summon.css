@@ -135,7 +135,8 @@
   background-color: #162229;
   border-radius: 50%;
 }
-.callButtons button:last-child {
+.callButtons button:last-child,
+.callButtons button:last-child:enabled:hover {
   color: #32180b;
   background: linear-gradient(160deg, #f9daa1, #e8b464 50%, #b5762e);
   border-color: #ffdf9a;

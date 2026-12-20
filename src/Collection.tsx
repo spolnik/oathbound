@@ -71,11 +71,13 @@ function Detail({
   );
 }
 export function Summon({
+  practice = false,
   save,
   update,
   inspect,
 }: {
   save: Save;
+  practice?: boolean;
   update: Update;
   inspect: (id: number) => void;
 }) {
@@ -144,13 +146,15 @@ export function Summon({
       </div>
       <div className="chapelHeading">
         <small>
-          {sequence
-            ? results.length
-              ? "The oath is sworn"
-              : "Free preview"
-            : showing
-              ? "The oath is sworn"
-              : "Summon knights"}
+          {practice
+            ? "Kingdoms · Practice"
+            : sequence
+              ? results.length
+                ? "The oath is sworn"
+                : "Free preview"
+              : showing
+                ? "The oath is sworn"
+                : "Summon knights"}
         </small>
         {!sequence && (
           <h1>
@@ -160,6 +164,11 @@ export function Summon({
                 : "Summoned knights"
               : "Hall of Vows"}
           </h1>
+        )}
+        {practice && !sequence && (
+          <p className="practiceNote">
+            Free summons · Nothing carries into your campaigns.
+          </p>
         )}
         {showing && results.length > 1 && (
           <p>
@@ -221,7 +230,7 @@ export function Summon({
                 onClick={() => recruit(n)}
               >
                 <Sparkles size={17} /> Summon ×{n}
-                <Currency id={7} n={100 * n} />
+                {!practice && <Currency id={7} n={100 * n} />}
               </button>
             ))}
           </div>
@@ -231,7 +240,7 @@ export function Summon({
                 <RotateCcw size={14} /> Back to helm
               </button>
             )}
-            {status === "ready" && (
+            {status === "ready" && (!practice || showing) && (
               <button
                 onClick={() => run(showing ? results.map((d) => d.id) : [11])}
               >
@@ -275,7 +284,9 @@ export function Summon({
           {save.kingdom
             ? "Claim gem towers for daily gems. Guaranteed draws favor missing knights of the rolled rarity."
             : "Earn gems in the Tower."}{" "}
-          Previews and replays are free.
+          {practice
+            ? "Practice knights, XP and guarantees reset when you leave."
+            : "Previews and replays are free."}
         </p>
       </dialog>
       <dialog ref={detail} className="vowDialog" aria-label="Summoned knight">
@@ -286,7 +297,9 @@ export function Summon({
         >
           <X />
         </button>
-        {results[focus] && <Detail pull={results[focus]} inspect={inspect} />}
+        {results.length > 1 && results[focus] && (
+          <Detail pull={results[focus]} inspect={inspect} />
+        )}
       </dialog>
     </main>
   );

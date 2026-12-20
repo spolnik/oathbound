@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { VersionNotice } from "./VersionNotice";
 import { Kingdoms } from "./kingdom/Kingdoms";
 import { Sound } from "./Sound";
@@ -8,14 +8,23 @@ import {
   ChevronRight,
   BookOpen,
   Images,
+  Sparkles,
   Plus,
   Play,
   Castle,
   HardDrive,
 } from "lucide-react";
+import { Summon } from "./Collection";
 import { Gallery } from "./Gallery";
 import { App } from "./App";
-import { type Save, stages, totalCleared, difficulties, cleared } from "./game";
+import {
+  fresh,
+  type Save,
+  stages,
+  totalCleared,
+  difficulties,
+  cleared,
+} from "./game";
 import { Dispatch } from "./kingdom/CampaignMap";
 import { chapters, scenery } from "./game";
 import { enter, readKingdoms, library, type Slot } from "./storage";
@@ -71,6 +80,7 @@ export function Menu({ initial }: { initial: Library }) {
       active = false;
     };
   }, [kingdoms, game]);
+  const [practice, trySummons] = useState(false);
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -96,6 +106,7 @@ export function Menu({ initial }: { initial: Library }) {
     return (
       <Kingdoms quick={kingdoms === "quick"} leave={() => rule(undefined)} />
     );
+  if (practice) return <PracticeHall leave={() => trySummons(false)} />;
   if (gallery)
     return (
       <div className="titleGallery">
@@ -191,6 +202,9 @@ export function Menu({ initial }: { initial: Library }) {
               <button onClick={() => browse(true)}>
                 <Images size={15} /> Gallery
               </button>
+              <button onClick={() => trySummons(true)} disabled={busy}>
+                <Sparkles size={15} /> Try summoning
+              </button>
               <span>Adventure</span>
               {current && (
                 <button
@@ -223,5 +237,56 @@ export function Menu({ initial }: { initial: Library }) {
         {error && <p role="alert">{error}</p>}
       </section>
     </main>
+  );
+}
+
+// This component owns the entire practice session. No slot or world is opened.
+function PracticeHall({ leave }: { leave: () => void }) {
+  const [save, setSave] = useState<Save>(() => ({
+    ...fresh(),
+    kingdom: true,
+    roster: [0, 1, 2, 3],
+  }));
+  const gallery = useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState<number>();
+  return (
+    <div className="practiceHall">
+      <div className="practiceNav">
+        <button className="link" onClick={leave}>
+          <ArrowLeft size={17} /> Main menu
+        </button>
+        <Sound compact />
+      </div>
+      <Summon
+        practice
+        save={save}
+        update={(change) => {
+          const draft = structuredClone(save);
+          change(draft);
+          draft.shards = save.shards;
+          setSave(draft);
+        }}
+        inspect={(id) => {
+          select(id);
+          gallery.current?.showModal();
+        }}
+      />
+      <dialog
+        className="practiceBook"
+        aria-label="Practice gallery"
+        ref={gallery}
+        onClose={() => select(undefined)}
+      >
+        <div className="titleGallery">
+          <button className="link" onClick={() => gallery.current?.close()}>
+            <ArrowLeft size={17} /> Back to summoning
+          </button>
+          {selected !== undefined && (
+            <Gallery save={save} initialKnight={selected} />
+          )}
+        </div>
+      </dialog>
+      <VersionNotice />
+    </div>
   );
 }

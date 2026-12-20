@@ -100,14 +100,16 @@ function encounter(id: number) {
 }
 type View = "all" | "knights" | "enemies";
 export function Gallery({
+  initialKnight,
   save,
   inspect,
 }: {
+  initialKnight?: number;
   save?: Save;
   inspect?: (id: number) => void;
 }) {
   const preview = useRef<((index: number) => void) | null>(null);
-  const [selected, select] = useState(save?.team[0] ?? 0);
+  const [selected, select] = useState(initialKnight ?? save?.team[0] ?? 0);
   const [realm, setRealm] = useState(0);
   const [view, setView] = useState<View>("knights");
   const [rank, setRank] = useState(-1);
