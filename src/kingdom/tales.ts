@@ -193,6 +193,7 @@ export function auguries(
       const p = w.sides[site.owner];
       const loss = Math.min(75, p.save.gold);
       p.save.gold -= loss;
+      site.repairsUntil = w.day + 2;
       announce(
         names[b.id] + " raided " + site.name + " for " + loss + " gold.",
       );

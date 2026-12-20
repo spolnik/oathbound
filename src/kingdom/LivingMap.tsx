@@ -12,6 +12,8 @@ import {
 import { climate, district } from "./climate";
 import { randomFor } from "./land";
 import { loadArt, stamp } from "./paint";
+import type { Kind } from "./realms";
+import { ForgeLight } from "./MapIndustry";
 import "./living.css";
 
 type Sky = ReturnType<typeof climate>;
@@ -19,10 +21,16 @@ type District = NonNullable<ReturnType<typeof district>>;
 
 export function Hamlet({
   site,
+  kind,
+  repairs,
+  isolated,
   width,
   id,
 }: {
   site: District;
+  kind: Kind;
+  repairs: boolean;
+  isolated: boolean;
   width: number;
   id: number;
 }) {
@@ -67,7 +75,7 @@ export function Hamlet({
             stamp(g, art, "props", 8, sign * span * 0.51, 9, 36);
           }
         }
-        if (works) {
+        if (works || repairs) {
           g.translate(span, -16);
           g.strokeStyle = "#452814";
           g.lineWidth = 5;
@@ -97,16 +105,63 @@ export function Hamlet({
     return () => {
       alive = false;
     };
-  }, [homes, defenses, works, span]);
+  }, [homes, defenses, works, repairs, span]);
   return (
     <div
       className="hamlet"
       aria-hidden="true"
       data-growth={homes}
+      data-production={kind}
+      data-repairs={repairs || undefined}
+      data-isolated={isolated || undefined}
       data-defenses={defenses}
       data-works={works || undefined}
     >
       <canvas ref={ref} width={380} height={180} />
+      {kind === "V" && !isolated && !unrest && (
+        <div
+          className="millYard"
+          style={{ left: id % 2 ? -span - 25 : span - 19 }}
+        >
+          <svg width="51" height="74" viewBox="0 0 51 74">
+            <ellipse cx="27" cy="68" rx="24" ry="5" fill="#220f0a91" />
+            <path
+              fill="#d1ad81"
+              stroke="#432619"
+              strokeWidth="2"
+              d="M11 68L16 29H35L40 68Q24 73 11 68Z"
+            />
+            <path fill="#826249" d="M29 30H35L39 68L32 69Z" />
+            <path
+              fill="#943c24"
+              stroke="#49231a"
+              strokeWidth="1.5"
+              d="M12 30L26 12L39 30Z"
+            />
+            <path
+              fill="#3c2117"
+              d="M21 69V58Q25 51 30 58V69ZM21 45V37H27V45Z"
+            />
+            <path stroke="#63391d" strokeWidth="2" d="M12 51H39M15 31H35" />
+            <g className="millSails">
+              {[0, 90, 180, 270].map((a) => (
+                <g key={a} transform={"rotate(" + a + " 25 31)"}>
+                  <path
+                    d="M25 31V4H32V25H25"
+                    fill="#ffe1a4"
+                    stroke="#462512"
+                    strokeWidth="1.4"
+                  />
+                  <path d="M25 9H32M25 14H32M25 19H32" stroke="#9e6435" />
+                </g>
+              ))}
+              <circle cx="25" cy="31" r="3" fill="#dec484" stroke="#3b241b" />
+            </g>
+          </svg>
+        </div>
+      )}
+      {kind === "O" && !unrest && <ForgeLight />}
+      {kind === "W" && !unrest && <span className="millFoam" />}
       <span
         className={"hearth " + (unrest ? "unrest" : "")}
         style={{ left: -span * 0.31, top: -width * 0.54 }}
@@ -128,12 +183,12 @@ export function Hamlet({
           }}
         />
       ))}
-      {!unrest && (
+      {(!unrest || repairs) && (
         <div
           className="workers"
           style={{ width: span * 1.5, left: -span * 0.75 }}
         >
-          {[0, 1].map((n) => (
+          {(repairs ? [0, 1, 2] : isolated ? [0] : [0, 1]).map((n) => (
             <i
               key={n}
               style={{ background: color, animationDelay: -(id + n * 4) + "s" }}

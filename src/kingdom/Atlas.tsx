@@ -41,6 +41,7 @@ import {
   scoutClash,
   navigation,
   observed,
+  currentSight,
   left,
   threatened,
   locationName,
@@ -52,6 +53,10 @@ import { travel, randomFor, banks, hallIndex } from "./land";
 import { district as grandRegion } from "./grand";
 import { loadArt, position, drawCountry, sizeOf, tw, th, haze } from "./paint";
 import "./atlas.css";
+import { atlasDetail } from "./atlasDetail";
+import { loadLandmarks } from "./landmarks";
+import { readSociety } from "./economy";
+import { MapWard, loadWard, RoadFreight } from "./MapIndustry";
 import { Hamlet, Skies } from "./LivingMap";
 import { district, climate } from "./climate";
 
@@ -84,12 +89,14 @@ const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function fog(
   canvas: HTMLCanvasElement,
+  tint: HTMLCanvasElement,
   w: World,
   nav: ReturnType<typeof navigation>,
 ) {
   const ctx = canvas.getContext("2d")!,
     b = nav.board,
     { cols, rows } = b;
+  const lit = currentSight(w, 0);
   const scale = 5;
   canvas.width = cols * scale;
   canvas.height = rows * scale;
@@ -107,7 +114,7 @@ function fog(
       g.beginPath();
       g.arc(x + 2.5, y + 2.5, 3 + r() * 7, 0, Math.PI * 2);
       g.fill();
-    } else if (!observed(w, 0, b.ids[k]) && b.ids[k] !== home[1]) {
+    } else if (!lit[k] && b.ids[k] !== home[1]) {
       g.fillStyle = "#09122a6b";
       g.fillRect(x, y, scale, scale);
     }
@@ -126,20 +133,24 @@ function fog(
       j % 3 ? "#61788844" : "#080715ab",
     );
   ctx.globalCompositeOperation = "source-over";
+  // Mark contested ground underneath the scenery. Fog stays over both.
+  tint.width = canvas.width;
+  tint.height = canvas.height;
+  const border = tint.getContext("2d")!;
   for (let k = 0; k < b.ids.length; k++) {
     const area = b.region[k];
     if (!nav.allowed[k] || !nav.areas.has(area) || !nav.sites.has(area))
       continue;
     const x = (k % cols) * scale,
       y = Math.floor(k / cols) * scale;
-    ctx.fillStyle = "#a52b241f";
-    ctx.fillRect(x, y, scale, scale);
-    ctx.fillStyle = "#ec8b5569";
+    border.fillStyle = "#a52b241f";
+    border.fillRect(x, y, scale, scale);
+    border.fillStyle = "#ec8b5569";
     for (const delta of [-1, 1]) {
       if (b.region[k + delta] !== area)
-        ctx.fillRect(x + (delta > 0 ? scale - 1 : 0), y, 1, scale);
+        border.fillRect(x + (delta > 0 ? scale - 1 : 0), y, 1, scale);
       if (b.region[k + delta * cols] !== area)
-        ctx.fillRect(x, y + (delta > 0 ? scale - 1 : 0), scale, 1);
+        border.fillRect(x, y + (delta > 0 ? scale - 1 : 0), scale, 1);
     }
   }
 }
@@ -301,11 +312,16 @@ export function Atlas({
     enemy = rival.position;
   const box = useRef<HTMLDivElement>(null),
     stage = useRef<HTMLDivElement>(null);
+  const detail = useRef<ReturnType<typeof atlasDetail> | null>(null),
+    scenery = useRef<HTMLCanvasElement>(null);
   const ground = useRef<HTMLCanvasElement>(null),
+    guardTint = useRef<HTMLCanvasElement>(null),
     veil = useRef<HTMLCanvasElement>(null),
     mini = useRef<HTMLCanvasElement>(null);
   const our = useRef<HTMLDivElement>(null),
     their = useRef<HTMLDivElement>(null);
+  const [ward, setWard] = useState<Awaited<ReturnType<typeof loadWard>>>();
+  const ironhold = w.chapter === 0 && readSociety(w, 0).house === "human";
   const [table, openTable] = useState(false);
   const [loaded, show] = useState(false),
     [overview, toggle] = useState(true);
@@ -341,6 +357,9 @@ export function Atlas({
     x = limit(x, dx, W - dx);
     y = limit(y, dy, H - dy);
     view.current = { x, y, z };
+    detail.current?.show(x, y, dx, dy, z);
+    stage.current.dataset.zoom =
+      z < 0.63 ? "far" : z > 1.13 ? "near" : "travel";
     const st = stage.current.style;
     st.transform =
       "translate3d(" +
@@ -422,10 +441,17 @@ export function Atlas({
   }
   useEffect(() => {
     let alive = true;
-    loadArt()
-      .then((a) => {
+    Promise.all([
+      loadArt(),
+      b.chapter === 0 ? loadLandmarks() : undefined,
+      ironhold ? loadWard() : undefined,
+    ])
+      .then(([a, landmarks, sheet]) => {
         if (!alive || !ground.current) return;
-        drawCountry(ground.current, b, a);
+        const painted = drawCountry(ground.current, b, a, landmarks, !!sheet);
+        detail.current = atlasDetail(scenery.current!, painted, ground.current);
+        camera();
+        setWard(sheet);
         show(true);
       })
       .catch(() => {
@@ -436,8 +462,19 @@ export function Atlas({
       });
     return () => {
       alive = false;
+      detail.current = null;
     };
-  }, [b]);
+  }, [b, ironhold]);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () =>
+      play(
+        !motion.matches &&
+          localStorage.getItem("oathbound-map-motion") !== "off",
+      );
+    motion.addEventListener("change", change);
+    return () => motion.removeEventListener("change", change);
+  }, []);
   useLayoutEffect(() => {
     const el = box.current!;
     function wheel(e: WheelEvent) {
@@ -473,7 +510,8 @@ export function Atlas({
   useLayoutEffect(() => {
     focus(
       (recenter > 0 &&
-        (roadBadge(w, selected) ||
+        (nav.sites.has(selected) ||
+          roadBadge(w, selected) ||
           storySites.has(selected) ||
           selected === w.opening?.report?.at ||
           selected === w.opening?.mill ||
@@ -493,7 +531,7 @@ export function Atlas({
     );
   }, [recenter, p]);
   useLayoutEffect(() => {
-    fog(veil.current!, w, nav);
+    fog(veil.current!, guardTint.current!, w, nav);
     const place = (el: HTMLDivElement, id: number) => {
       const { x, y } = position(b, id);
       el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
@@ -506,7 +544,7 @@ export function Atlas({
     camera();
     if (!mini.current) return;
     const g = mini.current.getContext("2d")!;
-    g.drawImage(ground.current!, 0, 0, 315, 195);
+    g.drawImage(detail.current?.mini ?? ground.current!, 0, 0, 315, 195);
     g.drawImage(veil.current!, 0, 0, 315, 195);
     function marker(id: number, color: string, size: number) {
       const { x, y } = position(b, id);
@@ -738,8 +776,26 @@ export function Atlas({
           style={{ width: W, height: H }}
         >
           <canvas className="country" ref={ground} />
+          <canvas className="guardTerrain" ref={guardTint} aria-hidden="true" />
+          <canvas className="mapDetail" ref={scenery} aria-hidden="true" />
           <div className="wind" />
+          <RoadFreight w={w} nav={nav} />
           <div className="riverLight" aria-hidden="true">
+            {w.chapter !== 5 &&
+              b.crossings.map((row) => {
+                const { center, width } = banks(w.chapter, row + 3.5, cols);
+                return (
+                  <span
+                    key={row}
+                    className="rapidMist"
+                    style={{
+                      left: (center + 0.5 - width * 0.7) * tw,
+                      width: width * 1.4 * tw,
+                      top: (row + 4) * th,
+                    }}
+                  />
+                );
+              })}
             {Array.from({ length: rows }, (_, j) => {
               if (b.crossings.some((k) => Math.abs(k - j) < 2)) return null;
               const { center, width } = banks(w.chapter, j, cols);
@@ -772,7 +828,18 @@ export function Atlas({
                   pointerEvents: "none",
                 }}
               >
-                <Hamlet id={id} site={site} width={sizeOf(v.kind)} />
+                {ward && id === home[0] ? (
+                  <MapWard w={w} sheet={ward} />
+                ) : (
+                  <Hamlet
+                    id={id}
+                    site={site}
+                    kind={v.kind}
+                    repairs={(v.repairsUntil ?? 0) > w.day}
+                    isolated={nav.supply.isolated.includes(id)}
+                    width={sizeOf(v.kind)}
+                  />
+                )}
               </div>
             );
           })}
@@ -833,6 +900,17 @@ export function Atlas({
                 }
                 style={{ left: x, top: y, width: size, height: size * 0.93 }}
                 data-site={id}
+                data-important={
+                  !!(
+                    v.kind === "C" ||
+                    v.kind === "P" ||
+                    goal ||
+                    seat ||
+                    tag ||
+                    grain >= 0 ||
+                    id === p
+                  ) || undefined
+                }
                 aria-label={
                   (v.kind === "C"
                     ? v.name
@@ -1210,7 +1288,7 @@ export function Atlas({
       {table && !journey && ground.current && veil.current && (
         <WarTable
           {...{ w, nav, selected }}
-          ground={ground.current}
+          ground={detail.current?.mini ?? ground.current}
           veil={veil.current}
           leave={() => openTable(false)}
           lead={(id) => {

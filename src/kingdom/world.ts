@@ -419,13 +419,10 @@ export function locationName(w: World, id: number) {
   const b = land(w.chapter, w.seed, w.grand);
   return siteAt(w, id)?.name ?? terrainNames[b.surface[b.at(id)]];
 }
-export function navigation(w: World, s: Side) {
-  const p = w.sides[s],
-    board = land(w.chapter, w.seed, w.grand),
-    allowed = new Uint8Array(board.ids.length);
+function illuminate(board: ReturnType<typeof land>, allowed: Uint8Array) {
   const { cols, rows } = board;
   const cell = (x: number, y: number) => x + y * cols;
-  const light = (k: number, r: number) => {
+  return (k: number, r: number) => {
     const x = k % cols,
       y = Math.floor(k / cols);
     for (let j = Math.max(0, y - r); j <= Math.min(rows - 1, y + r); j++) {
@@ -437,6 +434,25 @@ export function navigation(w: World, s: Side) {
       );
     }
   };
+}
+// Rasterize each watch radius once. The explored mask in navigation also
+// includes remembered ground and must never be treated as live intelligence.
+export function currentSight(w: World, s: Side) {
+  const board = land(w.chapter, w.seed, w.grand);
+  const lit = new Uint8Array(board.ids.length);
+  const light = illuminate(board, lit);
+  const p = w.sides[s];
+  for (const a of armies(p)) light(board.at(a.position), sightRadius(p));
+  w.map.forEach((v, id) => {
+    if (v.owner === s) light(board.points[id], 11);
+  });
+  return lit;
+}
+export function navigation(w: World, s: Side) {
+  const p = w.sides[s],
+    board = land(w.chapter, w.seed, w.grand),
+    allowed = new Uint8Array(board.ids.length);
+  const light = illuminate(board, allowed);
   for (const v of p.seen) light(board.points[v], v === home[other(s)] ? 4 : 7);
   for (const k of p.scouted ?? []) light(k, 17);
   for (const a of armies(p)) light(board.at(a.position), sightRadius(p));
@@ -1018,6 +1034,9 @@ function claim(w: World, s: Side, i: number, cleared = false) {
       treasury.gold -= stolen;
       note(w, "Raid at " + v.name + " · " + stolen + " gold taken.");
     }
+    // Overnight salvage after fighting over a developed holding is visual.
+    // Income still follows the road network from the moment of capture.
+    if (cleared && v.owner !== null) v.repairsUntil = w.day + 2;
     delete v.trap;
     v.owner = s;
     reconcile(w, (t) => note(w, t));

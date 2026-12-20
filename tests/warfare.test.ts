@@ -92,6 +92,7 @@ describe("Territorial warfare", () => {
     ).toBe(true);
     expect(w.map[site].owner).toBe(0);
     expect(w.map[site].fortified).toBeUndefined();
+    expect(w.map[site].repairsUntil).toBe(w.day + 2);
   });
   it("counts walkable steps to supporting commanders and respects cliffs", () => {
     const w = startWorld(0),

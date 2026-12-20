@@ -1407,6 +1407,9 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {visible && income && (v.repairsUntil ?? 0) > w.day && (
+        <p>Repairs until day {v.repairsUntil} · Production continues.</p>
+      )}
       {w.grand &&
         v.owner === 0 &&
         income &&

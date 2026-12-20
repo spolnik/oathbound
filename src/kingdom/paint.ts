@@ -1,5 +1,7 @@
+import type { Decoration } from "./atlasDetail";
 import { type Land, randomFor, banks, noise } from "./land";
 import { castleTown } from "./citadels";
+import { landmarks, paintLandmark } from "./landmarks";
 import { home } from "./realms";
 
 export const tw = 38,
@@ -130,7 +132,14 @@ function stroke(g: Context, width: number, color: string) {
   g.lineWidth = width;
   g.stroke();
 }
-export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
+export function drawCountry(
+  canvas: HTMLCanvasElement,
+  b: Land,
+  a: Art,
+  illustrations?: HTMLImageElement,
+  liveCapital = false,
+) {
+  const special = illustrations ? landmarks(b) : new Map<number, number>();
   const g = canvas.getContext("2d", { alpha: false })!;
   const c = b.chapter,
     r = randomFor(991 + c * 131),
@@ -138,7 +147,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
   const W = tw * cols,
     H = th * rows,
     point = (k: number) => project(k, cols);
-  const ratio = b.grand ? (window.innerWidth < 900 ? 0.5 : 0.7) : 1;
+  const ratio = b.grand ? (window.innerWidth < 900 ? 0.42 : 0.54) : 1;
   canvas.width = W * ratio;
   canvas.height = H * ratio;
   g.scale(ratio, ratio);
@@ -198,6 +207,31 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
     if (kind === "heath")
       haze(g, x, y, 53, 40, c === 2 ? "#6376987a" : "#98633384");
     if (kind === "wood" || kind === "rock") haze(g, x, y, 67, 54, "#081a21ba");
+  }
+  // Light the districts as large masses so the same roads and trees keep
+  // their relief when the player pulls out to the strategic view.
+  if (b.grand && c === 0) {
+    for (const v of map) {
+      const px = (10.5 + 13.5 * v.x) * tw,
+        py = (10.5 + 13.5 * v.z) * th;
+      const tint =
+        v.x === 7 || v.x === 8
+          ? "#5fc9cc48"
+          : v.x < 7
+            ? v.z < 3
+              ? "#c4daef59"
+              : v.z > 5
+                ? "#db943952"
+                : v.x <= 2
+                  ? "#a8cd5d42"
+                  : "#d3804852"
+            : v.x < 12
+              ? "#64416777"
+              : v.z < 3 || v.z > 5
+                ? "#f5ba4263"
+                : "#7e302c73";
+      haze(g, px, py, tw * 14, th * 13, tint);
+    }
   }
   // A continuous river bed with lighter shallows, undercut banks and ripples.
   const edges = (sign: number, y: number) => {
@@ -316,34 +350,24 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
       }
     }
   }
-  for (const j of b.crossings) {
-    const { y } = point(cols * j),
+  const deco: Decoration[] = [];
+  for (const row of b.crossings) {
+    const { y } = point(cols * row),
       l = edges(-1, y) - 24,
       h = edges(1, y) + 24;
-    g.fillStyle = "#09121888";
-    g.fillRect(l, y - 10, h - l, 43);
-    for (let x = l; x < h; x += 9) {
-      g.fillStyle = "#463323";
-      g.fillRect(x, y - 17, 10, 37);
-      g.fillStyle = x % 3 ? "#b28152" : "#976643";
-      g.fillRect(x, y - 18, 8, 35);
-      g.fillStyle = "#ead995";
-      g.fillRect(x, y - 17, 1, 32);
-    }
-    for (const offset of [-23, 12]) {
-      g.fillStyle = "#40271b";
-      g.fillRect(l, y + offset, h - l, 6);
-      g.fillStyle = "#f1c182";
-      g.fillRect(l, y + offset, h - l, 2);
-      for (let x = l; x <= h + 3; x += (h - l) / 5) {
-        g.fillStyle = "#422c21";
-        g.fillRect(x - 4, y + offset - 4, 8, 13);
-        dot(g, x, y + offset - 4, 4, 3, "#dcc192");
-      }
-    }
+    const x = (l + h) / 2;
+    haze(g, x + 4, y + 12, (h - l) * 0.76, 44, "#040711cd");
+    deco.push({ x, y: y + 19, paint: (ctx) => bridge(ctx, l, h, y, c) });
+    if (c === 5) continue;
+    const rapidY = y + th * 3.5;
+    const low = edges(-1, rapidY),
+      high = edges(1, rapidY);
+    deco.push({
+      x: (low + high) / 2,
+      y: rapidY,
+      paint: (ctx) => rapids(ctx, low, high, rapidY),
+    });
   }
-  type Decoration = { y: number; paint: () => void };
-  const deco: Decoration[] = [];
   for (const [k, v] of b.surface.entries()) {
     const { x, y } = point(k);
     if (v === "rock" || v === "wood") {
@@ -377,16 +401,18 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
         py = y + 18 + r() * 12;
       haze(g, x + 14, y + 3, w * 0.72, w * 0.35, "#060f19cc");
       deco.push({
+        x,
         y,
-        paint: () => stamp(g, a, "wilds", index, px, py, w, k % 2 === 1),
+        paint: (g) => stamp(g, a, "wilds", index, px, py, w, k % 2 === 1),
       });
     } else if (v === "heath" && r() > 0.58) {
       if (c !== 5 && r() > 0.48) {
         const width = 32 + r() * 45;
         haze(g, x + 8, y, width * 0.75, width * 0.32, "#070f16aa");
         deco.push({
+          x,
           y,
-          paint: () =>
+          paint: (g) =>
             stamp(
               g,
               a,
@@ -399,10 +425,12 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
         });
         continue;
       }
+      const width = 21 + r() * 16;
       deco.push({
+        x,
         y,
-        paint: () =>
-          stamp(g, a, "wilds", c === 5 ? 8 : 6, x + 6, y + 6, 21 + r() * 16),
+        paint: (g) =>
+          stamp(g, a, "wilds", c === 5 ? 8 : 6, x + 6, y + 6, width),
       });
     } else if (v === "grass" && r() < 0.21) {
       const clr =
@@ -428,6 +456,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
     if (v.kind === "P") return;
     const { x, y } = position(b, i),
       w = sizeOf(v.kind);
+    const landmark = special.get(i);
     const tex = (
       { V: 1, W: 2, G: 3, S: 4, O: 5, B: 6, R: 7, H: 8 } as Partial<
         Record<string, number>
@@ -450,7 +479,12 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
             : v.kind === "F"
               ? 8
               : -1;
-    if (v.kind === "V" || v.kind === "W" || v.kind === "C") {
+    const keep = liveCapital && i === home[0];
+    if (
+      !keep &&
+      (landmark === undefined || landmark === 6 || landmark === 8) &&
+      (v.kind === "V" || v.kind === "W" || v.kind === "C")
+    ) {
       const side = i % 2 === 0 ? -1 : 1;
       const bx = x + side * w * 0.58,
         by = y - 24;
@@ -475,8 +509,9 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
       }
       g.restore();
       deco.push({
+        x: bx,
         y: by,
-        paint: () =>
+        paint: (g) =>
           stamp(
             g,
             a,
@@ -488,18 +523,52 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
           ),
       });
     }
-    if (v.kind === "C" || v.kind === "F" || v.kind === "D") {
+    if (!keep && (v.kind === "C" || v.kind === "F" || v.kind === "D")) {
       for (const side of [-1, 1])
         deco.push({
+          x,
           y: y + 3,
-          paint: () => stamp(g, a, "props", 8, x + side * w * 0.3, y + 1, 36),
+          paint: (g) => stamp(g, a, "props", 8, x + side * w * 0.3, y + 1, 36),
         });
     }
+    if (keep) return;
     haze(g, x + 12, y - 26, w * 0.76, w * 0.43, "#15130de6");
     haze(g, x + 25, y - 23, w * 0.51, w * 0.31, "#08090aff");
+    if (landmark !== undefined && illustrations) {
+      const town = castleTown(c, i);
+      // A town retains its battlements. The Free City's workshop can be a
+      // different resource on a seeded road so preserve its resource sprite.
+      const companion = town || landmark === 3;
+      deco.push({
+        x,
+        y: y - 5,
+        paint: (g) => {
+          if (companion)
+            stamp(
+              g,
+              a,
+              index >= 0 ? "keeps" : "buildings",
+              index >= 0 ? index : (tex ?? 0),
+              x + 27,
+              y - 9,
+              w * 0.84,
+            );
+          paintLandmark(
+            g,
+            illustrations,
+            landmark,
+            x - (companion ? w * 0.32 : 0),
+            y - 3,
+            companion ? w * 0.68 : w * 1.04,
+          );
+        },
+      });
+      return;
+    }
     deco.push({
+      x,
       y: y - 5,
-      paint: () =>
+      paint: (g) =>
         stamp(
           g,
           a,
@@ -511,7 +580,7 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
         ),
     });
   });
-  deco.sort((a, b) => a.y - b.y).forEach((d) => d.paint());
+
   // Cooler canopy shade against clearings lit from the west.
   for (let i = 0; i < 91; i++)
     haze(
@@ -523,4 +592,118 @@ export function drawCountry(canvas: HTMLCanvasElement, b: Land, a: Art) {
       i % 3 ? "#08193339" : "#ffc16333",
     );
   canvas.dataset.terrain = "ready";
+  return deco;
+}
+
+function bridge(g: Context, l: number, h: number, y: number, chapter: number) {
+  const r = randomFor(Math.round(y) + chapter),
+    snow = chapter === 2;
+  g.save();
+  g.translate(l, y);
+  const span = h - l,
+    n = Math.ceil(span / 8),
+    w = span / n;
+  // The deck arches between the abutments. Break up the boards and their nail lines.
+  const lift = (x: number) => -6 * Math.sin((x / span) * Math.PI);
+  for (let i = 0; i < n; i++) {
+    const x = i * w,
+      t = lift(x) + r() * 0.85;
+    g.fillStyle = "#2a1812";
+    g.fillRect(x, t - 17, w + 1, 43);
+    g.fillStyle = ["#573623", "#71432b", "#704229"][i % 3];
+    g.fillRect(x, t + 16, w - 0.8, 8);
+    g.fillStyle = ["#895532", "#aa774c", "#af7644", "#925c3a"][
+      Math.floor(r() * 4)
+    ];
+    g.fillRect(x, t - 18, w - 0.6, 36);
+    g.fillStyle = "#ffd79287";
+    g.fillRect(x, t - 18, 1, 36);
+    for (let j = 0; j < 7; j++) {
+      g.fillStyle = j % 3 ? "#33160644" : "#ffd2876b";
+      g.fillRect(x + r() * w, t - 17 + r() * 27, 0.8, 2 + r() * 8);
+    }
+    for (const dir of [-1, 1]) {
+      g.fillStyle = "#ffdd9170";
+      g.fillRect(x, t + dir * 6, w, 2.4);
+      dot(g, x + w / 2, t + dir * 14, 1.2, 0.95, "#281911");
+    }
+  }
+  for (const dir of [-1, 1]) {
+    const rail = dir * 18 - 7;
+    for (const [color, off, width] of [
+      ["#291910", 2, 6],
+      ["#81542f", 1, 3],
+      [snow ? "#fff" : "#ecc185", 0, 1.6],
+    ] as const) {
+      g.beginPath();
+      for (let x = 0; x <= span; x++) g.lineTo(x, rail + off + lift(x));
+      stroke(g, width, color);
+    }
+    for (let i = 0; i <= 6; i++) {
+      const x = (span * i) / 6,
+        t = rail + lift(x);
+      if (i > 0 && i < 6) {
+        g.fillStyle = "#422414";
+        g.fillRect(x - 3, t - 3, 6, 16);
+        g.fillStyle = "#af7040";
+        g.fillRect(x - 2, t, 2, 11);
+        dot(g, x, t - 3, 3.8, 2, snow ? "#dceaff" : "#e7c182");
+        continue;
+      }
+      // Paired cut-stone piers and a brass lantern on each approach.
+      dot(g, x + 4, t + 13, 17, 6, "#15100b80");
+      for (let k = 0; k < 4; k++) {
+        const d = k === 0 || k === 3 ? 10 : 8,
+          v = t + 8 - k * 6;
+        g.fillStyle = "#3a302c";
+        g.fillRect(x - d, v, 2 * d, 7);
+        g.fillStyle = "#716358";
+        g.fillRect(x - d, v, d * 1.35, 6);
+        g.fillStyle = "#a7977e";
+        g.fillRect(x - d, v, d * 0.63, 6);
+        g.fillStyle = snow ? "#eefbff" : "#cdba92";
+        g.fillRect(x - d, v, 2 * d, 1.5);
+      }
+      g.fillStyle = "#251912";
+      g.fillRect(x - 5, t - 22, 10, 12);
+      g.fillStyle = "#fdb432";
+      g.fillRect(x - 3, t - 21, 6, 9);
+      g.beginPath();
+      g.moveTo(x - 7, t - 21);
+      g.lineTo(x, t - 29);
+      g.lineTo(x + 7, t - 21);
+      g.fillStyle = "#342225";
+      g.fill();
+      haze(g, x, t - 17, 21, 22, "#ff6e0eeb");
+      dot(g, x, t - 17, 2, 4, "#fff8b6");
+    }
+  }
+  g.restore();
+}
+function rapids(g: Context, l: number, h: number, y: number) {
+  const r = randomFor(Math.round(y));
+  const width = h - l;
+  const rift = (u: number) => y + Math.sin(u * 11) * 4 + Math.cos(u * 29) * 2;
+  for (let x = l; x < h; x += 2) {
+    const u = (x - l) / width,
+      t = rift(u),
+      fall = 5 + r() * 14;
+    g.fillStyle = "#0a222e8a";
+    g.fillRect(x, t - 7, 3, 14);
+    g.fillStyle = r() < 0.5 ? "#c2fffa90" : "#8edbd9a8";
+    g.fillRect(x, t, 2.2, fall);
+    g.fillStyle = "#ddfcffbf";
+    g.fillRect(x, t, 2, 2);
+    dot(g, x, t + fall, 4 + r() * 4, 2 + r() * 4, "#b6f4f56b");
+    dot(g, x, t + fall + r() * 12, r() * 4, 1, "#e8ffffba");
+  }
+  for (let i = 0; i < 32; i++) {
+    const u = i < 22 ? (i % 2 ? r() * 0.31 : 1 - r() * 0.29) : r();
+    const x = l + width * u,
+      t = rift(u) - r() * 9,
+      a = 2 + r() * 7;
+    dot(g, x, t, a, a * 0.7, "#132127");
+    dot(g, x - 1, t - 2, a * 0.9, a * 0.52, "#47514a");
+    dot(g, x - a * 0.3, t - 3, a * 0.55, a * 0.31, "#b5b69a");
+  }
 }

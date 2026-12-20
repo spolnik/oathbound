@@ -2456,6 +2456,9 @@ for (const tier of [1, 2, 3])
     if (tier === 2) {
       await info.getByRole("button", { name: "Quarry" }).click();
       await expect(page.locator(".atlasStage")).toBeVisible();
+      await expect(
+        page.locator(".mapPlace[aria-pressed=true]"),
+      ).toBeInViewport();
     }
     expect(errors).toEqual([]);
   });
@@ -2503,4 +2506,100 @@ test("Ironhold construction works in the illustrated fallback without WebGL", as
   await expect(town.locator("[data-state=building]")).toBeInViewport();
   await town.screenshot({ path: ".cache/ward-flat-touch.jpg" });
   expect(errors).toEqual([]);
+});
+
+test("Ironhold mirrors the keep and freight routes at all three map scales", async ({
+  page,
+}) => {
+  const book = emptyBook(),
+    w = startWorld(0, false, false, undefined, "Highroad", 2, true);
+  book.games[0] = w;
+  const p = w.sides[0],
+    gold = w.opening!.payroll;
+  p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.castleTier = 3;
+  p.upgrades = Object.fromEntries(p.built.map((i) => [i, i === 3 ? 2 : 3]));
+  p.work = { id: 3, ready: 3 };
+  for (const id of [gold, 19, 74, 95, w.opening!.mill]) {
+    w.map[id].owner = 0;
+    p.seen.push(id);
+  }
+  w.map[gold].repairsUntil = 3;
+  await page.setViewportSize({ width: 1550, height: 940 });
+  await seedWorld(page, book);
+  const click = (label: string) => button(page, label).click();
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  const stage = page.locator(".overland"),
+    ward = page.locator(".mapWard");
+  await expect(ward).toHaveAttribute("data-tier", "3");
+  await expect(ward).toHaveAttribute("data-plots", "0,1,2,3,4,5,6,7,8");
+  await expect(ward).toHaveAttribute("data-project", "3");
+  await expect(ward.locator(".smithLight")).toBeAttached();
+  const freight = page.locator(
+    "[data-loading='" + gold + "'][data-delivery='18']",
+  );
+  await expect(freight).toHaveCount(1);
+  await expect(page.locator("[data-repairs=true]")).toHaveCount(1);
+  await expect(page.locator(".millYard")).toHaveCount(1);
+  await click("Map animation");
+  await expect(freight).toHaveCSS("animation-play-state", "paused");
+  const checkFrame = async () => {
+    const result = await freight.evaluate((el) => {
+      const stage = el.closest(".overland") as HTMLElement;
+      const frame = stage.getBoundingClientRect(),
+        zoom = frame.width / stage.clientWidth;
+      const rect = el.getBoundingClientRect();
+      const path = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path",
+      );
+      path.setAttribute("d", getComputedStyle(el).offsetPath.split('"')[1]);
+      const at = path.getPointAtLength(
+        (parseFloat(getComputedStyle(el).offsetDistance) *
+          path.getTotalLength()) /
+          100,
+      );
+      const canvas = stage.querySelector(".mapDetail") as HTMLCanvasElement;
+      return {
+        error: Math.hypot(
+          (rect.x + rect.width * 0.5 - frame.x) / zoom - at.x,
+          (rect.y + rect.height * 0.77 - frame.y) / zoom - at.y,
+        ),
+        pixels: canvas.width * canvas.height,
+        sprites: Number(canvas.dataset.painted),
+      };
+    });
+    expect(result.error).toBeLessThan(3);
+    expect(result.pixels).toBeLessThanOrEqual(4000000);
+    expect(result.sprites).toBeGreaterThan(0);
+    return result;
+  };
+  const travel = await checkFrame();
+  await page.screenshot({ path: ".cache/ironhold-industries.jpg" });
+  for (let i = 0; i < 4; i++) await click("Zoom in");
+  await expect(stage).toHaveAttribute("data-zoom", "near");
+  expect((await checkFrame()).sprites).toBeLessThan(travel.sprites);
+  await click("Find home castle");
+  await page.screenshot({ path: ".cache/ironhold-gate.jpg" });
+  await page.locator(".mapPlace[data-site='" + gold + "']").focus();
+  await page.locator(".mapPlace[data-site='" + gold + "']").press("Enter");
+  await expect(page.locator(".destination")).toContainText(
+    "Repairs until day 3",
+  );
+  await page.screenshot({ path: ".cache/ironhold-zoom.jpg" });
+  for (let i = 0; i < 6; i++) await click("Zoom out");
+  await expect(stage).toHaveAttribute("data-zoom", "far");
+  await expect(freight).toBeHidden();
+  await page.screenshot({ path: ".cache/ironhold-routes.jpg" });
+  await click("Map animation");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".worldMap")).toHaveAttribute(
+    "data-paused",
+    "true",
+  );
+  await click("End turn");
+  await click("End turn");
+  await expect(page.locator("[data-repairs=true]")).toHaveCount(0);
+  await expect(ward).not.toHaveAttribute("data-project", "3");
 });

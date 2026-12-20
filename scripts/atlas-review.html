@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/crest.svg" />
+    <title>Oathbound · Grand atlas</title>
+    <style>
+      body {
+        margin: 0;
+        background: #101823;
+      }
+      #root .proof {
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      #root .proof .atlas {
+        height: 100%;
+      }
+      .proof .mapStatus {
+        display: none;
+      }
+      .proof header,
+      .proof footer {
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px;
+        background: linear-gradient(#1b2230, #0a1019);
+        border-block: 1px solid #98703b;
+      }
+      .proof header strong {
+        font:
+          600 19px Cinzel,
+          serif;
+        color: #f6d79e;
+        letter-spacing: 1px;
+        margin-right: 16px;
+      }
+      .proof select,
+      .proof header button {
+        font:
+          600 14px Inter,
+          sans-serif;
+        background: #141c27;
+        border: 1px solid #986d3c;
+        color: #eee4d1;
+        border-radius: 4px;
+        padding: 8px;
+        min-height: 40px;
+      }
+      .proof header button[aria-pressed="true"] {
+        color: #ffe1ad;
+        border-color: #ffc273;
+        background: #5d4023;
+      }
+      .proof footer {
+        font:
+          400 13px Inter,
+          sans-serif;
+        color: #c5c6ca;
+        gap: 18px;
+      }
+      .proof a {
+        color: #f4c675;
+      }
+      .proof[data-clean]
+        :is(.mapPlace, .standardBearer, .mapHint, .walkLine, .ridePath) {
+        visibility: hidden;
+      }
+      @media (max-width: 780px) {
+        .proof header {
+          gap: 5px;
+          padding: 6px;
+        }
+        .proof header button {
+          font-size: 12px;
+          padding: 6px 5px;
+        }
+        .proof header strong {
+          display: none;
+        }
+        .proof select {
+          max-width: 49%;
+        }
+        .proof footer {
+          gap: 6px 12px;
+        }
+        .proof footer span {
+          width: 100%;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./atlas-review.tsx"></script>
+  </body>
+</html>

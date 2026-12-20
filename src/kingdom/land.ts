@@ -178,6 +178,7 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
   const crossings: number[] = [];
   const twist = randomFor(salt);
   const roads: number[][] = [];
+  const trackEnds: [number, number][] = [];
   const tracks: { x: number; y: number }[][] = [];
   const paint = (x: number, y: number, kind: Ground) => {
     const k = cell(Math.round(x), Math.round(y));
@@ -281,6 +282,7 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
       }
       roads.push(chain);
       tracks.push(track);
+      trackEnds.push([a, b]);
     }
   // Gate clearings, then impassable building footprints. Highway detours remain open.
   for (const [id, k] of points.entries()) {
@@ -448,6 +450,7 @@ function build(chapter: number, seed = "", attempt = 0, grand = false) {
     surface,
     roads,
     tracks,
+    trackEnds,
     crossings,
     exits,
     finds,

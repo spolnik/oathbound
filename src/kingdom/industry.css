@@ -1,0 +1,168 @@
+/* Economics at travel scale. The overlay never captures a map click. */
+.mapWard,
+.mapWard canvas,
+.roadFreight,
+.roadFreight > div,
+.smithLight,
+.smithLight i {
+  position: absolute;
+  pointer-events: none;
+}
+.mapWard canvas {
+  width: 330px;
+  height: 270px;
+  left: -165px;
+  top: -255px;
+  filter: drop-shadow(5px 8px 5px #1a100b93);
+}
+.roadFreight {
+  inset: 0;
+}
+.roadFreight > div {
+  width: 41px;
+  height: 27px;
+  left: 0;
+  top: 0;
+  offset-rotate: 0deg;
+  offset-anchor: 50% 77%;
+  filter: drop-shadow(1px 2px 2px #160d0cd9);
+  animation: shipGoods linear infinite;
+}
+@keyframes shipGoods {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  13% {
+    opacity: 1;
+  }
+  81% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.millYard {
+  top: -72px;
+  filter: drop-shadow(2px 4px 2px #18131b7d);
+}
+.millSails {
+  transform-origin: 25px 31px;
+  animation: turnSails linear 11s infinite;
+}
+@keyframes turnSails {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.millFoam {
+  width: 19px;
+  height: 14px;
+  left: 18px;
+  top: -15px;
+  border-radius: 60%;
+  background: radial-gradient(#d8ecffbf, transparent 70%);
+  box-shadow:
+    5px -5px 6px #bddde59c,
+    -6px 6px 3px #abcef673;
+  animation: millSpray 1.7s ease-out infinite;
+}
+@keyframes millSpray {
+  to {
+    transform: translate(-12px, -12px) scale(2);
+    opacity: 0;
+  }
+}
+.hamlet[data-repairs] .workers {
+  top: -8px;
+  transform: translate(31px, -4px) scaleX(0.7);
+}
+.hamlet[data-isolated] .workers i {
+  animation-duration: 16s, 0.4s;
+}
+.smithLight {
+  top: -37px;
+  left: 1px;
+  width: 14px;
+  height: 9px;
+  background: radial-gradient(#fff99e, #ff6617c9, transparent);
+  box-shadow: 0 0 15px 6px #ff5b1d87;
+  border-radius: 50%;
+}
+.mapWard .smithLight {
+  width: 7px;
+  height: 4px;
+}
+.smithLight i {
+  width: 2px;
+  height: 3px;
+  border-radius: 50%;
+  box-shadow: 0 -1px 4px #ff5b13;
+  background: #ffdf91;
+  animation: forgeEmber 1.85s linear infinite;
+}
+@keyframes forgeEmber {
+  50% {
+    transform: translate(4px, -12px);
+  }
+  100% {
+    transform: translate(12px, -29px);
+    opacity: 0;
+  }
+}
+.worldMap[data-paused] :is(.roadFreight > div, .smithLight i) {
+  animation-play-state: paused;
+}
+.overland[data-zoom="far"]
+  :is(
+    .workers,
+    .roadFreight,
+    .millYard,
+    .smithLight,
+    .millFoam,
+    .hearthLight,
+    .hearth,
+    .gateTorches
+  ),
+.overland[data-zoom="far"]
+  .mapPlace:not([data-important], [aria-pressed="true"], :hover, :focus-visible)
+  .mapName {
+  display: none;
+}
+.overland[data-zoom="far"] .pennant {
+  scale: 0.8;
+}
+.overland[data-zoom="travel"] .roadFreight svg {
+  scale: 0.86;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roadFreight > div {
+    offset-distance: 50%;
+  }
+}
+
+.rapidMist {
+  position: absolute;
+  height: 24px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #e0ffff9e, transparent);
+  animation: riverSpray 2.4s ease-out infinite;
+}
+@keyframes riverSpray {
+  0% {
+    transform: translateY(-5px) scale(0.72, 0.45);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(4px, 9px) scale(1.3, 1.8);
+    opacity: 0;
+  }
+}
+.worldMap[data-paused] .rapidMist {
+  animation: none;
+}

@@ -303,7 +303,7 @@ export const regionName = (w: World, e: Story) => {
   const town = w.map[e.home];
   return district(w.chapter, town.x, town.z);
 };
-export function seatOfStory(w: World, e: Story) {
+export function seatOfStory(w: Pick<World, "map">, e: Story) {
   if (e.key !== "city") return e.home;
   // Some older seeds have only weekly combat sites in this district.
   return (

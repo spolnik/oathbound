@@ -1,8 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { keepId } from "./town";
+import { drawDistricts } from "./drawDistricts";
 import { capitalPlots, keepPlot } from "./capital";
 import type { World } from "./world";
-import { centers, w as width, h as height, regions } from "./ward.json";
+import { centers, w as width, h as height } from "./ward.json";
 
 // Offline render of the same capital for browsers without a WebGL context.
 // A single undersized canvas can still show any combination of finished plots.
@@ -86,39 +86,7 @@ export function CapitalPainting({
           context.restore();
         }
       context.drawImage(sheets[0], 0, 0);
-      function tile(key: string, dx = 0, dy = 0) {
-        const [sx, sy, sw, sh, left, top] = (
-          regions as Record<string, number[]>
-        )[key];
-        context!.drawImage(
-          sheets[1],
-          sx,
-          sy,
-          sw,
-          sh,
-          left + dx,
-          top + dy,
-          sw,
-          sh,
-        );
-      }
-      // Composite from the ridge to the outer gate.
-      for (const id of [keepId, 4, 1, 0, 5, 2, 3, 8, 7, 6]) {
-        const p = lots[id];
-        if (ghost === id) {
-          context.globalAlpha = 0.66;
-          tile(id + "-" + p.target);
-          context.globalAlpha = 1;
-        } else if (p.complete) tile(id + "-" + p.level);
-        if (p.active) {
-          const [px, py] = centers[id];
-          tile(
-            "work-" + (id === 6 || id === keepId ? id : 0),
-            px - centers[keepId][0] - (id === keepId ? 100 : 0),
-            py - centers[keepId][1],
-          );
-        }
-      }
+      drawDistricts(context, sheets[1], lots, ghost);
       canvas.dataset.terrain = "ready";
     };
     const observer = new ResizeObserver(draw);
