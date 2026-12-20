@@ -1,4 +1,4 @@
-// Pair the three opening strategies on identical maps and random streams.
+// Compare four opening strategies on identical maps and random streams.
 // Use normal game rules, including losses, fog, available funds and rival turns.
 import { createServer } from "vite";
 const v = await createServer({
@@ -17,6 +17,8 @@ const { enlist, rescue } = await load("tavern");
 const { chooseRoad } = await load("ironhold");
 const { promiseSeat, proclaim, delegates, secureMajority, carryingVote } =
   await load("crown");
+const { atBlockade, imported } = await load("relief");
+const { fortify, hidden } = await load("warfare");
 const { keepTier } = await load("town");
 const original = Math.random;
 
@@ -57,6 +59,10 @@ function trial(seed, veteran, strategy) {
     lossesAfterRout: 0,
     avoided: 0,
     veteranParty: null,
+    ownBlockade: null,
+    firstTierTwo: null,
+    againstGate: null,
+    escortDays: 0,
     firstRecovery: null,
     previousSite: null,
     repeatLosses: 0,
@@ -71,7 +77,8 @@ function trial(seed, veteran, strategy) {
     travel: 0,
   };
   const raid = strategy === "Raider",
-    diplomat = strategy === "Diplomat";
+    diplomat = strategy === "Diplomat",
+    blockade = strategy === "Blockader";
   function decisions() {
     if (w.winner !== undefined || w.pending) return;
     if (p.position === o.mill && !o.millChoice)
@@ -80,6 +87,13 @@ function trial(seed, veteran, strategy) {
       chooseRoad(w, diplomat ? "escort" : "seize");
     if (w.hall.freed || w.day >= 7) enlist(w, "rescue", rescue(w)[0]);
     for (const id of w.hall.oaths ?? []) enlist(w, "oath", id);
+    if (blockade) {
+      // Hold the grain villages with militia while the main company hunts
+      // the relief force. Do not call a council during this experiment.
+      for (const id of c.supply[1])
+        if (w.map[id].owner === 0) fortify(w, 0, id);
+      return;
+    }
     for (const id of c.seats)
       if (diplomat || w.day >= 21) promiseSeat(w, 0, id);
     if (diplomat) secureMajority(w, 0);
@@ -94,6 +108,12 @@ function trial(seed, veteran, strategy) {
       if (dragon) stats.dragonTries++;
       if (q.type === "gate") {
         stats.firstSiege ??= day;
+        if (!q.attacker)
+          stats.againstGate ??= {
+            tier: keepTier(p),
+            villages: c.supply[1].filter((id) => w.map[id].owner === 0).length,
+            cover: !!c.mantlets?.[0],
+          };
         stats.sieges++;
         if (q.attacker) stats.defended++;
       }
@@ -137,7 +157,14 @@ function trial(seed, veteran, strategy) {
         c.pledges[s].length,
       );
     }
-    if (armies(r).some((a) => world.observed(w, 0, a.position)))
+    if (keepTier(p) >= 2) stats.firstTierTwo ??= w.day;
+    if (c.supply[1].every((id) => w.map[id].owner === 0))
+      stats.ownBlockade ??= w.day;
+    if (
+      armies(r).some(
+        (a) => !hidden(r, a.id) && world.observed(w, 0, a.position),
+      )
+    )
       stats.contact ??= w.day;
     if (p.save.roster.some((i) => ranks[i] >= 3 && !initial.includes(i)))
       stats.epic ??= w.day;
@@ -158,7 +185,14 @@ function trial(seed, veteran, strategy) {
     const level =
       p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) / 4;
     const royal = c.seats.filter((id) => w.map[id].owner !== 0);
-    const destination = diplomat && royal.length ? royal : [home[1]];
+    const missing = c.supply[1].filter((id) => w.map[id].owner !== 0);
+    const destination = blockade
+      ? missing.length
+        ? missing
+        : c.supply[1]
+      : diplomat && royal.length
+        ? royal
+        : [home[1]];
     let best = 0,
       target;
     for (const [id, path] of targets) {
@@ -167,7 +201,15 @@ function trial(seed, veteran, strategy) {
       const kind = site?.kind,
         type = world.encounterAt(w, 0, id);
       // A diplomat protects the vote rather than entering a siege mid-ceremony.
-      if (diplomat && type === "gate" && c.ceremony?.side === 0) continue;
+      if (type === "gate" && (blockade || (diplomat && c.ceremony?.side === 0)))
+        continue;
+      if (
+        blockade &&
+        !missing.length &&
+        c.supply[1].includes(p.position) &&
+        !(type === "field" && atBlockade(w, 1, id))
+      )
+        continue;
       if (type === "field" && world.avoidClash(w, 0, id)) {
         stats.avoided++;
         continue;
@@ -188,6 +230,9 @@ function trial(seed, veteran, strategy) {
       const tough = type && world.difficulty(w, id) > level + 1;
       const turn1 = raid ? o.payroll : diplomat ? o.abbey : o.mill;
       const value =
+        (blockade && missing.includes(id) ? 230 : 0) +
+        (blockade && imported(w, 1)?.at === id ? 95 : 0) +
+        (blockade && type === "field" && atBlockade(w, 1, id) ? 330 : 0) +
         (type === "gate"
           ? 470
           : type === "field"
@@ -211,7 +256,9 @@ function trial(seed, veteran, strategy) {
         (kind === "P" && type && p.wins >= 7 ? 16 : 0) +
         (kind === "D" && type && level >= 6 ? 35 : 0) +
         front * 1.6 +
-        (p.wins > 5 ? Math.max(-8, forward) * (raid ? 1.35 : 0.8) : 0) -
+        (p.wins > 5
+          ? Math.max(-8, forward) * (raid || blockade ? 1.35 : 0.8)
+          : 0) -
         (tough ? 24 : 0) -
         n.dist[b.at(id)] / 38;
       if (value > best) {
@@ -241,7 +288,13 @@ function trial(seed, veteran, strategy) {
         moved = true;
       }
     }
-    if (!moved) stats.idle++;
+    if (
+      !moved &&
+      (c.ceremony?.side === 0 ||
+        (blockade && c.supply[1].every((id) => w.map[id].owner === 0)))
+    )
+      stats.escortDays++;
+    else if (!moved) stats.idle++;
     else if (before === p.wins + world.holdings(w, 0) + p.save.roster.length)
       stats.travel++;
     record();
@@ -268,7 +321,7 @@ try {
   const trials = Number(process.argv[2] ?? 4);
   for (let seed = 0; seed < trials; seed++)
     for (const veteran of [false, true])
-      for (const strategy of ["Builder", "Raider", "Diplomat"])
+      for (const strategy of ["Builder", "Raider", "Diplomat", "Blockader"])
         console.log(JSON.stringify(trial(seed, veteran, strategy)));
 } finally {
   Math.random = original;

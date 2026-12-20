@@ -1696,8 +1696,22 @@ export function govern(w: World, s: Side) {
   const b = land(w.chapter, w.seed, w.grand);
   const danger = (id: number) =>
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
-  if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7)
-    p.garrison = reserves(p).slice(0, 4);
+  if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
+    const guard = reserves(p);
+    if (!w.road) p.garrison = guard.slice(0, 4);
+    else {
+      // A posted squad replaces the entire gate militia, even if only one knight is sent.
+      const strength = (id: number) =>
+        knightLevel(save, id) - (wounded(w, s, id) ? 4 : 0);
+      const best = guard.sort((a, b) => strength(b) - strength(a)).slice(0, 4);
+      if (
+        best.length === 4 &&
+        best.reduce((sum, id) => sum + strength(id), 0) >=
+          4 * difficulty(w, home[s])
+      )
+        p.garrison = best;
+    }
+  }
   if (
     w.road &&
     ready(w, s) &&
@@ -1994,7 +2008,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (
     !w.veteran &&
     w.day % 2 === 0 &&
-    w.day <= (w.road ? 12 : 32 - w.chapter * 2)
+    w.day <= (w.road ? 6 : 32 - w.chapter * 2)
   ) {
     note(w, leader(w, 1) + " mustered reserves.");
     yield* upkeep(w);

@@ -1,5 +1,7 @@
 import { it, expect } from "vitest";
 import {
+  govern,
+  difficulty,
   startWorld,
   scoutClash,
   avoidClash,
@@ -89,6 +91,7 @@ it("Darius pays once, earns his oath and leaves the player's contracts intact", 
 });
 
 import { vi } from "vitest";
+import { home } from "../src/kingdom/realms";
 import { endDay } from "../src/kingdom/world";
 import { randomFor } from "../src/kingdom/land";
 it("Darius develops the Veteran opening instead of routing against the grain garrison every other day", () => {
@@ -101,4 +104,29 @@ it("Darius develops the Veteran opening instead of routing against the grain gar
   } finally {
     rng.mockRestore();
   }
+});
+
+it("Darius keeps the militia until he has a full, fit watch of comparable level", () => {
+  const w = start(),
+    [player, rival] = w.sides,
+    at = home[1];
+  w.day = 10;
+  player.position = at;
+  const save = rival.save;
+  save.gold = save.shards = 0;
+  const candidates = Array.from({ length: 12 }, (_, i) => i)
+    .filter((i) => !save.team.includes(i))
+    .slice(0, 5);
+  save.roster = [...save.team, ...candidates];
+  for (const id of candidates) save.xp[id] = 0;
+  govern(w, 1);
+  expect(rival.garrison?.length ?? 0).toBe(0);
+  for (const id of candidates.slice(1))
+    save.xp[id] = xpAtLevel(save, difficulty(w, at));
+  rival.hurt[candidates[1]] = w.day + 1;
+  govern(w, 1);
+  expect(rival.garrison?.length ?? 0).toBe(0);
+  w.day += 2;
+  govern(w, 1);
+  expect(rival.garrison).toEqual(candidates.slice(1));
 });
