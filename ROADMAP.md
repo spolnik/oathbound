@@ -253,7 +253,7 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [ ] Phase 19 · Expand the Underkeep, extend regional skylines beyond Ironhold, test recovery from lost sites and measure map rendering on physical devices.
 - [ ] Phase 20 · Measure day 10 and day 30 recruitment during unassisted play and track which recruits enter battle.
-- [ ] Phase 21 · Extend the contested middle of Normal wars. The current Ironhold Normal median is 41.5 days for direct marches and 42 for cautious marches, against a 50–70 day target. Inspect the 53 losses in 133 days on Highroad1’s direct Normal blockade and the 140-day Highroad2 cautious tier II raid.
+- [ ] Phase 21 · Extend the contested middle of Normal wars. The current Ironhold Normal median is 41.5 days for direct marches and 42 for cautious marches, against a 50–70 day target. Trace why two reserves repeated losing attacks at Middle Vale on days 123 and 125 of Highroad1’s Normal blockade. Check the 117-day Veteran Raider and the 140-day Highroad2 cautious tier II raid.
 - [ ] Phase 22 · Test recovery and counterplay with returning players. Check whether players notice and act on the red route and shorter stop. Direct marches lost 421 field fights and cautious ones lost 300 across 64 wars each. The prior checkpoint lost 348.
 - [ ] Phase 23 · Test landmark recognition with labels hidden, create workshop cutaways and extend the Blender kit and layered fallback to the other houses. Verify on physical phones.
 - [ ] Phase 24 · Test the first fortnight with five new and five returning players. Check recovery, dragon readiness, the six letter endings absent in scripted runs and voluntary replays.

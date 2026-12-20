@@ -46,6 +46,14 @@ for (const file of inputs) {
     const worst = rows.reduce((a, b) =>
       a.fieldDefeats >= b.fieldDefeats ? a : b,
     );
+    const routs = (worst.fields ?? []).filter((f) => !f.won);
+    const bySite = new Map();
+    for (const f of routs) {
+      const days = bySite.get(f.at) ?? [];
+      days.push(f.day);
+      bySite.set(f.at, days);
+    }
+    const hotspot = [...bySite].sort((a, b) => b[1].length - a[1].length)[0];
     console.log(
       JSON.stringify({
         file,
@@ -71,6 +79,20 @@ for (const file of inputs) {
         drills: [0, 1].map((s) => sum(rows.map((w) => w.drills?.[s] ?? 0))),
         idle: sum(rows.map((w) => w.idle)),
         worst: [worst.seed, worst.strategy, worst.fieldDefeats],
+        worstBreakdown: {
+          attacking: routs.filter((f) => f.attacker === 0).length,
+          wounded: routs.filter((f) => f.rows[0].hurt > 0).length,
+          finalFortnight: routs.filter((f) => f.day > worst.day - 14).length,
+          bothFullAt30: routs.filter((f) =>
+            f.rows.every(
+              (r) =>
+                r.gear === 28 &&
+                r.lv.length === 4 &&
+                r.lv.every((lv) => lv === 30),
+            ),
+          ).length,
+          hotspot: hotspot ? { site: hotspot[0], days: hotspot[1] } : null,
+        },
       }),
     );
   }
