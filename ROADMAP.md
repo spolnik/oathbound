@@ -303,11 +303,13 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Rebuilt [Ashwing and Vesperwing](docs/model-review.md#graphics-4-drakes). Reviewed both rotations, straight airborne tails, flexing wings, both dragon coats and Gallery attacks. Passed 624 unit tests, 13 browser scenarios and the production build ([cb63106](https://github.com/spolnik/oathbound/commit/cb63106)).
 
+- [x] Graphics 4 · Built [Ashwing’s hoard](docs/treasures.md) in Blender. Inspect Coalheart, Cinder Signet and Reliquary of Ash in the Forge. Verified rotation, zoom, reset and fallback images. Passed 624 unit tests, seven browser scenarios and the production build ([1259c05](https://github.com/spolnik/oathbound/commit/1259c05)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 61 of 68. Four mages and three dungeon bosses remain.
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Start with Ashwing’s sword, signet and pendant. Add inspectable original equipment, bonus jewelry drops, two ring positions, one amulet and combinations across knights. Check builds, drop odds and every compatible grip before expanding to all weapon and armor families.
+- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Turn the Forge previews into loot. Add bonus jewelry drops, two ring positions, one amulet and combinations across knights. Check builds, drop odds and every compatible grip before expanding to all weapon and armor families.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
