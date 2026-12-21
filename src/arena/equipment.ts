@@ -1,3 +1,4 @@
+import { mountJewelry } from "./jewelry";
 import { mountBlade } from "./coalheart";
 import { fitHelm } from "./helm";
 import * as T from "three";
@@ -70,7 +71,7 @@ function fittings(root: T.Object3D, gear: Gear[]) {
     const joint = o.parent.name,
       name = o.material.name;
     if (joint === "Spine" && name.startsWith("Cuirass"))
-      socket(o, 2, 0.66, 0.054);
+      socket(o, 2, worn(9) ? 0.32 : 0.66, 0.054);
     if (/^Arm/.test(joint) && /^(Spaulder|Chainmail)/.test(name))
       socket(o, 1, 0.62, 0.042);
     if (/^Elbow/.test(joint) && name.startsWith("Harness"))
@@ -166,6 +167,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
       material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
     }
   });
+  mountJewelry(root, id, gear);
   if (blade) return mountBlade(root, id);
 }
 

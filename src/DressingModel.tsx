@@ -1,7 +1,7 @@
 import { LoadingBadge } from "./SceneLoading";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Box, Image } from "lucide-react";
-import { names, type Gear } from "./game";
+import { names, gearSlots, gearName, isJewel, type Gear } from "./game";
 import { illustration } from "./art";
 const preference = "oathbound.knightView";
 function savedView() {
@@ -27,11 +27,15 @@ export function DressingModel({
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, show] = useState(false);
-  const key = gear.map((g) => g.id).join(",");
+  const key = gear.map((g) => g.slot + "-" + g.id).join(",");
+  const [canInspect, setCanInspect] = useState(false);
+  const [detail, focus] = useState<number>();
+  const jewels = gear.filter(isJewel).sort((a, b) => a.slot - b.slot);
   useLayoutEffect(() => {
     let alive = true,
       stop = () => {};
     show(false);
+    focus(undefined);
     setFailed(false);
     if (active)
       import("./arena/viewer")
@@ -39,6 +43,7 @@ export function DressingModel({
           await prepareKnights([id], gear);
           if (!alive || !ref.current) return;
           stop = viewer(ref.current, id, undefined, false, gear);
+          setCanInspect(ref.current.dataset.model === "blender");
           show(true);
         })
         .catch(() => {
@@ -64,10 +69,41 @@ export function DressingModel({
             aria-description="Drag or use arrow keys to rotate. Double-click to zoom. Home resets the view."
             aria-label={"Rotate " + names[id]}
             ref={ref}
+            data-jewel={detail}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") focus(undefined);
+            }}
             style={{ opacity: ready ? 1 : 0 }}
           />
         )}
       </div>
+      {fitted && canInspect && jewels.length > 0 && (
+        <div className="jewelView" role="group" aria-label="Inspect jewelry">
+          {jewels.map((item) => (
+            <button
+              key={item.slot}
+              aria-pressed={detail === item.slot}
+              aria-label={
+                "Inspect " + gearSlots[item.slot] + " · " + gearName(item)
+              }
+              title={detail === item.slot ? "Show full knight" : gearName(item)}
+              onClick={() =>
+                focus(detail === item.slot ? undefined : item.slot)
+              }
+            >
+              {gearSlots[item.slot]}
+            </button>
+          ))}
+          {detail !== undefined && (
+            <button
+              aria-label="Show full knight"
+              onClick={() => focus(undefined)}
+            >
+              ×
+            </button>
+          )}
+        </div>
+      )}
       <div className="knightView" role="group" aria-label="Knight view">
         {(["Portrait", "3D"] as const).map((label) => (
           <button

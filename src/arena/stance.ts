@@ -276,8 +276,13 @@ export function battleStance(
     if (reaver) left.hand.rotation.y -= 0.94 * ready;
   } else {
     right.arm.rotation.z -= 0.44 * ready;
-    right.elbow.rotation.x -= 0.56 * ready;
-    right.hand.rotation.x -= 1.78 * ready;
+    right.arm.rotation.y -= 0.24 * ready;
+    // Raise the guard from the elbow. Keeping the same total pitch at the
+    // sword avoids folding the vambrace over the knuckles and signet.
+    // Magna's heavy fur mantle needs extra clearance above the fist.
+    const lift = id === 35 ? 0.86 : 1.06;
+    right.elbow.rotation.x -= lift * ready;
+    right.hand.rotation.x -= (2.34 - lift) * ready;
     right.hand.rotation.y += 0.19 * ready;
   }
   if (k.role === "Guardian") {

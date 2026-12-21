@@ -1,25 +1,15 @@
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { proportions, weaponFor, type Gear } from "../game";
-
-let template: T.Group | undefined;
-let loading: Promise<void> | undefined;
-export function prepareBlade(items: Gear[]) {
-  if (template || !items.some((g) => g.treasure === "coalheart")) return;
-  return (loading ??= new GLTFLoader()
-    .loadAsync("/hoard/coalheart.glb")
-    .then(({ scene }) => {
-      template = scene;
-    })
-    .catch(() => {
-      loading = undefined;
-    }));
-}
+import { wearable } from "./wearables";
+import { proportions, weaponFor } from "../game";
 
 // Sword fittings and hand armor share materials in the old Blender export.
 // Keep the leather glove and any metal on its knuckles. Only this instance
 // loses the old grip, blade, crossguard and pommel.
-export function mountBlade(root: T.Object3D, id: number, source = template) {
+export function mountBlade(
+  root: T.Object3D,
+  id: number,
+  source = wearable("coalheart"),
+) {
   const grip = root.getObjectByName("GripR");
   if (!grip || !source || weaponFor(id) !== "sword") return;
   const { body } = proportions(id);

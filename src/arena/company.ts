@@ -1,4 +1,4 @@
-import { prepareBlade } from "./coalheart";
+import { prepareWearables } from "./wearables";
 import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
 import { burnish } from "./metal";
@@ -286,7 +286,7 @@ export async function prepareKnights(
   ids: number[],
   gear: import("../game").Gear[] = [],
 ) {
-  const blade = prepareBlade(gear);
+  const fittings = prepareWearables(gear);
   await Promise.all(
     [...new Set(ids)].map((id) => {
       if (id >= names.length || templates.has(id)) return;
@@ -304,7 +304,7 @@ export async function prepareKnights(
       return loading.get(id);
     }),
   );
-  await blade;
+  await fittings;
 }
 
 export function recruit(parent: T.Object3D, id: number) {

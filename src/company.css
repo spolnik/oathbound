@@ -151,6 +151,31 @@
   color: #ddd5c5;
   text-shadow: 0 1px 3px black;
 }
+.jewelView {
+  position: absolute;
+  top: 0;
+  justify-self: center;
+  display: flex;
+  border: 1px solid var(--border);
+  background: #0c1016ed;
+  border-radius: 6px;
+  max-width: 60cqw;
+  padding: 2px;
+}
+.jewelView button {
+  min-height: 32px;
+  min-width: 0;
+  padding-inline: clamp(4px, 1.5cqw, 12px);
+  white-space: nowrap;
+  font-size: clamp(10px, 2.4cqw, 13px);
+  border-radius: 3px;
+  color: var(--gold);
+}
+.jewelView button[aria-pressed="true"],
+.jewelView button:hover {
+  background: #433524;
+  color: #ffda92;
+}
 .knightView {
   position: absolute;
   right: 50%;

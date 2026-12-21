@@ -688,6 +688,105 @@ test("every summon lands on the dais and keeps its two-handed grip", async () =>
   }
 });
 
+test("both Signets encircle a real glove and the pendant stays attached through combat", async () => {
+  const { mountJewelry } = await import("../src/arena/jewelry");
+  const { makeTreasure, makeGear } = await import("../src/game");
+  const ring = await scene("hoard/signet"),
+    pendant = await scene("hoard/reliquary");
+  const items = [
+    makeTreasure("signet", 4),
+    { ...makeTreasure("signet", 4), slot: 8 },
+    makeTreasure("reliquary", 4),
+  ];
+  for (const id of heroes) {
+    const root = await scene("knights/" + id);
+    const { rig, bone } = motionRig(root, id);
+    root.traverse((o) => {
+      if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+    });
+    mountJewelry(root, id, items, (k) => (k === "signet" ? ring : pendant));
+    root.updateMatrixWorld(true);
+    const jewels = [7, 8, 9].map((n) => root.getObjectByName("Jewel" + n)!);
+    const chest = jewels[2].parent!;
+    expect([bone("Head"), bone("Spine")]).toContain(chest);
+    const mounts = [bone("GripR"), bone("GripL"), chest];
+    const relative = () =>
+      jewels.map((j, n) =>
+        mounts[n].worldToLocal(j.getWorldPosition(new Vector3())),
+      );
+    const offsets = relative();
+    for (const n of [0, 1]) {
+      const slot = jewels[n];
+      const surface = slot.localToWorld(new Vector3(0, 0, 1.3));
+      const center = slot.getWorldPosition(new Vector3());
+      const axis = center.clone().sub(surface);
+      const ray = new Raycaster(
+        surface,
+        axis.clone().normalize(),
+        0,
+        axis.length(),
+      );
+      const plates = mounts[n].children.filter(
+        (o) => o instanceof Mesh && o.material.name.startsWith("Harness"),
+      );
+      const hit = ray.intersectObjects(plates, false)[0];
+      const label = names[id] + " ring " + (n + 1);
+      expect(hit, label).toBeDefined();
+      const depth = slot.worldToLocal(hit.point.clone()).z;
+      expect(depth, label).toBeGreaterThan(0.52);
+      expect(depth, label).toBeLessThan(1.02);
+    }
+    for (const p of [0, 0.28, 0.53, 0.8, 1]) {
+      animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+      perform(rig, id, p);
+      battleStance(rig, id, p);
+      root.updateMatrixWorld(true);
+      relative().forEach((v, n) =>
+        expect(v.distanceTo(offsets[n]), names[id]).toBeLessThan(1e-6),
+      );
+    }
+    if (weaponFor(id) === "sword") {
+      // A sword wrist once folded far enough for the vambrace to pass
+      // through the knuckles. Sample the center and both edges in guard.
+      for (const t of [0, 1.5, 4.2]) {
+        animateRecruit(rig, t, 0, 0, 0, 0);
+        battleStance(rig, id, 0, 0, 0, t);
+        root.updateMatrixWorld(true);
+        for (const x of [-0.35, 0, 0.35]) {
+          const start = jewels[0].localToWorld(new Vector3(x, 0, 2.4));
+          const end = jewels[0].localToWorld(new Vector3(x, 0, 0.62));
+          const ray = new Raycaster(
+            start,
+            end.clone().sub(start).normalize(),
+            0,
+            start.distanceTo(end),
+          );
+          expect(
+            ray.intersectObjects(
+              [
+                ...bone("ElbowR").children,
+                ...rig.body.children.filter(
+                  (o) =>
+                    o instanceof Mesh && o.material.name.startsWith("Pelt"),
+                ),
+              ],
+              false,
+            ).length,
+            names[id],
+          ).toBe(0);
+        }
+      }
+    }
+    if (chest === bone("Head")) {
+      jewels[2].removeFromParent();
+      mountJewelry(root, id, [items[2], makeGear(0, 1, 4, 3)]);
+      expect(root.getObjectByName("Jewel9")?.parent).toBe(bone("Spine"));
+    }
+  }
+  expect(ring.parent).toBeNull();
+  expect(pendant.parent).toBeNull();
+});
+
 test("Coalheart follows the hand through stance and attacks for every sword user", async () => {
   const source = await scene("hoard/coalheart");
   for (const id of heroes.filter((id) => weaponFor(id) === "sword")) {
@@ -1242,9 +1341,9 @@ test("equipping a closed helmet covers the crown and nape without changing anoth
   }
 });
 
-test("Gallery can restore every original mesh and reapply all seven gear slots without stacking fittings", async () => {
+test("Gallery can restore every original mesh and reapply all ten gear slots without stacking fittings", async () => {
   const { previewEquipment } = await import("../src/arena/equipment");
-  const { makeGear, weaponFor } = await import("../src/game");
+  const { makeGear, weaponFor, makeTreasure } = await import("../src/game");
   for (const id of [1, 11, 29, 42]) {
     const root = await scene("knights/" + id);
     root.traverse((n) => {
@@ -1262,6 +1361,13 @@ test("Gallery can restore every original mesh and reapply all seven gear slots w
       ...makeGear(i, 1, 5, 4, weaponFor(id)),
       owner: id,
     }));
+    gear.push(
+      ...[
+        makeTreasure("signet", 4),
+        { ...makeTreasure("signet", 4), slot: 8 },
+        makeTreasure("reliquary", 4),
+      ].map((item) => ({ ...item, owner: id })),
+    );
     const original = visible(),
       items = structuredClone(gear);
     const wear = previewEquipment(root, id, gear),

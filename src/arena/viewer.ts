@@ -267,9 +267,66 @@ export function viewer(
     reset();
   }
   canvas.addEventListener("perform", preview);
+  // Stay attached to the gem even as the arm breathes or the stance changes.
+  // Orbit in the local frame so an axe hand can be viewed from behind.
+  let detail: T.Object3D | undefined;
+  let verticalAxis: number | undefined,
+    sign = 1;
+  const along = new T.Vector3(),
+    out = new T.Vector3(),
+    vertical = new T.Vector3();
+  function inspectPiece() {
+    if (!detail) return;
+    const ring = detail.name !== "Jewel9";
+    const world = detail.matrixWorld;
+    detail.updateWorldMatrix(true, false);
+    target.set(0, 0, ring ? 1.05 : 0).applyMatrix4(world);
+    out.setFromMatrixColumn(world, 2);
+    const unit = out.length();
+    out.normalize();
+    // Choose a screen vertical once. Breathing across 45 degrees must
+    // never make the view snap to the other axis.
+    if (verticalAxis === undefined) {
+      along.setFromMatrixColumn(world, 1).normalize();
+      vertical.setFromMatrixColumn(world, 0).normalize();
+      verticalAxis = !ring || Math.abs(along.y) > Math.abs(vertical.y) ? 1 : 0;
+      sign = world.elements[verticalAxis * 4 + 1] < 0 ? -1 : 1;
+    }
+    vertical.setFromMatrixColumn(world, verticalAxis).multiplyScalar(sign);
+    right.crossVectors(vertical, out).normalize();
+    camera.up.crossVectors(out, right).normalize();
+    out
+      .applyAxisAngle(right, -pitch.full)
+      .applyAxisAngle(camera.up, initialAngle - angle);
+    const distance =
+      (unit * (ring ? 7.3 : 6.7)) /
+      Math.min(1, camera.aspect) /
+      (zoom === 1 ? 1 : 1.55);
+    // At the default angle crop the foreground cuff just ahead of the
+    // stone. Leave room for the entire band when rotating to a side view.
+    const clearance =
+      1.1 +
+      Math.min(1.1, Math.abs(initialAngle - angle) + Math.abs(pitch.full));
+    camera.near = Math.max(0.005, distance - unit * clearance);
+    camera.updateProjectionMatrix();
+    camera.position.copy(target).addScaledVector(out, distance);
+    camera.lookAt(target);
+  }
   function draw(ms: number) {
     if (ms - last < 32) return;
     syncGear();
+    const slot = canvas.dataset.jewel;
+    const current =
+      slot && !hidden ? model.root.getObjectByName("Jewel" + slot) : undefined;
+    if (current !== detail) {
+      reset();
+      detail = current;
+      verticalAxis = undefined;
+      canvas.dataset.detail = detail ? slot! : "";
+      camera.near = 0.1;
+      camera.updateProjectionMatrix();
+    }
+    camera.up.set(0, 1, 0);
     // A turn is opt-in. Time deltas avoid jumping after a background tab.
     if (!dragging && canvas.dataset.rotating === "true")
       angle += (Math.min(80, ms - last) * Math.PI) / 7200;
@@ -280,7 +337,8 @@ export function viewer(
     }
     const t = still ? 0 : ms * 0.001;
     const ready = canvas.dataset.stance === "true";
-    model.root.rotation.y = angle + (ready ? 0 : 0.045 * Math.sin(t));
+    model.root.rotation.y =
+      (detail ? initialAngle : angle) + (ready ? 0 : 0.045 * Math.sin(t));
     const p = (ms - start) / 1850;
     const acting = p >= 0 && p < 1;
     pose(model, t, 0, acting ? Math.sin(p * Math.PI) ** 2 : 0);
@@ -309,6 +367,9 @@ export function viewer(
         0,
         ready && !still ? t : undefined,
       );
+    // Lift Seraph's free hand clear of her embroidered skirt for the close-up.
+    if (id === 11 && !ready && detail?.name === "Jewel7")
+      model.arms[0].arm.rotation.z -= 0.16;
     if (!acting) footprint(ready);
     if (acting) canvas.dataset.performing = "true";
     else if (canvas.dataset.performing) delete canvas.dataset.performing;
@@ -437,6 +498,7 @@ export function viewer(
       spotlight[0],
       spotlight,
     );
+    inspectPiece();
     renderer.render(scene, camera);
     display.finish();
   }

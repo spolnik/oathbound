@@ -42,6 +42,47 @@ async function setup(page: Page, jewelry = false) {
   return errors;
 }
 for (const width of [390, 1366])
+  test("Inspect fitted jewelry at " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+    const requests: string[] = [];
+    await page.route("**/hoard/*.glb", (route) => {
+      const item = route.request().url().split("/").at(-1)!;
+      requests.push(item);
+      return width === 390 && item === "signet.glb"
+        ? route.abort()
+        : route.continue();
+    });
+    const errors = await setup(page, true);
+    expect(requests).toEqual([]);
+    await page.getByRole("button", { name: "Knights", exact: true }).click();
+    const canvas = page.locator(".fullKnight canvas");
+    await expect(canvas).toHaveAttribute("data-model", "blender");
+    expect(requests.sort()).toEqual([
+      "coalheart.glb",
+      "reliquary.glb",
+      "signet.glb",
+    ]);
+    for (const [index, label] of ["Ring I", "Ring II", "Amulet"].entries()) {
+      const button = page.getByRole("button", {
+        name: new RegExp("^Inspect " + label + " ·"),
+      });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(canvas).toHaveAttribute("data-detail", String(7 + index));
+      await page
+        .locator(".dressing")
+        .screenshot({ path: info.outputPath("inspect-" + index + ".jpg") });
+    }
+    await page.getByRole("button", { name: "Show full knight" }).click();
+    await expect(canvas).toHaveAttribute("data-detail", "");
+    await page.getByRole("button", { name: "Portrait", exact: true }).click();
+    await expect(
+      page.getByRole("group", { name: "Inspect jewelry" }),
+    ).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+for (const width of [390, 1366])
   test("party, forge and wearable gear at " + width, async ({ page }, info) => {
     page.setDefaultTimeout(7500);
     test.setTimeout(80000);

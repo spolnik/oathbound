@@ -20,7 +20,15 @@ Your first dragon lair victory after this update guarantees a bonus, even in an 
 
 The ordinary seven-slot drop rolls first, keeping the weapon chance at one in seven. Jewelry occupies two interchangeable ring slots and an amulet slot. It has a smaller stat budget and contributes no armor pairs. Enhancement and rerolls preserve signature strength. Inspect a bonus on the results screen, compare either ring replacement, lock the item against sale and dismantling, or equip it. Locks do not prevent capture after defeat.
 
-Coalheart replaces the sword on the actual character in Knights, Gallery and battle. It glows when spending a Burn. Jewelry has 3D inspection views in the Forge and on the results screen. Its appearance on the character rig is still pending.
+Coalheart replaces the sword on the actual character in Knights, Gallery and battle. It glows when spending a Burn. Inspect the loose pieces in the Forge or on the results screen.
+
+### Worn jewelry
+
+In Knights, select 3D and choose **Ring I**, **Ring II** or **Amulet** above the model to examine an equipped piece. Drag to turn it, double-click to zoom, then click the selected slot again to return to the whole knight. Ring I sits on the character’s right hand and Ring II on the left. The Gallery’s Original switch hides the entire kit, including both rings and the chain. No equipment changes are saved by these controls.
+
+The game loads one copy per worn treasure model on demand. A failed jewelry download leaves a simpler metal setting and stone on the knight. Reopening the model retries the download. The separate low-detail knight fallback has no fitted jewelry controls.
+
+For a save-free review open `/scripts/jewelry.html` on the development server. Check the fingertips, cuff, band and weapon in both poses. Check the pendant in profile, including the upper links where the chain meets the shoulders. Borin, Durgan, Keld, Ormund, Thorek and Grib wear it on their long braids. A closed replacement helmet hides the beard, so the jewel moves to the chest.
 
 ### Reproducing the balance checks
 
@@ -41,7 +49,7 @@ A single stack from Rowan expired before Aldric could use it in every original G
 
 ## Rebuild the models
 
-The meshes are original procedural geometry in [art/hoard.py](../art/hoard.py). Run `blender --background --factory-startup --python-exit-code 1 --python art/hoard.py` from the project root. Each output in `public/hoard` has its own materials. The sword grip stays centered at the origin with the point along positive Y in game space. The ring and pendant use inspection scale and need resizing for wear.
+The meshes are original procedural geometry in [art/hoard.py](../art/hoard.py). Run `blender --background --factory-startup --python-exit-code 1 --python art/hoard.py` from the project root. Each output in `public/hoard` has its own materials. The sword grip stays centered at the origin with the point along positive Y in game space. The ring and pendant use inspection scale. [The fitting code](../src/arena/jewelry.ts) scales the band to the third finger path in `gauntlet`, follows the baked forearm and race transforms, and extends the pendant’s chain with instanced links. Keep the 0.704 inner radius and positive Z facing direction if remodeling the Signet. Run `npx vitest run tests/models.test.ts -t "both Signets|all ten gear slots"` after changing glove or collar geometry.
 
 Run `node scripts/hoard.mjs <dev-server-url>` with the local Vite origin. This renders transparent WebP stills using the same materials, lighting and framing as the Forge. Check the three views in `.cache/hoard-*.jpg` for gaps in the links, detached prongs and clipped tips. Run `npx playwright test e2e/adventure.spec.ts -g "Inspect Ashwing"` to check desktop, mobile, controls and fallback on a failed model response.
 
