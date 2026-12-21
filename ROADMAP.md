@@ -325,9 +325,9 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Restaged the [Hall of Vows](docs/hall-of-vows.md) with an obsidian dais, candlelight, feathered wings, class-specific landings and ten-pull loading progress. Checked both boots on 43 heroes, tested skipping and replaying during downloads, and added a rehearsal for any recruit. Passed 654 unit tests, 32 browser scenarios and the production build ([2f941db](https://github.com/spolnik/oathbound/commit/2f941db)).
 
-## In progress
+- [x] Graphics 4 · Added [Performance, Balanced and Cinematic presets](docs/graphics.md), a live signet preview, physically based armor polish, sky reflections and highlight bloom. Verified cold starts, delayed assets, saved campaigns, replay and backups. All three presets held 16.7 ms median frame intervals on a desktop RTX 5080. Passed 657 unit tests, 42 browser scenarios and a production smoke test ([aaa1fcc](https://github.com/spolnik/oathbound/commit/aaa1fcc)).
 
-- [ ] Graphics 4 · Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
+## In progress
 
 - [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
