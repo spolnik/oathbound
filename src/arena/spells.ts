@@ -258,13 +258,32 @@ export function spells(scene: T.Scene, halo: T.Texture) {
             segment(a, b);
             break;
           case "storm": {
-            const x = dest.x + 0.52 * cs,
-              z = dest.z + 0.52 * sn;
-            a.set(x, 4.2, z);
-            for (let n = 1; n <= 10; n++) {
-              const jolt = 0.32 * Math.sin(n * 61 + j * 9 + Math.floor(p * 44));
-              b.set(x + jolt, 4.2 - n * 0.4 * travel, z - jolt);
+            // Fork only a few bolts from the cloud. Independent bends on
+            // X and Z break up the repeating zigzag in the overhead view.
+            if (j > 2 || p < 0.31 + j * 0.045 || p > 0.8 - j * 0.043) break;
+            const phase = Math.floor(p * 17) + i * 13 + j * 23;
+            const high = 3.72 + k;
+            a.set(dest.x + cs, high, dest.z + sn);
+            for (let n = 1; n <= 13; n++) {
+              const u = n / 13,
+                r = 0.18 + 0.87 * (1 - u);
+              const jitter = (1 - u * 0.58) * 0.25;
+              b.set(
+                dest.x + cs * r + Math.sin(phase * 7 + n * 23.4) * jitter,
+                high * (1 - u) + 0.15,
+                dest.z + sn * r + Math.cos(phase * 11 + n * 16.8) * jitter,
+              );
               segment(a, b);
+              if (n === 4 || n === 8) {
+                axis.copy(b);
+                for (let l = 0; l < 4; l++) {
+                  a.copy(axis);
+                  axis.x += 0.105 * cs + 0.1 * Math.sin(l * 12.7 + phase);
+                  axis.z += 0.105 * sn + 0.1 * Math.cos(l * 22.9 + phase);
+                  axis.y -= 0.107;
+                  segment(a, axis);
+                }
+              }
               a.copy(b);
             }
             shard(a, cs, 1, sn, 0.095, 0.34 * scale);

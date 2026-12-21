@@ -1,3 +1,6 @@
+import { bladeTrail, groundImpacts, ricochet } from "./impact";
+import { footwork, receiveBlow, finalBlow, absorbed } from "./footwork";
+import { nightLights, wetStone } from "./rain";
 import { onGround } from "../kingdom/tactics";
 import { causeway } from "./causeway";
 import { siegeScene } from "./siege";
@@ -53,15 +56,18 @@ export function battlefield(
   // Dungeons reuse the ice, overgrown ruins and volcanic terrain palettes.
   const region = chapter;
   if (chapter >= 6) chapter = [2, 3, 5, 1][chapter - 6];
-  const sun = lights(
-    scene,
-    fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter,
-  );
-  scene.fog = new T.Fog(
-    [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
-    23,
-    36,
-  );
+  const assault = fight.frames[0].siege;
+  const night = fight.mode === "Tower" && !assault;
+  const puddles = night ? wetStone(scene, maps[0]) : undefined;
+  const sun = night
+    ? nightLights(scene)
+    : lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
+  if (!night)
+    scene.fog = new T.Fog(
+      [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
+      23,
+      36,
+    );
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
   const zone = fight.mode === "Dragon" ? 6 : chapter;
@@ -73,7 +79,6 @@ export function battlefield(
         : zone === 6
           ? "cavern"
           : "chapter-" + (chapter + 1);
-  const assault = fight.frames[0].siege;
   if (assault) {
     sun.color.set(
       [0xc2dcff, 0xa7cec7, 0xceebff, 0xffebb2, 0xcecff8, 0xffba8b][chapter],
@@ -144,6 +149,7 @@ export function battlefield(
     const flash = burst(scene, map);
     return {
       unit,
+      feet: footwork(unit, id),
       circle,
       flash,
       shadow,
@@ -160,17 +166,9 @@ export function battlefield(
     new T.MeshBasicMaterial({ color: 0xffeb9a }),
   );
   scene.add(bolt);
-  const slash = new T.Mesh(
-    new T.RingGeometry(1.04, 1.16, 40, 1, 0, pi * 1.14),
-    new T.MeshBasicMaterial({
-      color: 0xffeb9f,
-      transparent: true,
-      side: T.DoubleSide,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-  );
-  scene.add(slash);
+  const slash = bladeTrail(scene);
+  const contact = ricochet(scene);
+  const brand = groundImpacts(scene, fight, homes, map);
   const embers = Array.from({ length: fight.ids.includes(16) ? 72 : 0 }, () =>
     glow(scene, map, 0xff5414, 1.05),
   );
@@ -422,6 +420,7 @@ export function battlefield(
       panX = panY = 0;
       drag = undefined;
     }
+    const previous = fight.frames[Math.max(0, step - 1)];
     const frame = fight.frames[step],
       actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;
     if (fight.deployment && frame.slots) {
@@ -446,9 +445,9 @@ export function battlefield(
     }
     const tick = p < 1 && frame.tick;
     const role = tick ? undefined : rigs[actor]?.unit.role;
-    const hit = frame.change.findIndex((v) => v !== 0);
-    const target = hit === -1 ? (frame.affected[0] ?? Math.max(0, actor)) : hit;
     const heal = frame.skill?.healing === true || frame.tick === "regen";
+    const hit = frame.change.findIndex((v) => (heal ? v > 0 : v < 0));
+    const target = hit === -1 ? (frame.affected[0] ?? Math.max(0, actor)) : hit;
     const dragon = role === "Dragon";
     const fly = !!(scalar && dragon && frame.skill?.effect && p < 1 && p > 0);
     if (fly) canvas.dataset.flight = "true";
@@ -479,7 +478,10 @@ export function battlefield(
       .addScaledVector(dir, fight.ids[target] === 16 ? -2.6 : -1.46);
     if (multi) aim.copy(origin).multiplyScalar(0.22);
     const push = smooth((p - 0.07) / 0.36) * (1 - smooth((p - 0.61) / 0.36));
-    const strike = smooth((p - 0.08) / 0.31) * (1 - smooth((p - 0.38) / 0.18));
+    const strike =
+      smooth((p - 0.12) / 0.34) * (1 - smooth((p - impact) / 0.21));
+    const rush = origin.distanceTo(aim);
+
     const after = (p - impact) / (1 - impact);
     const power = actor < 0 ? 0 : Math.max(0, 1 - Math.abs(p - impact) * 7);
     const traveling = !!frame.advancing && p < 1 && !!scalar;
@@ -489,7 +491,7 @@ export function battlefield(
     if (frame.wave) canvas.dataset.wave = String(frame.wave);
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
-    ambient(assault ? scalar * time : time, portrait, distanceAlong);
+    ambient(assault || night ? scalar * time : time, portrait, distanceAlong);
     if (siege) {
       const bolts = siege(frame, scalar ? p : 1, portrait, homes, impact);
       if (bolts) canvas.dataset.volley = String(bolts);
@@ -532,7 +534,7 @@ export function battlefield(
     camera.translateY(panY * camera.top * panScale);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    const resolved = after >= 0 ? frame : fight.frames[Math.max(0, step - 1)];
+    const resolved = after >= 0 ? frame : previous;
     // A fallen knight stays where the last fatal hit landed, even after a revive.
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash, shadow, aura } = rigs[i];
@@ -555,6 +557,15 @@ export function battlefield(
           frame.change[i] > 0 ||
           (heal && !!frame.skill?.effect && frame.affected.includes(i));
       const dead = frame.hp[i] === 0;
+      const shield = absorbed(previous, frame, i);
+      const struck = !frame.tick && actor >= 0 && !active && (hitNow || shield);
+      const loss = Math.min(
+        1,
+        Math.max(0, -frame.change[i]) / Math.max(1, fight.units[i].hp),
+      );
+      const force = shield ? 0.27 : 0.45 + 0.75 * Math.sqrt(loss);
+      const blow = finalBlow(fight.frames, step, i);
+      const from = homes[blow ?? actor];
       const rising = healed && step > 0 && fight.frames[step - 1].hp[i] === 0;
       const down = dead
         ? hitNow
@@ -564,8 +575,8 @@ export function battlefield(
           ? 1 - smooth(p * 1.12)
           : 0;
       const recoil =
-        hitNow && !frame.tick && after >= 0
-          ? Math.sin(pi * clamp(after * 1.4)) * (1 - down)
+        struck && after >= 0
+          ? Math.sin(pi * clamp(after * 1.4)) * (1 - down) * force
           : 0;
       const pos = unit.root.position.copy(homes[i]);
       if (frame.wave) {
@@ -589,28 +600,38 @@ export function battlefield(
       const movement = active && !ranged ? push : 0;
       if (movement > 0) pos.lerp(aim, movement);
       const side = i < 4 ? 1 : -1;
-      if (recoil > 0)
-        pos.addScaledVector(
-          multi ? homes[i].clone().normalize() : dir,
-          0.23 * recoil,
-        );
+      const dx = from ? homes[i].x - from.x : 0;
+      const dz = from ? homes[i].z - from.z : 0;
+      const norm = Math.hypot(dx, dz) || 1;
+      const shift = 0.22 * recoil + (blow !== undefined ? 0.29 * down : 0);
+      pos.x += (shift * dx) / norm;
+      pos.z += (shift * dz) / norm;
       const facing = portrait
         ? (side === 1 ? pi : 0) + homes[i].x * 0.095 * side
         : side * pi * 0.5 +
           homes[i].z * 0.062 * side -
           (fight.ids[i] === 15 ? 0.64 : 0.17) * side;
+      const incoming = Math.atan2(-dx, -dz) - facing;
       const turn = Math.atan2(dir.x, dir.z) - facing;
+      const brace =
+        scalar && struck
+          ? smooth((p - 0.27) / 0.18) * (1 - smooth((p - 0.62) / 0.3))
+          : 0;
+      const facingBlow = blow !== undefined ? smooth(down * 1.65) : 0;
       unit.root.rotation.y =
         facing +
         (active && !heal
           ? Math.atan2(Math.sin(turn), Math.cos(turn)) * push
-          : 0);
-      const running =
-        i < 4 && !dead && traveling
-          ? Math.min(1, gallop * 2.7)
-          : movement > 0 && movement < 1
-            ? Math.sin(movement * pi)
-            : 0;
+          : 0) +
+        Math.atan2(Math.sin(incoming), Math.cos(incoming)) *
+          Math.max(facingBlow, brace * (unit.role === "Guardian" ? 0.8 : 0.46));
+      const crossing = i < 4 && !dead && traveling;
+      const running = crossing
+        ? Math.min(1, gallop * 2.7)
+        : scalar && movement > 0 && movement < 1
+          ? smooth(Math.min(movement, 1 - movement) * 4) *
+            Math.min(1, rush / 0.85)
+          : 0;
       // Two-handed axes rotate about a shared haft in the rig. Blend
       // wind-up into contact there, without a second wrist rotation.
       const axe = "rest" in unit && twoHandedAxe(unit.rest.id);
@@ -705,6 +726,26 @@ export function battlefield(
           unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
       battleStance(unit, fight.ids[i], active && scalar ? p : 0, running, down);
+      if (
+        scalar &&
+        struck &&
+        !previous.statuses[i].some((s) => s.kind === "freeze")
+      )
+        receiveBlow(
+          unit,
+          fight.ids[i],
+          p,
+          shield,
+          force,
+          Math.sin(incoming) > 0 ? 1 : -1,
+          down,
+        );
+      rigs[i].feet?.(
+        crossing ? distanceAlong : movement * rush,
+        running,
+        active ? p : 0,
+        down,
+      );
       rigs[i].condition?.(pos, unit.root.scale.y, resolved.statuses[i], time);
       circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
@@ -715,11 +756,12 @@ export function battlefield(
       circle.material.opacity = active ? 0.99 : 0.34;
       circle.scale.setScalar(active ? 1.1 + 0.09 * Math.sin(time * 8) : 1);
       flash(
-        hitNow || healed ? after : -1,
+        hitNow || healed || shield ? after : -1,
         pos.x,
         healed ? 0.67 : 1.24,
         pos.z,
         healed,
+        shield ? 0.7 : healed ? 1 : 0.58 + 0.58 * force,
       );
       const bar = hud[i];
       const screen = bar.anchor;
@@ -814,8 +856,18 @@ export function battlefield(
           ? 0xff3806
           : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
     );
-    pulse.intensity = power * (frame.tick ? 2 : 15);
-    pulse.position.copy(multi ? aim : dest).setY(1.9);
+    const radiance =
+      magic !== undefined && scalar && !tick
+        ? smooth((p - 0.1) / 0.2) * (1 - smooth((p - 0.48) / 0.34))
+        : 0;
+    pulse.intensity = power * (frame.tick ? 2 : 11) + radiance * 5;
+    pulse.position.copy(multi ? aim : dest).setY(1.62);
+    if (radiance > 0 && ranged) {
+      const travel = smooth((p - launch) / (impact - launch));
+      pulse.position
+        .lerp(origin, 1 - travel)
+        .setY(1.02 + Math.sin(pi * travel) * 0.95);
+    }
     shot.visible = bolt.visible =
       !frame.tick && actor >= 0 && ranged && p > launch && p < impact;
     if (shot.visible) {
@@ -872,17 +924,29 @@ export function battlefield(
         smooth((0.62 - age) / 0.12);
       ember.material.color.setHex(i % 3 === 0 ? 0xffc539 : 0xff3608);
     }
-    slash.visible = actor >= 0 && !ranged && p > 0.37 && p < 0.72;
-    if (slash.visible) {
-      slash.position.copy(rigs[actor].unit.root.position).setY(1.23);
-      slash.rotation.set(
-        -pi / 2 + 0.24,
-        -0.26,
-        Math.atan2(dir.z, dir.x) + p * 11,
-      );
-      slash.material.opacity = Math.max(0, 1 - Math.abs(p - 0.53) * 5.5);
-      slash.scale.setScalar(multi ? 1 + (p - 0.37) * 10 : 1.18);
-    }
+    const swiping = actor >= 0 && !ranged && !!scalar && !frame.skill?.taunt;
+    slash(
+      swiping ? p : 0,
+      rigs[actor]?.unit.root.position ?? origin,
+      dir,
+      multi,
+      role === "Reaver",
+    );
+    contact(
+      actor >= 0 &&
+        !frame.tick &&
+        !heal &&
+        scalar &&
+        (frame.change[target] < 0 || absorbed(previous, frame, target))
+        ? after
+        : -1,
+      origin,
+      dest,
+      absorbed(previous, frame, target),
+    );
+    const scorches = brand(step, p, distanceAlong, portrait);
+    if (scorches) canvas.dataset.scorches = String(scorches);
+    else if (canvas.dataset.scorches) delete canvas.dataset.scorches;
     magicEffects.draw(
       fight.ids[frame.actor],
       frame,
@@ -898,7 +962,8 @@ export function battlefield(
       fight.ids[selected] === 16,
       time,
     );
-    renderer.render(scene, camera);
+    if (puddles) puddles.render(renderer, camera, scalar * time);
+    else renderer.render(scene, camera);
   }
   return {
     draw,
@@ -911,6 +976,7 @@ export function battlefield(
       canvas.removeEventListener("pointerleave", leave);
       observer.disconnect();
       magicEffects.dispose();
+      puddles?.dispose();
       disposeScene(scene);
       renderer.dispose();
     },

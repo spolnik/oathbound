@@ -104,7 +104,7 @@ export class Forge {
     );
     this.add(g, c, mid.x, mid.y, mid.z);
   }
-  mesh(parent: T.Object3D, material: T.Material) {
+  mesh<M extends T.Material>(parent: T.Object3D, material: M) {
     const geometry = mergeGeometries(this.parts);
     this.parts = [];
     const result = new T.Mesh(geometry, material);
@@ -153,7 +153,12 @@ export function disposeScene(scene: T.Object3D) {
   const materials = new Set<T.Material>();
   const geometries = new Set<T.BufferGeometry>();
   scene.traverse((o) => {
-    if (o instanceof T.Mesh || o instanceof T.Sprite || o instanceof T.Points) {
+    if (
+      o instanceof T.Mesh ||
+      o instanceof T.Sprite ||
+      o instanceof T.Points ||
+      o instanceof T.Line
+    ) {
       if (!(o instanceof T.Sprite)) geometries.add(o.geometry);
       if (Array.isArray(o.material))
         o.material.forEach((m) => materials.add(m));

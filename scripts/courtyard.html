@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <link rel="icon" href="/crest.svg" /><title>Oathbound · The rain court</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0a101a;
+      color: #ddc8a4;
+      font: 14px system-ui;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      flex: 1;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 3%;
+      background: linear-gradient(#1a2332, #0e121b);
+      border-top: 1px solid #977749;
+    }
+    button,
+    select {
+      cursor: pointer;
+      background: #111720;
+      border: 1px solid #856331;
+      color: #f5dcad;
+      padding: 9px 13px;
+      border-radius: 4px;
+    }
+    button:hover,
+    select:hover {
+      border-color: #f5dcad;
+    }
+    input {
+      max-width: 460px;
+      min-width: 120px;
+      flex: 1;
+      accent-color: #e0b376;
+    }
+    h1 {
+      font: small-caps 21px Georgia;
+      margin: 0 12px 0 0;
+    }
+    #veil {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(#020612aa, #050911d9),
+        url("/tower.webp") center/cover;
+      font: small-caps 26px Georgia;
+    }
+    @media (max-width: 720px) {
+      h1 {
+        display: none;
+      }
+      nav {
+        gap: 4px;
+        padding: 6px;
+      }
+      select {
+        max-width: 52vw;
+      }
+    }
+  </style>
+  <main>
+    <canvas></canvas>
+    <div id="veil">Opening the gates…</div>
+  </main>
+  <nav>
+    <h1>The rain court</h1>
+    <button id="play">Play</button
+    ><select aria-label="Attack" id="step"></select>
+    <input type="range" min="0" max="1000" value="0" aria-label="Attack time" />
+    <button id="contact">Impact</button><button id="speed">1×</button
+    ><button id="angle">Diagonal</button> <button id="zoom">Zoom</button
+    ><a style="color: inherit" href="./courtyard.html?mage">Mage</a
+    ><a style="color: inherit" href="./courtyard.html">Knights</a>
+  </nav>
+  <script type="module" src="./courtyard.ts"></script>
+</html>

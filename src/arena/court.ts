@@ -1,3 +1,4 @@
+import { downpour, smoke } from "./rain";
 import * as T from "three";
 import { Forge, pi } from "./forge";
 import { texture, sparks, flame, glow } from "./effects";
@@ -88,31 +89,27 @@ function standard(scene: T.Object3D, x: number, z: number) {
   );
   cloth.position.set(x, 2.31, z);
   scene.add(cloth);
+  const rest = p.array.slice();
+  return (time: number) => {
+    for (let i = 0; i < p.count; i++) {
+      const u = rest[i * 3],
+        v = rest[i * 3 + 1];
+      const wind = (1.2 - v) * Math.sin(time * 2.35 + v * 2.14 + x + u * 4);
+      p.setXYZ(i, u + 0.036 * wind, v, rest[i * 3 + 2] + 0.073 * wind);
+    }
+    p.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
 }
 
 export function court(
   scene: T.Scene,
   map: T.Texture,
   chapter: number,
-  [paving, wall]: T.Texture[],
+  [, wall]: T.Texture[],
 ) {
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(36, 36),
-    new T.MeshStandardMaterial({
-      map: paving,
-      bumpMap: paving,
-      bumpScale: 0.019,
-      roughness: 0.83,
-      color: [0xb8bdc7, 0xa5adbc, 0xa7bdd7, 0x96bfac, 0x818497, 0xad7060][
-        chapter
-      ],
-    }),
-  );
-  paving.repeat.setScalar(2.4);
-  paving.offset.setScalar(-0.7);
-  ground.rotation.x = -pi / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const rain = downpour(scene);
+  const gusts: ((time: number) => void)[] = [];
   const fortress = new T.Group();
   scene.add(fortress);
   const rear = new Forge(),
@@ -128,6 +125,33 @@ export function court(
     brass = 0xb08950;
   // Gatehouse, recessed arch and raised portcullis.
   rear.box(ash, 0, 3, -7.42, 32, 6.2, 1.08);
+  // The narrow diagonal view sees above the gate. Break the skyline with
+  // a crenellated parapet and two guard towers behind the near wall.
+  for (let i = -11; i <= 11; i++) {
+    const x = i * 1.35;
+    rear.box(ash, x, 6.45, -7.42, 0.78, 0.88, 0.88);
+    rear.box(trim, x, 6.88, -7.42, 0.86, 0.12, 0.97);
+  }
+  for (const sign of [-1, 1]) {
+    const x = sign * 4.74;
+    rear.plate(ash, x, 4.35, -8.6, 1.52, 1.78, 8.7, 1, 0, 0, 16);
+    for (const y of [7.89, 8.27, 8.61])
+      rear.plate(trim, x, y, -8.6, 1.76, 1.7, 0.18, 1, 0, 0, 16);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * pi) / 6;
+      rear.box(
+        ash,
+        x + Math.sin(a) * 1.44,
+        9,
+        -8.6 + Math.cos(a) * 1.44,
+        0.44,
+        0.73,
+        0.47,
+        0,
+        a,
+      );
+    }
+  }
   rear.box(0x171921, 0, 1.6, -6.84, 3.8, 3.2, 0.14);
   rear.add(new T.CircleGeometry(1.9, 36, 0, pi), 0x11151c, 0, 3.18, -6.75);
   for (let j = 0; j < 21; j++) {
@@ -167,7 +191,7 @@ export function court(
       }
     }
     for (const x of [3.15, 5.48, 8.05]) {
-      standard(fortress, s * x, -5.95);
+      gusts.push(standard(fortress, s * x, -5.95));
       iron.rod(
         brass,
         [s * x - 0.64, 3.5, -5.91],
@@ -185,8 +209,8 @@ export function court(
       side.box(ash, s * 7.63, 1.78, j * 1.18, 0.57, 0.68, 0.71);
       side.box(trim, s * 7.63, 2.13, j * 1.18, 0.66, 0.1, 0.82);
     }
-    for (const z of [-4.6, 4.65]) {
-      const x = s * 8.15;
+    for (const z of [-4.6, 6.12]) {
+      const x = s * (z > 0 ? 9.9 : 8.15);
       side.plate(ash, x, 1.45, z, 1.46, 1.55, 3, 1, 0, 0, 24);
       for (const y of [0.15, 0.41, 2.48, 2.72, 2.92])
         side.plate(trim, x, y, z, 1.62, 1.59, 0.15, 1, 0, 0, 24);
@@ -204,6 +228,23 @@ export function court(
           a,
         );
       }
+    }
+    // Slits in the wall and buttresses frame very wide battle layouts.
+    for (let i = -2; i <= 2; i++) {
+      const z = 2.31 * i;
+      side.box(ash, s * 9.51, 0.85, z, 0.81, 1.22, 0.81);
+      side.box(trim, s * 9.51, 1.47, z, 0.93, 0.12, 0.93);
+      side.plate(ash, s * 9.51, 1.94, z, 0.09, 0.43, 0.85, 1, 0, 0, 6);
+      for (const size of [0, 0.16, 0.32])
+        side.box(
+          0x716963,
+          s * (10 + size),
+          0.76 - size,
+          z,
+          0.54,
+          0.88 - size,
+          0.58,
+        );
     }
     side.box(0x687686, s * 13, 0.18, 0, 7.4, 0.38, 24);
     for (let i = -6; i <= 6; i++) {
@@ -266,6 +307,7 @@ export function court(
         }
       }
   }
+  const coal = new Forge();
   const torches: {
     fire: ReturnType<typeof flame>;
     halo: ReturnType<typeof glow>;
@@ -276,54 +318,80 @@ export function court(
     rear.box(ash, x, 0.58, z, 0.73, 1.16, 0.73);
     for (const y of [0.12, 0.29, 1.1])
       rear.box(trim, x, y, z, 0.89, 0.12, 0.89);
-    iron.plate(black, x, 1.35, z, 0.52, 0.22, 0.38);
-    for (const y of [1.32, 1.55])
-      iron.plate(
-        brass,
-        x,
-        y,
-        z,
-        y === 1.55 ? 0.53 : 0.39,
-        y === 1.55 ? 0.53 : 0.39,
-        0.054,
-      );
-    for (let j = 0; j < 9; j++) {
-      const a = (j * pi * 2) / 9;
+    // Open iron baskets, individual coals and a wrapped lip. The upper
+    // ring stays hollow when the camera looks down from the battlements.
+    iron.plate(black, x, 1.3, z, 0.38, 0.22, 0.26);
+    for (const [h, r] of [
+      [1.38, 0.36],
+      [1.61, 0.505],
+    ]) {
+      iron.add(new T.TorusGeometry(r, 0.036, 6, 24), 0x493122, x, h, z, pi / 2);
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = (j * pi) / 6;
       iron.rod(
         black,
-        [x, 1.42, z],
-        [x + Math.cos(a) * 0.46, 1.77, z + Math.sin(a) * 0.46],
-        0.048,
-        0.021,
+        [x + Math.cos(a) * 0.33, 1.35, z + Math.sin(a) * 0.33],
+        [x + Math.cos(a) * 0.52, 1.72, z + Math.sin(a) * 0.52],
+        0.035,
+        0.018,
+      );
+      iron.orb(
+        0x543b24,
+        x + Math.cos(a) * 0.52,
+        1.61,
+        z + Math.sin(a) * 0.52,
+        0.04,
+        0.045,
+        0.04,
       );
     }
-    const fire = flame(fortress, 1.21, 1.86);
-    fire.position.set(x, 2.05, z - 0.31);
+    for (let j = 0; j < 35; j++) {
+      const a = j * 2.4,
+        r = Math.sqrt(j / 35) * 0.38;
+      coal.add(
+        new T.DodecahedronGeometry(0.076 + (j % 4) * 0.009),
+        [0xff4c05, 0x481607, 0x1b1111, 0x130c10, 0x991d05][j % 5],
+        x + Math.cos(a) * r,
+        1.68 - r * 0.35 + 0.035 * Math.cos(3 * j),
+        z + Math.sin(a) * r,
+        a,
+        0,
+        a,
+      );
+    }
+    gusts.push(smoke(fortress, x, z));
+    const fire = flame(fortress, 1.55, 2.45);
+    fire.position.set(x, 2.22, z - 0.46);
     fire.rotation.x = -0.68;
-    const halo = glow(fortress, map, 0xff6419, 3.8);
+    const halo = glow(fortress, map, 0xff6419, 3.25);
     halo.position.set(x, 1.89, z);
-    const light = new T.PointLight(0xff7629, 19, 5, 2);
-    light.position.set(x, 2.27, z + 0.15);
+    const light = new T.PointLight(0xff8a36, 21, 8, 1.85);
+    light.position.set(x, 2.83, z + 0.12);
     fortress.add(light);
     torches.push({ fire, halo, light });
   }
-  stonework(rear, fortress, wall);
-  stonework(side, scene, wall);
+  coal.mesh(fortress, new T.MeshBasicMaterial({ vertexColors: true }));
+  stonework(rear, fortress, wall).material.color.setHex(0x75859a);
+  stonework(side, scene, wall).material.color.setHex(0x8996a9);
   iron.mesh(
     fortress,
     new T.MeshStandardMaterial({
       vertexColors: true,
       metalness: 0.6,
-      roughness: 0.53,
+      roughness: 0.74,
     }),
   );
   const dust = sparks(scene, 140, chapter === 2 ? 0xa9d9ff : 0xffbb60, 1.65);
   return (time: number, portrait: boolean) => {
     fortress.position.z = portrait ? -2.25 : 0;
+    rain(time);
+    gusts.forEach((gust, i) => gust(time + i * 1.6));
     torches.forEach(({ fire, halo, light }, i) => {
       fire.material.uniforms.time.value = time + 0.86 * i;
-      halo.material.opacity = 0.46 + 0.09 * Math.sin(i + time * 13);
-      light.intensity = 12 + 2 * Math.sin(time * 8 + i);
+      halo.material.opacity = 0.38 + 0.09 * Math.sin(i + time * 13);
+      light.intensity =
+        16 + 1.45 * Math.sin(time * 8 + i) + 0.98 * Math.sin(time * 15 - i);
     });
     for (let i = 0; i < dust.positions.count; i++) {
       const y = (i * 0.47 + time * (0.19 + (i % 5) * 0.082)) % 6;

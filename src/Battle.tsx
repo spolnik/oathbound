@@ -264,7 +264,13 @@ export function Battle({
     const choosing = waiting && !auto;
     // While aiming, only the presentation clock advances. Throttle the
     // idle Tower scene and keep the current turn, targets and camera.
-    if (choosing && (classic || reduced.current || !ids.some(hasFocus))) return;
+    if (
+      choosing &&
+      (classic ||
+        reduced.current ||
+        (fight.mode !== "Tower" && !ids.some(hasFocus)))
+    )
+      return;
     let id = 0,
       last = performance.now();
     const c = clock.current;

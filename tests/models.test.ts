@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { animateFoci } from "../src/arena/elementalFocus";
+import { footwork, receiveBlow } from "../src/arena/footwork";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
@@ -637,6 +638,29 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
             names[id],
           ).toBe(true);
         }
+      }
+    }
+    // The exported boots are rigid parts of the shin. Verify contact on
+    // real vertices, independent of the sensors used by the solver.
+    const plant = footwork(rig, id);
+    if (plant) {
+      for (const [distance, weight, progress] of [
+        [0, 0, 0],
+        [0.85, 1, 0.29],
+        [1.29, 0.72, 0.34],
+        [0, 0, 0.53],
+      ]) {
+        animateRecruit(rig, 1, weight, 0, 0, 0);
+        battleStance(rig, id, 0, weight);
+        if (progress === 0.53) receiveBlow(rig, id, progress, true, 0.6, 1, 0);
+        plant(distance, weight, 0, 0);
+        root.updateMatrixWorld(true);
+        const box = new Box3();
+        for (const { knee } of rig.legs) box.expandByObject(knee, true);
+        expect(
+          Math.abs(box.min.y),
+          names[id] + " · " + distance + "m",
+        ).toBeLessThan(0.028);
       }
     }
     const guard = ready(0);
