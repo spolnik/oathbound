@@ -315,6 +315,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Upgraded [campaign and dungeon battlefields](docs/battlefields.md) plus Eternal Expedition. Added 20 surfaces, distinct approaches, ice reflections, animated weather, tree canopies, grass and mechanical details. Fixed offstage auras. Checked both views and orientations, missing textures, combat and transitions. Passed 647 unit tests, 25 browser scenarios and the production build ([f6bd34d](https://github.com/spolnik/oathbound/commit/f6bd34d)).
 
+- [x] Graphics 4 · Rebuilt [16 shields and the Magma Titan’s furnace maul](docs/model-review.md#graphics-4-shields-and-the-furnace-maul). Fitted heraldry and leather backs, checked hand and face clearance during blocks, animated flames and embers, and improved Gallery framing. Reopened five packed Blender scenes and reviewed all 17 turns, stances and skills. Passed 649 unit tests, 17 browser scenarios and the production build ([67ca06e](https://github.com/spolnik/oathbound/commit/67ca06e)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
