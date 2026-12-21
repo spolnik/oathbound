@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <link rel="icon" href="/crest.svg" /><title>The Armourer · Oathbound</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 32% 26%, #2c2526, #0d1119 72%);
+      min-height: 100dvh;
+      color: #efdcc2;
+    }
+    #bench {
+      width: min(1050px, 94vw);
+      margin: auto;
+      padding: 5vh 0;
+    }
+    #bench header {
+      height: auto;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #bench h1 {
+      font: small-caps 32px Georgia;
+      margin: 5px 0;
+    }
+    #bench .armorStage {
+      height: clamp(380px, 65dvh, 780px);
+    }
+    #bench .armorStudy {
+      gap: 24px;
+    }
+    #bench select {
+      width: auto;
+    }
+    #bench .setPicker select {
+      width: 100%;
+    }
+    @media (max-width: 720px) {
+      #bench {
+        padding: 10px 0;
+      }
+      #bench .armorStage {
+        height: 45dvh;
+      }
+      #bench .armorStudy {
+        gap: 10px;
+      }
+      #bench h1 {
+        font-size: 23px;
+      }
+      #bench header {
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+  <body>
+    <div id="bench" class="game"></div>
+    <script type="module" src="./armor.jsx"></script>
+  </body>
+</html>

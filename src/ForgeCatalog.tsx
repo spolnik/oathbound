@@ -1,3 +1,4 @@
+import { ArmorStudy } from "./ArmorStudy";
 import { useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Check, LockKeyhole } from "lucide-react";
 import { enamel } from "./enamel";
@@ -34,7 +35,7 @@ const arms = weapons.map((weapon) => ({
   slot: weaponSlot,
   weapon,
 }));
-function source(set: number) {
+export function source(set: number) {
   const dungeon = spoils.findIndex((group) => group.includes(set));
   if (dungeon >= 0) return halls[dungeon];
   const hunts = Array.from({ length: limit("Dragon") }, (_, i) => i)
@@ -63,6 +64,7 @@ export function ForgeCatalog({
   const [weapon, arm] = useState<Weapon>(weaponFor(id)!);
   const [recipe, plan] = useState(0);
   const [notice, tell] = useState("");
+  const [study, open] = useState(false);
   const r = recipes[recipe];
   const isWeapon = slot === weaponSlot;
   const holders = heroes.filter((i) => weaponFor(i) === weapon);
@@ -108,6 +110,38 @@ export function ForgeCatalog({
       </div>
     );
   }
+  const picker = (
+    <div className="setPicker">
+      <button aria-label="Previous set" onClick={() => changeSet(set - 1)}>
+        <ChevronLeft size={18} />
+      </button>
+      <select
+        aria-label="Set"
+        value={set}
+        onChange={(e) => changeSet(+e.target.value)}
+      >
+        {sets.map((x, i) => (
+          <option key={i} value={i}>
+            {x} · {i + 1} / {sets.length}
+          </option>
+        ))}
+      </select>
+      <button aria-label="Next set" onClick={() => changeSet(set + 1)}>
+        <ChevronRight size={18} />
+      </button>
+    </div>
+  );
+  if (study)
+    return (
+      <ArmorStudy
+        id={id}
+        set={set}
+        source={source(set)}
+        exit={() => open(false)}
+      >
+        {picker}
+      </ArmorStudy>
+    );
   return (
     <div
       className="blueprints"
@@ -118,30 +152,15 @@ export function ForgeCatalog({
       }
     >
       <section>
-        <div className="setPicker">
-          <button aria-label="Previous set" onClick={() => changeSet(set - 1)}>
-            <ChevronLeft size={18} />
-          </button>
-          <select
-            aria-label="Set"
-            value={set}
-            onChange={(e) => changeSet(+e.target.value)}
-          >
-            {sets.map((x, i) => (
-              <option key={i} value={i}>
-                {x} · {i + 1} / {sets.length}
-              </option>
-            ))}
-          </select>
-          <button aria-label="Next set" onClick={() => changeSet(set + 1)}>
-            <ChevronRight size={18} />
-          </button>
-        </div>
+        {picker}
         <div className="between">
           <small>Armor</small>
           <em>{owned.length} owned in set</em>
         </div>
         {cards(armor)}
+        <button className="tryPlate" onClick={() => open(true)}>
+          Try on {sets[set]} armor
+        </button>
         <div className="between">
           <small>Weapons</small>
           <em>

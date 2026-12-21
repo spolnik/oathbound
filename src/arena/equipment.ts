@@ -1,6 +1,7 @@
 import { mountJewelry } from "./jewelry";
 import { mountRelic } from "./relicArms";
 import { mountBlade } from "./coalheart";
+import { fitPlate } from "./plate";
 import { fitHelm } from "./helm";
 import * as T from "three";
 import { proportions, sets, type Gear } from "../game";
@@ -52,11 +53,11 @@ function fittings(root: T.Object3D, gear: Gear[]) {
     setting.scale.z = 1.28;
     badge.add(setting);
     const gem = new T.Mesh(
-      new T.OctahedronGeometry(size * 0.64),
+      new T.OctahedronGeometry(size * 0.55),
       new T.MeshStandardMaterial({
         color: tint(item),
         emissive: tint(item),
-        emissiveIntensity: 0.3 + item.rank * 0.14,
+        emissiveIntensity: 0.055 + item.rank * 0.027,
         roughness: 0.25,
       }),
     );
@@ -72,14 +73,14 @@ function fittings(root: T.Object3D, gear: Gear[]) {
     const joint = o.parent.name,
       name = o.material.name;
     if (joint === "Spine" && name.startsWith("Cuirass"))
-      socket(o, 2, worn(9) ? 0.32 : 0.66, 0.054);
+      socket(o, 2, worn(9) ? 0.32 : 0.66, 0.037);
     if (/^Arm/.test(joint) && /^(Spaulder|Chainmail)/.test(name))
       socket(o, 1, 0.62, 0.042);
     if (/^Elbow/.test(joint) && name.startsWith("Harness"))
-      socket(o, 3, 0.44, 0.03);
+      socket(o, 3, 0.44, 0.022);
     if (/^Knee/.test(joint) && name.startsWith("Harness")) {
-      socket(o, 4, 0.72, 0.036);
-      socket(o, 5, 0.11, 0.025);
+      socket(o, 4, 0.72, 0.026);
+      socket(o, 5, 0.11, 0.018);
     }
     if (/^Grip/.test(joint) && !name.startsWith("Ivory")) {
       o.geometry.computeBoundingBox();
@@ -101,9 +102,20 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
   const worn = (slot: number) => gear.find((g) => g.slot === slot);
   const { body } = proportions(id);
   const blade = worn(6)?.treasure;
-  fittings(root, blade ? gear.filter((g) => g.slot !== 6) : gear);
+  // Gather the cloak before measuring it, irrespective of inventory order.
+  const fitted = new Set<number>();
+  for (const slot of [0, 1, 2]) {
+    const piece = worn(slot);
+    if (piece && fitPlate(root, id, piece)) fitted.add(slot);
+  }
+  fittings(
+    root,
+    gear.filter(
+      (g) => !(blade && g.slot === 6) && !(fitted.has(1) && g.slot === 1),
+    ),
+  );
   const head = root.getObjectByName("Head");
-  if (worn(0) && head)
+  if (worn(0) && head && !fitted.has(0))
     fitHelm(head, id, worn(0)!, tint(worn(0)!), rim[worn(0)!.rank]);
   root.traverse((obj) => {
     if (
@@ -111,10 +123,12 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
       !(obj.material instanceof T.MeshStandardMaterial)
     )
       return;
+    if (!obj.visible || obj.userData.panoply) return;
     const joint = obj.parent?.name ?? "",
       m = obj.material;
     const grip = joint.startsWith("Grip"),
       leg = joint.startsWith("Knee");
+    // Leather can span both the palm and an entire haft. Keep the wrap intact.
     const weapon = grip && !/^(Harness|Leather|Shadow|Ivory)/.test(m.name);
     const slot = weapon
       ? 6
@@ -130,7 +144,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
     const g = worn(slot) ?? (leg ? worn(5) : undefined);
     if (
       !g ||
-      /^(Skin|Hair|Flesh|Complexion|Shadow|Brocade|Tresses|Pelt|Portrait)/.test(
+      /^(Leather|Ivory|Skin|Hair|Flesh|Complexion|Shadow|Brocade|Tresses|Pelt|Portrait)/.test(
         m.name,
       )
     )

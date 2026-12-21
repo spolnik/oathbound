@@ -82,8 +82,26 @@ Run `node scripts/hoard.mjs <dev-server-url>` with the local Vite origin. This r
 
 Build dungeon models with `blender --background --factory-startup --python-exit-code 1 --python art/relics.py`, then render the stills with `node scripts/hoard.mjs <dev-server-url> --dungeons`. Inspect the worn models on `/scripts/jewelry.html?weapons`. Toggle the original weapon and battle stance. Check Gareth’s diagonal grip, Corvin’s vertical grip, and both hands on Edric and Thorek during a cut. Run `npx vitest run tests/models.test.ts -t "all four dungeon"` to check all 33 eligible characters. Keep mage weapons enemy-only until a recruit can wield them.
 
+## Six armor families
+
+Open **Knights → Forge → Equipment catalog** and select **Try on** beneath the six armor slots. Choose any set and rarity, including gear you have yet to collect. Inspect the back or the original outfit, remove the sample helm, toggle the battle stance and drag to turn. All samples stay outside the inventory. In regular play the three slots work independently. A Windrider helm, Hoarfrost pauldrons and Bloodmoon chestplate can all appear on the same knight.
+
+| Family | Sets | How to read the silhouette |
+| --- | --- | --- |
+| Bastion | Vanguard, Vitality, Siege | Crenellated brow, square vents and a triple-ribbed back |
+| Stormwing | Windrider, Marksman, Tempest | Five swept feathers at each temple, wing tips on both shoulders and paired vanes along the spine |
+| Frostspire | Glacier, Hoarfrost, Aegis | Steep blue steel crown, lancet vents and three pointed ribs |
+| Sunburst | Executioner, Oracle, Purity | Rayed halo, gilded shoulders and a matching sun on the cloak |
+| Eclipse | Bloodmoon, Revenant, Viper | Banded horns, fang-shaped vents and a crescent on the back |
+| Pyre | Marauder, Inferno, Ravager | Shards of black iron, swept vents and a ribbed red-hot spine |
+
+A helm replaces the whole original headpiece, even on Aldric, Corvin and Seraph. Turning off the sample helm returns their original helmet. Pauldrons gather the upper mantle under the cups. A chestplate adds a backplate over the cloth and recolors the fitted cuirass. The glove, leg and boot slots retain their fitted shapes with set colors and inlays. Rarity changes the trim. Existing set bonuses, equipment IDs, drop tables and saves are unchanged.
+
+Each family shares one model file (0.88–1.09 MB) loaded when a character needs it. On a failed download, regular play uses the existing fitted helm, shoulders and coat. The Forge shows the character illustration with a retry button. All three pieces share the same palette encoding. [The Blender generator](../art/panoply.py) writes the metal index and shade to UV coordinates, then [the fitting code](../src/arena/plate.ts) assigns the set colors on a copy. Four pins pass through the folds of the cape in mantle space. The surface grain follows the armor through a strike and fades at distance.
+
+Rebuild with `blender --background --factory-startup --python-exit-code 1 --python art/panoply.py`. Use `/scripts/armor.html` on the development server for save-free fittings. Compare the families in the same fight on `/scripts/courtyard.html?armor`. Check the side profile, both shoulders and where the backplate meets the cloak. Check the original view between changes. Run `npx vitest run tests/models.test.ts -t "Blender plate families"` for all 43 recruits, including attachment rays through the new pins and the underlying garment. The browser check `npx playwright test e2e/adventure.spec.ts -g "Armor fitting"` covers delayed and failed downloads, retry, switching sets, original gear and mixed equipment at phone and desktop sizes.
+
 ## Growing the collection
 
-- Carry the silhouettes through armor families. Build actual helms, layered shoulders and readable backplates. Compare silhouettes from both sides of the battlefield before accepting a new family.
 - Let a rare ring with two exceptional rolls compete with a named ring. Separate base shape, rolled properties and signature effect. Show legal roll ranges, conflicts and the cost of changing one property while keeping the rest. Explain each source in the Forge and let players target one missing base without sacrificing the other loot.
 - Run seeded drop simulations for early, middle and late routes. Record median and slowest-decile time to first useful item and to a chosen combination. Compare old and new weapon odds, victory rates and turn counts. Tune after seeing the results. Keep every profile local and avoid loading the full collection on startup.

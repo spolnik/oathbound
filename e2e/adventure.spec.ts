@@ -330,6 +330,83 @@ for (const [chapter, group, first, entries] of [
   );
 for (const width of [390, 1366]) {
   test(
+    "Armor fitting, retries and mixed suits at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      await page.emulateMedia({
+        reducedMotion: width === 390 ? "reduce" : "no-preference",
+      });
+      const requests: string[] = [];
+      let release!: () => void;
+      const wait = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/hoard/*.glb", async (route) => {
+        const kit = route.request().url().split("/").at(-1)!;
+        requests.push(kit);
+        if (requests.length === 1) {
+          await wait;
+          return route.abort();
+        }
+        return route.continue();
+      });
+      const errors = await setup(page);
+      const button = (name: string | RegExp) =>
+        page.getByRole("button", { name, exact: typeof name === "string" });
+      await button("Knights").click();
+      await button("Forge").click();
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      expect(requests).toEqual([]);
+      await button("Try on Vanguard armor").click();
+      await expect(dialog.getByRole("status")).toContainText(
+        "Fitting Vanguard",
+      );
+      await expect(dialog.locator(".fullKnight")).toBeVisible();
+      release();
+      await button("3D unavailable · Retry").click();
+      const suit = dialog.locator(".armorStage canvas");
+      await expect(suit).toHaveAttribute("data-model", "blender");
+      await expect(suit).toHaveAttribute("data-gear", "0,1,2,3,4,5");
+      await expect(dialog.locator(".fitMessage")).toHaveCount(0);
+      await button("Close-up").click();
+      await button("Back").click();
+      await expect(suit).toHaveAttribute("data-rear", "true");
+      await button("Battle stance").click();
+      await button("Original").click();
+      await expect(suit).toHaveAttribute("data-gear", "");
+      await button("Original").click();
+      await button("Helm").click();
+      await expect(suit).toHaveAttribute("data-gear", "1,2,3,4,5");
+      await button("Helm").click();
+      await expect(suit).toHaveAttribute("data-gear", "0,1,2,3,4,5");
+      await dialog.screenshot({ path: info.outputPath("backplate.jpg") });
+      await button("Front").click();
+      await dialog.getByLabel("Set", { exact: true }).selectOption("11");
+      await expect(suit).toHaveAttribute("data-model", "blender");
+      await expect(dialog).toContainText("Eclipse");
+      await dialog.screenshot({ path: info.outputPath("armor.jpg") });
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      expect(requests).toEqual(["bastion.glb", "bastion.glb", "eclipse.glb"]);
+      await button("Back to catalog").click();
+      await expect(dialog.getByLabel("Set", { exact: true })).toHaveValue("11");
+      await button("Close workshop").click();
+      await button("3D").click();
+      await expect(page.locator(".dressing canvas")).toHaveAttribute(
+        "data-gear",
+        "",
+      );
+      await button(/^Rowan Ranger/).click();
+      await expect(page.locator(".dressing canvas")).toHaveAttribute(
+        "data-gear",
+        "0,1,2,3,4,5,6",
+      );
+      expect(requests.at(-1)).toBe("pyre.glb");
+      expect(errors).toEqual([]);
+    },
+  );
+  test(
     "Forge catalog and weapon restrictions at " + width,
     async ({ page }, info) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });

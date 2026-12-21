@@ -4,7 +4,14 @@ import {
   battleMaps,
   prepareKnights,
 } from "../src/arena/battlefield";
-import { chapters, fresh, names, xpAtLevel, scenery } from "../src/game";
+import {
+  chapters,
+  fresh,
+  names,
+  xpAtLevel,
+  scenery,
+  type Save,
+} from "../src/game";
 import { dungeons, encounter, halls, limit } from "../src/modes";
 import { createBattle } from "../src/combat";
 import { approach } from "../src/routes";
@@ -41,14 +48,44 @@ save.team = [0, 1, 2, 9];
 save.roster.push(9);
 const route = query.has("route") ? approach(mode) : null;
 save.xp.fill(xpAtLevel(save, route ? 36 : 12));
+const rival =
+  query.has("armor") && !route && region < 0 && !mage && !dragon
+    ? fresh()
+    : undefined;
+if (rival) {
+  document.querySelector("h1")!.textContent = "Trial of armor";
+  rival.xp.fill(xpAtLevel(rival, 12));
+  rival.team = [7, 11, 38, 44];
+  rival.roster = [...rival.team];
+  function suit(army: Save, sets: number[]) {
+    army.gear = army.team.flatMap((owner, i) =>
+      Array.from({ length: 6 }, (_, slot) => ({
+        id: owner + "-" + slot,
+        slot,
+        rank: 4,
+        set: sets[i],
+        tier: 4,
+        plus: 0,
+        main: 0,
+        subs: [],
+        owner,
+      })),
+    );
+  }
+  suit(save, [0, 3, 14, 9]);
+  suit(rival, [11, 8, 17, 13]);
+}
 const fight = createBattle(save, 9, () => 0.42, mode, route, {
-  foes: dragon
-    ? [16]
-    : mage
-      ? [64, 60, 64]
-      : region >= 0 && region < 9
-        ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
-        : [55, 12, 15, 14],
+  rival,
+  foes: rival
+    ? rival.team
+    : dragon
+      ? [16]
+      : mage
+        ? [64, 60, 64]
+        : region >= 0 && region < 9
+          ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
+          : [55, 12, 15, 14],
   lv: 12,
   boss: true,
   bonus: () => ({ health: 1, attack: 1 }),
@@ -108,7 +145,7 @@ const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
   const [maps] = await Promise.all([
     battleMaps(fight, Math.max(0, region)),
-    prepareKnights(fight.ids),
+    prepareKnights(fight.ids, fight.gear.flat()),
   ]);
   const scene = battlefield(canvas, fight, Math.max(0, region), maps, () => {});
   const lens = { diagonal: false, zoom: 0, action: dragon };

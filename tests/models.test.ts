@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { furnace } from "../src/arena/furnace";
@@ -1379,6 +1379,157 @@ test.each([...mages, 65, 66])(
     }
   },
 );
+
+test("Blender plate families fit mixed armor, animate with their joints and restore all 43 originals", async () => {
+  const { styles } = await import("../src/armor");
+  const { makeGear, sets } = await import("../src/game");
+  const { previewEquipment } = await import("../src/arena/equipment");
+  const resources = await import("../src/arena/wearables");
+  const suits = new Map<string, Awaited<ReturnType<typeof scene>>>();
+  const profiles = new Map<string, Set<string>>();
+  expect(styles).toHaveLength(sets.length);
+  for (const key of new Set(styles)) {
+    const kit = await scene("hoard/" + key);
+    suits.set(key, kit);
+    expect(kit.children).toHaveLength(3);
+    for (const part of ["Helm", "Shoulder", "Dorsal"]) {
+      const piece = kit.children.find((o) => o.name.startsWith(part)) as Mesh;
+      const { uv, position } = piece.geometry.attributes;
+      expect(uv.count).toBe(position.count);
+      expect(position.count).toBeLessThan(18000);
+      const inks = new Set<number>();
+      for (let i = 0; i < uv.count; i++) {
+        const code = uv.getX(i);
+        if (
+          !Number.isInteger(code) ||
+          code < 0 ||
+          code > 8 ||
+          !Number.isFinite(uv.getY(i))
+        )
+          throw Error("Invalid metal index " + key);
+        inks.add(code);
+      }
+      expect(inks.size).toBeGreaterThanOrEqual(5);
+      const bounds = new Box3().setFromObject(piece, true);
+      const forms = profiles.get(part) ?? new Set();
+      forms.add(
+        [...bounds.min.toArray(), ...bounds.max.toArray()]
+          .map(Math.round)
+          .join("/"),
+      );
+      profiles.set(part, forms);
+      if (part === "Helm") {
+        expect(bounds.min.y).toBeLessThan(-90);
+        expect(bounds.max.y).toBeGreaterThan(350);
+        expect(bounds.max.z).toBeGreaterThan(170);
+        expect(bounds.min.z).toBeLessThan(-147);
+      }
+    }
+  }
+  for (const [part, forms] of profiles) expect(forms.size, part).toBe(6);
+  const mock = vi
+    .spyOn(resources, "wearable")
+    .mockImplementation((key) => suits.get(key));
+  try {
+    for (const [index, id] of heroes.entries()) {
+      const root = await scene("knights/" + id);
+      root.traverse((o) => {
+        if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+      });
+      const { rig, bone } = motionRig(root, id);
+      const snapshot = () => {
+        const visible: string[] = [];
+        root.traverseVisible((o) => {
+          if (o instanceof Mesh)
+            visible.push([o.uuid, o.geometry.uuid, o.material.uuid].join("/"));
+        });
+        return visible;
+      };
+      const original = snapshot();
+      const gear = [0, 1, 2].map((slot) =>
+        makeGear(slot, (index + slot * 5) % sets.length, 4, 4),
+      );
+      const wear = previewEquipment(root, id, [...gear].reverse());
+      const fitted = snapshot();
+      const [helm, left, right, back] = ["Head", "ArmL", "ArmR", "Mantle"].map(
+        (joint, i) => {
+          const part = bone(joint).children.find(
+            (o) => o.userData.panoply,
+          ) as Mesh;
+          const slot = [0, 1, 1, 2][i];
+          expect(part.userData.panoply, names[id]).toBe(styles[gear[slot].set]);
+          const attr = part.geometry.attributes.color;
+          expect(attr.array.every(Number.isFinite)).toBe(true);
+          return part;
+        },
+      );
+      expect(helm.scale.y).toBeCloseTo(0.001 * proportions(id).head, 7);
+      expect(left.scale.x).toBeCloseTo(-right.scale.x, 4);
+      expect(left.scale.x).toBeGreaterThan(0.00043);
+      expect(left.scale.x).toBeLessThan(0.0013);
+      expect(back.position.z, names[id]).toBeLessThan(-0.06);
+      expect(back.position.z, names[id]).toBeGreaterThan(-0.23);
+      for (const side of ["L", "R"]) {
+        expect(
+          bone("Arm" + side).children.some(
+            (o) =>
+              o instanceof Mesh &&
+              o.visible &&
+              o.material.name.includes("Harness"),
+          ),
+        ).toBe(true);
+      }
+      // A pin reaches through the folds while the center jewel stays visible.
+      root.updateMatrixWorld(true);
+      const cloth = bone("Mantle").children.find(
+        (o) => o instanceof Mesh && o.material.name.startsWith("Brocade"),
+      )!;
+      const front = back.localToWorld(new Vector3(0, -202, 88));
+      const base = back.localToWorld(new Vector3(0, -202, 0));
+      const hit = new Raycaster(
+        front,
+        base.clone().sub(front).normalize(),
+      ).intersectObject(cloth, false)[0];
+      expect(hit?.distance, names[id]).toBeGreaterThan(0.02);
+      // Verify all four anchor axes against the actual post-gather folds.
+      for (const sign of [-1, 1])
+        for (const y of [-83, -360]) {
+          const x = sign * (y === -83 ? 76 : 54);
+          const start = back.localToWorld(new Vector3(x, y, 100));
+          const dir = base.clone().sub(front).normalize();
+          const depth = new Raycaster(start, dir).intersectObject(
+            cloth,
+            false,
+          )[0]?.distance;
+          const intersections = new Raycaster(start, dir).intersectObject(
+            back,
+            false,
+          );
+          expect(depth, names[id]).toBeGreaterThan(intersections[0].distance);
+          expect(depth, names[id]).toBeLessThan(intersections.at(-1)!.distance);
+        }
+      for (const p of [0, 0.5, 1]) {
+        animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+        perform(rig, id, p);
+        battleStance(rig, id, p);
+        root.updateMatrixWorld(true);
+        for (const part of [helm, left, right]) {
+          expect(
+            part
+              .getWorldPosition(new Vector3())
+              .distanceTo(part.parent!.getWorldPosition(new Vector3())),
+          ).toBeLessThan(0.00001);
+        }
+      }
+      wear(false);
+      expect(snapshot()).toEqual(original);
+      wear(true);
+      expect(snapshot()).toEqual(fitted);
+    }
+  } finally {
+    mock.mockRestore();
+  }
+}, 30000);
 
 test("equipping a closed helmet covers the crown and nape without changing another recruit", async () => {
   const { dress } = await import("../src/arena/equipment");

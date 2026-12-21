@@ -208,3 +208,164 @@
     font-size: 11px;
   }
 }
+
+.workshop .tryPlate {
+  width: 100%;
+  margin-top: 7px;
+  color: #ffe4ae;
+  font-size: 13px;
+  background: linear-gradient(
+    90deg,
+    #151921,
+    color-mix(in srgb, var(--enamel) 20%, #151921),
+    #151921
+  );
+  border: 1px solid color-mix(in srgb, var(--enamel) 48%, #57462e);
+  padding: 8px;
+}
+.armorStudy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.armorStage {
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  height: clamp(335px, 54dvh, 590px);
+  overflow: hidden;
+}
+.armorStage canvas {
+  height: 100%;
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  display: block;
+}
+.armorStage .fullKnight {
+  z-index: 0;
+  pointer-events: none;
+}
+.fitMessage {
+  position: absolute;
+  inset: auto 0 7%;
+  margin: auto;
+  width: max-content;
+  background: #0c0f17ee;
+  border: 1px solid var(--border);
+  padding: 9px 14px;
+  color: var(--gold);
+  font-size: 13px;
+  border-radius: 4px;
+}
+.armorModel {
+  background: radial-gradient(ellipse at center, #28222a, #080b10 78%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fittingInfo {
+  display: grid;
+  gap: 12px;
+  padding: 4px;
+}
+.fittingInfo small {
+  letter-spacing: 0.16em;
+  margin-top: 8px;
+}
+.fittingInfo h3 {
+  font: small-caps 32px Georgia;
+  color: #ffe7bd;
+  margin: 0;
+}
+.fittingInfo p,
+.fittingInfo em {
+  line-height: 1.5;
+  margin: 0;
+  color: #d4cbbe;
+  font-size: 14px;
+}
+.fittingInfo em {
+  font-size: 12px;
+  color: #b9b1a9;
+}
+.fittingInfo dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 15px;
+  border-block: 1px solid var(--border);
+  margin: 0;
+  padding: 14px 0;
+  font-size: 13px;
+}
+.fittingInfo dt {
+  color: var(--gold);
+}
+.fittingInfo dd {
+  margin: 0;
+}
+.fittingTools {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.armorModel .fittingTools {
+  justify-content: center;
+  padding: 8px 0 12px;
+}
+.armorStudy .fittingTools button,
+.armorStudy .fittingTools select {
+  background: #121721;
+  border: 1px solid var(--border);
+  color: #e4c690;
+  padding: 8px;
+  font-size: 13px;
+  gap: 4px;
+  border-radius: 4px;
+  width: auto;
+}
+.armorStudy .fittingTools button[aria-pressed="true"] {
+  border-color: #e1b467;
+  color: #ffdfa9;
+  background: #433325;
+}
+@media (max-width: 720px) {
+  .armorStudy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .armorStage {
+    height: clamp(260px, 41dvh, 390px);
+  }
+  .fittingInfo {
+    gap: 8px;
+    display: contents;
+  }
+  .armorStudy > .armorModel {
+    grid-row: 2;
+  }
+  .armorStudy .fittingTools {
+    justify-content: center;
+  }
+  .armorStudy .fittingTools button,
+  .armorStudy .fittingTools select {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .fittingInfo small {
+    margin: 0;
+  }
+  .fittingInfo h3 {
+    font-size: 23px;
+  }
+  .fittingInfo p {
+    font-size: 13px;
+  }
+  .armorStudy .fittingInfo .fittingTools {
+    grid-row: 3;
+  }
+  .fittingInfo dl {
+    padding: 8px 0;
+  }
+}

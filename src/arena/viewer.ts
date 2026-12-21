@@ -99,12 +99,13 @@ export function viewer(
     scene.add(soft);
   }
   const model = knight(scene, id);
-  // Only the Gallery has a gear switch. Other viewers use the fitted model.
+  // Gallery and the Forge fitting room both compare the original model.
   const switchGear =
     gear.length && canvas.hasAttribute("data-hide-gear")
       ? previewEquipment(model.root, id, gear)
       : undefined;
   if (!switchGear) dress(model.root, id, gear);
+  const helmet = gear.some((g) => g.slot === 0);
   const slots = gear.map((g) => g.slot).join(",");
   canvas.dataset.gear = slots;
   let hidden = false;
@@ -220,7 +221,7 @@ export function viewer(
     dragging = false;
   }
   function reset() {
-    angle = initialAngle;
+    angle = initialAngle + (canvas.dataset.rear === "true" ? Math.PI : 0);
     pitch.full = pitch.portrait = 0;
     zoom = 1;
   }
@@ -243,6 +244,7 @@ export function viewer(
   canvas.addEventListener("resetview", reset);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last = -100;
+  let rear = false;
   let previousFrame = canvas.dataset.framing;
   const target = new T.Vector3(),
     right = new T.Vector3();
@@ -315,6 +317,10 @@ export function viewer(
   function draw(ms: number) {
     if (ms - last < 32) return;
     syncGear();
+    if (rear !== (canvas.dataset.rear === "true")) {
+      rear = !rear;
+      angle = initialAngle + (rear ? Math.PI : 0);
+    }
     const slot = canvas.dataset.jewel;
     const current =
       slot && !hidden ? model.root.getObjectByName("Jewel" + slot) : undefined;
@@ -411,6 +417,21 @@ export function viewer(
         close ? 0.655 * Math.cos(angle) : 0,
         portrait,
       );
+    } else if (canvas.dataset.bust === "true") {
+      const y = 1.69 * body + (short ? 0.065 : 0);
+      camera.position.set(
+        0,
+        y + 0.045,
+        Math.max(2.42 * head, 2.18 / camera.aspect) / (zoom === 1 ? 1 : 1.32),
+      );
+      frame(0, y, 0, false);
+    } else if (portrait && helmet && !hidden) {
+      const y = eye + 0.046 * head,
+        distance =
+          (Math.max(1.47, 1.22 / camera.aspect) * head) /
+          (zoom === 1 ? 1 : 1.38);
+      camera.position.set(0, y + 0.024, distance);
+      frame(0, y, 0, true);
     } else if (portrait) {
       const distance =
         Math.max(
@@ -444,7 +465,13 @@ export function viewer(
               : 4.46 * (short ? body + 0.095 : body),
           (short ? 2.92 : 3.15) / camera.aspect,
         ) *
-          (maul && zoom === 1 ? 1.075 : 1) *
+          (maul && zoom === 1
+            ? 1.075
+            : helmet && !hidden
+              ? short
+                ? 1.115
+                : 1.067
+              : 1) *
           (ready
             ? id === 15
               ? 1.32
