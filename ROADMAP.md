@@ -327,9 +327,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Added [Performance, Balanced and Cinematic presets](docs/graphics.md), a live signet preview, physically based armor polish, sky reflections and highlight bloom. Verified cold starts, delayed assets, saved campaigns, replay and backups. All three presets held 16.7 ms median frame intervals on a desktop RTX 5080. Passed 657 unit tests, 42 browser scenarios and a production smoke test ([aaa1fcc](https://github.com/spolnik/oathbound/commit/aaa1fcc)).
 
+- [x] Graphics 4 · Fitted [both rings and the pendant](docs/treasures.md#worn-jewelry) on all 43 playable heroes, added close-ups in Knights and adjusted sword guards to keep cuffs clear of fingers. Reviewed all three fittings at rest and in battle stance. Checked real glove surfaces, all ten gear slots and a failed jewelry download. Passed 658 unit tests, 31 browser scenarios and the production build ([0a08c3c](https://github.com/spolnik/oathbound/commit/0a08c3c)).
+
 ## In progress
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
+- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
