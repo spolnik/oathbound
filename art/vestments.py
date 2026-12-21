@@ -675,6 +675,89 @@ def titan(m):
 
 
 def hammer(m, x, y, z):
+    # Each horn has a raised central fuller, hollow-ground bevels and
+    # a bright narrow edge. The steel jaws leave a blunt striking face.
+    edge = solid("FurnaceEdge", "cbad85", 0.84)
+    steel = solid("FurnaceSteel", "4f4245", 0.77)
+    heat = solid("FurnaceSlag", "ff4b08", 0.22, 3.8)
+
+    def jaw(sections, offset):
+        # x, centre height, width to either edge, and thickness at the rib
+        def rail(d, a, b):
+            return [
+                (x + dx, cy + a * w, z + offset + d * b * depth)
+                for dx, cy, w, depth in sections
+            ]
+
+        for d in (-1, 1):
+            lines = [(-1, 0), (-0.68, 0.68), (0, 1), (0.68, 0.68), (1, 0)]
+            for j in range(4):
+                k.surface(
+                    [rail(d, *lines[j]), rail(d, *lines[j + 1])],
+                    edge if j in (0, 3) else steel,
+                )
+            k.cord(heat, rail(d, 0, 1.02), [2.4, 2.6, 1.8, 1, 0.12], 7)
+
+    for s in (-1, 1):
+        for d in (-1, 1):
+            # Two hooked tusks above and below each face, with clipped heels.
+            for tip in (-1, 1):
+                jaw(
+                    [
+                        (s * dx, 144 + tip * cy, w, depth)
+                        for dx, cy, w, depth in [
+                            (58, 38, 21, 14),
+                            (86, 47, 21, 15),
+                            (108, 57, 14, 11),
+                            (124, 76, 8, 6),
+                            (133, 103 if tip < 0 else 90, 0.12, 0.12),
+                        ]
+                    ],
+                    d * 32,
+                )
+            for i in (-1, 0, 1):
+                cy = 144 + i * 22
+                k.cord(
+                    steel,
+                    [
+                        (x + s * 82, cy, z + d * 14),
+                        (x + s * 100, cy, z + d * 14),
+                        (x + s * 115, cy, z + d * 14),
+                    ],
+                    [15, 11, 0.4],
+                    4,
+                )
+            # Heat under the end caps and along the seams of the cheeks.
+            k.cord(heat, [(x + s * 77, h, z + d * 43) for h in (100, 143, 186)], 3.6)
+            k.cord(
+                m.trim,
+                [
+                    (x + s * 25, 81, z + d * 26),
+                    (x + s * 38, 66, z + d * 29),
+                    (x + s * 47, 43, z + d * 29),
+                ],
+                [14, 10, 0.35],
+                5,
+            )
+        jaw(
+            [
+                (s * a, b, c, d)
+                for a, b, c, d in [
+                    (69, 143, 26, 13),
+                    (92, 143, 21, 14),
+                    (109, 143, 16, 11),
+                    (127, 142, 8, 6),
+                    (142, 141, 0.13, 0.13),
+                ]
+            ],
+            0,
+        )
+    # Centre cap, splitting wedge and a band of exposed molten alloy.
+    k.loft(m.trim, [(62, 22, 22, x, z), (66, 28, 28, x, z), (86, 29, 29, x, z)], n=8)
+    k.loft(heat, [(68, 29, 29, x, z), (74, 29, 29, x, z)], n=8)
+    k.cord(edge, [(x, 68, z), (x, 53, z), (x, 14, z)], [23, 18, 0.3], 6)
+    for h in (216, 226, 590):
+        k.orb(heat, x, h, z, 13, 3, 13, n=12)
     # Twin iron hoops and glowing maker's rune on both cheeks.
     for s in (-1, 1):
         for u in (-1, 1):

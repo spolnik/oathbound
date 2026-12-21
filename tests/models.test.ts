@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { furnace } from "../src/arena/furnace";
 import { mountBlade } from "../src/arena/coalheart";
 import { heroes, weaponFor } from "../src/game";
 import { drakeRig, flyover } from "../src/arena/drake";
@@ -857,6 +858,72 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
   }
   expect(motionsSeen.size).toBe(names.length);
 });
+test("the Titan’s fire follows the forged head throughout his swing", async () => {
+  const root = await scene("knights/67");
+  const { rig, bone } = motionRig(root, 67);
+  const grip = bone("GripL");
+  grip.name = "GripL";
+  const heat = furnace(root, () => new Texture())!;
+  const fire = grip.getObjectByName("Furnace")!;
+  const metal = (name: string) =>
+    grip.children.find((m) => m instanceof Mesh && m.material.name === name)!;
+  const steel = metal("FurnaceSteel");
+  const blade = new Box3().setFromObject(metal("FurnaceEdge"), true);
+  expect(blade.getSize(new Vector3()).x).toBeGreaterThan(0.7);
+  expect(blade.max.y).toBeGreaterThan(
+    new Box3().setFromObject(steel, true).max.y + 0.05,
+  );
+  for (const p of [0, 0.28, 0.53, 0.78, 1]) {
+    animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+    perform(rig, 67, p);
+    battleStance(rig, 67, p);
+    root.updateMatrixWorld(true);
+    heat(2, p);
+    const center = new Box3().setFromObject(steel).getCenter(new Vector3());
+    expect(
+      center.distanceTo(fire.getWorldPosition(new Vector3())),
+    ).toBeLessThan(0.001);
+    expect(fire.visible).toBe(true);
+  }
+  heat(3, 0, 1);
+  expect(fire.visible).toBe(false);
+});
+
+test("shield profiles stay distinct, strapped to the fist and clear of the face on a block", async () => {
+  const outlines = new Set<string>();
+  for (const id of [
+    0, 5, 8, 14, 20, 23, 28, 29, 35, 37, 42, 45, 51, 52, 58, 59,
+  ]) {
+    const root = await scene("knights/" + id);
+    const { rig, bone } = motionRig(root, id);
+    const grip = bone(id === 5 ? "GripR" : "GripL");
+    const mesh = (name: string) =>
+      grip.children.find(
+        (m) => m instanceof Mesh && m.material.name === name,
+      ) as Mesh;
+    const plate = mesh("Plate");
+    const leather = mesh("Leather");
+    const dims = new Box3().setFromObject(plate, true).getSize(new Vector3());
+    outlines.add([dims.x, dims.y].map((n) => n.toFixed(3)).join("/"));
+    for (const p of [0, 0.4, 0.53, 0.65, 0.82, 1]) {
+      animateRecruit(rig, 1, 0, 0, 0, 0);
+      battleStance(rig, id, 0);
+      receiveBlow(rig, id, p, true, 0.7, 1, 0);
+      root.updateMatrixWorld(true);
+      const palm = grip.getWorldPosition(new Vector3());
+      expect(
+        new Box3().setFromObject(leather, true).distanceToPoint(palm),
+        names[id],
+      ).toBeLessThan(0.01);
+      const face = rig.head.localToWorld(new Vector3(0, 0.14, 0.08));
+      const box = new Box3().setFromObject(plate, true);
+      expect(box.min.y, names[id]).toBeGreaterThan(0.05);
+      expect(box.distanceToPoint(face), names[id]).toBeGreaterThan(0.04);
+    }
+  }
+  expect(outlines.size).toBe(16);
+});
+
 test("Blackguard's gloves are modeled at the two weapon pivots", async () => {
   const root = await scene("knights/14");
   for (const side of ["L", "R"]) {

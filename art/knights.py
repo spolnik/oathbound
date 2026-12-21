@@ -6274,55 +6274,384 @@ def sword(x, y, z):
     cord(BRASS, [(x, y + 73, z + 6), (x, 764, z + 5)], [2.5, 0.4])
 
 
-def shield(x, y, z):
-    roundel = idx == 5
-    if roundel:
-        src = (559, 508, 98, 143)
-        x, y = -121, 514
-    elif idx == 14:
-        src = (1247, 413, 64, 178)
-        x, y = 120, 432
-    elif idx == 0:
-        src = (346, 430, 67, 133)
-        x, y = 120, 451
-    else:
-        src = (350, 436, 62, 171)
-        x, y = 125, 448
-    if fitting:
-        src = fitting.shield
-    cx, cy, w, h = src
-    z += 34
+# Half-width, half-height, centre, depth and the right edge, crest to foot.
+# Dimensions are in rig units. The atlas crop never determines armour size.
+SHIELD_FORMS = {
+    # Aldric's short heater, Osric's round wolf board, Darius's long kite.
+    0: (
+        90,
+        133,
+        420,
+        22,
+        [
+            (0, -100),
+            (68, -89),
+            (97, -90),
+            (100, -41),
+            (95, 1),
+            (82, 33),
+            (61, 60),
+            (34, 82),
+            (0, 100),
+        ],
+    ),
+    5: (144, 144, 448, 35, None),
+    8: (
+        104,
+        183,
+        421,
+        29,
+        [
+            (0, -100),
+            (38, -85),
+            (100, -78),
+            (95, -38),
+            (84, 1),
+            (70, 33),
+            (48, 62),
+            (20, 87),
+            (0, 100),
+        ],
+    ),
+    # Blackguard's barbed cross.
+    14: (
+        111,
+        178,
+        412,
+        25,
+        [
+            (0, -100),
+            (49, -72),
+            (100, -87),
+            (83, -47),
+            (99, -49),
+            (74, 20),
+            (46, 53),
+            (17, 80),
+            (0, 100),
+        ],
+    ),
+    # The leaf, the silver spear, the sun fan and the branching crown.
+    20: (
+        98,
+        164,
+        408,
+        27,
+        [
+            (0, -100),
+            (21, -79),
+            (75, -66),
+            (100, -65),
+            (94, -19),
+            (81, 16),
+            (55, 51),
+            (19, 83),
+            (0, 100),
+        ],
+    ),
+    23: (
+        79,
+        148,
+        409,
+        26,
+        [
+            (0, -100),
+            (54, -74),
+            (98, -59),
+            (82, -53),
+            (100, -41),
+            (90, -3),
+            (63, 41),
+            (24, 77),
+            (0, 100),
+        ],
+    ),
+    28: (
+        118,
+        166,
+        419,
+        38,
+        [
+            (0, -100),
+            (26, -73),
+            (76, -89),
+            (71, -71),
+            (100, -64),
+            (96, -20),
+            (81, 11),
+            (54, 53),
+            (0, 100),
+        ],
+    ),
+    51: (
+        122,
+        191,
+        419,
+        30,
+        [
+            (0, -100),
+            (33, -68),
+            (92, -86),
+            (78, -63),
+            (100, -69),
+            (81, 6),
+            (55, 39),
+            (23, 72),
+            (0, 100),
+        ],
+    ),
+    # Karth. Clipped corners, square shoulders and folded steel.
+    29: (
+        110,
+        155,
+        417,
+        25,
+        [
+            (0, -100),
+            (66, -77),
+            (100, -67),
+            (100, -6),
+            (86, 1),
+            (86, 49),
+            (64, 74),
+            (33, 89),
+            (0, 100),
+        ],
+    ),
+    35: (
+        112,
+        195,
+        420,
+        35,
+        [
+            (0, -100),
+            (46, -83),
+            (100, -86),
+            (89, -68),
+            (89, -4),
+            (76, 39),
+            (50, 75),
+            (20, 92),
+            (0, 100),
+        ],
+    ),
+    37: (
+        89,
+        134,
+        409,
+        31,
+        [
+            (0, -100),
+            (40, -83),
+            (93, -65),
+            (100, -21),
+            (94, 26),
+            (77, 58),
+            (51, 80),
+            (24, 93),
+            (0, 100),
+        ],
+    ),
+    52: (
+        114,
+        191,
+        423,
+        32,
+        [
+            (0, -100),
+            (79, -81),
+            (100, -71),
+            (100, -38),
+            (87, -29),
+            (87, 55),
+            (59, 82),
+            (22, 83),
+            (0, 100),
+        ],
+    ),
+    # Cinderclan. Split teeth, swept hooks and blades.
+    42: (
+        114,
+        151,
+        413,
+        23,
+        [
+            (0, -100),
+            (55, -82),
+            (100, -57),
+            (87, -40),
+            (99, -34),
+            (80, 21),
+            (76, 53),
+            (41, 72),
+            (0, 100),
+        ],
+    ),
+    45: (
+        88,
+        174,
+        419,
+        27,
+        [
+            (0, -100),
+            (50, -75),
+            (100, -67),
+            (79, -44),
+            (100, -48),
+            (73, 13),
+            (51, 40),
+            (19, 76),
+            (0, 100),
+        ],
+    ),
+    58: (
+        99,
+        164,
+        411,
+        35,
+        [
+            (0, -100),
+            (29, -76),
+            (74, -77),
+            (100, -99),
+            (91, -32),
+            (70, -17),
+            (92, -14),
+            (41, 53),
+            (0, 100),
+        ],
+    ),
+    59: (
+        129,
+        188,
+        425,
+        31,
+        [
+            (0, -100),
+            (44, -76),
+            (86, -90),
+            (82, -62),
+            (100, -54),
+            (68, 10),
+            (83, 14),
+            (33, 71),
+            (0, 100),
+        ],
+    ),
+}
+
+
+def shield(hx, hy, hz):
+    uid = fitting.id if fitting else idx
+    width, height, y, depth, edge = SHIELD_FORMS[uid]
+    x = -127 if uid == 5 else 127
+    z = hz + 48
+    cx, cy, w, h = (
+        fitting.shield
+        if fitting
+        else {
+            0: (346, 430, 67, 133),
+            5: (559, 508, 98, 143),
+            8: (350, 436, 62, 171),
+            14: (1247, 413, 64, 178),
+        }[idx]
+    )
+    shear = {0: 19, 5: -32, 8: 31, 14: 31}.get(uid, 0)
+    karth = uid in (29, 35, 37, 52)
+    thorn = uid in (14, 42, 45, 58, 59)
+    samples = 64
 
     def point(a, r):
-        v = -cos(a)
-        u = sin(a)
-        if not roundel:
-            u *= 0.68 - 0.59 * v
-            v = -0.8 + 0.2 * v if v < -0.79 else 1.08 * v - 0.08
-        px = u * r
-        py = v * r
-        return (
-            x + px * (143 if roundel else 98),
-            y + py * h,
-            z + 23 * (1 - r * r) - px * 25,
-            cx
-            + px * w
-            + py
-            * (0 if fitting else 19 if idx == 0 else 31 if idx in (8, 14) else -32),
-            cy + py * h,
+        if not edge:
+            u, v = sin(a), -cos(a)
+        else:
+            t = abs((a + pi) % tau - pi) * 8 / pi
+            j = min(7, int(t))
+            f = t - j
+            u, v = [(b * f + c * (1 - f)) / 100 for b, c in zip(edge[j + 1], edge[j])]
+            if sin(a) < 0:
+                u = -u
+        u *= r
+        v *= r
+        # The central keel is a fold in the board. The other shields are
+        # dished and swept back at the outside to wrap around the arm.
+        bulge = 1 - (
+            abs(u) * 0.83 + v * v * 0.17 if karth else 0.7 * u * u + 0.3 * v * v
         )
+        pz = z + depth * bulge - u * (24 if uid != 5 else -16)
+        # Sample the original heraldry in painting space, tapering the
+        # lower field to avoid picking up the cloak beside the shield.
+        du = u if not edge else u * (0.83 - 0.42 * v - 0.11 * v * v)
+        dv = v if not edge else v * 0.90
+        return x + u * width, y + v * height, pz, cx + du * w + dv * shear, cy + dv * h
 
-    surface(
-        [[point(j * tau / 56, i / 14) for j in range(56)] for i in range(15)],
-        METAL,
-        True,
-    )
+    def ring_at(r, offset=0):
+        points = [point(tau * j / samples, r) for j in range(samples)]
+        if offset:
+            return [(a, b, c + offset) for a, b, c, *_ in points]
+        return points
+
+    surface([ring_at(i / 14) for i in range(15)], METAL, True)
+    thick = 13 if karth else 9
+    surface([ring_at(i / 6, -thick) for i in range(6, -1, -1)], WOOD, True)
+    surface([ring_at(1), ring_at(1, -thick)], trim, True)
+    # A bent enarme passes through the fist. Two riveted feet attach to
+    # the leather back, including Osric's offset, right-handed grip.
+    for sign in (-1, 1):
+        a = hy + sign * 42
+        back = z + depth - thick - 4
+        cord(WOOD, [(hx, hy, hz), (hx, a, hz), (hx, a, back)], 6, 8)
+        orb(trim, hx, a, back, 11, 12, 8, n=9)
     if fitting and fitting.elf:
         fitting.leaf_shield(point)
-    for r, size in ((1, 4), (0.93, 1.8)):
-        cord(trim, [point(j * tau / 56, r)[:3] for j in range(57)], size)
-    for j in range(24):
-        orb(GOLD, *point(j * tau / 24, 0.963)[:3], 2, 2, 2, n=6)
+
+    def pin(a, r, lift=0):
+        px, py, pz = point(a, r)[:3]
+        return px, py, pz + lift
+
+    accent = IRON if uid == 14 else BRASS if trim == IRON else GOLD
+    for r, size, alloy, lift in (
+        (1, 5 if karth else 4, trim, 0),
+        (0.89, 2, accent, 1),
+        (1, 3, trim, -thick),
+    ):
+        cord(alloy, [pin(j * tau / samples, r, lift) for j in range(samples + 1)], size)
+    for j in range(0, samples, 2 if uid == 5 else 4):
+        orb(accent, *pin(j * tau / samples, 0.946, 1), 3, 3, 3, n=6)
+
+    if karth or thorn:
+        # Projecting steel shoes on corners and reinforced tips.
+        for j in (0, 8, 24, 32, 40, 56):
+            a = tau * j / samples
+            cord(trim, [pin(a, r, 2) for r in (0.64, 0.81, 0.9, 1)], [0.3, 5, 9, 6], 5)
+            orb(accent, *pin(a, 0.9, 10), 3.3, 3.3, 2, n=6)
+    if thorn:
+        for j in (0, 8, 32, 56) if uid != 58 else (0, 12, 32, 52):
+            a = tau * j / samples
+            p = Vector(pin(a, 1, -2))
+            length = 28 if uid in (14, 59) else 17
+            tip = p + Vector((sin(a) * 0.67, -cos(a), 0.31)) * length
+            cord(trim, [pin(a, 0.85, 3), p, tip], [2, 11, 0.2], 5)
+            cord(
+                accent,
+                [pin(a, 0.88, 12), tuple(p + Vector((0, 0, 9))), tip],
+                [1.3, 2, 0.1],
+                4,
+            )
+    if uid == 5:
+        for j in range(12):
+            cord(
+                GOLD,
+                [
+                    pin((j + t / 12) * tau / 12, 0.79 + 0.055 * sin(t * pi / 6), 2)
+                    for t in range(13)
+                ],
+                2,
+            )
+    if uid in (14, 28, 59):
+        center = 0.37 if uid == 28 else 0.12 if uid == 59 else 0
+        orb(trim,*pin(0,center,3),18,21,8,n=12)
+        orb({14:"Ruby",28:"Sun",59:"Cinder"}[uid],*pin(0,center,11),10,14,7,n=8)
 
 
 def dread_axe(z):

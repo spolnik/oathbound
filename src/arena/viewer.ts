@@ -1,3 +1,4 @@
+import { furnace } from "./furnace";
 import { dress, previewEquipment } from "./equipment";
 import * as T from "three";
 import { focusColor } from "./elementalFocus";
@@ -112,6 +113,7 @@ export function viewer(
     canvas.dataset.gear = hidden ? "" : slots;
   }
   syncGear();
+  const maul = id === 67 ? furnace(model.root) : undefined;
   const previewCast = spells(scene, castGlow());
   const spotlight = [new T.Vector3()];
   const signature = { skill: kit(id).at(-1), affected: [0], resisted: [] };
@@ -379,6 +381,7 @@ export function viewer(
               : 4.46 * (short ? body + 0.095 : body),
           (short ? 2.92 : 3.15) / camera.aspect,
         ) *
+          (maul && zoom === 1 ? 1.075 : 1) *
           (ready
             ? id === 15
               ? 1.32
@@ -390,7 +393,9 @@ export function viewer(
       );
       frame(
         0,
-        (zoom === 1 ? 0.985 : 1.69) * body + (short ? 0.07 : 0),
+        (zoom === 1 ? 0.985 : 1.69) * body +
+          (short ? 0.07 : 0) +
+          (maul && zoom === 1 ? 0.07 : 0),
         0,
         false,
       );
@@ -398,9 +403,12 @@ export function viewer(
     if (acting && !portrait && !still && !drake(id)) {
       // Give a leaping knight room above the head without moving the plinth.
       const rise = Math.sin(p * Math.PI) ** 2;
-      // Blackguard brings the sword upright early in his shield salute.
+      // The raised sword reaches its apex early in the shield salute.
       const salute =
-        id === 14 ? Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2 : 0;
+        model.role === "Guardian" && id !== 5
+          ? Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2 *
+            (short ? 1.75 : 1.25)
+          : 0;
       // Veyr lifts his staff above his flame crown at the top of the leap.
       const staff = id === veyr ? rise : 0;
       camera.position.z += rise * 1.24 + salute * 0.84 + staff * 0.52;
@@ -408,6 +416,7 @@ export function viewer(
         0,
         body * 0.985 +
           (short ? 0.07 : 0) +
+          (maul && zoom === 1 ? 0.07 : 0) +
           rise * 0.18 +
           salute * 0.16 +
           staff * 0.24,
@@ -418,6 +427,7 @@ export function viewer(
       camera.position.set(0, eye + 0.027, 0.93 * head);
       camera.lookAt(0, eye - 0.007, 0);
     }
+    maul?.(t, acting && !still ? p : 0);
     previewCast.draw(
       id,
       signature,

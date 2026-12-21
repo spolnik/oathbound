@@ -1,3 +1,4 @@
+import { furnace } from "./furnace";
 import { extension, flyover, flightOffset } from "./drake";
 import { bladeTrail, groundImpacts, ricochet } from "./impact";
 import { footwork, receiveBlow, finalBlow, absorbed } from "./footwork";
@@ -161,6 +162,7 @@ export function battlefield(
     return {
       unit,
       heat,
+      maul: id === 67 ? furnace(unit.root) : undefined,
       feet: footwork(unit, id),
       circle,
       flash,
@@ -782,6 +784,7 @@ export function battlefield(
         active ? p : 0,
         down,
       );
+      rigs[i].maul?.(time * scalar, active && scalar ? p : 0, down);
       const condition = rigs[i].condition;
       if (condition) {
         if (!onStage || !resolved.hp[i]) condition.hide();

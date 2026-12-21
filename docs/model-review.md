@@ -79,7 +79,7 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Vesperwing | 8.4 | 8.3 | 8.4 | Arched neck, bent talons, venom drops and a barbed tail distinguish the wyvern from the dragon. | The jaw looks narrow head-on. The wing edges are smoother and the spines more regular than in the painting. |
 | Ice Queen | 8.3 | 8.4 | 8.3 | The high diadem, icicles and pale fur give her a distinct silhouette next to Nivara. | The fur separates into clumps at the edges and could use more volume. |
 | Lich Emperor | 8.5 | 8.6 | 8.5 | Recessed emerald eyes and the skull grille sit inside a deep hood. The rib cage and skulls hold up in profile. | The crown spikes are too smooth and the mantle needs the frayed edges of the painting. |
-| Magma Titan | 8.2 | 8.5 | 8.3 | A broad basalt chest, glowing fissures and short waist panels leave a clear view of the heavy armor from behind. | The greaves could be heavier and the hammer sits lower than in the painting. |
+| Magma Titan | 8.2 | 8.5 | 8.3 | The hooked hammer blades frame the flames on both faces. Glowing seams echo the basalt chest. | The painted greaves are still heavier, and the flames extend beyond the silhouette of the original hammer. |
 
 ## Follow-up turntables · Kingdoms overhaul
 
@@ -150,3 +150,14 @@ Checked both heads and bodies through a full turn, then compared the grounded an
 I checked Veyr, Nivara, Orren, Zephyra, the Ice Queen, the Lich Emperor and the Magma Titan against their illustrations at full length and close up, including the angles between the eight principal views. The skill previews exposed two flaws. Veyr now has more headroom on his leap, and the back of the Emperor’s hood wraps around the plates beneath his crown. All six casters carry their focus with the hand. The Titan has a separate hammer grip and short tassets that leave his back armor exposed.
 
 [The regalia generator](../art/vestments.py) maps the existing illustrations to the visor plates and builds the fitted details. Regenerate the Tower models in Blender with `blender --background --factory-startup --python-exit-code 1 --python art/elementals.py`. Append `-- --sovereigns` for the dungeon bosses. Open both scenes under `.cache` and check packed textures before copying them to `art`. The two scenes reopened with 24 and 17 packed images respectively. With the development server running, use `npm run turntable -- 60 61 62 63 65 66 67` and then `npm run review -- --offline` to refresh the scorecard after a rebuild.
+
+## Graphics 4 shields and the furnace maul
+
+I compared all 16 shields with the full-length paintings at eight angles and checked stance, skill previews and recovery. The paintings supply the devices and colors. I took the most liberty with the silhouettes of Karth and the Cinderclan. The anvil shields have clipped corners and a central fold, while Blackguard and Mardok carry barbed rims. Osric keeps his round wolf shield and right-handed grip. The boards have separate leather backs, bent grips and metal shoes or borders. Some painted detail remains soft when enlarged, especially on the broader dwarven shields.
+
+The Titan carries a forked hammer with hot seams, chisel teeth and fire rising from the head on both sides. The effect follows GripL through an attack. Check the sides, back and overhead swing, then watch the fire die on defeat. Gallery framing gives the fire and raised swords more space during previews.
+
+- Set the physical half-extents, center, depth and eight rim segments in `SHIELD_FORMS` in [knights.py](../art/knights.py). The right edge runs from top to bottom. Keep the angles from the center increasing so the mirrored fan cannot fold through itself. Use a circular rim for Osric.
+- Fit the heraldry independently using the 160 by 320 panel coordinates in [realms.py](../art/realms.py) or the Company atlas coordinates in `shield`. Check alignment at the fold and at the tip. Use the actual unit ID for every realm, even when the pose comes from Darius.
+- Rebuild Company, Lethwyn, Karth and Cinderclan with the faction commands above. Rebuild Sovereigns after changing [the maul](../art/vestments.py). Keep FurnaceSteel confined to the head because [the effect](../src/arena/furnace.ts) takes its origin from that material's bounds.
+- Run `npm run turntable -- 0 5 8 14 20 23 28 29 35 37 42 45 51 52 58 59 67`. The model tests check for 16 distinct board dimensions, grip and face clearance during blocks, the elevated blade and the position of the moving flame emitter.
