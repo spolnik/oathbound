@@ -1,3 +1,5 @@
+import { validCrises } from "./crises";
+import { validDuels } from "./feuds";
 import { validWar } from "./renown";
 import { validGoldsmith, validJewel } from "../gems";
 import { validMandate } from "./counterclaim";
@@ -248,7 +250,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
       return damaged();
   }
-  if (!validRoll(w)) return damaged();
+  if (!validRoll(w) || !validCrises(w) || !validDuels(w)) return damaged();
   navigation(w, 0);
   navigation(w, 1);
   return { world: w, name, time };

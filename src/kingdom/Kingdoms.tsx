@@ -1,3 +1,7 @@
+import { WarNews, Reckoning } from "./WarNews";
+import { newCampaign } from "./grandKingdoms";
+import { crises, activeCrisis, estateChange } from "./crises";
+import { duelLog } from "./feuds";
 import { lostBanner, banners } from "./lostBanners";
 import { accordWins, campaignFor } from "./counterclaim";
 import {
@@ -178,7 +182,6 @@ import {
   gateTeam,
   matchesMilitia,
   siteAt,
-  startWorld,
   navigation,
   left,
   locationName,
@@ -261,7 +264,10 @@ export function Kingdoms({
             store(
               remember(
                 next,
-                current ?? { ...startWorld(chosen), seenScenes: [] },
+                current ?? {
+                  ...newCampaign(chosen, "grand", false),
+                  seenScenes: [],
+                },
               ),
             );
             play(chosen);
@@ -844,6 +850,7 @@ export function Realm({
             hunt:
               pending.type === "neutral" &&
               !pending.trial &&
+              !pending.crisis &&
               pending.drake === undefined &&
               pending.underground === undefined &&
               next.sides[0].firstClears?.includes(pending.at) &&
@@ -1173,12 +1180,15 @@ export function Realm({
                 </div>
               </div>
               {w.renown && tab === "Map" && !journey && !turn && (
-                <RenownPanel
-                  w={w}
-                  edit={edit}
-                  selected={selected}
-                  locate={locateCompany}
-                />
+                <>
+                  <WarNews w={w} edit={edit} locate={locateCompany} />
+                  <RenownPanel
+                    w={w}
+                    edit={edit}
+                    selected={selected}
+                    locate={locateCompany}
+                  />
+                </>
               )}
               {w.marches && !journey && (
                 <FrontierPanel
@@ -1618,8 +1628,9 @@ function WarBattle({
     if (fight.venue === 1) return acclamation();
   }, [fight]);
   const stage = q.trial?.step;
-  const chapter =
-    q.trial?.venue === 0
+  const chapter = q.crisis
+    ? crises[activeCrisis(w)!.kind].ground
+    : q.trial?.venue === 0
       ? [7, 5, 6, 3, 9][Math.floor((q.trial.step - 1) / 20)]
       : q.trial
         ? q.trial.venue >= 2 && q.trial.venue <= 6
@@ -1662,6 +1673,11 @@ function Scouting({
   if (!report) return null;
   const rallied = rallyOrder(w, 1, companyAt(w.sides[1], at)!.id);
   const rematch = report.rematch;
+  const feud = duelLog(
+    w,
+    w.sides[0].save.team[0],
+    companyAt(w.sides[1], at)!.team[0],
+  ).at(-1);
   return (
     <section
       className="scoutClash"
@@ -1671,6 +1687,7 @@ function Scouting({
       <div>
         Scouts’ estimate <strong>{report.risk}</strong>
       </div>
+      {feud && <Reckoning w={w} d={feud} />}{" "}
       <table>
         <thead>
           <tr>
@@ -1999,6 +2016,7 @@ function Destination({
   const type =
     encounter === "field" && !observed(w, 0, selected) ? undefined : encounter;
   const q = type ? { at: selected, attacker: 0 as const, type } : undefined;
+  const change = estateChange(w, selected);
   const lost = known && lostBanner(w, selected);
   const opponents = q ? foes(w, q) : [];
   const loot = q ? rewards(w, q) : undefined;
@@ -2058,6 +2076,12 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {change && (
+        <p>
+          {change.name} · {change.gold > 0 ? "+" : ""}
+          {change.gold} daily gold for the holder
+        </p>
+      )}
       {lost && (
         <div className="lostStory">
           <small>Lost banner · {banners[lost.banner][1]}</small>

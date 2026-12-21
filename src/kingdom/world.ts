@@ -1,4 +1,16 @@
 import {
+  type Crisis,
+  activeCrisis,
+  crises,
+  crisisLevel,
+  crisisDawn,
+  crisisOrders,
+  eventIncome,
+  resolveCrisis,
+  rivalResponse,
+} from "./crises";
+import { type Duel, duelLog, rememberDuel, rematchOrders } from "./feuds";
+import {
   banners,
   bannerBattle,
   lostBanner,
@@ -257,6 +269,7 @@ import {
   foundCouncil,
   alliedRoad,
   protectedSite,
+  pressClaim,
   hostile,
   flag,
   foreignAid,
@@ -336,6 +349,7 @@ import {
   bargain,
 } from "./deepCourt";
 export type Challenge = {
+  crisis?: number;
   trial?: Trial;
   bell?: boolean;
   drake?: number;
@@ -395,6 +409,8 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
 export type World = {
+  crises?: Crisis[];
+  duels?: Duel[];
   renown?: [RealmRecord, RealmRecord];
   banners?: LostBanner[];
   fieldPlans?: FieldPlan[];
@@ -1147,6 +1163,7 @@ export function daily(w: World, s: Side) {
   };
   if (!s && w.reign?.trials.includes("levy"))
     income.gold = Math.floor(income.gold * 0.75);
+  income.gold = Math.max(0, income.gold + eventIncome(w, s));
   return income;
 }
 export function build(w: World, s: Side, id: number) {
@@ -1259,6 +1276,7 @@ export function gateTeam(p: Lord) {
   return fieldTeam(p.garrison ?? []);
 }
 export function foes(w: World, challenge: Challenge) {
+  if (challenge.crisis) return [...crises[activeCrisis(w)!.kind].foes];
   if (challenge.trial)
     return opposition(w, challenge.attacker, challenge.trial).foes;
   const { type, attacker, at } = challenge;
@@ -1460,6 +1478,32 @@ export function makeBattle(
   random = Math.random,
 ) {
   const { at, type, attacker } = challenge;
+  if (challenge.crisis) {
+    const e = activeCrisis(w)!,
+      p = w.sides[attacker],
+      save = p.save;
+    return createBattle(
+      save,
+      0,
+      random,
+      e.kind === 1 ? "Dragon" : "Campaign",
+      null,
+      {
+        foes: foes(w, challenge),
+        lv: crisisLevel(w, e),
+        boss: e.kind === 1,
+        tactics: prepare(w, attacker, at, save.team, false),
+        orders: [
+          ...careerOrders(p, save.team, true),
+          ...crisisOrders(w, attacker, true),
+        ],
+        bonus: (id, friendly) =>
+          friendly
+            ? companyBonus(w, attacker, id, save.team)
+            : { health: 0.88, attack: 0.88 },
+      },
+    );
+  }
   if (challenge.trial) {
     const t = challenge.trial,
       company = w.sides[attacker],
@@ -1492,6 +1536,7 @@ export function makeBattle(
         venue: t.venue,
         orders: [
           ...careerOrders(company, save.team, true),
+          ...crisisOrders(w, attacker, true),
           ...(enemy.orders ?? []),
         ],
         bonus: (id, friendly) => {
@@ -1587,6 +1632,9 @@ export function makeBattle(
           ? commandOrders(w, ally === 0)
           : []),
         ...seasonOrders(w, ally, duel ? 1 : undefined),
+        ...crisisOrders(w, ally, true),
+        ...(duel ? crisisOrders(w, 1, false) : []),
+        ...(type === "field" ? rematchOrders(w, save.team[0], lineup[0]) : []),
         ...(challenge.replay ? [] : foreignAid(w, ally, at, true)),
         ...(duel ? foreignAid(w, 1, at, false) : []),
         ...(type === "field"
@@ -1900,6 +1948,8 @@ export function march(
 }
 
 export function battleTitle(w: World, q: Challenge) {
+  if (q.crisis)
+    return crises[activeCrisis(w)!.kind].title + " · " + w.map[q.at].name;
   if (q.trial) return opposition(w, q.attacker, q.trial).title;
   const v = siteAt(w, q.at)!;
   if (q.drake !== undefined) return wings[q.drake].name + " · " + v.name;
@@ -2095,6 +2145,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   // rival's autonomous hunts and militia fights also pass through settle.
   if (q.attacker === 0 || rivalFight(w, q))
     recordBattle(w, fight.ids, fight.won);
+  if (q.crisis) return resolveCrisis(w, q.attacker, fight.won);
   if (q.trial) return settleTrial(w, q.attacker, q.trial, fight.won);
   if (q.type === "border") {
     const reward = resolveFrontier(w, q, fight, (t) => note(w, t));
@@ -2446,6 +2497,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     }
     if (victor === 0) reward.captured = taken.map((g) => g.id);
     save.gear.unshift(...taken.map((g) => ({ ...g, owner: null })));
+    if (type === "field") rememberDuel(w, at, victor, taken);
     if (taken.length)
       note(
         w,
@@ -2529,6 +2581,7 @@ function* upkeep(w: World) {
       rail: true,
     };
   if (w.winner !== undefined) return;
+  crisisDawn(w);
   storyDawn(w, (t) => note(w, t));
   refreshHall(w);
   const monday = w.day % 7 === 1,
@@ -3030,6 +3083,14 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (at === strike && winsAtDawn(w, 0)) return 950;
     if (at === nav.trappedBy) return 500;
     const enemy = companyAt(w.sides[0], at);
+    if (
+      enemy &&
+      w.duels?.length &&
+      observed(w, 1, at) &&
+      duelLog(w, enemy.team[0], p.save.team[0]).at(-1)?.victor === 0 &&
+      !relief
+    )
+      return 700;
     if (challenge?.step === at && (!relief || w.road?.ceremony?.side === 0))
       return 720;
     if (relief && losses.includes(at)) return 600;
@@ -3354,6 +3415,17 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     updateBorders(w, 1);
     for (let i = 0; i < 4; i++) construct(w, 1, i);
     if (deepClaim(w, 1)) return;
+    if (w.emerald && !palaceAccess(w, 1))
+      pressClaim(w, [exiles[1].seat, exiles[0].seat], (t) => note(w, t));
+    const reaction = rivalResponse(w);
+    if (reaction) {
+      yield { side: 1, captain: w.sides[1].save.team[0], action: reaction };
+      if (w.pending) {
+        const sim = makeBattle(w, w.pending);
+        while (sim.turn) sim.advance();
+        settle(w, sim);
+      }
+    }
     if (r.influence >= 13 || ![2, 4].includes(w.chapter))
       bargain(w, 1, Math.floor(w.day / 3) % 3);
     const run = (i: number, special?: Trial["special"]) => {

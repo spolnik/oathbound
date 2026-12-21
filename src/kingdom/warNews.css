@@ -1,0 +1,195 @@
+.warOrders .newsRibbon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  width: 100%;
+  margin: 5px 0;
+  padding: 7px 10px;
+  background: linear-gradient(100deg, #191926, #222533);
+  color: #e1c699;
+  border-color: #96735570;
+  font-size: 12px;
+}
+.warOrders .newsRibbon[data-urgent="true"] {
+  background: linear-gradient(105deg, #50231f, #241920);
+  border-color: #ce7546;
+  color: #ffdfae;
+}
+.newsRibbon span {
+  text-align: left;
+  flex: 1;
+}
+.newsRibbon b {
+  white-space: nowrap;
+}
+.warNews {
+  max-height: 90dvh;
+  overflow: auto;
+  text-align: left;
+  background: #101521;
+  font-size: 14px;
+}
+.warNews section {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  position: relative;
+  background:
+    linear-gradient(110deg, #14141a42, #141621 47%, #0d121d),
+    url(/court.webp) center/cover;
+}
+.newsArt {
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, black 78%, transparent);
+}
+.newsArt > div {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1/2;
+  top: 0;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 22px #fac17c55);
+}
+.newsText {
+  padding: 36px 38px 26px 15px;
+  position: relative;
+}
+.newsText h2 {
+  font: 600 clamp(24px, 3vw, 34px)/1.15 Cinzel;
+  margin: 9px 0 13px;
+  color: #ffe4b2;
+}
+.newsText small,
+.newsText b,
+.rivalry b,
+.warHistory h3 {
+  color: #f3c788;
+}
+.newsText p,
+.rivalry p {
+  line-height: 1.55;
+  color: #d0ccca;
+  margin: 11px 0;
+}
+.newsText > button,
+.newsHost,
+.newsChoices strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f8d494;
+}
+.newsText > button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.newsHost .face {
+  width: 42px;
+  height: 42px;
+}
+.newsChoices,
+.warHistory {
+  display: grid;
+  gap: 8px;
+}
+.newsChoices button,
+.warHistory button {
+  text-align: left;
+  width: 100%;
+  display: block;
+  padding: 11px 15px;
+  color: #dfdbe2;
+  font: 400 13px/1.45 Inter;
+  border: 1px solid #aa855c70;
+  background: linear-gradient(105deg, #242739, #181d29);
+}
+.newsChoices button:first-child {
+  background: linear-gradient(105deg, #48251f, #291f27);
+  border-color: #d29551;
+}
+.newsChoices button:hover:enabled,
+.warHistory button:hover {
+  border-color: #ffd085;
+  background: #3a3126;
+}
+.newsChoices strong {
+  font: 600 16px Cinzel;
+  margin-bottom: 3px;
+}
+.newsChoices em {
+  display: block;
+  color: #ffb08d;
+  font-weight: bold;
+}
+.warHistory {
+  padding: 14px 5% 23px;
+  border-top: 1px solid #94724980;
+}
+.rivalry {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  font-size: 13px;
+  padding: 13px 0;
+}
+.rivalry .face {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+}
+.rivalry p {
+  margin: 4px 0;
+}
+.mapPlace .dispatchMark {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #571c18;
+  border: 1px solid #ffbd7e;
+  padding: 3px 6px;
+  border-radius: 4px;
+  box-shadow: 0 0 16px #f77b3f;
+  color: #ffe2ae;
+  font: 600 12px Cinzel;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mapPlace .dispatchMark[data-old="true"] {
+  background: #10242e;
+  border-color: #b69364;
+  box-shadow: none;
+  font-size: 10px;
+  top: -9px;
+}
+@media (max-width: 720px) {
+  .warNews section {
+    display: block;
+  }
+  .newsArt {
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 48%;
+    height: 265px;
+    mask-image: linear-gradient(black, transparent);
+  }
+  .newsArt > div {
+    top: 0;
+    transform: none;
+    opacity: 0.5;
+  }
+  .newsText {
+    padding: 26px 18px;
+  }
+  .newsText h2 {
+    max-width: 76%;
+  }
+  .newsText p {
+    text-shadow: 0 1px 5px #000;
+  }
+  .newsText small {
+    display: block;
+    max-width: 82%;
+  }
+}

@@ -150,6 +150,44 @@ function sign(w: World, a: number, b: number, status: Treaty) {
     ...(status === "Truce" ? { expires: w.day + 7 } : {}),
   };
 }
+// Aurelion cannot besiege Starfall if every western seat belongs to a friend.
+// Respect the full term of a truce and never start a second war if a seat is free.
+export function pressClaim(
+  w: World,
+  seats: number[],
+  note: (text: string) => void,
+) {
+  if (
+    !w.council ||
+    !w.emerald ||
+    w.renown?.[1].opened.length !== 5 ||
+    seats.some((at) => !protectedSite(w, 1, at))
+  )
+    return;
+  for (const at of seats) {
+    const k = flag(w, at);
+    if (k === undefined) continue;
+    const treaty = pact(w, 1, k);
+    if (
+      treaty.status === "Truce" ||
+      treaty.status === "War" ||
+      w.day < treaty.since + 7
+    )
+      continue;
+    sign(w, 1, k, "War");
+    note(
+      nameOf(w, 1) +
+        (treaty.status === "Alliance"
+          ? " broke the alliance with "
+          : " declared war on ") +
+        nameOf(w, k) +
+        " over " +
+        w.map[at].name +
+        ".",
+    );
+    return;
+  }
+}
 // A losing story rival may buy a ceasefire from another computer ruler.
 export function seekPeace(
   w: World,

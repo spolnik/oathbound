@@ -17,3 +17,11 @@ Give every knight multiple specializations, socketable skill changes and a way t
 ## Release checks
 
 Exercise each feature through the playable interface, archive and resume during events, simulate rival progress on both map sizes and verify old game modes. Check animation, inventory and effects on equipped characters in and out of battle. Keep combat logic independent of rendering. Review on 5181 before updating the play checkout on 5180.
+
+## How to play
+
+**Begin the King’s Road** starts Grand on Normal when there is no active save. **Kingdoms** lets you select a realm, size and difficulty. Grand puts four courts on 135 sites. Epic has six courts, 247 sites and an optional victory by frontier keeps. Both principal crowns must open the Royal Dominion before claiming victory. Find the six hidden challenges in Reputation. Each has one weapon, awarded to the first victor.
+
+Grand Kingdoms dispatches start on day four and repeat every twelve days. Each gives six days to decide. You may send the selected company for 125 MP without moving it or paying a dungeon charge. The opponent weighs your decision, the risk of combat and its treasury on its own turn. An event changes the gold income at its site until another event replaces it. That change follows ownership. Opening battle effects expire on the next dispatch. The War chronicle records both crowns’ decisions and field duels. Match the same two commanders again anywhere for a rematch. A captain whose spoils are still in enemy hands gains Speed and Accuracy. Changing captains avoids the rematch.
+
+Run `npx vitest run scripts/grand-war.test.ts` separately from the fast suite to play 24 seeded wars against an idle crown. This catches blocked objectives without treating AI days as an estimate of human time.

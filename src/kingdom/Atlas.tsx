@@ -1,3 +1,4 @@
+import { crises, activeCrisis, estateChange } from "./crises";
 import { lostBanner, banners } from "./lostBanners";
 import {
   landmarks as warSites,
@@ -1098,6 +1099,9 @@ export function Atlas({
             const guard = threatened(w, id),
               owner = v.owner;
             const hiddenBanner = lostBanner(w, id);
+            const event = activeCrisis(w),
+              here = event?.at === id,
+              estate = estateChange(w, id);
             const goal = ash
               ? ashGoal(w, id)
               : v.kind === campaign[w.chapter].aim &&
@@ -1188,6 +1192,7 @@ export function Atlas({
                 data-important={
                   !!(
                     signature ||
+                    here ||
                     hiddenBanner ||
                     winterLane ||
                     (w.bells &&
@@ -1238,6 +1243,16 @@ export function Atlas({
                     {danger && " · At risk"}
                   </span>
                 )}
+                {here ? (
+                  <span className="dispatchMark">
+                    {crises[event.kind].title}
+                  </span>
+                ) : estate ? (
+                  <span className="dispatchMark" data-old>
+                    {estate.gold > 0 ? "+" : ""}
+                    {estate.gold} gold
+                  </span>
+                ) : null}
                 {hiddenBanner && (
                   <span className="lostPennon">
                     <Crown size={13} />

@@ -69,7 +69,7 @@ import "./renown.css";
 
 type Edit = (fn: (world: World) => void) => void;
 type Props = { w: World; edit: Edit };
-function Window({
+export function Window({
   title,
   close,
   children,
