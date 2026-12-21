@@ -34,6 +34,13 @@
 .standardBearer {
   pointer-events: none;
 }
+.highlands:not([data-relief]) {
+  visibility: hidden;
+}
+.highlands[data-relief] ~ .guardTerrain,
+.highlands[data-relief] ~ .wind {
+  display: none;
+}
 .wind {
   background:
     radial-gradient(ellipse 170px 107px at 37% 45%, #10213937, transparent),
@@ -336,15 +343,15 @@
 .worldMap[data-travel] .ridePath {
   opacity: 0.2;
 }
-.worldMap[data-travel] .standardBearer:not([hidden]):after {
-  content: "";
+.hoofDust {
   position: absolute;
-  left: -20px;
-  top: -10px;
-  width: 40px;
-  height: 20px;
-  border-radius: 50%;
-  box-shadow: -7px 5px 12px #e4c594a8;
+  pointer-events: none;
+  width: 69px;
+  height: 39px;
+  background:
+    radial-gradient(ellipse 30% 46% at 32% 51%, currentColor, transparent),
+    radial-gradient(ellipse 36% 38% at 63% 62%, currentColor, transparent),
+    radial-gradient(ellipse 24% 43% at 55% 40%, currentColor, transparent);
 }
 .surveyTools,
 .mapInset,

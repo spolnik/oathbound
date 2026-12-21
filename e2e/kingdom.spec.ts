@@ -506,7 +506,8 @@ test("Kingdoms keeps a visible horse through a WebGL interruption and resumes an
       configurable: true,
       value: function (this: HTMLCanvasElement, ...args: unknown[]) {
         const result = Reflect.apply(original, this, args);
-        if (args[0] === "webgl2" && result)
+        // The mount uses an offscreen context separate from the terrain.
+        if (args[0] === "webgl2" && result && !this.isConnected)
           Object.assign(window, { mapGL: result });
         return result;
       },

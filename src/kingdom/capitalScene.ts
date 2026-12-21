@@ -8,6 +8,7 @@ import { capitalPlots, keepPlot, type Plot } from "./capital";
 import { keep, buildPlot, worksite, type Animation } from "./architecture";
 import { capitalKit, blueprint } from "./capitalKit";
 import { foundation } from "./capitalGrove";
+import { castleLife } from "./castleLife";
 import { grounds } from "./castleGround";
 import { campaign } from "./realms";
 import type { World } from "./world";
@@ -80,6 +81,9 @@ export function capitalScene(
   canvas.dataset.house = house;
   const chapter = w.chapter;
   capitalLighting(scene, chapter);
+  const flames = scene.children.filter(
+    (item): item is T.PointLight => item instanceof T.PointLight,
+  );
   let dirty = true;
   let pendingTextures = 0,
     firstFrame = false;
@@ -98,6 +102,7 @@ export function capitalScene(
     paving = material("court");
   const turf = material("atlas/ground");
   grounds(scene, chapter, paving, turf, material("atlas/wilds"));
+  const life = castleLife(scene, chapter);
   const sites = new Map<
     number,
     {
@@ -174,6 +179,7 @@ export function capitalScene(
   function update(next: World, show = -1) {
     layouts = capitalPlots(next);
     active = next.sides[0].work?.id ?? -1;
+    life.assign(next.sides[0].built.length, active);
     for (const lot of [...layouts, keepPlot(next)]) {
       const preview = show === lot.id && !lot.active && lot.available;
       const p = preview ? { ...lot, level: lot.target, complete: true } : lot;
@@ -270,6 +276,12 @@ export function capitalScene(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const t = reduced.matches ? 0 : now / 1000;
+    life.draw(t);
+    flames.forEach((light, i) => {
+      light.intensity =
+        (i === 0 ? 8 : 4) *
+        (1 + 0.09 * Math.sin(t * 7 + i * 2) + 0.045 * Math.sin(t * 15 + i));
+    });
     for (const site of sites.values()) for (const fn of site.motions) fn(t);
     renderer.render(scene, camera);
     for (const node of labels.querySelectorAll<HTMLElement>("[data-plot]")) {

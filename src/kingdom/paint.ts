@@ -6,6 +6,15 @@ import { home } from "./realms";
 
 export const tw = 38,
   th = 29;
+export function channel(chapter: number, cols: number, y: number) {
+  const { center, width } = banks(chapter, y / th - 0.5, cols);
+  return {
+    x:
+      (center + 0.5) * tw + Math.sin(y * 0.083) * 3 + Math.sin(y * 0.215) * 1.6,
+    radius: width * tw,
+  };
+}
+
 const project = (k: number, cols: number) => ({
   x: ((k % cols) + 0.5) * tw,
   y: (Math.floor(k / cols) + 0.5) * th,
@@ -247,12 +256,8 @@ export function drawCountry(
   }
   // A continuous river bed with lighter shallows, undercut banks and ripples.
   const edges = (sign: number, y: number) => {
-    const { center, width } = banks(c, y / th - 0.5, cols);
-    return (
-      (center + 0.5 + sign * width) * tw +
-      Math.sin(y * 0.083) * 3 +
-      Math.sin(y * 0.215) * 1.6
-    );
+    const { x, radius } = channel(c, cols, y);
+    return x + sign * radius;
   };
   g.lineJoin = g.lineCap = "round";
   g.beginPath();
@@ -415,6 +420,7 @@ export function drawCountry(
       deco.push({
         x,
         y,
+        wild: { index, px, py, width: w, flip: k % 2 === 1 },
         paint: (g) => stamp(g, a, "wilds", index, px, py, w, k % 2 === 1),
       });
     } else if (v === "heath" && r() > 0.58) {

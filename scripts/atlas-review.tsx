@@ -6,8 +6,8 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "../src/style.css";
 import "../src/kingdom/kingdom.css";
-import { Atlas } from "../src/kingdom/Atlas";
-import { startWorld } from "../src/kingdom/world";
+import { Atlas, type Journey } from "../src/kingdom/Atlas";
+import { startWorld, navigation } from "../src/kingdom/world";
 import { land } from "../src/kingdom/land";
 import { campaign, home } from "../src/kingdom/realms";
 import { episodes, seatOfStory } from "../src/kingdom/valleys";
@@ -100,8 +100,24 @@ function Proof() {
     [selected, select] = useState(home[0]),
     [serial, focus] = useState(1),
     [clean, hide] = useState(false);
+  const [journey, ride] = useState<Journey>();
   const { w, sites } = useMemo(() => survey(chapter, tier), [chapter, tier]);
+  function patrol() {
+    const nav = navigation(w, 0);
+    const path = w.map
+      .map((_, id) => nav.plan(id)?.steps ?? [])
+      .sort((a, b) => b.length - a.length)[0]
+      .slice(0, 16);
+    const steps = [w.sides[0].position, ...path];
+    jump(steps[0]);
+    ride({
+      side: 0,
+      steps: [...steps, ...steps.slice(0, -1).reverse()],
+      next: w,
+    });
+  }
   const jump = (id: number) => {
+    ride(undefined);
     select(id);
     focus((n) => n + 1);
   };
@@ -149,6 +165,9 @@ function Proof() {
             {tiers[n]} · {tierNames[n]}
           </button>
         ))}
+        <button onClick={patrol} disabled={!!journey}>
+          Ride out
+        </button>
         <button aria-pressed={clean} onClick={() => hide(!clean)}>
           {clean ? "Show markers" : "Hide markers"}
         </button>
@@ -161,7 +180,8 @@ function Proof() {
         recenter={serial}
         order={jump}
         lead={() => jump(home[0])}
-        arrive={() => {}}
+        journey={journey}
+        arrive={() => ride(undefined)}
       />
       <footer>
         <span>Preview only · Drag to pan and scroll to zoom</span>

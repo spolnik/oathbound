@@ -7,7 +7,7 @@ import { WinterMark } from "./WinterWatch";
 import { openPass } from "./winter";
 import { BellMark } from "./BellCouncil";
 import { WarTable } from "./WarTable";
-import { trotRate } from "../hoofbeats";
+import { ride } from "./canter";
 import { playHoofbeat } from "../music";
 import { castleTown } from "./citadels";
 import {
@@ -209,6 +209,7 @@ function Rider({
               reduce() ? 0 : now / 1000,
               walk,
               Number(el.dataset.angle ?? (rival ? -1.07 : 1.04)),
+              Number(el.dataset.stride ?? 0),
             );
             if (rendered) {
               last = now;
@@ -350,6 +351,7 @@ export function Atlas({
     stage = useRef<HTMLDivElement>(null);
   const detail = useRef<ReturnType<typeof atlasDetail> | null>(null),
     scenery = useRef<HTMLCanvasElement>(null);
+  const highlandsCanvas = useRef<HTMLCanvasElement>(null);
   const ground = useRef<HTMLCanvasElement>(null),
     guardTint = useRef<HTMLCanvasElement>(null),
     veil = useRef<HTMLCanvasElement>(null),
@@ -483,6 +485,14 @@ export function Atlas({
     if (x < 0 || x >= cols || y < 0 || y >= rows || !nav.allowed[k]) return;
     return b.ids[k];
   }
+  const weather = climate(w).weather;
+  const sky = useRef(weather),
+    motion = useRef(playing);
+  useEffect(() => {
+    sky.current = weather;
+    motion.current = playing;
+    detail.current?.weather(playing, weather);
+  }, [playing, weather]);
   useEffect(() => {
     let alive = true;
     Promise.all([
@@ -526,7 +536,26 @@ export function Atlas({
           sites,
           w.marches?.sites,
         );
-        detail.current = atlasDetail(scenery.current!, painted, ground.current);
+        const layers = atlasDetail(scenery.current!, painted, ground.current);
+        detail.current = layers;
+        layers.weather(motion.current, sky.current);
+        import("./highlands")
+          .then(({ highlands }) => {
+            if (!alive || !highlandsCanvas.current || !ground.current) return;
+            layers.attach(
+              highlands(
+                highlandsCanvas.current,
+                b,
+                ground.current,
+                guardTint.current!,
+                a,
+                layers.refresh,
+              ),
+            );
+          })
+          .catch(() => {
+            /* The painted atlas remains playable. */
+          });
         camera();
         setWard(sheet);
         show(true);
@@ -539,6 +568,7 @@ export function Atlas({
       });
     return () => {
       alive = false;
+      detail.current?.dispose();
       detail.current = null;
     };
   }, [
@@ -629,6 +659,7 @@ export function Atlas({
   }, [recenter, p]);
   useLayoutEffect(() => {
     fog(veil.current!, guardTint.current!, w, nav);
+    detail.current?.borders();
     const place = (el: HTMLDivElement, id: number) => {
       const { x, y } = position(b, id);
       el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
@@ -692,7 +723,7 @@ export function Atlas({
     function tick(now: number) {
       if (!start) start = now;
       const t = Math.min(1, (now - start) / duration),
-        dist = total * (t - Math.sin(t * 2 * Math.PI) * 0.052);
+        { distance: dist, walk, beat: stride } = ride(t, total, duration);
       const { x, y } = along(trail, length, dist);
       while (segment < length.length - 1 && length[segment] < dist) segment++;
       const below = isTunnel(steps[segment - 1], steps[segment]);
@@ -702,20 +733,48 @@ export function Atlas({
           "data-canopy",
           !below && length[segment] - length[segment - 1] > 2 * tw,
         );
-      const beat = Math.floor(((now / 1000) * trotRate) / Math.PI);
-      if (t < 1 && beat !== lastBeat) {
+      const beat = Math.floor(stride / Math.PI);
+      if (t < 1 && beat !== lastBeat && !below) {
         const cell = b.at(steps[segment]);
         if (
           b.surface[cell] !== "water" &&
           length[segment] - length[segment - 1] < tw * 2
-        )
+        ) {
           playHoofbeat(b.surface[cell], beat, !!side);
+          if (motion.current && b.surface[cell] !== "bridge" && stage.current) {
+            const puff = document.createElement("i");
+            puff.className = "hoofDust";
+            puff.style.left = x + "px";
+            puff.style.top = y + "px";
+            puff.style.color =
+              sky.current === "Snow"
+                ? "#dceaff"
+                : sky.current === "Rain"
+                  ? "#947762"
+                  : "#e3bf8a";
+            stage.current.appendChild(puff);
+            puff.animate(
+              [
+                { transform: "translate(-50%,-50%) scale(.36)", opacity: 0.95 },
+                {
+                  transform:
+                    "translate(" +
+                    (beat % 2 ? "-90%" : "-15%") +
+                    ",-86%) scale(1.35)",
+                  opacity: 0,
+                },
+              ],
+              { duration: 590, easing: "ease-out" },
+            ).onfinish = () => puff.remove();
+          }
+        }
         lastBeat = beat;
       }
       const a = along(trail, length, Math.max(dist - 14, 0)),
         d = along(trail, length, Math.min(dist + 24, total));
       node.hidden = false;
-      node.dataset.walk = String(Math.min(1, t * 9, (1 - t) * 9));
+      node.dataset.walk = String(walk);
+      node.dataset.stride = String(stride);
       node.dataset.angle = String(Math.atan2(d.x - a.x, (d.y - a.y) * 1.31));
       node.style.transform = "translate3d(" + x + "px," + y + "px,0)";
       // Follow the company from a panned view. Always return after watching a rival.
@@ -730,6 +789,7 @@ export function Atlas({
     }
     raf = requestAnimationFrame(tick);
     return () => {
+      node.dataset.walk = "0";
       node.removeAttribute("data-canopy");
       node.removeAttribute("data-below");
       cancelAnimationFrame(raf);
@@ -895,6 +955,11 @@ export function Atlas({
           style={{ width: W, height: H }}
         >
           <canvas className="country" ref={ground} />
+          <canvas
+            className="highlands"
+            ref={highlandsCanvas}
+            aria-hidden="true"
+          />
           <canvas className="guardTerrain" ref={guardTint} aria-hidden="true" />
           <canvas className="mapDetail" ref={scenery} aria-hidden="true" />
           <div className="wind" />
