@@ -1,3 +1,4 @@
+import { castings, type Casting } from "./gems";
 import { useState, useRef, useEffect } from "react";
 import {
   ChevronLeft,
@@ -104,7 +105,7 @@ export function SignetPreview() {
 }
 
 type Turn = (move: number | "zoom" | "reset") => void;
-function Turntable({ piece }: { piece: (typeof pieces)[number] }) {
+export function Turntable({ piece }: { piece: { id: string; name: string } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [turn, setTurn] = useState<Turn>();
   const [failed, fail] = useState(false);
@@ -177,7 +178,11 @@ function Turntable({ piece }: { piece: (typeof pieces)[number] }) {
   );
 }
 
-export function InspectTreasure({ id }: { id: TreasureKey }) {
+export function InspectTreasure({ id }: { id: TreasureKey | Casting }) {
+  if (id in castings)
+    return (
+      <Turntable key={id} piece={{ id, name: castings[id as Casting].name }} />
+    );
   return <Turntable key={id} piece={pieces.find((p) => p.id === id)!} />;
 }
 export function Hoard({

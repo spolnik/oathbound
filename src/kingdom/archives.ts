@@ -1,3 +1,4 @@
+import { validGoldsmith, validJewel } from "../gems";
 import { validMandate } from "./counterclaim";
 import { validReign } from "./reign";
 import { geography, validContest } from "./epic";
@@ -233,6 +234,8 @@ export async function readBookmark(text: string): Promise<Bookmark> {
       !Array.isArray(p.built) ||
       !Array.isArray(p.seals) ||
       !Array.isArray(s.gear) ||
+      !validGoldsmith(s.goldsmith) ||
+      s.gear.some((g) => !g || (g.jewel !== undefined && !validJewel(g))) ||
       !Array.isArray(s.xp) ||
       !Array.isArray(s.team) ||
       !Array.isArray(s.roster) ||

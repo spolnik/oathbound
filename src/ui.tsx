@@ -109,12 +109,13 @@ export function Icon({
   );
 }
 export function GearArt({ g }: { g: Gear }) {
-  if (g.treasure)
+  const key = g.treasure ?? g.jewel;
+  if (key)
     return (
       <span
         aria-hidden
         className="gearArt namedGear"
-        style={{ backgroundImage: "url(/hoard/" + g.treasure + ".webp)" }}
+        style={{ backgroundImage: "url(/hoard/" + key + ".webp)" }}
       />
     );
   return <EquipmentArt slot={g.slot} weapon={weaponOf(g)} />;

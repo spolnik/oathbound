@@ -1695,3 +1695,30 @@ test.each([16, 64])(
     expect(claws.every((part) => part.rotation.x === 0)).toBe(true);
   },
 );
+
+test("rare castings leave room for the armored finger and meet the two chain anchors", async () => {
+  const { designs, castings } = await import("../src/gems");
+  for (const key of designs) {
+    const root = await scene("hoard/" + key);
+    const ring = castings[key].slot === 7;
+    let bore = Infinity,
+      left = Infinity,
+      right = Infinity;
+    root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const v = node.geometry.getAttribute("position");
+      for (let i = 0; i < v.count; i++) {
+        const x = v.getX(i),
+          y = v.getY(i),
+          z = v.getZ(i);
+        bore = Math.min(bore, Math.hypot(x, z));
+        left = Math.min(left, Math.hypot(x + 0.842, y - 1.378, z));
+        right = Math.min(right, Math.hypot(x - 0.842, y - 1.378, z));
+      }
+    });
+    if (ring) {
+      expect(bore, key).toBeGreaterThan(0.67);
+      expect(bore, key).toBeLessThan(0.71);
+    } else expect(Math.max(left, right), key).toBeLessThan(0.065);
+  }
+});

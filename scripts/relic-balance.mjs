@@ -72,8 +72,8 @@ try {
           ordinary.weapon !== item.weapon
         )
           throw Error("Changed ordinary loot");
-        first += Number(save.gear.length === 2 && i <= 3);
-        named += Number(save.gear.length === 2);
+        first += Number(save.gear.some((g) => g.treasure) && i <= 3);
+        named += Number(save.gear.some((g) => g.treasure));
       }
     } finally {
       Math.random = rng;

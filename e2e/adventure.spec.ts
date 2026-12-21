@@ -2,10 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { fresh, makeGear, makeTreasure, equip, weaponFor } from "../src/game";
 import { playOut } from "./battle";
 
-async function setup(page: Page, jewelry = false) {
+async function setup(page: Page, jewelry = false, bossWins = 0) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const s = fresh();
+  if (bossWins) s.goldsmith = { wins: bossWins };
   s.gold = 20000;
   s.ore = 400;
   s.xp.fill(2900);
@@ -656,6 +657,101 @@ for (const width of [390, 1366])
       const canvas = page.locator(".showcase canvas");
       await expect(canvas).toHaveAttribute("data-model", "blender");
       await canvas.screenshot({ path: info.outputPath("hoard-stance.jpg") });
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Goldsmith hunt, triple reward, recut and reload at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      const errors = await setup(page, false, 3);
+      const click = (name: RegExp) =>
+        page.getByRole("button", { name }).first().click();
+      await click(/^Knights$/);
+      await click(/^Gear$/);
+      await click(/^Forge$/);
+      await click(/^Goldsmith$/);
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      for (const name of [
+        "Veiled Moon",
+        "Last Vigil",
+        "Laurel Heart",
+        "North Star",
+        "Solstice",
+        "Twin Adders",
+      ]) {
+        await dialog.getByRole("button", { name, exact: true }).click();
+        await expect(dialog.getByLabel(name + " in 3D")).toBeVisible();
+        await click(/^Rotate right$/);
+        expect(
+          await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThan(2);
+      }
+      await click(/^Target Twin Adders$/);
+      await expect(dialog).toContainText("Twin Adders · next victory");
+      await page.screenshot({ path: info.outputPath("casting.jpg") });
+      await click(/^Close workshop$/);
+      await click(/^Dungeons$/);
+      await click(/Dragon’s Lair/);
+      await expect(
+        page.getByText("Goldsmith · Twin Adders · next victory"),
+      ).toBeVisible();
+      await click(/^Begin battle/);
+      await playOut(page);
+      const loot = page.locator(".newTreasure");
+      await expect(loot).toHaveCount(2);
+      await expect(loot.first()).toContainText("Cinder Signet");
+      const ring = loot.last();
+      await expect(ring).toContainText("Twin Adders");
+      await ring.getByRole("button", { name: "Inspect in 3D" }).click();
+      await expect(ring.locator("canvas")).toBeVisible();
+      await ring.getByRole("button", { name: "Close 3D" }).click();
+      await ring.getByRole("button", { name: /Ring II/ }).click();
+      await ring.getByRole("button", { name: "Equip now" }).click();
+      await expect(ring).toContainText("Equipped by Aldric");
+      await click(/View in Knights/);
+      await click(/^Ring II · Twin Adders/);
+      await page.getByLabel("Filter equipment set").selectOption("-3");
+      await click(/^Forge$/);
+      await click(/^Rework & dismantle$/);
+      const bench = dialog.locator(".cutBench");
+      const select = bench.getByLabel("New cut");
+      await expect(select.locator("option[value='3']")).toBeDisabled();
+      const kept = await bench.locator(".ringChoice button").last().innerText();
+      const opt = select.locator("option:enabled:not(:checked)").first();
+      const key = await opt.getAttribute("value");
+      await select.selectOption(key!);
+      await click(/^Recut · 8 ore · 200 gold$/);
+      await expect(bench).toContainText("Cut complete");
+      const updated = await bench
+        .locator(".ringChoice button")
+        .first()
+        .innerText();
+      expect(await bench.locator(".ringChoice button").last().innerText()).toBe(
+        kept,
+      );
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({ path: info.outputPath("recut.jpg") });
+      await page.reload();
+      await click(/^Continue$/);
+      await click(/^Knights$/);
+      await click(/^Gear$/);
+      await click(/^Ring II · Twin Adders/);
+      await click(/^Forge$/);
+      await click(/^Rework & dismantle$/);
+      await expect(select).toHaveValue(key!);
+      expect(
+        await bench.locator(".ringChoice button").first().innerText(),
+      ).toBe(updated);
+      expect(await bench.locator(".ringChoice button").last().innerText()).toBe(
+        kept,
+      );
+      await click(/^Goldsmith$/);
+      await expect(dialog).toContainText("Twin Adders · 4 wins left");
       expect(errors).toEqual([]);
     },
   );

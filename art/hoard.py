@@ -256,6 +256,29 @@ def signet():
     seal("signet")
 
 
+def links():
+    # Interlocking bail and short lengths of chain.
+    for s in [-1, 1]:
+        for i in range(7):
+            x = s * (0.074 + 0.128 * i)
+            y = 0.94 + i * 0.073
+            tilt = 1.19 if i % 2 == 0 else 0.19
+            tube(
+                gold,
+                [
+                    (
+                        x + s * (0.085 * cos(a) - 0.025 * sin(a) * cos(tilt)),
+                        y + 0.049 * cos(a) + 0.045 * sin(a) * cos(tilt),
+                        0.054 * sin(a) * sin(tilt),
+                    )
+                    for a in circle(16)
+                ],
+                0.016,
+                6,
+                True,
+            )
+
+
 def reliquary():
     for side in [-1, 1]:
         jewel(0, -0.018, 0.117 * side, 0.308, 0.50, 0.217, 0.43, side)
@@ -319,26 +342,7 @@ def reliquary():
         tube(
             gold, [(r * cos(a), y + r * sin(a), 0) for a in circle(24)], 0.029, 9, True
         )
-    # Interlocking bail and short lengths of chain.
-    for s in [-1, 1]:
-        for i in range(7):
-            x = s * (0.074 + 0.128 * i)
-            y = 0.94 + i * 0.073
-            tilt = 1.19 if i % 2 == 0 else 0.19
-            tube(
-                gold,
-                [
-                    (
-                        x + s * (0.085 * cos(a) - 0.025 * sin(a) * cos(tilt)),
-                        y + 0.049 * cos(a) + 0.045 * sin(a) * cos(tilt),
-                        0.054 * sin(a) * sin(tilt),
-                    )
-                    for a in circle(16)
-                ],
-                0.016,
-                6,
-                True,
-            )
+    links()
     tube(
         gold,
         [(0, -0.86 + 0.069 * sin(a), 0.048 * cos(a)) for a in circle(20)],

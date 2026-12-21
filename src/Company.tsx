@@ -1,3 +1,4 @@
+import { CutDetail } from "./Goldsmith";
 import { RingPicker, LockGear, lostPair } from "./GearChoice";
 import { Workshop } from "./Workshop";
 import { DressingModel } from "./DressingModel";
@@ -402,6 +403,11 @@ function EquipmentDetails({
           )}
         </p>
       )}
+      {g.jewel && (
+        <p className="affix">
+          <CutDetail g={g} />
+        </p>
+      )}
       {g.treasure && <p className="affix">{signature(g)}</p>}
       {isRing(g.slot) && !wearing && (
         <RingPicker save={save} who={knight} value={seat} onChange={pick} />
@@ -425,8 +431,8 @@ function EquipmentDetails({
       {compatible && old && (
         <p className="replaces">
           <ArrowLeftRight size={14} /> Replaces{" "}
-          {old.treasure ? gearName(old) : family(old)} +{old.plus} (
-          {stats[old.main]} +{mainValue(old)}%).{" "}
+          {old.treasure || old.jewel ? gearName(old) : family(old)} +{old.plus}{" "}
+          ({stats[old.main]} +{mainValue(old)}%).{" "}
           {lostPair(save, knight, g, old)}
         </p>
       )}
@@ -472,7 +478,11 @@ function EquipmentDetails({
           </>
         )}
       </button>
-      <p>Every 4 levels, gain or improve a substat.</p>
+      <p>
+        {g.jewel
+          ? "Both cuts improve every 4 levels. Change one in Forge → Rework."
+          : "Every 4 levels, gain or improve a substat."}
+      </p>
       <LockGear g={g} update={update} />
       {!protectedItem(save, g) && (
         <div className="actions">
@@ -535,7 +545,12 @@ export function Company({
       (filter === -1 ||
         g.slot === filter ||
         (isRing(g.slot) && isRing(filter))) &&
-      (group === -1 || (group === -2 ? !!g.treasure : g.set === group)),
+      (group === -1 ||
+        (group === -3
+          ? !!g.jewel
+          : group === -2
+            ? !!g.treasure
+            : g.set === group)),
   );
   const current =
     items.find((g) => g.id === item) ??
@@ -616,7 +631,9 @@ export function Company({
                 const label = weapon ? weaponNames[weapon] : slot;
                 const g = worn.find((t) => t.slot === i);
                 const description = g
-                  ? (g.treasure ? gearName(g) : family(g)) + " +" + g.plus
+                  ? (g.treasure || g.jewel ? gearName(g) : family(g)) +
+                    " +" +
+                    g.plus
                   : "Empty";
                 return (
                   <button
@@ -740,6 +757,9 @@ export function Company({
                     onChange={(e) => setGroup(+e.target.value)}
                   >
                     <option value="-1">All equipment sets</option>
+                    {save.gear.some((g) => g.jewel) && (
+                      <option value="-3">Goldsmith jewelry</option>
+                    )}
                     {save.gear.some((g) => g.treasure) && (
                       <option value="-2">Named treasures</option>
                     )}

@@ -1,3 +1,4 @@
+import { conflict, cutRange, groups, rollCut, recutPrice } from "./gems";
 import {
   type Gear,
   type Save,
@@ -93,11 +94,35 @@ export function dismantle(s: Save, id: string) {
 }
 export function reroll(s: Save, id: string, index: number) {
   const g = s.gear.find((x) => x.id === id);
-  if (!g || !g.subs[index] || !spend(s, 4, 100)) return;
+  if (!g || g.jewel || !g.subs[index] || !spend(s, 4, 100)) return;
   const pool = stats
     .map((_, i) => i)
     .filter((i) => i !== g.main && !g.subs.some(([k]) => k === i));
   g.subs[index][0] = pool[Math.floor(Math.random() * pool.length)];
+}
+export function recut(
+  s: Save,
+  id: string,
+  index: number,
+  stat: number,
+  random = Math.random,
+) {
+  const g = s.gear.find((t) => t.id === id);
+  if (
+    !g?.jewel ||
+    !(index === 0 || index === 1) ||
+    !Number.isInteger(stat) ||
+    !groups[stat] ||
+    conflict(g.main, stat, g.subs[1 - index][0])
+  )
+    return;
+  const [current, value] = g.subs[index];
+  if (current === stat && value >= cutRange(g.plus, stat)[1]) return;
+  if (!spend(s, recutPrice.ore, recutPrice.gold)) return;
+  const next = rollCut(g.plus, stat, random);
+  if (current === stat) next[1] = Math.max(next[1], value + 1);
+  g.subs[index] = next;
+  return next;
 }
 export function storeKit(s: Save, id: number, name: string) {
   if (!s.roster.includes(id) || !["A", "B", "C"].includes(name)) return;

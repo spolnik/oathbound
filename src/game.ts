@@ -1,3 +1,4 @@
+import { castings, type Casting, type GoldsmithTrack } from "./gems";
 import { masteryBonus } from "./mastery";
 import recruits from "./realms.json" with { type: "json" };
 export const realmUnits = recruits;
@@ -494,7 +495,7 @@ export const ringSlots = [7, 8];
 export const gearSlots = [...slots, "Ring I", "Ring II", "Amulet"];
 export const isJewel = (g: Gear) => g.slot > weaponSlot;
 export const family = (g: Gear) =>
-  isJewel(g) ? "Ashwing’s hoard" : sets[g.set];
+  g.jewel ? "Goldsmith" : isJewel(g) ? "Ashwing’s hoard" : sets[g.set];
 export const hoardGuarantee = (hall = -1) => (hall < 0 ? 8 : 12);
 export const hoardChance = (hard: boolean, hall = -1) =>
   hall < 0 ? (hard ? 0.2 : 0.125) : hard ? 0.12 : 0.06;
@@ -591,6 +592,7 @@ export function awardHoard(
 }
 
 export type Gear = {
+  jewel?: Casting;
   treasure?: TreasureKey;
   roll?: number;
   locked?: boolean;
@@ -612,6 +614,7 @@ export const weaponOf = (g: Gear) =>
     ? (g.weapon ?? (g.owner === null ? undefined : weaponFor(g.owner)))
     : undefined;
 export const gearName = (g: Gear) => {
+  if (g.jewel) return castings[g.jewel].name;
   if (g.treasure) return treasureNames[g.treasure];
   const w = weaponOf(g);
   return w
@@ -627,6 +630,7 @@ export function canEquip(g: Gear, id: number) {
   );
 }
 export type Save = {
+  goldsmith?: GoldsmithTrack;
   hoard?: HoardTrack;
   vaults?: Partial<Record<number, HoardTrack>>;
   kingdom?: boolean;
@@ -875,7 +879,10 @@ export function enhance(save: Save, item: Gear) {
   if (item.plus >= 16 || save.gold < cost(item)) return;
   save.gold -= cost(item);
   item.plus++;
-  if (item.plus % 4 === 0) rollSub(item);
+  if (item.plus % 4 === 0) {
+    if (item.jewel) for (const cut of item.subs) cut[1]++;
+    else rollSub(item);
+  }
 }
 export function ringSeat(save: Save, id: number, g: Gear, choice?: number) {
   if (!isRing(g.slot)) return g.slot;

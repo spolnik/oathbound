@@ -22,6 +22,7 @@ import { ceremonyCue } from "../music";
 import { GearArt, type Update } from "../ui";
 import { describeMark } from "./treasure";
 import "./treasure.css";
+import { CutDetail } from "../Goldsmith";
 export function Treasure({
   g,
   save,
@@ -38,11 +39,15 @@ export function Treasure({
   const mark = g.inscription && describeMark(g.inscription);
   useEffect(() => {
     const timer = setTimeout(
-      () => ceremonyCue(g.treasure || g.rank >= 3 ? "crown" : "step", g.rank),
-      g.treasure ? 540 : 160,
+      () =>
+        ceremonyCue(
+          g.treasure || g.jewel || g.rank >= 3 ? "crown" : "step",
+          g.rank,
+        ),
+      g.treasure ? 540 : g.jewel ? 920 : 160,
     );
     return () => clearTimeout(timer);
-  }, [g.id, g.rank, g.treasure]);
+  }, [g.id, g.rank, g.treasure, g.jewel]);
   const [choice, choose] = useState<number>();
   const [inspect, show] = useState(false);
   const seat = ringSeat(save, who, g, choice);
@@ -102,6 +107,11 @@ export function Treasure({
             </span>
           ))}
         </div>
+        {g.jewel && (
+          <p>
+            <CutDetail g={g} />
+          </p>
+        )}
         {g.treasure && <p>{signature(g)}</p>}
         {mark && (
           <p>
@@ -114,7 +124,7 @@ export function Treasure({
           </p>
         )}
       </div>
-      {g.treasure && (
+      {(g.treasure || g.jewel) && (
         <>
           <div className="lootActions">
             <button onClick={() => show(!inspect)}>
@@ -122,7 +132,7 @@ export function Treasure({
             </button>
             {update && <LockGear g={g} update={update} />}
           </div>
-          {inspect && <InspectTreasure id={g.treasure} />}
+          {inspect && <InspectTreasure id={g.treasure ?? g.jewel!} />}
           {update && g.owner === null && isRing(g.slot) && (
             <RingPicker save={save} who={who} value={seat} onChange={choose} />
           )}
@@ -153,7 +163,8 @@ export function Treasure({
               <div>
                 {old && (
                   <span>
-                    Replaces {old.treasure ? gearName(old) : family(old)} +
+                    Replaces{" "}
+                    {old.treasure || old.jewel ? gearName(old) : family(old)} +
                     {old.plus} {lostPair(save, who, g, old)}{" "}
                   </span>
                 )}

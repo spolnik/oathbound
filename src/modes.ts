@@ -1,3 +1,4 @@
+import { awardJewel } from "./gems";
 import { awardHoard, relicTier } from "./game";
 import {
   type Save,
@@ -198,13 +199,17 @@ export function victory(save: Save, mode: Mode, s: number) {
     const h = dungeon(mode);
     const item = drop(s >= 7 ? (s - 7) * 7 : s * 2, s >= 7);
     item.set = spoils[h][Math.floor(Math.random() * 4)];
-    awardHoard(save, s >= 7, Math.random, h, relicTier(s));
+    awardJewel(
+      save,
+      relicTier(s),
+      awardHoard(save, s >= 7, Math.random, h, relicTier(s)),
+    );
     save.gear.unshift(item);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;
   } else {
     const normal = drop(s, hard);
-    awardHoard(save, hard);
+    awardJewel(save, hard ? 4 : 3, awardHoard(save, hard));
     save.gear.unshift(normal);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) save[hard ? "hardDragon" : "dragon"] = s + 1;

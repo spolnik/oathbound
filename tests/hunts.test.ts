@@ -53,6 +53,8 @@ for (const grand of [false, true])
         w.pending = { type: "neutral", attacker: 0, at };
         const clear = fight(w)!;
         expect(clear.item).toBeDefined();
+        expect(s.goldsmith?.wins).toBe(1);
+        s.goldsmith = { wins: 3, target: "vigil" };
         const hall =
           kind === "D" ? -1 : hallIndex(w.chapter, at, siteAt(w, at)!);
         expect(clear.hoard).toBeDefined();
@@ -82,8 +84,12 @@ for (const grand of [false, true])
         const loot = fight(restored)!;
         const a = restored.sides[0];
         expect(loot.item).toBeDefined();
+        expect(a.save.gear.find((g) => g.id === loot.jewel)).toMatchObject({
+          jewel: "vigil",
+          tier: 4,
+        });
         expect(a.save.gear.length).toBe(
-          s.gear.length + 1 + Number(!!loot.hoard),
+          s.gear.length + 1 + Number(!!loot.hoard) + Number(!!loot.jewel),
         );
         expect(a.save.hoard?.wins).toBe(kind === "D" ? 2 : undefined);
         expect(trackFor(a.save, hall)?.wins).toBe(2);

@@ -193,8 +193,9 @@ export function mountJewelry(
             ? 1.07
             : 1;
   const helmet = gear.some((g) => g.slot === 0);
-  for (const { slot, treasure } of gear) {
-    if (!treasure || (!isRing(slot) && slot !== 9)) continue;
+  for (const { slot, treasure, jewel } of gear) {
+    const key = treasure ?? jewel;
+    if (!key || (!isRing(slot) && slot !== 9)) continue;
     // Long plaits cover the entire cuirass. Fasten the bail around the
     // braid on these six knights so a head turn carries the jewel with it.
     const depth = slot === 9 && !helmet ? plait[id] : undefined;
@@ -202,7 +203,7 @@ export function mountJewelry(
       depth ? "Head" : slot === 9 ? "Spine" : slot === 7 ? "GripR" : "GripL",
     );
     if (!parent) continue;
-    const source = get(treasure);
+    const source = get(key);
     const piece = setting(source, slot);
     if (isRing(slot)) finger(parent, id, slot, width, body, piece);
     else {

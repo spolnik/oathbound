@@ -1,3 +1,4 @@
+import { jewelProgress } from "./gems";
 import { RoutePreview } from "./RoutePreview";
 import { Tower } from "./Tower";
 import {
@@ -340,6 +341,7 @@ export function Campaign({
             )}
             <strong>+{xp} XP per knight</strong>
           </div>
+          {mode === "Dragon" && <p>Goldsmith · {jewelProgress(save)}</p>}
           <p>
             {campaign
               ? completed === stages.length

@@ -43,7 +43,8 @@ test("Hard is gated per activity, persists separately and pays first and replay 
   expect(progress(restored, "Tower")).toBe(1);
   expect(progress(restored, "Dragon")).toBe(15);
   expect(frontier(restored, "Dragon")).toBe(14);
-  expect(restored.gear.filter((g) => !g.treasure)).toHaveLength(15);
+  expect(restored.gear.filter((g) => !g.treasure && !g.jewel)).toHaveLength(15);
+  expect(restored.gear.filter((g) => g.jewel)).toHaveLength(3);
   expect(restored.gear.filter((g) => g.treasure).length).toBeGreaterThanOrEqual(
     2,
   );

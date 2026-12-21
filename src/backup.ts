@@ -1,3 +1,4 @@
+import { validJewel, validGoldsmith } from "./gems";
 import { blessings, length, bosses, type Run } from "./expedition";
 import {
   names,
@@ -37,6 +38,7 @@ function distinct(values: unknown[]) {
   return values.length === new Set(values).size;
 }
 function validGearFamily(g: Gear) {
+  if (g.jewel !== undefined) return validJewel(g);
   if (g.treasure === undefined)
     return (
       g.roll === undefined &&
@@ -222,6 +224,7 @@ export function parseBackup(text: string): Save {
     integer(track.misses, hoardGuarantee(hall) - 1) &&
     track.misses <= track.wins &&
     (track.target === undefined || treasurePool(hall).includes(track.target));
+  if (!validGoldsmith(s.goldsmith)) throw Error("Invalid goldsmith progress");
   if (s.hoard !== undefined && !validTrack(s.hoard, -1))
     throw Error("Invalid dragon hoard");
   if (

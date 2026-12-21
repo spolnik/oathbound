@@ -14,6 +14,7 @@ import { keepTier, tierNames } from "./town";
 import { Face } from "../ui";
 import { halls, spoils } from "../modes";
 import { hallIndex } from "./land";
+import { jewelProgress } from "../gems";
 import { names, sets, hoardProgress } from "../game";
 import "./gearHunts.css";
 type Props = { w: World; apply: (next: World) => void };
@@ -127,6 +128,7 @@ export function GearHunts({ w, apply }: Props) {
                     </p>
                     <p>Three waves · Gear · {dragon ? 4 : 14} ore · 10 XP</p>
                     <p>Bonus · {hoardProgress(p.save, dragon ? -1 : i)}</p>
+                    <p>Goldsmith · {jewelProgress(p.save)}</p>
                   </div>
                   <ReplaySite w={w} at={at} apply={apply} />
                 </article>

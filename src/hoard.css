@@ -265,3 +265,98 @@
     padding-inline: 1px;
   }
 }
+
+.gemCase .relicScene {
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    #234848,
+    #0f1b26 60%,
+    #080d17
+  );
+}
+.gemCase:is(
+    [data-relic="lunette"],
+    [data-relic="vigil"],
+    [data-relic="polaris"]
+  )
+  .relicScene {
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    #39304b,
+    #151729 60%,
+    #080b16
+  );
+}
+.gemCase[data-relic="solstice"] .relicScene {
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    #744229,
+    #311e20 60%,
+    #100e17
+  );
+}
+.gemCase .relicScene::before {
+  background: radial-gradient(ellipse, #060a1000, #070a12aa);
+}
+.gemCase .relicStory {
+  padding: 18px 22px;
+  gap: 7px;
+}
+.gemCase .relicShelf button {
+  padding: 3px;
+}
+.gemCase .relicShelf img {
+  width: 44px;
+}
+.facets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.facets div {
+  display: grid;
+  text-align: left;
+  background: #0609116b;
+  padding: 6px 9px;
+  border-left: 2px solid #8e6d44;
+  gap: 2px;
+}
+.facets b {
+  color: #efc380;
+  font-size: 13px;
+}
+.cutBench {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.cutBench .ringChoice {
+  padding: 0;
+}
+.cutBench select {
+  min-width: 0;
+  width: 100%;
+}
+.cutBench [role="status"] {
+  color: #87ecc5;
+}
+@media (max-width: 720px) {
+  .workshop .kitBar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  .workshop .kitBar button {
+    grid-column: span 2;
+    padding: 5px 3px;
+  }
+  .workshop .kitBar button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .gemCase .relicStory {
+    padding: 12px;
+  }
+  .gemCase .relicShelf img {
+    width: 36px;
+  }
+}

@@ -40,7 +40,14 @@ export function RingPicker({
                   {gearName(old)} +{old.plus}
                 </span>
                 <span>
-                  {stats[old.main]} +{mainValue(old)}% · {old.roll}% Burn
+                  {stats[old.main]} +{mainValue(old)}% ·{" "}
+                  {old.jewel
+                    ? old.subs
+                        .map(
+                          ([k, v]) => stats[k] + " +" + v + (k < 6 ? "%" : ""),
+                        )
+                        .join(" · ")
+                    : old.roll + "% Burn"}
                 </span>
               </>
             ) : (

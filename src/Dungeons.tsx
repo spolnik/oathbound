@@ -7,6 +7,7 @@ import {
   Users,
   ChevronRight,
 } from "lucide-react";
+import { jewelProgress } from "./gems";
 import { names, sets, relicTier, hoardProgress, type Save } from "./game";
 import { illustration } from "./art";
 import { type Update, Face } from "./ui";
@@ -152,6 +153,7 @@ export function Dungeons({
           <p>
             Bonus {relicTier(stage)}★ · {hoardProgress(save, h)}
           </p>
+          <p>Goldsmith · {jewelProgress(save)}</p>
         </div>
         <March {...props} />
         <button className="primary big" onClick={() => battle(stage)}>

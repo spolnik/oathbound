@@ -101,7 +101,37 @@ Each family shares one model file (0.88–1.09 MB) loaded when a character needs
 
 Rebuild with `blender --background --factory-startup --python-exit-code 1 --python art/panoply.py`. Use `/scripts/armor.html` on the development server for save-free fittings. Compare the families in the same fight on `/scripts/courtyard.html?armor`. Check the side profile, both shoulders and where the backplate meets the cloak. Check the original view between changes. Run `npx vitest run tests/models.test.ts -t "Blender plate families"` for all 43 recruits, including attachment rays through the new pins and the underlying garment. The browser check `npx playwright test e2e/adventure.spec.ts -g "Armor fitting"` covers delayed and failed downloads, retry, switching sets, original gear and mixed equipment at phone and desktop sizes.
 
-## Growing the collection
+## The Goldsmith
 
-- Let a rare ring with two exceptional rolls compete with a named ring. Separate base shape, rolled properties and signature effect. Show legal roll ranges, conflicts and the cost of changing one property while keeping the rest. Explain each source in the Forge and let players target one missing base without sacrificing the other loot.
+Open **Knights → Forge → Goldsmith**. Target a design, or leave automatic targeting on to find the first missing piece. Once you have all six, automatic targeting cycles through the collection. Inspect each model in the Forge or use [the fitting room](http://localhost:5181/scripts/jewelry.html?rare) on the development server to try both hands and the pendant without touching a save.
+
+| Design | Base stat | Shape |
+| --- | --- | --- |
+| Twin Adders | Speed | Two serpents around a green pear-cut stone |
+| North Star | Crit chance | Silver compass points and a sapphire |
+| Solstice | ATK | Amber sun on a bronze band |
+| Veiled Moon | Crit damage | A suspended amethyst inside a crescent |
+| Last Vigil | DEF | Silver wings on a downward sword |
+| Laurel Heart | HP | A spray of green leaves around a beryl |
+
+Every fourth Dragon or equipment dungeon victory awards an extra Rare piece. The counter spans all four fights within a profile or kingdom. First victories and replays count, including remote Kingdoms attacks. Every existing save starts this new counter at zero. Changing targets keeps the count. The fourth fight determines the stars. Normal Dragon gives three, Hard Dragon and Kingdoms give four. Dungeon depths 1–3 give two, 4–7 give three and 8–10 give four. An ordinary item, a named treasure and a Goldsmith piece can all drop together.
+
+Two independent values come from different groups. Guard offers DEF or HP, Force offers ATK or Crit damage, Tempo offers Speed or Crit chance and Will offers Accuracy or Resistance. The base stat cannot repeat. Both cuts gain one point at +4, +8, +12 and +16. The exact ranges appear in the Forge and on loot. The pieces carry no Burn effects.
+
+Use **Rework & dismantle** to select one cut. Spending 8 ore and 200 gold on that same property guarantees at least one point of improvement up to its limit. Switching properties rolls the new one within its displayed range. The second cut, enhancement, owner, ring position, item lock and loadouts stay intact. The UI disables conflicting choices before charging.
+
+Rebuild the six casts with `blender --background --factory-startup --python-exit-code 1 --python art/goldsmith.py`, then run `node scripts/hoard.mjs http://localhost:5181 --rare` for fallback art. Each model downloads only when needed. The fitting room uses the same finger and collar sockets as the named pieces.
+
+### Ring comparison
+
+Run `node scripts/goldsmith-balance.mjs` to repeat 2,400 seeded three-wave battles at depth 10. Aldric and Rowan carry Coalheart and Thornwake. The four-weapon group adds Sunderspark and Vesper effects to Gareth and Elara with otherwise matched weapon stats. Each knight has six +12 armor pieces at level 30. Only Rowan changes rings. All tested rings have four stars and no enhancement. The perfect North Star uses ATK +9% and Speed +5%.
+
+| Necropolis wins per 100 | Empty | Cinder Signet | Random North Star | Perfect North Star |
+| --- | ---: | ---: | ---: | ---: |
+| Two named weapons | 67 | 79 | 71 | 77 |
+| Four named weapons | 83 | 86 | 82 | 84 |
+
+With two named weapons the perfect ring averaged 189.7 actions across wins and losses, compared with 193.8 for Cinder Signet. The results show a competitive rare option in this setup. A difference of two wins in 100 is too small to rank the rings. The same two-weapon group won every Cathedral and Ancient Forge fight, even with no ring. Test those fights with less armor before changing their difficulty.
+
+## Growing the collection
 - Run seeded drop simulations for early, middle and late routes. Record median and slowest-decile time to first useful item and to a chosen combination. Compare old and new weapon odds, victory rates and turn counts. Tune after seeing the results. Keep every profile local and avoid loading the full collection on startup.

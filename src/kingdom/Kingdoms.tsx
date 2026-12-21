@@ -652,7 +652,11 @@ export function Realm({
                     Knights → Legacy
                   </p>
                 )}
-                {[loot, save.gear.find((g) => g.id === reward.hoard)].map(
+                {[
+                  loot,
+                  save.gear.find((g) => g.id === reward.hoard),
+                  save.gear.find((g) => g.id === reward.jewel),
+                ].map(
                   (item) =>
                     item && (
                       <Treasure

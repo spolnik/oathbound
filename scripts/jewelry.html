@@ -122,11 +122,36 @@
       relicArms,
       treasureNames,
     } from "/src/game.ts";
+    import { castings, designs, makeJewel } from "/src/gems.ts";
     import { prepareKnights, viewer } from "/src/arena/viewer.ts";
     const $ = (q) => document.querySelector(q),
       canvas = $("canvas"),
       choose = $("select"),
       message = $("#status");
+    const rare = location.search.includes("rare");
+    let pair = 0;
+    const set = () => [
+      designs[pair],
+      designs[(pair + 1) % 3],
+      designs[3 + pair],
+    ];
+    if (rare) {
+      const picks = document.createElement("select");
+      picks.setAttribute("aria-label", "Fittings");
+      for (let i = 0; i < 3; i++)
+        picks.add(
+          new Option(
+            castings[designs[i]].name + " · " + castings[designs[3 + i]].name,
+            i,
+          ),
+        );
+      picks.onchange = () => {
+        pair = Number(picks.value);
+        show(canvas.dataset.jewel || "9");
+        fit();
+      };
+      choose.after(picks);
+    }
     const arsenal = location.search.includes("weapons");
     const arm = (id) =>
       Object.keys(relicArms).find((k) => relicArms[k].weapon === weaponFor(id));
@@ -153,8 +178,11 @@
       canvas.dataset.jewel = slot;
       canvas.dataset.hideGear = "false";
       $("#original").setAttribute("aria-pressed", "false");
-      $("h1").textContent =
-        slot === "9"
+      $("h1").textContent = rare
+        ? slot
+          ? castings[set()[Number(slot) - 7]].name
+          : "The goldsmith’s collection"
+        : slot === "9"
           ? "Reliquary of Ash"
           : slot
             ? "Cinder Signet"
@@ -185,11 +213,13 @@
     async function fit() {
       const turn = ++epoch,
         id = Number(choose.value);
-      const items = [
-        makeTreasure("signet", 4),
-        { ...makeTreasure("signet", 4), slot: 8 },
-        makeTreasure("reliquary", 4),
-      ];
+      const items = rare
+        ? set().map((key, i) => ({ ...makeJewel(key, 4), slot: 7 + i }))
+        : [
+            makeTreasure("signet", 4),
+            { ...makeTreasure("signet", 4), slot: 8 },
+            makeTreasure("reliquary", 4),
+          ];
       if (arsenal || weaponFor(id) === "sword")
         items.push(makeTreasure(arm(id), 4));
       if (arsenal) show("");
@@ -204,7 +234,7 @@
       canvas.style.opacity = 1;
     }
     choose.onchange = fit;
-    show(arsenal ? "" : "7");
+    show(arsenal ? "" : rare ? "9" : "7");
     fit();
   </script>
 </html>

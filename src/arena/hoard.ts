@@ -1,3 +1,4 @@
+import { castings, type Casting } from "../gems";
 import { graphics } from "../graphics";
 import { presentation } from "./finish";
 import * as T from "three";
@@ -19,7 +20,7 @@ export async function inspect(
   }
   const mode = graphics();
   const sword = key === "coalheart",
-    ring = key === "signet";
+    ring = key === "signet" || castings[key as Casting]?.slot === 7;
   const scene = new T.Scene();
   const stand = new T.Group();
   const bounds = new T.Box3().setFromObject(model);

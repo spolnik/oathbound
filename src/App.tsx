@@ -130,7 +130,7 @@ export function App({
     title: string;
     first: boolean;
     earned: number[];
-    bonus?: string;
+    bonus?: string[];
   }>();
   useEffect(() => {
     screen.current?.scrollTo(0, 0);
@@ -144,7 +144,7 @@ export function App({
   function finish() {
     if (!fight) return;
     let earned: number[] = [];
-    let bonus: string | undefined;
+    let bonus: string[] | undefined;
     if (mode === "Expedition") {
       const last = fight.frames.at(-1)!;
       update((s) => {
@@ -160,8 +160,9 @@ export function App({
     } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
-        if (s.gear.length === save.gear.length + 2 && s.gear[1].treasure)
-          bonus = s.gear[1].id;
+        bonus = s.gear
+          .slice(1, s.gear.length - save.gear.length)
+          .map((g) => g.id);
       });
     end({ fight, title, bonus, first: stage === progress(save, mode), earned });
     start(undefined);
@@ -371,7 +372,7 @@ export function App({
                 )}
                 {result.bonus &&
                   save.gear
-                    .filter((g) => g.id === result.bonus)
+                    .filter((g) => result.bonus?.includes(g.id))
                     .map((g) => (
                       <Treasure key={g.id} g={g} save={save} update={update} />
                     ))}

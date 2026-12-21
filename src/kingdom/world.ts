@@ -1,3 +1,4 @@
+import { awardJewel } from "../gems";
 import { awardHoard, isRing } from "../game";
 import {
   campaignFor,
@@ -1815,6 +1816,7 @@ export type Spoils = {
   ore: number;
   item?: string;
   hoard?: string;
+  jewel?: string;
   captured?: string[];
   routed?: { at: number; lost: number; fitted: number; regroup?: boolean };
 };
@@ -1911,13 +1913,15 @@ function grantDrop(
     item.set = pool[Math.floor(Math.random() * pool.length)];
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), first);
-  if (siteVictory && (v?.kind === "D" || v?.kind === "F"))
+  if (siteVictory && (v?.kind === "D" || v?.kind === "F")) {
     reward.hoard = awardHoard(
       save,
       true,
       Math.random,
       v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
     );
+    reward.jewel = awardJewel(save, 4, reward.hoard);
+  }
   save.gear.unshift(item);
   reward.item = item.id;
 }

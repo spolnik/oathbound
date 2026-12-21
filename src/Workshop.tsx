@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Goldsmith, Cutter } from "./Goldsmith";
 import { Hoard } from "./Hoard";
 import { ForgeCatalog } from "./ForgeCatalog";
 import { Anvil, ShieldCheck, X } from "lucide-react";
@@ -66,9 +67,9 @@ function Smith({
     return () => d.close();
   }, []);
   const [kit, setKit] = useState("A");
-  const [tab, switchPage] = useState<"catalog" | "hoard" | "relics" | "rework">(
-    "catalog",
-  );
+  const [tab, switchPage] = useState<
+    "catalog" | "hoard" | "relics" | "goldsmith" | "rework"
+  >("catalog");
   const rework = tab === "rework";
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
@@ -133,6 +134,16 @@ function Smith({
               Dungeon relics
             </button>
             <button
+              aria-pressed={tab === "goldsmith"}
+              onClick={() => {
+                switchPage("goldsmith");
+                ask("");
+                tell("");
+              }}
+            >
+              Goldsmith
+            </button>
+            <button
               aria-pressed={rework}
               disabled={!save.gear.length}
               onClick={() => {
@@ -144,7 +155,9 @@ function Smith({
               Rework & dismantle
             </button>
           </div>
-          {tab === "hoard" || tab === "relics" ? (
+          {tab === "goldsmith" ? (
+            <Goldsmith save={save} update={update} />
+          ) : tab === "hoard" || tab === "relics" ? (
             <Hoard
               key={tab}
               save={save}
@@ -183,30 +196,40 @@ function Smith({
               {g && (
                 <>
                   <Item g={g} />
-                  <p>
-                    {g.subs.length
-                      ? "Reroll changes the stat and keeps its value."
-                      : "Enhance to +4 to unlock a substat."}
-                  </p>
-                  {g.subs.map(([k, v], i) => (
-                    <div className="between rework" key={k}>
-                      <span>
-                        {stats[k]} +{v}
-                        {k < 6 ? "%" : ""}
-                      </span>
-                      <button
-                        className="secondary"
-                        disabled={ore < 4 || save.gold < 100}
-                        onClick={() => {
-                          update((s) => reroll(s, g.id, i));
-                          ask("");
-                          tell("Rerolled " + stats[k]);
-                        }}
-                      >
-                        Reroll · 4 ore · 100 gold
-                      </button>
-                    </div>
-                  ))}
+                  {g.jewel ? (
+                    <Cutter
+                      key={g.id}
+                      {...{ save, update, g }}
+                      onCut={() => ask("")}
+                    />
+                  ) : (
+                    <>
+                      <p>
+                        {g.subs.length
+                          ? "Reroll changes the stat and keeps its value."
+                          : "Enhance to +4 to unlock a substat."}
+                      </p>
+                      {g.subs.map(([k, v], i) => (
+                        <div className="between rework" key={k}>
+                          <span>
+                            {stats[k]} +{v}
+                            {k < 6 ? "%" : ""}
+                          </span>
+                          <button
+                            className="secondary"
+                            disabled={ore < 4 || save.gold < 100}
+                            onClick={() => {
+                              update((s) => reroll(s, g.id, i));
+                              ask("");
+                              tell("Rerolled " + stats[k]);
+                            }}
+                          >
+                            Reroll · 4 ore · 100 gold
+                          </button>
+                        </div>
+                      ))}
+                    </>
+                  )}
                   {protectedItem(save, g) ? (
                     <p>
                       Locked items, equipped items and saved loadouts are
