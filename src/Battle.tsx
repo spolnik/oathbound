@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
-import { code, scenery, hasFocus } from "./game";
+import { code, scenery } from "./game";
 import type { LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { Effects, BattleEffects } from "./BattleEffects";
@@ -262,15 +262,9 @@ export function Battle({
   useEffect(() => {
     if ((!classic && !ready) || paused) return;
     const choosing = waiting && !auto;
-    // While aiming, only the presentation clock advances. Throttle the
-    // idle Tower scene and keep the current turn, targets and camera.
-    if (
-      choosing &&
-      (classic ||
-        reduced.current ||
-        (fight.mode !== "Tower" && !ids.some(hasFocus)))
-    )
-      return;
+    // Keep every 3D party breathing during manual targeting. Only the
+    // presentation clock advances, at most 25 times per second.
+    if (choosing && (classic || reduced.current)) return;
     let id = 0,
       last = performance.now();
     const c = clock.current;

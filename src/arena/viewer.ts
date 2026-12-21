@@ -279,7 +279,8 @@ export function viewer(
       previousFrame = canvas.dataset.framing;
     }
     const t = still ? 0 : ms * 0.001;
-    model.root.rotation.y = angle + 0.045 * Math.sin(t);
+    const ready = canvas.dataset.stance === "true";
+    model.root.rotation.y = angle + (ready ? 0 : 0.045 * Math.sin(t));
     const p = (ms - start) / 1850;
     const acting = p >= 0 && p < 1;
     pose(model, t, 0, acting ? Math.sin(p * Math.PI) ** 2 : 0);
@@ -299,8 +300,15 @@ export function viewer(
       if (!still) model.hips.position.y += 0.68 * rise;
       flyover(model, p, rise);
     }
-    const ready = canvas.dataset.stance === "true";
-    if (acting || ready) battleStance(model, id, acting ? p : 0);
+    if (acting || ready)
+      battleStance(
+        model,
+        id,
+        acting ? p : 0,
+        0,
+        0,
+        ready && !still ? t : undefined,
+      );
     if (!acting) footprint(ready);
     if (acting) canvas.dataset.performing = "true";
     else if (canvas.dataset.performing) delete canvas.dataset.performing;

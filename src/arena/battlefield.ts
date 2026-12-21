@@ -649,9 +649,11 @@ export function battlefield(
       // wind-up into contact there, without a second wrist rotation.
       const axe = "rest" in unit && twoHandedAxe(unit.rest.id);
       const swing = axe ? strike * 0.5 * (1 - power) + power : strike;
+      const frozen = resolved.statuses[i].some((s) => s.kind === "freeze");
+      const idle = scalar && !frozen ? time + i : undefined;
       pose(
         unit,
-        resolved.statuses[i].some((s) => s.kind === "freeze") ? 0 : time + i,
+        idle ?? 0,
         running,
         active ? (ranged ? push : swing) : 0,
         recoil,
@@ -728,7 +730,14 @@ export function battlefield(
         if (multi && fight.ids[i] !== 67)
           unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
-      battleStance(unit, fight.ids[i], active && scalar ? p : 0, running, down);
+      battleStance(
+        unit,
+        fight.ids[i],
+        active && scalar ? p : 0,
+        running,
+        down,
+        idle,
+      );
       if (
         scalar &&
         struck &&

@@ -724,6 +724,45 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
         ).toBeLessThan(0.028);
       }
     }
+    // Real-time guard animation moves the upper body without skating, even
+    // during an indefinitely long targeting decision. Check both boot pivots.
+    if (!rig.drake) {
+      const idle = (t: number) => {
+        animateRecruit(rig, t, 0, 0, 0, 0);
+        battleStance(rig, id, 0, 0, 0, t);
+        root.updateMatrixWorld(true);
+        const hands = rig.arms.map((a) =>
+          a.hand.getWorldPosition(new Vector3()),
+        );
+        if ([10, 15, 38, 54].includes(id)) {
+          expect(hands[1].distanceTo(hands[0]), names[id]).toBeCloseTo(
+            53 * 0.00265 * proportions(id).body,
+            4,
+          );
+        }
+        return {
+          chest: body.position.y,
+          hands,
+          boots: rig.legs.map((l) => l.knee.matrixWorld.toArray()),
+        };
+      };
+      const start = idle(0);
+      let low = start.chest,
+        high = start.chest,
+        movement = 0;
+      for (let j = 1; j <= 18; j++) {
+        const frame = idle(j * 0.3);
+        expect(frame.boots, names[id]).toEqual(start.boots);
+        low = Math.min(low, frame.chest);
+        high = Math.max(high, frame.chest);
+        frame.hands.forEach((v, i) => {
+          movement = Math.max(movement, v.distanceTo(start.hands[i]));
+        });
+      }
+      expect(high - low, names[id]).toBeGreaterThan(0.011);
+      expect(movement, names[id]).toBeGreaterThan(0.015);
+      expect(idle(0), names[id]).toEqual(start);
+    }
     const guard = ready(0);
     expect(guard.every(Number.isFinite), names[id]).toBe(true);
     if (id === 67) {

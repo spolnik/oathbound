@@ -23,6 +23,13 @@ for (const [width, height] of [
       await button(/^Piercing shot/).click({ timeout: 15000 });
       const arena = page.locator(".arena");
       const field = arena.locator("canvas");
+      // A regular campaign keeps rendering while the player decides.
+      const actor = arena.locator(".orderHeader h2");
+      const before = await actor.innerText();
+      const pose = await field.screenshot();
+      await page.waitForTimeout(600);
+      expect(pose.equals(await field.screenshot())).toBe(false);
+      await expect(actor).toHaveText(before);
       // Tap the torso below the bar. No HUD button or confirmation is involved.
       const torso = async (slot: number) => {
         const bar = await arena.locator(".unitHud").nth(slot).boundingBox();

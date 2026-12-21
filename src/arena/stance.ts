@@ -114,9 +114,66 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   }
 }
 
+// Time is in real seconds, separate from the speed of the combat replay.
+// Bias a breath toward a short inhale and a slower release. Vary how often
+// each fighter checks their guard independently of the breathing cycle.
+function holdGuard(k: Knight, id: number, t: number, weight: number) {
+  const [, flex, coil, lean] = motions[id];
+  const phase = t * (1.64 + flex * 0.019) + id * 2.399;
+  const lift = weight * (Math.sin(phase) + 0.15 * Math.sin(phase * 2));
+  const settle = weight * Math.sin(phase - 0.74);
+  const shift =
+    weight * Math.sin(t * (0.72 + Math.abs(lean) * 0.014) + id * 1.471);
+  const check =
+    weight *
+    (0.5 + 0.5 * Math.cos(t * (0.91 + Math.abs(coil) * 0.005) + id * 1.87)) **
+      9;
+  const caster = k.role === "Mage" || k.role === "Cleric";
+  // Roll around the spine above the belt. Nothing below the hips moves.
+  k.body.position.y += lift * 0.015 * proportions(id).body;
+  k.body.rotation.x -= lift * 0.037 + check * 0.027;
+  k.body.rotation.y += shift * 0.062 + check * coil * 0.002;
+  k.body.rotation.z += shift * (caster ? 0.021 : 0.033);
+  k.head.rotation.x += 0.027 * settle + 0.056 * check;
+  k.head.rotation.y -= 0.053 * shift + check * lean * 0.007;
+  k.head.rotation.z -= 0.026 * shift;
+  k.cape.rotation.x += 0.044 * settle;
+  // Leave the two-hand solver in charge of both grips.
+  if (twoHandedAxe(id) || id === 67) return;
+  const [right, left] = k.arms;
+  if (k.role === "Guardian") {
+    const shield = id === 5 ? right : left;
+    shield.arm.rotation.x -= 0.056 * settle + 0.15 * check;
+    shield.hand.rotation.x += 0.048 * settle + 0.09 * check;
+    const blade = id === 5 ? left : right;
+    blade.elbow.rotation.x -= 0.04 * lift + 0.094 * check;
+  } else if (k.role === "Ranger") {
+    // Lift the bow and bring the drawing arm closer to the cheek.
+    left.arm.rotation.x -= 0.048 * settle + 0.122 * check;
+    left.hand.rotation.x += 0.034 * settle + 0.08 * check;
+    right.elbow.rotation.x -= 0.055 * lift + 0.133 * check;
+  } else if (caster) {
+    // Raise the palm while keeping the staff upright and the orb seated.
+    const raise = 0.071 * settle + 0.15 * check;
+    right.elbow.rotation.x -= raise;
+    right.hand.rotation.x += raise;
+    left.arm.rotation.x -= 0.04 * lift;
+    left.hand.rotation.x += 0.04 * lift;
+  } else {
+    left.elbow.rotation.x -= 0.055 * settle + 0.12 * check;
+  }
+}
+
 // Sample only after the neutral pose and the fighter's individual gesture.
 // Stand with a staggered base, flexed knees and eyes on the opponent.
-export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
+export function battleStance(
+  k: Knight,
+  id: number,
+  p = 0,
+  run = 0,
+  down = 0,
+  seconds?: number,
+) {
   const action = p > 0 && p < 1 ? Math.sin(Math.PI * p) ** 2 : 0;
   const ready = (1 - down) * (1 - 0.84 * action);
   if (drake(id)) {
@@ -158,6 +215,8 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
     thigh.rotation.z += lead * (k.role === "Mage" ? 0.11 : 0.16) * weight;
     knee.rotation.x += 2 * flex * weight;
   });
+  if (seconds !== undefined)
+    holdGuard(k, id, seconds, (1 - run) * (1 - down) * (1 - action) ** 2);
   if (!("rest" in k)) return;
   const [right, left] = k.arms;
   if (id === 67) {
