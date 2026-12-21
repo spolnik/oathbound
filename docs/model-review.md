@@ -161,3 +161,15 @@ The Titan carries a forked hammer with hot seams, chisel teeth and fire rising f
 - Fit the heraldry independently using the 160 by 320 panel coordinates in [realms.py](../art/realms.py) or the Company atlas coordinates in `shield`. Check alignment at the fold and at the tip. Use the actual unit ID for every realm, even when the pose comes from Darius.
 - Rebuild Company, Lethwyn, Karth and Cinderclan with the faction commands above. Rebuild Sovereigns after changing [the maul](../art/vestments.py). Keep FurnaceSteel confined to the head because [the effect](../src/arena/furnace.ts) takes its origin from that material's bounds.
 - Run `npm run turntable -- 0 5 8 14 20 23 28 29 35 37 42 45 51 52 58 59 67`. The model tests check for 16 distinct board dimensions, grip and face clearance during blocks, the elevated blade and the position of the moving flame emitter.
+
+## Graphics 4 personal weapons
+
+The swords use individual blade sections, fullers, crossguards, pommels and tip offsets. Oryn carries a leaf blade, Borin a short broad sword, and Zetha a swept saber. Keep the lion, tree, anvil and crown devices legible beside the shield. The axe profiles include hammer polls, hooked heels, unequal counterblades and full twin crescents. The axe head turns outward at rest and rolls square before the cut.
+
+The bows have individual limb curves, spans, bindings, tip shapes and a taut string. The priestly staffs have fitted settings, from Nimue’s lotus to Grib’s carved mask. The six focus staffs retain their animated centers. Osric’s wolf shield, the Dread King's engraved axe, Elara's short solar staff, Malrec's green cage and the Titan's burning hammer were already distinct. The equipment system still refits the owner’s original mesh for ordinary loot. A named weapon such as Coalheart replaces it.
+
+### Rebuild and review
+
+- Edit [weapons.py](../art/weapons.py) for the shared construction tools and each character’s specification. Supply the actual unit ID alongside the rig. The pose index belongs to the underlying body and is shared by many units. Add fittings in [knights.py](../art/knights.py) for Company specials and [elementals.py](../art/elementals.py) for focus users.
+- Rebuild Company, Lethwyn, Karth, Cinderclan, Elementals and Sovereigns. Verify all images are packed. Check the packed size of Company before copying it into art. It is close to the GitHub single-file limit.
+- Test the exported profiles by running `npx vitest run tests/models.test.ts`. Check the grip and silhouette through a full turn at rest, then try the skill in stance. Watch the contacts on Thorek and Vorn, the edge on Ghor, the braced bowstrings, and the staff orbs. Compare both dressed and original models in Gallery. Avoid crossing the face or forearm when widening the silhouette.

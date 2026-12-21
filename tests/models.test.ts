@@ -836,6 +836,11 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
         direction(Math.sin(cant), -Math.cos(cant)).y,
         names[id],
       ).toBeGreaterThan(0.67);
+      // The broad face shows at rest, then the edge rolls down for impact.
+      expect(
+        Math.abs(direction(-Math.cos(cant), -Math.sin(cant)).x),
+        names[id],
+      ).toBeGreaterThan(0.45);
       ready(0.53);
       expect(
         direction(Math.sin(cant), -Math.cos(cant)).z,
@@ -887,6 +892,72 @@ test("the Titan’s fire follows the forged head throughout his swing", async ()
   }
   heat(3, 0, 1);
   expect(fire.visible).toBe(false);
+});
+
+test("each fighter carries a distinct weapon profile on the intended grip", async () => {
+  // Read only exported vertices outside the glove. Exclude materials, color
+  // and scene positions so a texture swap cannot pass as a new silhouette.
+  const owner = new Map<string, string>();
+  for (const id of names.keys()) {
+    const kind = weaponFor(id);
+    if (!kind || kind === "shield" || id === 67) continue;
+    const root = await scene("knights/" + id);
+    const { bone } = motionRig(root, id);
+    const hand = bone(kind === "sword" || kind === "axe" ? "GripR" : "GripL");
+    const sections = Array.from({ length: 16 }, () => new Box3());
+    const pos = new Vector3();
+    const body = proportions(id).body;
+    const string = new Box3();
+    for (const node of hand.children) {
+      if (!(node instanceof Mesh) || node.material.name.startsWith("Harness"))
+        continue;
+      const coords = node.geometry.attributes.position;
+      for (let j = 0; j < coords.count; j++) {
+        pos.fromBufferAttribute(coords, j).applyMatrix4(node.matrix);
+        if (node.material.name === "Ivory") string.expandByPoint(pos);
+        if (Math.abs(pos.y) < 0.105 * body) continue;
+        const slice = Math.max(
+          0,
+          Math.min(15, Math.floor((pos.y / body) * 6) + 8),
+        );
+        sections[slice].expandByPoint(pos);
+      }
+    }
+    const bounds = sections.reduce(
+      (box, slice) => box.union(slice),
+      new Box3(),
+    );
+    if (kind === "bow") {
+      const span = string.getSize(new Vector3());
+      expect(span.y, names[id]).toBeGreaterThan(1.16 * body);
+      expect(Math.hypot(span.x, span.z), names[id]).toBeLessThan(0.012);
+      expect(bounds.max.x, names[id]).toBeGreaterThan(string.max.x + 0.05);
+    }
+    if (kind === "sword") {
+      expect(bounds.min.y, names[id]).toBeLessThan(-0.94 * body);
+      expect(bounds.min.y, names[id]).toBeGreaterThan(-1.19 * body);
+    }
+    if (kind === "clericStaff" || kind === "mageStaff") {
+      // Elara carries a short sun mace with a low crown in her portrait.
+      expect(bounds.max.y, names[id]).toBeGreaterThan(
+        (id === 3 ? 0.53 : 0.61) * body,
+      );
+      expect(bounds.min.y, names[id]).toBeLessThan(-0.98 * body);
+    }
+    const key =
+      kind +
+      sections
+        .map((s) =>
+          s.isEmpty()
+            ? "-"
+            : [s.min.x, s.max.x, s.min.y, s.max.y]
+                .map((n) => Math.round((n / body) * 200))
+                .join(","),
+        )
+        .join("/");
+    expect(owner.get(key), names[id]).toBeUndefined();
+    owner.set(key, names[id]);
+  }
 });
 
 test("shield profiles stay distinct, strapped to the fist and clear of the face on a block", async () => {

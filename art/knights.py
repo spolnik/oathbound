@@ -22,6 +22,7 @@ sys.path.insert(0, str(BASE / "art"))
 import surfaces
 import armour
 import portrait_fit
+import weapons
 from human_head import BACK, SHAPES, EXPRESSIONS, head_grid, eye_grid
 
 OUT = BASE / "public" / "knights"
@@ -6257,21 +6258,7 @@ def head():
 
 
 def sword(x, y, z):
-    cord(WOOD, [(x, y - 49, z), (x, y + 67, z)], 9)
-    jewel(x, y - 48, z, 12, BRASS)
-    cord(GOLD, [(x + v, y + 61 + v * v * 0.002, z) for v in range(-52, 53, 13)], 7, 8)
-    jewel(x, y + 64, z + 2, 12)
-    loft(
-        IRON,
-        [
-            (y + 65, 17, 6, x, z),
-            (y + 94, 15, 6, x, z),
-            (795, 10, 5, x, z),
-            (836, 0.2, 0.3, x, z),
-        ],
-        n=4,
-    )
-    cord(BRASS, [(x, y + 73, z + 6), (x, 764, z + 5)], [2.5, 0.4])
+    weapons.sword(sys.modules[__name__], fitting.id if fitting else idx, x, y, z)
 
 
 # Half-width, half-height, centre, depth and the right edge, crest to foot.
@@ -6808,7 +6795,6 @@ def axe(x, y, z):
     if idx == 15:
         dread_axe(z)
         return
-    length = {2: 220, 7: 372, 10: 452, 13: 242}[idx]
 
     def p(u, v, d=0):
         if idx == 2:
@@ -6817,7 +6803,7 @@ def axe(x, y, z):
             return (x + 0.94 * u + 0.32 * v, y - 0.32 * u + 0.94 * v, z + d)
         return (x + u, y + v, z + d)
 
-    cord(WOOD, [p(0, -68), p(0, length)], 10, 10)
+    weapons.axe(sys.modules[__name__], fitting.id if fitting else idx, p)
     if idx == 10:
         # A capped and twisted gilt ferrule above Edric's gauntlets.
         orb(BRASS, *p(0, -68), 13, 6, 13, n=16)
@@ -6833,59 +6819,13 @@ def axe(x, y, z):
             )
         for offset in (-64, -59, -20):
             cord(GOLD, [p(0, offset), p(0, offset + 3)], 12, 16)
-    for j in range(7):
-        a = j * length / 7
-        cord(BRASS, [p(0, a), p(0, a + 5)], 12, 10)
-    mid = length - 94
-    cord(BRASS, [p(0, mid - 48), p(0, mid + 48)], 15, 10)
-    for s in (-1,) if idx in (2, 13) else (-1, 1):
-        rows = []
-        for j in range(17):
-            t = j / 16
-            r = 2 * t - 1
-            end = 88 - r * r * 27
-            start = 4 + 38 * (abs(r) ** 2.4)
-            row = []
-            for i in range(7):
-                u = i / 6
-                v = mid + r * (39 + u * 50)
-                row.append(
-                    p(mix(start, end, u) * s, v, 9 * sin(pi * u))
-                    + ((ch + (u - 0.5) * 53, belt - 66 + r * 40))
-                )
-            rows.append(row)
-        surface(rows[::s], METAL)
-        for i in (0, -1):
-            cord(IRON, [row[i][:3] for row in rows], 3)
-        for row in rows[::16]:
-            cord(trim, [q[:3] for q in row], 2)
-    jewel(*p(0, mid, 13), 11)
-    cord(trim, [p(0, length - 11), p(0, length + 11)], [15, 0.1])
 
 
 def bow(x, y, z):
+    uid = fitting.id if fitting else idx
     for s in (-1, 1):
-        curve = [
-            (x + u, y + s * v, z + u * 0.88)
-            for u, v in [
-                (0, 0),
-                (6, 68),
-                (17, 104),
-                (15, 135),
-                (4, 174),
-                (-20, 211),
-                (-43, 260),
-                (-42, 285),
-                (-35, 300),
-            ]
-        ]
-        wood_limb = idx in (1, 9) and not fitting
-        cord(
-            WOOD if wood_limb else GOLD if idx != 4 else BRASS,
-            curve,
-            [9, 8, 7, 7, 6, 5, 4, 3, 0.6],
-            9,
-        )
+        curve = weapons.limb(sys.modules[__name__], uid, x, y, z, s)
+        wood_limb = uid in (1, 9)
         if wood_limb:
             # Laminate the horn belly, bind the tips and attach a pair of
             # branch-shaped inlays on each limb. Keep the rigged grip clear.
@@ -6972,7 +6912,7 @@ def bow(x, y, z):
                         [1.1, 2.6, 2.2, 1.4, 0.86, 0.06],
                         5,
                     )
-        cord("Ivory", [curve[-2], (x - 52, y, z - 55)], 0.75, 4)
+        cord("Ivory", [curve[-2], (curve[-2][0], y, curve[-2][2])], 0.85, 4)
         orb(trim, *curve[1], 11, 6, 11, n=8)
     cord(WOOD, [(x, y - 38, z), (x, y + 38, z)], 10)
     global part
@@ -7119,6 +7059,40 @@ def staff(x, y, z):
         star(x, h, z, 51)
         if idx == 6:
             jewel(x, h, z + 3, 18, "Aqua")
+            for s in (-1, 1):
+                cord(
+                    BRASS,
+                    [(x, h + 92, z), (x + s * 14, h + 61, z), (x + s * 37, h + 30, z)],
+                    [6, 5, 3],
+                    6,
+                )
+                cord(
+                    GOLD,
+                    [
+                        (x + s * 54, h, z),
+                        (x + s * 64, h + 52, z),
+                        (x + s * 62, h + 75, z),
+                    ],
+                    1.5,
+                    5,
+                )
+                orb("Aqua", x + s * 62, h + 75, z, 5, 11, 5, n=8)
+        elif idx == 11:
+            # The winged sun echoes Seraph's helmet.
+            for s in (-1, 1):
+                for i in range(5):
+                    cord(
+                        GOLD,
+                        [
+                            (x + s * 31, h + 36, z),
+                            (x + s * 59, h + 25 - i * 4, z),
+                            (x + s * (82 + i * 4), h + 9 - 13 * i, z),
+                            (x + s * (86 + 4 * i), h - 9 - 15 * i, z),
+                        ],
+                        [3, 6, 4, 0.1],
+                        6,
+                    )
+            orb("Sun", x, h, z + 9, 13, 13, 10, n=10)
 
 
 def build_meshes():

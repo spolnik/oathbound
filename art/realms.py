@@ -262,45 +262,7 @@ class Fitting:
         return mark.astype(float)
 
     def staff(self, x, y, z):
-        top = 88 if not self.small else 66
-        k.cord("Leather", [(x, top + 36, z), (x, 828, z)], 6, 10)
-        for t in (top + 49, top + 56, 265, 280, 369, 390, 765, 790, 812):
-            k.orb(self.trim, x, t, z, 10, 9, 10, n=10)
-        k.loft(
-            self.jewel,
-            [
-                (top + t, r, r, x, z)
-                for t, r in [(-52, 0.3), (-7, 21), (11, 19), (38, 0.3)]
-            ],
-            n=6,
-        )
-        for i in range(5):
-            a = i * tau / 5
-            k.cord(
-                self.trim,
-                [
-                    (x + r * sin(a + t), top + v, z + r * cos(a + t))
-                    for r, t, v in [
-                        (5, 0, 77),
-                        (13, 0.4, 32),
-                        (36, 0.6, 9),
-                        (33, 1, -17),
-                        (20, 1.6, -40),
-                    ]
-                ],
-                [5, 4, 5, 3, 0.1],
-                7,
-            )
-        if self.dwarf:
-            k.cord(
-                self.trim,
-                [
-                    (x + dx, top + dy, z)
-                    for dx, dy in [(0, 57), (41, 0), (0, -63), (-41, 0), (0, 57)]
-                ],
-                4,
-                6,
-            )
+        k.weapons.staff(k, self, x, y, z)
 
     def body(self):
         k.fitting = self

@@ -149,7 +149,22 @@ class Mage(Fitting):
                     ],
                 )
             ):
-                points = [(x + s * a, b, z + j * 6) for a, b in shape]
+                # Vary the frame around the rigged core independently of
+                # the floating shards and the emitter at (x, 82, z).
+                span, rise, forks = {
+                    60: (1.11, 1.04, 2),
+                    61: (0.94, 0.94, 2),
+                    62: (1.21, 0.83, 3),
+                    63: (1, 1.14, 1),
+                    65: (1.05, 1, 2),
+                    66: (1.18, 1.09, 3),
+                }[self.id]
+                if j >= forks:
+                    continue
+                points = [
+                    (x + s * a * span, 82 + (b - 82) * rise, z + j * 6)
+                    for a, b in shape
+                ]
                 radii = [
                     0.2 + 7.7 * sin(pi * i / (len(shape) - 1)) ** 0.72
                     for i in range(len(shape))

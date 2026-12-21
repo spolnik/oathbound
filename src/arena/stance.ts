@@ -59,6 +59,13 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
     Math.sin(angle),
   ).normalize();
   const edge = new Vector3(0, -Math.sin(angle), Math.cos(angle));
+  // Cant the resting axe away from the face. Roll around the shaft so
+  // both fists stay on it, then square the edge before the downswing.
+  const roll =
+    (two ? 0.72 : -0.81) *
+    (1 - smooth((p - 0.035) / 0.29) + smooth((p - 0.65) / 0.34)) *
+    (1 - down);
+  edge.applyAxisAngle(shaft, roll);
   const toSpine = k.body.quaternion.clone().invert();
   const q = new Quaternion().setFromRotationMatrix(
     new Matrix4().makeBasis(
@@ -249,6 +256,7 @@ export function battleStance(
     left.elbow.rotation.x -= 0.19 * ready;
     left.hand.rotation.x += (ranger ? 0.72 : 0.42) * ready;
     left.hand.rotation.z -= (ranger ? 0.46 : 0.1) * ready;
+    if (ranger) left.hand.rotation.y += 0.38 * ready;
     if (k.role === "Mage") {
       right.elbow.rotation.y += 0.28 * ready;
       return;
@@ -263,7 +271,8 @@ export function battleStance(
   } else {
     right.arm.rotation.z -= 0.44 * ready;
     right.elbow.rotation.x -= 0.56 * ready;
-    right.hand.rotation.x -= 1.57 * ready;
+    right.hand.rotation.x -= 1.78 * ready;
+    right.hand.rotation.y += 0.19 * ready;
   }
   if (k.role === "Guardian") {
     const shield = id === 5 ? right : left;
