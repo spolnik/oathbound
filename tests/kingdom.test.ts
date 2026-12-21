@@ -250,7 +250,10 @@ describe("Kingdoms", () => {
       expect(f.won).toBe(true);
     }
     expect(w.sides[0].wins).toBe(2);
-    expect(w.sides[0].save.gear).toHaveLength(30);
+    expect(w.sides[0].save.gear.filter((g) => !g.treasure)).toHaveLength(30);
+    expect(
+      w.sides[0].save.gear.filter((g) => g.treasure).map((g) => g.treasure),
+    ).toEqual(["signet"]);
   });
   for (const [chapter, c] of campaign.entries()) {
     describe(chapters[chapter], () => {

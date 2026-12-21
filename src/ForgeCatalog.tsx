@@ -12,6 +12,7 @@ import {
   rarity,
   sets,
   slots,
+  isJewel,
   stats,
   weaponFor,
   weaponNames,
@@ -55,8 +56,10 @@ export function ForgeCatalog({
   item?: Gear;
   made: (item: Gear) => void;
 }) {
-  const [set, choose] = useState(item?.set ?? 0);
-  const [slot, select] = useState(item?.slot ?? weaponSlot);
+  const [set, choose] = useState(item && !isJewel(item) ? item.set : 0);
+  const [slot, select] = useState(
+    item && !isJewel(item) ? item.slot : weaponSlot,
+  );
   const [weapon, arm] = useState<Weapon>(weaponFor(id)!);
   const [recipe, plan] = useState(0);
   const [notice, tell] = useState("");

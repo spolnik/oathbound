@@ -8,7 +8,7 @@ import {
   rarity,
   ranks,
   roles,
-  sets,
+  family,
 } from "../game";
 import { aura, synergies } from "../talents";
 import { illustration } from "../art";
@@ -308,7 +308,7 @@ export function RecruitOrders({
                     title={
                       rarity[g.rank] +
                       " · " +
-                      sets[g.set] +
+                      family(g) +
                       " " +
                       gearName(g) +
                       " +" +

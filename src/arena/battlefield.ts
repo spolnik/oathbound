@@ -122,7 +122,7 @@ export function battlefield(
   const elemental = fight.ids.some(hasFocus);
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
-    dress(unit.root, id, fight.gear[i]);
+    const heat = dress(unit.root, id, fight.gear[i]);
     if (id === 16) {
       unit.root.scale.setScalar(1.65);
       if (fight.hard) obsidian(unit.root);
@@ -150,6 +150,7 @@ export function battlefield(
     const flash = burst(scene, map);
     return {
       unit,
+      heat,
       feet: footwork(unit, id),
       circle,
       flash,
@@ -565,6 +566,11 @@ export function battlefield(
         continue;
       }
       const active = i === actor && !tick;
+      rigs[i].heat?.(
+        active && frame.spentBurn && scalar && after >= 0 && after <= 1
+          ? Math.sin(pi * after)
+          : 0,
+      );
       const hitNow = frame.change[i] < 0,
         healed =
           frame.change[i] > 0 ||

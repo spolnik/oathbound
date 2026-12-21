@@ -92,6 +92,7 @@ export type Frame = {
   tick?: "passive" | "burn" | "poison" | "regen" | "freeze";
   counter?: boolean;
   burnTick?: boolean;
+  spentBurn?: boolean;
   held?: boolean;
   skill?: Skill;
 };
@@ -237,6 +238,14 @@ export function createBattle(
   );
   const perks = gear.map(powers);
   const marks = gear.map(bestMarks);
+  const hoards = gear.map((items) => {
+    const power = { signet: 0, coalheart: 0, reliquary: 0 };
+    for (const g of items)
+      if (g.treasure)
+        power[g.treasure] = Math.max(power[g.treasure], g.roll ?? 0);
+    return power;
+  });
+  const lastBlessing = [0, 0];
   const escorts = ids.map((id, i) => {
     const army = i < 4 ? save : field?.rival;
     return army && promotion(army, id)?.effect === null;
@@ -676,6 +685,47 @@ export function createBattle(
       )
       .filter((s) => s.turns > 0);
   }
+  // Resolve only direct casts here. Counters, reflected damage, natural
+  // expiration and secondary healing bypass this path entirely.
+  function spendBurn(actor: number, target: number, change: number[]) {
+    const layer = statuses[target].findIndex((s) => s.kind === "burn");
+    if (layer < 0) return false;
+    statuses[target].splice(layer, 1);
+    const capacity = Math.round(
+      (units[actor].hp * hoards[actor].coalheart) / 100,
+    );
+    const guard = statuses[actor].find((s) => s.kind === "shield");
+    // Refresh without shrinking a stronger shield or stacking capacities.
+    applyEffect(statuses[actor], {
+      kind: "shield",
+      source: actor,
+      turns: Math.max(1, guard?.turns ?? 0),
+      capacity: Math.max(capacity, guard?.capacity ?? 0),
+    });
+    notices.add("Coalheart · " + names[ids[actor]] + " gains Shield");
+    const side = Number(actor < 4);
+    if (lastBlessing[side] === round) return true;
+    const party = living(actor < 4);
+    const holder = party.reduce((a, b) =>
+      hoards[b].reliquary > hoards[a].reliquary ? b : a,
+    );
+    if (!hoards[holder].reliquary) return true;
+    const ally = party.reduce((a, b) =>
+      hp[b] / units[b].hp < hp[a] / units[a].hp ? b : a,
+    );
+    if (!lost(ally)) return true;
+    const amount = heal(
+      holder,
+      ally,
+      (units[ally].hp * hoards[holder].reliquary) / 100,
+    );
+    change[ally] += amount;
+    lastBlessing[side] = round;
+    notices.add(
+      "Reliquary of Ash · " + names[ids[ally]] + " +" + amount + " HP",
+    );
+    return true;
+  }
   function resolve(actor: number, skill: Skill, affected: number[]) {
     crits.clear();
     const pulse = actor === boss && !has(actor, "shock") && ++actions % 3 === 0;
@@ -713,6 +763,9 @@ export function createBattle(
     const allies = actor < 4;
     if (skill.taunt) taunts[Number(allies)] = actor;
     const caster = stats(actor);
+    let kindled = false,
+      spentBurn = false;
+    const { signet, coalheart } = hoards[actor];
     for (const i of affected) {
       if (skill.healing) {
         if (skill.cleanse)
@@ -732,6 +785,30 @@ export function createBattle(
           }
         }
         change[i] = -strike(actor, i, power, true);
+        if (signet && !kindled && crits.has(i)) {
+          kindled = true;
+          if (hp[i] && random() * 100 < signet) {
+            const success =
+              random() * 100 <
+              effectChance(caster.accuracy, stats(i).resistance);
+            // A faster ally can hand off a fresh Burn even if the enemy acts
+            // between the two wielders. Existing fires gain just one layer.
+            const paired =
+              success &&
+              !coalheart &&
+              !has(i, "burn") &&
+              living(allies).some((j) => hoards[j].coalheart);
+            if (success) addStatus(i, actor, "burn");
+            if (paired) addStatus(i, actor, "burn");
+            notices.add(
+              "Cinder Signet · " +
+                names[ids[i]] +
+                (paired ? " burns ×2" : success ? " burns" : " resisted"),
+            );
+          }
+        }
+        if (coalheart && !spentBurn && hp[i])
+          spentBurn = spendBurn(actor, i, change);
         if (!hp[i]) {
           killed = true;
           continue;
@@ -763,6 +840,7 @@ export function createBattle(
     if (tithe) change[actor] = heal(actor, actor, tithe);
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
       skill,
+      ...(spentBurn ? { spentBurn } : {}),
       resisted,
     });
     aftermath();

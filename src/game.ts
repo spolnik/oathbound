@@ -438,7 +438,101 @@ export const weaponFor = (id: number): Weapon | undefined =>
 export const obtainableWeapons = weapons.filter((w) =>
   heroes.some((id) => weaponFor(id) === w),
 );
+// Bonus treasures never replace the normal seven-slot gear roll.
+export const treasureNames = {
+  signet: "Cinder Signet",
+  coalheart: "Coalheart",
+  reliquary: "Reliquary of Ash",
+} as const;
+export type TreasureKey = keyof typeof treasureNames;
+export const treasureKeys = Object.keys(treasureNames) as TreasureKey[];
+export const isRing = (slot: number) => slot === 7 || slot === 8;
+export const ringSlots = [7, 8];
+export const gearSlots = [...slots, "Ring I", "Ring II", "Amulet"];
+export const isJewel = (g: Gear) => g.slot > weaponSlot;
+export const family = (g: Gear) =>
+  isJewel(g) ? "Ashwing’s hoard" : sets[g.set];
+export const hoardGuarantee = 8;
+export const hoardChance = (hard: boolean) => (hard ? 0.2 : 0.125);
+export function nextTreasure(s: Save) {
+  return (
+    s.hoard?.target ??
+    treasureKeys.find((key) => !s.gear.some((g) => g.treasure === key)) ??
+    "signet"
+  );
+}
+export function hoardProgress(save: Save) {
+  const wins = save.hoard?.wins ? hoardGuarantee - save.hoard.misses : 1;
+  return (
+    treasureNames[nextTreasure(save)] +
+    " · " +
+    (wins === 1 ? "next victory" : "within " + wins + " wins")
+  );
+}
+export const potency = {
+  signet: [65, 100],
+  coalheart: [8, 12],
+  reliquary: [6, 10],
+} as const;
+export function signature(g: Gear) {
+  if (!g.treasure) return "";
+  const [min, max] = potency[g.treasure];
+  const n = g.roll ?? min;
+  return (
+    {
+      signet: `First critical hit each turn has a ${n}% chance to inflict Burn before resistance. Apply two stacks to an unburned foe if a teammate carries Coalheart. Only your strongest Signet applies.`,
+      coalheart: `Spend one Burn on your first hit against a burning foe each turn for a shield worth ${n}% of max HP until your next turn ends.`,
+      reliquary: `When an ally spends Burn, heal the most wounded ally for ${n}% of their max HP once per round. Only the strongest living wearer triggers.`,
+    }[g.treasure] + ` Roll · ${n}% (${min}–${max}%).`
+  );
+}
+export function makeTreasure(
+  key: TreasureKey,
+  tier: number,
+  random = Math.random,
+): Gear {
+  const sword = key === "coalheart",
+    ring = key === "signet";
+  const [lo, hi] = potency[key];
+  const item: Gear = {
+    id: crypto.randomUUID(),
+    owner: null,
+    slot: sword ? weaponSlot : ring ? 7 : 9,
+    set: sword ? 14 : -1,
+    rank: sword ? 3 : 2,
+    plus: 0,
+    tier,
+    treasure: key,
+    roll: lo + Math.floor(random() * (hi - lo + 1)),
+    main: sword ? 1 : ring ? 4 : 2,
+    subs: [],
+    ...(sword ? { weapon: "sword" as const } : {}),
+  };
+  for (let i = 0; i < item.rank; i++) rollSub(item, random);
+  return item;
+}
+export function awardHoard(s: Save, hard: boolean, random = Math.random) {
+  const before = s.hoard ?? { wins: 0, misses: 0 };
+  const key = nextTreasure(s);
+  const won =
+    before.wins === 0 ||
+    before.misses + 1 >= hoardGuarantee ||
+    random() < hoardChance(hard);
+  s.hoard = {
+    ...before,
+    wins: before.wins + 1,
+    misses: won ? 0 : before.misses + 1,
+  };
+  if (!won) return;
+  const bonus = makeTreasure(key, hard ? 4 : 3, random);
+  s.gear.unshift(bonus);
+  return bonus.id;
+}
+
 export type Gear = {
+  treasure?: TreasureKey;
+  roll?: number;
+  locked?: boolean;
   inscription?: import("./kingdom/treasure").Inscription;
   weapon?: Weapon;
   id: string;
@@ -457,6 +551,7 @@ export const weaponOf = (g: Gear) =>
     ? (g.weapon ?? (g.owner === null ? undefined : weaponFor(g.owner)))
     : undefined;
 export const gearName = (g: Gear) => {
+  if (g.treasure) return treasureNames[g.treasure];
   const w = weaponOf(g);
   return w
     ? weaponNames[w]
@@ -471,6 +566,7 @@ export function canEquip(g: Gear, id: number) {
   );
 }
 export type Save = {
+  hoard?: { wins: number; misses: number; target?: TreasureKey };
   kingdom?: boolean;
   // Opt in at world creation. Saves without this key keep their level table.
   xpCurve?: "ironhold";
@@ -660,22 +756,26 @@ export function mainValue(item: Gear) {
   return (
     Math.round(
       (item.tier + 1) *
+        (isJewel(item) ? 0.4 : 1) *
         (1 + item.plus / 5) *
         (item.main === 5 ? 1.6 : item.main === 3 ? 0.6 : 1) *
         10,
     ) / 10
   );
 }
-function rollSub(item: Gear) {
+function rollSub(item: Gear, random = Math.random) {
   const options = stats
     .map((_, i) => i)
     .filter((i) => i !== item.main && !item.subs.some(([k]) => k === i));
-  if (item.subs.length < 4) item.subs.push([pick(options), 0]);
+  if (item.subs.length < 4)
+    item.subs.push([options[Math.floor(random() * options.length)], 0]);
   const sub =
     item.subs.length === 4 && item.plus > 0 && item.rank + item.plus / 4 > 4
-      ? pick(item.subs)
+      ? item.subs[Math.floor(random() * item.subs.length)]
       : item.subs.at(-1)!;
-  sub[1] += Math.ceil((item.tier + 1) * (0.35 + Math.random() * 0.65));
+  sub[1] += Math.ceil(
+    (item.tier + 1) * (isJewel(item) ? 0.35 : 1) * (0.35 + random() * 0.65),
+  );
 }
 export function drop(s: number, hard = false): Gear {
   const slot = pick([0, 1, 2, 3, 4, 5, 6]);
@@ -715,14 +815,28 @@ export function enhance(save: Save, item: Gear) {
   item.plus++;
   if (item.plus % 4 === 0) rollSub(item);
 }
-export function equip(save: Save, item: Gear, id: number | null) {
+export function ringSeat(save: Save, id: number, g: Gear, choice?: number) {
+  if (!isRing(g.slot)) return g.slot;
+  if (choice !== undefined && isRing(choice)) return choice;
+  const free = (n: number) =>
+    !save.gear.some((t) => t !== g && t.owner === id && t.slot === n);
+  return free(g.slot) ? g.slot : (ringSlots.find(free) ?? g.slot);
+}
+export function equip(
+  save: Save,
+  item: Gear,
+  id: number | null,
+  seat?: number,
+) {
   if (id !== null && (!save.roster.includes(id) || !canEquip(item, id))) return;
   const holder = item.owner ?? id;
   if (item.slot === weaponSlot && holder !== null)
     item.weapon ??= weaponFor(holder);
   if (id !== null) {
+    item.slot = ringSeat(save, id, item, seat);
     for (const g of save.gear)
-      if (g.owner === id && g.slot === item.slot) equip(save, g, null);
+      if (g !== item && g.owner === id && g.slot === item.slot)
+        equip(save, g, null);
   }
   item.owner = id;
 }

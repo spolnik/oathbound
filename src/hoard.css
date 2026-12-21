@@ -179,3 +179,62 @@
     font-size: 13px;
   }
 }
+
+.gearArt.namedGear,
+.gearArt.vacantJewel {
+  background-size: contain;
+  background-position: center;
+}
+.gearArt.vacantJewel {
+  width: 86%;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.newTreasure .relicScene {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 300px;
+  min-height: 0;
+}
+.ringChoice {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+}
+.ringChoice button,
+.hoardTrack button {
+  padding: 7px;
+  display: grid;
+  text-align: left;
+  font-size: 12px;
+  gap: 3px;
+  border: 1px solid #735438;
+  color: #dac6ab;
+  border-radius: 4px;
+  background: #151823;
+}
+.ringChoice button[aria-pressed="true"],
+.hoardTrack button[aria-pressed="true"] {
+  border-color: #e4b45c;
+  background: #423021;
+  color: #ffe7b5;
+}
+.hoardTrack {
+  border-top: 1px solid #8e6d44;
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.hoardTrack b {
+  color: #f8cc85;
+}
+.newTreasure .lootActions {
+  flex-wrap: wrap;
+}
+.dressing .fullKnight {
+  bottom: 36px;
+  width: min(calc(50cqh - 18px), 59cqw);
+}

@@ -2,7 +2,11 @@ import { blessings, length, bosses, type Run } from "./expedition";
 import {
   names,
   sets,
-  slots,
+  gearSlots,
+  isRing,
+  treasureKeys,
+  potency,
+  hoardGuarantee,
   rarity,
   weaponSlot,
   weapons,
@@ -18,6 +22,7 @@ import {
   xpSlots,
   unlocked,
   stages,
+  type Gear,
   type Save,
 } from "./game";
 
@@ -26,6 +31,39 @@ function integer(value: number, max = Number.MAX_SAFE_INTEGER, min = 0) {
 }
 function distinct(values: unknown[]) {
   return values.length === new Set(values).size;
+}
+function validGearFamily(g: Gear) {
+  if (g.treasure === undefined)
+    return (
+      g.roll === undefined &&
+      g.slot <= weaponSlot &&
+      integer(g.set, sets.length - 1)
+    );
+  if (!treasureKeys.includes(g.treasure) || g.roll === undefined) return false;
+  const [min, max] = potency[g.treasure];
+  if (!integer(g.roll, max, min)) return false;
+  if (g.treasure === "coalheart")
+    return (
+      g.slot === weaponSlot &&
+      g.weapon === "sword" &&
+      g.set === 14 &&
+      g.main === 1 &&
+      g.rank === 3
+    );
+  if (g.set !== -1 || g.rank !== 2) return false;
+  return g.treasure === "signet"
+    ? isRing(g.slot) && g.main === 4
+    : g.slot === 9 && g.main === 2;
+}
+// Ring positions can change after saving a kit. Validate the pair as a
+// group so moving a ring on another knight does not invalidate this kit.
+function validKit(ids: string[], s: Save) {
+  const slots = ids.map((key) => s.gear.find((g) => g.id === key)!.slot);
+  return (
+    distinct(ids) &&
+    slots.filter(isRing).length <= 2 &&
+    distinct(slots.filter((n) => !isRing(n)))
+  );
 }
 function knights(list: number[]) {
   return (
@@ -173,18 +211,28 @@ export function parseBackup(text: string): Save {
     (s.run !== undefined && !validRun(s.run, s))
   )
     throw Error("Invalid journey");
+  if (
+    s.hoard !== undefined &&
+    (!s.hoard ||
+      !integer(s.hoard.wins) ||
+      !integer(s.hoard.misses, hoardGuarantee - 1) ||
+      s.hoard.misses > s.hoard.wins ||
+      (s.hoard.target !== undefined && !treasureKeys.includes(s.hoard.target)))
+  )
+    throw Error("Invalid dragon hoard");
   const occupied = new Set<string>();
   const ids = new Set<string>();
   for (const g of s.gear) {
     if (
       !integer(g.tier, 6, 1) ||
       !integer(g.plus, 16) ||
-      !integer(g.slot, slots.length - 1) ||
+      !integer(g.slot, gearSlots.length - 1) ||
+      (g.locked !== undefined && typeof g.locked !== "boolean") ||
       (g.weapon !== undefined &&
         (g.slot !== weaponSlot || !weapons.includes(g.weapon))) ||
       !integer(g.rank, rarity.length - 1) ||
       !integer(g.main, 5) ||
-      !integer(g.set, sets.length - 1) ||
+      !validGearFamily(g) ||
       typeof g.id !== "string" ||
       !g.id ||
       ids.has(g.id) ||
@@ -232,11 +280,9 @@ export function parseBackup(text: string): Save {
           !["A", "B", "C"].includes(key) ||
           !Array.isArray(items) ||
           !items.length ||
-          items.length > slots.length ||
+          items.length > gearSlots.length ||
           !items.every((item) => ids.has(item)) ||
-          !distinct(
-            items.map((item) => s.gear.find((g) => g.id === item)!.slot),
-          )
+          !validKit(items, s)
         )
           throw Error("Invalid loadout");
       }

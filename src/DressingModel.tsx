@@ -36,7 +36,7 @@ export function DressingModel({
     if (active)
       import("./arena/viewer")
         .then(async ({ viewer, prepareKnights }) => {
-          await prepareKnights([id]);
+          await prepareKnights([id], gear);
           if (!alive || !ref.current) return;
           stop = viewer(ref.current, id, undefined, false, gear);
           show(true);

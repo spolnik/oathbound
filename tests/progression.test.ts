@@ -98,7 +98,9 @@ test("100 ordered floors and dragon hunts grant party XP alongside their own loo
   expect(() => victory(save, "Tower", 100)).toThrow();
   for (let s = 0; s < 15; s++) victory(save, "Dragon", s);
   victory(save, "Dragon", 14);
-  expect(save.gear).toHaveLength(16);
+  expect(save.gear.filter((g) => !g.treasure)).toHaveLength(16);
+  expect(save.gear.filter((g) => g.treasure).length).toBeGreaterThanOrEqual(2);
+  expect(save.hoard?.wins).toBe(16);
   expect(save.gear[0].tier).toBeGreaterThanOrEqual(3);
   expect(save).toMatchObject({
     gold: 1500,

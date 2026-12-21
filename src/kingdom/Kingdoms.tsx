@@ -652,16 +652,20 @@ export function Realm({
                     Knights → Legacy
                   </p>
                 )}
-                {loot && (
-                  <Treasure
-                    g={loot}
-                    save={save}
-                    update={
-                      pending || w.depths?.party || w.winner !== undefined
-                        ? undefined
-                        : update
-                    }
-                  />
+                {[loot, save.gear.find((g) => g.id === reward.hoard)].map(
+                  (item) =>
+                    item && (
+                      <Treasure
+                        key={item.id}
+                        g={item}
+                        save={save}
+                        update={
+                          pending || w.depths?.party || w.winner !== undefined
+                            ? undefined
+                            : update
+                        }
+                      />
+                    ),
                 )}
                 {!!reward.captured?.length && (
                   <details className="capturedLoot" open>

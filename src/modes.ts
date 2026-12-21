@@ -1,3 +1,4 @@
+import { awardHoard } from "./game";
 import {
   type Save,
   realmUnits,
@@ -201,7 +202,9 @@ export function victory(save: Save, mode: Mode, s: number) {
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;
   } else {
-    save.gear.unshift(drop(s, hard));
+    const normal = drop(s, hard);
+    awardHoard(save, hard);
+    save.gear.unshift(normal);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) save[hard ? "hardDragon" : "dragon"] = s + 1;
   }

@@ -120,7 +120,7 @@
   display: grid;
   position: relative;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(4, 1fr);
+  grid-template-rows: repeat(5, minmax(0, 1fr));
   align-items: center;
   isolation: isolate;
   container-type: size;
@@ -152,9 +152,13 @@
   text-shadow: 0 1px 3px black;
 }
 .knightView {
-  grid-area: 4 / 2;
-  justify-self: end;
-  width: clamp(62px, 18cqw, 120px);
+  position: absolute;
+  right: 50%;
+  transform: translateX(50%);
+  bottom: 0;
+  width: min(48cqw, 210px);
+  grid-template-columns: 1.24fr 1fr;
+  z-index: 1;
   display: grid;
   padding: 2px;
   border: 1px solid var(--border);
@@ -208,7 +212,7 @@
     0 2px 6px #0006;
 }
 .slot .gearTile {
-  width: min(17cqw, 22cqh, 96px);
+  width: min(17cqw, calc(20cqh - 27px), 91px);
 }
 .gearTile .icon {
   width: 86%;
@@ -550,7 +554,7 @@
     gap: 6px;
   }
   .slot .gearTile {
-    width: min(17cqw, 21cqh, 66px);
+    width: min(17cqw, calc(20cqh - 20px), 66px);
   }
   .fullKnight {
     width: min(50cqh, 59cqw);

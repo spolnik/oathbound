@@ -6,18 +6,38 @@ You see a forked sword guard in the loot before you read the name. The blade cat
 
 ## First playable collection · Ashwing's hoard
 
-The Forge preview is live under Knights → Gear → Forge → Ashwing’s hoard. The models can be inspected from either side. Drops and combat are still in development. These are proposed effects to test in battle. A knight should get value from a single piece. A different knight can supply the Burn. The ring and pendant can go on any class.
+Open Knights → Gear → Forge → Ashwing’s hoard to turn each piece, check its roll range or choose it as your next bonus. Clearing the target restores automatic selection. The game looks for the first missing item in order of Signet, Coalheart and Reliquary. Once you own all three, it defaults to the Signet.
 
-| Piece | Appearance at thumbnail size | Combat decision |
+| Treasure | Signature roll | How to use it |
 | --- | --- | --- |
-| Coalheart · sword | Split black guard, bronze talons around a hot garnet, a narrow line of fire between steel edges | On the first direct hit of the wearer's turn against a burning foe, consume one Burn for a short shield. Trade future damage for survival. |
-| Cinder Signet · ring | Broad fluted gold band, a cushion-cut ember between two black horns | The first critical strike each turn attempts to add a Burn. Accuracy and resistance apply. Try it on a fast archer or a sword wielder. |
-| Reliquary of Ash · amulet | A long teardrop of fire in an open, pointed cage with a hanging black shard | When an ally spends Burn, heal the most wounded ally once per round. Natural expiration does not count. A healer can wear it while the swordsman spends stacks. |
+| Cinder Signet · Rare ring | 65–100% chance to attempt Burn on your first critical hit each turn. Accuracy and Resistance then apply. | Put it on the swordsman to ignite and spend Burn on the same hit. Give it to a teammate to inflict two stacks on a fresh target while a different living knight wields Coalheart. The extra stack survives an intervening enemy turn. Only the strongest Signet on each wearer triggers. |
+| Coalheart · Epic sword | Shield worth 8–12% of the wearer's maximum HP, lasting until the end of their next turn. | The first direct hit on a surviving burning target each turn consumes a stack. The shield preserves a stronger existing guard. Any ally can provide the Burn. |
+| Reliquary of Ash · Rare amulet | Heal 6–10% of the target’s maximum HP once per side per round when Coalheart spends Burn. | The strongest living wearer heals the living ally with the lowest HP percentage. Natural expiration, counters and reflected damage cannot trigger the chain. |
 
-1. **Inspect the pieces.** The three models have cut stones, cast metal, emblematic horns and bronze filigree. Drag to turn them, or use the arrow buttons, magnifier and reset. The Forge shows the matching still until the first frame and keeps it available if the model fails. Confirm monochrome legibility and check the final icons in the inventory when these pieces enter the loot pool.
-2. **Find and wear them.** Give the first eligible dragon victory a discovery reward. Publish repeat odds and a targeted route to the missing piece. Offer two interchangeable ring positions and one pendant. Show both possible replacements before committing a ring swap. Preserve slot numbers 0–6, weapon restrictions, loadout IDs, exports and prior saves. Keep the existing seven-way equipment roll intact. Roll bonus jewelry independently. Keep the jewel stat budget separate from armor pairs, Royal steel and Everflame. Check Knights, the Forge, post-battle equip, favorites, dismantling, rerolls, transfers and rival loot.
-3. **Prove the combination.** Resolve critical hit, resistance, spend, shield and heal in that order. Cap each trigger, explain duplicate rules and log the source beside the affected knight. Exclude reflected damage, damage over time and the triggered heal from new chains. Test multiple targets, simultaneous deaths, counters, immunity, changed speed, waves, reloading and a second copy of the ring. Compare three builds on identical seeds, with and without another source of Burn.
-4. **Make the drop memorable.** Let players hear and recognize a rare item, turn it over, see rolled values against their ranges, compare lost set effects, lock it or equip it before returning to the map. Show the real weapon in hand in Gallery, Knights and combat, preserving the original-gear toggle. Check hand fit and clearance at rest, in stance and through an attack for every compatible body. Check silent mode, reduced motion and keyboard input.
+### Finding a treasure
+
+Your first dragon lair victory after this update guarantees a bonus, even in an existing save. Subsequent victories roll **12.5% on Normal** or **20% on Hard and in Kingdoms**. Normal awards three stars, Hard and Kingdoms four. After seven misses the next victory guarantees the current target. Changing targets keeps the counter. Each Kingdoms army shares its ruler’s inventory and progress. Cleared lairs show the target under Gear hunts and qualify for remote replays at one attack point. Roaming dragons and duels on a lair do not qualify.
+
+The ordinary seven-slot drop rolls first, keeping the weapon chance at one in seven. Jewelry occupies two interchangeable ring slots and an amulet slot. It has a smaller stat budget and contributes no armor pairs. Enhancement and rerolls preserve signature strength. Inspect a bonus on the results screen, compare either ring replacement, lock the item against sale and dismantling, or equip it. Locks do not prevent capture after defeat.
+
+Coalheart replaces the sword on the actual character in Knights, Gallery and battle. It glows when spending a Burn. Jewelry has 3D inspection views in the Forge and on the results screen. Its appearance on the character rig is still pending.
+
+### Reproducing the balance checks
+
+Run `node scripts/hoard-balance.mjs`. In 10,000 seeded collections per difficulty, without selling or losing a piece, the median time to all three was 11 wins on Normal and 9 on Hard or in Kingdoms. The 90th percentiles were 17 and 15 wins respectively. The guarantee caps the wait at 17 wins.
+
+The script also plays 200 auto battles for each combination at Normal Dragon 6 at the encounter level. It uses the same item and battle seeds, with no other gear. The control keeps the item stats on Aldric with signature effects disabled. The split build puts the ring on Rowan, the sword on Aldric and the amulet on Elara.
+
+| Fourth knight | Build | Wins | Burns spent | Triggered heals |
+| --- | --- | ---: | ---: | ---: |
+| Gareth | Control | 184 | 0 | 0 |
+| Gareth | All on Aldric | 191 | 215 | 198 |
+| Gareth | Split | 188 | 118 | 118 |
+| Flamus | Control | 200 | 0 | 0 |
+| Flamus | All on Aldric | 200 | 844 | 693 |
+| Flamus | Split | 200 | 786 | 644 |
+
+A single stack from Rowan expired before Aldric could use it in every original Gareth run. The two-stack opening addresses that timing gap. The Flamus control already wins every battle at this stage, so the results tell us how often the chain fires. Higher difficulties and other parties still need balancing.
 
 ## Rebuild the models
 

@@ -6,6 +6,7 @@ import { settle, prize } from "./expedition";
 import { Mountain, Compass } from "lucide-react";
 import "./adventure.css";
 import { Party } from "./Party";
+import { Treasure } from "./kingdom/TreasureCard";
 import { Report } from "./Report";
 import { SettingsPanel } from "./Settings";
 import { useState, useRef, useEffect } from "react";
@@ -129,6 +130,7 @@ export function App({
     title: string;
     first: boolean;
     earned: number[];
+    bonus?: string;
   }>();
   useEffect(() => {
     screen.current?.scrollTo(0, 0);
@@ -142,6 +144,7 @@ export function App({
   function finish() {
     if (!fight) return;
     let earned: number[] = [];
+    let bonus: string | undefined;
     if (mode === "Expedition") {
       const last = fight.frames.at(-1)!;
       update((s) => {
@@ -157,8 +160,10 @@ export function App({
     } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
+        if (mode === "Dragon" && s.gear.length === save.gear.length + 2)
+          bonus = s.gear[1].id;
       });
-    end({ fight, title, first: stage === progress(save, mode), earned });
+    end({ fight, title, bonus, first: stage === progress(save, mode), earned });
     start(undefined);
   }
   function openItem(id: string) {
@@ -364,6 +369,12 @@ export function App({
                     View in Knights
                   </button>
                 )}
+                {result.bonus &&
+                  save.gear
+                    .filter((g) => g.id === result.bonus)
+                    .map((g) => (
+                      <Treasure key={g.id} g={g} save={save} update={update} />
+                    ))}
                 {(mode === "Dragon" || mode === "Tower") &&
                   last &&
                   result.first &&

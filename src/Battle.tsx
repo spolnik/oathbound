@@ -240,7 +240,12 @@ export function Battle({
           }),
           Promise.all(
             [...new Set(fight.ids)].map((id) =>
-              prepareKnights([id]).then(loadedAsset),
+              prepareKnights(
+                [id],
+                fight.gear.flatMap((items, i) =>
+                  fight.ids[i] === id ? items : [],
+                ),
+              ).then(loadedAsset),
             ),
           ),
         ]);

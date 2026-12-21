@@ -14,7 +14,7 @@ import { keepTier, tierNames } from "./town";
 import { Face } from "../ui";
 import { halls, spoils } from "../modes";
 import { hallIndex } from "./land";
-import { names, sets } from "../game";
+import { names, sets, hoardProgress } from "../game";
 import "./gearHunts.css";
 type Props = { w: World; apply: (next: World) => void };
 export function ReplaySite({ w, at, apply }: { at: number } & Props) {
@@ -126,6 +126,7 @@ export function GearHunts({ w, apply }: Props) {
                         : spoils[i].map((index) => sets[index]).join(" · ")}
                     </p>
                     <p>Three waves · Gear · {dragon ? 4 : 14} ore · 10 XP</p>
+                    {dragon && <p>Bonus · {hoardProgress(p.save)}</p>}
                   </div>
                   <ReplaySite w={w} at={at} apply={apply} />
                 </article>

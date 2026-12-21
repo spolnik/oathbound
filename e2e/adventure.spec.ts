@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fresh, makeGear, weaponFor } from "../src/game";
+import { fresh, makeGear, makeTreasure, equip, weaponFor } from "../src/game";
 import { playOut } from "./battle";
 
-async function setup(page: Page) {
+async function setup(page: Page, jewelry = false) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const s = fresh();
@@ -18,6 +18,13 @@ async function setup(page: Page) {
       subs: [],
     })),
   );
+  if (jewelry) {
+    for (const key of ["signet", "signet", "reliquary", "coalheart"] as const) {
+      const g = makeTreasure(key, 3);
+      s.gear.push(g);
+      equip(s, g, 0);
+    }
+  }
   await page.goto("/");
   await page.getByText("New game", { exact: true }).waitFor();
   await page.evaluate(async (data) => {
@@ -394,3 +401,70 @@ for (const width of [390, 1366])
     await click("Close workshop");
     expect(errors).toEqual([]);
   });
+
+for (const width of [390, 1366])
+  test(
+    "Dragon bonus and two interchangeable rings at " + width,
+    async ({ page }, info) => {
+      test.setTimeout(80000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      const errors = await setup(page, true);
+      const click = (name: RegExp) =>
+        page.getByRole("button", { name }).first().click();
+      await click(/^Knights$/);
+      await click(/^Gear$/);
+      await click(/^Forge$/);
+      await click(/^Ashwing’s hoard$/);
+      await click(/^Cinder Signet$/);
+      await click(/^Target Cinder Signet$/);
+      await expect(page.getByRole("dialog")).toContainText(
+        "Cinder Signet · next victory",
+      );
+      await click(/^Close workshop$/);
+      await click(/^Dungeons$/);
+      await click(/Dragon’s Lair/);
+      await click(/^Begin battle/);
+      await playOut(page);
+      const loot = page.locator(".newTreasure");
+      await expect(loot).toContainText("Cinder Signet");
+      await click(/^Lock item$/);
+      await expect(
+        loot.getByRole("button", { name: "Unlock item" }),
+      ).toBeVisible();
+      await click(/^Inspect in 3D$/);
+      await expect(loot.locator("canvas")).toBeVisible();
+      await click(/^Close 3D$/);
+      await loot.getByRole("button", { name: /Ring II/ }).click();
+      await loot.screenshot({ path: info.outputPath("hoard-loot.jpg") });
+      await click(/^Equip now$/);
+      await expect(loot).toContainText("Equipped by Aldric");
+      await click(/View in Knights/);
+      await click(/^Ring II · Cinder Signet/);
+      await expect(page.locator(".equipmentDetails")).toContainText(
+        "Unlock item",
+      );
+      await expect(page.locator(".fullKnight canvas")).toHaveAttribute(
+        "data-model",
+        "blender",
+      );
+      await page
+        .locator(".dressing")
+        .screenshot({ path: info.outputPath("hoard-fitted.jpg") });
+      await expect(page.locator(".dressing .slot .namedGear")).toHaveCount(4);
+      await page.reload();
+      await click(/^Continue/);
+      await click(/^Knights$/);
+      await click(/^Ring II · Cinder Signet/);
+      await expect(page.locator(".equipmentDetails")).toContainText(
+        "Unlock item",
+      );
+      await click(/^Gallery$/);
+      await page.getByLabel("Search gallery").fill("Aldric");
+      await click(/^3D model$/);
+      await click(/^Battle stance$/);
+      const canvas = page.locator(".showcase canvas");
+      await expect(canvas).toHaveAttribute("data-model", "blender");
+      await canvas.screenshot({ path: info.outputPath("hoard-stance.jpg") });
+      expect(errors).toEqual([]);
+    },
+  );

@@ -2,7 +2,10 @@
 export const effects = {
   freeze: ["Freeze", "Cannot act or counterattack"],
   shock: ["Shock", "Only basic attacks are available. Cannot counterattack"],
-  shield: ["Shield", "Absorbs damage equal to 15% of max HP"],
+  shield: [
+    "Shield",
+    "Absorbs damage up to its remaining strength (15% of max HP from skills)",
+  ],
   guard: ["Defense up", "+35% DEF"],
   rend: ["Defense down", "−30% DEF"],
   might: ["Attack up", "+20% ATK"],

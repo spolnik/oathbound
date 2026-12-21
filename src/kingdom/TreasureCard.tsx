@@ -6,12 +6,17 @@ import {
   mainValue,
   names,
   rarity,
-  sets,
+  family,
+  isRing,
+  ringSeat,
+  signature,
   stats,
   statText,
   type Gear,
   type Save,
 } from "../game";
+import { RingPicker, LockGear, lostPair } from "../GearChoice";
+import { InspectTreasure } from "../Hoard";
 import { partyStats } from "../talents";
 import { ceremonyCue } from "../music";
 import { GearArt, type Update } from "../ui";
@@ -33,12 +38,15 @@ export function Treasure({
   const mark = g.inscription && describeMark(g.inscription);
   useEffect(() => {
     const timer = setTimeout(
-      () => ceremonyCue(g.rank >= 3 ? "crown" : "step", g.rank),
-      160,
+      () => ceremonyCue(g.treasure || g.rank >= 3 ? "crown" : "step", g.rank),
+      g.treasure ? 540 : 160,
     );
     return () => clearTimeout(timer);
-  }, [g.id, g.rank]);
-  const old = save.gear.find((t) => t.owner === who && t.slot === g.slot);
+  }, [g.id, g.rank, g.treasure]);
+  const [choice, choose] = useState<number>();
+  const [inspect, show] = useState(false);
+  const seat = ringSeat(save, who, g, choice);
+  const old = save.gear.find((t) => t.owner === who && t.slot === seat);
   const fields = [
     "def",
     "atk",
@@ -55,6 +63,7 @@ export function Treasure({
       preview,
       preview.gear.find((t) => t.id === g.id)!,
       who,
+      seat,
     );
     const a = partyStats(save, who),
       b = partyStats(preview, who);
@@ -75,7 +84,7 @@ export function Treasure({
       </div>
       <div className="relicRoll">
         <small>
-          {rarity[g.rank]} · {"★".repeat(g.tier)} · {sets[g.set]}
+          {rarity[g.rank]} · {"★".repeat(g.tier)} · {family(g)}
         </small>
         <h3>
           {mark ? mark.name + " · " : ""}
@@ -93,6 +102,7 @@ export function Treasure({
             </span>
           ))}
         </div>
+        {g.treasure && <p>{signature(g)}</p>}
         {mark && (
           <p>
             {mark.effect}{" "}
@@ -104,6 +114,20 @@ export function Treasure({
           </p>
         )}
       </div>
+      {g.treasure && (
+        <>
+          <div className="lootActions">
+            <button onClick={() => show(!inspect)}>
+              {inspect ? "Close 3D" : "Inspect in 3D"}
+            </button>
+            {update && <LockGear g={g} update={update} />}
+          </div>
+          {inspect && <InspectTreasure id={g.treasure} />}
+          {update && g.owner === null && isRing(g.slot) && (
+            <RingPicker save={save} who={who} value={seat} onChange={choose} />
+          )}
+        </>
+      )}
       {update && (
         <div className="lootActions">
           {choices.length === 0 ? (
@@ -115,7 +139,10 @@ export function Treasure({
               <select
                 aria-label="Compare loot"
                 value={who}
-                onChange={(e) => pick(+e.target.value)}
+                onChange={(e) => {
+                  pick(+e.target.value);
+                  choose(undefined);
+                }}
               >
                 {choices.map((id) => (
                   <option key={id} value={id}>
@@ -126,7 +153,8 @@ export function Treasure({
               <div>
                 {old && (
                   <span>
-                    Replaces {sets[old.set]} +{old.plus}{" "}
+                    Replaces {old.treasure ? gearName(old) : family(old)} +
+                    {old.plus} {lostPair(save, who, g, old)}{" "}
                   </span>
                 )}
                 {compare()}
@@ -139,6 +167,7 @@ export function Treasure({
                       s,
                       s.gear.find((t) => t.id === g.id)!,
                       who,
+                      seat,
                     ),
                   )
                 }

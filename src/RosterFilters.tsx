@@ -10,7 +10,7 @@ import {
   ranks,
   rarity,
   roles,
-  slots,
+  gearSlots as slots,
   type Save,
 } from "./game";
 

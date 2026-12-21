@@ -23,7 +23,8 @@ import {
   type Weapon,
   weaponOf,
   gearName,
-  sets,
+  family,
+  isRing,
 } from "./game";
 export type Update = (fn: (next: Save) => void) => void;
 const symbols = {
@@ -70,6 +71,17 @@ export function Icon({
   gear?: boolean;
   weapon?: Weapon;
 }) {
+  if (gear && id > weaponSlot)
+    return (
+      <span
+        aria-hidden
+        className="gearArt vacantJewel"
+        style={{
+          backgroundImage:
+            "url(/hoard/" + (isRing(id) ? "signet" : "reliquary") + ".webp)",
+        }}
+      />
+    );
   if (gear && id === weaponSlot) {
     return weapon ? (
       <svg
@@ -97,6 +109,14 @@ export function Icon({
   );
 }
 export function GearArt({ g }: { g: Gear }) {
+  if (g.treasure)
+    return (
+      <span
+        aria-hidden
+        className="gearArt namedGear"
+        style={{ backgroundImage: "url(/hoard/" + g.treasure + ".webp)" }}
+      />
+    );
   return <EquipmentArt slot={g.slot} weapon={weaponOf(g)} />;
 }
 export function EquipmentArt({
@@ -129,7 +149,7 @@ export function Item({ g }: { g: Gear }) {
         {g.inscription && (
           <b className="foundMark">{describeMark(g.inscription).name} · </b>
         )}
-        {sets[g.set]} {gearName(g)} +{g.plus}
+        {family(g)} {gearName(g)} +{g.plus}
         {g.owner !== null && <em> · {names[g.owner]}</em>}
       </span>
     </span>

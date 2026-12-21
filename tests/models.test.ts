@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mountBlade } from "../src/arena/coalheart";
+import { heroes, weaponFor } from "../src/game";
 import { drakeRig, flyover } from "../src/arena/drake";
 import { animateFoci } from "../src/arena/elementalFocus";
 import { footwork, receiveBlow } from "../src/arena/footwork";
@@ -651,6 +653,44 @@ function motionRig(root: Object3D, id: number) {
   };
   return { joints, bone, rig };
 }
+
+test("Coalheart follows the hand through stance and attacks for every sword user", async () => {
+  const source = await scene("hoard/coalheart");
+  for (const id of heroes.filter((id) => weaponFor(id) === "sword")) {
+    const root = await scene("knights/" + id);
+    const { rig, bone } = motionRig(root, id);
+    root.traverse((o) => {
+      if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+    });
+    const heat = mountBlade(root, id, source);
+    expect(heat, names[id]).toBeDefined();
+    const blade = root.getObjectByName("Coalheart")!;
+    heat!(1);
+    let heated = false;
+    blade.traverse((o) => {
+      if (o instanceof Mesh && o.material.emissiveIntensity === 2.7)
+        heated = true;
+    });
+    expect(heated).toBe(true);
+    heat!(0);
+    for (const p of [0, 0.28, 0.53, 0.8, 1]) {
+      animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+      perform(rig, id, p);
+      battleStance(rig, id, p);
+      root.updateMatrixWorld(true);
+      const grip = bone("GripR").getWorldPosition(new Vector3());
+      expect(
+        blade.getWorldPosition(new Vector3()).distanceTo(grip),
+      ).toBeLessThan(0.001);
+      const tip = blade.localToWorld(new Vector3(0, 1, 0));
+      expect(tip.distanceTo(grip), names[id]).toBeCloseTo(
+        proportions(id).body * 1.1,
+        3,
+      );
+      expect(tip.y, names[id] + " at " + p).toBeGreaterThan(-0.025);
+    }
+  }
+});
 
 test("each fighter has a distinct repeatable motion on the exported rig", async () => {
   const motionsSeen = new Set<string>();

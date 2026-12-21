@@ -579,9 +579,6 @@
   font-size: 12px;
   padding: 9px;
 }
-.game .slot .gearTile {
-  width: min(17cqw, 17cqh, 87px);
-}
 .game .slot {
   gap: 4px;
 }

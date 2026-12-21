@@ -133,7 +133,7 @@ export function Showcase({
     setPending(true);
     import("./arena/viewer")
       .then(async ({ viewer, prepareKnights }) => {
-        await prepareKnights([id]);
+        await prepareKnights([id], gear);
         if (!disposed) {
           stop = viewer(canvas.current!, id, undefined, black, gear);
           setPending(false);

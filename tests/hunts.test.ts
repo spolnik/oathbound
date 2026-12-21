@@ -45,7 +45,13 @@ for (const grand of [false, true])
           })),
         );
         w.pending = { type: "neutral", attacker: 0, at };
-        expect(fight(w)?.item).toBeDefined();
+        const clear = fight(w)!;
+        expect(clear.item).toBeDefined();
+        expect(!!clear.hoard).toBe(kind === "D");
+        if (kind === "D")
+          expect(s.gear.find((g) => g.id === clear.hoard)?.treasure).toBe(
+            "signet",
+          );
         expect(gearSites(w)).toContain(at);
         expect(gearSites(w, 1)).not.toContain(at);
         p.position = 18;
@@ -64,7 +70,14 @@ for (const grand of [false, true])
         const loot = fight(restored)!;
         const a = restored.sides[0];
         expect(loot.item).toBeDefined();
-        expect(a.save.gear.length).toBe(s.gear.length + 1);
+        expect(a.save.gear.length).toBe(
+          s.gear.length + 1 + Number(!!loot.hoard),
+        );
+        expect(a.save.hoard?.wins).toBe(kind === "D" ? 2 : undefined);
+        if (loot.hoard)
+          expect(a.save.gear.find((g) => g.id === loot.hoard)?.treasure).toBe(
+            "coalheart",
+          );
         if (kind === "F")
           expect(spoils[hallIndex(w.chapter, at, site)]).toContain(
             a.save.gear[0].set,

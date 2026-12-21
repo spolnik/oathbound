@@ -1,3 +1,4 @@
+import { awardHoard, isRing } from "../game";
 import {
   campaignFor,
   canRatify,
@@ -1813,6 +1814,7 @@ export type Spoils = {
   gems: number;
   ore: number;
   item?: string;
+  hoard?: string;
   captured?: string[];
   routed?: { at: number; lost: number; fitted: number; regroup?: boolean };
 };
@@ -1889,6 +1891,7 @@ function grantDrop(
   reward: Spoils,
   first: boolean,
   underground?: number,
+  dragon = false,
 ) {
   if (underground !== undefined && expanded(w)) {
     const item = drop(Math.min(14, guardLevel(w, underground)), false);
@@ -1908,6 +1911,7 @@ function grantDrop(
     item.set = pool[Math.floor(Math.random() * pool.length)];
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), first);
+  if (dragon && v?.kind === "D") reward.hoard = awardHoard(save, true);
   save.gear.unshift(item);
   reward.item = item.id;
 }
@@ -1975,7 +1979,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     const reward = rewards(w, q);
     p.save.ore = (p.save.ore ?? 0) + reward.ore;
     awardPartyXp(p.save, reward.xp);
-    grantDrop(w, p, at, reward, false);
+    grantDrop(w, p, at, reward, false, undefined, true);
     note(
       w,
       leader(w, attacker) + " recovered gear at " + locationName(w, at) + ".",
@@ -2265,6 +2269,16 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     );
     const pieces = new Set(taken);
     rival.gear = rival.gear.filter((g) => !pieces.has(g));
+    // A captured item no longer belongs to the defeated player's inventory.
+    if (taken.length && rival.loadouts) {
+      const lost = new Set(taken.map((g) => g.id));
+      for (const kits of Object.values(rival.loadouts))
+        for (const [name, ids] of Object.entries(kits)) {
+          const kept = ids.filter((id) => !lost.has(id));
+          if (kept.length) kits[name] = kept;
+          else delete kits[name];
+        }
+    }
     if (victor === 0) reward.captured = taken.map((g) => g.id);
     save.gear.unshift(...taken.map((g) => ({ ...g, owner: null })));
     if (taken.length)
@@ -2304,7 +2318,15 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       }
     }
   }
-  grantDrop(w, p, at, reward, p.wins === 1, q.underground);
+  grantDrop(
+    w,
+    p,
+    at,
+    reward,
+    p.wins === 1,
+    q.underground,
+    q.type === "neutral" && hunt === undefined,
+  );
   if (q.underground === undefined)
     note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
   return reward;
@@ -2573,16 +2595,22 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
       );
       if (empty !== undefined) craft(save, 1, empty, 0, weaponFor(id));
     }
-    for (const slot of [0, 1, 2, 3, 4, 5, 6]) {
+    const chosenRings = new Set<string>();
+    for (const slot of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       const best = save.gear
         .filter(
           (g) =>
             (g.owner === null || g.owner === id || !duty.includes(g.owner)) &&
-            g.slot === slot &&
+            (isRing(slot)
+              ? isRing(g.slot) && !chosenRings.has(g.id)
+              : g.slot === slot) &&
             canEquip(g, id),
         )
         .sort((a, b) => b.rank + b.tier + b.plus - a.rank - a.tier - a.plus)[0];
-      if (best) equip(save, best, id);
+      if (best) {
+        equip(save, best, id, slot);
+        if (isRing(slot)) chosenRings.add(best.id);
+      }
     }
     if (w.day > 5 || w.veteran) learn(save, id, 0);
   }

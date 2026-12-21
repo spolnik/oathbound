@@ -173,7 +173,7 @@ for (const width of [390, 1366]) {
     const click = (name: RegExp) => page.getByRole("button", { name }).click();
     await click(/^Knights$/);
     await expect(page.locator(".rosterKnight")).toHaveCount(6);
-    await expect(page.locator(".slot")).toHaveCount(7);
+    await expect(page.locator(".slot")).toHaveCount(10);
     await click(/^Rowan Ranger/);
     await click(/^Boots · Empty/);
     await expect(page.getByLabel("Filter slot")).toHaveValue("5");

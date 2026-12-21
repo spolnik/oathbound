@@ -1,3 +1,4 @@
+import { prepareBlade } from "./coalheart";
 import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
 import * as T from "three";
@@ -251,7 +252,11 @@ async function load(id: number) {
   templates.set(id, scene);
 }
 
-export async function prepareKnights(ids: number[]) {
+export async function prepareKnights(
+  ids: number[],
+  gear: import("../game").Gear[] = [],
+) {
+  const blade = prepareBlade(gear);
   await Promise.all(
     [...new Set(ids)].map((id) => {
       if (id >= names.length || templates.has(id)) return;
@@ -269,6 +274,7 @@ export async function prepareKnights(ids: number[]) {
       return loading.get(id);
     }),
   );
+  await blade;
 }
 
 export function recruit(parent: T.Object3D, id: number) {

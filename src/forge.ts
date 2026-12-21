@@ -11,6 +11,8 @@ import {
   canEquip,
   makeGear,
   equip,
+  isJewel,
+  isRing,
 } from "./game";
 const description = [
   "20% chance to Freeze on a critical hit",
@@ -29,12 +31,15 @@ export const setText = (i: number, n = 1) =>
     ? "+" + setBonus[i] * n + (i < 6 ? "% " : " ") + stats[i]
     : description[i - 8];
 export const relic = (g: Gear) =>
-  g.rank === 5
-    ? "Everflame · +5% strike damage and +5% life steal"
-    : g.rank === 4
-      ? "Royal steel · +3% strike damage"
-      : "";
+  isJewel(g)
+    ? ""
+    : g.rank === 5
+      ? "Everflame · +5% strike damage and +5% life steal"
+      : g.rank === 4
+        ? "Royal steel · +3% strike damage"
+        : "";
 export function powers(items: Gear[]) {
+  items = items.filter((g) => !isJewel(g));
   const pairs = sets.map((_, i) =>
     Math.floor(items.filter((g) => g.set === i).length / 2),
   );
@@ -75,6 +80,7 @@ export function craft(
   return item;
 }
 export const protectedItem = (s: Save, g: Gear) =>
+  g.locked === true ||
   g.owner !== null ||
   Object.values(s.loadouts ?? {}).some((p) =>
     Object.values(p).some((ids) => ids.includes(g.id)),
@@ -98,17 +104,26 @@ export function storeKit(s: Save, id: number, name: string) {
   const worn = s.gear.filter((g) => g.owner === id);
   if (!worn.length) return;
   const kits = (s.loadouts ??= {});
-  (kits[id] ??= {})[name] = worn.map((g) => g.id);
+  (kits[id] ??= {})[name] = worn
+    .sort((a, b) => a.slot - b.slot)
+    .map((g) => g.id);
 }
 export function wearKit(s: Save, id: number, name: string) {
   const ids = s.loadouts?.[id]?.[name];
   if (!ids?.length || !s.roster.includes(id)) return;
-  const items = s.gear.filter((g) => ids.includes(g.id));
+  const items = ids.flatMap((key) => s.gear.filter((g) => g.id === key));
   if (
     items.length !== ids.length ||
     items.some((g) => !canEquip(g, id) || (g.owner !== null && g.owner !== id))
   )
     return;
   for (const g of s.gear) if (g.owner === id) equip(s, g, null);
-  for (const g of items) equip(s, g, id);
+  const pair = items.filter((g) => isRing(g.slot));
+  for (const g of items)
+    equip(
+      s,
+      g,
+      id,
+      pair.length === 2 && isRing(g.slot) ? 7 + pair.indexOf(g) : undefined,
+    );
 }

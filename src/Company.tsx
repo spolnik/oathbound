@@ -1,3 +1,4 @@
+import { RingPicker, LockGear, lostPair } from "./GearChoice";
 import { Workshop } from "./Workshop";
 import { DressingModel } from "./DressingModel";
 import { kit, describe } from "./abilities";
@@ -26,7 +27,12 @@ import {
   statText,
   stats,
   sets,
-  slots,
+  gearSlots as slots,
+  family,
+  isRing,
+  ringSeat,
+  isJewel,
+  signature,
   weaponSlot,
   weaponNames,
   weaponFor,
@@ -268,6 +274,14 @@ function KnightInfo({
             );
           })
         )}
+        {worn.filter(isJewel).map((g) => (
+          <div key={g.id} className="between setRow">
+            <span>{slots[g.slot]}</span>
+            <strong>
+              {gearName(g)} +{g.plus}
+            </strong>
+          </div>
+        ))}
         <button className="primary" onClick={() => open(true)}>
           <Shield size={17} />
           Manage gear
@@ -332,13 +346,16 @@ function EquipmentDetails({
   knight,
   update,
   g,
-}: Pick<Props, "save" | "knight" | "update"> & { g: Gear }) {
+  filter,
+}: Pick<Props, "save" | "knight" | "update"> & { g: Gear; filter: number }) {
   const mark = g.inscription && describeMark(g.inscription);
   const wearing = g.owner === knight;
   const compatible = canEquip(g, knight);
   const required = weaponNames[weaponFor(knight)!];
+  const [picked, pick] = useState<number>();
+  const seat = ringSeat(save, knight, g, picked ?? filter);
   const old = save.gear.find(
-    (t) => t.owner === knight && t.slot === g.slot && t.id !== g.id,
+    (t) => t.owner === knight && t.slot === seat && t.id !== g.id,
   );
   const count = save.gear.filter(
     (t) => t.owner === knight && t.set === g.set && t.slot !== g.slot,
@@ -376,13 +393,19 @@ function EquipmentDetails({
           </span>
         ))}
       </div>
-      <p>
-        {sets[g.set]} · {setText(g.set)}{" "}
-        {g.set < 8 ? "per pair" : "with two pieces"}{" "}
-        {(g.set >= 8 ? count > 0 : count % 2 === 1) && (
-          <strong>{wearing ? " · Active" : " · Completes a pair"}</strong>
-        )}
-      </p>
+      {!isJewel(g) && (
+        <p>
+          {sets[g.set]} · {setText(g.set)}{" "}
+          {g.set < 8 ? "per pair" : "with two pieces"}{" "}
+          {(g.set >= 8 ? count > 0 : count % 2 === 1) && (
+            <strong>{wearing ? " · Active" : " · Completes a pair"}</strong>
+          )}
+        </p>
+      )}
+      {g.treasure && <p className="affix">{signature(g)}</p>}
+      {isRing(g.slot) && !wearing && (
+        <RingPicker save={save} who={knight} value={seat} onChange={pick} />
+      )}
       {relic(g) && <p className="affix">{relic(g)}</p>}
       {!compatible && (
         <p className="wrongWeapon">
@@ -401,8 +424,10 @@ function EquipmentDetails({
       )}
       {compatible && old && (
         <p className="replaces">
-          <ArrowLeftRight size={14} /> Replaces {sets[old.set]} +{old.plus} (
-          {stats[old.main]} +{mainValue(old)}%).
+          <ArrowLeftRight size={14} /> Replaces{" "}
+          {old.treasure ? gearName(old) : family(old)} +{old.plus} (
+          {stats[old.main]} +{mainValue(old)}%).{" "}
+          {lostPair(save, knight, g, old)}
         </p>
       )}
       <button
@@ -415,6 +440,7 @@ function EquipmentDetails({
               s,
               s.gear.find((t) => t.id === g.id)!,
               wearing ? null : knight,
+              seat,
             ),
           );
         }}
@@ -447,6 +473,7 @@ function EquipmentDetails({
         )}
       </button>
       <p>Every 4 levels, gain or improve a substat.</p>
+      <LockGear g={g} update={update} />
       {!protectedItem(save, g) && (
         <div className="actions">
           {selling && <button onClick={() => sell(false)}>Cancel</button>}
@@ -505,17 +532,22 @@ export function Company({
   const items = save.gear.filter(
     (g) =>
       (!fitsOnly || canEquip(g, knight)) &&
-      (filter === -1 || g.slot === filter) &&
-      (group === -1 || g.set === group),
+      (filter === -1 ||
+        g.slot === filter ||
+        (isRing(g.slot) && isRing(filter))) &&
+      (group === -1 || (group === -2 ? !!g.treasure : g.set === group)),
   );
   const current =
     items.find((g) => g.id === item) ??
-    items.find((g) => g.owner === knight) ??
+    items.find(
+      (g) => g.owner === knight && (!isRing(filter) || g.slot === filter),
+    ) ??
     items.find((g) => g.owner === null) ??
     items[0];
   const values = attributes(save, knight);
   function showGear(slot: number) {
     filterBy(slot);
+    setGroup(-1);
     select(worn.find((g) => g.slot === slot)?.id ?? "");
     open(true);
     requestAnimationFrame(() =>
@@ -583,7 +615,9 @@ export function Company({
                 const weapon = i === weaponSlot ? weaponFor(knight) : undefined;
                 const label = weapon ? weaponNames[weapon] : slot;
                 const g = worn.find((t) => t.slot === i);
-                const description = g ? sets[g.set] + " +" + g.plus : "Empty";
+                const description = g
+                  ? (g.treasure ? gearName(g) : family(g)) + " +" + g.plus
+                  : "Empty";
                 return (
                   <button
                     key={label}
@@ -706,6 +740,9 @@ export function Company({
                     onChange={(e) => setGroup(+e.target.value)}
                   >
                     <option value="-1">All equipment sets</option>
+                    {save.gear.some((g) => g.treasure) && (
+                      <option value="-2">Ashwing’s hoard</option>
+                    )}
                     {sets.map((set, i) => {
                       const count = save.gear.filter((g) => g.set === i).length;
                       return count ? (
@@ -733,10 +770,10 @@ export function Company({
                       <button
                         key={g.id}
                         aria-pressed={g === current}
-                        title={sets[g.set] + " " + gearName(g)}
+                        title={family(g) + " " + gearName(g)}
                         aria-label={[
                           rarity[g.rank],
-                          sets[g.set],
+                          family(g),
                           gearName(g),
                           "+" + g.plus,
                           g.owner === null ? "Unequipped" : names[g.owner],
@@ -781,7 +818,8 @@ export function Company({
                 )}
                 {current && (
                   <EquipmentDetails
-                    key={current.id + "-" + knight}
+                    key={current.id + "-" + knight + "-" + filter}
+                    filter={filter}
                     {...{ save, knight, update }}
                     g={current}
                   />

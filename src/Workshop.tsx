@@ -10,7 +10,7 @@ import {
   weaponNames,
   canEquip,
   gearName,
-  sets,
+  family,
   stats,
   type Save,
   type Gear,
@@ -133,7 +133,7 @@ function Smith({
             </button>
           </div>
           {tab === "hoard" ? (
-            <Hoard />
+            <Hoard save={save} update={update} />
           ) : !rework ? (
             <ForgeCatalog
               {...{ save, update, id, item }}
@@ -158,7 +158,7 @@ function Smith({
                 {!g && <option value="">Select gear</option>}
                 {save.gear.map((t, i) => (
                   <option key={t.id} value={t.id}>
-                    #{save.gear.length - i} · {sets[t.set]} {gearName(t)} +
+                    #{save.gear.length - i} · {family(t)} {gearName(t)} +
                     {t.plus} · {t.owner === null ? "Spare" : names[t.owner]}
                   </option>
                 ))}
@@ -192,8 +192,8 @@ function Smith({
                   ))}
                   {protectedItem(save, g) ? (
                     <p>
-                      Equipped items and saved loadouts are protected from
-                      dismantling and sale.
+                      Locked items, equipped items and saved loadouts are
+                      protected from dismantling and sale.
                     </p>
                   ) : (
                     <button
@@ -207,7 +207,7 @@ function Smith({
                         ask("");
                         tell(
                           "Dismantled " +
-                            sets[g.set] +
+                            family(g) +
                             " " +
                             gearName(g) +
                             " · +" +

@@ -1538,12 +1538,19 @@ test("Kingdoms replays gear hunts from afar at zero MP and persists the shared A
     path: ".cache/gear-hunts.jpg",
     animations: "disabled",
   });
-  await panel
+  const lair = panel
+    .locator("article")
+    .filter({ hasText: "Dragon lair" })
+    .first();
+  await expect(lair).toContainText("Cinder Signet · next victory");
+  await lair
     .getByRole("button", { name: "Replay · 1 AP · 0 MP" })
     .first()
     .click();
   await playOut(page);
   await expect(page.locator(".result")).toContainText("Gear hunt");
+  await expect(page.locator(".newTreasure")).toHaveCount(2);
+  await expect(page.locator(".result")).toContainText("Cinder Signet");
   await button(page, "Return to map").click();
   await expect(page.locator(".turnDock")).toContainText("0 MP");
   await page.reload();

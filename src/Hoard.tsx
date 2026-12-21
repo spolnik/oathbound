@@ -7,10 +7,18 @@ import {
   ZoomOut,
 } from "lucide-react";
 import "./hoard.css";
+import {
+  type Save,
+  type TreasureKey,
+  hoardProgress,
+  potency,
+  hoardChance,
+} from "./game";
+import type { Update } from "./ui";
 
 const pieces = [
   {
-    id: "coalheart",
+    id: "coalheart" as const,
     name: "Coalheart",
     kind: "Sword",
     lore: "The smith quenched the steel three times. The line down its heart still burns.",
@@ -20,17 +28,17 @@ const pieces = [
     pair: "Pair with a fast Cinder Signet wearer to kindle your target before you strike.",
   },
   {
-    id: "signet",
+    id: "signet" as const,
     name: "Cinder Signet",
     kind: "Ring",
     lore: "Two horns curl around the last coal carried out of the ruined forge.",
     ability: "Kindling",
     effect:
       "Your first critical strike each turn attempts to inflict Burn. The target can resist.",
-    pair: "Give this to a marksman with high critical chance and Accuracy to feed Coalheart.",
+    pair: "If a teammate carries Coalheart, kindle an unburned foe with two stacks. One survives their next turn.",
   },
   {
-    id: "reliquary",
+    id: "reliquary" as const,
     name: "Reliquary of Ash",
     kind: "Amulet",
     lore: "An obsidian shard hangs from the cage. It rings like a bell when someone draws on the flame.",
@@ -115,7 +123,10 @@ function Turntable({ piece }: { piece: (typeof pieces)[number] }) {
   );
 }
 
-export function Hoard() {
+export function InspectTreasure({ id }: { id: TreasureKey }) {
+  return <Turntable key={id} piece={pieces.find((p) => p.id === id)!} />;
+}
+export function Hoard({ save, update }: { save?: Save; update?: Update }) {
   const [piece, pick] = useState(pieces[0]);
   return (
     <section className="ashHoard" aria-label="Ashwing’s hoard">
@@ -127,7 +138,51 @@ export function Hoard() {
         <strong>{piece.ability}</strong>
         <p>{piece.effect}</p>
         <p className="relicPair">{piece.pair}</p>
-        <span>Preview only · These pieces don’t drop yet.</span>
+        <span>
+          Signature roll · {potency[piece.id].join("–")}%{" "}
+          {piece.id === "signet"
+            ? "before resistance. Only the strongest ring triggers."
+            : piece.id === "coalheart"
+              ? "of your max HP as Shield."
+              : "of their max HP. Only the strongest living wearer triggers."}
+        </span>
+        {save && update ? (
+          <div className="hoardTrack">
+            <span>
+              {save.gear.filter((g) => g.treasure === piece.id).length} owned ·{" "}
+              {save.kingdom
+                ? "Dragon lairs · " + hoardChance(true) * 100 + "%"
+                : "Dragon · " +
+                  hoardChance(false) * 100 +
+                  "% Normal · " +
+                  hoardChance(true) * 100 +
+                  "% Hard"}
+            </span>
+            <b>{hoardProgress(save)}</b>
+            <button
+              aria-pressed={save.hoard?.target === piece.id}
+              onClick={() =>
+                update((s) => {
+                  const h = (s.hoard ??= { wins: 0, misses: 0 });
+                  if (h.target === piece.id) delete h.target;
+                  else h.target = piece.id;
+                })
+              }
+            >
+              {save.hoard?.target === piece.id
+                ? "Clear target"
+                : "Target " + piece.name}
+            </button>
+            <span>
+              {save.hoard?.target
+                ? "Target stays selected until cleared."
+                : "Automatically targets a missing piece."}{" "}
+              Your usual drop is separate.
+            </span>
+          </div>
+        ) : (
+          <span>Dragon lairs · Choose a target in the Forge.</span>
+        )}
       </div>
       <div className="relicShelf">
         {pieces.map((p) => (
