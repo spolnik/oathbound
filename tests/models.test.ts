@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, vi } from "vitest";
-import { Box3, DoubleSide, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { furnace } from "../src/arena/furnace";
 import { mountBlade } from "../src/arena/coalheart";
@@ -688,6 +688,33 @@ test("every summon lands on the dais and keeps its two-handed grip", async () =>
   }
 });
 
+function checkBand(grip: Object3D, ring: Object3D, label: string) {
+  const glove = grip.children.find(
+    (o) => o instanceof Mesh && o.material.name.startsWith("Harness"),
+  ) as Mesh;
+  // The bore radius is 0.704. Probe inward from just inside the metal,
+  // clear of adjacent digits, across three slices of the ring finger.
+  for (const y of [-0.2, 0, 0.2]) {
+    const center = ring.localToWorld(new Vector3(0, y, 0));
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const edge = ring.localToWorld(
+        new Vector3(0.74 * Math.sin(a), y, 0.74 * Math.cos(a)),
+      );
+      const ray = new Raycaster(
+        edge,
+        center.clone().sub(edge).normalize(),
+        0,
+        center.distanceTo(edge),
+      );
+      const hit = ray.intersectObject(glove, false)[0];
+      expect(hit, label).toBeDefined();
+      const p = ring.worldToLocal(hit.point);
+      expect(Math.hypot(p.x, p.z), label).toBeGreaterThan(0.62);
+    }
+  }
+}
+
 test("Twin Adders fits around Rhaz’s third finger with Sunderspark equipped", async () => {
   const { mountJewelry } = await import("../src/arena/jewelry");
   const { mountRelic } = await import("../src/arena/relicArms");
@@ -702,26 +729,11 @@ test("Twin Adders fits around Rhaz’s third finger with Sunderspark equipped", 
   mountJewelry(root, 48, [makeJewel("adder", 4)], () => source);
   root.updateMatrixWorld(true);
   const grip = bone("GripR");
-  const glove = grip.children.find(
-    (o) => o instanceof Mesh && o.material.name.startsWith("Harness"),
-  ) as Mesh;
-  glove.material.side = DoubleSide;
   const ring = root.getObjectByName("Jewel7")!;
   const center = ring.getWorldPosition(new Vector3());
   const unit = 0.00265 * proportions(48).body;
   expect(grip.worldToLocal(center.clone()).y / unit).toBeCloseTo(6);
-  // Start inside the band so adjacent fingers cannot mask a gap. The
-  // leather should meet the bore (radius 0.704) all around the finger.
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    const edge = ring.localToWorld(new Vector3(Math.sin(a), 0, Math.cos(a)));
-    const ray = new Raycaster(center, edge.sub(center).normalize());
-    const hit = ray.intersectObject(glove, false)[0];
-    expect(hit).toBeDefined();
-    const radius = ring.worldToLocal(hit.point).length();
-    expect(radius).toBeGreaterThan(0.61);
-    expect(radius).toBeLessThan(0.76);
-  }
+  checkBand(grip, ring, names[48]);
 });
 
 test("both Signets encircle a real glove and the pendant stays attached through combat", async () => {
@@ -767,50 +779,50 @@ test("both Signets encircle a real glove and the pendant stays attached through 
       );
       const hit = ray.intersectObjects(plates, false)[0];
       const label = names[id] + " ring " + (n + 1);
+      checkBand(mounts[n], slot, label);
       expect(hit, label).toBeDefined();
       const depth = slot.worldToLocal(hit.point.clone()).z;
       expect(depth, label).toBeGreaterThan(0.52);
       expect(depth, label).toBeLessThan(1.02);
     }
-    for (const p of [0, 0.28, 0.53, 0.8, 1]) {
+    // A folded wrist can pass through the stone even when the ring stays
+    // rigidly attached. Probe both edges as well as the center at release.
+    function checkClearance(n: number, obstacles: Object3D[]) {
+      for (const x of [-0.35, 0, 0.35]) {
+        const start = jewels[n].localToWorld(new Vector3(x, 0, 2.4));
+        const end = jewels[n].localToWorld(new Vector3(x, 0, 0.62));
+        const ray = new Raycaster(
+          start,
+          end.clone().sub(start).normalize(),
+          0,
+          start.distanceTo(end),
+        );
+        expect(
+          ray.intersectObjects(obstacles, false).length,
+          names[id] + " ring " + (n + 1),
+        ).toBe(0);
+      }
+    }
+    const cuffs = [bone("ElbowR").children, bone("ElbowL").children];
+    for (const p of [0, 0.2, 0.28, 0.4, 0.45, 0.5, 0.53, 0.6, 0.7, 0.8, 1]) {
       animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
-      perform(rig, id, p);
+      perform(rig, id, p, 1, kit(id).at(-1));
       battleStance(rig, id, p);
       root.updateMatrixWorld(true);
       relative().forEach((v, n) =>
         expect(v.distanceTo(offsets[n]), names[id]).toBeLessThan(1e-6),
       );
+      cuffs.forEach((cuff, n) => checkClearance(n, cuff));
     }
     if (weaponFor(id) === "sword") {
-      // A sword wrist once folded far enough for the vambrace to pass
-      // through the knuckles. Sample the center and both edges in guard.
+      const pelt = rig.body.children.filter(
+        (o) => o instanceof Mesh && o.material.name.startsWith("Pelt"),
+      );
       for (const t of [0, 1.5, 4.2]) {
         animateRecruit(rig, t, 0, 0, 0, 0);
         battleStance(rig, id, 0, 0, 0, t);
         root.updateMatrixWorld(true);
-        for (const x of [-0.35, 0, 0.35]) {
-          const start = jewels[0].localToWorld(new Vector3(x, 0, 2.4));
-          const end = jewels[0].localToWorld(new Vector3(x, 0, 0.62));
-          const ray = new Raycaster(
-            start,
-            end.clone().sub(start).normalize(),
-            0,
-            start.distanceTo(end),
-          );
-          expect(
-            ray.intersectObjects(
-              [
-                ...bone("ElbowR").children,
-                ...rig.body.children.filter(
-                  (o) =>
-                    o instanceof Mesh && o.material.name.startsWith("Pelt"),
-                ),
-              ],
-              false,
-            ).length,
-            names[id],
-          ).toBe(0);
-        }
+        checkClearance(0, [...cuffs[0], ...pelt]);
       }
     }
     if (chest === bone("Head")) {
@@ -962,6 +974,8 @@ test("single axe gloves wrap the haft and cover the free fingertips", async () =
           : 0;
     // Normalize to the opposite glove. Both are tapered on slim rigs,
     // while dwarf hands are wider relative to their length.
+    // Undo the wider horizontal scale before projecting Ghor's diagonal haft.
+    const widthRatio = id === 44 ? 1.07 / proportions(id).body : 1;
     const length = -reach.min.y / 64;
     const depth = reach.max.z;
     for (const level of [-15, -5, 5, 15]) {
@@ -969,7 +983,8 @@ test("single axe gloves wrap the haft and cover the free fingertips", async () =
         far = 0;
       for (let i = 0; i < grip.count; i++) {
         const along =
-          grip.getX(i) * Math.sin(cant) - grip.getY(i) * Math.cos(cant);
+          (grip.getX(i) / widthRatio) * Math.sin(cant) -
+          grip.getY(i) * Math.cos(cant);
         if (Math.abs(along / length - level) > 2) continue;
         near = Math.min(near, grip.getZ(i));
         far = Math.max(far, grip.getZ(i));

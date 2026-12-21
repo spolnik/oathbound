@@ -179,3 +179,11 @@ The bows have individual limb curves, spans, bindings, tip shapes and a taut str
 Gareth and Ghor hold a diagonal shaft in their portraits. The Raider holds a shallower angle and Corvin carries his axe vertically. Build the closed glove with the same `axe_point` transform as the weapon. In guard, check the thumb points towards the head and the four knuckles wrap across the visible side of the haft. Rotate the model to both sides to check the flared cuff and the separate fingertips on the free hand. The elbow should clear the end of the handle through the cut.
 
 Rebuild Company, Lethwyn, Karth and Cinderclan for a shared glove change. Review 2, 7, 13, 22, 25, 31, 33, 40, 44, 48 and 55. The two-handed axes have separate constraints. Keep both palms on their shared grip.
+
+### Hands and rings
+
+Reviewed both ring slots on the 43 recruits, in game ID order (0–11, 17, 19–48), with the original weapon and its dungeon replacement. Twin Adders was on the right, North Star on the left. The shared glove rebuild also applies to the 16 opponents in these four Blender scenes.
+
+- Check the third finger of each glove in [gauntlet](../art/knights.py) against [finger](../src/arena/jewelry.ts). Open hands carry the band on the first straight segment. A closed hand carries it across the front of a straight weapon or on the exposed side of a hanging axe. Apply the diagonal axe rotation before scaling the body.
+- Inspect each hand at rest, in guard and at impact. Keep the archer’s string hand aligned with the forearm. Check the right cuff on Edric and Thorek as the shaft swings forward. Their wrists should remain 53 model units apart before body scaling.
+- Run `npx vitest run tests/models.test.ts` after rebuilding. The ring probes sample 12 directions at three positions inside the band. The stance checks cover the center and edges of each setting against the wearer’s forearm.

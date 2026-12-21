@@ -11,7 +11,7 @@ import { motions } from "./motion";
 function reach(
   { arm, elbow, hand }: Knight["arms"][number],
   target: Vector3,
-  side: number,
+  pole: Vector3,
   orientation: Quaternion,
 ) {
   const a = elbow.position.length(),
@@ -20,7 +20,7 @@ function reach(
   const d = axis.length();
   axis.normalize();
   const along = (d * d + a * a - b * b) / (2 * d);
-  const pole = new Vector3(side, -1, -0.38).projectOnPlane(axis).normalize();
+  pole.projectOnPlane(axis).normalize();
   const joint = pole
     .multiplyScalar(Math.sqrt(Math.max(0, a * a - along * along)))
     .addScaledVector(axis, along);
@@ -91,7 +91,7 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
     const mid = new Vector3(
       -0.052 * load,
       (0.07 + 0.33 * load + 0.06 * strike - 0.16 * follow) * scale,
-      0.42 + 0.13 * strike - 0.05 * load,
+      0.54 + 0.13 * strike - 0.05 * load,
     );
     const delta = shaft.applyQuaternion(toSpine).multiplyScalar(gap * 0.5);
     // Pull the shared midpoint in when the leading wrist reaches full
@@ -107,8 +107,12 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       );
       mid.z -= Math.max(0, offset.z - forward);
     }
-    reach(right, mid.clone().sub(delta), -1, q);
-    reach(left, mid.add(delta), 1, q);
+    // Keep the rear elbow low so its cuff clears the knuckles at impact.
+    // The wider dwarf shoulders need less outward flare.
+    const rear =
+      scale < 1 ? new Vector3(-0.1, -1, -1.1) : new Vector3(-0.5, -1, -0.75);
+    reach(right, mid.clone().sub(delta), rear, q);
+    reach(left, mid.add(delta), new Vector3(1, -1, -0.38), q);
   } else {
     // Bring the fist down in front of the elbow. Keeping the forearm
     // collinear with the haft drives the pommel into the wrist at impact.
@@ -261,7 +265,11 @@ export function battleStance(
     left.elbow.rotation.x -= 0.19 * ready;
     left.hand.rotation.x += (ranger ? 0.72 : 0.42) * ready;
     left.hand.rotation.z -= (ranger ? 0.46 : 0.1) * ready;
-    if (ranger) left.hand.rotation.y += 0.38 * ready;
+    if (ranger) {
+      left.hand.rotation.y += 0.38 * ready;
+      // Let the string hand follow the drawing forearm through release.
+      right.hand.rotation.x *= 0.48;
+    }
     if (k.role === "Mage") {
       right.elbow.rotation.y += 0.28 * ready;
       return;

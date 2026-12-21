@@ -52,8 +52,7 @@ function setting(source: T.Group | undefined, slot: number) {
 }
 
 // art/knights.py::gauntlet builds the ring finger as the third of four
-// paths. Use the base link on axe hands, clear of the vambrace, and the
-// middle link on other gloves, before applying the baked race proportions.
+// paths. Match the grip rotation before applying baked race proportions.
 function finger(
   grip: T.Object3D,
   id: number,
@@ -93,25 +92,19 @@ function finger(
   socket.add(piece);
   const axis = new T.Vector3(),
     face = new T.Vector3();
-  let radius = axe ? 6.55 : open ? 5 : 6.18;
+  // The straight span of each third finger in art/knights.py::gauntlet,
+  // expressed in grip coordinates before body and armor scaling.
+  const radius = open ? 5.85 : axe ? 5.82 : 5.62;
   if (open) {
-    if (axe) piece.position.set(5.5, -32.25, -4.6);
-    else piece.position.set(-1.6 * s, -38.55, -3.8);
-    if (axe) axis.set(3, 14, -1);
-    else axis.set(5.5 * s, 10.2, 0);
+    piece.position.set(5.5 * s, -32.25, -5.6);
+    axis.set(3 * s, 14, -1);
     face.set(s, 0, 0);
-  } else if (id === 48) {
-    // Match the straight third finger link of Rhaz's hanging axe glove.
-    radius = 5.82;
+  } else if (axe) {
     piece.position.set(-18.5, -6, -0.5);
     axis.set(-1, 0, 15);
     face.set(-15, 0, -1);
-  } else if (axe) {
-    piece.position.set(-15.1, -3.95, 12);
-    axis.set(5, 2, 10);
-    face.set(-1, 0, 0.5);
   } else {
-    piece.position.set(s * 5, -4.1, 17);
+    piece.position.set(s * 5, -4.9, 17);
     axis.set(-16 * s, -2, 2);
     face.set(0, 0, 1);
   }

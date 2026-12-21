@@ -2764,21 +2764,18 @@ def gauntlet(x, y, z, s, open_hand):
             )
             orb(harness, *p, r + 0.6, r + 0.6, r + 0.6, (887, 462, 589, 339), 9)
         tip = size[-1]
-        if single_axe:
-            orb(
-                harness,
-                *path[-1],
-                tip + 0.55,
-                tip + 0.55,
-                tip + 0.55,
-                (887, 446, 685, 335),
-                9,
-            )
-        else:
-            orb(WOOD, *path[-1], tip, tip, tip, n=9)
+        orb(
+            harness,
+            *path[-1],
+            tip + 0.55,
+            tip + 0.55,
+            tip + 0.55,
+            (887, 446, 685, 335),
+            9,
+        )
 
-    if not open_hand and s < 0 and fitting and fitting.id == 48:
-        # Rhaz's closed right glove. The hanging axe inverts Y and Z after
+    if single_axe and not open_hand:
+        # Closed right glove. The hanging axe inverts Y and Z after
         # construction. Leave a channel for both the haft and a worn ring.
         steel = (887, 443, 768, 400)
         orb(harness, x + 7, y, z - 10, 12, 21, 12, steel, 18)
@@ -2831,11 +2828,11 @@ def gauntlet(x, y, z, s, open_hand):
         )
         return
 
-    if open_hand and single_axe:
+    if open_hand:
         # A relaxed guard. The heel of the palm fills the flared cuff and
         # the outer two fingers fold in first. Keep a web between thumb
         # and forefinger instead of planting the thumb on the wrist.
-        orb(harness, x, y + 11, z, 16, 26, 22, (887, 443, 857, 435), 16)
+        orb(harness, x, y + 10, z, 15, 22, 21, (887, 443, 857, 435), 16)
         for t in (0, 1):
             loft(
                 harness,
@@ -2852,21 +2849,26 @@ def gauntlet(x, y, z, s, open_hand):
                 16,
             )
         for i in range(4):
-            q = z + 16.9 - 11 * i
-            reach = (35, 39, 35, 29)[i]
+            q = z + 18.3 - 12.2 * i
+            reach = (35, 39, 35, 29)[i] if single_axe else (34, 38, 35, 29)[i]
             h = y + 27 - abs(i - 1) * 1.75
             fx = x + s * (9 - i)
+            # Keep the first link straight beneath the ring, then curl the
+            # fingertips in sequence. Bowstrings need a shallower curl.
+            bend = 1 if single_axe else 0.76
+            scale = (0.96, 1, 1, 0.86)[i]
             finger(
                 [
                     (fx, h, q),
                     (fx - s * (1 + i), h + reach * 0.4, q + 1),
-                    (fx - s * (10 + i * 2), h + reach * 0.72, q + 0.3),
-                    (fx - s * (20 + i * 2), h + reach * (0.86 - 0.05 * i), q - 1),
-                    (fx - s * (26 + i), h + reach * (0.75 - 0.075 * i), q - 2),
+                    (fx - s * (10 + i * 2) * bend, h + reach * 0.72, q + 0.3),
+                    (fx - s * (20 + i * 2) * bend, h + reach * (0.86 - 0.05 * i), q - 1),
+                    (fx - s * (26 + i) * bend, h + reach * (0.75 - 0.075 * i), q - 2),
                 ],
-                [6.1, 5.7, 5.1, 4.7, 4.2],
+                [r * scale for r in (5.45, 5.05, 4.65, 4.2, 3.8)],
             )
-            orb(trim, fx + s * 5.7, h - 1, q, 2, 2, 2, n=6)
+            if not leather:
+                orb(trim, fx + s * 5.65, h - 1, q, 1.6, 1.6, 1.6, n=7)
         finger(
             [
                 (x - s * 4, y + 11, z + 12),
@@ -2877,76 +2879,36 @@ def gauntlet(x, y, z, s, open_hand):
             [9, 8, 6.8, 5.4],
         )
         return
-    if open_hand:
-        orb(WOOD, x, y + 9, z, 15, 24, 21, n=16)
-        orb(harness, x + s * 6, y + 9, z, 12, 21, 21, (887, 443, 855, 441), 18)
-        for i in range(4):
-            q = z + 14.4 - 9.6 * i
-            reach = (29, 33, 30, 24)[i]
-            h = y + 20 - abs(i - 1) * 1.3
-            fx = x + s * (6 - i)
-            finger(
-                [
-                    (fx, h, q),
-                    (fx - s * 1.5, h + reach * 0.44, q + 1),
-                    (fx - s * (6 + i), h + reach * 0.78, q + 1),
-                    (fx - s * (13 + i), h + reach * 0.91, q + 0.5),
-                ],
-                [5.4, 4.7, 4.2, 3.8],
-            )
+
+    # Straight weapons. Stagger the middle knuckles and taper the little
+    # finger. The third finger has a clear span between its two joints.
+    orb(WOOD, x + s * 9, y, z - 6, 17, 24, 16, n=16)
+    orb(harness, x + s * 16, y, z - 3, 10, 23, 18, (887, 443, 855, 442), 16)
+    for i, level in enumerate((-17, -5.7, 5.9, 17.4)):
+        h = y + level
+        taper = (0, 0.8, 0, -1.7)[i]
+        scale = (0.97, 1, 1, 0.87)[i]
         finger(
             [
-                (x - s * 2, y + 2, z + 16),
-                (x - s * 7, y + 11, z + 23),
-                (x - s * 13, y + 20, z + 23),
-                (x - s * 15, y + 25, z + 19),
+                (x + s * 18, h, z + 4),
+                (x + s * (13 + taper), h - 2, z + 16 + taper),
+                (x - s * (3 + taper), h, z + 18 + taper),
+                (x - s * (13 + taper), h + 1, z + 12),
+                (x - s * (16 + taper), h + 1, z + 3 - taper),
             ],
-            [8, 7.3, 5.9, 4.5],
-        )
-        return
-    if single_axe:
-        # Close the back of the fist behind the haft. Articulated plates
-        # keep the heel of the hand covered even in the overhead swing.
-        orb(harness, x + s * 8, y, z - 8, 17, 23, 17, (887, 443, 820, 439), 16)
-        for j in range(3):
-            a = y - 14 + j * 12
-            cord(
-                harness,
-                [
-                    (x + s * 18, a, z - 6),
-                    (x + s * 13, a, z - 17),
-                    (x, a, z - 19),
-                    (x - s * 9, a, z - 10),
-                ],
-                [8, 9, 8, 7],
-                8,
-                (887, 443, 849, 441),
-            )
-    else:
-        orb(WOOD, x + s * 9, y, z - 4, 17, 25, 20, n=16)
-    orb(harness, x + s * 17, y, z - 2, 11, 24, 19, (887, 443, 855, 442), 16)
-    for i in range(4):
-        h = y - 14.9 + i * 10
-        finger(
-            [
-                (x + s * 18, h, z + 6),
-                (x + s * 13, h - 2, z + 16),
-                (x - s * 3, h, z + 18),
-                (x - s * 13, h + 2, z + 12),
-                (x - s * 16, h + 2, z + 5),
-            ],
-            [6.3, 5.8, 5.2, 4.6, 4.1],
+            [r * scale for r in (5.6, 5.15, 4.9, 4.45, 3.85)],
         )
         if not leather:
-            orb(trim, x + s * 20, h - 1, z + 12, 1.56, 1.65, 1.65, n=7)
+            orb(trim, x + s * (19 + taper), h - 1, z + 12, 1.45, 1.5, 1.5, n=7)
     finger(
         [
-            (x - s * 9, y - 12, z - 7),
-            (x - s * 19, y - 15, z + 7),
-            (x - s * 13, y - 17, z + 20),
-            (x + s * 1, y - 8, z + 23),
+            (x - s * 7, y - 10, z - 9),
+            (x - s * 17, y - 15, z + 3),
+            (x - s * 15, y - 17, z + 16),
+            (x - s * 8, y - 15, z + 22),
+            (x + s * 1, y - 9, z + 23),
         ],
-        [9, 8, 7.5, 5.2],
+        [8.6, 7.6, 6.5, 5.8, 4.85],
     )
 
 
