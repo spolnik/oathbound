@@ -317,6 +317,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Rebuilt [16 shields and the Magma Titan’s furnace maul](docs/model-review.md#graphics-4-shields-and-the-furnace-maul). Fitted heraldry and leather backs, checked hand and face clearance during blocks, animated flames and embers, and improved Gallery framing. Reopened five packed Blender scenes and reviewed all 17 turns, stances and skills. Passed 649 unit tests, 17 browser scenarios and the production build ([67ca06e](https://github.com/spolnik/oathbound/commit/67ca06e)).
 
+- [x] Graphics 4 · Gave [61 fighters personal weapons](docs/model-review.md#graphics-4-personal-weapons). Fitted 15 swords, 14 axes, 15 bows and 17 staffs. Adjusted the guard poses to show the blade faces and checked cutting direction at impact. Reviewed turns and skills, reloaded six packed Blender scenes and tested weapon profiles and bowstrings. Passed 650 unit tests, 22 browser scenarios and the production build ([299f198](https://github.com/spolnik/oathbound/commit/299f198)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
