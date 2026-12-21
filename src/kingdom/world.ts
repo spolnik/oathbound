@@ -303,7 +303,33 @@ export type Lord = {
 };
 import { guardLevel, tolls, tunnelLinks, expanded } from "./underroads";
 import { clearChamber, passages, sentries, type Underground } from "./depths";
+import {
+  barred,
+  borderRoads,
+  credit,
+  discover,
+  landmarks,
+  updateBorders,
+  venues,
+  type RealmRecord,
+  type Trial,
+} from "./renown";
+import {
+  enterTrial,
+  opposition,
+  settleTrial,
+  restriction,
+  season,
+} from "./trials";
+import {
+  construct,
+  courtDawn,
+  deepClaim,
+  deepRoad,
+  bargain,
+} from "./deepCourt";
 export type Challenge = {
+  trial?: Trial;
   bell?: boolean;
   drake?: number;
   breach?: { health: number[]; camp?: number };
@@ -362,6 +388,7 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
 export type World = {
+  renown?: [RealmRecord, RealmRecord];
   fieldPlans?: FieldPlan[];
   roll?: Roll;
   bells?: Bells;
@@ -455,17 +482,19 @@ export const siegeWins = (w: World, s: Side) =>
       ? -5
       : 0);
 export const ready = (w: World, s: Side) =>
-  w.road
-    ? siegeRight(w, s)
-    : canSiege(w, s) &&
-      ashAccess(w, s) &&
-      palaceAccess(w, s) &&
-      siegeWeather(w, s) &&
-      (!w.bells || s !== 0 || w.bells.rescued.length >= 2) &&
-      w.sides[s].wins >= siegeWins(w, s) &&
-      holdings(w, s) >= 5 &&
-      ((!!w.cinder && s === 0) ||
-        w.sides[s].seals.length >= campaign[w.chapter].target);
+  w.renown && w.renown[s].opened.length < 5
+    ? false
+    : w.road
+      ? siegeRight(w, s)
+      : canSiege(w, s) &&
+        ashAccess(w, s) &&
+        palaceAccess(w, s) &&
+        siegeWeather(w, s) &&
+        (!w.bells || s !== 0 || w.bells.rescued.length >= 2) &&
+        w.sides[s].wins >= siegeWins(w, s) &&
+        holdings(w, s) >= 5 &&
+        ((!!w.cinder && s === 0) ||
+          w.sides[s].seals.length >= campaign[w.chapter].target);
 export const leader = (w: World, s: Side) =>
   s === 0 ? "Your company" : names[campaignFor(w).enemy];
 export const wounded = (w: World, s: Side, id: number) =>
@@ -590,7 +619,8 @@ function recallCompany(w: World, side: Side) {
 export function usePower(w: World, s: Side, to?: number) {
   const p = w.sides[s],
     from = p.position;
-  if (to !== undefined && protectedSite(w, s, to)) return false;
+  if (to !== undefined && (barred(w, s, to) || protectedSite(w, s, to)))
+    return false;
   if (!invoke(w, s, to)) return false;
   if (p.position !== from) {
     revealArmy(p);
@@ -681,8 +711,8 @@ export function navigation(w: World, s: Side) {
   blocked.add(gate);
   const supply = supplies(w, s);
   const supplied = provisioned(w, s, supply);
-  const roads = winterRoads(w, board, allowed);
-  const tunnels = tunnelLinks(w, board);
+  const roads = borderRoads(w, s, board, winterRoads(w, board, allowed));
+  const tunnels = deepRoad(w, s, board) ?? tunnelLinks(w, board);
   const routes = search(
     board,
     p.position,
@@ -698,7 +728,7 @@ export function navigation(w: World, s: Side) {
   );
   const recovery = marchRecovery(w, p);
   const plan = (id: number) => {
-    if (occupied.has(id) || protectedSite(w, s, id)) return;
+    if (barred(w, s, id) || occupied.has(id) || protectedSite(w, s, id)) return;
     const itinerary = routes.course(id, left(p), allowance(p), recovery);
     if (itinerary)
       while (itinerary.today.length && occupied.has(itinerary.today.at(-1)!))
@@ -1218,6 +1248,8 @@ export function gateTeam(p: Lord) {
   return fieldTeam(p.garrison ?? []);
 }
 export function foes(w: World, challenge: Challenge) {
+  if (challenge.trial)
+    return opposition(w, challenge.attacker, challenge.trial).foes;
   const { type, attacker, at } = challenge;
   if (type === "border")
     return fieldTeam(w.sides[challenge.foreign ?? flag(w, at)!].save.team);
@@ -1410,6 +1442,47 @@ export function makeBattle(
   random = Math.random,
 ) {
   const { at, type, attacker } = challenge;
+  if (challenge.trial) {
+    const t = challenge.trial,
+      company = w.sides[attacker],
+      save = company.save,
+      enemy = opposition(w, attacker, t);
+    const tactics = prepare(w, attacker, at, save.team, t.venue === 7);
+    if (t.venue === 1) {
+      tactics.terrain = "Battlements";
+      tactics.opponent = enemy.formation;
+    }
+    const strength =
+      t.venue === 1
+        ? 1.27 - t.step * 0.005
+        : t.venue === 0
+          ? 0.73 + t.step * 0.002
+          : t.venue === 8
+            ? 1
+            : 0.86;
+    return createBattle(
+      t.venue === 8 && t.step === 2
+        ? { ...save, dragon: 15, dragonHard: true }
+        : save,
+      t.step - 1,
+      random,
+      t.venue === 0 ? "Tower" : t.venue === 8 ? "Dragon" : "Campaign",
+      null,
+      {
+        ...enemy,
+        tactics,
+        venue: t.venue,
+        orders: careerOrders(company, save.team, true),
+        bonus: (id, friendly) => {
+          if (!friendly) return { health: strength, attack: strength };
+          const bonus = companyBonus(w, attacker, id, save.team);
+          if (t.venue === 7 && w.renown![attacker].works.includes(3))
+            bonus.health *= 1.2;
+          return bonus;
+        },
+      },
+    );
+  }
   if (type === "border")
     return frontierBattle(
       w,
@@ -1495,6 +1568,20 @@ export function makeBattle(
         ...seasonOrders(w, ally, duel ? 1 : undefined),
         ...(challenge.replay ? [] : foreignAid(w, ally, at, true)),
         ...(duel ? foreignAid(w, 1, at, false) : []),
+        ...(type === "field"
+          ? ([0, 1] as const).flatMap((s) =>
+              w.renown?.[s].clans?.includes(2)
+                ? [
+                    {
+                      label: "Obsidian Court",
+                      friendly: s === 0,
+                      effects: ["shield" as const],
+                      turns: 2,
+                    },
+                  ]
+                : [],
+            )
+          : []),
         ...careerOrders(company, save.team, true),
         ...(duel ? careerOrders(w.sides[1], lineup, false) : []),
       ],
@@ -1515,7 +1602,10 @@ export function makeBattle(
       rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
       bonus: (id, friendly) => {
         const s = friendly ? ally : duel ? 1 : defender;
-        const walls = !below && at === home[s] ? wallBonus(w.sides[s]) : 0;
+        const walls =
+          !below && at === home[s]
+            ? wallBonus(w.sides[s]) + (w.renown?.[s].works.includes(3) ? 10 : 0)
+            : 0;
         return companyBonus(
           w,
           s,
@@ -1530,7 +1620,9 @@ export function makeBattle(
 function claim(w: World, s: Side, i: number, cleared = false) {
   const v = siteAt(w, i)!,
     p = w.sides[s];
+  discover(w, s, i);
   if (p.contract?.stage === "map" && p.contract.target === i) {
+    credit(w, s, "quest", "moon", "Recovered the Moonshard");
     p.contract.stage = "done";
     findRelic(p, 3);
     note(w, leader(w, s) + " unearthed the Moonshard.");
@@ -1541,6 +1633,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
       });
   }
   if (production[v.kind] && v.owner !== s) {
+    credit(w, s, "estate", i, sites[v.kind] + " · " + v.name);
     if (v.owner !== null && readSociety(w, s).house === "goblin") {
       const treasury = w.sides[v.owner].save;
       const stolen = Math.min(140, treasury.gold);
@@ -1571,8 +1664,11 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     (cleared || !weekly.includes(v.kind)) &&
     v.kind === campaign[w.chapter].aim &&
     !p.seals.includes(i)
-  )
+  ) {
     p.seals.push(i);
+    if (p.seals.length >= campaign[w.chapter].target)
+      credit(w, s, "quest", "seals", "Secured the realm’s seals");
+  }
   if (
     s === 0 &&
     w.hall?.rescueAt === i &&
@@ -1626,6 +1722,7 @@ export function emerge(w: World, retreat = false) {
   const exit = retreat ? a.entry : passages(w)[a.node].surface;
   if (
     exit === undefined ||
+    barred(w, 0, exit) ||
     protectedSite(w, 0, exit) ||
     (exit !== a.entry && p.companies?.some((c) => c.position === exit))
   )
@@ -1659,7 +1756,12 @@ function engageGuard(
   trace?: number[],
 ) {
   const a = roadGuard(w, 1, from, nav.roads, nav.areas);
-  if (!a || encounterAt(w, 1, a.position) !== "field") return false;
+  if (
+    !a ||
+    barred(w, 1, a.position) ||
+    encounterAt(w, 1, a.position) !== "field"
+  )
+    return false;
   const enemy = w.sides[1];
   if (enemy.position !== from) trace?.push(from);
   trace?.push(a.position);
@@ -1774,6 +1876,7 @@ export function march(
 }
 
 export function battleTitle(w: World, q: Challenge) {
+  if (q.trial) return opposition(w, q.attacker, q.trial).title;
   const v = siteAt(w, q.at)!;
   if (q.drake !== undefined) return wings[q.drake].name + " · " + v.name;
   if (q.bell) return "The buried bell · " + v.name;
@@ -1808,6 +1911,7 @@ export function battleTitle(w: World, q: Challenge) {
   return sites[v.kind] + " · " + v.name;
 }
 export type Spoils = {
+  honour?: string;
   outgrown?: boolean;
   relic?: number;
   gold: number;
@@ -1837,7 +1941,7 @@ export function rewards(w: World, q: Challenge, victor?: Side): Spoils {
   const v = siteAt(w, q.at)!,
     duel = rivalFight(w, q);
   const repeat =
-    w.grand &&
+    (w.grand || !!w.renown) &&
     q.type === "neutral" &&
     q.underground === undefined &&
     hunting(w, q) === undefined &&
@@ -1880,7 +1984,9 @@ export function rewards(w: World, q: Challenge, victor?: Side): Spoils {
     gold:
       (hunting(w, q) !== undefined ? 440 : duel ? 220 : 70 + v.level * 12) +
       (w.portents?.index === 2 ? 100 : 0),
-    xp: xp + (w.portents?.index === 6 ? 60 : 0),
+    xp:
+      (w.renown ? Math.round(xp * 0.51) : xp) +
+      (w.portents?.index === 6 ? 60 : 0),
     ...(outgrown ? { outgrown } : {}),
     gems: duel ? 80 : v.kind === "T" ? 180 : v.kind === "R" ? 90 : 30,
     ore: (!duel && v.kind === "F" ? 14 : 4) + (w.portents?.index === 2 ? 6 : 0),
@@ -1962,6 +2068,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   // rival's autonomous hunts and militia fights also pass through settle.
   if (q.attacker === 0 || rivalFight(w, q))
     recordBattle(w, fight.ids, fight.won);
+  if (q.trial) return settleTrial(w, q.attacker, q.trial, fight.won);
   if (q.type === "border") {
     const reward = resolveFrontier(w, q, fight, (t) => note(w, t));
     if (reward && !q.incoming) claim(w, q.attacker, q.at, true);
@@ -2224,8 +2331,25 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       (h, i) => !h && (duel && victor === 1 ? i < 4 : i >= 4),
     ).length;
   const reward = rewards(w, q, victor);
+  if (w.renown) {
+    if (type === "neutral" && q.underground === undefined) {
+      credit(w, victor, "neutral", at, "Cleared " + locationName(w, at));
+      if (v?.kind === "D") {
+        w.renown[victor].dragon = Math.max(1, w.renown[victor].dragon);
+        credit(w, victor, "dragon", 1, "Defeated Ashwing");
+      }
+    }
+    if (type === "field")
+      credit(
+        w,
+        victor,
+        "commander",
+        activeId(w.sides[loser]),
+        "Defeated a rival commander",
+      );
+  }
   if (
-    (w.grand || v?.kind === "F" || v?.kind === "D") &&
+    (w.grand || w.renown || v?.kind === "F" || v?.kind === "D") &&
     q.type === "neutral" &&
     q.underground === undefined &&
     hunting(w, q) === undefined &&
@@ -2270,7 +2394,7 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   );
   for (const army of reinforcements)
     awardPartyXp({ ...save, team: army.team }, Math.floor(reward.xp / 2));
-  if (duel && (victor === 0 || (w.grand && type === "field"))) {
+  if (duel && (victor === 0 || ((w.grand || w.renown) && type === "field"))) {
     const rival = w.sides[loser].save;
     const taken = rival.gear.filter(
       (g) =>
@@ -2381,8 +2505,17 @@ function* upkeep(w: World) {
       else if (!p.built.includes(id)) p.built.push(id);
       else (p.upgrades ??= {})[id] = target;
       note(w, leader(w, s) + " completed " + name + " · Tier " + target + ".");
+      credit(
+        w,
+        s,
+        id === keepId ? "keep" : "building",
+        id + "-" + target,
+        name + " · Tier " + target,
+      );
       delete p.work;
     }
+    courtDawn(w, s);
+    updateBorders(w, s);
     const income = daily(w, s);
     civicDawn(w, s);
     envoyDawn(w, s);
@@ -2497,7 +2630,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   );
   if (nextBuild !== undefined) {
     // When construction would stall, price the entire shortfall before buying.
-    if (w.grand && !p.work) {
+    if ((w.grand || w.renown) && !p.work) {
       const q = project(p, nextBuild);
       const goods = ["wood", "stone"] as const;
       const orders = goods.flatMap((g) =>
@@ -2858,6 +2991,11 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       if (detached.supply[0].includes(at) && w.map[at].owner !== 1) return 72;
       return advance(at);
     }
+    if (w.renown) {
+      const i = landmarks(1).indexOf(at);
+      if (i >= 0 && !w.renown[1].discovered.includes(i))
+        return i < 3 ? 120 : 72;
+    }
     if (cargoAt(w, 0, at) && observed(w, 1, at)) return 52;
     if (p.contract?.stage === "map" && at === p.contract.target) return 28;
     if (castleTown(w.chapter, at) && w.map[at].owner !== 1) return 18;
@@ -3141,21 +3279,73 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   };
   delete w.sides[1].fieldHealth;
   govern(w, 1);
+  if (w.renown) {
+    const r = w.renown[1];
+    updateBorders(w, 1);
+    for (let i = 0; i < 4; i++) construct(w, 1, i);
+    if (deepClaim(w, 1)) return;
+    if (r.influence >= 13 || ![2, 4].includes(w.chapter))
+      bargain(w, 1, Math.floor(w.day / 3) % 3);
+    const run = (i: number, special?: Trial["special"]) => {
+      if (!enterTrial(w, 1, i, (w.chapter + w.day) % 2 === 0 ? 0 : 1, special))
+        return false;
+      const sim = makeBattle(w, w.pending!);
+      while (sim.turn) sim.advance();
+      settle(w, sim);
+      return sim.won;
+    };
+    const compete =
+      r.rank > 1 &&
+      (r.rank > 75
+        ? w.day % 2 === 0
+        : r.rank > 25
+          ? w.day % 3 === 0
+          : w.day % 4 === 0);
+    if (
+      r.discovered.includes(1) &&
+      (compete || !r.discovered.some((i) => i !== 1 && !restriction(w, 1, i)))
+    ) {
+      yield {
+        side: 1,
+        captain: w.sides[1].save.team[0],
+        action: "Crown Arena · #" + r.rank,
+      };
+      if (r.best < 100 && r.defended < season(w)) run(1, "defence");
+      if (w.day % 7 === 0) run(1, "tournament");
+      for (let bout = 0; bout < 3; bout++) if (!run(1)) break;
+    }
+    const route =
+      r.floor < 10
+        ? [0, 2, 7, 3, 4, 8]
+        : r.chapters[0] < 12
+          ? [2, 0, 7, 3, 4, 8]
+          : r.floor < 30
+            ? [0, 7, 3, 4, 8]
+            : [7, 3, 4, 5, 6, 8, 0];
+    const next = route.find(
+      (i) => !restriction(w, 1, i) && (r.lost !== i || w.day % 3 === 0),
+    );
+    if (next !== undefined) {
+      yield { side: 1, captain: w.sides[1].save.team[0], action: venues[next] };
+      run(next);
+    }
+  }
   const p = w.sides[1];
   // The eastern campaign is a replay challenge. Both crowns move every day.
-  const musterUntil = w.mandate
-    ? 0
-    : w.winter
-      ? 14
-      : w.emerald || w.karth || w.cinder
-        ? w.veteran
-          ? 10
-          : 14
-        : w.veteran
-          ? 0
-          : w.road || w.bells
-            ? 4
-            : 32 - w.chapter * 2;
+  const musterUntil =
+    w.mandate || w.renown
+      ? 0
+      : w.winter
+        ? 14
+        : w.emerald || w.karth || w.cinder
+          ? w.veteran
+            ? 10
+            : 14
+          : w.veteran
+            ? 0
+            : w.road || w.bells
+              ? 4
+              : 32 - w.chapter * 2;
   if (
     w.day % 2 === 0 &&
     w.day <= musterUntil &&
@@ -3187,6 +3377,7 @@ export function finishBattle(w: World, fight: LiveBattle) {
 export function honours(w: World) {
   const p = w.sides[0];
   return [
+    w.winner === 0 && w.renown?.[0].deepVictory && "Deep crown",
     w.winner === 0 &&
       (w.mandate?.peace
         ? "Keeper of the accord"

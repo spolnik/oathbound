@@ -1,6 +1,6 @@
 import { heal } from "./injuries";
 import { promotion, promote, school } from "./promotions";
-import { attributes, knightLevel, names, roles } from "../game";
+import { oath, attributes, knightLevel, names, roles } from "../game";
 import type { World, Lord } from "./world";
 import type { Side } from "./realms";
 import type { FieldOrder } from "../combat";
@@ -175,6 +175,15 @@ export function careerOrders(p: Lord, team: number[], friendly: boolean) {
   const orders: FieldOrder[] = [];
   for (const id of team) {
     const c = p.legacy?.careers[id];
+    const form = oath(p.save, id);
+    if (form)
+      orders.push({
+        unit: id === 10 ? undefined : id,
+        friendly,
+        effects: [form.effect],
+        turns: form.turns,
+        label: names[id] + " · " + form.name,
+      });
     const veteran = promotion(p.save, id);
     if (veteran?.effect) {
       const unit =

@@ -351,6 +351,16 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 ## In progress
 
+### [Wars of Renown](docs/reputation.md)
+
+- [ ] Shared reputation ledger, five borders, intelligence and gate announcements across six realms.
+- [ ] Discoverable venues, army commitments and rival competition.
+- [ ] Tower ascent, elemental checkpoints and summit rewards.
+- [ ] Ranked arena, tournaments, defence and champion honours.
+- [ ] Five branching map adventures with lasting rewards.
+- [ ] Underkeep settlement, industry, expeditions and alternate victory.
+- [ ] Campaign pacing, compatibility, browser review and local release.
+
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
 ## Next

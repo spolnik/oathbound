@@ -20,6 +20,7 @@ import {
   names,
   ranks,
   heroes,
+  oath,
   roles,
   house,
   houses,
@@ -591,12 +592,15 @@ export function Company({
       ) : (
         <div className="workbench" ref={content}>
           <section
-            className={"loadout r" + ranks[knight]}
+            className={
+              "loadout r" + (oath(save, knight)?.rank ?? ranks[knight])
+            }
             aria-label="Knight equipment"
           >
             <div className="identity">
               <small>
-                {rarity[ranks[knight]]} · {houses[house[knight]]}
+                {rarity[oath(save, knight)?.rank ?? ranks[knight]]} ·{" "}
+                {oath(save, knight)?.name ?? houses[house[knight]]}
               </small>
               <h1>{names[knight]}</h1>
               <div>
@@ -850,7 +854,15 @@ export function Company({
             ) : showSkills === "mastery" ? (
               <Mastery save={save} id={knight} update={update} />
             ) : showSkills ? (
-              <SkillBook id={knight} />
+              <>
+                {oath(save, knight) && (
+                  <p className="warGain">
+                    <b>{oath(save, knight)!.name}</b> ·{" "}
+                    {oath(save, knight)!.description}
+                  </p>
+                )}
+                <SkillBook id={knight} />
+              </>
             ) : (
               <KnightInfo
                 key={knight}

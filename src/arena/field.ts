@@ -9,10 +9,11 @@ import { floorReflection } from "./reflection";
 // The route and the art have different indices. A dungeon can be attacked
 // from any kingdom. The same holds for both dragon coats.
 export function groundName(
-  fight: Pick<LiveBattle, "mode" | "hard" | "frames">,
+  fight: Pick<LiveBattle, "mode" | "hard" | "frames" | "venue">,
   chapter: number,
 ) {
-  if (fight.frames[0].siege || fight.mode === "Tower") return;
+  if (fight.frames[0].siege || (fight.mode === "Tower" && fight.venue !== 0))
+    return;
   if (fight.mode === "Dragon") return fight.hard ? "obsidian" : "ashwing";
   return scenery[chapter];
 }

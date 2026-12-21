@@ -1,3 +1,4 @@
+import { validWar } from "./renown";
 import { validGoldsmith, validJewel } from "../gems";
 import { validMandate } from "./counterclaim";
 import { validReign } from "./reign";
@@ -97,7 +98,8 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
   )
     return damaged();
-  if (!validReign(w) || !validContest(w) || !validMandate(w)) return damaged();
+  if (!validWar(w) || !validReign(w) || !validContest(w) || !validMandate(w))
+    return damaged();
   const plans = w.fieldPlans;
   if (
     plans !== undefined &&

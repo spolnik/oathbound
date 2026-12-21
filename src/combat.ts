@@ -106,6 +106,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  venue?: number;
   // Health at the breach, indexed by battlefield slot (both companies can attack).
   initialHealth?: number[];
   tactics?: Tactics;
@@ -1274,6 +1275,7 @@ export function createBattle(
     gear,
     spent,
     ids,
+    venue: field?.venue,
     hard: hardTrial(save, mode),
     mode,
     units,

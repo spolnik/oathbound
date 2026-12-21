@@ -25,7 +25,11 @@ export const terrains = {
   Caverns: { cells: [2, 3], attack: false },
 } as const;
 export type Terrain = keyof typeof terrains;
-export type Tactics = { terrain: Terrain; slots: number[] };
+export type Tactics = {
+  terrain: Terrain;
+  slots: number[];
+  opponent?: number[];
+};
 export type Goal = {
   type: "Hold" | "Break";
   target: number;
@@ -121,9 +125,10 @@ export function setup(tactics: Tactics, ids: number[]) {
     slots.push(
       ...deploy(
         ids.slice(i, i + 4),
-        tactics.terrain === "High ground"
-          ? layouts.Spearhead
-          : layouts["Shield wall"],
+        tactics.opponent ??
+          (tactics.terrain === "High ground"
+            ? layouts.Spearhead
+            : layouts["Shield wall"]),
       ),
     );
   const hold =

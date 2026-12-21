@@ -594,6 +594,7 @@ export function awardHoard(
 export type Gear = {
   jewel?: Casting;
   treasure?: TreasureKey;
+  regalia?: "Meridian" | "Nightglass" | "Crown of Cinders" | "Fell Standard";
   roll?: number;
   locked?: boolean;
   inscription?: import("./kingdom/treasure").Inscription;
@@ -614,6 +615,7 @@ export const weaponOf = (g: Gear) =>
     ? (g.weapon ?? (g.owner === null ? undefined : weaponFor(g.owner)))
     : undefined;
 export const gearName = (g: Gear) => {
+  if (g.regalia) return g.regalia;
   if (g.jewel) return castings[g.jewel].name;
   if (g.treasure) return treasureNames[g.treasure];
   const w = weaponOf(g);
@@ -629,7 +631,36 @@ export function canEquip(g: Gear, id: number) {
     g.slot !== weaponSlot || (!!weaponFor(id) && (!w || w === weaponFor(id)))
   );
 }
+export const oathForms = {
+  7: {
+    name: "Legion Commander",
+    rank: 4,
+    effect: "immortal",
+    turns: 1,
+    description:
+      "Returns from the tomb. Cannot fall below 1 HP on the first turn.",
+  },
+  48: {
+    name: "Pit Marshal",
+    rank: 4,
+    effect: "counter",
+    turns: 3,
+    description: "Retaliates against direct attacks for three turns.",
+  },
+  10: {
+    name: "Sun Sovereign",
+    rank: 5,
+    effect: "haste",
+    turns: 2,
+    description: "The whole company gains 30% Speed for two turns.",
+  },
+} as const;
+export type OathId = keyof typeof oathForms;
+export function oath(s: Save, id: number) {
+  return s.oaths?.includes(id as OathId) ? oathForms[id as OathId] : undefined;
+}
 export type Save = {
+  oaths?: OathId[];
   goldsmith?: GoldsmithTrack;
   hoard?: HoardTrack;
   vaults?: Partial<Record<number, HoardTrack>>;
@@ -954,7 +985,10 @@ export function attributes(save: Save, id: number) {
     for (const [k, v] of g.subs) bonuses[k] += v;
   }
   masteryBonus(save, id, bonuses);
-  const scale = 1 + (knightLevel(save, id) - 1) * 0.095 + ranks[id] * 0.065;
+  const scale =
+    1 +
+    (knightLevel(save, id) - 1) * 0.095 +
+    (oath(save, id)?.rank ?? ranks[id]) * 0.065;
   const guardian = roles[id] === "Guardian";
   const base = [
     guardian ? 56 : 30,

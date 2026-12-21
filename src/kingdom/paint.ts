@@ -174,6 +174,7 @@ export function drawCountry(
   liveCapital = false,
   sites?: LandmarkSites,
   frontier: number[] = [],
+  warArt?: { image: HTMLImageElement; sites: number[] },
 ) {
   const special = illustrations
     ? landmarks(b, sites)
@@ -577,6 +578,49 @@ export function drawCountry(
     if (keep) return;
     haze(g, x + 12, y - 26, w * 0.76, w * 0.43, "#15130de6");
     haze(g, x + 25, y - 23, w * 0.51, w * 0.31, "#08090aff");
+    const venue = warArt?.sites.indexOf(i) ?? -1;
+    if (venue >= 0 && warArt) {
+      const cuts = [
+        [45, 1, 325, 410],
+        [405, 30, 420, 376],
+        [840, 2, 414, 403],
+        [0, 416, 404, 371],
+        [413, 418, 415, 375],
+        [833, 415, 421, 381],
+        [0, 789, 395, 454],
+        [396, 798, 439, 447],
+        [838, 800, 416, 446],
+      ];
+      const [u, v, width, height] = cuts[venue],
+        size = venue === 0 ? 148 : venue === 1 ? 184 : 161;
+      deco.push({
+        x,
+        y: y - 5,
+        paint: (g) => {
+          stamp(
+            g,
+            a,
+            index >= 0 ? "keeps" : "buildings",
+            index >= 0 ? index : (tex ?? 0),
+            x + size * 0.39,
+            y - 17,
+            w * 0.6,
+          );
+          g.drawImage(
+            warArt.image,
+            u,
+            v,
+            width,
+            height,
+            x - size * 0.64,
+            y - (size * height) / width,
+            size,
+            (size * height) / width,
+          );
+        },
+      });
+      return;
+    }
     if (landmark !== undefined && illustrations) {
       const town = castleTown(c, i);
       // A town retains its battlements. The Free City's workshop can be a

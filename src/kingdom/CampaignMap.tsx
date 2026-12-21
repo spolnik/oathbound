@@ -28,6 +28,7 @@ import { campaign } from "./realms";
 import { houses, native, readSociety, type House } from "./economy";
 import { MapSeed } from "./Underkeep";
 import { Banners } from "./RealmCouncil";
+import { charterWar } from "./renown";
 import { startWorld, type World, type Chronicle } from "./world";
 import { project } from "./town";
 import { RegionEnding } from "./Epilogue";
@@ -178,23 +179,31 @@ export function CampaignMap({
       replace(world);
     else open(remember(book, world, true), world.chapter);
   }
+  const war = () =>
+    begin(
+      charterWar(
+        startWorld(id, w?.veteran ?? false, false, native(id), w?.seed ?? ""),
+      ),
+    );
   const play = () =>
     w && (w.winner === undefined || w.road?.terms === "unsigned")
       ? open(remember(book, w), id)
-      : begin(
-          startWorld(
-            id,
-            w?.veteran ?? false,
-            !!record,
-            w ? readSociety(w, 0).house : native(id),
-            w?.seed ?? "",
-            w?.sides.length ?? 2,
-            w?.grand,
-            w?.epic,
-            !!w?.marches,
-            w?.reign,
-          ),
-        );
+      : w?.renown
+        ? war()
+        : begin(
+            startWorld(
+              id,
+              w?.veteran ?? false,
+              !!record,
+              w ? readSociety(w, 0).house : native(id),
+              w?.seed ?? "",
+              w?.sides.length ?? 2,
+              w?.grand,
+              w?.epic,
+              !!w?.marches,
+              w?.reign,
+            ),
+          );
   return (
     <main className="kingdomList sixRealms">
       <nav>
@@ -275,7 +284,8 @@ export function CampaignMap({
             ) : (
               <div className="campaignExpect">
                 {w ? houses[readSociety(w, 0).house].name : c.faction} ·{" "}
-                {w?.veteran ? "Veteran" : "Normal"} · About 5 weeks
+                {w?.veteran ? "Veteran" : "Normal"} ·{" "}
+                {w?.renown ? "Wars of Renown" : "About 5 weeks"}
               </div>
             )}
             {w?.reign && <p>Second Reign · {summaryOf(w.reign)}</p>}
@@ -295,6 +305,14 @@ export function CampaignMap({
                     : "Play again"
                 : "Begin campaign"}{" "}
               <ChevronRight size={18} />
+            </button>
+            <button className="warStart" onClick={war}>
+              <Crown size={18} />
+              <span>
+                <b>Wars of Renown</b>
+                <small>New campaign · Five regions · 15–21 weeks</small>
+              </span>
+              <ChevronRight size={17} />
             </button>
             <button className="link" onClick={() => setup(id)}>
               <Settings2 size={16} />

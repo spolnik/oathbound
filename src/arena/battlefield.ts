@@ -1,3 +1,4 @@
+import { royalLists } from "./lists";
 import { skyLight } from "./metal";
 import { presentation } from "./finish";
 import { furnace } from "./furnace";
@@ -62,7 +63,7 @@ export function battlefield(
   const region = chapter;
   if (chapter >= 6) chapter = [2, 3, 5, 1][chapter - 6];
   const assault = fight.frames[0].siege;
-  const night = fight.mode === "Tower" && !assault;
+  const night = fight.mode === "Tower" && fight.venue !== 0 && !assault;
   const { stone: maps, floor: terrain, route } = fields;
   const puddles = night ? wetStone(scene, maps[0]) : undefined;
 
@@ -111,11 +112,16 @@ export function battlefield(
     : undefined;
   canvas.dataset.surface =
     terrain?.name ?? (night || assault ? "court" : "generated");
-  const ambient = assault
-    ? causeway(scene, map, maps, assault.friendly, chapter)
-    : fight.mode === "Tower"
-      ? court(scene, map, chapter, maps)
-      : landscape(scene, map, zone, fields, fight.hard, region);
+  const lists = fight.venue === 1 ? royalLists(scene, maps[1]) : undefined;
+  if (lists) canvas.dataset.arena = "crown-arena";
+  const ambient =
+    lists && floor
+      ? lists
+      : assault
+        ? causeway(scene, map, maps, assault.friendly, chapter)
+        : night
+          ? court(scene, map, chapter, maps)
+          : landscape(scene, map, zone, fields, fight.hard, region);
   const siege = fight.frames[0].siege
     ? siegeScene(scene, fight.frames[0].siege, maps[1])
     : undefined;
@@ -526,6 +532,7 @@ export function battlefield(
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
     ambient(scalar * time, portrait, distanceAlong);
+    if (!floor) lists?.(scalar * time, portrait);
     floor?.update(scalar * time, portrait, distanceAlong);
     if (siege) {
       const bolts = siege(frame, scalar ? p : 1, portrait, homes, impact);

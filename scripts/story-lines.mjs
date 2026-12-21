@@ -28,6 +28,8 @@ try {
     add(spokenPassage(text));
     add(quote);
   }
+  const { gateLines, arenaLines, tales } = await load("warStories.ts");
+  [...gateLines, ...arenaLines, ...tales.flat()].forEach(add);
   for (const chapter of scripts) for (const page of chapter) scene(page);
   for (let chapter = 0; chapter < scripts.length; chapter++) {
     for (const rival of [true, false]) {

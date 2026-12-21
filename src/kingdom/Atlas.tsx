@@ -1,3 +1,4 @@
+import { landmarks as warSites, boundaries, regions, venues } from "./renown";
 import { SceneLoading } from "../SceneLoading";
 import { planDays, planAt } from "./countermarch";
 import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
@@ -506,8 +507,16 @@ export function Atlas({
         ? loadLandmarks(b.chapter)
         : undefined,
       loadWard(b.chapter, city),
+      w.renown
+        ? (async () => {
+            const image = new Image();
+            image.src = "/atlas/renown.webp";
+            await image.decode();
+            return { image, sites: warSites(0) };
+          })().catch(() => undefined)
+        : undefined,
     ])
-      .then(([a, landmarks, sheet]) => {
+      .then(([a, landmarks, sheet, warArt]) => {
         if (!alive || !ground.current) return;
         const sites = ash
           ? { ash: true as const }
@@ -535,6 +544,7 @@ export function Atlas({
           !!sheet,
           sites,
           w.marches?.sites,
+          warArt,
         );
         const layers = atlasDetail(scenery.current!, painted, ground.current);
         detail.current = layers;
@@ -636,7 +646,8 @@ export function Atlas({
   useLayoutEffect(() => {
     focus(
       (recenter > 0 &&
-        (nav.sites.has(selected) ||
+        ((w.renown && warSites(0).includes(selected)) ||
+          nav.sites.has(selected) ||
           roadBadge(w, selected) ||
           storySites.has(selected) ||
           post.has(selected) ||
@@ -1028,6 +1039,47 @@ export function Atlas({
             );
           })}
           <canvas className="mist" ref={veil} />
+          {w.renown &&
+            boundaries.map(
+              (x, i) =>
+                i + 1 >= w.renown![0].opened.length && (
+                  <div className="warFrontier" key={i} style={{ left: x * tw }}>
+                    {[0.18, 0.52, 0.83].map((y) => (
+                      <span key={y} style={{ top: y * H }}>
+                        {
+                          [
+                            "Mountain pass",
+                            "Old bridge",
+                            "Wardstones",
+                            "Royal gates",
+                          ][i]
+                        }{" "}
+                        · {regions[i + 1]}
+                      </span>
+                    ))}
+                  </div>
+                ),
+            )}
+          {w.renown &&
+            warSites(0).map((id, i) => {
+              const pos = position(b, id);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className="warBeacon"
+                  data-site={id}
+                  data-found={w.renown![0].discovered.includes(i)}
+                  aria-pressed={selected === id}
+                  style={{ left: pos.x, top: pos.y + 52 }}
+                  onClick={(e) => {
+                    if (!e.detail) pick(id);
+                  }}
+                >
+                  {venues[i]}
+                </button>
+              );
+            })}
           {[...nav.sites].map(([id, v]) => {
             const { x, y } = position(b, id),
               size = sizeOf(v.kind);

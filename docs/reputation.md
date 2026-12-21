@@ -1,0 +1,65 @@
+# Wars of Renown
+
+A fresh campaign in any of the six realms. Both crowns play by one set of rules. Existing games retain their original routes and victory rules. No network services or real-time waits.
+
+| Territory | Reputation | Other conditions | Target arrival |
+| --- | ---: | --- | --- |
+| Homeland | 0 | Begin at home | Week 1 |
+| Borderlands | 500 | | Week 3 |
+| Contested Lands | 1,500 | Tier II keep, Tower 10, Bronze arena, one finished adventure | Week 6 |
+| Ancient Kingdoms | 3,500 | Any four of Tower 30, Gold arena, hard dragon, three adventures, underground settlement, new Legendary | Week 10 |
+| Royal Dominion | 7,000 | Siege requirements still apply | Week 16 |
+
+Arrival weeks guide balance. The campaign clock keeps running while armies commit to activities. Aim for 100–150 days on Normal. Record unique achievements and report key rival milestones. Defending a claim or repeating an old fight cannot mint more reputation.
+
+| First achievement | Reputation |
+| --- | ---: |
+| Clear neutral site / take productive estate | 20 / 30 |
+| Finish construction / raise keep tier | 40 / 250 |
+| Climb a floor / beat its guardian | 10 / 150 |
+| Advance arena division | 200 |
+| Complete adventure | 350 |
+| Defeat dragon on each difficulty | 200 |
+| Establish underground colony | 250 |
+| Defeat rival commander | 150 |
+| Resolve major story quest | 300 |
+
+## Acceptance plan
+
+1. Save a per-crown ledger. Enforce borders in pathfinding, shortcuts and sieges. Expose requirements and rival progress. Announce newly opened passes with marching guards and narration.
+2. Discover venues by travelling. Resolve every fight with the campaign team and equipment. Give the rival the same time limits, combat and rewards. Verify both sides can unlock all five territories.
+3. Climb 100 floors through changing environments. Save ten-floor checkpoints, mage and wyvern encounters, jewellery, gems, signature drops, rising Mythical odds and a guaranteed summit recruit.
+4. Contest 100 seeded arena ranks, three challenges per day, seven divisions, weekly tournaments and title defences. Show the reigning champion, rewards, influence, crowds, commentary and entrances.
+5. Five branching twelve-stage adventures with campaign consequences, spoken scenes and final bosses. The Fallen Order grants a cleric, The Hollow Hunt a bow, The Last Legion an undead commander, Heart of Winter a frost relic and The Ashen Covenant a Mythical chance.
+6. Build a second foothold in the Underkeep. Establish a settlement, mines, lifts and defences. Meet ancient factions, obtain materials and treasure, challenge underground bosses, use tunnels and pursue a subterranean victory in selected realms.
+7. Test saving, resuming, lost challenges, rival behaviour, rewards, time to completion, different map seeds, old campaigns, and desktop and small-screen layouts. Promote verified changes to the local play checkout.
+
+## Playing the campaign
+
+Choose Kingdoms, select a realm, then choose Wars of Renown. The existing campaign replacement dialog protects unfinished runs. A new run uses that realm’s classic geography, with nine additional destinations attached to existing sites. The eastern crown has equivalent entrances on its side of the river. Purple markers indicate rumours. Turquoise markers indicate entrances found by an army.
+
+Open Reputation above the company selector for the next gate, your deeds and rival dispatches. Click any destination and use Find on map to centre the camera. Enter it once to send an army back from anywhere. Each company can commit to one expedition a day or take up to three Arena bouts. The three bouts are shared by the court. These actions spend neither MP nor gear hunt points. The assignment is saved before the opening strike. Changing company cannot give the same knights a second expedition. Surface movement, economic decisions and defence are still available.
+
+The Arena has an independent ladder for each crown against the same seeded opponents. Spend influence on the Saltborn, Bell Founders or Obsidian Court. Keep influence for weekly gems and the Deep Crown. Corvin’s undead Legion Commander form comes from The Last Legion. At Grandmaster, Rhaz becomes Pit Marshal. Rank one awakens Edric as the Mythical Sun Sovereign. These oaths use the knights’ existing models, XP and equipment, add named regalia and apply their own opening effects. An existing recruit earns the form in place. The Tower grants Flamus at the summit and converts duplicate recruits into training XP.
+
+The Underkeep venue adds twelve halls alongside the existing explorable passages. Your lift opens a two-way 45 MP route from the Underkeep to the far bank once the destination region opens. In Chapters III and V, open the Royal Dominion, clear all twelve halls, build all four works and spend 20 amber and 10 influence to claim the Deep Crown instead of besieging the capital.
+
+## Balance checks
+
+On Normal against an idle human, the AI won all 18 seeded trials across the six chapters with map seeds Blackwood, Leviathan and Market. It won on days 118–139 and usually crossed into Contested Lands in week six. These are simulation results. An active opponent can delay construction or deprive the rival of estates. Run `npx vitest run tests/renown.test.ts` for the six fixed-map campaigns and rules tests, and `npx playwright test e2e/renown.spec.ts` for the browser checks.
+
+## Original map artwork
+
+`public/atlas/renown.webp` comes from a transparent sheet generated with this prompt.
+
+A professional 2D strategy game asset SPRITE SHEET of nine isolated, intricately illustrated fantasy medieval locations on a fully transparent background. Square 1:1 canvas divided into an invisible precise 3 x 3 square grid. Draw one location centered in each cell, all nine separated with generous empty space, no overlaps, no cutoffs, consistent scale and handcrafted realism. No text, no lines, no grid, absolutely no captions, no icons, no UI. All seen in same 3/4 isometric looking down aerial view from 32 degrees. Muted natural cool dark stone, intricate, gritty, lush, oil-painted photoreal high-fantasy game quality, rich atmospheric tiny details, crisp silhouette. Amber or tinted window lights and magical accents, strong warm light from top left. Small uneven mossy ground footprint, no square tiles, no external background cast shadows.
+TOP LEFT a tall slender enchanted single wizards spiral tower made of dark grey stone with a spiral exterior staircase, violet magical portal and tall blue gothic spire.
+TOP CENTER a large oval Roman-style stone gladiator arena, open sand interior, red and gold pennants and burning braziers along top.
+TOP RIGHT an abandoned ruined pale cream monastery bell tower and chapel with a broken wall, old bell, ivy.
+MIDDLE LEFT a haunted forest of several twisted old dark pine and oak trees around an eerie turquoise haunted arch.
+MIDDLE CENTER an undead battlefield graveyard with a tattered purple standard, skulls, gravestones, a haunted tomb.
+MIDDLE RIGHT an impressive icy mountain peak containing a frozen blue temple.
+BOTTOM LEFT a gothic cathedral with two spires ablaze with intense orange fire inside and outside.
+BOTTOM CENTER a dwarven fortified mine entrance with a towering carved arch, gold inlay, lit windows, mine cart rails descending.
+BOTTOM RIGHT black craggy volcano with a shrine of two stone dragon statues and a red dragon perched on it over a lava pit.
+Maintain equal horizontal and vertical gaps in the sheet, square aspect.

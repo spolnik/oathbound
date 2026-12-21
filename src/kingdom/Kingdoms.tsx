@@ -154,6 +154,17 @@ import { recallToCastle, usePower } from "./world";
 import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
+import { boutsLeft, enterTrial, restriction } from "./trials";
+import { acclamation } from "./crowd";
+import { RenownPanel, BorderOpening } from "./RenownPanel";
+import {
+  barred,
+  district,
+  regions,
+  thresholds,
+  updateBorders,
+  reputation,
+} from "./renown";
 import { Battle } from "../Battle";
 import { Report } from "../Report";
 import { useAutoBattle, AutoBattle } from "../AutoBattle";
@@ -427,6 +438,7 @@ export function Realm({
   const [result, end] = useState<{
     fight: LiveBattle;
     reward?: Spoils;
+    gained?: number;
     hunt?: number;
     clash?: number;
     replay?: boolean;
@@ -446,6 +458,7 @@ export function Realm({
   const edit: Edit = (fn) => {
     const next = structuredClone(w);
     fn(next);
+    updateBorders(next, 0);
     commit(next);
   };
   const update: Update = (fn) =>
@@ -629,6 +642,10 @@ export function Realm({
                   )}
                   +{reward.ore} ore · +{reward.xp} XP
                 </strong>
+                {!!result.gained && (
+                  <p className="warGain">+{result.gained} reputation</p>
+                )}
+                {reward.honour && <p className="warGain">{reward.honour}</p>}
                 {save.roster.some(
                   (id) =>
                     save.service?.[id]?.wins === 2 &&
@@ -751,6 +768,24 @@ export function Realm({
                   }}
                 />
               )}
+            {result.fight.venue === 1 &&
+              w.renown &&
+              !restriction(w, 0, 1) &&
+              w.renown[0].opened.length === (w.renown[0].announced ?? 1) && (
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    const next = structuredClone(w);
+                    if (enterTrial(next, 0, 1)) {
+                      end(undefined);
+                      commit(next);
+                    }
+                  }}
+                >
+                  Challenge rank #{w.renown[0].rank - 1} ·{" "}
+                  {boutsLeft(w, w.renown[0])} left today
+                </button>
+              )}
             <button className="primary" onClick={() => end(undefined)}>
               {pending
                 ? pending.incoming
@@ -798,10 +833,15 @@ export function Realm({
             fight,
             reward,
             title: battleTitle(w, pending),
+            gained:
+              next.renown && w.renown
+                ? reputation(next.renown[0]) - reputation(w.renown[0])
+                : 0,
             clash: pending.type === "field" ? pending.at : undefined,
             replay: pending.replay,
             hunt:
               pending.type === "neutral" &&
+              !pending.trial &&
               pending.drake === undefined &&
               pending.underground === undefined &&
               next.sides[0].firstClears?.includes(pending.at) &&
@@ -863,43 +903,47 @@ export function Realm({
         </small>
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
         <p>
-          {w.winner === 0
-            ? (w.mandate?.peace
-                ? "On the third dawn, the western seats signed the accord. "
-                : w.marches?.winner === 0
-                  ? "Four frontier keeps swore fealty at the third dawn. "
-                  : w.cinder?.ending === "Chorus"
-                    ? "Both drakes flew free. The bells woke every child in Emberfen. "
-                    : w.cinder?.ending === "Ashes"
-                      ? "Your company broke Mardok’s crown at Basalt Citadel. "
-                      : w.karth?.ending === "Strike"
-                        ? "The three guilds fell silent. Durgrim freed the First Smith. "
-                        : w.karth?.ending === "Breach"
-                          ? "The guild cannon broke Durgrim’s Keep. "
-                          : w.emerald?.ending === "Concord"
-                            ? "The three houses made peace under the Council Oak. "
-                            : w.emerald?.ending === "Conquest"
-                              ? "Lethwyn Palace fell as the roots gave way. "
-                              : w.winter?.ending === "Exodus"
-                                ? "Both valleys reached Frosthaven. "
-                                : w.winter?.ending === "Thaw"
-                                  ? "Winter Throne fell in the thaw. "
-                                  : w.bells?.ending === "Silence"
-                                    ? "The bell is broken. Briar Hold opened its gates. "
-                                    : w.bells?.ending === "Coalition"
-                                      ? "The survivors took Briar Hold. "
-                                      : w.road?.ending
-                                        ? w.road.ending +
-                                          " secured your claim. "
-                                        : c.citadel + " has fallen. ") +
-              "Second Reign, Veteran difficulty and " +
-              names[c.bonus] +
-              " as a starting reserve are unlocked."
-            : w.marches?.winner === 1
-              ? "Your rival held four frontier keeps through three dawns."
-              : w.road?.ending
-                ? "Darius won by " + w.road.ending.toLowerCase() + "."
-                : names[c.enemy] + " has taken " + c.homeland + "."}
+          {w.renown?.[w.winner].deepVictory
+            ? w.winner === 0
+              ? "The three clans have crowned you beneath the mountain."
+              : "The three clans have sworn to your rival beneath the mountain."
+            : w.winner === 0
+              ? (w.mandate?.peace
+                  ? "On the third dawn, the western seats signed the accord. "
+                  : w.marches?.winner === 0
+                    ? "Four frontier keeps swore fealty at the third dawn. "
+                    : w.cinder?.ending === "Chorus"
+                      ? "Both drakes flew free. The bells woke every child in Emberfen. "
+                      : w.cinder?.ending === "Ashes"
+                        ? "Your company broke Mardok’s crown at Basalt Citadel. "
+                        : w.karth?.ending === "Strike"
+                          ? "The three guilds fell silent. Durgrim freed the First Smith. "
+                          : w.karth?.ending === "Breach"
+                            ? "The guild cannon broke Durgrim’s Keep. "
+                            : w.emerald?.ending === "Concord"
+                              ? "The three houses made peace under the Council Oak. "
+                              : w.emerald?.ending === "Conquest"
+                                ? "Lethwyn Palace fell as the roots gave way. "
+                                : w.winter?.ending === "Exodus"
+                                  ? "Both valleys reached Frosthaven. "
+                                  : w.winter?.ending === "Thaw"
+                                    ? "Winter Throne fell in the thaw. "
+                                    : w.bells?.ending === "Silence"
+                                      ? "The bell is broken. Briar Hold opened its gates. "
+                                      : w.bells?.ending === "Coalition"
+                                        ? "The survivors took Briar Hold. "
+                                        : w.road?.ending
+                                          ? w.road.ending +
+                                            " secured your claim. "
+                                          : c.citadel + " has fallen. ") +
+                "Second Reign, Veteran difficulty and " +
+                names[c.bonus] +
+                " as a starting reserve are unlocked."
+              : w.marches?.winner === 1
+                ? "Your rival held four frontier keeps through three dawns."
+                : w.road?.ending
+                  ? "Darius won by " + w.road.ending.toLowerCase() + "."
+                  : names[c.enemy] + " has taken " + c.homeland + "."}
         </p>
         <strong>
           {p.wins} victories · {save.roster.length} recruits · {p.built.length}{" "}
@@ -945,6 +989,9 @@ export function Realm({
       }}
     >
       {cinema}
+      {w.renown && !cinema && !turn && !journey && (
+        <BorderOpening w={w} edit={edit} />
+      )}
       {w.road && (
         <link rel="preload" as="image" href="/atlas/ironhold-tales.webp" />
       )}
@@ -1123,6 +1170,14 @@ export function Realm({
                   </h2>
                 </div>
               </div>
+              {w.renown && tab === "Map" && !journey && !turn && (
+                <RenownPanel
+                  w={w}
+                  edit={edit}
+                  selected={selected}
+                  locate={locateCompany}
+                />
+              )}
               {w.marches && !journey && (
                 <FrontierPanel
                   w={w}
@@ -1557,21 +1612,29 @@ function WarBattle({
 }) {
   const q = w.pending!;
   const [fight] = useState(() => makeBattle(w, q));
+  useEffect(() => {
+    if (fight.venue === 1) return acclamation();
+  }, [fight]);
+  const stage = q.trial?.step;
   const chapter =
-    fight.mode === "Cathedral"
-      ? 6
-      : fight.mode === "Necropolis"
-        ? 7
-        : fight.mode === "Forge"
-          ? 8
-          : w.chapter;
+    q.trial?.venue === 0
+      ? [7, 5, 6, 3, 9][Math.floor((q.trial.step - 1) / 20)]
+      : q.trial
+        ? [0, 0, 9, 1, 7, 6, 5, 8, 5][q.trial.venue]
+        : fight.mode === "Cathedral"
+          ? 6
+          : fight.mode === "Necropolis"
+            ? 7
+            : fight.mode === "Forge"
+              ? 8
+              : w.chapter;
   return (
     <div className="game">
       <Battle
         {...{ fight, chapter, control }}
         mode={fight.mode === "Campaign" ? "Kingdoms" : fight.mode}
         title={battleTitle(w, q)}
-        stage={w.day - 1}
+        stage={(stage ?? w.day) - 1}
         finish={() => finish(fight)}
       />
     </div>
@@ -1832,6 +1895,18 @@ function Destination({
       </div>
     );
   })();
+  if (barred(w, 0, selected)) {
+    const index = district(nav.board.at(selected) % nav.board.cols, 0);
+    return (
+      <section className="destination">
+        <small>
+          Sealed border · {thresholds[index].toLocaleString("en-US")} reputation
+        </small>
+        <h2>{regions[index]}</h2>
+        <p>Open Reputation above to see the deeds required to cross.</p>
+      </section>
+    );
+  }
   if (!v) {
     const prize =
       boardFor(w).finds.has(selected) && !w.taken?.includes(selected);
@@ -2411,11 +2486,16 @@ function Goals({ w }: { w: World }) {
         Hold estates <strong>{holdings(w, 0)}/5</strong>
       </p>
       <p>
-        Win battles{" "}
+        {w.renown ? "Win field battles" : "Win battles"}{" "}
         <strong>
           {p.wins}/{siegeWins(w, 0)}
         </strong>
       </p>
+      {w.renown && (
+        <p>
+          Open the Royal Dominion <strong>{w.renown[0].opened.length}/5</strong>
+        </p>
+      )}
       {w.winter && (
         <p>
           {gateExposed(w, 0)
