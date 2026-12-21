@@ -2777,6 +2777,60 @@ def gauntlet(x, y, z, s, open_hand):
         else:
             orb(WOOD, *path[-1], tip, tip, tip, n=9)
 
+    if not open_hand and s < 0 and fitting and fitting.id == 48:
+        # Rhaz's closed right glove. The hanging axe inverts Y and Z after
+        # construction. Leave a channel for both the haft and a worn ring.
+        steel = (887, 443, 768, 400)
+        orb(harness, x + 7, y, z - 10, 12, 21, 12, steel, 18)
+        orb(harness, x + 11, y + 3, z + 4, 9, 20, 13, steel, 16)
+        for i, h in enumerate((-16.7, -5.6, 6, 17.1)):
+            taper = (0, 0.9, 0, -1.8)[i]
+            row = y + h
+            slope = (-1.9, -0.8, 0, 0.7)[i]
+            # Sweep each finger from its own knuckle to the far side of the
+            # haft. The third finger takes Twin Adders on its straight link.
+            path = [
+                (x + 5, row + slope, z - 16 - taper),
+                (x - 8 - taper, row + slope * 0.5, z - 17 - taper),
+                (x - 18 - taper, row, z - 8),
+                (x - 19 - taper, row, z + 7),
+                (x - 9, row - 0.4, z + 16 + taper),
+                (x + 2 + taper * 2, row - 1, z + 15 + taper),
+            ]
+            scale = (0.98, 1, 1, 0.9)[i]
+            finger(path, [r * scale for r in (5.4, 5.6, 5.35, 5.05, 4.65, 4.15)])
+            # A folded knuckle cap with a rolled lip. Sink the edges into
+            # the leather, leaving the creases and ring seat exposed.
+            cap = []
+            for v in (-1, -0.74, 0, 0.74, 1):
+                ridge = 1 - abs(v)
+                cap.append([
+                    (x + u, row + 5 * v * scale + slope * (u + 16) / 21,
+                     z - taper - d - 2.4 * ridge)
+                    for u, d in (
+                        (-15 - taper - ridge, 16.8),
+                        (-10 - taper, 21.7),
+                        (-5, 22.8),
+                        (2, 22),
+                        (5 + 2 * ridge, 20.3),
+                    )
+                ])
+            surface(cap, DARK)
+            cord(trim, [edge[0] for edge in cap], 0.6)
+            cord(trim, cap[2], [0.55, 0.4, 0.25, 0.3, 0.65])
+            orb(trim, *cap[2][3], 1, 1, 1, n=8)
+        finger(
+            [
+                (x + 7, y - 10, z - 11),
+                (x + 16, y - 15, z - 5),
+                (x + 17, y - 18, z + 9),
+                (x + 11, y - 13, z + 18),
+                (x + 2, y - 9, z + 20),
+            ],
+            [8.6, 7.5, 6.7, 6.1, 5.2],
+        )
+        return
+
     if open_hand and single_axe:
         # A relaxed guard. The heel of the palm fills the flared cuff and
         # the outer two fingers fold in first. Keep a web between thumb

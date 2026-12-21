@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, vi } from "vitest";
-import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, DoubleSide, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { furnace } from "../src/arena/furnace";
 import { mountBlade } from "../src/arena/coalheart";
@@ -685,6 +685,42 @@ test("every summon lands on the dais and keeps its two-handed grip", async () =>
         );
       }
     }
+  }
+});
+
+test("Twin Adders fits around Rhaz’s third finger with Sunderspark equipped", async () => {
+  const { mountJewelry } = await import("../src/arena/jewelry");
+  const { mountRelic } = await import("../src/arena/relicArms");
+  const { makeJewel } = await import("../src/gems");
+  const root = await scene("knights/48");
+  const { bone } = motionRig(root, 48);
+  root.traverse((o) => {
+    if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+  });
+  const source = await scene("hoard/adder");
+  mountRelic(root, 48, "sunderspark", await scene("hoard/sunderspark"));
+  mountJewelry(root, 48, [makeJewel("adder", 4)], () => source);
+  root.updateMatrixWorld(true);
+  const grip = bone("GripR");
+  const glove = grip.children.find(
+    (o) => o instanceof Mesh && o.material.name.startsWith("Harness"),
+  ) as Mesh;
+  glove.material.side = DoubleSide;
+  const ring = root.getObjectByName("Jewel7")!;
+  const center = ring.getWorldPosition(new Vector3());
+  const unit = 0.00265 * proportions(48).body;
+  expect(grip.worldToLocal(center.clone()).y / unit).toBeCloseTo(6);
+  // Start inside the band so adjacent fingers cannot mask a gap. The
+  // leather should meet the bore (radius 0.704) all around the finger.
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    const edge = ring.localToWorld(new Vector3(Math.sin(a), 0, Math.cos(a)));
+    const ray = new Raycaster(center, edge.sub(center).normalize());
+    const hit = ray.intersectObject(glove, false)[0];
+    expect(hit).toBeDefined();
+    const radius = ring.worldToLocal(hit.point).length();
+    expect(radius).toBeGreaterThan(0.61);
+    expect(radius).toBeLessThan(0.76);
   }
 });
 
