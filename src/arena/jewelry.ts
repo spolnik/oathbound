@@ -1,3 +1,5 @@
+import { ascend } from "./awakened";
+import { awakenedId } from "../awakening";
 import { heirloomFor } from "../kingdom/heirlooms";
 import * as T from "three";
 import { isRing, proportions, realmUnit, weaponFor, type Gear } from "../game";
@@ -208,6 +210,7 @@ export function mountJewelry(
     const source = get(key);
     const piece = setting(source, slot);
     if (source) piece.userData.model = key;
+    if (source && awakenedId(g) >= 0) ascend(piece, awakenedId(g));
     if (isRing(slot)) finger(parent, id, slot, width, body, piece);
     else {
       const scale = 0.073 * body;

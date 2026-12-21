@@ -4,6 +4,7 @@ import { Window } from "./RenownPanel";
 import type { World } from "./world";
 import {
   crises,
+  canSaveByDecision,
   activeCrisis,
   deadline,
   respond,
@@ -177,7 +178,10 @@ export function WarNews({
                       </b>
                     )}
                     {live
-                      ? "A rescue, peace or victory earns the holder +45 gold daily. Failure costs 20 gold daily."
+                      ? (canSaveByDecision(e)
+                          ? `Win the battle or choose “${def.choices[2][0]}” to save this estate. `
+                          : "Only a battle victory saves this estate. ") +
+                        "The holder gains 45 gold daily if saved or loses 20 if it falls."
                       : "Outcome · " + estateChange(w, e.at)?.name}
                   </p>
                   {pending && (

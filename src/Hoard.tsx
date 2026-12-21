@@ -110,7 +110,13 @@ export function SignetPreview() {
 }
 
 type Turn = (move: number | "zoom" | "reset") => void;
-export function Turntable({ piece }: { piece: { id: string; name: string } }) {
+export function Turntable({
+  piece,
+  awakened = false,
+}: {
+  awakened?: boolean;
+  piece: { id: string; name: string };
+}) {
   const index = heirloomIndex(piece.name);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [turn, setTurn] = useState<Turn>();
@@ -130,14 +136,14 @@ export function Turntable({ piece }: { piece: { id: string; name: string } }) {
     node.addEventListener("webglcontextlost", fallback, { signal });
     import("./arena/hoard")
       .then(({ inspect }) =>
-        signal.aborted ? undefined : inspect(node, piece.id, signal),
+        signal.aborted ? undefined : inspect(node, piece.id, signal, awakened),
       )
       .then((fn) => {
         if (!signal.aborted && fn) setTurn(() => fn);
       })
       .catch(fallback);
     return () => controller.abort();
-  }, [piece.id]);
+  }, [piece.id, awakened]);
   return (
     <div className="relicScene">
       <div className="relicView">
@@ -192,10 +198,17 @@ export function Turntable({ piece }: { piece: { id: string; name: string } }) {
   );
 }
 
-export function InspectHeirloom({ index }: { index: number }) {
+export function InspectHeirloom({
+  index,
+  awakened = false,
+}: {
+  index: number;
+  awakened?: boolean;
+}) {
   return (
     <Turntable
-      key={index}
+      key={index + String(awakened)}
+      awakened={awakened}
       piece={{ id: modelFor(index), name: heirlooms[index][0] }}
     />
   );

@@ -1,3 +1,4 @@
+import { validBuild } from "../builds";
 import { validCrises } from "./crises";
 import { validDuels } from "./feuds";
 import { validWar } from "./renown";
@@ -244,6 +245,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
       !Array.isArray(s.team) ||
       !Array.isArray(s.roster) ||
       !s.roster.every((id) => Number.isInteger(id) && !!names[id]) ||
+      !validBuild(s) ||
       s.team.length > 4 ||
       !s.team.every((id) => s.roster.includes(id)) ||
       p.companies?.some((a) => !valid(a.position))

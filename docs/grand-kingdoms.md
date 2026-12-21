@@ -24,4 +24,21 @@ Exercise each feature through the playable interface, archive and resume during 
 
 Grand Kingdoms dispatches start on day four and repeat every twelve days. Each gives six days to decide. You may send the selected company for 125 MP without moving it or paying a dungeon charge. The opponent weighs your decision, the risk of combat and its treasury on its own turn. An event changes the gold income at its site until another event replaces it. That change follows ownership. Opening battle effects expire on the next dispatch. The War chronicle records both crowns’ decisions and field duels. Match the same two commanders again anywhere for a rematch. A captain whose spoils are still in enemy hands gains Speed and Accuracy. Changing captains avoids the rematch.
 
+## Builds and heirlooms
+
+Open **Knights → Mastery**. Choose stronger basic attacks or stronger cooldown skills. At level 8 pick one of two role-specific upgrades for that path. Changing paths and removing gems are free. Every knight can socket one cooldown skill, then a second at level 12. The company shares a Garnet, Moonstone and Jade.
+
+| Gear hunt boss | Gem | Effect |
+| --- | --- | --- |
+| Ashwing | Dragonfire | Burn or improve Attack when healing |
+| Ice Queen | Frost star | Freeze the first target once per round or cleanse when healing |
+| Lich Emperor | Black lotus | Poison or grant Regeneration when healing |
+| Magma Titan | Sun core | Reach all targets or boost a group skill |
+
+Each boss has an 18% chance to drop its gem on victory. Five misses guarantee the next win against that boss. The counter resets on a drop. Corruption costs 8 ore and is permanent. The gem gains 35% power (45% chance), loses 20% power (35% chance) or shatters (20% chance).
+
+Win five battles with an heirloom equipped on a participating knight to awaken it. **Forge → Heirlooms → Preview awakening** shows the evolved item and its power without unlocking it. In the [local battle replay](http://localhost:5180/scripts/courtyard.html?awakened), select **Glass bees**, **Phoenix Oath** or **Five arrows** and drag the timeline to inspect the action. The replay uses its own equipment and leaves campaign saves untouched.
+
+## Extended campaign check
+
 Run `npx vitest run scripts/grand-war.test.ts` separately from the fast suite to play 24 seeded wars against an idle crown. This catches blocked objectives without treating AI days as an estimate of human time.

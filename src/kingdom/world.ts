@@ -1,3 +1,5 @@
+import { temperHeirlooms } from "../awakening";
+import { bossGem, trainRival as prepareRivalBuild } from "../builds";
 import {
   type Crisis,
   activeCrisis,
@@ -1988,6 +1990,8 @@ export function battleTitle(w: World, q: Challenge) {
   return sites[v.kind] + " · " + v.name;
 }
 export type Spoils = {
+  skillGem?: string;
+  awakened?: string[];
   honour?: string;
   outgrown?: boolean;
   relic?: number;
@@ -2104,6 +2108,10 @@ function grantDrop(
       v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
     );
     reward.jewel = awardJewel(save, 4, reward.hoard);
+    reward.skillGem = bossGem(
+      save,
+      v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
+    );
   }
   save.gear.unshift(item);
   reward.item = item.id;
@@ -2141,6 +2149,27 @@ export function replaySite(w: World, at: number, s: Side = 0) {
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const q = w.pending;
   if (!q || fight.turn || w.winner !== undefined) return;
+  const duel = rivalFight(w, q);
+  const s = duel ? (fight.won ? 0 : 1) : q.attacker;
+  const offset = duel && s === 1 ? 4 : 0;
+  const reward = resolveBattle(w, fight, q);
+  if (fight.won || duel) {
+    const names = temperHeirlooms(
+      w.sides[s].save,
+      fight.ids.slice(offset, offset + 4),
+    );
+    if (names.length) {
+      if (reward) reward.awakened = names;
+      note(w, leader(w, s) + " awakened " + names.join(", ") + ".");
+    }
+  }
+  return reward;
+}
+function resolveBattle(
+  w: World,
+  fight: LiveBattle,
+  q: Challenge,
+): Spoils | undefined {
   // Battle slots capture the real lineup, including a posted garrison. The
   // rival's autonomous hunts and militia fights also pass through settle.
   if (q.attacker === 0 || rivalFight(w, q))
@@ -2685,6 +2714,7 @@ export function matchesMilitia(w: World, s: Side, team: number[]) {
 export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   const p = w.sides[s],
     save = p.save;
+  if (s === 1 && w.renown && w.grand) prepareRivalBuild(save);
   planRecovery(w, s);
   // Computer rulers spend the same attack points, only at proven sites.
   const level = save.team.reduce((n, id) => n + knightLevel(save, id), 0) / 4;

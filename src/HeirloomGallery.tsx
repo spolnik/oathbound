@@ -1,3 +1,4 @@
+import { gifts } from "./awakening";
 import { useState } from "react";
 import { InspectHeirloom } from "./Hoard";
 import { HeirloomArt } from "./ui";
@@ -15,6 +16,7 @@ export function HeirloomGallery({
   save: Save;
   initial?: Gear;
 }) {
+  const [preview, toggle] = useState<boolean>();
   const [index, show] = useState(() =>
     Math.max(0, heirloomIndex(initial?.regalia)),
   );
@@ -37,12 +39,32 @@ export function HeirloomGallery({
           </button>
         ))}
       </div>
-      <InspectHeirloom index={index} />
+      <InspectHeirloom
+        index={index}
+        awakened={preview ?? owned?.awakening === 5}
+      />
       <div className="relicStory">
         <small>
           {campaign[realm].homeland} · {relicKind(base)} · ★★★★
         </small>
         <h3>{name}</h3>
+        <button
+          className="secondary"
+          aria-pressed={preview ?? owned?.awakening === 5}
+          onClick={() => toggle(!(preview ?? owned?.awakening === 5))}
+        >
+          {(preview ?? owned?.awakening === 5)
+            ? "View original"
+            : "Preview awakening"}
+        </button>
+        <p className="giftText">
+          <b>
+            {owned?.awakening === 5
+              ? "Awakened"
+              : "Equipped wins · " + (owned?.awakening ?? 0) + "/5"}
+          </b>{" "}
+          · {gifts[index]}
+        </p>
         <p className="relicLore">
           {numerals[slot]} · {title}
         </p>

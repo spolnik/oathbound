@@ -1,3 +1,4 @@
+import { gifts } from "./awakening";
 import { InspectHeirloom } from "./Hoard";
 import { heirloomIndex } from "./kingdom/heirlooms";
 import { CutDetail } from "./Goldsmith";
@@ -379,7 +380,19 @@ function EquipmentDetails({
           >
             {inspectId === g.id ? "Close 3D" : "Inspect in 3D"}
           </button>
-          {inspectId === g.id && <InspectHeirloom index={modelIndex} />}
+          <p className="giftText">
+            <b>
+              {g.awakening === 5
+                ? "Awakened"
+                : "Awakens after five wins while equipped · " +
+                  (g.awakening ?? 0) +
+                  "/5"}
+            </b>{" "}
+            · {gifts[modelIndex]}
+          </p>
+          {inspectId === g.id && (
+            <InspectHeirloom index={modelIndex} awakened={g.awakening === 5} />
+          )}
         </>
       )}
       {mark && g.inscription && (
@@ -877,7 +890,7 @@ export function Company({
                     {oath(save, knight)!.description}
                   </p>
                 )}
-                <SkillBook id={knight} />
+                <SkillBook id={knight} save={save} />
               </>
             ) : (
               <KnightInfo

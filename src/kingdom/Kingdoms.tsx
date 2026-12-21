@@ -1,3 +1,4 @@
+import { gemHint } from "../builds";
 import { WarNews, Reckoning } from "./WarNews";
 import { newCampaign } from "./grandKingdoms";
 import { crises, activeCrisis, estateChange } from "./crises";
@@ -449,6 +450,7 @@ export function Realm({
     gained?: number;
     hunt?: number;
     clash?: number;
+    crisis?: number;
     replay?: boolean;
     title: string;
   }>();
@@ -653,6 +655,16 @@ export function Realm({
                 {!!result.gained && (
                   <p className="warGain">+{result.gained} reputation</p>
                 )}
+                {reward.skillGem && (
+                  <p className="warGain">
+                    ◆ {reward.skillGem} · Rare skill gem · Socket in Mastery
+                  </p>
+                )}
+                {reward.awakened?.map((name) => (
+                  <p className="warGain" key={name}>
+                    {name} awakened
+                  </p>
+                ))}
                 {reward.honour && <p className="warGain">{reward.honour}</p>}
                 {save.roster.some(
                   (id) =>
@@ -713,37 +725,39 @@ export function Realm({
               </>
             ) : (
               <p>
-                {result.replay
-                  ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
-                  : w.winner === 1
-                    ? w.marches?.winner === 1
-                      ? "Four frontier keeps have sworn to your rival."
-                      : w.road?.ending === "Surrender"
-                        ? "Your relief company has fallen. Ironhold surrenders."
-                        : w.road?.ending === "Coronation"
-                          ? "The council has crowned your rival."
-                          : "The rival army has claimed your capital."
-                    : pending?.type === "last"
-                      ? "The gates have fallen. Your marching party returns to defend the keep."
-                      : reward?.routed
-                        ? (reward.routed.regroup
-                            ? "Two field defeats in seven days. Your company regrouped at "
-                            : "Your company fell back to ") +
-                          w.map[reward.routed.at].name +
-                          "." +
-                          (reward.routed.lost
-                            ? " Gear lost · " +
-                              reward.routed.lost +
-                              " · Replacements fitted · " +
-                              reward.routed.fitted +
-                              "."
-                            : "") +
-                          (p.nextRally && p.nextRally > w.day
-                            ? " The next rally is available on day " +
-                              p.nextRally +
-                              "."
-                            : "")
-                        : "Your company retreats to the capital. The fallen will recover."}
+                {result.crisis
+                  ? "The expedition failed. Your company stayed in place and has used its dispatch."
+                  : result.replay
+                    ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
+                    : w.winner === 1
+                      ? w.marches?.winner === 1
+                        ? "Four frontier keeps have sworn to your rival."
+                        : w.road?.ending === "Surrender"
+                          ? "Your relief company has fallen. Ironhold surrenders."
+                          : w.road?.ending === "Coronation"
+                            ? "The council has crowned your rival."
+                            : "The rival army has claimed your capital."
+                      : pending?.type === "last"
+                        ? "The gates have fallen. Your marching party returns to defend the keep."
+                        : reward?.routed
+                          ? (reward.routed.regroup
+                              ? "Two field defeats in seven days. Your company regrouped at "
+                              : "Your company fell back to ") +
+                            w.map[reward.routed.at].name +
+                            "." +
+                            (reward.routed.lost
+                              ? " Gear lost · " +
+                                reward.routed.lost +
+                                " · Replacements fitted · " +
+                                reward.routed.fitted +
+                                "."
+                              : "") +
+                            (p.nextRally && p.nextRally > w.day
+                              ? " The next rally is available on day " +
+                                p.nextRally +
+                                "."
+                              : "")
+                          : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
             {!result.fight.won && healing > 0 && (
@@ -846,6 +860,7 @@ export function Realm({
                 ? reputation(next.renown[0]) - reputation(w.renown[0])
                 : 0,
             clash: pending.type === "field" ? pending.at : undefined,
+            crisis: pending.crisis,
             replay: pending.replay,
             hunt:
               pending.type === "neutral" &&
@@ -2125,7 +2140,15 @@ function Destination({
           </p>
         ))}
       {(v.kind === "F" || v.kind === "D") && (
-        <ReplaySite w={w} at={selected} apply={apply} />
+        <>
+          <p className="warGain">
+            {gemHint(
+              w.sides[0].save,
+              v.kind === "D" ? -1 : hallIndex(w.chapter, selected, v),
+            )}
+          </p>
+          <ReplaySite w={w} at={selected} apply={apply} />
+        </>
       )}
       {w.road?.supply.flat().includes(selected) && (
         <p className="risk">

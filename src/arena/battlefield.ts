@@ -1,3 +1,4 @@
+import { awakenedId } from "../awakening";
 import { royalLists } from "./lists";
 import { skyLight } from "./metal";
 import { presentation } from "./finish";
@@ -196,6 +197,24 @@ export function battlefield(
     new T.MeshBasicMaterial({ color: 0xffeb9a }),
   );
   scene.add(bolt);
+  const gifts = new Set(fight.gear.flat().map(awakenedId));
+  const arrows = Array.from({ length: gifts.has(1) ? 5 : 0 }, () => {
+    const a = bolt.clone();
+    scene.add(a);
+    return a;
+  });
+  const swarm = Array.from({ length: gifts.has(17) ? 24 : 0 }, (_, j) => {
+    const dot = glow(scene, map, j % 3 ? 0xffbe38 : 0xffffff, 0.25);
+    const bee = new T.Mesh(
+      new T.OctahedronGeometry(0.043),
+      new T.MeshBasicMaterial({ color: j % 3 ? 0xff9017 : 0xfffbc3 }),
+    );
+    scene.add(bee);
+    return { dot, bee };
+  });
+  const phoenix = Array.from({ length: gifts.has(4) ? 42 : 0 }, (_, j) =>
+    glow(scene, map, j % 3 ? 0xff3509 : 0xffac20, 0.61),
+  );
   const slash = bladeTrail(scene);
   const contact = ricochet(scene);
   const brand = groundImpacts(scene, fight, homes, map);
@@ -945,6 +964,55 @@ export function battlefield(
       bolt.visible = !heal && role !== "Mage" && role !== "Wyvern";
       bolt.quaternion.setFromUnitVectors(up, dir);
     }
+    arrows.forEach((a, i) => {
+      const to = frame.volleyTargets?.[i];
+      a.visible = to !== undefined && shot.visible;
+      if (a.visible && to !== undefined) {
+        const f = clamp((p - launch) / (impact - launch));
+        const arc = Math.sin(pi * f);
+        a.position
+          .copy(origin)
+          .lerp(homes[to], f)
+          .setY(1.24 + (0.4 + 0.18 * i) * arc);
+        a.position.z += arc * (i - 2) * 0.34;
+        a.quaternion.setFromUnitVectors(
+          up,
+          point.subVectors(homes[to], origin).normalize(),
+        );
+      }
+    });
+    if (frame.volleyTargets) shot.visible = bolt.visible = false;
+    swarm.forEach(({ bee, dot }, i) => {
+      bee.visible = dot.visible = !!(scalar && frame.swarm && p < 1);
+      if (!bee.visible) return;
+      const angle = i * 2.4 + p * 10;
+      const f = clamp(p * 1.52 - i * 0.009);
+      const spread = 0.08 + Math.sin(pi * f) * 0.54;
+      bee.position
+        .copy(origin)
+        .lerp(dest, f)
+        .add(
+          point.set(
+            Math.sin(angle) * spread,
+            1.3 + Math.cos(angle) * spread,
+            Math.sin(angle * 2) * spread,
+          ),
+        );
+      bee.rotation.set(angle, p * 8, i);
+      dot.position.copy(bee.position);
+      dot.material.opacity = Math.sin(p * pi);
+    });
+    phoenix.forEach((ember, i) => {
+      ember.visible = !!(scalar && frame.rebirth && p < 1);
+      if (!ember.visible) return;
+      const f = (i % 21) / 21,
+        t = Math.sin(pi * p),
+        x = f * t * 1.55 * (i % 2 ? -1 : 1);
+      ember.position
+        .copy(dest)
+        .add(point.set(x, 0.35 + 1.9 * p + t * f * f, Math.sin(i * 3) * 0.26));
+      ember.material.opacity = t * (1 - f * 0.6);
+    });
     if (role === "Wyvern" && shot.visible) {
       rigs[actor].unit.arms[0].hand.getWorldPosition(mouth);
       const flight = clamp((p - launch) / (impact - launch));

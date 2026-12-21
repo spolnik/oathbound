@@ -1,3 +1,5 @@
+import { heirlooms } from "../src/kingdom/heirlooms";
+import { makeTreasure } from "../src/game";
 // Rehearse a deterministic fight on the real renderer without touching player saves.
 import {
   battlefield,
@@ -75,6 +77,27 @@ if (rival) {
   suit(save, [0, 3, 14, 9]);
   suit(rival, [11, 8, 17, 13]);
 }
+const awake = query.has("awakened") && !route && !dragon && !mage && !rival;
+if (awake) {
+  document.querySelector("h1")!.textContent = "Awakened heirlooms";
+  save.team = [5, 1, 2, 3];
+  save.gear = [
+    [3, 5],
+    [1, 1],
+    [2, 2],
+    [0, 3],
+    [4, 2],
+    [17, 5],
+  ].map(([i, owner]) => {
+    const [regalia, key] = heirlooms[i];
+    return {
+      ...makeTreasure(key, 4, () => 0.42),
+      regalia,
+      owner,
+      awakening: 5,
+    };
+  });
+}
 const fight = createBattle(save, 9, () => 0.42, mode, route, {
   rival,
   foes: rival
@@ -88,7 +111,11 @@ const fight = createBattle(save, 9, () => 0.42, mode, route, {
           : [55, 12, 15, 14],
   lv: 12,
   boss: true,
-  bonus: () => ({ health: 1, attack: 1 }),
+  initialHealth: awake ? [1, 1, 0.04, 0.65, 1, 1, 1, 1] : undefined,
+  bonus: (_, friendly) => ({
+    health: awake ? (friendly ? 1.2 : 3) : 1,
+    attack: 1,
+  }),
 });
 while (fight.turn) fight.advance();
 if (approach(mode) && !route) {
@@ -105,6 +132,15 @@ const button = (id: string) =>
 fight.frames.forEach((f, i) => {
   if (f.advancing) {
     step.add(new Option("Advance · " + route!.areas[f.wave! - 1], String(i)));
+    return;
+  }
+  if (awake && (f.swarm || f.rebirth || f.volleyTargets)) {
+    const event = f.swarm
+      ? "Glass bees"
+      : f.rebirth
+        ? "Phoenix Oath"
+        : "Five arrows";
+    step.add(new Option(i + " · " + event, String(i)));
     return;
   }
   if (i === 0 || f.tick || f.actor < 0) return;
@@ -141,6 +177,10 @@ if (route) {
   );
   if (featured > 0) step.value = String(featured);
 }
+if (awake) {
+  const volley = fight.frames.findIndex((frame) => frame.volleyTargets);
+  if (volley >= 0) step.value = String(volley);
+}
 const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
   const [maps] = await Promise.all([
@@ -150,7 +190,7 @@ async function start() {
   const scene = battlefield(canvas, fight, Math.max(0, region), maps, () => {});
   const lens = { diagonal: false, zoom: 0, action: dragon };
   let clock = 0,
-    p = 0,
+    p = awake ? 0.425 : 0,
     speed = 1,
     playing = false,
     previous = performance.now();

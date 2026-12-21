@@ -1,3 +1,5 @@
+import { ascend } from "./awakened";
+import { awakenedId } from "../awakening";
 import { heirloomFor } from "../kingdom/heirlooms";
 import { wearable } from "./wearables";
 import { mountJewelry } from "./jewelry";
@@ -187,11 +189,26 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
       material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
     }
   });
-  if (blade && blade !== "coalheart")
-    mountRelic(root, id, blade, source, source ? hand?.regalia : undefined);
+  const awake = hand && source ? awakenedId(hand) : -1;
+  if (blade && blade !== "coalheart") {
+    const mounted = mountRelic(
+      root,
+      id,
+      blade,
+      source,
+      source ? hand?.regalia : undefined,
+    );
+    if (mounted && awake >= 0) ascend(mounted, awake);
+  }
   mountJewelry(root, id, gear);
   if (blade === "coalheart")
-    return mountBlade(root, id, source, source ? hand?.regalia : undefined);
+    return mountBlade(
+      root,
+      id,
+      source,
+      source ? hand?.regalia : undefined,
+      awake,
+    );
 }
 
 // Keep the same rig and camera while switching looks. Dressing replaces

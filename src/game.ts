@@ -599,6 +599,7 @@ export function awardHoard(
 }
 
 export type Gear = {
+  awakening?: number;
   jewel?: Casting;
   treasure?: TreasureKey;
   regalia?:
@@ -673,6 +674,7 @@ export function oath(s: Save, id: number) {
   return s.oaths?.includes(id as OathId) ? oathForms[id as OathId] : undefined;
 }
 export type Save = {
+  builds?: import("./builds").Builds;
   oaths?: OathId[];
   goldsmith?: GoldsmithTrack;
   hoard?: HoardTrack;

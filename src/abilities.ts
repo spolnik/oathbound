@@ -2,6 +2,9 @@ import { realmUnits } from "./game";
 import { signatures } from "./signatures";
 import { effects, isDot, type Effect } from "./status";
 export type Skill = {
+  augments?: string;
+  trait?: string;
+  stone?: number;
   effect?: Effect;
   duration?: number;
   poison?: number;
@@ -193,5 +196,6 @@ export function describe(s: Skill) {
       (s.duration === 1 ? "turn" : "turns") +
       ".";
   }
+  if (s.augments) text += " " + s.augments + ".";
   return text;
 }

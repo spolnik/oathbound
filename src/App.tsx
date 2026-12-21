@@ -1,3 +1,4 @@
+import { stones } from "./builds";
 import { VersionNotice } from "./VersionNotice";
 import { Journey } from "./Journey";
 import { Dungeons } from "./Dungeons";
@@ -131,6 +132,7 @@ export function App({
     first: boolean;
     earned: number[];
     bonus?: string[];
+    skillGem?: string;
   }>();
   useEffect(() => {
     screen.current?.scrollTo(0, 0);
@@ -144,7 +146,7 @@ export function App({
   function finish() {
     if (!fight) return;
     let earned: number[] = [];
-    let bonus: string[] | undefined;
+    let bonus: string[] | undefined, skillGem: string | undefined;
     if (mode === "Expedition") {
       const last = fight.frames.at(-1)!;
       update((s) => {
@@ -160,11 +162,21 @@ export function App({
     } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
+        const gem = s.builds?.stones.at(-1);
+        if (gem && gem.kind >= 3 && gem.key !== save.builds?.stones.at(-1)?.key)
+          skillGem = stones[gem.kind][0];
         bonus = s.gear
           .slice(1, s.gear.length - save.gear.length)
           .map((g) => g.id);
       });
-    end({ fight, title, bonus, first: stage === progress(save, mode), earned });
+    end({
+      fight,
+      title,
+      bonus,
+      skillGem,
+      first: stage === progress(save, mode),
+      earned,
+    });
     start(undefined);
   }
   function openItem(id: string) {
@@ -369,6 +381,11 @@ export function App({
                     <Item g={save.gear[0]} />+{dungeonOre(mode, stage)} ore ·
                     View in Knights
                   </button>
+                )}
+                {result.skillGem && (
+                  <p className="warGain">
+                    ◆ {result.skillGem} · Rare skill gem · Socket in Mastery
+                  </p>
                 )}
                 {result.bonus &&
                   save.gear

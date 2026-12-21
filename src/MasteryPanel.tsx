@@ -1,3 +1,4 @@
+import { BuildPanel } from "./BuildPanel";
 import { Swords, Shield, Sun, Check, LockKeyhole, Plus } from "lucide-react";
 import { type Save, names } from "./game";
 import { type Update } from "./ui";
@@ -24,6 +25,7 @@ export function Mastery({
     left = availablePoints(save, id);
   return (
     <section className="mastery">
+      <BuildPanel key={id} {...{ save, id, update }} />
       <div aria-live="polite">
         <small>{names[id]} · Mastery</small>
         <h2>

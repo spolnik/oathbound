@@ -128,6 +128,14 @@ export function settleTerms(w: World, choice: Terms) {
     );
     for (const g of r.save.gear) if (g.owner === id) equip(r.save, g, null);
     r.save.roster = r.save.roster.filter((i) => i !== id);
+    if (r.save.builds) {
+      delete r.save.builds.paths[id];
+      for (const g of r.save.builds.stones)
+        if (g.owner === id) {
+          delete g.owner;
+          delete g.skill;
+        }
+    }
     const old = [...p.save.roster];
     p.save.roster.push(id);
     welcomeRecruit(p, old, w, "parley");

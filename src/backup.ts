@@ -1,3 +1,4 @@
+import { validBuild } from "./builds";
 import { validJewel, validGoldsmith } from "./gems";
 import { blessings, length, bosses, type Run } from "./expedition";
 import {
@@ -239,6 +240,7 @@ export function parseBackup(text: string): Save {
       ))
   )
     throw Error("Invalid dungeon hoard");
+  if (!validBuild(s)) throw Error("Invalid skill gems or specialization");
   const occupied = new Set<string>();
   const ids = new Set<string>();
   for (const g of s.gear) {

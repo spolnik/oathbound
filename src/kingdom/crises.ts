@@ -160,10 +160,9 @@ export const activeCrisis = (w: World) => {
   const e = w.crises?.at(-1);
   return e && deadline(e) >= w.day ? e : undefined;
 };
+export const canSaveByDecision = (e: Crisis) => [0, 1, 2, 5].includes(e.kind);
 export const rescued = (e: Crisis) =>
-  e.answers.some(
-    (a) => a?.won || (a?.choice === 2 && [0, 1, 2, 5].includes(e.kind)),
-  );
+  e.answers.some((a) => a?.won || (a?.choice === 2 && canSaveByDecision(e)));
 export function estateChange(w: World, at: number) {
   const e = w.crises
     ?.slice()

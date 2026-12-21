@@ -1,3 +1,4 @@
+import { ascend } from "./awakened";
 import { heirlooms } from "../kingdom/heirlooms";
 import { castings, type Casting } from "../gems";
 import { graphics } from "../graphics";
@@ -11,6 +12,7 @@ export async function inspect(
   canvas: HTMLCanvasElement,
   key: string,
   signal: AbortSignal,
+  awakened = false,
 ) {
   const { scene: model } = await new GLTFLoader().loadAsync(
     "/hoard/" + key + ".glb",
@@ -19,6 +21,7 @@ export async function inspect(
     disposeScene(model);
     return;
   }
+  canvas.dataset.awakened = String(awakened);
   const mode = graphics();
   const heirloom = key.startsWith("heirloom-")
     ? heirlooms[Number(key.slice(9))]
@@ -82,6 +85,8 @@ export async function inspect(
           );
     };
   });
+  const halo =
+    awakened && heirloom ? ascend(model, Number(key.slice(9))) : undefined;
   stand.add(model);
   scene.add(stand);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
@@ -148,7 +153,10 @@ export async function inspect(
     if (heirloom) {
       // Allow for asymmetrical blades and wing tips in each inspection pose.
       stand.updateMatrixWorld(true);
+      // Measure the metal, excluding moving sparks.
+      if (halo) model.remove(halo);
       box.setFromObject(stand, true);
+      if (halo) model.add(halo);
       box.getCenter(center);
       box.getSize(ext);
       radius = Math.max(ext.y, (ext.x * h) / w) * 0.554;
@@ -194,6 +202,17 @@ export async function inspect(
     },
     { signal },
   );
+  if (halo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const timer = setInterval(() => {
+      if (!document.hidden && canvas.isConnected && canvas.clientWidth) {
+        gl.render(scene, camera);
+        display.finish();
+      }
+    }, 50);
+    signal.addEventListener("abort", () => clearInterval(timer), {
+      once: true,
+    });
+  }
   observer.observe(canvas);
   draw();
   return (turn: number | "zoom" | "reset") => {

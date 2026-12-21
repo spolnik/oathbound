@@ -1,3 +1,6 @@
+import { awakenedId } from "./awakening";
+import { heirlooms } from "./kingdom/heirlooms";
+import { combatKit } from "./builds";
 import {
   setup,
   strikeFactor,
@@ -37,7 +40,7 @@ import { passives, partyStats } from "./talents";
 import { investment } from "./mastery";
 import { powers } from "./forge";
 import { accessible } from "./expedition";
-import { kit, type Skill } from "./abilities";
+import { type Skill } from "./abilities";
 import { hardTrial, encounter, depthRules, type Mode } from "./modes";
 export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
@@ -71,6 +74,9 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  swarm?: boolean;
+  volleyTargets?: number[];
+  rebirth?: boolean;
   slots?: number[];
   goal?: Goal;
   siege?: Siege;
@@ -238,6 +244,20 @@ export function createBattle(
     (id, i) =>
       (i < 4 ? save : field?.rival)?.gear.filter((g) => g.owner === id) ?? [],
   );
+  const gifts = gear.map((items) => new Set(items.map(awakenedId)));
+  const strikes = ids.map(() => 0);
+  const swarms: { owner: number; target: number; damage: number }[] = [];
+  function invoke(slot: number, gift: number, once?: string) {
+    if (!gifts[slot]?.has(gift)) return false;
+    const name = heirlooms[gift][0];
+    if (once !== undefined) {
+      const key = name + once;
+      if (used[slot].has(key)) return false;
+      used[slot].add(key);
+    }
+    notices.add(name);
+    return true;
+  }
   const perks = gear.map(powers);
   const marks = gear.map(bestMarks);
   const hoards = gear.map((items) => {
@@ -315,7 +335,7 @@ export function createBattle(
     return fraction ? Math.max(1, Math.round(u.hp * fraction)) : 0;
   });
   const notices = new Set<string>();
-  const deaths: { i: number; source: number; poison: boolean }[] = [];
+  const deaths: { i: number; source: number; poison: number }[] = [];
   const intercepts: { source: number; guard: number; damage: number }[] = [];
   const crits = new Set<number>();
   function protect(source: number, i: number, percent: number, turns = 1) {
@@ -373,6 +393,7 @@ export function createBattle(
     change[i] = heal(source, i, units[i].hp * fraction);
     record(source, name + " · " + names[ids[i]] + " returns", change, [i], {
       tick: "regen",
+      rebirth: name === heirlooms[4][0],
     });
   }
   function aftermath() {
@@ -382,15 +403,41 @@ export function createBattle(
       change[guard] = -hurt(source, guard, damage, false);
       record(source, passives[0].name, change, [guard], { tick: "passive" });
     }
+    for (const { owner, target, damage } of swarms.splice(0)) {
+      if (!hp[target]) continue;
+      const change = hp.map(() => 0);
+      change[target] = -hurt(owner, target, damage, false);
+      addStatus(target, owner, "poison", 2);
+      record(owner, "Queen of Glass · Glass bees", change, [target], {
+        tick: "poison",
+        swarm: true,
+      });
+    }
+    const raise = new Set<number>();
     for (const { i, source, poison } of deaths.splice(0)) {
       const team = living(i < 4);
+      if (source < 4 !== i < 4) {
+        if (team.length && invoke(source, 29))
+          for (const j of team)
+            for (let k = 0; k < Math.max(2, poison); k++)
+              addStatus(j, source, "poison", 2);
+        if (gifts[source]?.has(2)) raise.add(source);
+        for (const j of living(i >= 4))
+          if (invoke(j, 5)) addStatus(j, j, "crit", 2);
+      }
       if (poison && i >= 4 && blessed(0, 3)) {
         for (const j of team) addStatus(j, source, "poison", 2);
         notices.add("Chain Reaction");
       }
       for (const j of team) trigger(j, "loss");
       const seraph = team.find((j) => ids[j] === 11 && !used[j].has("grace"));
-      if (seraph !== undefined) {
+      if (invoke(i, 4, "life")) {
+        for (const foe of living(i >= 4)) {
+          addStatus(foe, i, "burn");
+          addStatus(foe, i, "burn");
+        }
+        rise(i, i, 0.4, heirlooms[4][0]);
+      } else if (seraph !== undefined) {
         used[seraph].add("grace");
         rise(seraph, i, 0.35, passives[11].name);
       } else if (perks[i].pairs[12] && !used[i].has("revenant")) {
@@ -400,6 +447,15 @@ export function createBattle(
         spent.push(i);
         rise(i, i, 0.4, "Phoenix Feather");
       }
+    }
+    for (const source of raise) {
+      const fallen = ids.flatMap((_, i) =>
+        !hp[i] && present(i, wave) && i < 4 === source < 4 && i !== source
+          ? [i]
+          : [],
+      );
+      if (fallen.length && hp[source] && invoke(source, 2, "rise"))
+        for (const i of fallen) rise(source, i, 0.25, heirlooms[2][0]);
     }
     if (
       boss >= 0 &&
@@ -451,7 +507,8 @@ export function createBattle(
   const totals: Totals[] = ids.map(() => ({ dealt: 0, taken: 0, healing: 0 }));
   const siege = field?.siege ? { ...field.siege } : undefined;
   const frames: Frame[] = [];
-  const readyAt = ids.map((id) => kit(id).map(() => 1));
+  const books = ids.map((id, i) => combatKit(i < 4 ? save : field?.rival, id));
+  const readyAt = books.map((book) => book.map(() => 1));
   const stats = (slot: number) => effective(units[slot], statuses[slot]);
   const has = (slot: number, key: Effect) => hasEffect(statuses[slot], key);
   const lost = (i: number) => units[i].hp - hp[i];
@@ -504,6 +561,22 @@ export function createBattle(
       )
         addStatus(i, i, "shield", 2);
       if (hoards[i].rimewall) protect(i, i, hoards[i].rimewall, 2);
+      if (hp[i]) {
+        if (invoke(i, 7)) {
+          addStatus(i, i, "ward", 3);
+          addStatus(i, i, "focus", 3);
+        }
+        if (invoke(i, 8)) addStatus(i, i, "counter", 2);
+        if (invoke(i, 10)) protect(i, i, 30, 3);
+        if (invoke(i, 21)) for (const j of living(i < 4)) protect(i, j, 10, 2);
+        if (invoke(i, 22))
+          for (const j of living(i < 4)) addStatus(j, i, "ward", 2);
+        if (invoke(i, 27))
+          for (const j of living(i >= 4)) {
+            addStatus(j, i, "burn");
+            addStatus(j, i, "burn");
+          }
+      }
       if (perks[i].pairs[16]) addStatus(i, i, "haste", 2);
     }
   });
@@ -565,7 +638,11 @@ export function createBattle(
     totals[source].dealt += damage;
     totals[i].taken += damage;
     if (!hp[i]) {
-      deaths.push({ i, source, poison: has(i, "poison") });
+      deaths.push({
+        i,
+        source,
+        poison: statuses[i].filter((s) => s.kind === "poison").length,
+      });
       statuses[i] = [];
       for (const side of [0, 1]) if (taunts[side] === i) taunts[side] = -1;
     } else if (hp[i] * 2 < units[i].hp) trigger(i, "wounded");
@@ -577,6 +654,10 @@ export function createBattle(
     if (crit && primary) crits.add(i);
     const { damage, pairs } = perks[source];
     let bonus = 1 + damage;
+    const shielded = has(i, "shield");
+    if (hp[i] * 2 < units[i].hp && invoke(source, 9)) bonus *= 1.4;
+    if (has(source, "shield") && invoke(source, 16)) bonus *= 1.3;
+    if (hp[i] === units[i].hp && invoke(source, 18, "first")) bonus *= 1.6;
     if (
       siege?.gate &&
       source < 4 === siege.friendly &&
@@ -637,6 +718,22 @@ export function createBattle(
     );
     if (hp[i]) {
       if (crit) trigger(i, "hurt");
+      if (crit && invoke(source, 6)) {
+        addStatus(i, source, "burn");
+        addStatus(i, source, "burn");
+      }
+      if (crit && invoke(source, 25)) {
+        addStatus(i, source, "poison", 2);
+        addStatus(i, source, "poison", 2);
+      }
+      if (primary && strikes[source] % 2 === 0 && invoke(source, 11)) {
+        addStatus(i, source, "poison", 2);
+        addStatus(i, source, "poison", 2);
+      }
+      if (shielded && invoke(source, 23)) addStatus(i, source, "rend", 2);
+      if (invoke(source, 24)) addStatus(i, source, "weak", 1);
+      if (primary && strikes[source] % 3 === 0 && invoke(source, 28))
+        addStatus(i, source, "shock", 1);
       const proc = (chance: number, kind: Effect, turns: number) => {
         if (
           chance &&
@@ -661,6 +758,20 @@ export function createBattle(
       proc(marks[source].briar, "poison", 2);
       proc(marks[source].cinder, "burn", 1);
     } else trigger(source, "kill");
+    if (shielded) {
+      if (
+        ["Reaver", "Guardian"].includes(roles[ids[source]]) &&
+        invoke(i, 3, String(round))
+      )
+        addStatus(source, i, "freeze");
+      if (invoke(i, 13)) addStatus(source, i, "slow", 2);
+    }
+    if (dealt > 0 && invoke(i, 17))
+      swarms.push({
+        owner: i,
+        target: source,
+        damage: Math.max(1, dealt * 0.25),
+      });
     if (crit) trigger(source, "critical");
     return dealt;
   }
@@ -668,6 +779,13 @@ export function createBattle(
     if (!ignite) {
       if (round % 3 === 0) {
         trigger(slot, "third");
+        if (invoke(slot, 12))
+          for (const j of living(slot < 4))
+            statuses[j] = statuses[j].filter(
+              (s) => s.kind !== "poison" && s.kind !== "rot",
+            );
+        if (invoke(slot, 26))
+          for (const j of living(slot < 4)) addStatus(j, slot, "regen", 2);
         if (perks[slot].pairs[9])
           statuses[slot] = statuses[slot].filter((s) => !harmful.has(s.kind));
       }
@@ -812,8 +930,29 @@ export function createBattle(
       spentBurn = false;
     const { signet, coalheart, thornwake, vesper } = hoards[actor];
     let poisoned = false;
+    let volleyTargets: number[] | undefined;
+    if (!skill.healing) {
+      strikes[actor]++;
+      if (strikes[actor] % 3 === 0 && invoke(actor, 1)) {
+        const foes = inReach(id, living(!allies), deployment?.slots);
+        const order = [affected[0], ...foes.filter((i) => i !== affected[0])];
+        volleyTargets = Array.from(
+          { length: 5 },
+          (_, i) => order[i % order.length],
+        );
+        affected = [...new Set(volleyTargets)];
+        skill = { ...skill, power: 55 };
+      }
+      if (strikes[actor] % 4 === 0 && invoke(actor, 20))
+        addStatus(actor, actor, "immortal", 1);
+      if (!skill.cooldown && invoke(actor, 15))
+        for (const j of living(allies)) addStatus(j, actor, "focus", 2);
+    }
     for (const i of affected) {
       if (skill.healing) {
+        if (invoke(actor, 0)) protect(actor, i, 14, 2);
+        if (invoke(actor, 14)) addStatus(i, actor, "haste", 2);
+        if (invoke(actor, 19)) addStatus(i, actor, "regen", 2);
         if (skill.cleanse)
           statuses[i] = statuses[i].filter((s) => !harmful.has(s.kind));
         change[i] = heal(
@@ -840,6 +979,13 @@ export function createBattle(
           ? Math.min(3, statuses[i].filter((s) => s.kind === "poison").length)
           : 0;
         change[i] = -strike(actor, i, power, true);
+        if (volleyTargets)
+          for (
+            let j = 1;
+            j < volleyTargets.filter((x) => x === i).length && hp[i];
+            j++
+          )
+            change[i] -= strike(actor, i, power, true);
         if (thornwake && !hp[i] && venom) {
           const survivors = living(!allies);
           if (survivors.length) {
@@ -909,6 +1055,52 @@ export function createBattle(
       for (let j = 0; j < (skill.burn ?? 0); j++) add("burn", 1);
       for (let j = 0; j < (skill.poison ?? 0); j++) add("poison", 2);
     }
+    if (skill.trait || skill.stone !== undefined) {
+      const party = living(allies);
+      const weak = party.reduce(
+        (a, b) => (hp[b] / units[b].hp < hp[a] / units[a].hp ? b : a),
+        actor,
+      );
+      if (skill.stone === 2 || skill.trait === "Guardian0")
+        protect(actor, actor, 12, 2);
+      if (skill.trait === "Guardian1") addStatus(actor, actor, "counter", 1);
+      if (skill.trait === "Guardian3") protect(actor, weak, 20, 2);
+      if (skill.trait === "Reaver3") addStatus(actor, actor, "might", 2);
+      if (skill.trait === "Reaver0" || skill.trait === "Cleric1") {
+        const self = skill.trait === "Reaver0",
+          target = self ? actor : weak;
+        change[target] += heal(
+          actor,
+          target,
+          self
+            ? change.reduce((n, x) => n + Math.max(0, -x), 0) * 0.18
+            : units[target].hp * 0.08,
+        );
+      }
+      for (const i of affected) {
+        if (!hp[i] || resisted.includes(i)) continue;
+        if (skill.healing) {
+          if (skill.stone === 3) addStatus(i, actor, "might", 2);
+          if (skill.stone === 5 || skill.trait === "Cleric3")
+            addStatus(i, actor, "regen", 2);
+        } else {
+          const attempt = (effect: Effect, turns: number) => {
+            if (
+              random() * 100 <
+              effectChance(caster.accuracy, stats(i).resistance)
+            )
+              addStatus(i, actor, effect, turns);
+            else resisted.push(i);
+          };
+          if (["Guardian2", "Reaver2"].includes(skill.trait ?? ""))
+            attempt("rend", 2);
+          if (skill.stone === 4 && !used[actor].has("frost" + round)) {
+            used[actor].add("frost" + round);
+            attempt("freeze", 1);
+          }
+        }
+      }
+    }
     // Count complete turns of the holder only. Never shorten a fresh self-cast.
     expire(actor, existing);
     if (skill.healing && change.some((n) => n > 0)) {
@@ -932,6 +1124,7 @@ export function createBattle(
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
       skill,
       ...(spentBurn ? { spentBurn } : {}),
+      ...(volleyTargets ? { volleyTargets } : {}),
       resisted,
     });
     aftermath();
@@ -1109,7 +1302,7 @@ export function createBattle(
         const taunt = taunts[Number(!allied)];
         const afflicted = (i: number) =>
           statuses[i].some((s) => harmful.has(s.kind));
-        const options = kit(ids[actor]).map((skill, k) => ({
+        const options = books[actor].map((skill, k) => ({
           skill,
           shocked: shocked && k > 0,
           screened: !skill.healing && targets.length < exposed.length,

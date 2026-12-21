@@ -1,3 +1,5 @@
+import { combatKit } from "./builds";
+import type { Save } from "./game";
 import {
   Play,
   Axe,
@@ -11,7 +13,7 @@ import {
   Target,
 } from "lucide-react";
 import { Passive } from "./MasteryPanel";
-import { describe, kit, type Skill } from "./abilities";
+import { describe, type Skill } from "./abilities";
 import { EffectIcon } from "./BattleEffects";
 import "./skills.css";
 
@@ -43,13 +45,16 @@ export function SkillIcon({ skill: s }: { skill: Skill }) {
 export function SkillBook({
   id,
   preview,
+  save,
 }: {
   id: number;
+  save?: Save;
   preview?: (index: number) => void;
 }) {
+  const list = combatKit(save, id);
   return (
     <section className="skillBook" aria-label="Combat skills">
-      {kit(id).map((skill, i) => (
+      {list.map((skill, i) => (
         <div key={skill.name} className="skillEntry">
           {preview ? (
             <button
@@ -78,19 +83,19 @@ export function SkillBook({
         </div>
       ))}
       <Passive id={id} />
-      {kit(id).some((s) => s.burn) && (
+      {list.some((s) => s.burn) && (
         <p>
           Each Burn stack deals 3% of max HP at the start of the target’s turn.
           One stack then expires.
         </p>
       )}
-      {kit(id).some((s) => s.poison) && (
+      {list.some((s) => s.poison) && (
         <p>
           Each Poison stack deals 4% max HP at the start of two turns. Up to
           five stacks.
         </p>
       )}
-      {kit(id).some((s) => s.burn || s.poison || (s.effect && !s.healing)) && (
+      {list.some((s) => s.burn || s.poison || (s.effect && !s.healing)) && (
         <p>
           Each point of Accuracy over the target’s Resistance adds 1% to the
           base 90% debuff chance. Range 20–100%.

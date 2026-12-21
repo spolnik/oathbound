@@ -1,3 +1,4 @@
+import { gemHint } from "../builds";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Swords, X } from "lucide-react";
@@ -128,6 +129,9 @@ export function GearHunts({ w, apply }: Props) {
                     </p>
                     <p>Three waves · Gear · {dragon ? 4 : 14} ore · 10 XP</p>
                     <p>Bonus · {hoardProgress(p.save, dragon ? -1 : i)}</p>
+                    <p className="warGain">
+                      {gemHint(p.save, dragon ? -1 : i)}
+                    </p>
                     <p>Goldsmith · {jewelProgress(p.save)}</p>
                   </div>
                   <ReplaySite w={w} at={at} apply={apply} />

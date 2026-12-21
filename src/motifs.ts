@@ -128,5 +128,7 @@ const books = names.map((_, id) =>
 );
 export function motif(id: number, skill?: Skill): Motif | undefined {
   if (!skill?.cooldown) return;
-  return books[id]?.[Math.max(0, kit(id).indexOf(skill) - 1)];
+  return books[id]?.[
+    Math.max(0, kit(id).findIndex((s) => s.name === skill.name) - 1)
+  ];
 }

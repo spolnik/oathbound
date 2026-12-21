@@ -1,3 +1,5 @@
+import { temperHeirlooms } from "./awakening";
+import { bossGem } from "./builds";
 import { awardJewel } from "./gems";
 import { awardHoard, relicTier } from "./game";
 import {
@@ -199,6 +201,7 @@ export function victory(save: Save, mode: Mode, s: number) {
   )
     throw Error("Stage unavailable");
   if (mode === "Expedition") throw Error("Expeditions resolve on the route");
+  temperHeirlooms(save, save.team);
   if (mode === "Campaign") return reward(save, s);
   const hard = hardTrial(save, mode);
   if (mode === "Tower") {
@@ -215,12 +218,14 @@ export function victory(save: Save, mode: Mode, s: number) {
     );
     save.gear.unshift(item);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
+    bossGem(save, h);
     if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;
   } else {
     const normal = drop(s, hard);
     awardJewel(save, hard ? 4 : 3, awardHoard(save, hard));
     save.gear.unshift(normal);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
+    bossGem(save, -1);
     if (first) save[hard ? "hardDragon" : "dragon"] = s + 1;
   }
   return awardPartyXp(save, battleXp(mode, encounter(save, mode, s).lv, first));

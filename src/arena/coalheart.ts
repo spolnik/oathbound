@@ -1,3 +1,4 @@
+import { ascend } from "./awakened";
 import * as T from "three";
 import { wearable } from "./wearables";
 import { proportions, weaponFor } from "../game";
@@ -10,6 +11,7 @@ export function mountBlade(
   id: number,
   source = wearable("coalheart"),
   title = "Coalheart",
+  awakened = -1,
 ) {
   const grip = root.getObjectByName("GripR");
   if (!grip || !source || weaponFor(id) !== "sword") return;
@@ -57,6 +59,7 @@ export function mountBlade(
       hot.push(m);
     }
   });
+  if (awakened >= 0) ascend(blade, awakened);
   grip.add(blade);
   return (heat: number) => {
     for (const m of hot) m.emissiveIntensity = heat * 2.7;
