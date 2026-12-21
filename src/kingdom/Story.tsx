@@ -14,11 +14,12 @@ import { heraldry, otherCourt } from "./diplomacy";
 import { illustration, portrait } from "../art";
 import { campaign, objective } from "./realms";
 import type { World } from "./world";
+import { Narrator } from "./Narrator";
 import "./story.css";
 
 // Each row is a scene title, a stage direction read by the chronicler and
 // a line from the rival or witness. Only victories unlock the fourth scene.
-const scripts = [
+export const scripts = [
   [
     [
       "The king’s second seal",
@@ -393,6 +394,22 @@ export function Story({
         : c.enemy;
   const [title, narration, quote] =
     endingScript(w, scene) ?? scripts[chapter][scene];
+  const alliance =
+    ally === undefined
+      ? []
+      : [
+          heraldry[ally][0] + " rides with you.",
+          heraldry[otherCourt(ally)][0] +
+            " has sworn to " +
+            names[c.enemy] +
+            ".",
+        ];
+  const passages =
+    line === 2 && ruler
+      ? [edicts[ruler][3], ...alliance]
+      : passage
+        ? [passage[line === -1 ? 2 : 3]]
+        : [line === 0 ? narration : quote];
   return (
     <dialog
       className={"storyTheatre theatre" + chapter}
@@ -401,6 +418,7 @@ export function Story({
       onCancel={close}
     >
       <div className="storyFrame">
+        <Narrator passages={passages} />
         {w.cinder ? (
           <div aria-hidden className="storyVista groveVista">
             <AshArt
@@ -524,12 +542,7 @@ export function Story({
               <small>Second Reign · {c.homeland}</small>
               <h1>{names[ruler]} takes the crown</h1>
               <p>“{edicts[ruler][3]}”</p>
-              {ally !== undefined && (
-                <p>
-                  {heraldry[ally][0]} rides with you.{" "}
-                  {heraldry[otherCourt(ally)][0]} has sworn to {names[c.enemy]}.
-                </p>
-              )}
+              {alliance.length > 0 && <p>{alliance.join(" ")}</p>}
             </div>
           ) : passage && memory ? (
             <>

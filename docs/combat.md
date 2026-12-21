@@ -37,6 +37,14 @@ The game serves local MP3 files. Only the asset author needs Python or model wei
 
 Use Python 3.12 with kokoro-onnx 0.6.1, numpy, scipy and imageio-ffmpeg. Put kokoro-v1.0.onnx and voices-v1.0.bin in the ignored .cache/speech directory. From the repository root run `python art/voices.py 16` to replace Ashwing's two lines or omit the IDs to rebuild all clips. Commit only the script, cast and generated files in public/voices. Verify character order, pronunciation, animation timing, both playback speeds above 1× and the muted state before shipping.
 
+### Campaign narration
+
+The chronicler reads the body of each story page, including quotations, rival claims, letters, replies and coronations. Players turn pages at their own pace. The narrator mute is separate from master sound and stored on the device as `oathbound.narration`. Pausing, skipping or closing releases the music. A failed download leaves the page readable with a retry button. Battle voices keep their 1× rule.
+
+The [listening room](http://localhost:5181/scripts/chronicle.html) plays all six prologues without opening a campaign save. The game requests only the recordings for the current page. For the Blackwood coalition ending, the exact rescued villages appear in writing while the narrator says “the families you rescued” to cover seeded village names.
+
+Use the same Kokoro weights and Python environment as above. Run `node scripts/story-lines.mjs` to collect the passages from the game, then `python art/narrator.py` to produce the missing files. The chronicler blends 78% bm_george with 22% bm_lewis at 94% speed, with a small downward pitch adjustment. To refresh one take after adjusting pronunciation, specify `--force` and its MP3 filename. The filename comes from the spoken text, so editing a passage gives it a new URL. Check any obsolete files and run `node scripts/story-lines.mjs --check` before committing. Exercise the dialog with `npx playwright test e2e/narration.spec.ts`.
+
 ## Hard trials
 
 Normal Tower and Dragon progress still live in tower and dragon. Each unlocks its own Hard difficulty at the last clear. The optional counters hardTower and hardDragon start at zero. The optional selections towerHard and dragonHard default to false. These fields are independent of Campaign difficulty. Previously collected gear keeps its rolls.

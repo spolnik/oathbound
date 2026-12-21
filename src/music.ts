@@ -51,8 +51,11 @@ function soundscape(ctx: AudioContext) {
   gain.connect(ctx.destination);
   const meadow = ctx.createGain(),
     march = ctx.createGain();
-  meadow.connect(gain);
-  march.connect(gain);
+  // Lower just the underscore while the chronicler is speaking.
+  const background = ctx.createGain();
+  background.connect(gain);
+  meadow.connect(background);
+  march.connect(background);
   march.gain.value = 0;
   let track: Promise<AudioBuffer> | undefined;
   let source: AudioBufferSourceNode | undefined;
@@ -106,7 +109,7 @@ function soundscape(ctx: AudioContext) {
   space.buffer = noise(2.8, 3);
   const wet = ctx.createGain();
   wet.gain.value = 0.38;
-  space.connect(wet).connect(gain);
+  space.connect(wet).connect(background);
 
   meadow.connect(space);
   const air = noise(6, 0);
@@ -210,6 +213,16 @@ function soundscape(ctx: AudioContext) {
   return {
     ctx,
     battle,
+    story: {
+      output: gain,
+      duck(active: boolean) {
+        background.gain.setTargetAtTime(
+          active ? 0.26 : 1,
+          ctx.currentTime,
+          active ? 0.07 : 0.3,
+        );
+      },
+    },
     vows: vowAudio(ctx, gain, space, air, meadow),
     voices: voiceMixer(ctx, gain),
     hoof: hoofMixer(ctx, gain),
@@ -280,6 +293,11 @@ export function previewSkill(id: number, index: number, hit: boolean) {
     0,
     hit,
   );
+}
+export function storyAudio() {
+  if (!volume || !window.AudioContext) return;
+  play();
+  return player?.story;
 }
 export function getVolume() {
   return volume;

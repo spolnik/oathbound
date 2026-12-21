@@ -8,7 +8,7 @@ export default defineConfig({
     {
       name: "game",
       testDir: "./e2e",
-      testMatch: /(?:loading|graphics|adventure|book)\.spec\.ts$/,
+      testMatch: /(?:loading|graphics|adventure|book|narration)\.spec\.ts$/,
       grepInvert: /@workshop/,
     },
   ],

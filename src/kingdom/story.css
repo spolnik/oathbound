@@ -208,3 +208,68 @@
   background-image: url(/knights.webp);
   background-size: 400% 400%;
 }
+
+.storyReader {
+  position: absolute;
+  z-index: 2;
+  left: clamp(14px, 2vw, 26px);
+  top: clamp(12px, 2vw, 22px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: #ffe2ab;
+  border: 1px solid #d2ae7066;
+  border-radius: 5px;
+  background: #080d16dc;
+  box-shadow: 0 3px 14px #0005;
+}
+.storyReader button,
+.storyReader span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 42px;
+  margin: 0;
+  padding: 0 13px;
+  border: none;
+  background: none;
+  color: inherit;
+  font:
+    600 13px Inter,
+    sans-serif;
+  text-shadow: none;
+  box-shadow: none;
+}
+.storyReader button + button {
+  border-left: 1px solid #d2ae7044;
+  border-radius: 0;
+}
+.storyReader button:enabled:hover,
+.storyReader button:focus-visible {
+  background: #ad753c55;
+  color: white;
+  outline-offset: -3px;
+}
+.readingTime {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: #f6cb90;
+  pointer-events: none;
+}
+@media (min-width: 811px) {
+  .storyFrame {
+    padding-top: 68px;
+  }
+}
+@media (max-width: 810px) {
+  .storyReader {
+    left: 12px;
+    top: 10px;
+  }
+}
