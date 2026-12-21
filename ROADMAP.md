@@ -295,9 +295,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Finished the [15 remaining Company figures](docs/model-review.md#graphics-4-company). Fitted eleven faces, reworked four enclosed helmets and added mantle hardware and engraved armor. Checked full rotations and skill previews. Passed 621 unit tests, 34 browser checks and the production build ([65c9b21](https://github.com/spolnik/oathbound/commit/65c9b21)).
 
+- [x] Graphics 4 · Rebuilt [all 13 Lethwyn elves](docs/model-review.md#graphics-4-lethwyn) with fitted facial features, distinct eyes, swept ears and detailed hair and armor. Reviewed full turns and skill previews. Passed 621 unit tests, 28 browser scenarios, three extra mobile stance runs and the production build ([3818170](https://github.com/spolnik/oathbound/commit/3818170)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 19 of 68. Next up are the 13 Lethwyn elves, followed by the remaining Karth and Cinderclan units, dragons, mages and dungeon bosses.
+- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 32 of 68. Next up are the 13 remaining Karth dwarves, then 14 Cinderclan units, the dragon and wyvern, four mages and three dungeon bosses.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
