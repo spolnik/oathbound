@@ -311,9 +311,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Made [Ashwing’s hoard](docs/treasures.md) playable in Classic and Kingdoms. Target a dragon drop, compare two ring positions, equip an amulet and spend Burn with the animated Coalheart sword. Checked all sword grips, import, lock, loadout restoration and play at desktop and phone widths. Ran 20,000 collections and 1,200 seeded battles. Passed 633 unit tests, 14 browser scenarios and the production build ([1bb5024](https://github.com/spolnik/oathbound/commit/1bb5024)).
 
+- [x] Graphics 4 · Rebuilt the [four Tower mages and three dungeon sovereigns](docs/model-review.md#graphics-4-tower-and-dungeon). Checked their visor openings, cloaks, weapons, stances and skill previews. Finished full rotations and close-ups for all 68 models. Passed 642 unit tests, 19 browser scenarios and the production build ([101d982](https://github.com/spolnik/oathbound/commit/101d982)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 61 of 68. Four mages and three dungeon bosses remain.
+- [ ] Graphics 4 · Extend the art and movement to campaign and dungeon battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Start with the battlefields.
 
 - [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
