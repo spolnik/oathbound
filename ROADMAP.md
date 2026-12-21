@@ -307,11 +307,15 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Added breathing, weight shifts and class-specific guard adjustments in Gallery and combat, including manual targeting. Checked boot contact and two-handed grips across the humanoid roster. Passed 624 unit tests, 12 browser scenarios including two reruns after a development refresh, and the production build ([9e91f9b](https://github.com/spolnik/oathbound/commit/9e91f9b)).
 
+- [x] Graphics 4 · Adjusted Ashwing and Vesperwing in flight. Their tails trail behind the hips, with a shallow curve, a lifted tip and delayed movement through a wingbeat. Checked both dragon coats and the wyvern. Passed 624 unit tests, five browser scenarios and the production build ([a8a151d](https://github.com/spolnik/oathbound/commit/a8a151d)).
+
+- [x] Graphics 4 · Made [Ashwing’s hoard](docs/treasures.md) playable in Classic and Kingdoms. Target a dragon drop, compare two ring positions, equip an amulet and spend Burn with the animated Coalheart sword. Checked all sword grips, import, lock, loadout restoration and play at desktop and phone widths. Ran 20,000 collections and 1,200 seeded battles. Passed 633 unit tests, 14 browser scenarios and the production build ([1bb5024](https://github.com/spolnik/oathbound/commit/1bb5024)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 61 of 68. Four mages and three dungeon bosses remain.
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Turn the Forge previews into loot. Add bonus jewelry drops, two ring positions, one amulet and combinations across knights. Check builds, drop odds and every compatible grip before expanding to all weapon and armor families.
+- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
