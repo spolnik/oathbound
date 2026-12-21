@@ -305,6 +305,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Built [Ashwing’s hoard](docs/treasures.md) in Blender. Inspect Coalheart, Cinder Signet and Reliquary of Ash in the Forge. Verified rotation, zoom, reset and fallback images. Passed 624 unit tests, seven browser scenarios and the production build ([1259c05](https://github.com/spolnik/oathbound/commit/1259c05)).
 
+- [x] Graphics 4 · Added breathing, weight shifts and class-specific guard adjustments in Gallery and combat, including manual targeting. Checked boot contact and two-handed grips across the humanoid roster. Passed 624 unit tests, 12 browser scenarios including two reruns after a development refresh, and the production build ([9e91f9b](https://github.com/spolnik/oathbound/commit/9e91f9b)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 61 of 68. Four mages and three dungeon bosses remain.
