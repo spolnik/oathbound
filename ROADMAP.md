@@ -329,9 +329,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Fitted [both rings and the pendant](docs/treasures.md#worn-jewelry) on all 43 playable heroes, added close-ups in Knights and adjusted sword guards to keep cuffs clear of fingers. Reviewed all three fittings at rest and in battle stance. Checked real glove surfaces, all ten gear slots and a failed jewelry download. Passed 658 unit tests, 31 browser scenarios and the production build ([0a08c3c](https://github.com/spolnik/oathbound/commit/0a08c3c)).
 
+- [x] Graphics 4 · Forged [four dungeon relics](docs/treasures.md#dungeon-relics) with individual models, effects, depth-based stars and independent hunts. Reviewed grips at rest and in battle stance on all 33 eligible knights. Compared 8,000 ordinary drops, 20,000 collection runs and 4,800 three-wave battles. Passed 666 unit tests, 35 browser scenarios and the production build ([bc62773](https://github.com/spolnik/oathbound/commit/bc62773)).
+
 ## In progress
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
+- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Build distinct armor families and make rare jewelry compete with named pieces. Compare partial collections at higher difficulties, including the Cathedral and Ancient Forge.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
