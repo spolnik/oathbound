@@ -339,6 +339,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Finished the [release checks](docs/graphics.md#release-checks) across all four graphics phases. Kept the startup crest visible during slow CSS downloads and confirmed retry after missing CSS or JavaScript. Checked 375 packaged assets and all 68 Blender models in both desktop and touch Gallery layouts. Passed 680 unit tests, 61 production browser scenarios, 23 development browser scenarios and the production build ([59e13f6](https://github.com/spolnik/oathbound/commit/59e13f6)).
 
+### Campaign audio
+
+- [x] Added the [spoken chronicle](docs/combat.md#campaign-narration) to all six campaigns. Recorded 297 local passages, mixed the music under speech and added pause, replay, mute and retry. Checked all encoded files, the six prologues, skipping, slow downloads and muted saves. Passed 680 unit tests, eight development audio scenarios, four production narration scenarios and the build (local commit `b5c0aed`).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
