@@ -1,3 +1,4 @@
+import { DisplayOptions } from "../DisplayOptions";
 import { campaignFor, claims } from "./counterclaim";
 import { choices } from "./reign";
 import { SecondReign, summaryOf } from "./SecondReign";
@@ -202,6 +203,7 @@ export function CampaignMap({
         </button>
         <strong>Kingdoms</strong>
         <div>
+          <DisplayOptions compact />
           <button onClick={adventures} className="taleLink">
             <Compass size={17} />
             Short adventures

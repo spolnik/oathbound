@@ -206,7 +206,7 @@ const finalLight = `
 // Compress the specular peak on polished floors, especially at low angles.
 outgoingLight=totalDiffuse+totalEmissiveRadiance+totalSpecular/(1.+totalSpecular*8.);
 
-#ifdef FROZEN
+#ifdef ICE_REFLECTION
  vec2 shift=vec2(variation-.5,grain-.5)*vec2(.013,.005);
  vec3 image=texture2D(reflection,mirrorUV+shift).rgb;
  outgoingLight=mix(outgoingLight,image,.25-.22*frost);
@@ -242,6 +242,7 @@ export function fieldFloor(
   material.defines = {
     ...material.defines,
     ...(frost && { FROZEN: 1 }),
+    ...(ice?.texture && { ICE_REFLECTION: 1 }),
     ...(name === "forge" && { MINE: 1 }),
     ...(["wood", "lethwyn", "eternal"].includes(name) && { BOUGH: 1 }),
     ...(name === "road" && { MEADOW: 1 }),

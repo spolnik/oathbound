@@ -1,3 +1,5 @@
+import { skyLight } from "./metal";
+import { presentation } from "./finish";
 import { furnace } from "./furnace";
 import { extension, flyover, flightOffset } from "./drake";
 import { bladeTrail, groundImpacts, ricochet } from "./impact";
@@ -51,7 +53,7 @@ export function battlefield(
     antialias: true,
     alpha: true,
   });
-  renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
+  const display = presentation(renderer, "battle");
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -69,6 +71,14 @@ export function battlefield(
     : terrain
       ? fieldLight(scene, terrain.name)
       : lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
+  display.shadows(sun);
+  if (display.mode === "Cinematic")
+    skyLight(
+      scene,
+      renderer,
+      night || !!assault || region >= 6,
+      chapter === 5 || fight.mode === "Dragon",
+    );
   if (!night && !terrain)
     scene.fog = new T.Fog(
       [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
@@ -217,7 +227,7 @@ export function battlefield(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    display.resize(w, h);
     aspect = w / h;
     portrait = aspect < (w <= 500 ? 1.25 : 1.12);
     fieldWidth = w;
@@ -1018,6 +1028,7 @@ export function battlefield(
     if (puddles) puddles.render(renderer, camera, scalar * time);
     else if (floor?.ice) floor.ice.render(renderer, camera);
     else renderer.render(scene, camera);
+    display.finish();
   }
   return {
     draw,
@@ -1033,6 +1044,8 @@ export function battlefield(
       puddles?.dispose();
       floor?.dispose();
       disposeScene(scene);
+      scene.environment?.dispose();
+      display.dispose();
       renderer.dispose();
     },
   };

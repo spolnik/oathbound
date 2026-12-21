@@ -1,3 +1,4 @@
+import { presentation } from "./finish";
 import { furnace } from "./furnace";
 import { dress, previewEquipment } from "./equipment";
 import * as T from "three";
@@ -46,11 +47,12 @@ export function viewer(
     alpha: true,
     antialias: true,
   });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const display = presentation(renderer, "gallery");
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.toneMappingExposure = 0.78;
   const key = lights(scene);
+  display.shadows(key);
   if (renderer.extensions.has("EXT_color_buffer_float")) {
     scene.environment = hallWindows();
     scene.environmentIntensity = 0.26;
@@ -192,7 +194,7 @@ export function viewer(
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    renderer.setSize(w, h, false);
+    display.resize(w, h);
     camera.aspect = w / h;
     fitLight();
     camera.updateProjectionMatrix();
@@ -436,6 +438,7 @@ export function viewer(
       spotlight,
     );
     renderer.render(scene, camera);
+    display.finish();
   }
   draw(0);
   canvas.dataset.model = "rest" in model ? "blender" : "fallback";
@@ -465,6 +468,7 @@ export function viewer(
     // Include the fitted materials and geometry in scene disposal.
     if (hidden) switchGear?.(true);
     disposeScene(scene);
+    display.dispose();
     renderer.dispose();
     if (import.meta.env.DEV && inspect) renderer.forceContextLoss();
   };

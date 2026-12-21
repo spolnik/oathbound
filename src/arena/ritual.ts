@@ -1,3 +1,4 @@
+import { presentation } from "./finish";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -31,16 +32,19 @@ export function ritual(
     alpha: true,
     antialias: true,
   });
-  renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
+  const display = presentation(renderer, "summon");
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.79;
-  const env = new RoomEnvironment(),
-    pmrem = new T.PMREMGenerator(renderer);
-  const reflections = pmrem.fromScene(env);
-  scene.environment = reflections.texture;
-  scene.environmentIntensity = 0.26;
-  env.dispose();
-  pmrem.dispose();
+  let reflections: T.WebGLRenderTarget | undefined;
+  if (renderer.extensions.has("EXT_color_buffer_float")) {
+    const env = new RoomEnvironment(),
+      pmrem = new T.PMREMGenerator(renderer);
+    reflections = pmrem.fromScene(env);
+    scene.environment = reflections.texture;
+    scene.environmentIntensity = 0.26;
+    env.dispose();
+    pmrem.dispose();
+  }
   const key = lights(scene);
   key.position.set(-5, 6, 3);
   key.intensity = 2.3;
@@ -49,7 +53,11 @@ export function ritual(
   scene.add(rim);
   const camera = new T.PerspectiveCamera(33, 1, 0.1, 45);
   const map = haze();
-  const dais = altar(scene, map, canvas.clientWidth >= 800);
+  const dais = altar(
+    scene,
+    map,
+    display.mode !== "Performance" && canvas.clientWidth >= 800,
+  );
   const seal = sanctum(scene, map);
   const helmet = new T.Group();
   scene.add(helmet);
@@ -138,7 +146,7 @@ export function ritual(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    display.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
@@ -370,6 +378,7 @@ export function ritual(
       land(since / 0.8, x, 0.05, 0, false, solo ? 1.65 : 0.85);
     }
     dais.render(renderer, camera, t, wave < 0 ? -1 : impact, color, solo);
+    display.finish();
   }
   draw(performance.now());
   renderer.setAnimationLoop(draw);
@@ -389,8 +398,9 @@ export function ritual(
       observer.disconnect();
       renderer.setAnimationLoop(null);
       dais.dispose();
-      reflections.dispose();
+      reflections?.dispose();
       disposeScene(scene);
+      display.dispose();
       renderer.dispose();
     },
   };

@@ -1,3 +1,4 @@
+import { DisplayOptions } from "./DisplayOptions";
 import { Sound } from "./Sound";
 import { useState } from "react";
 import { Download, X, Save as SaveIcon, Home } from "lucide-react";
@@ -63,6 +64,7 @@ export function SettingsPanel({
           </button>
         </div>
         <Sound />
+        <DisplayOptions />
         <h3>Local save</h3>
         <p>
           Your campaign autosaves after every change. Progress is stored in this

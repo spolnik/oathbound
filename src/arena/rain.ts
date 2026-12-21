@@ -69,11 +69,13 @@ vec2 cut=dHdxy_fwd()*(1.-wet*.85);
 normal=perturbNormalArb(-vViewPosition,normal,cut+ripple*.13*(.16+wet),faceDirection);
 `;
 const reflected = `
+#ifdef MIRROR_POOL
 vec2 uv=mirrorUV+vec2(1.,-1.)*(cut*.15+ripple*.026+vec2(noiseAt(yard*27.),noiseAt(yard*14.))*.005-.0025);
 vec2 blur=vec2(.001,.004)*(2.-wet);
 vec3 image=.5*texture2D(reflection,uv).rgb+.25*(texture2D(reflection,uv+blur).rgb+texture2D(reflection,uv-blur).rgb);
 float fresnel=pow(1.-clamp(normal.z,0.,1.),3.);
 outgoingLight+=image*(.015+.235*wet+fresnel*.42);
+#endif
 outgoingLight+=vec3(.06,.13,.2)*length(ripple)*(.15+wet);
 outgoingLight*=1.-.91*smoothstep(8.,18.,length(yard));
 `;
@@ -116,6 +118,8 @@ export function wetStone(scene: T.Scene, paving: T.Texture) {
   ground.receiveShadow = true;
   scene.add(ground);
   const reflection = floorReflection(scene, ground);
+  if (reflection.texture)
+    material.defines = { ...material.defines, MIRROR_POOL: 1 };
   return {
     ...reflection,
     render(

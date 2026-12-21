@@ -1,6 +1,7 @@
 import { prepareBlade } from "./coalheart";
 import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
+import { burnish } from "./metal";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
@@ -257,6 +258,7 @@ async function load(id: number) {
       m.emissive.setHex(0xffbb39);
       m.emissiveIntensity = 2;
     }
+    burnish(m);
   });
   for (const name of [
     "Root",

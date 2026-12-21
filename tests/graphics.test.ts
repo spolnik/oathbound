@@ -1,0 +1,71 @@
+import { afterEach, test, expect, vi } from "vitest";
+import {
+  budget,
+  graphics,
+  chooseGraphics,
+  presets,
+  resolution,
+  shadowSize,
+} from "../src/graphics";
+import { MeshStandardMaterial, Texture } from "three";
+import { burnish } from "../src/arena/metal";
+afterEach(() => vi.unstubAllGlobals());
+
+test("presets bound both render area and a single long edge", () => {
+  for (const mode of presets)
+    for (const [w, h, dpr] of [
+      [390, 844, 3],
+      [3840, 2160, 2],
+      [10300, 320, 1],
+      [1440, 900, 1],
+    ]) {
+      for (const view of [
+        "battle",
+        "castle",
+        "gallery",
+        "summon",
+        "forge",
+      ] as const) {
+        const scale = resolution(mode, view, w, h, dpr);
+        expect(w * h * scale * scale).toBeLessThanOrEqual(
+          budget[mode].pixels + 0.01,
+        );
+        expect(Math.max(w, h) * scale).toBeLessThanOrEqual(4096);
+        expect(scale).toBeGreaterThan(0);
+      }
+    }
+  expect(
+    presets.map((mode) => resolution(mode, "castle", 850, 700, 3)),
+  ).toEqual([1, 1.8, 2]);
+  expect(presets.map((mode) => shadowSize(mode, 2048))).toEqual([
+    768, 2048, 3072,
+  ]);
+  expect(budget.Performance.mirror).toBe(0);
+});
+
+test("unknown preferences start balanced and a blocked storage write works for this session", () => {
+  const setItem = vi.fn((): void => {
+    throw Error("blocked");
+  });
+  vi.stubGlobal("localStorage", { getItem: () => "other", setItem });
+  expect(graphics()).toBe("Balanced");
+  expect(chooseGraphics("Performance")).toBe(false);
+  expect(graphics()).toBe("Performance");
+  setItem.mockImplementation(() => undefined);
+  expect(chooseGraphics("Balanced")).toBe(true);
+});
+
+test("burnishing applies to metallic plate, leaving skin and leather alone", () => {
+  const m = new MeshStandardMaterial({ map: new Texture() });
+  const original = m.onBeforeCompile;
+  m.name = "Cuirass";
+  burnish(m);
+  expect(m.onBeforeCompile).toBe(original);
+  m.metalness = 0.7;
+  m.name = "Complexion";
+  burnish(m);
+  expect(m.onBeforeCompile).toBe(original);
+  m.name = "Spaulder";
+  burnish(m);
+  expect(m.onBeforeCompile).not.toBe(original);
+});

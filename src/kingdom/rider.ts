@@ -1,4 +1,5 @@
 import { gait, steer } from "./canter";
+import { budget, graphics } from "../graphics";
 import * as T from "three";
 import { Forge, joint, disposeScene } from "../arena/forge";
 
@@ -9,7 +10,8 @@ let users = 0;
 function acquireRenderer() {
   if (!shared) {
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(300, 300, false);
+    const size = budget[graphics()].rider;
+    renderer.setSize(size, size, false);
     shared = renderer;
   }
   users++;
@@ -246,7 +248,7 @@ export function standard(canvas: HTMLCanvasElement, rival: boolean) {
     renderer.render(scene, camera);
     if (gl.isContextLost()) return false;
     surface.globalCompositeOperation = "copy";
-    surface.drawImage(renderer.domElement, 0, 0);
+    surface.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height);
     return true;
   };
   return {

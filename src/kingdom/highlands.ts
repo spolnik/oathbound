@@ -1,3 +1,4 @@
+import { budget, graphics } from "../graphics";
 import * as T from "three";
 import { flocks } from "./flocks";
 import { crossings } from "./crossings";
@@ -155,6 +156,8 @@ export function highlands(
   art: { wilds: HTMLImageElement; ground: HTMLImageElement },
   refresh: () => void,
 ) {
+  const mode = graphics();
+  canvas.dataset.graphics = mode;
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: false,
@@ -280,6 +283,7 @@ export function highlands(
   );
   const lost = () => {
     delete canvas.dataset.relief;
+    delete canvas.dataset.graphics;
     refresh();
   };
   canvas.addEventListener("webglcontextlost", lost);
@@ -352,7 +356,7 @@ export function highlands(
       visible: Decoration[],
     ) {
       if (!compiled || renderer.getContext().isContextLost()) return false;
-      const size = Math.min(1, Math.sqrt(2350000 / (cw * ch)));
+      const size = Math.min(1, Math.sqrt(budget[mode].atlas / (cw * ch)));
       renderer.setSize(Math.round(cw * size), Math.round(ch * size), false);
       Object.assign(canvas.style, {
         left: left + "px",
@@ -379,6 +383,7 @@ export function highlands(
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", refresh);
       delete canvas.dataset.relief;
+      delete canvas.dataset.graphics;
       for (const m of [floor, trees]) {
         m.geometry.dispose();
         m.material.dispose();

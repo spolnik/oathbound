@@ -49,6 +49,10 @@ const pieces = [
   },
 ];
 
+export function SignetPreview() {
+  return <Turntable piece={pieces[1]} />;
+}
+
 type Turn = (move: number | "zoom" | "reset") => void;
 function Turntable({ piece }: { piece: (typeof pieces)[number] }) {
   const canvas = useRef<HTMLCanvasElement>(null);

@@ -9,7 +9,7 @@ const bronze = 0x8c562d;
 
 // The disk is horizontal. Project the reflection *after* interpolation
 // so a perspective push-in still meets the underside of each boot.
-function obsidian(active: { value: number }, mirror?: T.Texture) {
+function obsidian(active: { value: number }, mirror?: T.Texture | null) {
   const material = new T.MeshStandardMaterial({
     color: 0x414458,
     roughness: 0.34,

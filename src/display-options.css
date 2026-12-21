@@ -1,0 +1,160 @@
+.mainMenu > .displayOpen {
+  position: absolute;
+  right: calc(max(4%, 16px) + 44px);
+  top: 18px;
+  width: 36px;
+  height: 36px;
+  z-index: 1;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #0c111bd4;
+  color: var(--gold);
+}
+.sixRealms > nav .displayOpen svg {
+  display: block;
+}
+.displayOptions {
+  width: min(745px, 95vw);
+  max-width: 95vw;
+  max-height: 94dvh;
+  color: #f7ecdb;
+  padding: clamp(14px, 2.4vw, 27px);
+  border: 1px solid #946d43;
+  border-radius: 8px;
+  background: linear-gradient(130deg, #212636, #0b111c 75%);
+  box-shadow: 0 12px 60px #010309d9;
+}
+.displayOptions::backdrop {
+  background: #010409cf;
+  backdrop-filter: blur(5px);
+}
+.displayHeading,
+.displayFooter,
+.modes strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.displayHeading small,
+.displaySample > span {
+  letter-spacing: 0.18em;
+  color: #e3b87c;
+  text-transform: uppercase;
+  font:
+    600 11px Inter,
+    sans-serif;
+}
+.displayHeading h2 {
+  margin-top: 4px;
+  font-size: 28px;
+}
+.displayHeading button {
+  color: var(--gold);
+  width: 38px;
+  height: 38px;
+}
+.displayComparison {
+  margin-block: 17px;
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 16px;
+}
+.displaySample {
+  position: relative;
+  display: grid;
+  border: 1px solid #dcb37642;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.displaySample .relicScene {
+  min-height: 295px;
+  padding-top: 20px;
+}
+.displaySample > span {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.displaySample .relicTools button {
+  color: #ebc08a;
+  border: 1px solid #e6b07f33;
+  border-radius: 3px;
+  background: #0b0c11bf;
+}
+.displaySample .relicTools button:hover {
+  border-color: var(--gold);
+}
+.modes {
+  display: grid;
+  gap: 8px;
+  grid-template-rows: repeat(3, 1fr);
+}
+.modes button {
+  display: block;
+  text-align: left;
+  background: #0a101bae;
+  line-height: 1.45;
+  border: 1px solid #b2b1ab40;
+  padding: 12px 16px;
+  border-radius: 4px;
+}
+.modes strong {
+  font:
+    600 17px Cinzel,
+    serif;
+  color: #f6debd;
+}
+.modes span,
+.displayFooter p {
+  font-size: 13px;
+  color: #c3c4cb;
+  margin: 0;
+  line-height: 1.5;
+}
+.modes span {
+  display: block;
+  margin-top: 4px;
+}
+.modes button[aria-pressed="true"] {
+  border-color: #e3ad69;
+  background: linear-gradient(115deg, #62463080, #291b1577);
+}
+.modes button:hover {
+  border-color: #d5a25c;
+}
+.modes svg {
+  color: #ffc474;
+}
+.displayFooter .primary {
+  min-width: 110px;
+  min-height: 42px;
+}
+@media (max-width: 620px) {
+  .displayComparison {
+    grid-template-columns: 100%;
+    margin-block: 10px;
+    gap: 10px;
+  }
+  .displaySample .relicScene {
+    min-height: 185px;
+    height: 27dvh;
+  }
+  .modes button {
+    padding: 9px 12px;
+  }
+  .modes strong {
+    font-size: 15px;
+  }
+  .modes span,
+  .displayFooter p {
+    font-size: 12px;
+  }
+  .displayHeading h2 {
+    font-size: 22px;
+    margin-top: 1px;
+  }
+}

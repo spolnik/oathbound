@@ -1,3 +1,5 @@
+import { skyLight } from "../arena/metal";
+import { presentation } from "../arena/finish";
 import * as T from "three";
 import { disposeScene, joint } from "../arena/forge";
 import { readSociety } from "./economy";
@@ -45,6 +47,7 @@ export function capitalLighting(scene: T.Scene, chapter: number) {
     torch.position.set(0, 1.12, z);
     scene.add(torch);
   }
+  return sun;
 }
 export function surface(name: string, loaded: () => void, failed?: () => void) {
   const texture = new T.TextureLoader().load(
@@ -70,7 +73,7 @@ export function capitalScene(
     antialias: true,
     alpha: false,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
+  const display = presentation(renderer, "castle");
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -80,7 +83,10 @@ export function capitalScene(
     city = styleOf(w.chapter, house);
   canvas.dataset.house = house;
   const chapter = w.chapter;
-  capitalLighting(scene, chapter);
+  const sun = capitalLighting(scene, chapter);
+  display.shadows(sun);
+  if (display.mode === "Cinematic")
+    skyLight(scene, renderer, false, chapter === 5);
   const flames = scene.children.filter(
     (item): item is T.PointLight => item instanceof T.PointLight,
   );
@@ -284,6 +290,7 @@ export function capitalScene(
     });
     for (const site of sites.values()) for (const fn of site.motions) fn(t);
     renderer.render(scene, camera);
+    display.finish();
     for (const node of labels.querySelectorAll<HTMLElement>("[data-plot]")) {
       if (node.hidden) continue;
       const p = layouts[Number(node.dataset.plot)];
@@ -328,7 +335,7 @@ export function capitalScene(
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
+    display.resize(width, height);
     dirty = true;
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -406,6 +413,8 @@ export function capitalScene(
       visibility.disconnect();
       disposeScene(scene);
       wall.dispose();
+      scene.environment?.dispose();
+      display.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       delete canvas.dataset.terrain;

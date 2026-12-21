@@ -1,3 +1,4 @@
+import { DisplayOptions } from "./DisplayOptions";
 import { useState, useEffect, useRef } from "react";
 import { VersionNotice } from "./VersionNotice";
 import { Kingdoms } from "./kingdom/Kingdoms";
@@ -132,6 +133,7 @@ export function Menu({ initial }: { initial: Library }) {
     >
       {!busy && <VersionNotice />}
       <Sound compact />
+      <DisplayOptions compact />
       <section className={listing ? "saveLibrary" : "titleMenu"}>
         <div className="titleCrest">
           <img src="/crest.svg" alt="" />

@@ -134,6 +134,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
     )
       return;
     const material = m.clone();
+    material.onBeforeCompile = m.onBeforeCompile;
     obj.material = material;
     material.name = sets[g.set] + " " + m.name;
     material.roughness = 0.38;

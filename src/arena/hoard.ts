@@ -1,3 +1,5 @@
+import { graphics } from "../graphics";
+import { presentation } from "./finish";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { hallWindows } from "./hallWindows";
@@ -15,6 +17,7 @@ export async function inspect(
     disposeScene(model);
     return;
   }
+  const mode = graphics();
   const sword = key === "coalheart",
     ring = key === "signet";
   const scene = new T.Scene();
@@ -30,7 +33,7 @@ export async function inspect(
       return;
     const m = o.material;
     m.side = T.DoubleSide;
-    if (m.metalness < 0.7) return;
+    if (m.metalness < 0.7 || mode === "Performance") return;
     m.onBeforeCompile = (shader) => {
       shader.vertexShader =
         "varying vec3 casting;\n" +
@@ -85,12 +88,13 @@ export async function inspect(
       observer.disconnect();
       disposeScene(scene);
       scene.environment?.dispose();
+      display.dispose();
       gl.dispose();
       if (!gl.getContext().isContextLost()) gl.forceContextLoss();
     },
     { once: true },
   );
-  gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const display = presentation(gl, "forge", mode);
   gl.toneMapping = T.ACESFilmicToneMapping;
   gl.toneMappingExposure = 0.83;
   if (gl.extensions.has("EXT_color_buffer_float")) {
@@ -118,7 +122,7 @@ export async function inspect(
       h = canvas.clientHeight;
     if (!w || !h || signal.aborted) return;
     gl.getSize(size);
-    if (size.x !== w || size.y !== h) gl.setSize(w, h, false);
+    if (size.x !== w || size.y !== h) display.resize(w, h);
     const radius = span * (zoom ? 0.62 : 1);
     camera.top = radius * Math.max(1, h / w);
     camera.bottom = -camera.top;
@@ -132,6 +136,7 @@ export async function inspect(
       "ZXY",
     );
     gl.render(scene, camera);
+    display.finish();
   }
   let held: number | undefined,
     x = 0,
