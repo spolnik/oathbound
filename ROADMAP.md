@@ -349,17 +349,19 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Checked [both ring slots and weapon grips](docs/model-review.md#hands-and-rings) on all 43 recruits. Rebuilt 59 shared glove models, adjusted bow and two-handed axe poses and verified the four packed Blender scenes. Passed 681 unit tests, 22 browser scenarios and the build (local commit `e6464b1`).
 
-## In progress
-
 ### [Wars of Renown](docs/reputation.md)
 
-- [ ] Shared reputation ledger, five borders, intelligence and gate announcements across six realms.
-- [ ] Discoverable venues, army commitments and rival competition.
-- [ ] Tower ascent, elemental checkpoints and summit rewards.
-- [ ] Ranked arena, tournaments, defence and champion honours.
-- [ ] Five branching map adventures with lasting rewards.
-- [ ] Underkeep settlement, industry, expeditions and alternate victory.
-- [ ] Campaign pacing, compatibility, browser review and local release.
+- [x] Shared reputation ledger, five territories, intelligence and gate announcements across six realms.
+- [x] Discoverable venues, army commitments and rival competition.
+- [x] Tower ascent, elemental checkpoints and summit rewards.
+- [x] Ranked arena, tournaments, defence and champion honours.
+- [x] Five branching map adventures with lasting rewards.
+- [x] Underkeep settlement, industry, expeditions and alternate victory.
+- [x] Campaign pacing, compatibility, browser review and local release.
+
+Local release `7bad44b` passed 695 tests, seven browser scenarios and the production build. Verified the campaign selector, ledger and Tower route on 5180. In 18 simulations against an idle player the rival won on days 118–139.
+
+## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
