@@ -331,9 +331,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Forged [four dungeon relics](docs/treasures.md#dungeon-relics) with individual models, effects, depth-based stars and independent hunts. Reviewed grips at rest and in battle stance on all 33 eligible knights. Compared 8,000 ordinary drops, 20,000 collection runs and 4,800 three-wave battles. Passed 666 unit tests, 35 browser scenarios and the production build ([bc62773](https://github.com/spolnik/oathbound/commit/bc62773)).
 
+- [x] Graphics 4 · Fitted [six Blender armor families](docs/treasures.md#six-armor-families) to all 18 sets. Reviewed 43 knights from both sides, a full rotation per family and eight fighters together in the rain court. Verified every backplate pin, mixed sets, Forge try-on, retry and original gear. Passed 667 unit tests, 37 browser scenarios and a production smoke test ([be052d3](https://github.com/spolnik/oathbound/commit/be052d3)).
+
 ## In progress
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Build distinct armor families and make rare jewelry compete with named pieces. Compare partial collections at higher difficulties, including the Cathedral and Ancient Forge.
+- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Make rare rings and amulets compete with named pieces through varied shapes, rolled properties and targeted crafting. Compare partial collections at higher difficulties, including the Cathedral and Ancient Forge.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
