@@ -347,6 +347,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Rebuilt Rhaz’s axe glove and fitted Ring I around the third finger. Inspected Twin Adders with Sunderspark at rest, in guard and during the strike. Checked the original axe and added a twelve-point ring fit test. Passed 681 unit tests, 12 desktop and mobile browser scenarios and the build (local commit `d27d259`).
 
+- [x] Checked [both ring slots and weapon grips](docs/model-review.md#hands-and-rings) on all 43 recruits. Rebuilt 59 shared glove models, adjusted bow and two-handed axe poses and verified the four packed Blender scenes. Passed 681 unit tests, 22 browser scenarios and the build (local commit `e6464b1`).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
