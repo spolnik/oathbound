@@ -12,6 +12,8 @@ import {
   type Save,
   type TreasureKey,
   hoardProgress,
+  relicArms,
+  sets,
   vaultFor,
   trackFor,
   targetTreasure,
@@ -20,6 +22,7 @@ import {
   hoardChance,
   hoardGuarantee,
 } from "./game";
+import { recipes, setText } from "./forge";
 import { halls } from "./modes";
 import type { Update } from "./ui";
 
@@ -189,14 +192,17 @@ export function Hoard({
   save,
   update,
   dungeon = false,
+  onPair,
 }: {
   save?: Save;
   update?: Update;
   dungeon?: boolean;
+  onPair?: (set: number) => void;
 }) {
   const shelf = pieces.filter((p) => vaultFor(p.id) >= 0 === dungeon);
   const [piece, pick] = useState(shelf[0]);
   const hall = vaultFor(piece.id);
+  const arm = relicArms[piece.id];
   const source = dungeon ? halls[hall] : "Ashwing’s hoard";
   const track = save && trackFor(save, hall);
   return (
@@ -270,6 +276,17 @@ export function Hoard({
               )}
               Your usual drop is separate.
             </span>
+            {arm && onPair && (
+              <button className="pairPlan" onClick={() => onPair(arm.set)}>
+                <b>Plan {sets[arm.set]} gauntlets</b>
+                <span>
+                  Pair with {piece.name} · {setText(arm.set)}
+                </span>
+                <span>
+                  From {recipes[0].ore} ore and {recipes[0].gold} gold
+                </span>
+              </button>
+            )}
           </div>
         ) : (
           <span>Dragon lairs · Choose a target in the Forge.</span>

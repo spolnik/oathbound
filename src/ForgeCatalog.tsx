@@ -49,17 +49,21 @@ export function ForgeCatalog({
   update,
   id,
   item,
+  pairSet,
   made,
 }: {
   save: Save;
   update: Update;
   id: number;
   item?: Gear;
+  pairSet?: number;
   made: (item: Gear) => void;
 }) {
-  const [set, choose] = useState(item && !isJewel(item) ? item.set : 0);
+  const [set, choose] = useState(
+    pairSet ?? (item && !isJewel(item) ? item.set : 0),
+  );
   const [slot, select] = useState(
-    item && !isJewel(item) ? item.slot : weaponSlot,
+    pairSet !== undefined ? 3 : item && !isJewel(item) ? item.slot : weaponSlot,
   );
   const [weapon, arm] = useState<Weapon>(weaponFor(id)!);
   const [recipe, plan] = useState(0);

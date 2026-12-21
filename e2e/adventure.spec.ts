@@ -755,3 +755,116 @@ for (const width of [390, 1366])
       expect(errors).toEqual([]);
     },
   );
+
+for (const width of [390, 1366]) {
+  test(
+    "Match a relic to a recipe without spending until craft at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      const errors = await setup(page);
+      const click = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first().click();
+      await click("Knights");
+      await click("Forge");
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      for (const [name, set] of [
+        ["Coalheart", "Inferno"],
+        ["Vesper", "Purity"],
+        ["Rimewall", "Aegis"],
+        ["Sunderspark", "Ravager"],
+        ["Thornwake", "Viper"],
+      ]) {
+        await click(
+          name === "Coalheart" ? "Ashwing’s hoard" : "Dungeon relics",
+        );
+        await click(name);
+        const plan = dialog.getByRole("button", {
+          name: new RegExp("^Plan " + set + " gauntlets"),
+        });
+        await expect(plan).toContainText("12 ore");
+        if (set === "Viper") {
+          await plan.scrollIntoViewIfNeeded();
+          await page.screenshot({ path: info.outputPath("pair.jpg") });
+        }
+        await plan.click();
+        await expect(
+          dialog.getByRole("heading", { name: set + " Gauntlets" }),
+        ).toBeVisible();
+        await expect(dialog).toContainText("400 ore");
+        expect(
+          await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThan(2);
+      }
+      await click("Craft · 12 ore · 200 gold");
+      await expect(dialog).toContainText("388 ore");
+      await expect(dialog).toContainText("Crafted Viper Gauntlets");
+      await click("Close workshop");
+      await page.reload();
+      await click("Continue");
+      await click("Knights");
+      await click("Gear");
+      await expect(
+        page
+          .locator(".stash")
+          .getByRole("button", { name: "Rare Viper Gauntlets +0 Unequipped" }),
+      ).toHaveCount(1);
+      expect(errors).toEqual([]);
+    },
+  );
+  test(
+    "Deep hunts show frostbite and the live vent gauge at " + width,
+    async ({ page }, info) => {
+      test.setTimeout(80000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      await page.goto("/scripts/hunts.html");
+      const button = (name: string | RegExp) =>
+        page
+          .getByRole("button", { name, exact: typeof name === "string" })
+          .first();
+      await expect(page.locator(".depthDanger")).toContainText(
+        "10 direct hits",
+      );
+      await button("Depth 9").click();
+      await expect(page.locator(".depthDanger")).toContainText("9 direct hits");
+      await button(/Frozen Cathedral/).click();
+      await button("Depth 8").click();
+      await expect(page.locator(".depthDanger")).toHaveCount(0);
+      await button("Depth 9").click();
+      await expect(page.locator(".depthDanger")).toContainText("4%");
+      await button("Depth 10").click();
+      await expect(page.locator(".depthDanger")).toContainText("6%");
+      await page.locator(".depthDanger").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath("frost.jpg") });
+      await button(/Ancient Forge/).click();
+      await button("Begin battle").click();
+      const speed = page.getByTitle("Battle speed");
+      await speed.click();
+      await speed.click();
+      const meter = page.getByRole("meter", { name: "Furnace vent" });
+      await expect(meter).toHaveAttribute("aria-valuemax", "10", {
+        timeout: 45000,
+      });
+      await expect(meter.locator("[data-hit=true]").first()).toBeVisible();
+      await button("Pause").click();
+      await page.screenshot({ path: info.outputPath("meter.jpg") });
+      const bar = page.locator(".waveProgress");
+      expect(
+        await bar.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await button("Play").click();
+      await expect(meter).toHaveAttribute("aria-valuemax", "12", {
+        timeout: 18000,
+      });
+      await expect(
+        page.getByRole("button", { name: "Back to trials" }),
+      ).toBeVisible({ timeout: 20000 });
+      await button("Back to trials").click();
+      await expect(
+        page.getByText("Practice · No rewards or saves"),
+      ).toBeVisible();
+      expect(errors).toEqual([]);
+    },
+  );
+}

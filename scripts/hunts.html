@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Dungeon trials · Oathbound</title>
+  <link rel="icon" href="/crest.svg" />
+  <style>
+    body {
+      margin: 0;
+      background: #0b0e13;
+    }
+    .trialHeader {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: #0c101aee;
+      border-bottom: 1px solid #725738;
+    }
+    .trialHeader small {
+      color: #e2c283;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .trialHeader button,
+    .trialHeader select {
+      color: #ffe7b0;
+      border: 1px solid #8e6e44;
+      background: #151921;
+      padding: 8px;
+      font-size: 13px;
+      border-radius: 4px;
+    }
+    .trialHeader label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+  </style>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./hunts.tsx"></script>
+  </body>
+</html>

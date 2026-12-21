@@ -29,6 +29,13 @@ export const spoils = [
   [11, 12, 13, 6],
   [14, 15, 16, 17],
 ];
+// Stage is zero-based. Only the last two Classic depths change their boss rules.
+export function depthRules(mode: Mode, stage: number) {
+  const deep = stage === 9 ? 2 : stage === 8 ? 1 : 0;
+  const frostbite = mode === "Cathedral" && deep ? 2 + deep * 2 : 0;
+  const extra = mode === "Forge" ? deep : 0;
+  return { frostbite, vent: 8 + extra, hotVent: 10 + extra };
+}
 export function dungeonOre(mode: Mode, stage: number) {
   return (mode === "Forge" ? 5 : 1) + Math.floor(stage / 3);
 }
@@ -116,8 +123,10 @@ export function encounter(save: Save, mode: Mode, s: number) {
       title: halls[h] + " · Depth " + (s + 1),
       chapter: h + 6,
       foes: h === 1 ? [66, 14, 12] : [65 + h],
-      // Six introductory depths, then require gear and a deliberate party.
-      lv: [3, 7, 11, 15, 19, 24, 31, 40, 50, 62][s],
+      // The crypt keeps two extra defenders and revives one in phase two.
+      lv: [3, 7, 11, 15, 19, 24, 31, 40, h === 1 ? 50 : 54, h === 1 ? 57 : 60][
+        s
+      ],
       boss: true,
     };
   if (mode === "Expedition") {

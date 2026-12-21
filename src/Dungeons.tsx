@@ -13,6 +13,7 @@ import { illustration } from "./art";
 import { type Update, Face } from "./ui";
 import {
   dungeons,
+  depthRules,
   dungeon,
   halls,
   spoils,
@@ -78,6 +79,7 @@ export function Dungeons({
   const { save, battle } = props;
   const h = dungeon(mode),
     { foes, lv } = encounter(save, mode, stage);
+  const { frostbite, vent, hotVent } = depthRules(mode, stage);
   const id = foes[0],
     cleared = progress(save, mode);
   return (
@@ -121,7 +123,21 @@ export function Dungeons({
           {halls[h]} · Depth {stage + 1}
         </small>
         <h2>{names[id]}</h2>
-        <p>{passives[id].text}</p>
+        {mode === "Forge" && vent > 8 ? (
+          <p className="depthDanger heat">
+            <b>Crucible · </b>Land {vent} direct hits before every third action
+            to vent the furnace. At half health it takes {hotVent}. Counters and
+            follow-up strikes count.
+          </p>
+        ) : (
+          <p>{passives[id].text}</p>
+        )}
+        {!!frostbite && (
+          <p className="depthDanger">
+            <b>Frostbite · </b>Lose {frostbite}% of max HP on each turn lost to
+            Freeze. Cleanse before that knight acts.
+          </p>
+        )}
         <div className="depths">
           {Array.from({ length: 10 }, (_, i) => (
             <button

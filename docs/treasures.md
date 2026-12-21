@@ -62,7 +62,7 @@ Each dungeon’s first victory awards an extra weapon, including for returning p
 
 ### Dungeon balance review
 
-Run `node scripts/relic-balance.mjs` to repeat the seeded review. Across 10,000 collections per band, clearing each hall once and then pursuing the second Cathedral weapon took a median of 15 victories at the introductory rate or 9 at the deep rate. Both 90th percentiles were 15. In 2,000 paired victories at each of depths 1, 5, 9 and 10, all ordinary slots, stars, weapon types and rarities matched the original roll. Each sample contained 285 regular weapons. Additional relic counts were 248, 239, 316 and 319 respectively, including first wins and guarantees.
+These measurements used `node scripts/relic-balance.mjs` before [dungeon tuning](#dungeon-pacing), at [19b3637](https://github.com/spolnik/oathbound/commit/19b3637). Across 10,000 collections per band, clearing each hall once and then pursuing the second Cathedral weapon took a median of 15 victories at the introductory rate or 9 at the deep rate. Both 90th percentiles were 15. In 2,000 paired victories at each of depths 1, 5, 9 and 10, all ordinary slots, stars, weapon types and rarities matched the original roll. Each sample contained 285 regular weapons. Additional relic counts were 248, 239, 316 and 319 respectively, including first wins and guarantees.
 
 The combat comparison runs 100 seeds per combination across the same four depths and all three halls (4,800 three-wave battles). Rowan, Gareth and Elara accompany Aldric or Osric. The party matches encounter level up to the level cap and wears six enhanced armor pieces per member at depths 9 and 10. The control keeps the same equipment and stats with all signature effects disabled.
 
@@ -72,7 +72,7 @@ The combat comparison runs 100 seeds per combination across the same four depths
 | Necropolis | 10 / 83 | 1 / 68 | 189 / 182 |
 | Ancient Forge | 97 / 100 | 96 / 100 | 145 / 139 |
 
-These are prepared teams with full matching weapons. The Cathedral is very forgiving with this combination and the Forge is forgiving even without signatures. The Necropolis still punishes both groups. Revisit these encounters with partial collections and new armor before raising difficulty for players still building a team.
+These are prepared teams with full matching weapons. The Cathedral is very forgiving with this combination and the Forge is forgiving even without signatures. The Necropolis still punishes both groups. See [Dungeon pacing](#dungeon-pacing) for results with partial collections.
 
 ## Rebuild the models
 
@@ -128,10 +128,42 @@ Run `node scripts/goldsmith-balance.mjs` to repeat 2,400 seeded three-wave battl
 
 | Necropolis wins per 100 | Empty | Cinder Signet | Random North Star | Perfect North Star |
 | --- | ---: | ---: | ---: | ---: |
-| Two named weapons | 67 | 79 | 71 | 77 |
-| Four named weapons | 83 | 86 | 82 | 84 |
+| Two named weapons | 90 | 92 | 92 | 96 |
+| Four named weapons | 91 | 94 | 93 | 94 |
 
-With two named weapons the perfect ring averaged 189.7 actions across wins and losses, compared with 193.8 for Cinder Signet. The results show a competitive rare option in this setup. A difference of two wins in 100 is too small to rank the rings. The same two-weapon group won every Cathedral and Ancient Forge fight, even with no ring. Test those fights with less armor before changing their difficulty.
+With two named weapons the perfect ring averaged 170.5 actions across wins and losses, compared with 171.3 for Cinder Signet and 176.3 for an empty finger. The results show a competitive rare option in this setup. A few wins in 100 are too small a margin to rank the rings confidently.
 
-## Growing the collection
-- Run seeded drop simulations for early, middle and late routes. Record median and slowest-decile time to first useful item and to a chosen combination. Compare old and new weapon odds, victory rates and turn counts. Tune after seeing the results. Keep every profile local and avoid loading the full collection on startup.
+## Dungeon pacing
+
+In Classic, the last two depths have new counters. Cleanse the Queen’s Freeze before the affected knight loses a turn or shield them against Frostbite, which deals 4% or 6% of max HP at depths 9 and 10. The Titan’s meter shows hits toward interrupting Crucible. At depth 9, land 9 hits before Crucible, increasing to 11 in phase two. At depth 10 the thresholds are 10 and 12. The two halls now use enemy levels 54 and 60. The Necropolis keeps its guards and revival, with enemy levels 50 and 57. Kingdoms and the first eight depths keep their existing rules.
+
+Try [the practice room](http://localhost:5181/scripts/hunts.html) on the development server. Compare four +8 pieces to six +12 pieces, switch party members and play manually or on auto. These samples have fixed equipment and no rewards or save writes.
+
+### Finding a set
+
+Run `node scripts/hunt-balance.mjs` from the repository root. The first test follows 2,000 independent Necropolis hunts at each depth. The table shows victories at the median and the 90th percentile. A useful drop here means Uncommon or better armor with ATK, Speed, Crit chance or Crit damage as its main stat, at or above the star threshold. The combination requires that armor in the Viper set, Thornwake and a targeted North Star, starting with empty counters.
+
+| Depth | Stars | Useful armor | Combination from drops | With crafting available |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1 | 5 / 16 | 19 / 64 | 12 / 12 |
+| 5 | 2 | 4 / 13 | 16 / 52 | 6 / 6 |
+| 10 | 4 | 3 / 8 | 10 / 36 | 8 / 8 |
+
+**Plan Viper gauntlets** opens the matching armor recipe. Only **Craft** spends resources. This path assumes the player banks all dungeon ore and has saved 200 gold for Rare three-star gauntlets costing 12 ore, or 600 gold for Epic four-star ones costing 30 ore. It measures the time to meet those requirements, excluding any extra time needed to earn gold.
+
+Over the first 20 victories of every hunt, all 120,000 ordinary rolls matched the baseline for slot, stars, rarity, weapon type, main stat and substats. The same seeds produced 5,785 ordinary weapons per 40,000 rolls at each depth (14.46%). Thornwake added 5,765, 5,720 and 7,601 bonus drops respectively.
+
+### Battle comparison
+
+The second test runs 5,700 full three-wave auto battles at depths 1, 5, 8, 9 and 10. The same party, equipment rolls and combat seeds were used before and after tuning. Each row gives wins out of 100 and mean actions by both teams across wins and losses, excluding counters. Aldric and Rowan use Coalheart and Thornwake. Gareth and Elara have matched weapon stats without signatures. All four are level 30 in the rows below, wearing four Rare five-star armor pieces at +8 with no jewelry or mastery.
+
+| Depth | Hall | Previous wins | Current wins | Previous actions | Current actions |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9 | Cathedral | 100 | 97 | 103.7 | 120.7 |
+| 9 | Necropolis | 87 | 87 | 144.0 | 144.0 |
+| 9 | Ancient Forge | 100 | 95 | 100.8 | 118.5 |
+| 10 | Cathedral | 77 | 58 | 144.2 | 137.9 |
+| 10 | Necropolis | 1 | 31 | 155.5 | 162.2 |
+| 10 | Ancient Forge | 71 | 48 | 142.3 | 134.2 |
+
+The same two-weapon group wearing six +12 pieces won all 100 final fights in each hall. Removing both weapon signatures from the four-piece group yielded only 2, 5 and 6 wins at depth 10. These are measurements of the starter party and its gear choices. Manual play, different recruits and other builds can change the outcome.

@@ -14,7 +14,7 @@ import {
 import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
 import { code, scenery } from "./game";
-import type { LiveBattle } from "./combat";
+import type { Frame, LiveBattle } from "./combat";
 import { describe } from "./abilities";
 import { Effects, BattleEffects } from "./BattleEffects";
 import { effects as labels, shieldHP } from "./status";
@@ -40,6 +40,24 @@ function rememberedSpeed() {
   } catch {
     return 1;
   }
+}
+function VentGauge({ furnace }: { furnace: NonNullable<Frame["furnace"]> }) {
+  const { hits, needed, imminent } = furnace;
+  return (
+    <div
+      className="ventGauge"
+      role="meter"
+      aria-label="Furnace vent"
+      aria-valuenow={Math.min(hits, needed)}
+      aria-valuemin={0}
+      aria-valuemax={needed}
+      data-vent={hits >= needed ? "open" : imminent ? "danger" : "charging"}
+    >
+      {Array.from({ length: needed }, (_, i) => (
+        <i key={i} data-hit={i < hits} />
+      ))}
+    </div>
+  );
 }
 const hpPerSection = 250;
 // Position cuts against maximum health so damage never moves a boundary.
@@ -550,6 +568,9 @@ export function Battle({
           {frame.advancing
             ? frame.log
             : (state.warning ?? fight.route.areas[frame.wave - 1])}
+          {!frame.advancing && state.furnace && (
+            <VentGauge furnace={state.furnace} />
+          )}
         </div>
       ) : (
         state.warning && (

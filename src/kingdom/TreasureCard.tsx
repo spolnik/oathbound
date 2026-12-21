@@ -3,6 +3,8 @@ import {
   canEquip,
   equip,
   gearName,
+  sets,
+  weaponSlot,
   mainValue,
   names,
   rarity,
@@ -113,6 +115,12 @@ export function Treasure({
           </p>
         )}
         {g.treasure && <p>{signature(g)}</p>}
+        {g.treasure && g.slot === weaponSlot && (
+          <p>
+            <em>{sets[g.set]} set</em> · Find matching armor or plan gauntlets
+            in the Forge.
+          </p>
+        )}
         {mark && (
           <p>
             {mark.effect}{" "}

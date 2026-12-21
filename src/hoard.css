@@ -231,6 +231,36 @@
 .hoardTrack b {
   color: #f8cc85;
 }
+.hoardTrack .pairPlan {
+  border-color: #a8804a;
+  background: linear-gradient(120deg, #342716, #13151c);
+  justify-content: stretch;
+  padding: 8px 10px;
+}
+.hoardTrack .pairPlan b::after {
+  content: " ›";
+  float: right;
+  color: #ffdda0;
+}
+@media (min-width: 721px) and (max-height: 900px) {
+  .ashHoard:has(.pairPlan) .relicStory {
+    padding: 14px 18px;
+    gap: 6px;
+  }
+  .ashHoard:has(.pairPlan) .relicLore {
+    margin-bottom: 0;
+    padding-bottom: 8px;
+  }
+  .ashHoard:has(.pairPlan) .hoardTrack {
+    gap: 5px;
+  }
+  .ashHoard:has(.pairPlan) .relicShelf img {
+    width: 46px;
+  }
+  .ashHoard:has(.pairPlan) .relicShelf button {
+    padding-block: 3px;
+  }
+}
 .newTreasure .lootActions {
   flex-wrap: wrap;
 }

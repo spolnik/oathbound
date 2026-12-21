@@ -904,11 +904,13 @@ export function battlefield(
       }
     }
     pulse.color.setHex(
-      frame.tick === "poison"
-        ? 0x96ed38
-        : frame.tick === "burn"
-          ? 0xff3806
-          : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
+      frame.tick === "freeze"
+        ? 0xb097ff
+        : frame.tick === "poison"
+          ? 0x96ed38
+          : frame.tick === "burn"
+            ? 0xff3806
+            : (magic ?? (heal ? 0x53ffaf : 0xffb450)),
     );
     const radiance =
       magic !== undefined && scalar && !tick

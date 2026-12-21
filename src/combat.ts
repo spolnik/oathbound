@@ -38,7 +38,7 @@ import { investment } from "./mastery";
 import { powers } from "./forge";
 import { accessible } from "./expedition";
 import { kit, type Skill } from "./abilities";
-import { hardTrial, encounter, type Mode } from "./modes";
+import { hardTrial, encounter, depthRules, type Mode } from "./modes";
 export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
 export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
@@ -89,6 +89,7 @@ export type Frame = {
   resisted: number[];
   affected: number[];
   warning?: string;
+  furnace?: { hits: number; needed: number; imminent: boolean };
   tick?: "passive" | "burn" | "poison" | "regen" | "freeze";
   counter?: boolean;
   burnTick?: boolean;
@@ -268,13 +269,19 @@ export function createBattle(
   let phase = 1,
     actions = 0,
     hits = 0;
-  const charge = () => (phase === 1 ? 8 : 10);
+  const { frostbite, vent, hotVent } = depthRules(mode, field ? 0 : stage);
+  // The damage frame is captured immediately before the phase change notice.
+  const bossPhase = () =>
+    phase === 2 || hp[boss] * 2 <= units[boss].hp ? 2 : 1;
+  const charge = () => (bossPhase() === 1 ? vent : hotVent);
   const forecast = () => {
     if (boss < 0 || !present(boss, wave) || !hp[boss]) return;
     const warning = (
       {
         16: "Ignition · cleanse Burn",
-        65: "Whiteout · resist Freeze",
+        65: frostbite
+          ? "Whiteout · Frostbite " + frostbite + "%"
+          : "Whiteout · resist Freeze",
         66: "Soul tithe · cleanse debuffs",
         67:
           "Crucible · " +
@@ -285,16 +292,21 @@ export function createBattle(
           (hits >= charge() ? " · vented" : ""),
       } as Record<number, string>
     )[ids[boss]];
-    return (
-      "Phase " +
-      (hp[boss] * 2 <= units[boss].hp ? 2 : phase) +
-      " · " +
-      warning +
-      " · " +
-      (actions % 3 === 2
-        ? "next action"
-        : "in " + (3 - (actions % 3)) + " actions")
-    );
+    return {
+      furnace:
+        ids[boss] === 67
+          ? { hits, needed: charge(), imminent: actions % 3 === 2 }
+          : undefined,
+      warning:
+        "Phase " +
+        bossPhase() +
+        " · " +
+        warning +
+        " · " +
+        (actions % 3 === 2
+          ? "next action"
+          : "in " + (3 - (actions % 3)) + " actions"),
+    };
   };
   const hp = units.map((u, i) => {
     const fraction =
@@ -464,7 +476,7 @@ export function createBattle(
       wave,
       round,
       actor,
-      warning: forecast(),
+      ...forecast(),
       log: [log, ...notices].filter(Boolean).join(" · "),
       change,
       affected,
@@ -1061,15 +1073,32 @@ export function createBattle(
           if (!living(allied).length) return !allied;
           continue;
         }
-        if (has(actor, "freeze")) {
+        const ice = statuses[actor].find((s) => s.kind === "freeze");
+        if (ice) {
+          const change = hp.map(() => 0);
+          // Check after upkeep so a cleanse or a ward can prevent the damage.
+          const bites = frostbite && ice.source === boss && allied;
+          if (bites)
+            change[actor] = -hurt(
+              boss,
+              actor,
+              (units[actor].hp * frostbite) / 100,
+              false,
+            );
           expire(actor, new Set(statuses[actor]));
           record(
             actor,
-            names[ids[actor]] + " · Frozen · Turn lost",
-            hp.map(() => 0),
+            names[ids[actor]] +
+              (bites ? " · Frostbite" : " · Frozen") +
+              " · Turn lost",
+            change,
             [actor],
             { tick: "freeze" },
           );
+          if (bites) {
+            aftermath();
+            if (!living(allied).length) return !allied;
+          }
           continue;
         }
         const exposed = living(!allied);

@@ -70,6 +70,7 @@ function Smith({
   const [tab, switchPage] = useState<
     "catalog" | "hoard" | "relics" | "goldsmith" | "rework"
   >("catalog");
+  const [pairSet, planPair] = useState<number>();
   const rework = tab === "rework";
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
@@ -106,6 +107,7 @@ function Smith({
             <button
               aria-pressed={tab === "catalog"}
               onClick={() => {
+                planPair(undefined);
                 switchPage("catalog");
                 ask("");
                 tell("");
@@ -163,10 +165,15 @@ function Smith({
               save={save}
               update={update}
               dungeon={tab === "relics"}
+              onPair={(set) => {
+                planPair(set);
+                switchPage("catalog");
+                ref.current?.scrollTo(0, 0);
+              }}
             />
           ) : !rework ? (
             <ForgeCatalog
-              {...{ save, update, id, item }}
+              {...{ save, update, id, item, pairSet }}
               made={(made) => {
                 select(made.id);
                 pick(made.id);
