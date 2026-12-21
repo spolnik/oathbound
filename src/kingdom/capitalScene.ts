@@ -45,8 +45,13 @@ export function capitalLighting(scene: T.Scene, chapter: number) {
     scene.add(torch);
   }
 }
-export function surface(name: string, loaded: () => void) {
-  const texture = new T.TextureLoader().load("/" + name + ".webp", loaded);
+export function surface(name: string, loaded: () => void, failed?: () => void) {
+  const texture = new T.TextureLoader().load(
+    "/" + name + ".webp",
+    loaded,
+    undefined,
+    failed,
+  );
   texture.wrapS = texture.wrapT = T.MirroredRepeatWrapping;
   texture.anisotropy = 4;
   texture.colorSpace = T.SRGBColorSpace;
@@ -56,6 +61,8 @@ export function capitalScene(
   canvas: HTMLCanvasElement,
   w: World,
   labels: HTMLElement,
+  onFrame: () => void,
+  onError: () => void,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -74,13 +81,23 @@ export function capitalScene(
   const chapter = w.chapter;
   capitalLighting(scene, chapter);
   let dirty = true;
-  const loaded = () => {
-    dirty = true;
-  };
-  const wall = surface("masonry", loaded),
-    paving = surface("court", loaded);
-  const turf = surface("atlas/ground", loaded);
-  grounds(scene, chapter, paving, turf, surface("atlas/wilds", loaded));
+  let pendingTextures = 0,
+    firstFrame = false;
+  function material(path: string) {
+    pendingTextures++;
+    return surface(
+      path,
+      () => {
+        pendingTextures--;
+        dirty = true;
+      },
+      onError,
+    );
+  }
+  const wall = material("masonry"),
+    paving = material("court");
+  const turf = material("atlas/ground");
+  grounds(scene, chapter, paving, turf, material("atlas/wilds"));
   const sites = new Map<
     number,
     {
@@ -93,6 +110,13 @@ export function capitalScene(
   >();
   let kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
   let disposed = false;
+  // A slow optional detail kit must not keep the playable base city hidden.
+  let kitReady = false;
+  const allowBase = () => {
+    kitReady = true;
+    dirty = true;
+  };
+  const timer = window.setTimeout(allowBase, 8000);
   capitalKit(styles[city].name)
     .then((model) => {
       if (disposed) {
@@ -106,7 +130,11 @@ export function capitalScene(
       renderer.shadowMap.needsUpdate = dirty = true;
     })
     .catch(() => {
-      canvas.dataset.kit = "basic";
+      if (!disposed) canvas.dataset.kit = "basic";
+    })
+    .finally(() => {
+      clearTimeout(timer);
+      if (!disposed) allowBase();
     });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let layouts: Plot[] = [];
@@ -264,13 +292,19 @@ export function capitalScene(
           height - 32,
         ) + "px";
     }
-    if (!canvas.dataset.terrain) canvas.dataset.terrain = "ready";
+    if (!firstFrame) {
+      firstFrame = true;
+      canvas.dataset.terrain = "ready";
+      onFrame();
+    }
     dirty = amount < 1;
     if (!dirty) start = 0;
   }
   function tick(now: number) {
     if (
       visible &&
+      !pendingTextures &&
+      kitReady &&
       (dirty || (!reduced.matches && now - last >= (active === -1 ? 80 : 36)))
     ) {
       draw(now);
@@ -352,6 +386,7 @@ export function capitalScene(
     },
     dispose() {
       disposed = true;
+      clearTimeout(timer);
       kit?.dispose();
       delete canvas.dataset.kit;
       cancelAnimationFrame(frame);

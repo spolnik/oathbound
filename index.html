@@ -8,7 +8,94 @@
     <link rel="icon" href="/crest.svg" />
   </head>
   <body style="margin: 0; background: #10151b">
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        #vigil {
+          position: fixed;
+          inset: 0;
+          display: grid;
+          place-content: center;
+          justify-items: center;
+          gap: 18px;
+          background:
+            radial-gradient(ellipse at 50% 40%, #56342155, #08111beb 74%),
+            linear-gradient(#0b152389, #080c14e0),
+            url(/road.webp) center/cover,
+            #10151b;
+          color: #ffe4ad;
+          text-align: center;
+          font:
+            small-caps 600 clamp(28px, 6vw, 58px) Georgia,
+            serif;
+          letter-spacing: 0.1em;
+          text-shadow: 0 3px 12px #000;
+        }
+        #vigil a {
+          color: inherit;
+          font: 600 16px system-ui;
+          letter-spacing: normal;
+        }
+        #vigil img {
+          filter: drop-shadow(0 0 24px #e3994c77);
+        }
+        #vigil span {
+          font: 600 11px system-ui;
+          letter-spacing: 0.25em;
+          text-transform: uppercase;
+        }
+        #vigil i {
+          width: min(270px, 60vw);
+          height: 2px;
+          background: linear-gradient(
+              90deg,
+              transparent,
+              #a9774180,
+              #ffdf94,
+              #a9774180,
+              transparent
+            )
+            center/200% 100%;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          #vigil i {
+            animation: vigil 1.4s ease-in-out infinite alternate;
+          }
+          @keyframes vigil {
+            from {
+              background-position: left;
+            }
+            to {
+              background-position: right;
+            }
+          }
+        }
+      </style>
+      <div id="vigil" role="status">
+        <img src="/crest.svg" width="72" height="81" alt="" />
+        Oathbound
+        <i></i>
+        <span>Opening the chronicle…</span>
+        <a hidden href="">Couldn’t load the game. Try again</a>
+      </div>
+    </div>
+    <script>
+      window.addEventListener(
+        "error",
+        function (event) {
+          const splash = document.getElementById("vigil");
+          if (
+            splash &&
+            event.target instanceof HTMLScriptElement &&
+            event.target.type === "module"
+          ) {
+            splash.querySelector("span").hidden = true;
+            splash.querySelector("i").hidden = true;
+            splash.querySelector("a").hidden = false;
+          }
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

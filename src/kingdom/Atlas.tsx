@@ -1,3 +1,4 @@
+import { SceneLoading } from "../SceneLoading";
 import { planDays, planAt } from "./countermarch";
 import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
@@ -1485,7 +1486,7 @@ export function Atlas({
           play(!playing);
         }}
       />
-      {!loaded && <div className="survey">Surveying the realm…</div>}
+      {!loaded && <SceneLoading chapter={w.chapter} />}
       <div className="surveyTools">
         <button
           onClick={() => {

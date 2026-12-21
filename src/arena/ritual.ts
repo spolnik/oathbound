@@ -358,7 +358,10 @@ export function ritual(
   renderer.setAnimationLoop(draw);
   return {
     start(draw: number[]) {
-      void play(draw).catch(() => {
+      const current = play(draw);
+      const started = ticket;
+      return current.catch(() => {
+        if (started !== ticket) return;
         reset();
         complete();
       });

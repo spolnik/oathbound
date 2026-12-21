@@ -1,3 +1,4 @@
+import { SceneLoading } from "../SceneLoading";
 import { CapitalPainting } from "./CapitalPainting";
 import { WorkshopButton } from "./Workshop";
 import { useEffect, useRef, useState } from "react";
@@ -64,6 +65,14 @@ export function CastleView({
   useEffect(() => {
     if (failed) return;
     let live = true;
+    const surface = ref.current!;
+    const fallback = () => {
+      if (!live) return;
+      setReady(false);
+      fail(true);
+    };
+    surface.addEventListener("webglcontextlost", fallback);
+    const timeout = window.setTimeout(fallback, 25000);
     import("./capitalScene")
       .then(({ capitalScene }) => {
         if (live && ref.current && tags.current) {
@@ -71,8 +80,12 @@ export function CastleView({
             ref.current,
             current.current,
             tags.current,
+            () => {
+              clearTimeout(timeout);
+              if (live) setReady(true);
+            },
+            fallback,
           );
-          setReady(true);
         }
       })
       .catch((e) => {
@@ -81,6 +94,8 @@ export function CastleView({
       });
     return () => {
       live = false;
+      clearTimeout(timeout);
+      surface.removeEventListener("webglcontextlost", fallback);
       scene.current?.dispose();
       scene.current = null;
     };
@@ -114,6 +129,7 @@ export function CastleView({
           w={w}
           selected={selected}
           ghost={ghost}
+          ready={setReady}
           labels={tags}
           plans={plans}
         />
@@ -121,7 +137,7 @@ export function CastleView({
         <canvas
           ref={ref}
           aria-label="3D capital"
-          tabIndex={0}
+          tabIndex={ready ? 0 : -1}
           title="Drag to rotate and tilt"
           onPointerDown={(e) => {
             if (e.button !== 0 || pointer.current) return;
@@ -166,7 +182,8 @@ export function CastleView({
           }}
         />
       )}
-      <div className="plotTags" ref={tags} hidden={!ready && !failed}>
+      {!ready && <SceneLoading chapter={w.chapter} castle />}
+      <div className="plotTags" ref={tags} hidden={!ready}>
         {plots.map((p) => (
           <button
             key={p.id}
@@ -191,7 +208,7 @@ export function CastleView({
           </button>
         ))}
       </div>
-      <div className="townTools" hidden={!ready && !failed}>
+      <div className="townTools" hidden={!ready}>
         <button
           title="Show building plots"
           aria-pressed={plans}

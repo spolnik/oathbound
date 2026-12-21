@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { LoadingBadge } from "./SceneLoading";
+import { useEffect, useRef, useState } from "react";
 import type { ritual } from "./arena/ritual";
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
   setStatus: (status: "loading" | "ready" | "fallback") => void;
 };
 export function Helm({ sequence, show, done, status, setStatus }: Props) {
+  const [preparing, prepare] = useState(false);
   const target = useRef<HTMLCanvasElement>(null);
   const active = useRef<ReturnType<typeof ritual> | null>(null);
   useEffect(() => {
@@ -41,7 +43,15 @@ export function Helm({ sequence, show, done, status, setStatus }: Props) {
       done();
       return;
     }
-    if (status === "ready") active.current?.start(sequence ?? []);
+    if (status !== "ready" || !active.current) return;
+    let live = true;
+    prepare(!!sequence);
+    active.current.start(sequence ?? []).then(() => {
+      if (live) prepare(false);
+    });
+    return () => {
+      live = false;
+    };
   }, [sequence, status, done]);
   return (
     <div className="ritual">
@@ -57,7 +67,12 @@ export function Helm({ sequence, show, done, status, setStatus }: Props) {
           aria-label="Seraph in her winged helm"
         />
       ) : status === "loading" ? (
-        <span>Lighting the braziers…</span>
+        <>
+          <div className="seraphPortrait" aria-hidden="true" />
+          <LoadingBadge>Lighting the braziers…</LoadingBadge>
+        </>
+      ) : preparing && sequence ? (
+        <LoadingBadge>Gathering the company…</LoadingBadge>
       ) : null}
     </div>
   );

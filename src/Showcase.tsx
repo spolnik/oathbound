@@ -1,6 +1,13 @@
 import { illustration, portrait as portraitStyle } from "./art";
+import { LoadingBadge } from "./SceneLoading";
 import { kit } from "./abilities";
-import { useImperativeHandle, useEffect, useRef, useState } from "react";
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Swords,
   Eye,
@@ -118,7 +125,7 @@ export function Showcase({
   }, [zoomed]);
   const artwork = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mode) return;
     if (compare) dialog.current?.showModal();
     let disposed = false;
@@ -150,7 +157,7 @@ export function Showcase({
   }, [id, mode, compare, black, gear.map((g) => g.id).join(",")]);
 
   const model = (
-    <div className="artViewport">
+    <div className="artViewport" aria-busy={pending}>
       <canvas
         data-framing={portrait ? "portrait" : "full"}
         data-stance={stance && !portrait}
@@ -162,7 +169,8 @@ export function Showcase({
         }}
         key={id}
         ref={canvas}
-        tabIndex={0}
+        style={{ opacity: pending ? 0 : 1 }}
+        tabIndex={pending ? -1 : 0}
         aria-label={
           names[id] +
           " in 3D. Drag or use arrow keys to rotate and tilt. Home resets the view."
@@ -195,9 +203,13 @@ export function Showcase({
         </button>
       )}
       {pending && (
-        <small className="loadingModel" role="status">
-          Loading {names[id]}…
-        </small>
+        <>
+          <div className="modelPoster" aria-hidden="true">
+            <span className="artWash" style={illustration(id)} />
+            <Illustration id={id} />
+          </div>
+          <LoadingBadge>Loading {names[id]}…</LoadingBadge>
+        </>
       )}
     </div>
   );

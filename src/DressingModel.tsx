@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { LoadingBadge } from "./SceneLoading";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Box, Image } from "lucide-react";
 import { names, type Gear } from "./game";
 import { illustration } from "./art";
@@ -27,7 +28,7 @@ export function DressingModel({
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, show] = useState(false);
   const key = gear.map((g) => g.id).join(",");
-  useEffect(() => {
+  useLayoutEffect(() => {
     let alive = true,
       stop = () => {};
     show(false);
@@ -92,9 +93,12 @@ export function DressingModel({
           </button>
         ))}
       </div>
-      {active && !ready && (
+      {active && !ready && !failed && (
+        <LoadingBadge>Loading {names[id]}…</LoadingBadge>
+      )}
+      {active && failed && (
         <span className="knightViewStatus" role="status">
-          {failed ? "3D unavailable" : "Loading 3D…"}
+          3D unavailable
         </span>
       )}
     </>

@@ -14,12 +14,14 @@ export function CapitalPainting({
   selected,
   ghost,
   labels,
+  ready,
   plans,
 }: {
   w: World;
   selected: number;
   ghost: number;
   labels: RefObject<HTMLDivElement | null>;
+  ready: (loaded: boolean) => void;
   plans: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -27,7 +29,11 @@ export function CapitalPainting({
   useEffect(() => {
     const canvas = ref.current!;
     const context = canvas.getContext("2d");
-    if (!context) return;
+    if (!context) {
+      fail(true);
+      ready(true);
+      return;
+    }
     let live = true;
     let sheet: WardArt | undefined;
     const city = styleOf(w.chapter, readSociety(w, 0).house);
@@ -89,6 +95,7 @@ export function CapitalPainting({
       context.drawImage(sheet.background, 0, 0);
       drawDistricts(context, sheet, lots, ghost);
       canvas.dataset.terrain = "ready";
+      ready(true);
     };
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
@@ -97,6 +104,7 @@ export function CapitalPainting({
       if (!art) {
         canvas.dataset.terrain = "missing";
         fail(true);
+        ready(true);
         return;
       }
       fail(false);
@@ -108,7 +116,7 @@ export function CapitalPainting({
       live = false;
       observer.disconnect();
     };
-  }, [w, selected, ghost, plans, labels]);
+  }, [w, selected, ghost, plans, labels, ready]);
   return (
     <>
       <canvas
