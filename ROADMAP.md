@@ -361,9 +361,9 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 Local release `7bad44b` passed 695 tests, seven browser scenarios and the production build. Verified the campaign selector, ledger and Tower route on 5180. In 18 simulations against an idle player the rival won on days 118–139.
 
-## In progress
+- [x] [Adventures by realm](docs/reputation.md#adventures-by-realm) · Five adventures per realm, 30 different bosses, 30 illustrated heirlooms and 125 new narrated passages. Verified both finale paths, old saves, 18 rival simulations and every realm’s reward previews on 5180. Passed 703 tests, eight browser scenarios and the production build (local commit `9f89dd0`).
 
-- [ ] [Adventures by realm](docs/reputation.md#adventures-by-realm) · Verify 30 final battles, both story paths, local narration, 30 illustrated rewards, rival progression and saves on the play checkout.
+## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
