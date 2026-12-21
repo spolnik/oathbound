@@ -6,6 +6,10 @@ export const elementalColors = [0xff5311, 0x55cdff, 0xa0f619, 0xbc69ff];
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
 
+export function focusColor(id: number) {
+  return id === 66 ? 0x25ec8a : elementalColors[focusElement(id)];
+}
+
 // Local normals keep the plasma on the actual sphere under every viewing
 // angle. Each instance has its own clock, independent of other casters.
 function plasma(color: number) {
@@ -197,7 +201,7 @@ export function animateFoci(
   map: T.Texture = haze(),
 ) {
   const element = focusElement(id);
-  const color = elementalColors[element];
+  const color = focusColor(id);
   const updates = arms.map(({ hand }, index) => {
     const anchor = hand.userData.focus;
     const source = hand.children.find(

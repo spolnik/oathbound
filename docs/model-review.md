@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **7.9/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn), [Karth](#graphics-4-karth), [Cinderclan](#graphics-4-cinderclan) and [drake](#graphics-4-drakes) reviews cover 61 distinct models using a stricter standard for portrait likeness. The other seven still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **7.8/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn), [Karth](#graphics-4-karth), [Cinderclan](#graphics-4-cinderclan), [drake](#graphics-4-drakes) and [Tower and dungeon](#graphics-4-tower-and-dungeon) reviews now cover all 68 distinct models under the stricter portrait standard. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -72,14 +72,14 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Skrit | 7.7 | 7.6 | 7.7 | Deep sockets in the ram skull, a pointed chin and a necklace of teeth frame the green stone. | Lighten the skull ridges to match the bone in the painting. |
 | Vorga | 7.6 | 7.3 | 7.5 | The amethyst circlet and earrings pick up the shield and plate colors. | The painted skin is warmer and the gold armor trim more ornate. |
 | King Mardok | 8.0 | 7.8 | 7.9 | The paired tusks, heavy scowl and iron crown carry through the turn to braids and an orange sun cloak. | Vary the height and spacing of the crown spikes. |
-| Veyr | 9.3 | 9.5 | 9.4 | Tapered flame horns, a black visor and glowing seams match the furnace colors in the painting. Flames rise from the staff and the cupped gauntlet. | The crown is more symmetrical than the tongues of fire in the portrait. |
-| Nivara | 9.2 | 9.4 | 9.3 | Faceted ice spires, silver temple locks and a revolving snow crystal give her a clear silhouette. | The rear locks still move as a group when she turns her head. |
-| Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
-| Zephyra | 9.2 | 9.4 | 9.3 | Curved feather vanes extend from the temples to the shoulders. Violet discharges travel around the staff and palm. | The painted silk has more movement at the hem. |
+| Veyr | 8.3 | 8.5 | 8.4 | Cut visor slots sit in shade beneath the flame crown. An ember clasp anchors the mantle from behind. | The crown points look more like polished horns than tongues of fire. |
+| Nivara | 8.1 | 8.5 | 8.3 | The icy crown and silver hair form a long taper above the embroidered blue mantle. | The white locks still move in broad groups over her shoulders. |
+| Orren | 8.1 | 8.4 | 8.2 | The antlers frame the green visor at three quarters. Vines wind up the staff and across the mantle. | The antlers need rougher bark and more irregular forks. |
+| Zephyra | 8.1 | 8.4 | 8.2 | Lavender hair frames the winged helm. The staff and violet clasp echo the shape of the wings. | The feathers repeat too evenly and the silk could billow more. |
 | Vesperwing | 8.4 | 8.3 | 8.4 | Arched neck, bent talons, venom drops and a barbed tail distinguish the wyvern from the dragon. | The jaw looks narrow head-on. The wing edges are smoother and the spines more regular than in the painting. |
-| Ice Queen | 9.0 | 9.2 | 9.1 | The ice diadem and cold blue gaze read from the side as well as the front. | The silver locks carry more volume than the painted fur collar. |
-| Lich Emperor | 8.9 | 8.9 | 8.9 | The grille, crown and luminous emerald staff give the silhouette a strong center. | The spikes are more regular than the original crown. |
-| Magma Titan | 8.7 | 9.2 | 8.9 | The swept horns and glowing fissures stay legible in profile. The hammer clearly sets him apart. | The cloak is cleaner and the torso narrower than in the painting. |
+| Ice Queen | 8.3 | 8.4 | 8.3 | The high diadem, icicles and pale fur give her a distinct silhouette next to Nivara. | The fur separates into clumps at the edges and could use more volume. |
+| Lich Emperor | 8.5 | 8.6 | 8.5 | Recessed emerald eyes and the skull grille sit inside a deep hood. The rib cage and skulls hold up in profile. | The crown spikes are too smooth and the mantle needs the frayed edges of the painting. |
+| Magma Titan | 8.2 | 8.5 | 8.3 | A broad basalt chest, glowing fissures and short waist panels leave a clear view of the heavy armor from behind. | The greaves could be heavier and the hammer sits lower than in the painting. |
 
 ## Follow-up turntables · Kingdoms overhaul
 
@@ -144,3 +144,9 @@ I reviewed all 14 skill previews and checked the ten recruitable heroes in close
 ## Graphics 4 Drakes
 
 Checked both heads and bodies through a full turn, then compared the grounded and airborne silhouettes in Gallery. Checked the red and black dragon flyovers and the wyvern attack in the courtyard. The ten tail joints trail behind the hips in a shallow arc. A delayed rise at the tip follows each wingbeat and turn. The tips can leave a fixed battle camera during a close pass. Use the action camera or Gallery to follow the extended pose. The two dragon coats share one model and count once.
+
+## Graphics 4 Tower and dungeon
+
+I checked Veyr, Nivara, Orren, Zephyra, the Ice Queen, the Lich Emperor and the Magma Titan against their illustrations at full length and close up, including the angles between the eight principal views. The skill previews exposed two flaws. Veyr now has more headroom on his leap, and the back of the Emperor’s hood wraps around the plates beneath his crown. All six casters carry their focus with the hand. The Titan has a separate hammer grip and short tassets that leave his back armor exposed.
+
+[The regalia generator](../art/vestments.py) maps the existing illustrations to the visor plates and builds the fitted details. Regenerate the Tower models in Blender with `blender --background --factory-startup --python-exit-code 1 --python art/elementals.py`. Append `-- --sovereigns` for the dungeon bosses. Open both scenes under `.cache` and check packed textures before copying them to `art`. The two scenes reopened with 24 and 17 packed images respectively. With the development server running, use `npm run turntable -- 60 61 62 63 65 66 67` and then `npm run review -- --offline` to refresh the scorecard after a rebuild.

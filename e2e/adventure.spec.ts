@@ -214,48 +214,59 @@ test("twelve crossings, resume, blessing choices and permanent rewards", async (
   await expect(page.locator(".resources")).toContainText("1,700");
   expect(errors).toEqual([]);
 });
-test("the three sovereigns have a rig, a stance and both local voice lines", async ({
-  page,
-}, info) => {
-  test.setTimeout(80000);
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true }).first();
-  await page.goto("/");
-  await button("Gallery").click();
-  await button("Chapter V · Monsters").click();
-  for (const [i, name] of [
-    "Ice Queen",
-    "Lich Emperor",
-    "Magma Titan",
-  ].entries()) {
-    await page.getByLabel("Search gallery").fill(name);
-    await expect(page.locator(".bioHeader")).toContainText(name);
-    if (i === 0) {
-      await button("3D model").click();
-      await button("Battle stance").click();
-    }
-    const model = page.locator(".showcase canvas");
-    await expect(model).toHaveAttribute("data-model", "blender");
-    await expect(model).toHaveAttribute("data-stance", "true");
-    await model.screenshot({ path: info.outputPath(name + ".png") });
-    for (const take of [0, 1]) {
-      const loaded = page.waitForResponse((r) =>
-        r.url().endsWith("/voices/" + (i + 65) + "-" + take + ".mp3"),
-      );
-      await button("Battle cry").click();
-      expect((await loaded).ok()).toBe(true);
-      await expect(model).toHaveAttribute("data-performing", "true");
-      await page.waitForTimeout(800);
-      await model.screenshot({
-        path: info.outputPath(name + "-" + take + ".png"),
-      });
-      await expect(model).not.toHaveAttribute("data-performing", "true");
-    }
-  }
-  expect(errors).toEqual([]);
-});
+for (const [chapter, group, first, entries] of [
+  [
+    "Chapter V · Monsters",
+    "the three sovereigns",
+    65,
+    ["Ice Queen", "Lich Emperor", "Magma Titan"],
+  ],
+  [
+    "Chapter VI · Elemental Mages",
+    "the four tower mages",
+    60,
+    ["Veyr", "Nivara", "Orren", "Zephyra"],
+  ],
+] as const)
+  test(
+    group + " have a rig, a stance and both local voice lines",
+    async ({ page }, info) => {
+      test.setTimeout(80000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first();
+      await page.goto("/");
+      await button("Gallery").click();
+      await button(chapter).click();
+      for (const [i, name] of entries.entries()) {
+        await page.getByLabel("Search gallery").fill(name);
+        await expect(page.locator(".bioHeader")).toContainText(name);
+        if (i === 0) {
+          await button("3D model").click();
+          await button("Battle stance").click();
+        }
+        const model = page.locator(".showcase canvas");
+        await expect(model).toHaveAttribute("data-model", "blender");
+        await expect(model).toHaveAttribute("data-stance", "true");
+        await model.screenshot({ path: info.outputPath(name + ".png") });
+        for (const take of [0, 1]) {
+          const loaded = page.waitForResponse((r) =>
+            r.url().endsWith("/voices/" + (i + first) + "-" + take + ".mp3"),
+          );
+          await button("Battle cry").click();
+          expect((await loaded).ok()).toBe(true);
+          await expect(model).toHaveAttribute("data-performing", "true");
+          await page.waitForTimeout(800);
+          await model.screenshot({
+            path: info.outputPath(name + "-" + take + ".png"),
+          });
+          await expect(model).not.toHaveAttribute("data-performing", "true");
+        }
+      }
+      expect(errors).toEqual([]);
+    },
+  );
 for (const width of [390, 1366]) {
   test(
     "Forge catalog and weapon restrictions at " + width,

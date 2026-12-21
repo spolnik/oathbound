@@ -1,14 +1,14 @@
 import { dress, previewEquipment } from "./equipment";
 import * as T from "three";
-import { elementalColors } from "./elementalFocus";
+import { focusColor } from "./elementalFocus";
 import { battleStance } from "./stance";
 export { prepareKnights } from "./company";
 import {
   drake,
   wyvern,
+  veyr,
   isSovereign,
   hasFocus,
-  focusElement,
   mages,
   proportions,
   realmUnit,
@@ -137,11 +137,7 @@ export function viewer(
     // battle renderer on emissive geometry for the larger group scenes.
     for (const { hand } of model.arms) {
       if (!hand.userData.focus) continue;
-      const light = new T.PointLight(
-        elementalColors[focusElement(id)],
-        0.082,
-        0.63,
-      );
+      const light = new T.PointLight(focusColor(id), 0.082, 0.63);
       light.position.fromArray(hand.userData.focus);
       hand.add(light);
     }
@@ -405,10 +401,16 @@ export function viewer(
       // Blackguard brings the sword upright early in his shield salute.
       const salute =
         id === 14 ? Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2 : 0;
-      camera.position.z += rise * 1.24 + salute * 0.84;
+      // Veyr lifts his staff above his flame crown at the top of the leap.
+      const staff = id === veyr ? rise : 0;
+      camera.position.z += rise * 1.24 + salute * 0.84 + staff * 0.52;
       camera.lookAt(
         0,
-        body * 0.985 + (short ? 0.07 : 0) + rise * 0.18 + salute * 0.16,
+        body * 0.985 +
+          (short ? 0.07 : 0) +
+          rise * 0.18 +
+          salute * 0.16 +
+          staff * 0.24,
         0,
       );
     }

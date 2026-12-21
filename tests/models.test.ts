@@ -14,6 +14,7 @@ import { animateRecruit } from "../src/arena/company";
 import {
   names,
   mages,
+  sovereigns,
   roles,
   proportions,
   realmUnit,
@@ -872,8 +873,65 @@ test("Blackguard's gloves are modeled at the two weapon pivots", async () => {
   }
 });
 
-test.each(mages)(
-  "mage %i keeps two animated sources on the exported orbs",
+test.each([...mages, ...sovereigns])(
+  "mask %i has two open sight lines, a centred collar and a painted rear",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const { bone } = motionRig(root, id);
+    const head = bone("Head");
+    root.updateMatrixWorld(true);
+    const lens = head.children.find(
+      (o) => o instanceof Mesh && o.material.name.startsWith("Glint"),
+    ) as Mesh;
+    const mask = head.children.find(
+      (o) => o instanceof Mesh && o.material.name === "Visage",
+    ) as Mesh;
+    expect(lens).toBeDefined();
+    const positions = lens.geometry.attributes.position;
+    const ray = new Raycaster();
+    for (const sign of [-1, 1]) {
+      const center = new Vector3();
+      let count = 0;
+      for (let i = 0; i < positions.count; i++) {
+        const point = new Vector3().fromBufferAttribute(positions, i);
+        if (point.x * sign <= 0) continue;
+        count++;
+        center.add(point);
+      }
+      expect(count).toBeGreaterThan(10);
+      head.localToWorld(center.divideScalar(count));
+      const look = (dy: number) => {
+        ray.set(
+          center.clone().add(new Vector3(0, dy, 0.45)),
+          new Vector3(0, 0, -1),
+        );
+        return ray.intersectObjects([mask, lens])[0]?.object;
+      };
+      expect(look(0) === lens, names[id]).toBe(true);
+      expect(look(0.038) === mask, names[id]).toBe(true);
+      expect(look(-0.038) === mask, names[id]).toBe(true);
+    }
+    for (const node of head.children)
+      if (node instanceof Mesh && node.material.name.startsWith("Enamel")) {
+        const pos = node.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++)
+          if (Math.abs(pos.getX(i)) > 0.45)
+            throw Error("Detached helmet fitting on " + names[id]);
+      }
+    const back = bone(id === 67 ? "Hips" : "Mantle");
+    expect(
+      back.children.some(
+        (o) =>
+          o instanceof Mesh &&
+          o.material.name.startsWith("Brocade") &&
+          o.material.map,
+      ),
+    ).toBe(true);
+  },
+);
+
+test.each([...mages, 65, 66])(
+  "caster %i keeps two animated sources on the exported orbs",
   async (id) => {
     const root = await scene("knights/" + id);
     const joints = new Map<string, Object3D>();

@@ -832,6 +832,8 @@ def cape_material():
         994 * y + 1.6 * np.cos(60 * x)
     )
     weave += 0.015 * np.cos(316 * x + 211 * y)
+    if fitting and hasattr(fitting, "weave"):
+        return fitting.weave(x, y, shade + weave)
     edge = np.minimum(np.minimum(x, 1 - x), 1 - y)
     stitch = np.abs(np.sin(68 * (x + y))) * 0.016 + 0.032
     thread = (

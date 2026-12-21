@@ -198,6 +198,34 @@ async function load(id: number) {
       m.bumpMap = m.map;
       m.bumpScale = 0.00038;
     }
+    if (mage || isSovereign(id)) {
+      if (m.name === "Visage" && m.map) {
+        m.bumpMap = m.map;
+        m.bumpScale = 0.00094;
+        m.roughness = 0.52;
+        m.metalness = 0.41;
+        m.emissive.setScalar(0.35);
+        m.color.setScalar(0.83);
+      }
+      if (
+        m.map &&
+        /^(Plate|Cuirass|Harness|Gorget|Spaulder|Brocade)/.test(m.name)
+      ) {
+        const silk = m.name.startsWith("Brocade");
+        m.map.anisotropy = 4;
+        m.roughness = silk ? 0.87 : 0.47;
+        m.metalness = silk ? 0 : 0.55;
+        m.bumpMap = m.map;
+        m.bumpScale = silk ? 0.00048 : 0.00094;
+        m.emissive.setScalar(silk ? 0 : 0.14);
+        if (id === 67 && !silk) m.color.setRGB(0.63, 0.54, 0.51);
+      }
+      if (m.name.startsWith("Sight")) {
+        m.toneMapped = false;
+        m.emissiveIntensity = 1.36;
+        m.color.setScalar(0.035);
+      }
+    }
     if (id === 15 && m.map) {
       m.bumpMap = m.map;
       m.bumpScale = 0.0016;

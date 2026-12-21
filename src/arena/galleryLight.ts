@@ -1,6 +1,5 @@
 import * as T from "three";
-import { elementalColors } from "./elementalFocus";
-import { mages } from "../game";
+import { focusColor } from "./elementalFocus";
 import { smooth, texture } from "./effects";
 
 // Backlight chosen to match each painting, in roster order.
@@ -18,7 +17,7 @@ export function galleryLight(
   id: number,
 ) {
   const accent = new T.Color(
-    elementalColors[mages.indexOf(id)] ?? accents[id] ?? 0xffbf75,
+    focusColor(id) ?? accents[id] ?? (id === 67 ? 0xff4a12 : 0xffbf75),
   );
   const rim = new T.DirectionalLight(accent, id >= 14 ? 3.8 : 1.65);
   rim.position.set(1.7, 0.6, -2.6);

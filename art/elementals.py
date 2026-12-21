@@ -1,12 +1,14 @@
 """Blender workshop for the four elemental wardens of the Tower."""
 
-from pathlib import Path
 import sys
-from math import sin, cos, pi, tau
+from math import cos, pi, sin, tau
+from pathlib import Path
+
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from realms import Fitting, k, solid, CROP, GEMS
+import vestments
+from realms import CROP, GEMS, Fitting, k, solid
 
 
 class Mage(Fitting):
@@ -17,17 +19,17 @@ class Mage(Fitting):
         ]
         GEMS[id] = gem
         super().__init__(
-            dict(
-                id=id,
-                name=name,
-                role="Cleric",
-                rank=5,
-                metal=metal,
-                cloak=cloak,
-                race="Human",
-                stance="seraph" if id % 2 else "",
-                full=[0, self.col],
-            )
+            {
+                "id": id,
+                "name": name,
+                "role": "Cleric",
+                "rank": 5,
+                "metal": metal,
+                "cloak": cloak,
+                "race": "Human",
+                "stance": "seraph" if id % 2 else "",
+                "full": [0, self.col],
+            }
         )
         self.sheet = "mages.webp"
         self.alloy = solid("Enamel" + name, metal, 0.65)
@@ -170,6 +172,7 @@ class Mage(Fitting):
                 )
                 k.orb(self.jewel, x, t, z + 6, 3, 7, 3)
             k.orb(self.jewel, x + s * 41, 105, z + 12, 4, 7, 4)
+        vestments.finial(self, x, z)
         self.focus(x, 82, z, 22)
 
     def shard(self, start, end, size):
@@ -261,8 +264,14 @@ class Mage(Fitting):
             for j in range(4):
                 curve = [
                     (
-                        s * (10 + 5 * j + (19 + j * 7) * t + 6 * sin(8 * t + j)),
-                        86 - (90 + 15 * sin(3 * j + 0.8)) * t,
+                        s
+                        * (
+                            10
+                            + 5 * j
+                            + (19 + j * 7) * t
+                            + 7 * sin(8 * t + j + s * 0.42)
+                        ),
+                        86 - (83 + 17 * sin(3 * j + 0.8 + s * 0.61)) * t,
                         45 - 12 * j - 18 * t + 4 * sin(6 * t),
                     )
                     for t in (i / 20 for i in range(21))
@@ -365,246 +374,23 @@ class Mage(Fitting):
             if s > 0:
                 self.shard((0, 77, 52), (0, 17, 41), 6)
 
-    def locks(self, s, hair):
-        # Long waves pass behind the mantle. A smaller section falls over
-        # the near shoulder and follows the outside of the breastplate.
-        for j in range(78):
-            a = (j % 39) * pi / 78
-            reach = (
-                (340 if self.col == 1 else 286) + 65 * sin(j * 0.66) + 17 * sin(j * 4)
-            )
-
-            def strand(t):
-                return (
-                    s
-                    * (
-                        (37 + 47 * t) * cos(a)
-                        + 17 * sin(j * 0.17 + t * 15) * (0.33 + t)
-                        + 49 * t * t
-                    ),
-                    91 + 11 * sin(8 * a) + reach * t,
-                    -12
-                    - 37 * sin(a)
-                    - 107 * (1 - cos(pi * min(1, t * 2.92))) * 0.5
-                    - 9 * sin(j * 4)
-                    - 7 * sin(t * 10),
-                )
-
-            k.cord(
-                hair if j % 4 else self.facet,
-                [strand(i / 30) for i in range(31)],
-                [0.25 + 4.6 * sin(pi * (i + 3) / 33) ** 0.54 for i in range(31)],
-                6,
-            )
-        for j in range(23):
-            path = []
-            for i in range(36):
-                t = i / 35
-                path.append(
-                    (
-                        s * (33 + 34 * t + 9 * sin(15 * t + j * 0.055) + j * 0.58),
-                        94 + t * (184 + 45 * sin(j * 0.17)),
-                        6 + 80 * min(1, t * 2.9) + 5 * sin(t * 14 + j * 2.4),
-                    )
-                )
-            k.cord(
-                hair if j % 3 else self.facet,
-                path,
-                [0.12 + 3.3 * (1 - i / 35) ** 0.62 for i in range(36)],
-                6,
-            )
-
     def face_mesh(self):
-        k.joint("Head", "Spine", (0, 164, 0))
-        k.loft(self.alloy, [(117, 28, 26, 0, 0), (181, 32, 31, 0, 0)])
-        # Project the matching portrait over the cheek plates and visor.
-        cx = 313 + 627 * (self.col % 2)
-        cy = 282 + 627 * (self.col // 2)
-        if self.id >= 65:
-            cx = 209 + (self.id - 65) * 418
-            cy = [199, 189, 190][self.id - 65]
-        rows = []
-        for y, w, d, z in [
-            (36, 1, 1, 0),
-            (43, 27, 30, -3),
-            (57, 38, 44, -2),
-            (78, 45, 47, -2),
-            (96, 44, 48, 0),
-            (108, 42, 47, 1),
-            (122, 38, 47, 3),
-            (144, 29, 44, 7),
-            (157, 16, 29, 13),
-            (163, 2, 2, 31),
-        ]:
-            row = []
-            for j in range(64):
-                a = tau * j / 64
-                x = w * sin(a)
-                ridge = max(0, cos(a)) ** 20
-                row.append(
-                    (
-                        x,
-                        y + ridge * 3,
-                        z + d * cos(a) + ridge * 7,
-                        cx + x * (1.92 if self.id >= 65 else 2.8),
-                        cy + (y - 101) * (1.8 if self.id >= 65 else 2.34),
-                    )
-                )
-            rows.append(row)
-        # Limit the portrait projection to the visor. Separate metal plates
-        # and a ridged rear shell hide the lining around the temples.
-        k.surface([row[-10:] + row[:11] for row in rows], k.VISAGE)
-        k.surface([row[10:55] for row in rows], self.alloy)
-        for j in [10, 14, 20, 26, 32, 38, 44, 50, 54]:
-            k.cord(
-                self.trim if j in (10, 32, 54) else self.alloy,
-                [row[j][:3] for row in rows],
-                [0.2, 1.3, 1.7, 2.1, 2.3, 2, 2, 1.7, 1, 0.4],
-                7,
-            )
-        for j in [3, 6, 7]:
-            k.cord(self.trim, [p[:3] for p in rows[j][10:55]], 1.35, 7)
-        for s in [-1, 1]:
-            k.orb(self.trim, s * 43, 97, 1, 6, 20, 16, n=20)
-            k.orb(self.alloy, s * 46, 97, 1, 5, 17, 13, n=20)
-            k.orb(self.jewel, s * 51, 97, 1, 2, 7, 5, n=10)
-            # Radial temple studs, vent grooves, overlapping rear lames.
-            for j in range(9):
-                a = tau * j / 9
-                k.orb(
-                    self.trim,
-                    s * 50,
-                    97 + 13 * sin(a),
-                    1 + 10 * cos(a),
-                    1.6,
-                    1.8,
-                    1.8,
-                    n=7,
-                )
-            for i in range(4):
-                k.cord(
-                    k.DARK,
-                    [
-                        (s * (36 - i * 2), 105 + i * 3, 31 + i * 3),
-                        (s * (32 - i * 2), 127 + i * 3, 31 + i * 3),
-                        (s * (25 - i * 2), 144, 31 + i * 3),
-                    ],
-                    [1.5, 1.95, 0.22],
-                )
-            for i in (0, 1, 2):
-                k.cord(
-                    self.trim,
-                    [
-                        (s * 45, 79 + 12 * i, -14),
-                        (s * 37, 68 + 14 * i, -34),
-                        (s * 22, 78 + 15 * i, -46),
-                        (0, 94 + 15 * i, -52),
-                    ],
-                    [1, 1.7, 1.38, 0.33],
-                )
-            if self.id == 60:
-                for j in range(3):
-                    self.shard(
-                        (s * (18 + 9 * j), 84, 40 - j * 15),
-                        (s * (37 + 13 * j), 18 - j * 5, -2 - j * 17),
-                        7,
-                    )
-        hair = solid("Locks" + self.name, "b5b4cb" if self.col == 1 else "9270ab", 0.25)
-        k.cord(
-            self.trim,
-            [(0, 53, 42), (0, 83, 54), (0, 114, 57), (0, 146, 57), (0, 163, 36)],
-            [3, 2, 2, 1.8, 0.4],
-        )
-        k.loft(
-            self.inlay,
-            [(54, 0.3, 1, 0, 47), (69, 7, 6, 0, 52), (85, 0.1, 1, 0, 55)],
-            n=6,
-        )
-        for s in [-1, 1]:
-            k.cord(
-                self.jewel,
-                [
-                    (s * x, y, z)
-                    for x, y, z in [
-                        (7, 108, 55),
-                        (14, 103, 50),
-                        (23, 98, 43),
-                        (30, 94, 37),
-                    ]
-                ],
-                [0.3, 3.8, 3, 0.1],
-                9,
-            )
-            for dy in [-5, 5]:
-                k.cord(
-                    self.trim,
-                    [
-                        (s * x, y + dy, z)
-                        for x, y, z in [
-                            (3, 111, 57),
-                            (11, 103, 53),
-                            (22, 98, 44),
-                            (31, 91, 36),
-                            (42, 71, 20),
-                        ]
-                    ],
-                    [1, 2.4, 1.8, 1, 0.1],
-                )
-            k.cord(
-                self.trim,
-                [
-                    (s * x, y, z)
-                    for x, y, z in [
-                        (32, 90, 35),
-                        (30, 122, 36),
-                        (24, 146, 39),
-                        (3, 163, 38),
-                    ]
-                ],
-                [2, 1.7, 1.6, 0.6],
-            )
-            self.crown(s)
-            if self.female:
-                self.locks(s, hair)
+        vestments.visor(self)
 
     def hair_mesh(self):
         pass
 
-    def charge(self, x, y):
-        import numpy as np
-
-        u, v = (x - 0.5) * 2, (y - 0.35) * 2
-        a = np.arctan2(v, u)
-        d = np.hypot(u, v)
-        petals = [7, 6, 4, 8][self.col]
-        mark = (abs(d - 0.238 - 0.066 * np.cos(petals * a)) < 0.021) | (
-            abs(d - 0.12) < 0.016
-        )
-        if self.col == 0:
-            mark |= (abs(v + 0.07 - np.abs(u) * 1.5) < 0.027) & (abs(u) < 0.19)
-        elif self.col == 1:
-            mark |= (abs(np.sin(3 * a)) < 0.115) & (d < 0.4)
-        elif self.col == 2:
-            mark |= (abs(u) < 0.024) & (v > 0.04) & (v < 0.51)
-        else:
-            mark |= (abs(u + 0.5 * v - 0.058 * np.sign(v)) < 0.028) & (abs(v) < 0.37)
-        # A repeating gold vine on the two selvages follows every fold.
-        border = 1 - abs(u)
-        winding = 0.23 + 0.046 * np.sin(21 * v)
-        mark |= (abs(border - winding) < 0.008) | (abs(border - 0.146) < 0.005)
-        mark |= (
-            abs(np.hypot((border - winding) * 1.6, (v % 0.15) - 0.075) - 0.049) < 0.009
-        )
-        return mark.astype(float)
+    weave = vestments.weave
 
     def regalia(self):
+        vestments.yoke(self)
         for s in (-1, 1):
             k.part = "Arm" + ("R" if s < 0 else "L")
             # Overlapping dished pauldrons. Pick out the chased edge of
             # each plate with a second, narrower seam of coloured enamel.
             for j in reversed(range(3)):
 
-                def scale(t, a):
+                def scale(t, a, s=s, j=j):
                     r = (31 + 43 * t - j * 5) * (0.83 if self.female else 1)
                     x = k.width - 8 + 14 * j + r * sin(a)
                     y = (
@@ -671,6 +457,8 @@ class Mage(Fitting):
                             ],
                             [1, 1.4, 1, 0.15],
                         )
+            elif self.id in (65, 66):
+                pass
             elif self.col == 1:
                 for j in range(7):
                     x = k.width + 6 * j
@@ -731,7 +519,7 @@ class Mage(Fitting):
                 )
             for i in (35, 37):
                 k.cord(self.trim, [p[:3] for p in rows[i]], 1.37)
-            if self.col == 2:
+            if self.id == 62:
                 for j in range(3):
                     self.foliage(
                         [
@@ -959,9 +747,31 @@ class Sovereign(Mage):
 
     def crown(self, s):
         if self.id == 65:
-            super().crown(s)
+            # A broad diadem with swept side prongs and a single high spear.
+            if s > 0:
+                self.shard((0, 66, 43), (0, -31, 16), 13)
+            for i, h in enumerate((16, -3, 22, 38, 51)):
+                self.shard(
+                    (s * (9 + 8 * i), 74 + 5 * i, 49 - 9 * i),
+                    (s * (17 + 14 * i), h, 17 - 5 * i),
+                    9 - i * 0.7,
+                )
+            for j in range(2):
+                k.cord(
+                    self.trim,
+                    [
+                        (0, 69 + j * 9, 54),
+                        (s * 19, 48 + j * 8, 43),
+                        (s * 36, 55 + j * 6, 28),
+                        (s * 52, 78 + j * 5, 10),
+                        (s * 47, 80 + j * 6, -23),
+                    ],
+                    [2.4, 2.1, 2.7, 2.1, 1.3],
+                    8,
+                )
+
             for i in range(3):
-                x = s * (39 + i * 5)
+                x = s * (42 + i * 5)
                 k.cord(
                     self.trim, [(x, 80, -6 * i), (x + s * 3, 122 + i * 8, -7 * i)], 0.8
                 )
@@ -975,7 +785,7 @@ class Sovereign(Mage):
                 a = (j + 0.5) * pi / 8
                 x = s * sin(a)
                 z = cos(a)
-                h = 54 - (j % 2) * 18
+                h = 49 - (j % 2) * 19 + 10 * cos(j * 2.7)
                 k.cord(
                     self.trim,
                     [
@@ -986,17 +796,21 @@ class Sovereign(Mage):
                     [7, 4, 0.2],
                     9,
                 )
-                k.orb(self.jewel, 48 * x, 62, 53 * z, 3, 7, 3)
+                k.orb(self.inlay, 48 * x, 62, 53 * z, 4, 7, 4)
+                for q in (-1, 1):
+                    k.cord(
+                        self.trim,
+                        [
+                            (48 * x, 67, 51 * z),
+                            (50 * x + q * 7 * z, 53, 52 * z - q * 7 * x),
+                            (51 * x, 48 - h * 0.28, 55 * z),
+                        ],
+                        [2, 2.4, 0.4],
+                        7,
+                    )
+                k.orb(self.trim, 52 * x, 53 - h * 0.62, 55 * z, 5, 4, 5, n=8)
             for h in (59, 66, 74):
                 k.ring(self.trim, 0, h, 0, 47, 51, 2.4)
-            for i in range(5):
-                x = s * (3 + 5 * i)
-                k.cord(
-                    k.DARK,
-                    [(x, 119, 57 - i * 2), (x * 0.82, 145 - 2 * i, 55 - i * 2)],
-                    [2, 1.3],
-                    7,
-                )
             k.cord(
                 self.trim, [(s * 45, 78, 15), (s * 58, 156, 18), (s * 63, 226, 56)], 1.9
             )
@@ -1012,9 +826,9 @@ class Sovereign(Mage):
                 [19 * (1 - i / 20) ** 0.7 + 0.2 for i in range(21)],
                 12,
             )
-            for j in range(1, 18, 3):
+            for j in range(1, 19, 2):
                 r = 19 * (1 - j / 20) ** 0.7 + 1
-                k.cord(self.trim, curve[j : j + 2], r, 12)
+                k.cord(self.trim if j in (3, 9) else self.alloy, curve[j : j + 2], r, 8)
             k.cord(
                 self.jewel,
                 [(0, 61, 45), (s * 6, 85, 54), (s * 2, 111, 58), (s * 3, 151, 53)],
@@ -1039,51 +853,22 @@ class Sovereign(Mage):
                 ],
                 n=8,
             )
-        for s in (-1, 1):
-            k.cord(
-                self.jewel,
-                [
-                    (x, 81, z + 48 * s),
-                    (x + 18, 125, z + 55 * s),
-                    (x - 12, 158, z + 55 * s),
-                    (x + 7, 200, z + 51 * s),
-                ],
-                2.3,
-            )
-            for side in (-1, 1):
-                k.cord(
-                    self.jewel,
-                    [
-                        (x + 38 * side, 100, z + 51 * s),
-                        (x + 28 * side, 122, z + 55 * s),
-                        (x + 4, 131, z + 56 * s),
-                    ],
-                    1.5,
-                )
+        vestments.hammer(self, x, y, z)
 
     def regalia(self):
-        if self.id != 67:
-            super().regalia()
+        if self.id == 67:
+            for group in list(k.groups):
+                if group[0] == "Mantle" or (
+                    group[0] == "Hips" and group[1] in (k.CLOTH, self.trim)
+                ):
+                    del k.groups[group]
+            vestments.titan(self)
             return
-        for s in (-1, 1):
-            k.part = "Arm" + ("R" if s < 0 else "L")
-            for j in range(3):
-                self.shard(
-                    (s * (103 + 18 * j), 190 + j * 8, 0),
-                    (s * (142 + 32 * j), 126 + j * 24, 3),
-                    17,
-                )
-            k.part = "Spine"
-            k.cord(
-                self.jewel,
-                [(s * 62, 210, 56), (s * 29, 240, 74), (s * 38, 252, 76), (0, 275, 79)],
-                2.1,
-            )
-            k.cord(
-                self.jewel,
-                [(s * 41, 272, 73), (s * 10, 301, 72), (s * 16, 312, 71), (0, 334, 69)],
-                1.6,
-            )
+        super().regalia()
+        if self.id == 65:
+            vestments.ermine(self)
+        else:
+            vestments.crypt(self)
 
 
 bosses = "--sovereigns" in sys.argv
