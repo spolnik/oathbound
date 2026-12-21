@@ -150,9 +150,21 @@ for (const [i, title] of [
     await speed.click();
     await speed.click();
     const field = page.locator(".field canvas");
+    await expect(field).toHaveAttribute(
+      "data-surface",
+      ["steps", "graves", "mine"][i],
+    );
     await expect(field).toHaveAttribute("data-wave", "2", { timeout: 15000 });
+    await expect(field).toHaveAttribute(
+      "data-surface",
+      ["nave", "tombs", "gates"][i],
+    );
     await expect(page.locator(".enemy .fighter")).toHaveCount(4);
     await expect(field).toHaveAttribute("data-wave", "3", { timeout: 15000 });
+    await expect(field).toHaveAttribute(
+      "data-surface",
+      ["ice", "crypt", "forge"][i],
+    );
     await speed.click();
     await expect(waves).toContainText("Phase");
     await expect(page.locator(".enemy .fighter")).toHaveCount(i === 1 ? 3 : 1);

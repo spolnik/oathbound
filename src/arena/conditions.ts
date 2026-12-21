@@ -66,15 +66,22 @@ export function conditionAura(scene: T.Scene, scalar: number) {
     );
   }
   group.add(shell, shock, frost);
-  return (pos: T.Vector3, scale: number, statuses: Status[], time: number) => {
-    shell.visible = hasEffect(statuses, "shield");
-    shock.visible = hasEffect(statuses, "shock");
-    frost.visible = hasEffect(statuses, "freeze");
-    group.visible = shell.visible || shock.visible || frost.visible;
-    if (!group.visible) return;
-    group.position.copy(pos);
-    group.scale.setScalar(scale);
-    shock.rotation.y = scalar * time * 3.5;
-    shock.position.y = 0.07 * Math.sin(time * scalar * 9);
+  // Effects live alongside the rig and must follow its wave visibility.
+  group.visible = false;
+  return {
+    hide() {
+      group.visible = false;
+    },
+    update(pos: T.Vector3, scale: number, statuses: Status[], time: number) {
+      shell.visible = hasEffect(statuses, "shield");
+      shock.visible = hasEffect(statuses, "shock");
+      frost.visible = hasEffect(statuses, "freeze");
+      group.visible = shell.visible || shock.visible || frost.visible;
+      if (!group.visible) return;
+      group.position.copy(pos);
+      group.scale.setScalar(scale);
+      shock.rotation.y = scalar * time * 3.5;
+      shock.position.y = 0.07 * Math.sin(time * scalar * 9);
+    },
   };
 }

@@ -19,7 +19,8 @@ import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
 import { targetRing } from "./targetRing";
 import { wounds } from "./wounds";
-export { stoneMaps } from "./court";
+export { battleMaps } from "./field";
+import { fieldFloor, fieldLight, type FieldMaps } from "./field";
 import { spells } from "./spells";
 import { landscape } from "./lands";
 import { court } from "./court";
@@ -40,7 +41,7 @@ export function battlefield(
   canvas: HTMLCanvasElement,
   fight: LiveBattle,
   chapter: number,
-  maps: T.Texture[],
+  fields: FieldMaps,
   pointAt: (slot: number, cast: boolean) => void,
 ) {
   const scene = new T.Scene();
@@ -54,16 +55,20 @@ export function battlefield(
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  // Dungeons reuse the ice, overgrown ruins and volcanic terrain palettes.
+  // Dungeon architecture uses the matching campaign biome as its base.
   const region = chapter;
   if (chapter >= 6) chapter = [2, 3, 5, 1][chapter - 6];
   const assault = fight.frames[0].siege;
   const night = fight.mode === "Tower" && !assault;
+  const { stone: maps, floor: terrain, route } = fields;
   const puddles = night ? wetStone(scene, maps[0]) : undefined;
+
   const sun = night
     ? nightLights(scene)
-    : lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
-  if (!night)
+    : terrain
+      ? fieldLight(scene, terrain.name)
+      : lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
+  if (!night && !terrain)
     scene.fog = new T.Fog(
       [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
       23,
@@ -90,11 +95,16 @@ export function battlefield(
     scene.fog = new T.Fog(0x192947, 22, 32);
     canvas.dataset.arena = "causeway";
   }
+  const floor = terrain
+    ? fieldFloor(scene, terrain, route?.[0], route?.[1])
+    : undefined;
+  canvas.dataset.surface =
+    terrain?.name ?? (night || assault ? "court" : "generated");
   const ambient = assault
     ? causeway(scene, map, maps, assault.friendly, chapter)
     : fight.mode === "Tower"
       ? court(scene, map, chapter, maps)
-      : landscape(scene, map, zone, maps, fight.hard, region);
+      : landscape(scene, map, zone, fields, fight.hard, region);
   const siege = fight.frames[0].siege
     ? siegeScene(scene, fight.frames[0].siege, maps[1])
     : undefined;
@@ -494,10 +504,17 @@ export function battlefield(
     const stride = traveling ? smooth(p) : 1;
     const distanceAlong = frame.wave ? span * (frame.wave - 2 + stride) : 0;
     const gallop = traveling ? Math.sin(p * pi) : 0;
-    if (frame.wave) canvas.dataset.wave = String(frame.wave);
+    if (frame.wave) {
+      canvas.dataset.wave = String(frame.wave);
+      const index = Math.round(distanceAlong / span);
+      const surface = route?.[index] ?? terrain;
+      if (surface && canvas.dataset.surface !== surface.name)
+        canvas.dataset.surface = surface.name;
+    }
     if (traveling) canvas.dataset.travel = distanceAlong.toFixed(2);
     else delete canvas.dataset.travel;
-    ambient(assault || night ? scalar * time : time, portrait, distanceAlong);
+    ambient(scalar * time, portrait, distanceAlong);
+    floor?.update(scalar * time, portrait, distanceAlong);
     if (siege) {
       const bolts = siege(frame, scalar ? p : 1, portrait, homes, impact);
       if (bolts) canvas.dataset.volley = String(bolts);
@@ -558,6 +575,7 @@ export function battlefield(
       unit.root.visible = visible;
       shadow.visible = visible;
       if (!visible) {
+        rigs[i].condition?.hide();
         aura.visible = false;
         flash(-1, 0, 0, 0);
         hud[i].visible = false;
@@ -764,7 +782,12 @@ export function battlefield(
         active ? p : 0,
         down,
       );
-      rigs[i].condition?.(pos, unit.root.scale.y, resolved.statuses[i], time);
+      const condition = rigs[i].condition;
+      if (condition) {
+        if (!onStage || !resolved.hp[i]) condition.hide();
+        else
+          condition.update(pos, unit.root.scale.y, resolved.statuses[i], time);
+      }
       circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
         beacon.position.copy(pos).setY(0.12);
@@ -990,6 +1013,7 @@ export function battlefield(
       time,
     );
     if (puddles) puddles.render(renderer, camera, scalar * time);
+    else if (floor?.ice) floor.ice.render(renderer, camera);
     else renderer.render(scene, camera);
   }
   return {
@@ -1004,6 +1028,7 @@ export function battlefield(
       observer.disconnect();
       magicEffects.dispose();
       puddles?.dispose();
+      floor?.dispose();
       disposeScene(scene);
       renderer.dispose();
     },

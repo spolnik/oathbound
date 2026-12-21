@@ -81,9 +81,6 @@ outgoingLight*=1.-.91*smoothstep(8.,18.,length(yard));
 // invert screen Y to keep a right-handed view. Render at a third resolution
 // and reuse the shadow pass. Do not retain the target after a battle.
 export function wetStone(scene: T.Scene, paving: T.Texture) {
-  const mirror = new T.OrthographicCamera();
-  const flip = new T.Matrix4().makeScale(1, -1, 1);
-  const target = new T.WebGLRenderTarget(1, 1);
   const seconds = { value: 0 };
   paving.repeat.setScalar(4.8);
   paving.offset.setScalar(-1.9);
@@ -94,7 +91,7 @@ export function wetStone(scene: T.Scene, paving: T.Texture) {
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.seconds = seconds;
-    shader.uniforms.reflection = { value: target.texture };
+    shader.uniforms.reflection = { value: reflection.texture };
     shader.vertexShader =
       "varying vec2 yard; varying vec2 mirrorUV;\n" +
       shader.vertexShader.replace(
@@ -120,14 +117,28 @@ export function wetStone(scene: T.Scene, paving: T.Texture) {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const size = new T.Vector2();
+  const reflection = floorReflection(scene, ground);
   return {
+    ...reflection,
     render(
       renderer: T.WebGLRenderer,
       camera: T.OrthographicCamera,
       time: number,
     ) {
       seconds.value = time;
+      reflection.render(renderer, camera);
+    },
+  };
+}
+
+export function floorReflection(scene: T.Scene, ground: T.Mesh) {
+  const mirror = new T.OrthographicCamera();
+  const flip = new T.Matrix4().makeScale(1, -1, 1);
+  const target = new T.WebGLRenderTarget(1, 1);
+  const size = new T.Vector2();
+  return {
+    texture: target.texture,
+    render(renderer: T.WebGLRenderer, camera: T.OrthographicCamera) {
       renderer.getDrawingBufferSize(size);
       size.multiplyScalar(Math.min(1 / 3, 560 / Math.max(size.x, size.y)));
       target.setSize(
@@ -206,7 +217,7 @@ export function downpour(scene: T.Scene) {
   };
 }
 
-export function smoke(parent: T.Group, x: number, z: number) {
+export function smoke(parent: T.Group, x: number, z: number, base = 1.24) {
   const seconds = { value: 0 };
   const plume = new T.Mesh(
     new T.PlaneGeometry(2.65, 4.6),
@@ -237,7 +248,7 @@ export function smoke(parent: T.Group, x: number, z: number) {
    }`,
     }),
   );
-  plume.position.set(x, 3.54, z - 0.7);
+  plume.position.set(x, base + 2.3, z - 0.7);
   plume.rotation.x = -0.56;
   parent.add(plume);
   return (time: number) => {

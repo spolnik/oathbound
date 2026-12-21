@@ -156,3 +156,37 @@ test("a cold battle keeps its preparation screen while the party loads", async (
   });
   await expect(page.getByLabel("3D battlefield")).toBeVisible();
 });
+
+test("a missing ground texture falls back to a playable generated field", async ({
+  page,
+}) => {
+  await page.route("**/battlefields/road.webp", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByText("Begin battle").click();
+  await expect(page.locator(".field canvas")).toHaveAttribute(
+    "data-surface",
+    "generated",
+    { timeout: 15000 },
+  );
+  await expect(page.locator(".unitHud").first()).toBeVisible();
+  await expect(page.locator(".battleLoading")).toHaveCount(0);
+});
+test("a delayed battlefield texture keeps the illustrated loader visible", async ({
+  page,
+}) => {
+  const terrain = await hold(page, "**/battlefields/road.webp");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  const wait = page.waitForRequest("**/battlefields/road.webp");
+  await page.getByText("Begin battle").click();
+  await wait;
+  await expect(page.locator(".battleLoading")).toBeVisible();
+  terrain();
+  await expect(page.locator(".field canvas")).toHaveAttribute(
+    "data-surface",
+    "road",
+    { timeout: 15000 },
+  );
+  await expect(page.locator(".battleLoading")).toHaveCount(0);
+});

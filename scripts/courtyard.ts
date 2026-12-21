@@ -1,18 +1,35 @@
 // Rehearse a deterministic fight on the real renderer without touching player saves.
 import {
   battlefield,
-  stoneMaps,
+  battleMaps,
   prepareKnights,
 } from "../src/arena/battlefield";
-import { fresh, names, xpAtLevel } from "../src/game";
-import { limit } from "../src/modes";
+import { chapters, fresh, names, xpAtLevel, scenery } from "../src/game";
+import { dungeons, encounter, halls, limit } from "../src/modes";
 import { createBattle } from "../src/combat";
+import { approach } from "../src/routes";
 import { impact } from "../src/battleAudio";
 const save = fresh();
 const query = new URLSearchParams(location.search);
 const mage = query.has("mage");
 const hard = query.has("obsidian");
 const dragon = hard || query.has("dragon");
+const regions = [...chapters, ...halls, "Eternal Expedition"];
+const region = scenery.indexOf(query.get("land") ?? "");
+const mode = dragon
+  ? "Dragon"
+  : (dungeons[region - 6] ?? (region >= 0 ? "Campaign" : "Tower"));
+if (region >= 0) {
+  document.querySelector("h1")!.textContent = regions[region];
+  document.querySelector<HTMLElement>("#veil")!.style.backgroundImage =
+    `linear-gradient(#020612aa,#050911d9),url("/${scenery[region]}.webp")`;
+}
+for (const [i, name] of regions.entries()) {
+  const link = document.createElement("a");
+  link.href = "?land=" + scenery[i];
+  link.textContent = name;
+  document.querySelector("#lands")!.append(link);
+}
 if (dragon) {
   save.dragon = limit("Dragon");
   save.dragonHard = hard;
@@ -22,32 +39,43 @@ if (dragon) {
 }
 save.team = [0, 1, 2, 9];
 save.roster.push(9);
-save.xp.fill(xpAtLevel(save, 12));
-const fight = createBattle(
-  save,
-  9,
-  () => 0.42,
-  dragon ? "Dragon" : "Tower",
-  null,
-  {
-    foes: dragon ? [16] : mage ? [64, 60, 64] : [55, 12, 15, 14],
-    lv: 12,
-    boss: true,
-    bonus: () => ({ health: 1, attack: 1 }),
-  },
-);
+const route = query.has("route") ? approach(mode) : null;
+save.xp.fill(xpAtLevel(save, route ? 36 : 12));
+const fight = createBattle(save, 9, () => 0.42, mode, route, {
+  foes: dragon
+    ? [16]
+    : mage
+      ? [64, 60, 64]
+      : region >= 0 && region < 9
+        ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
+        : [55, 12, 15, 14],
+  lv: 12,
+  boss: true,
+  bonus: () => ({ health: 1, attack: 1 }),
+});
 while (fight.turn) fight.advance();
+if (approach(mode) && !route) {
+  const link = document.createElement("a");
+  link.textContent = "Rehearse all three waves";
+  link.href = location.search + "&route";
+  document.querySelector("#lands")!.prepend(link);
+}
 const canvas = document.querySelector("canvas")!;
 const step = document.querySelector<HTMLSelectElement>("#step")!;
 const seek = document.querySelector("input")!;
 const button = (id: string) =>
   document.querySelector<HTMLButtonElement>("#" + id)!;
 fight.frames.forEach((f, i) => {
+  if (f.advancing) {
+    step.add(new Option("Advance · " + route!.areas[f.wave! - 1], String(i)));
+    return;
+  }
   if (i === 0 || f.tick || f.actor < 0) return;
   const kill = f.change.some((v, j) => v < 0 && !f.hp[j]);
   step.add(
     new Option(
-      i +
+      (route ? "Wave " + f.wave + " · " : "") +
+        i +
         " · " +
         names[fight.ids[f.actor]] +
         " · " +
@@ -63,7 +91,12 @@ for (const _ of fight.ids) {
   bar.hidden = true;
   canvas.parentElement!.append(bar);
 }
-if (dragon || mage) {
+if (route) {
+  const link = document.createElement("a");
+  link.textContent = "Boss only";
+  link.href = location.search.replace("&route", "");
+  document.querySelector("#lands")!.prepend(link);
+} else if (dragon || mage) {
   const featured = fight.frames.findIndex(
     (frame) =>
       fight.ids[frame.actor] === (dragon ? 16 : 64) &&
@@ -73,8 +106,11 @@ if (dragon || mage) {
 }
 const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
-  const [maps] = await Promise.all([stoneMaps(), prepareKnights(fight.ids)]);
-  const scene = battlefield(canvas, fight, 0, maps, () => {});
+  const [maps] = await Promise.all([
+    battleMaps(fight, Math.max(0, region)),
+    prepareKnights(fight.ids),
+  ]);
+  const scene = battlefield(canvas, fight, Math.max(0, region), maps, () => {});
   const lens = { diagonal: false, zoom: 0, action: dragon };
   let clock = 0,
     p = 0,

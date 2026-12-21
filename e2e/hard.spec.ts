@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fresh, chapters } from "../src/game";
+import { fresh, chapters, scenery } from "../src/game";
 import { playOut } from "./battle";
 
 async function profile(
@@ -57,6 +57,10 @@ for (const [chapter, name] of chapters.entries())
       "data-arena",
       "chapter-" + (chapter + 1),
       { timeout: 15000 },
+    );
+    await expect(page.locator(".field canvas")).toHaveAttribute(
+      "data-surface",
+      scenery[chapter],
     );
     await expect(page.locator(".unitHud").first()).toBeVisible();
     await page.screenshot({
@@ -118,6 +122,10 @@ for (const width of [390, 1366])
         "data-arena",
         mode === "Tower" ? "tower" : "cavern",
         { timeout: 15000 },
+      );
+      await expect(arena.locator("canvas")).toHaveAttribute(
+        "data-surface",
+        mode === "Tower" ? "court" : "trail",
       );
       await expect(arena.locator(".unitHud.hostile:visible")).toHaveCount(
         mode === "Tower" ? 6 : 4,

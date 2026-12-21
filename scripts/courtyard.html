@@ -60,6 +60,31 @@
       font: small-caps 21px Georgia;
       margin: 0 12px 0 0;
     }
+    details {
+      position: relative;
+    }
+    summary {
+      cursor: pointer;
+      padding: 8px;
+    }
+    #lands {
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      background: #0b1523f5;
+      border: 1px solid #856331;
+      width: max-content;
+      padding: 8px;
+    }
+    #lands a {
+      display: block;
+      padding: 6px;
+      color: inherit;
+      text-decoration: none;
+    }
+    #lands a:hover {
+      background: #5a432b;
+    }
     #veil {
       position: absolute;
       inset: 0;
@@ -99,6 +124,10 @@
     ><a style="color: inherit" href="./courtyard.html">Knights</a>
     <a style="color: inherit" href="./courtyard.html?dragon">Dragon</a>
     <a style="color: inherit" href="./courtyard.html?obsidian">Obsidian</a>
+    <details>
+      <summary>Places</summary>
+      <div id="lands"></div>
+    </details>
   </nav>
   <script type="module" src="./courtyard.ts"></script>
 </html>

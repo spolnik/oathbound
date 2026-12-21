@@ -116,6 +116,9 @@ export class Forge {
 }
 
 export function lights(scene: T.Scene, stage = 0) {
+  return lightRig(scene, stage).key;
+}
+export function lightRig(scene: T.Scene, stage = 0) {
   const ambient = new T.HemisphereLight(0xf1f6ff, 0x697598, 1.2);
   scene.add(ambient);
   const key = new T.DirectionalLight(
@@ -146,7 +149,7 @@ export function lights(scene: T.Scene, stage = 0) {
   const fill = new T.DirectionalLight(0x9cc8ff, 1.4);
   fill.position.set(4, 2, 1);
   scene.add(fill);
-  return key;
+  return { key, ambient, rim, fill };
 }
 
 export function disposeScene(scene: T.Object3D) {

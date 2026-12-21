@@ -232,9 +232,9 @@ export function Battle({
     surface.addEventListener("wheel", wheel, { passive: false });
     surface.addEventListener("webglcontextlost", fallback);
     import("./arena/battlefield")
-      .then(async ({ battlefield, prepareKnights, stoneMaps }) => {
+      .then(async ({ battlefield, prepareKnights, battleMaps }) => {
         const [maps] = await Promise.all([
-          stoneMaps().then((m) => {
+          battleMaps(fight, chapter).then((m) => {
             loadedAsset();
             return m;
           }),

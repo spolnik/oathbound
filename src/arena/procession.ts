@@ -1,5 +1,6 @@
 import * as T from "three";
 import { Forge, pi } from "./forge";
+import { stonework } from "./court";
 import { glow } from "./effects";
 
 // Keep the origin near the fighters. The terrain, boundary stones, gates and
@@ -10,6 +11,7 @@ export function passage(
   map: T.Texture,
   zone: number,
   dark: boolean,
+  stone: T.Texture,
 ) {
   const road = new T.Group();
   scene.add(road);
@@ -26,10 +28,17 @@ export function passage(
     const x = i * 1.52;
     for (const side of [-1, 1]) {
       const z = side * 4.44;
-      paving.box(rock, x, -0.036, z, 1.49, 0.18, 0.38);
-      paving.box(bronze, x, 0.06, z - side * 0.205, 1.49, 0.03, 0.046);
-      if (i % 2 === 0)
-        jewels.box(color, x, 0.063, z, 0.15, 0.02, 0.15, 0, pi / 4);
+      if (!cave) {
+        const jitter = Math.sin(i * 42 + side);
+        const edge = z + side * (0.14 + 0.027 * jitter);
+        paving.box(rock, x, -0.039, edge, 1.49, 0.15, 0.29, 0, 0.014 * jitter);
+        for (const offset of [-0.118, 0.118])
+          paving.box(bronze, x, 0.038, edge + offset, 1.49, 0.014, 0.02);
+        if (i % 2 === 0) {
+          paving.box(bronze, x, 0.038, edge, 0.165, 0.027, 0.165, 0, pi / 4);
+          jewels.box(color, x, 0.055, edge, 0.083, 0.012, 0.083, 0, pi / 4);
+        }
+      }
       for (let j = 0; j < 3; j++) {
         const t = i * 4 + j * 9 + side;
         paving.add(
@@ -98,18 +107,16 @@ export function passage(
   // The approach narrows at each threshold. Cross the inlaid sill before
   // the next enemy formation reaches melee distance.
   for (const x of [7.5, 22.5]) {
+    if (cave) continue;
     for (let j = -5; j <= 5; j++) {
-      paving.box(rock, x, 0.012, j * 0.76, 1.52, 0.04, 0.74);
-      paving.box(bronze, x, 0.036, j * 0.76, 0.37, 0.01, 0.37, 0, pi / 4);
-      jewels.box(color, x, 0.05, j * 0.76, 0.16, 0.01, 0.16, 0, pi / 4);
+      paving.box(rock, x, 0.012, j * 0.76, 0.84, 0.04, 0.74);
+      paving.box(bronze, x, 0.036, j * 0.76, 0.25, 0.01, 0.25, 0, pi / 4);
+      jewels.box(color, x, 0.05, j * 0.76, 0.085, 0.01, 0.085, 0, pi / 4);
     }
     for (const s of [-1, 1])
-      paving.box(bronze, x + 0.74 * s, 0.038, 0, 0.028, 0.018, 8.54);
+      paving.box(bronze, x + 0.385 * s, 0.038, 0, 0.028, 0.018, 8.54);
   }
-  paving.mesh(
-    road,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
-  );
+  stonework(paving, road, stone);
   jewels.mesh(
     road,
     new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
