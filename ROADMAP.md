@@ -283,13 +283,23 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Phase 22 · Added countermarches after a field defeat in Grand campaigns. Both sides can exploit a returning captain on the same tile. Select a blue or red marker to review the plan or change commander. [Compared 128 wars](docs/field-command.md#countermarch-in-grand-campaigns). Passed 611 unit tests, 10 browser checks and the production build ([3648e2a](https://github.com/spolnik/oathbound/commit/3648e2a)).
 
+### Graphics 2.0
+
+- [x] Loading screens · Show the crest before startup, hero and summon art while models load, and the chapter landscape until the map or castle is ready. Keep a retry for a missing entry module and an illustrated city if WebGL or its textures fail. Verified with deliberately delayed downloads, 611 unit tests, 15 browser checks and a production build ([43d79c1](https://github.com/spolnik/oathbound/commit/43d79c1)).
+
 ## In progress
+
+- [ ] Graphics 1 · Rebuild Isolde, Rowan, King Durgrim and the Dread King in Blender. Match facial anatomy, skin and hair to the portraits, preserve Rowan’s braid, sculpt Durgrim’s beard and crown, and give the Dread King a distinct silhouette and supernatural materials. Review close-ups, rear armor, animation and full rotations under gameplay lighting before wider adoption.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
-- [ ] Bring every model up to the 10/10 art target. The roster averages 8.8/10 across 68 characters. Five Cinderclan, eight Karth and all thirteen Lethwyn models have been reassessed. Next, distinguish the remaining shoulder and cloak silhouettes at battle distance and refine the lighting on polished armor. See the [individual notes](docs/model-review.md).
-
 ## Next
+
+### Graphics 2.0
+
+- [ ] Graphics 2 · Build a rainy night courtyard. Light wet stone, fires and drifting smoke with moving shadows. Ground footwork, blocks, impacts and directional falls in skeletal animation. Let spells light the ground and leave scorch marks. Check readability at all speeds.
+- [ ] Graphics 3 · Build the campaign in 3D with elevation, forests, rivers and weather. Animate mounted turns, acceleration, gaits, cloth and dust. Populate castles with workers, smoke and construction that follows the build queue.
+- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships.
 
 ### Kingdoms · single-player campaign overhaul
 
