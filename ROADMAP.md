@@ -299,9 +299,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Rebuilt [all 14 Karth dwarves](docs/model-review.md#graphics-4-karth), including a second pass on Durgrim. Added individual eye maps, fitted faces, woven hair, fur and articulated shoulder plates. Reviewed rotations, closed helmets and skills. Passed 621 unit tests, 28 browser scenarios and the production build ([de1a8d4](https://github.com/spolnik/oathbound/commit/de1a8d4)).
 
+- [x] Graphics 4 · Rebuilt [all 14 Cinderclan goblins and hobgoblins](docs/model-review.md#graphics-4-cinderclan). Fitted faces and eyes, modeled ear cartilage and tusks, and reworked hair, jewelry and armor. Reviewed rotations, closed helmets and skill previews. Passed 621 unit tests, 28 browser scenarios and the production build ([dfb0fec](https://github.com/spolnik/oathbound/commit/dfb0fec)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 45 of 68. Next up are 14 Cinderclan units, the dragon and wyvern, four mages and three dungeon bosses.
+- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 59 of 68. Next up are the dragon and wyvern, four mages and three dungeon bosses.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
