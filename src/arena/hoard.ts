@@ -116,7 +116,15 @@ export async function inspect(
     tilt = 0,
     zoom = false;
   const size = new T.Vector2();
-  const span = sword ? 0.577 : ring ? 1.32 : 1.55;
+  const angles: Record<string, [number, number]> = {
+    rimewall: [0.482, 0.06],
+    vesper: [1.02, -0.68],
+    sunderspark: [0.77, -0.61],
+    thornwake: [0.866, -0.57],
+  };
+  const [span, roll] =
+    angles[key] ??
+    (sword ? [0.577, -0.71] : ring ? [1.32, -0.25] : [1.55, 0.06]);
   function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -132,7 +140,7 @@ export async function inspect(
     stand.rotation.set(
       (ring ? 0.56 : 0.088) + tilt,
       (ring ? -0.59 : -0.29) + yaw,
-      sword ? -0.71 : ring ? -0.25 : 0.06,
+      roll,
       "ZXY",
     );
     gl.render(scene, camera);

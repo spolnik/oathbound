@@ -11,7 +11,13 @@ import {
   type World,
 } from "../src/kingdom/world";
 import { land, hallIndex } from "../src/kingdom/land";
-import { makeGear, weaponFor } from "../src/game";
+import {
+  makeGear,
+  weaponFor,
+  treasurePool,
+  trackFor,
+  nextTreasure,
+} from "../src/game";
 import { spoils } from "../src/modes";
 import { selectArmy } from "../src/kingdom/armies";
 function fight(w: World) {
@@ -47,7 +53,12 @@ for (const grand of [false, true])
         w.pending = { type: "neutral", attacker: 0, at };
         const clear = fight(w)!;
         expect(clear.item).toBeDefined();
-        expect(!!clear.hoard).toBe(kind === "D");
+        const hall =
+          kind === "D" ? -1 : hallIndex(w.chapter, at, siteAt(w, at)!);
+        expect(clear.hoard).toBeDefined();
+        expect(s.gear.find((g) => g.id === clear.hoard)?.treasure).toBe(
+          treasurePool(hall)[0],
+        );
         if (kind === "D")
           expect(s.gear.find((g) => g.id === clear.hoard)?.treasure).toBe(
             "signet",
@@ -67,6 +78,7 @@ for (const grand of [false, true])
         expect(w.day).toBe(1);
         const restored: World = JSON.parse(JSON.stringify(w));
         expect(attackPoints(restored)).toBe(0);
+        const nextBonus = nextTreasure(restored.sides[0].save, hall);
         const loot = fight(restored)!;
         const a = restored.sides[0];
         expect(loot.item).toBeDefined();
@@ -74,9 +86,10 @@ for (const grand of [false, true])
           s.gear.length + 1 + Number(!!loot.hoard),
         );
         expect(a.save.hoard?.wins).toBe(kind === "D" ? 2 : undefined);
+        expect(trackFor(a.save, hall)?.wins).toBe(2);
         if (loot.hoard)
           expect(a.save.gear.find((g) => g.id === loot.hoard)?.treasure).toBe(
-            "coalheart",
+            nextBonus,
           );
         if (kind === "F")
           expect(spoils[hallIndex(w.chapter, at, site)]).toContain(

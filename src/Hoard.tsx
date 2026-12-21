@@ -11,9 +11,15 @@ import {
   type Save,
   type TreasureKey,
   hoardProgress,
+  vaultFor,
+  trackFor,
+  targetTreasure,
+  treasurePool,
   potency,
   hoardChance,
+  hoardGuarantee,
 } from "./game";
+import { halls } from "./modes";
 import type { Update } from "./ui";
 
 const pieces = [
@@ -46,6 +52,50 @@ const pieces = [
     effect:
       "When an ally spends Burn, heal your most wounded ally once per round.",
     pair: "Let a swordsman spend Burn with Coalheart. Burn expiring on its own won’t trigger the heal.",
+  },
+  {
+    id: "rimewall" as const,
+    name: "Rimewall",
+    kind: "Shield · Osric",
+    lore: "The last window of the cathedral still holds the cold of the night its bells fell silent.",
+    ability: "Glass sanctuary",
+    effect:
+      "Begin with a two-turn Shield. Each round, turn the first Freeze on your side into a one-turn Shield for its target.",
+    pair: "Carry it against the Ice Magus. If several allies face Freeze at once, only the first is protected.",
+    range: "of the protected knight’s max HP.",
+  },
+  {
+    id: "vesper" as const,
+    name: "Vesper",
+    kind: "Cleric staff",
+    lore: "Each feather bears the name of a pilgrim who found shelter at the frozen gates.",
+    ability: "The pilgrim’s vow",
+    effect:
+      "After a healing skill restores HP, shield the teammate with the lowest health percentage for one turn.",
+    pair: "Your healing skills restore 30% less to you. Bring another source of healing for the bearer.",
+    range: "of the protected teammate’s max HP.",
+  },
+  {
+    id: "thornwake" as const,
+    name: "Thornwake",
+    kind: "Bow",
+    lore: "The two serpents grew from the same grave. What one devours, the other remembers.",
+    ability: "Passing venom",
+    effect:
+      "Attempt Poison on your first surviving target each turn. Kill a poisoned enemy with a direct hit to pass up to three stacks to the healthiest survivor.",
+    pair: "Give your archer Accuracy. Let a second poisoner seed targets before the killing shot.",
+    range: "chance to inflict Poison before resistance.",
+  },
+  {
+    id: "sunderspark" as const,
+    name: "Sunderspark",
+    kind: "Axe",
+    lore: "The smith split the obsidian before it cooled. The fault still glows like a vein of molten ore.",
+    ability: "Fault line",
+    effect:
+      "Direct hits deal extra damage for each of Burn and Poison present on the target.",
+    pair: "Let a Signet bearer and a Thornwake archer strike first. Both ailments together double the bonus.",
+    range: "extra damage per ailment.",
   },
 ];
 
@@ -130,13 +180,31 @@ function Turntable({ piece }: { piece: (typeof pieces)[number] }) {
 export function InspectTreasure({ id }: { id: TreasureKey }) {
   return <Turntable key={id} piece={pieces.find((p) => p.id === id)!} />;
 }
-export function Hoard({ save, update }: { save?: Save; update?: Update }) {
-  const [piece, pick] = useState(pieces[0]);
+export function Hoard({
+  save,
+  update,
+  dungeon = false,
+}: {
+  save?: Save;
+  update?: Update;
+  dungeon?: boolean;
+}) {
+  const shelf = pieces.filter((p) => vaultFor(p.id) >= 0 === dungeon);
+  const [piece, pick] = useState(shelf[0]);
+  const hall = vaultFor(piece.id);
+  const source = dungeon ? halls[hall] : "Ashwing’s hoard";
+  const track = save && trackFor(save, hall);
   return (
-    <section className="ashHoard" aria-label="Ashwing’s hoard">
+    <section
+      className="ashHoard"
+      aria-label={dungeon ? "Dungeon relics" : source}
+      data-relic={piece.id}
+    >
       <Turntable key={piece.id} piece={piece} />
       <div className="relicStory">
-        <small>Ashwing’s hoard · {piece.kind}</small>
+        <small>
+          {source} · {piece.kind}
+        </small>
         <h3>{piece.name}</h3>
         <p className="relicLore">{piece.lore}</p>
         <strong>{piece.ability}</strong>
@@ -144,43 +212,57 @@ export function Hoard({ save, update }: { save?: Save; update?: Update }) {
         <p className="relicPair">{piece.pair}</p>
         <span>
           Signature roll · {potency[piece.id].join("–")}%{" "}
-          {piece.id === "signet"
-            ? "before resistance. Only the strongest ring triggers."
-            : piece.id === "coalheart"
-              ? "of your max HP as Shield."
-              : "of their max HP. Only the strongest living wearer triggers."}
+          {"range" in piece
+            ? piece.range
+            : piece.id === "signet"
+              ? "before resistance. Only the strongest ring triggers."
+              : piece.id === "coalheart"
+                ? "of your max HP as Shield."
+                : "of their max HP. Only the strongest living wearer triggers."}
         </span>
         {save && update ? (
           <div className="hoardTrack">
             <span>
               {save.gear.filter((g) => g.treasure === piece.id).length} owned ·{" "}
-              {save.kingdom
-                ? "Dragon lairs · " + hoardChance(true) * 100 + "%"
-                : "Dragon · " +
-                  hoardChance(false) * 100 +
-                  "% Normal · " +
-                  hoardChance(true) * 100 +
-                  "% Hard"}
+              {dungeon
+                ? save.kingdom
+                  ? `${hoardChance(true, hall) * 100}% per clear · 4★`
+                  : `${hoardChance(false, hall) * 100}% at depths 1–7 · ${hoardChance(true, hall) * 100}% at 8–10`
+                : save.kingdom
+                  ? "Dragon lairs · " + hoardChance(true) * 100 + "%"
+                  : "Dragon · " +
+                    hoardChance(false) * 100 +
+                    "% Normal · " +
+                    hoardChance(true) * 100 +
+                    "% Hard"}
             </span>
-            <b>{hoardProgress(save)}</b>
-            <button
-              aria-pressed={save.hoard?.target === piece.id}
-              onClick={() =>
-                update((s) => {
-                  const h = (s.hoard ??= { wins: 0, misses: 0 });
-                  if (h.target === piece.id) delete h.target;
-                  else h.target = piece.id;
-                })
-              }
-            >
-              {save.hoard?.target === piece.id
-                ? "Clear target"
-                : "Target " + piece.name}
-            </button>
+            <b>{hoardProgress(save, hall)}</b>
+            {treasurePool(hall).length > 1 && (
+              <button
+                aria-pressed={track?.target === piece.id}
+                onClick={() =>
+                  update((s) => {
+                    targetTreasure(s, piece.id);
+                  })
+                }
+              >
+                {track?.target === piece.id
+                  ? "Clear target"
+                  : "Target " + piece.name}
+              </button>
+            )}
             <span>
-              {save.hoard?.target
-                ? "Target stays selected until cleared."
-                : "Automatically targets a missing piece."}{" "}
+              {treasurePool(hall).length === 1
+                ? "This boss has one relic."
+                : track?.target
+                  ? "Target stays selected until cleared."
+                  : "Automatically targets a missing piece."}{" "}
+              {dungeon && (
+                <>
+                  Guaranteed on the first win and within every{" "}
+                  {hoardGuarantee(hall)} after.{" "}
+                </>
+              )}
               Your usual drop is separate.
             </span>
           </div>
@@ -189,7 +271,7 @@ export function Hoard({ save, update }: { save?: Save; update?: Update }) {
         )}
       </div>
       <div className="relicShelf">
-        {pieces.map((p) => (
+        {shelf.map((p) => (
           <button key={p.id} aria-pressed={piece === p} onClick={() => pick(p)}>
             <img src={"/hoard/" + p.id + ".webp"} alt="" />
             {p.name}

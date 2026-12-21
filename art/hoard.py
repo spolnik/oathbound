@@ -508,6 +508,7 @@ def blade():
     seal("coalheart")
 
 
-signet()
-reliquary()
-blade()
+if __name__ == "__main__":
+    signet()
+    reliquary()
+    blade()

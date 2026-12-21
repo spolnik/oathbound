@@ -1,4 +1,4 @@
-import { awardHoard } from "./game";
+import { awardHoard, relicTier } from "./game";
 import {
   type Save,
   realmUnits,
@@ -198,6 +198,7 @@ export function victory(save: Save, mode: Mode, s: number) {
     const h = dungeon(mode);
     const item = drop(s >= 7 ? (s - 7) * 7 : s * 2, s >= 7);
     item.set = spoils[h][Math.floor(Math.random() * 4)];
+    awardHoard(save, s >= 7, Math.random, h, relicTier(s));
     save.gear.unshift(item);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;

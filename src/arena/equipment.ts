@@ -1,4 +1,5 @@
 import { mountJewelry } from "./jewelry";
+import { mountRelic } from "./relicArms";
 import { mountBlade } from "./coalheart";
 import { fitHelm } from "./helm";
 import * as T from "three";
@@ -99,7 +100,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
   if (!gear.length) return;
   const worn = (slot: number) => gear.find((g) => g.slot === slot);
   const { body } = proportions(id);
-  const blade = worn(6)?.treasure === "coalheart";
+  const blade = worn(6)?.treasure;
   fittings(root, blade ? gear.filter((g) => g.slot !== 6) : gear);
   const head = root.getObjectByName("Head");
   if (worn(0) && head)
@@ -167,8 +168,9 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
       material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
     }
   });
+  if (blade && blade !== "coalheart") mountRelic(root, id, blade);
   mountJewelry(root, id, gear);
-  if (blade) return mountBlade(root, id);
+  if (blade === "coalheart") return mountBlade(root, id);
 }
 
 // Keep the same rig and camera while switching looks. Dressing replaces

@@ -443,28 +443,75 @@ export const treasureNames = {
   signet: "Cinder Signet",
   coalheart: "Coalheart",
   reliquary: "Reliquary of Ash",
+  rimewall: "Rimewall",
+  vesper: "Vesper",
+  thornwake: "Thornwake",
+  sunderspark: "Sunderspark",
 } as const;
 export type TreasureKey = keyof typeof treasureNames;
 export const treasureKeys = Object.keys(treasureNames) as TreasureKey[];
+// Keep the original Dragon counter in place. Each of the other bosses
+// has an independent guarantee even when kingdoms share the same hall.
+export type HoardTrack = { wins: number; misses: number; target?: TreasureKey };
+export const dragonTreasures: TreasureKey[] = [
+  "signet",
+  "coalheart",
+  "reliquary",
+];
+export const vaults: TreasureKey[][] = [
+  ["vesper", "rimewall"],
+  ["thornwake"],
+  ["sunderspark"],
+];
+export const vaultFor = (key: TreasureKey) =>
+  vaults.findIndex((keys) => keys.includes(key));
+export const treasurePool = (hall: number) =>
+  hall === -1 ? dragonTreasures : vaults[hall];
+export const trackFor = (s: Save, hall: number) =>
+  hall === -1 ? s.hoard : s.vaults?.[hall];
+function storeTrack(s: Save, hall: number, value: HoardTrack) {
+  if (hall === -1) s.hoard = value;
+  else (s.vaults ??= {})[hall] = value;
+}
+export function targetTreasure(s: Save, key: TreasureKey) {
+  const hall = vaultFor(key);
+  const track = trackFor(s, hall) ?? { wins: 0, misses: 0 };
+  if (track.target === key) delete track.target;
+  else track.target = key;
+  storeTrack(s, hall, track);
+}
+export const relicArms: Partial<
+  Record<TreasureKey, { weapon: Weapon; set: number; main: number }>
+> = {
+  coalheart: { weapon: "sword", set: 14, main: 1 },
+  rimewall: { weapon: "shield", set: 10, main: 0 },
+  vesper: { weapon: "clericStaff", set: 9, main: 1 },
+  thornwake: { weapon: "bow", set: 13, main: 1 },
+  sunderspark: { weapon: "axe", set: 15, main: 1 },
+};
 export const isRing = (slot: number) => slot === 7 || slot === 8;
 export const ringSlots = [7, 8];
 export const gearSlots = [...slots, "Ring I", "Ring II", "Amulet"];
 export const isJewel = (g: Gear) => g.slot > weaponSlot;
 export const family = (g: Gear) =>
   isJewel(g) ? "Ashwing’s hoard" : sets[g.set];
-export const hoardGuarantee = 8;
-export const hoardChance = (hard: boolean) => (hard ? 0.2 : 0.125);
-export function nextTreasure(s: Save) {
+export const hoardGuarantee = (hall = -1) => (hall < 0 ? 8 : 12);
+export const hoardChance = (hard: boolean, hall = -1) =>
+  hall < 0 ? (hard ? 0.2 : 0.125) : hard ? 0.12 : 0.06;
+// Dungeon stages are zero-based. Kingdoms uses the deep reward band.
+export const relicTier = (stage: number) => (stage < 3 ? 2 : stage < 7 ? 3 : 4);
+export function nextTreasure(s: Save, hall = -1) {
   return (
-    s.hoard?.target ??
-    treasureKeys.find((key) => !s.gear.some((g) => g.treasure === key)) ??
-    "signet"
+    trackFor(s, hall)?.target ??
+    treasurePool(hall).find((key) => !s.gear.some((g) => g.treasure === key)) ??
+    treasurePool(hall)[0]
   );
 }
-export function hoardProgress(save: Save) {
-  const wins = save.hoard?.wins ? hoardGuarantee - save.hoard.misses : 1;
+export function hoardProgress(save: Save, hall = -1) {
+  const track = trackFor(save, hall);
+  const wins = track?.wins ? hoardGuarantee(hall) - track.misses : 1;
   return (
-    treasureNames[nextTreasure(save)] +
+    treasureNames[nextTreasure(save, hall)] +
     " · " +
     (wins === 1 ? "next victory" : "within " + wins + " wins")
   );
@@ -473,6 +520,10 @@ export const potency = {
   signet: [65, 100],
   coalheart: [8, 12],
   reliquary: [6, 10],
+  rimewall: [10, 16],
+  vesper: [9, 14],
+  thornwake: [50, 85],
+  sunderspark: [12, 20],
 } as const;
 export function signature(g: Gear) {
   if (!g.treasure) return "";
@@ -480,6 +531,10 @@ export function signature(g: Gear) {
   const n = g.roll ?? min;
   return (
     {
+      rimewall: `Start battle with a Shield worth ${n}% of max HP for two turns. Prevent the first Freeze on a teammate or yourself each round and shield them for ${n}% of their max HP.`,
+      vesper: `Heal yourself 30% less. Each healing skill that restores HP also shields your most wounded teammate for ${n}% of their max HP for one turn.`,
+      thornwake: `Your first surviving target each turn has a ${n}% chance to suffer Poison before resistance. Killing a poisoned foe with a direct hit passes up to three stacks to the healthiest survivor.`,
+      sunderspark: `Direct attacks deal ${n}% more damage to a burning or poisoned target. Both effects together double that bonus.`,
       signet: `First critical hit each turn has a ${n}% chance to inflict Burn before resistance. Apply two stacks to an unburned foe if a teammate carries Coalheart. Only your strongest Signet applies.`,
       coalheart: `Spend one Burn on your first hit against a burning foe each turn for a shield worth ${n}% of max HP until your next turn ends.`,
       reliquary: `When an ally spends Burn, heal the most wounded ally for ${n}% of their max HP once per round. Only the strongest living wearer triggers.`,
@@ -491,40 +546,46 @@ export function makeTreasure(
   tier: number,
   random = Math.random,
 ): Gear {
-  const sword = key === "coalheart",
+  const arm = relicArms[key],
     ring = key === "signet";
   const [lo, hi] = potency[key];
   const item: Gear = {
     id: crypto.randomUUID(),
     owner: null,
-    slot: sword ? weaponSlot : ring ? 7 : 9,
-    set: sword ? 14 : -1,
-    rank: sword ? 3 : 2,
+    slot: arm ? weaponSlot : ring ? 7 : 9,
+    set: arm?.set ?? -1,
+    rank: arm ? 3 : 2,
     plus: 0,
     tier,
     treasure: key,
     roll: lo + Math.floor(random() * (hi - lo + 1)),
-    main: sword ? 1 : ring ? 4 : 2,
+    main: arm?.main ?? (ring ? 4 : 2),
     subs: [],
-    ...(sword ? { weapon: "sword" as const } : {}),
+    ...(arm ? { weapon: arm.weapon } : {}),
   };
   for (let i = 0; i < item.rank; i++) rollSub(item, random);
   return item;
 }
-export function awardHoard(s: Save, hard: boolean, random = Math.random) {
-  const before = s.hoard ?? { wins: 0, misses: 0 };
-  const key = nextTreasure(s);
+export function awardHoard(
+  s: Save,
+  hard: boolean,
+  random = Math.random,
+  hall = -1,
+  tier = hard ? 4 : 3,
+) {
+  const before = trackFor(s, hall) ?? { wins: 0, misses: 0 };
+  const key = nextTreasure(s, hall);
   const won =
     before.wins === 0 ||
-    before.misses + 1 >= hoardGuarantee ||
-    random() < hoardChance(hard);
-  s.hoard = {
+    before.misses + 1 >= hoardGuarantee(hall) ||
+    random() < hoardChance(hard, hall);
+  storeTrack(s, hall, {
     ...before,
     wins: before.wins + 1,
     misses: won ? 0 : before.misses + 1,
-  };
+  });
   if (!won) return;
-  const bonus = makeTreasure(key, hard ? 4 : 3, random);
+  const bonus = makeTreasure(key, tier, random);
   s.gear.unshift(bonus);
   return bonus.id;
 }
@@ -566,7 +627,8 @@ export function canEquip(g: Gear, id: number) {
   );
 }
 export type Save = {
-  hoard?: { wins: number; misses: number; target?: TreasureKey };
+  hoard?: HoardTrack;
+  vaults?: Partial<Record<number, HoardTrack>>;
   kingdom?: boolean;
   // Opt in at world creation. Saves without this key keep their level table.
   xpCurve?: "ironhold";

@@ -239,7 +239,15 @@ export function createBattle(
   const perks = gear.map(powers);
   const marks = gear.map(bestMarks);
   const hoards = gear.map((items) => {
-    const power = { signet: 0, coalheart: 0, reliquary: 0 };
+    const power = {
+      signet: 0,
+      coalheart: 0,
+      reliquary: 0,
+      rimewall: 0,
+      vesper: 0,
+      thornwake: 0,
+      sunderspark: 0,
+    };
     for (const g of items)
       if (g.treasure)
         power[g.treasure] = Math.max(power[g.treasure], g.roll ?? 0);
@@ -297,8 +305,33 @@ export function createBattle(
   const deaths: { i: number; source: number; poison: boolean }[] = [];
   const intercepts: { source: number; guard: number; damage: number }[] = [];
   const crits = new Set<number>();
+  function protect(source: number, i: number, percent: number, turns = 1) {
+    const guard = statuses[i].find((s) => s.kind === "shield");
+    applyEffect(statuses[i], {
+      kind: "shield",
+      source,
+      turns: Math.max(turns, guard?.turns ?? 0),
+      capacity: Math.max(
+        Math.round((units[i].hp * percent) / 100),
+        guard?.capacity ?? 0,
+      ),
+    });
+  }
   function addStatus(i: number, source: number, kind: Effect, turns = 1) {
     if (!hp[i]) return;
+    if (kind === "freeze") {
+      const ward = living(i < 4).find(
+        (j) => hoards[j].rimewall && !used[j].has("rime" + round),
+      );
+      if (ward !== undefined) {
+        used[ward].add("rime" + round);
+        protect(ward, i, hoards[ward].rimewall);
+        notices.add(
+          "Rimewall · " + names[ids[i]] + " resisted Freeze and gained Shield",
+        );
+        return;
+      }
+    }
     applyEffect(statuses[i], {
       kind,
       source,
@@ -457,6 +490,7 @@ export function createBattle(
         blessed(i, 6)
       )
         addStatus(i, i, "shield", 2);
+      if (hoards[i].rimewall) protect(i, i, hoards[i].rimewall, 2);
       if (perks[i].pairs[16]) addStatus(i, i, "haste", 2);
     }
   });
@@ -536,6 +570,14 @@ export function createBattle(
       i < 4 !== siege.friendly
     )
       bonus *= 0.72;
+    if (primary && hoards[source].sunderspark) {
+      const layers = Number(has(i, "poison")) + Number(has(i, "burn"));
+      const extra = layers * hoards[source].sunderspark;
+      if (extra) {
+        bonus *= 1 + extra / 100;
+        notices.add("Sunderspark · +" + extra + "% damage");
+      }
+    }
     if (pairs[15] && hp[source] * 2 < units[source].hp) bonus += 0.15;
     if (pairs[17] && hp[i] * 2 > units[i].hp) bonus += 0.12;
     if (ids[source] === 17)
@@ -691,17 +733,7 @@ export function createBattle(
     const layer = statuses[target].findIndex((s) => s.kind === "burn");
     if (layer < 0) return false;
     statuses[target].splice(layer, 1);
-    const capacity = Math.round(
-      (units[actor].hp * hoards[actor].coalheart) / 100,
-    );
-    const guard = statuses[actor].find((s) => s.kind === "shield");
-    // Refresh without shrinking a stronger shield or stacking capacities.
-    applyEffect(statuses[actor], {
-      kind: "shield",
-      source: actor,
-      turns: Math.max(1, guard?.turns ?? 0),
-      capacity: Math.max(capacity, guard?.capacity ?? 0),
-    });
+    protect(actor, actor, hoards[actor].coalheart);
     notices.add("Coalheart · " + names[ids[actor]] + " gains Shield");
     const side = Number(actor < 4);
     if (lastBlessing[side] === round) return true;
@@ -765,12 +797,18 @@ export function createBattle(
     const caster = stats(actor);
     let kindled = false,
       spentBurn = false;
-    const { signet, coalheart } = hoards[actor];
+    const { signet, coalheart, thornwake, vesper } = hoards[actor];
+    let poisoned = false;
     for (const i of affected) {
       if (skill.healing) {
         if (skill.cleanse)
           statuses[i] = statuses[i].filter((s) => !harmful.has(s.kind));
-        change[i] = heal(actor, i, (caster.atk * skill.power) / 100);
+        change[i] = heal(
+          actor,
+          i,
+          ((caster.atk * skill.power) / 100) *
+            (vesper && i === actor ? 0.7 : 1),
+        );
       } else {
         let power = skill.power;
         if (pulse) {
@@ -784,7 +822,37 @@ export function createBattle(
             tithe += units[actor].hp * 0.045;
           }
         }
+        // Death clears the target's status array. Count transferable stacks first.
+        const venom = thornwake
+          ? Math.min(3, statuses[i].filter((s) => s.kind === "poison").length)
+          : 0;
         change[i] = -strike(actor, i, power, true);
+        if (thornwake && !hp[i] && venom) {
+          const survivors = living(!allies);
+          if (survivors.length) {
+            const next = survivors.reduce((a, b) =>
+              hp[b] / units[b].hp > hp[a] / units[a].hp ? b : a,
+            );
+            for (let n = 0; n < venom; n++) addStatus(next, actor, "poison", 2);
+            notices.add(
+              "Thornwake · Poison ×" + venom + " passed to " + names[ids[next]],
+            );
+          }
+        }
+        if (thornwake && !poisoned && hp[i]) {
+          poisoned = true;
+          if (random() * 100 < thornwake) {
+            const success =
+              random() * 100 <
+              effectChance(caster.accuracy, stats(i).resistance);
+            if (success) addStatus(i, actor, "poison", 2);
+            notices.add(
+              "Thornwake · " +
+                names[ids[i]] +
+                (success ? " poisoned" : " resisted"),
+            );
+          }
+        }
         if (signet && !kindled && crits.has(i)) {
           kindled = true;
           if (hp[i] && random() * 100 < signet) {
@@ -830,7 +898,17 @@ export function createBattle(
     }
     // Count complete turns of the holder only. Never shorten a fresh self-cast.
     expire(actor, existing);
-    if (skill.healing && change.some((n) => n > 0)) trigger(actor, "heal");
+    if (skill.healing && change.some((n) => n > 0)) {
+      trigger(actor, "heal");
+      const others = living(allies).filter((i) => i !== actor);
+      if (vesper && others.length) {
+        const ally = others.reduce((a, b) =>
+          hp[b] / units[b].hp < hp[a] / units[a].hp ? b : a,
+        );
+        protect(actor, ally, vesper);
+        notices.add("Vesper · " + names[ids[ally]] + " gains Shield");
+      }
+    }
     if (!skill.cooldown) trigger(actor, "basic");
     if (killed && id === 9 && !used[actor].has("extra" + round)) {
       used[actor].add("extra" + round);

@@ -5,6 +5,10 @@ import {
   gearSlots,
   isRing,
   treasureKeys,
+  treasurePool,
+  vaults,
+  relicArms,
+  type HoardTrack,
   potency,
   hoardGuarantee,
   rarity,
@@ -42,12 +46,13 @@ function validGearFamily(g: Gear) {
   if (!treasureKeys.includes(g.treasure) || g.roll === undefined) return false;
   const [min, max] = potency[g.treasure];
   if (!integer(g.roll, max, min)) return false;
-  if (g.treasure === "coalheart")
+  const arm = relicArms[g.treasure];
+  if (arm)
     return (
       g.slot === weaponSlot &&
-      g.weapon === "sword" &&
-      g.set === 14 &&
-      g.main === 1 &&
+      g.weapon === arm.weapon &&
+      g.set === arm.set &&
+      g.main === arm.main &&
       g.rank === 3
     );
   if (g.set !== -1 || g.rank !== 2) return false;
@@ -211,15 +216,26 @@ export function parseBackup(text: string): Save {
     (s.run !== undefined && !validRun(s.run, s))
   )
     throw Error("Invalid journey");
-  if (
-    s.hoard !== undefined &&
-    (!s.hoard ||
-      !integer(s.hoard.wins) ||
-      !integer(s.hoard.misses, hoardGuarantee - 1) ||
-      s.hoard.misses > s.hoard.wins ||
-      (s.hoard.target !== undefined && !treasureKeys.includes(s.hoard.target)))
-  )
+  const validTrack = (track: HoardTrack | undefined, hall: number) =>
+    !!track &&
+    integer(track.wins) &&
+    integer(track.misses, hoardGuarantee(hall) - 1) &&
+    track.misses <= track.wins &&
+    (track.target === undefined || treasurePool(hall).includes(track.target));
+  if (s.hoard !== undefined && !validTrack(s.hoard, -1))
     throw Error("Invalid dragon hoard");
+  if (
+    s.vaults !== undefined &&
+    (!s.vaults ||
+      typeof s.vaults !== "object" ||
+      Array.isArray(s.vaults) ||
+      Object.entries(s.vaults).some(
+        ([key, track]) =>
+          !vaults.some((_, i) => String(i) === key) ||
+          !validTrack(track, Number(key)),
+      ))
+  )
+    throw Error("Invalid dungeon hoard");
   const occupied = new Set<string>();
   const ids = new Set<string>();
   for (const g of s.gear) {

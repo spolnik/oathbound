@@ -126,7 +126,7 @@ export function GearHunts({ w, apply }: Props) {
                         : spoils[i].map((index) => sets[index]).join(" · ")}
                     </p>
                     <p>Three waves · Gear · {dragon ? 4 : 14} ore · 10 XP</p>
-                    {dragon && <p>Bonus · {hoardProgress(p.save)}</p>}
+                    <p>Bonus · {hoardProgress(p.save, dragon ? -1 : i)}</p>
                   </div>
                   <ReplaySite w={w} at={at} apply={apply} />
                 </article>

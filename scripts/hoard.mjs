@@ -1,16 +1,24 @@
 // Bake transparent fallback art directly from the Forge's inspection renderer.
 import { chromium } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+const weapons = process.argv.includes("--dungeons");
 const b = await chromium.launch({ channel: "msedge" });
 try {
   const page = await b.newPage({
-    viewport: { width: 1536, height: 512 },
+    viewport: { width: weapons ? 2048 : 1536, height: 512 },
     deviceScaleFactor: 1.5,
   });
   page.on("pageerror", console.error);
-  await page.goto(new URL("/scripts/hoard.html", process.argv[2]).href);
+  await page.goto(
+    new URL(
+      "/scripts/hoard.html" + (weapons ? "?dungeons" : ""),
+      process.argv[2],
+    ).href,
+  );
   await page.waitForSelector("body[data-ready=yes]");
-  for (const key of ["coalheart", "signet", "reliquary"]) {
+  for (const key of weapons
+    ? ["rimewall", "vesper", "thornwake", "sunderspark"]
+    : ["coalheart", "signet", "reliquary"]) {
     const data = await page
       .locator("#" + key)
       .evaluate((canvas) => canvas.poster());
@@ -25,7 +33,7 @@ try {
       .locator("canvas")
       .evaluateAll((cs, a) => cs.forEach((c) => c.turn(a)), angle);
     await page.screenshot({
-      path: ".cache/hoard-" + i + ".jpg",
+      path: (weapons ? ".cache/relic-" : ".cache/hoard-") + i + ".jpg",
       quality: 96,
       scale: "css",
     });

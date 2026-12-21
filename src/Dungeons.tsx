@@ -7,7 +7,7 @@ import {
   Users,
   ChevronRight,
 } from "lucide-react";
-import { names, sets, type Save } from "./game";
+import { names, sets, relicTier, hoardProgress, type Save } from "./game";
 import { illustration } from "./art";
 import { type Update, Face } from "./ui";
 import {
@@ -149,6 +149,9 @@ export function Dungeons({
         <div className="lootLine">
           <small>One item per victory</small>
           <p>{spoils[h].map((i) => sets[i]).join(" · ")}</p>
+          <p>
+            Bonus {relicTier(stage)}★ · {hoardProgress(save, h)}
+          </p>
         </div>
         <March {...props} />
         <button className="primary big" onClick={() => battle(stage)}>

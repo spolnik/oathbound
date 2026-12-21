@@ -1891,7 +1891,7 @@ function grantDrop(
   reward: Spoils,
   first: boolean,
   underground?: number,
-  dragon = false,
+  siteVictory = false,
 ) {
   if (underground !== undefined && expanded(w)) {
     const item = drop(Math.min(14, guardLevel(w, underground)), false);
@@ -1911,7 +1911,13 @@ function grantDrop(
     item.set = pool[Math.floor(Math.random() * pool.length)];
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), first);
-  if (dragon && v?.kind === "D") reward.hoard = awardHoard(save, true);
+  if (siteVictory && (v?.kind === "D" || v?.kind === "F"))
+    reward.hoard = awardHoard(
+      save,
+      true,
+      Math.random,
+      v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
+    );
   save.gear.unshift(item);
   reward.item = item.id;
 }

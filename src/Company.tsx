@@ -741,7 +741,7 @@ export function Company({
                   >
                     <option value="-1">All equipment sets</option>
                     {save.gear.some((g) => g.treasure) && (
-                      <option value="-2">Ashwing’s hoard</option>
+                      <option value="-2">Named treasures</option>
                     )}
                     {sets.map((set, i) => {
                       const count = save.gear.filter((g) => g.set === i).length;

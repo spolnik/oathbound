@@ -787,6 +787,84 @@ test("both Signets encircle a real glove and the pendant stays attached through 
   expect(pendant.parent).toBeNull();
 });
 
+test("all four dungeon weapons fit every eligible grip without replacing fingers or leaving a second weapon", async () => {
+  const { mountRelic } = await import("../src/arena/relicArms");
+  const { vaults, relicArms } = await import("../src/game");
+  const covered = new Set<number>();
+  for (const key of vaults.flat()) {
+    const source = await scene("hoard/" + key);
+    const kind = relicArms[key]!.weapon;
+    const box = new Box3().setFromObject(source, true);
+    expect(box.containsPoint(new Vector3())).toBe(true);
+    for (const id of heroes.filter((i) => weaponFor(i) === kind)) {
+      covered.add(id);
+      const root = await scene("knights/" + id);
+      root.traverse((o) => {
+        if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+      });
+      const { rig, bone } = motionRig(root, id);
+      const joint =
+        kind === "bow" || kind === "clericStaff" ? "GripL" : "GripR";
+      const grip = bone(joint);
+      const glove = grip.children.find((o) =>
+        o.name.startsWith(joint + "Harness"),
+      ) as Mesh;
+      const original = glove.geometry;
+      const weapon = mountRelic(root, id, key, source)!;
+      expect(weapon.parent, names[id]).toBe(grip);
+      expect(glove.visible).toBe(true);
+      expect(glove.geometry).toBe(original);
+      for (const m of grip.children)
+        if (m instanceof Mesh && m.visible && m !== glove) {
+          const index = m.geometry.index!,
+            p = m.geometry.attributes.position;
+          let radius = 0;
+          for (let i = 0; i < index.count; i++) {
+            const v = index.getX(i);
+            radius = Math.max(
+              radius,
+              Math.hypot(p.getX(v), p.getY(v), p.getZ(v)),
+            );
+          }
+          expect(radius, names[id] + " " + m.name).toBeLessThan(0.095);
+        }
+      root.updateMatrixWorld(true);
+      expect(
+        new Box3().setFromObject(weapon, true).min.y,
+        names[id] + " at rest",
+      ).toBeGreaterThan(-0.035);
+      for (const p of [0, 0.28, 0.53, 0.8, 1]) {
+        animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+        perform(rig, id, p);
+        battleStance(rig, id, p);
+        root.updateMatrixWorld(true);
+        const center = grip.getWorldPosition(new Vector3());
+        expect(
+          weapon.getWorldPosition(new Vector3()).distanceTo(center),
+        ).toBeLessThan(1e-5);
+        if (kind === "axe" && p === 0.53) {
+          const axis = (v: Vector3) =>
+            weapon.localToWorld(v).sub(center).normalize();
+          expect(axis(new Vector3(1, 0, 0)).y, names[id]).toBeLessThan(-0.94);
+          expect(axis(new Vector3(0, 1, 0)).z, names[id]).toBeGreaterThan(0.94);
+        }
+        if (twoHandedAxe(id)) {
+          const lower = weapon.worldToLocal(
+            bone("GripL").getWorldPosition(new Vector3()),
+          );
+          expect(Math.hypot(lower.x, lower.z)).toBeLessThan(0.001);
+          // The supporting hand is between the pommel grip and the axe head.
+          expect(lower.y).toBeCloseTo((53 * 0.00265) / 1.07, 4);
+        }
+      }
+    }
+    expect(source.parent).toBeNull();
+  }
+  expect([...covered].sort((a, b) => a - b)).toEqual(
+    heroes.filter((i) => weaponFor(i) !== "sword"),
+  );
+});
+
 test("Coalheart follows the hand through stance and attacks for every sword user", async () => {
   const source = await scene("hoard/coalheart");
   for (const id of heroes.filter((id) => weaponFor(id) === "sword")) {

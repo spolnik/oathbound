@@ -66,7 +66,9 @@ function Smith({
     return () => d.close();
   }, []);
   const [kit, setKit] = useState("A");
-  const [tab, switchPage] = useState<"catalog" | "hoard" | "rework">("catalog");
+  const [tab, switchPage] = useState<"catalog" | "hoard" | "relics" | "rework">(
+    "catalog",
+  );
   const rework = tab === "rework";
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
@@ -121,6 +123,16 @@ function Smith({
               Ashwing’s hoard
             </button>
             <button
+              aria-pressed={tab === "relics"}
+              onClick={() => {
+                switchPage("relics");
+                ask("");
+                tell("");
+              }}
+            >
+              Dungeon relics
+            </button>
+            <button
               aria-pressed={rework}
               disabled={!save.gear.length}
               onClick={() => {
@@ -132,8 +144,13 @@ function Smith({
               Rework & dismantle
             </button>
           </div>
-          {tab === "hoard" ? (
-            <Hoard save={save} update={update} />
+          {tab === "hoard" || tab === "relics" ? (
+            <Hoard
+              key={tab}
+              save={save}
+              update={update}
+              dungeon={tab === "relics"}
+            />
           ) : !rework ? (
             <ForgeCatalog
               {...{ save, update, id, item }}

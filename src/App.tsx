@@ -160,7 +160,7 @@ export function App({
     } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
-        if (mode === "Dragon" && s.gear.length === save.gear.length + 2)
+        if (s.gear.length === save.gear.length + 2 && s.gear[1].treasure)
           bonus = s.gear[1].id;
       });
     end({ fight, title, bonus, first: stage === progress(save, mode), earned });

@@ -216,6 +216,14 @@ for (const [i, title] of [
     await expect(page.locator(".prize")).toContainText(
       (i === 2 ? 5 : 1) + " ore",
     );
+    const treasure = page.locator(".newTreasure");
+    const weapon = ["Vesper", "Thornwake", "Sunderspark"][i];
+    await expect(treasure).toContainText(weapon);
+    await treasure.getByRole("button", { name: "Inspect in 3D" }).click();
+    await expect(treasure.locator("canvas")).toBeVisible();
+    await treasure.getByRole("button", { name: "Close 3D" }).click();
+    await treasure.getByRole("button", { name: "Equip now" }).click();
+    await expect(treasure).toContainText(["Elara", "Rowan", "Gareth"][i]);
     await button("Next depth").click();
     await expect(button("Depth 2")).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);
@@ -423,6 +431,48 @@ for (const width of [390, 1366])
       await expect(page.locator(".dressing canvas")).toHaveAttribute(
         "data-gear",
         slots,
+      );
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Dungeon relics and saved targets at " + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+      const errors = await setup(page);
+      const click = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first().click();
+      const open = async () => {
+        for (const name of ["Knights", "Gear", "Forge", "Dungeon relics"])
+          await click(name);
+      };
+      await open();
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      for (const name of ["Thornwake", "Sunderspark", "Vesper", "Rimewall"]) {
+        await click(name);
+        await expect(dialog.getByLabel(name + " in 3D")).toBeVisible();
+        await click("Rotate right");
+        await click("Reset view");
+        expect(
+          await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThan(2);
+        await page.screenshot({ path: info.outputPath(name + ".jpg") });
+      }
+      await click("Target Rimewall");
+      await expect(dialog).toContainText("Rimewall · next victory");
+      await page.reload();
+      await click("Continue");
+      await open();
+      await expect(dialog).toContainText("Rimewall · next victory");
+      await click("Ashwing’s hoard");
+      await expect(dialog).toContainText("Cinder Signet · next victory");
+      await click("Close workshop");
+      await click("Dungeons");
+      await page.getByRole("button", { name: /Frozen Cathedral/ }).click();
+      await expect(page.locator(".depthCard")).toContainText(
+        "Rimewall · next victory",
       );
       expect(errors).toEqual([]);
     },

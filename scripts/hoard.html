@@ -8,13 +8,17 @@
       display: flex;
     }
     canvas {
-      width: 33.33vw;
-      height: 33.33vw;
+      width: var(--size);
+      height: var(--size);
     }
   </style>
   <script type="module">
     import { inspect } from "/src/arena/hoard.ts";
-    for (const key of ["coalheart", "signet", "reliquary"]) {
+    const keys = location.search.includes("dungeons")
+      ? ["rimewall", "vesper", "thornwake", "sunderspark"]
+      : ["coalheart", "signet", "reliquary"];
+    document.body.style.setProperty("--size", 100 / keys.length + "vw");
+    for (const key of keys) {
       const canvas = document.body.appendChild(
         document.createElement("canvas"),
       );

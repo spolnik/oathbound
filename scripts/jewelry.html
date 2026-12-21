@@ -114,14 +114,41 @@
     <span>Drag to rotate · Double-click to zoom · Home to reset</span>
   </footer>
   <script type="module">
-    import { heroes, names, makeTreasure, weaponFor } from "/src/game.ts";
+    import {
+      heroes,
+      names,
+      makeTreasure,
+      weaponFor,
+      relicArms,
+      treasureNames,
+    } from "/src/game.ts";
     import { prepareKnights, viewer } from "/src/arena/viewer.ts";
     const $ = (q) => document.querySelector(q),
       canvas = $("canvas"),
       choose = $("select"),
       message = $("#status");
-    for (const id of heroes) choose.add(new Option(names[id], id));
-    choose.value = "2";
+    const arsenal = location.search.includes("weapons");
+    const arm = (id) =>
+      Object.keys(relicArms).find((k) => relicArms[k].weapon === weaponFor(id));
+    for (const id of heroes)
+      choose.add(
+        new Option(
+          names[id] + (arsenal ? " · " + treasureNames[arm(id)] : ""),
+          id,
+        ),
+      );
+    choose.value = arsenal ? "5" : "2";
+    if (arsenal) {
+      $("small").textContent = "OATHBOUND · THE ARMOURER";
+      $("title").textContent = "Dungeon weapons · Oathbound";
+      const attack = document.createElement("button");
+      attack.textContent = "Play skill";
+      attack.onclick = () =>
+        canvas.dispatchEvent(new CustomEvent("perform", { detail: 0 }));
+      $("#ready").before(attack);
+      canvas.dataset.stance = "true";
+      $("#ready").setAttribute("aria-pressed", "true");
+    }
     function show(slot) {
       canvas.dataset.jewel = slot;
       canvas.dataset.hideGear = "false";
@@ -131,7 +158,9 @@
           ? "Reliquary of Ash"
           : slot
             ? "Cinder Signet"
-            : "Ashwing’s hoard";
+            : arsenal
+              ? treasureNames[arm(Number(choose.value))]
+              : "Ashwing’s hoard";
       for (const b of document.querySelectorAll("[data-slot]"))
         b.setAttribute("aria-pressed", b.dataset.slot === slot);
     }
@@ -161,7 +190,9 @@
         { ...makeTreasure("signet", 4), slot: 8 },
         makeTreasure("reliquary", 4),
       ];
-      if (weaponFor(id) === "sword") items.push(makeTreasure("coalheart", 4));
+      if (arsenal || weaponFor(id) === "sword")
+        items.push(makeTreasure(arm(id), 4));
+      if (arsenal) show("");
       message.textContent = "Fitting " + names[id] + "…";
       canvas.style.opacity = 0;
       await prepareKnights([id], items);
@@ -173,7 +204,7 @@
       canvas.style.opacity = 1;
     }
     choose.onchange = fit;
-    show("7");
+    show(arsenal ? "" : "7");
     fit();
   </script>
 </html>

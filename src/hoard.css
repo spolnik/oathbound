@@ -238,3 +238,30 @@
   bottom: 36px;
   width: min(calc(50cqh - 18px), 59cqw);
 }
+
+.ashHoard[aria-label="Dungeon relics"] .relicShelf {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ashHoard:is([data-relic="rimewall"], [data-relic="vesper"]) .relicScene {
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    #485877,
+    #11192a 63%,
+    #080d17
+  );
+}
+.ashHoard[data-relic="thornwake"] .relicScene {
+  background: radial-gradient(
+    ellipse at 46% 41%,
+    #3a553d,
+    #142522 52%,
+    #090f0e
+  );
+}
+@media (width < 980px) {
+  .ashHoard[aria-label="Dungeon relics"] .relicShelf button {
+    flex-direction: column;
+    font-size: clamp(10px, 2.4vw, 13px);
+    padding-inline: 1px;
+  }
+}

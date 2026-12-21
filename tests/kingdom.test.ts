@@ -253,7 +253,9 @@ describe("Kingdoms", () => {
     expect(w.sides[0].save.gear.filter((g) => !g.treasure)).toHaveLength(30);
     expect(
       w.sides[0].save.gear.filter((g) => g.treasure).map((g) => g.treasure),
-    ).toEqual(["signet"]);
+    ).toEqual(["signet", "vesper"]);
+    expect(w.sides[0].save.hoard?.wins).toBe(1);
+    expect(w.sides[0].save.vaults?.[0]?.wins).toBe(1);
   });
   for (const [chapter, c] of campaign.entries()) {
     describe(chapters[chapter], () => {

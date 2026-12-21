@@ -47,15 +47,43 @@ The script also plays 200 auto battles for each combination at Normal Dragon 6 a
 
 A single stack from Rowan expired before Aldric could use it in every original Gareth run. The two-stack opening addresses that timing gap. The Flamus control already wins every battle at this stage, so the results tell us how often the chain fires. Higher difficulties and other parties still need balancing.
 
+## Dungeon relics
+
+Open **Knights → Gear → Forge → Dungeon relics**. Choose Vesper or Rimewall before fighting the Frozen Cathedral. Clear the target to seek the first piece you lack, starting with Vesper. Each dungeon keeps its own count. Changing target, switching depths or fighting the dragon preserves that count.
+
+| Boss arena | Epic weapon | Signature |
+| --- | --- | --- |
+| Frozen Cathedral | Rimewall · Osric’s shield | Start with a two-turn Shield worth 10–16% of maximum HP. Once per round, intercept the first Freeze that would land on your side. Protect that knight for one turn, using their own maximum HP. |
+| Frozen Cathedral | Vesper · cleric staff | Healing skills restore 30% less to the wielder. After restoring HP, protect the other teammate with the lowest remaining HP percentage for one turn. Their Shield absorbs 9–14% of maximum HP. |
+| Necropolis | Thornwake · bow | Each turn, roll 50–85% to attempt Poison on the first target to survive a direct hit. Accuracy and Resistance apply. A direct kill passes up to three existing Poison stacks to the survivor with the highest HP percentage. |
+| Ancient Forge | Sunderspark · axe | Direct hits gain 12–20% against a burning or poisoned target. Having both conditions doubles the bonus to 24–40%. Extra stacks leave the bonus unchanged. |
+
+Each dungeon’s first victory awards an extra weapon, including for returning players. Each later win rolls 6% at depths 1–7 or 12% at depths 8–10 and in Kingdoms. Eleven misses guarantee a relic on the next win. The weapon has two stars at depths 1–3, three at 4–7 and four at 8–10 or in Kingdoms. The depth of the winning fight determines the stars. A remote attack on a cleared Kingdoms dungeon counts. The usual drop rolls first and stays separate.
+
+### Dungeon balance review
+
+Run `node scripts/relic-balance.mjs` to repeat the seeded review. Across 10,000 collections per band, clearing each hall once and then pursuing the second Cathedral weapon took a median of 15 victories at the introductory rate or 9 at the deep rate. Both 90th percentiles were 15. In 2,000 paired victories at each of depths 1, 5, 9 and 10, all ordinary slots, stars, weapon types and rarities matched the original roll. Each sample contained 285 regular weapons. Additional relic counts were 248, 239, 316 and 319 respectively, including first wins and guarantees.
+
+The combat comparison runs 100 seeds per combination across the same four depths and all three halls (4,800 three-wave battles). Rowan, Gareth and Elara accompany Aldric or Osric. The party matches encounter level up to the level cap and wears six enhanced armor pieces per member at depths 9 and 10. The control keeps the same equipment and stats with all signature effects disabled.
+
+| Depth 10 | Aldric wins without / with effects | Osric wins without / with effects | Average actions with effects, Aldric / Osric |
+| --- | --- | --- | --- |
+| Frozen Cathedral | 47 / 99 | 22 / 100 | 146 / 137 |
+| Necropolis | 10 / 83 | 1 / 68 | 189 / 182 |
+| Ancient Forge | 97 / 100 | 96 / 100 | 145 / 139 |
+
+These are prepared teams with full matching weapons. The Cathedral is very forgiving with this combination and the Forge is forgiving even without signatures. The Necropolis still punishes both groups. Revisit these encounters with partial collections and new armor before raising difficulty for players still building a team.
+
 ## Rebuild the models
 
 The meshes are original procedural geometry in [art/hoard.py](../art/hoard.py). Run `blender --background --factory-startup --python-exit-code 1 --python art/hoard.py` from the project root. Each output in `public/hoard` has its own materials. The sword grip stays centered at the origin with the point along positive Y in game space. The ring and pendant use inspection scale. [The fitting code](../src/arena/jewelry.ts) scales the band to the third finger path in `gauntlet`, follows the baked forearm and race transforms, and extends the pendant’s chain with instanced links. Keep the 0.704 inner radius and positive Z facing direction if remodeling the Signet. Run `npx vitest run tests/models.test.ts -t "both Signets|all ten gear slots"` after changing glove or collar geometry.
 
 Run `node scripts/hoard.mjs <dev-server-url>` with the local Vite origin. This renders transparent WebP stills using the same materials, lighting and framing as the Forge. Check the three views in `.cache/hoard-*.jpg` for gaps in the links, detached prongs and clipped tips. Run `npx playwright test e2e/adventure.spec.ts -g "Inspect Ashwing"` to check desktop, mobile, controls and fallback on a failed model response.
 
+Build dungeon models with `blender --background --factory-startup --python-exit-code 1 --python art/relics.py`, then render the stills with `node scripts/hoard.mjs <dev-server-url> --dungeons`. Inspect the worn models on `/scripts/jewelry.html?weapons`. Toggle the original weapon and battle stance. Check Gareth’s diagonal grip, Corvin’s vertical grip, and both hands on Edric and Thorek during a cut. Run `npx vitest run tests/models.test.ts -t "all four dungeon"` to check all 33 eligible characters. Keep mage weapons enemy-only until a recruit can wield them.
+
 ## Growing the collection
 
-- Give the other gear bosses their own materials, silhouettes and rules. Explore venom with poison transfer on a killing blow, frost with a ward that spends a Freeze, and a cleric's vow that trades self-healing for protection. Cover swords, shields, bows, axes and cleric staves. Keep mage equipment enemy-only until a recruit can wield it.
 - Carry the silhouettes through armor families. Build actual helms, layered shoulders and readable backplates. Compare silhouettes from both sides of the battlefield before accepting a new family.
 - Let a rare ring with two exceptional rolls compete with a named ring. Separate base shape, rolled properties and signature effect. Show legal roll ranges, conflicts and the cost of changing one property while keeping the rest. Explain each source in the Forge and let players target one missing base without sacrificing the other loot.
 - Run seeded drop simulations for early, middle and late routes. Record median and slowest-decile time to first useful item and to a chosen combination. Compare old and new weapon odds, victory rates and turn counts. Tune after seeing the results. Keep every profile local and avoid loading the full collection on startup.
