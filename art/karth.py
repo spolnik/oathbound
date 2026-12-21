@@ -1,9 +1,62 @@
 """Karth hair, braid fittings and regalia in head-joint sculpt coordinates."""
 
-from math import cos, sin, pi, tau
+from math import cos, sin, pi, tau, exp
 from random import Random
 
 import knights as k
+from human_head import Shape, Expression, eye_grid, head_grid
+from portrait_fit import KARTH
+
+# Keep the mountain clan's wide brow and nose, individually sculpt the
+# transition from cheek to chin. Head joint and eye height are fixed.
+FACES = {
+    29: Shape(43.2, 1.02, 2.4, 4.4, 10.8, 1.39, 0.86, 29),
+    30: Shape(39.4, 0.833, 1.19, 1.85, 8.66, 1.06, 1.07, 24),
+    31: Shape(44.1, 1.04, 2.53, 4.9, 10.13, 1.47, 0.84, 30),
+    32: Shape(40.2, 0.861, 1.37, 2.08, 9.21, 1.08, 0.91, 25),
+    33: Shape(39.9, 0.844, 1.38, 1.92, 8.55, 1.12, 1.01, 24),
+    34: Shape(42.4, 0.974, 2.07, 3.8, 9.86, 1.3, 0.96, 27),
+    35: Shape(39.6, 0.855, 1.51, 1.89, 8.9, 1.1, 0.98, 24),
+    36: Shape(43.9, 1.02, 2.51, 4.3, 10.91, 1.41, 0.84, 30),
+    37: Shape(39.1, 0.811, 1.16, 1.64, 8.49, 1.02, 1.18, 23),
+    38: Shape(43.2, 1.01, 2.23, 4.6, 10.32, 1.37, 0.79, 29),
+    52: Shape(42.3, 1.01, 2.27, 4.7, 10.17, 1.4, 0.83, 29),
+    53: Shape(39.6, 0.825, 1.4, 2.43, 9.32, 1.05, 1, 24),
+    54: Shape(43.3, 1.01, 2.42, 4.86, 10.7, 1.44, 0.88, 30),
+    55: Shape(42, 1.03, 2.8, 5.3, 10.1, 1.42, 0.86, 31),
+}
+
+
+def face(unit):
+    uid = unit.id
+    shape = FACES[uid]
+    unit.wide = shape.width
+    stern = uid in (30, 33, 53)
+    look = (
+        Expression(-0.72 if stern else -0.96, -1.47, -1.34 if stern else -1.02)
+        if unit.female
+        else Expression(-0.61, -1.14, -1.59)
+    )
+    rows = list(head_grid(shape, look, close=True))
+    # Broaden the bulb in profile without stretching the alar crease.
+    for row in rows:
+        for i, (x, y, z, a, t) in enumerate(row):
+            nose = exp(-((x / 6.4) ** 2) - ((y - 116) / 5.3) ** 2)
+            z -= min(1, max(0, (z - 41) / 6)) * nose * (1.55 if unit.female else 3.27)
+            if unit.female:
+                x *= 1 + 0.058 * exp(-(((y - 139) / 11) ** 2))
+            row[i] = (x, y, z, a, t)
+    sheet = "karth-hearth.png" if unit.female else "karth-forge.png"
+    path = k.BASE / "art" / sheet
+    if uid in (52, 55):
+        path = k.BASE / "public" / "realms" / "faces-3.webp"
+    skin, iris = k.studio_portrait(rows, uid, shape, fit=KARTH[uid], path=path)
+    for sign in (-1, 1):
+        lens = eye_grid(shape, sign, close=True)
+        k.surface(lens, iris)
+        k.eyelashes(lens[0], sign, iris)
+        k.ear(sign, unit.wide, skin)
+
 
 # Hair pigment, wave amplitude, jaw width and plaits (offset, half-width,
 # drop, clasp heights). The side plaits form a pair at each nonzero offset.
@@ -35,7 +88,7 @@ def lozenge(x, y, z, r, stone, trim="Gold"):
 
 
 def clasp(unit, x, y, z, r):
-    silver = unit.id in (38, 52)
+    silver = unit.id in (30, 32, 35, 38, 52, 53)
     band, edge = ("Shadow", "Iron") if silver else ("Brass", "Gold")
     broad = unit.id in (36, 55) and not x
     h = 14 if broad else 9
@@ -87,16 +140,21 @@ def clasp(unit, x, y, z, r):
 
 
 def royal_mantle(unit):
-    """The king's gathered crimson pelt, with brooches at both shoulders."""
+    """Magna's white winter fur and the king's crimson pelt."""
     k.part = "Spine"
     fibers = k.surfaces.fibres(10, True)
-    fibers[:, :, :3] *= k.surfaces.pigment("681216") / k.surfaces.pigment("b4a08a")
-    mat = k.painted_material("PeltDurgrim", k.WEAVE, fibers)
+    winter = unit.id == 35
+    fibers[:, :, :3] *= k.surfaces.pigment(
+        "cbbeb2" if winter else "681216"
+    ) / k.surfaces.pigment("b4a08a")
+    mat = k.painted_material("Pelt" + unit.name, k.WEAVE, fibers)
     for sign in (-1, 1):
         rand = Random(2269 + sign)
 
         def crest(a, t):
             reach = 39 + 16 * t + (84 + 32 * t) * sin(a)
+            if winter:
+                reach *= 0.79
             y = 172 + 12 * sin(a) - 27 * sin(t * pi) + 60 * t * t
             return (
                 sign * (reach + 3 * sin(13 * a + t)),
@@ -132,6 +190,8 @@ def royal_mantle(unit):
                         )
                     )
                 k.groom(mat, path, [3.6, 6.8, 5.9, 3.8, 0.11], 5)
+        if winter:
+            continue
         x = sign * 81
         for size, z, metal in [
             (20, 94, "Shadow"),
@@ -162,6 +222,11 @@ def royal_mantle(unit):
             ],
             2.65,
         )
+    if winter:
+        lozenge(0, 211, 89, 16, unit.jewel, "Iron")
+        for s in (-1, 1):
+            k.cord("Iron", [(0, 211, 88), (s * 26, 204, 85), (s * 49, 183, 66)], 2.3)
+        return
     k.orb("Brass", 0, 250, -91, 17, 20, 6, n=8)
     k.orb(unit.jewel, 0, 250, -97, 9, 13, 5, n=8)
 
@@ -277,9 +342,9 @@ def braid(unit, x, w, end, stops, rng):
         )
 
 
-def king_whiskers(unit):
+def whiskers(unit):
     # Angle snowy brows down towards the bridge, with upturned ear-side tufts.
-    rng = Random(2028)
+    rng = Random(1973 + unit.id)
     for s in (-1, 1):
         for j in range(26):
             t = j / 25
@@ -322,9 +387,9 @@ def king_whiskers(unit):
                 a = phase + 12.5 * t
                 path.append(
                     (
-                        s * (27 + 17 * u + 10 * t + (2 + 4 * t) * sin(a)),
-                        107 + 16 * (1 - u) + 101 * t,
-                        26 - 18 * u + 63 * t + 5 * cos(a),
+                        s * (26 + 10 * u + 14 * t + (1 + 6 * t) * sin(a)),
+                        109 + 14 * (1 - u) + 99 * t,
+                        24 - 17 * u + 76 * t + 6 * cos(a),
                     )
                 )
             k.strand(path, rng.uniform(0.66, 2.44), 5, 2)
@@ -356,8 +421,8 @@ def beard(unit):
             path = []
             for j, (y, w, z, d) in enumerate(
                 [
-                    (134 - 32 * high, 33, 12, 26),
-                    (141 - 24 * high, 40 - 6 * high, 16, 32),
+                    (134 - 25 * high, 31, 12, 26),
+                    (141 - 24 * high, 39 - 6 * high, 16, 32),
                     (148 - 20 * high, width - 7 * high, 20, 39),
                     (159 - 14 * high, width + 1 - 4 * high, 28, 40),
                     (174 - 12 * high, width - 1, 46, 34),
@@ -460,8 +525,7 @@ def beard(unit):
                 6,
                 2,
             )
-    if unit.id == 55:
-        king_whiskers(unit)
+    whiskers(unit)
     for offset, w, end, stops in plaits:
         for s in (-1, 1) if offset else (1,):
             braid(unit, offset * s, w, end, stops, rng)
@@ -633,6 +697,22 @@ def mane(unit, base):
     )
     for s in (-1, 1):
         if swept:
+            for j in range(24):
+                u = j / 23
+                phase = rng.uniform(-pi, pi)
+                path = []
+                for i in range(18):
+                    t = i / 17
+                    a = 0.37 + u * 0.88 + 0.79 * t
+                    x, y, z = scalp(s * a, 1 - 0.42 * sin(pi * t))
+                    path.append(
+                        (
+                            x * 1.18,
+                            y - 6 * sin(pi * t) + 3 * sin(7 * t + phase) + 37 * t**3,
+                            z * 1.14 + 3 * cos(5 * t + phase),
+                        )
+                    )
+                k.strand(path, rng.uniform(1, 3.8), 6, 2)
             # Comb the forelock away from the face and curl it into the mane.
             for j in range(30):
                 t = j / 29
@@ -640,8 +720,8 @@ def mane(unit, base):
                 x = s * 36 * t
                 k.strand(
                     [
-                        (x * 0.83, 66 + 13 * t + q, 24 - 10 * t * t),
-                        (x * 0.99, 60 + 12 * t + q, 31 - 17 * t * t + q * 0.6),
+                        (x * 0.83, 70 + 13 * t + q, 27 - 10 * t * t),
+                        (x * 0.99, 60 + 12 * t + q, 33 - 17 * t * t + q * 0.6),
                         (x + s * q, 52 + 14 * t + q, 30 - 17 * t * t),
                         (x * 1.1, 46 + 14 * t, 19 + q),
                         (x * 1.14, 46 + 18 * t + q, -2),
@@ -706,3 +786,379 @@ def mane(unit, base):
                     for j, (x, y, z) in enumerate(path)
                 ]
                 k.strand(curl, 1.64, 5, 3)
+
+
+def coiffure(unit, base):
+    """Centre part, gathered nape and woven lengths over the gorget."""
+    uid = unit.id
+    rng = Random(7000 + uid)
+    wild = uid == 53
+    gathered = uid in (30, 32, 35)
+    part = {33: -9, 37: 4, 53: 7}.get(uid, 0)
+    w = unit.wide + 3.3
+
+    def scalp(a, t):
+        q = t * (1.54 - 0.60 * cos(a))
+        return (
+            w * sin(a) * sin(q),
+            100 - 56 * cos(q),
+            -6 + (51 - 2 * cos(a)) * cos(a) * sin(q),
+        )
+
+    k.surface(
+        [[scalp(tau * j / 60, i / 20) for j in range(60)] for i in range(21)],
+        base,
+        True,
+    )
+    # Roots sweep out from the part in progressively deeper arcs.
+    for s in (-1, 1):
+        for i in range(57):
+            u = i / 56
+            q = rng.uniform(-2.2, 2.2)
+            v = (6 if wild else 3) * sin(11 * u + uid + s)
+            rise = 6 * (1 - u) if (uid == 33 and s < 0) or wild else 0
+            trail = [
+                (part * 0.8 - s * 3.6, 77 - 28 * sin(u * 1.67), 35 - 36 * u),
+                (part * 0.7 + s * 10, 66 - 21 * u - rise + q, 37 - 37 * u),
+                (s * 24 + part * 0.5, 66 - 19 * u + q - rise + v, 32 - 39 * u),
+                (s * (34 + q), 75 - 19 * u + v, 26 - 45 * u),
+                (s * (39 + q + v), 84 - 13 * u, 17 - 49 * u),
+                (s * (42 + q), 96 - 6 * u, -1 - 40 * u),
+                (s * (40 - 15 * u), 111, -19 - 31 * u),
+                (s * (34 - 22 * u), 128, -30 - 18 * u),
+            ]
+            k.strand(trail, rng.uniform(1.35, 4.7), 6, 3)
+        # Part the forelock at the root and lift it clear of the undercoat.
+        for j in range(32):
+            u = j / 31
+            q = rng.uniform(-1.9, 1.9)
+            crest = sin(pi * u) * (5 if wild else 3)
+            z = 38 - 16 * u
+            k.strand(
+                [
+                    (part - s * 2, 76 - 18 * u, z - 5),
+                    (part + s * 1.6, 70 - 17 * u + q, z + 0.5),
+                    (part + s * 9, 62 - 14 * u - crest + q, z + 1),
+                    (s * 19 + part * 0.58, 59 - 11 * u - crest + q, z - 2),
+                    (s * 30, 62 - 7 * u + q, z - 7),
+                    (s * (39 + q), 72 - 3 * u, z - 15),
+                    (s * 44, 85, z - 27),
+                ],
+                rng.uniform(0.8, 2.4),
+                6,
+                3,
+            )
+        # Continue over the occiput. A fringe starting at the nape alone
+        # leaves visible skin behind the crown when seen from above.
+        for i in range(45):
+            a = 1.28 + 1.89 * i / 44
+            path = []
+            phase = rng.uniform(-pi, pi)
+            for j in range(19):
+                t = j / 18
+                wave = sin(phase + 12 * t)
+                x, y, z = scalp(a + 0.13 * wave + 0.15 * t, t)
+                path.append((s * x * 1.14, y - 3 + wave, z * 1.12))
+            k.strand(path, rng.uniform(2.4, 4.7), 6, 2)
+        # Loose waves, reduced to a wrapped nape under Magna's crown.
+        for i in range(66):
+            a = 1.30 + 1.87 * i / 65
+            phase = rng.uniform(-pi, pi)
+            length = rng.uniform(96, 163) if not gathered else rng.uniform(43, 72)
+            path = []
+            for j in range(22):
+                t = j / 21
+                curl = (9 if wild else 4 if not gathered else 2) * sin(t * pi * 0.8)
+                ang = phase + t * (21 if wild else 14)
+                r = 46 + 6 * sin(3 * t) + (26 if wild else 6) * t + curl * sin(ang)
+                if gathered:
+                    r -= 19 * t * t
+                x = s * r * sin(a) + curl * cos(ang)
+                z = -6 + (r + 4) * cos(a) - 32 * t * t
+                path.append((x, 83 + length * t + 11 * cos(a), z))
+            k.strand(path, rng.uniform(1.3, 4.9), 6, 2)
+        for i in range(9):
+            u = i / 8
+            k.strand(
+                [
+                    (s * 24, 69 + u * 7, 30),
+                    (s * (34 + u * 2), 81, 26),
+                    (s * 38, 95 + u * 6, 20),
+                    (s * (37 + u * 3), 107, 18),
+                    (s * (40 + u), 117 + 8 * u, 15),
+                ],
+                rng.uniform(0.43, 1.52),
+                5,
+                3,
+            )
+        # Loops through the lobes, earrings hanging in front of the plaits.
+        trim = "Iron" if wild else "Gold"
+        x = s * (w - 5)
+        k.cord(
+            trim,
+            [
+                (
+                    x + 4.3 * cos(tau * j / 24),
+                    128 + 7 * sin(tau * j / 24),
+                    10 + 5 * cos(tau * j / 24) + 5 * sin(tau * j / 24),
+                )
+                for j in range(25)
+            ],
+            1.08,
+        )
+        if uid not in (30, 33):
+            k.orb(trim, x, 135, 15, 1.8, 2.6, 1.8)
+            lozenge(x, 143, 16, 5.7, "Brass" if uid == 37 else unit.jewel, trim)
+        # Wrap a rope braid up each temple. Separate three paths to keep
+        # the interlace visible in silhouette, including from the rear.
+        if gathered or uid == 33:
+            for lane in range(3):
+                path = []
+                for j in range(71):
+                    t = j / 70
+                    a = t * pi
+                    b = lane * tau / 3 + 5.25 * tau * t
+                    r = 5.1 * sin(b)
+                    path.append(
+                        (
+                            s * (44 + r) * sin(a),
+                            (52 if uid == 35 else 59)
+                            + 55 * t
+                            + 4 * sin(2 * b)
+                            - 7 * sin(a),
+                            (35 + 7 * sin(a) + r) * cos(a) - 6,
+                        )
+                    )
+                k.cord(unit.braid_core, path, 4, 7)
+                k.groom(k.fiber_mat, path, [4.6] * len(path), 7)
+            if uid == 35:
+                for a in (0.45, 0.9, 1.44, 2.28):
+                    x = s * 45 * sin(a)
+                    y = 52 + 55 * a / pi - 7 * sin(a)
+                    z = (35 + 7 * sin(a)) * cos(a) - 6
+                    for shift in (-0.053, 0, 0.053):
+                        k.cord(
+                            "Iron",
+                            [
+                                (
+                                    x
+                                    + s
+                                    * (
+                                        10 * cos(j * tau / 24) * sin(a)
+                                        + 37 * shift * cos(a)
+                                    ),
+                                    y + 10 * sin(j * tau / 24) + 18 * shift,
+                                    z
+                                    + 10 * cos(j * tau / 24) * cos(a)
+                                    - 37 * shift * sin(a),
+                                )
+                                for j in range(25)
+                            ],
+                            1.46,
+                            6,
+                        )
+        if uid != 35 and (uid != 33 or s < 0):
+            if uid == 37:
+                k.plait(s * 57, 104, -4, 177, 6.6, s * 5)
+            width = {33: 12.5, 53: 4.1, 37: 6.7}.get(uid, 9.8)
+            end = {30: 262, 32: 279, 33: 262, 37: 294, 53: 249}[uid]
+            x = s * (55 if uid != 37 else 50)
+            k.plait(x, 99, 0, end - 99, width, -s * 12)
+            clasp(unit, x - s * 12, end - 4, 79, width * 1.23)
+            if uid in (30, 37):
+                clasp(unit, x - s * 9, end - 42, 81, width * 1.43)
+    if uid == 35:
+        k.orb(base, 0, 96, -45, 31, 34, 27, n=24)
+        for j in range(27):
+            a = tau * j / 27
+            path = []
+            for i in range(21):
+                b = i * pi / 20
+                r = 31 * sin(b)
+                path.append((r * cos(a + b), 96 + r * sin(a + b), -45 - 29 * cos(b)))
+            k.strand(path, 4.8, 7, 2)
+
+
+def coronet(unit):
+    if unit.id not in (37, 53):
+        return
+    dark = unit.id == 53
+    edge = "Iron" if dark else "Gold"
+    metal = "Onyx" if dark else "Brass"
+
+    def point(a, h, r=0):
+        return ((46 + r) * sin(a), 76 + 6 * sin(a) ** 2 + h, (49 + r) * cos(a) - 6)
+
+    for h in (-5, 5):
+        k.cord(edge, [point(tau * i / 96, h) for i in range(97)], 0.97, 6)
+    k.surface(
+        [
+            [point(tau * i / 96, h, r) for i in range(96)]
+            for h, r in [(-5, 0), (-3, 1), (3, 1), (5, 0)]
+        ],
+        metal,
+        True,
+    )
+    for s in (-1, 1):
+        for j in range(9):
+            a = 0.24 + j * 0.16
+            k.cord(
+                edge,
+                [
+                    point(s * (a + d), y, 1.35)
+                    for d, y in [(-0.08, 0), (0, -4), (0.08, 0), (0, 4), (-0.08, 0)]
+                ],
+                0.87,
+                5,
+            )
+            if j % 2 == 0:
+                k.orb(metal, *point(s * a, 0, 2), 1.7, 1.8, 1.7)
+    lozenge(0, 76, 45, 10, unit.jewel, edge)
+    if dark:
+        for i in range(-2, 3):
+            k.cord(
+                metal,
+                [
+                    point(0.16 * i, 0, 1.8),
+                    point(0.16 * i, -8, 2),
+                    point(0.16 * i, -15 + abs(i) * 3, 2),
+                ],
+                [3.4, 2.1, 0.14],
+                6,
+            )
+
+
+def spaulders(unit):
+    """Enameled strike plates following the top articulated shoulder bell."""
+    storm = unit.id == 38
+    rim = "Iron" if storm else "Brass"
+    for s in (-1, 1):
+        k.part = "ArmR" if s < 0 else "ArmL"
+        shoulder = s * (k.width + 6)
+        for side in (-1, 1):
+            # Conform to the curvature of the cap in front and behind.
+            def point(u, v, offset=0):
+                a = u * 0.68
+                r = 36 + 24 * (1 - (1 - v) ** 2) + offset
+                return (
+                    shoulder + s * r * 0.94 * sin(a),
+                    189 + v * 53 + 7 * cos(a) ** 5,
+                    side * (3 + r * cos(a)),
+                )
+
+            rows = []
+            for j in range(17):
+                v = j / 16
+                span = 0.64 + 0.36 * sin(pi * v)
+                rows.append([point((i / 8 - 1) * span, v) for i in range(17)])
+            k.surface(rows, "Shadow")
+            for edge in (
+                rows[0],
+                rows[-1],
+                [r[0] for r in rows],
+                [r[-1] for r in rows],
+            ):
+                k.cord(rim, edge, 1.8, 6)
+            for x in (-0.68, 0.68):
+                for v in (0.18, 0.45, 0.77):
+                    k.orb(rim, *point(x, v, 1), 2.1, 2.1, 2.1, n=7)
+            if storm:
+                for shift in (-0.065, 0.065):
+                    k.cord(
+                        unit.jewel,
+                        [
+                            point(x + shift, v, 2.8)
+                            for x, v in [
+                                (0.21, 0.08),
+                                (-0.24, 0.49),
+                                (0.19, 0.44),
+                                (-0.19, 0.92),
+                            ]
+                        ],
+                        [0.5, 2.4, 2.4, 0.4],
+                        7,
+                    )
+            else:
+                for t in (1, 0.62):
+                    k.cord(
+                        rim,
+                        [
+                            point(x * t, 0.5 + 0.41 * t * y, 2.2)
+                            for x, y in [
+                                (0, -1),
+                                (0.48, 0),
+                                (0, 1),
+                                (-0.48, 0),
+                                (0, -1),
+                            ]
+                        ],
+                        1.3,
+                        6,
+                    )
+                k.orb("Gold", *point(0, 0.5, 2), 4, 5, 4, n=8)
+
+
+def horn(sign):
+    # A segmented horn with rings normal to its curved centreline.
+    def ring(t, extra):
+        a = t * 1.73
+        x, y = 39 + 26 * sin(a), 76 - 29 * (1 - cos(a))
+        r = 12 * (1 - t**1.58) + extra
+        return [
+            (
+                sign * (x + r * sin(a) * cos(b * tau / 16)),
+                y + r * cos(a) * cos(b * tau / 16),
+                13 + r * sin(b * tau / 16),
+            )
+            for b in range(16)
+        ]
+
+    k.surface([ring(j / 40, 0.05) for j in range(41)], "Shadow", True)
+    for i in range(8):
+        t = 0.11 + 0.103 * i
+        k.surface(
+            [ring(t - 0.024, 0.05), ring(t, 0.89), ring(t + 0.024, 0.06)],
+            "Brass" if i < 2 else "Onyx",
+            True,
+        )
+
+
+def mantle(unit, fold):
+    # Emboss interlocking chevrons along the cloak on both sides of the
+    # embroidered hammer. Subdivide each straight edge to follow the cloth.
+    def stroke(points, radius):
+        path = []
+        for (u, t), (v, h) in zip(points, points[1:]):
+            for i in range(13):
+                x, y, z = fold(u + (v - u) * i / 13, t + (h - t) * i / 13)[:3]
+                path.append((x, y, z - 4))
+        k.cord(unit.trim, path, radius, 6)
+
+    for s in (-1, 1):
+        stroke(
+            [
+                (s * 0.86, 0.08),
+                (s * 0.86, 0.84),
+                (s * 0.53, 0.92),
+                (s * 0.28, 0.86),
+                (0, 0.93),
+            ],
+            1.62,
+        )
+        for j in range(4):
+            t = 0.27 + 0.15 * j
+            stroke([(s * 0.86, t - 0.07), (s * 0.68, t), (s * 0.86, t + 0.07)], 1.42)
+            stroke([(s * 0.77, t - 0.065), (s * 0.60, t), (s * 0.77, t + 0.065)], 0.81)
+        stroke(
+            [
+                (s * 0.44, 0.65),
+                (0, 0.77),
+                (s * 0.26, 0.83),
+                (s * 0.44, 0.78),
+                (s * 0.23, 0.73),
+            ],
+            1.87,
+        )
+    for j in range(unit.rank + 1):
+        x, y, z = fold(0, 0.58 + 0.026 * j)[:3]
+        k.orb(unit.trim, x, y, z - 6, 4.5, 5.8, 3, n=8)

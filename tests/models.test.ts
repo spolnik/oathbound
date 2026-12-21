@@ -39,7 +39,9 @@ async function scene(path: string) {
           : /^Complexion(Rowan|Isolde)/.test(image.name)
             ? [1024, 1024]
             : image.name?.startsWith("Complexion") &&
-                (id <= 18 || realmUnit(id)?.race === "Elf")
+                (id <= 18 ||
+                  realmUnit(id)?.race === "Elf" ||
+                  realmUnit(id)?.race === "Dwarf")
               ? [768, 768]
               : [320, 320],
       );
@@ -96,13 +98,18 @@ test("all combatants have finite rest poses at game scale", async () => {
         "Cuirass",
         [4, 30, 39, 43, 56].includes(id) ? "Chainmail" : "Spaulder",
       ];
+      // Fur on these raised arms obscures the face during an axe swing.
+      if (id === 38 || id === 54)
+        expect([...embedded].some((name) => name.startsWith("Pelt"))).toBe(
+          false,
+        );
       if (id === 12) expected.push("Homespun", "Neckerchief");
       if (id === 15 || id === 18) expected.push("Cowl");
       if (id === 15) expected.push("BoneDread", "EnamelDread");
       if (realmUnit(id)) expected.push("Complexion", "Iris");
       if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63, 65, 66, 67].includes(id))
         expected.push("Tresses");
-      if ([2, 5, 10, 13, 55].includes(id)) expected.push("Pelt");
+      if ([2, 5, 10, 13, 35, 55].includes(id)) expected.push("Pelt");
       if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
       for (const prefix of expected)
@@ -115,7 +122,7 @@ test("all combatants have finite rest poses at game scale", async () => {
 });
 
 test("open faces keep the original head height and evenly map both cheeks", async () => {
-  const elfEyes: Buffer[] = [];
+  const realmEyes: Buffer[] = [];
   for (const id of [
     1,
     2,
@@ -150,13 +157,17 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     );
     expect(eyes?.material.map).toBeInstanceOf(Texture);
     const unit = realmUnit(id);
-    const elf = unit?.race === "Elf";
-    if (elf) {
-      // The old exporter copied the same pair of eyes onto all 13 elves.
+    const dwarf = unit?.race === "Dwarf";
+    const fitted = unit?.race === "Elf" || dwarf;
+    if (fitted) {
+      // The old exporter copied a single pair of eyes onto entire factions.
       const eyesPng = eyes!.material.map.userData.png;
       expect(Buffer.isBuffer(eyesPng), names[id]).toBe(true);
-      expect(elfEyes.some((png) => png.equals(eyesPng)), names[id]).toBe(false);
-      elfEyes.push(eyesPng);
+      expect(
+        realmEyes.some((png) => png.equals(eyesPng)),
+        names[id],
+      ).toBe(false);
+      realmEyes.push(eyesPng);
     }
     // Both corneas must be on the front hemisphere. Interpolating the
     // negative X eye from the rear UV seam puts it behind the skull.
@@ -209,9 +220,9 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       expect(position.getX(front[i])).toBeGreaterThan(
         position.getX(front[i - 1]),
       );
-    expect(front.length).toBeGreaterThan(id <= 18 || elf ? 110 : 50);
+    expect(front.length).toBeGreaterThan(id <= 18 || fitted ? 110 : 50);
     expect(eyeRow.length).toBeGreaterThan(30);
-    if ([1, 3, 6, 9].includes(id) || (elf && unit.stance === "seraph")) {
+    if ([1, 3, 6, 9].includes(id) || (fitted && unit.stance === "seraph")) {
       // These portraits have tapered jaws. Check the exported geometry
       // at a common height, regardless of vertex ordering or camera framing.
       const jaw = Array.from({ length: position.count }, (_, i) => i).filter(
@@ -224,9 +235,11 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       const halfWidth = (indices: number[]) =>
         Math.max(...indices.map((i) => Math.abs(position.getX(i)))) /
         (0.00265 * scale.head);
-      expect(halfWidth(eyeRow)).toBeLessThan(34);
-      expect(halfWidth(eyeRow)).toBeGreaterThan(31);
-      expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeLessThan(0.86);
+      expect(halfWidth(eyeRow)).toBeLessThan(dwarf ? 37 : 34);
+      expect(halfWidth(eyeRow)).toBeGreaterThan(dwarf ? 34 : 31);
+      expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeLessThan(
+        dwarf ? 0.9 : 0.86,
+      );
       expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeGreaterThan(0.7);
     }
     // Both cheeks get equal texel density. The middle of the face

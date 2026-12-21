@@ -900,7 +900,7 @@ def cape_material():
         gold = (
             np.array([0.66, 0.57, 0.45]) if idx != 12 else np.array([0.46, 0.32, 0.19])
         )
-    if fitting and fitting.elf:
+    if fitting and (fitting.elf or fitting.dwarf):
         if fitting.trim == "Iron":
             gold = np.array([0.59, 0.57, 0.56])
         else:
@@ -1063,6 +1063,8 @@ def cloak():
         cord(trim, [yoke(j / 64 - 1, t)[:3] for j in range(129)], 0.74, 5)
     if fitting and fitting.elf:
         fitting.leaf_mantle(fold)
+    elif fitting and fitting.dwarf:
+        fitting.rune_mantle(fold)
     if not fitting and idx not in (1, 9, 15):
         mantle_clasp(fold)
     if fitting and fitting.id >= 60:
@@ -1243,7 +1245,7 @@ def cloak():
                 cord(BRASS, [p[lane][:3] for p in tab], 0.84, 5)
             jewel(side * 47, 199, 46, 6, "Ruby")
         return
-    if fitting and fitting.leaf_collar:
+    if fitting and (fitting.leaf_collar or fitting.plate_collar):
         return
     if fitting and fitting.casting_hand:
         # The mage's pauldrons sit over the cape. Leave the brooch area
@@ -3425,7 +3427,7 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
     ]
     if fit:
         marks, centers, span = portrait_fit.calibrate(fit, stations)
-        if uid in portrait_fit.LETHWYN:
+        if uid in portrait_fit.LETHWYN or uid in portrait_fit.KARTH:
             # At eye level these brows sit close to the upper lid. Preserve
             # their original thickness across the curved brow ridge.
             eye = fit.lines[2]
@@ -3586,8 +3588,11 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
         [60, 76, 88, 103, 117, 131, 144, 151, 154],
         [9, 17, 25, 29, 30, 29, 26, 19, 10],
     )
+    if uid == 36:
+        # Keep the full twin runes at the sides of the shaved forehead.
+        width += 10*smooth((98-y)/16)
     mask = smooth((width + 5 - abs(x)) / 9) * smooth((1.42 - abs(a)) / 0.42)
-    start = {5: 65, 17: 92, 18: 85, 51: 86}.get(uid, 69)
+    start = {5: 65, 17: 92, 18: 85, 51: 86, 52: 90, 55: 89, 31: 58, 36: 57}.get(uid, 69)
     mask *= smooth((y - start) / 10) * smooth((155 - y) / 6)
     neck = (
         np.array([0.57, 0.363, 0.268, 1]) if rowan else np.array([0.55, 0.35, 0.28, 1])
@@ -3611,6 +3616,11 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
         shade += rough.normal(0, 0.026 + (uid == 5) * 0.021, y.shape)
         if uid in (8, 17):
             shade -= 0.28 * smooth((116 - y) / 12) * smooth((abs(a) - 0.86) / 0.73)
+        if uid in (31, 36):
+            # Extend weathering over the bald pate without repeating scars.
+            px = np.rint(fit.center[0] + 62 * np.sin(3 * a + y * 0.08)).astype(int)
+            py = np.rint(fit.lines[1] - 61 + 19 * np.cos(5 * a - y * 0.12)).astype(int)
+            shade += (colors[py, px, 0] - 0.53) * 0.39
         if uid == 5:
             # Stop before the background and ears in the frontal study.
             # Sample mottling from the forehead elsewhere on the shaved skull.
@@ -3621,7 +3631,7 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
             shade -= 0.08 * smooth((119 - y) / 16) * smooth((abs(a) - 0.86) / 0.73)
         if uid == 18:
             shade *= 0.78
-        if uid in portrait_fit.LETHWYN:
+        if uid in portrait_fit.LETHWYN or uid in portrait_fit.KARTH:
             # Fade the jaw before it wraps onto the reference's shadowed neck.
             mask *= 1 - smooth((y - 128) / 17) * smooth((abs(x) - 13) / 10)
             shade += 0.05 * np.exp(-(((y - 126) / 18) ** 2))
@@ -5762,9 +5772,9 @@ def chain_mail():
 
 
 def painted_material(name, base, pixels):
-    if (not fitting or fitting.elf) and name.startswith(
-        ("Cuirass", "Gorget", "Spaulder", "Harness", "Honed")
-    ):
+    if (
+        not fitting or fitting.elf or (fitting.dwarf and fitting.id != 55)
+    ) and name.startswith(("Cuirass", "Gorget", "Spaulder", "Harness", "Honed")):
         pixels = surfaces.battle_wear(pixels, 127 * idx + sum(map(ord, name)))
     masked = name.startswith(("Tresses", "Pelt"))
     h, w = pixels.shape[:2]

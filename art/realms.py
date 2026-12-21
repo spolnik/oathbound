@@ -89,6 +89,7 @@ GEMS = {
     **lethwyn.STONES,
     26: "2ef4a0",
     32: "43bcff",
+    35: "3284d0",
     36: "ff4512",
     38: "2472a6",
     41: "91ef49",
@@ -115,12 +116,15 @@ def solid(key, color, metal=0, glow=0):
 
 class Fitting:
     casting_hand = None
+    plate_collar = False
     leaf_mantle = lethwyn.mantle
+    rune_mantle = karth.mantle
     leaf_shield = lethwyn.shield
 
     def __init__(self, unit):
         self.__dict__.update(unit)
         self.rng = Random(586 + self.id)
+        self.plate_collar = self.id in TWO_HANDED
         self.dwarf = self.race == "Dwarf"
         if self.id in karth.BEARDS:
             self.hair = karth.BEARDS[self.id][0]
@@ -346,7 +350,7 @@ class Fitting:
         k.harness = k.painted_material(
             "Harness" + k.title, k.METAL, self.tint(surfaces.harness(i))
         )
-        if i in surfaces.FUR:
+        if i in surfaces.FUR and self.id not in TWO_HANDED:
             k.pelt = k.painted_material(
                 "Pelt" + k.title, k.WEAVE, surfaces.fibres(i, True)
             )
@@ -372,7 +376,9 @@ class Fitting:
                 14,
             )
             k.ring(self.trim, 0, 765, 0, 142, 95, 1.6, 14)
-        if self.id == 55:
+        if self.id in TWO_HANDED:
+            karth.spaulders(self)
+        if self.id in (35, 55):
             karth.royal_mantle(self)
         if self.elf:
             if self.leaf_collar:
@@ -394,7 +400,10 @@ class Fitting:
         if self.elf:
             lethwyn.face(self)
             return
-        w = 42 if self.dwarf else 43 if self.hob else 44
+        if self.dwarf:
+            karth.face(self)
+            return
+        w = 43 if self.hob else 44
         w += self.rng.uniform(-1.3, 1.3) - (1 if self.female else 0)
         jaw = 0.86 if self.female else 1.02
         if self.small:
@@ -409,8 +418,6 @@ class Fitting:
             1 if self.female else 0.88,
             28,
         )
-        if self.id == 55:
-            shape = Shape(w, 1.03, 2.8, 5.3, 10.1, 1.42, 0.86, 31)
         self.wide = w
         page, cell = self.face
         atlas = k.reference_sheet(f"realms/faces-{page}.webp")
@@ -500,12 +507,6 @@ class Fitting:
             * np.clip((gy - (0.18 if self.style != "bald" else 0.05)) * 11, 0, 1)
             * np.clip((0.69 - gy) * 15, 0, 1)
         )
-        if self.id in karth.BEARDS:
-            # Fade the portrait rim light before it can double across the temple.
-            weight *= np.clip((0.84 - abs(a)) * 4.3, 0, 1)
-            if self.id in (38, 54, 55):
-                # Keep the second painted brow stone off the forehead.
-                weight *= np.clip((gy - 0.284) * 28, 0, 1)
         if self.id in (40, 42, 43, 45, 59):
             # In the paintings metal rings overlap the cheek silhouette.
             # Blend these pixels out before the facial UV turns past the eye.
@@ -565,10 +566,7 @@ class Fitting:
         )
         for s in (-1, 1):
             k.surface(eye_grid(shape, s), iris)
-            if self.dwarf:
-                k.ear(s, w, mat)
-            else:
-                self.ear(s, w, mat)
+            self.ear(s, w, mat)
             if self.hob:
                 r = {42: 2.55, 59: 3.35, 40: 1.9, 45: 1.9}.get(
                     self.id, 2.5 if self.female else 3.45
@@ -876,6 +874,8 @@ class Fitting:
         hair = surfaces.fibres(3)
         hair[:, :, :3] *= surfaces.pigment(self.hair) / surfaces.pigment("976e45")
         hair[:, :, :3] = np.clip(0.81 * hair[:, :, :3], 0, 1)
+        if self.id in (33, 37):
+            hair[:, :, :3] *= np.array([0.78, 0.91, 0.96])
         if self.id == 55:
             hair[:, :, :3] *= np.array([0.89, 0.847, 0.81])
         self.braid_core = solid(
@@ -886,6 +886,9 @@ class Fitting:
         base = solid("Roots" + self.name, self.hair)
         if self.elf:
             lethwyn.hair(self, base)
+            return
+        if self.dwarf and self.female:
+            karth.coiffure(self, base)
             return
         if self.style == "crest":
             self.war_crest()
@@ -1169,6 +1172,9 @@ class Fitting:
         if self.elf:
             lethwyn.diadem(self)
             return
+        if self.dwarf and self.female:
+            karth.coronet(self)
+            return
         if uid == 52:
             karth.warden_helm()
             k.loft(
@@ -1250,7 +1256,7 @@ class Fitting:
                 )
             k.cord("Goose", [(0, 68, 46), (0, 89, 44)], [11, 4])
             return
-        if self.rank < 4 and uid != 35:
+        if self.rank < 4:
             return
         king = uid in KING
         alloy = "Onyx" if uid in (59, 54) else self.trim
@@ -1284,7 +1290,9 @@ class Fitting:
             2.3,
         )
         for s in (-1, 1):
-            if uid in (54, 58):
+            if uid == 54:
+                karth.horn(s)
+            elif uid == 58:
                 k.cord(
                     alloy,
                     [
@@ -1330,7 +1338,16 @@ class Fitting:
                     [3, 0.08],
                 )
         if uid in (38, 54):
-            karth.lozenge(0, 75, 49, 10, self.jewel, "Iron")
+            karth.lozenge(0, 75, 49, 10, self.jewel if uid == 38 else "Shadow", "Iron")
+            if uid == 54:
+                for s in (-1, 1):
+                    k.cord(
+                        "Iron",
+                        [(s * 5, 72, 54), (s * 2, 76, 55), (s * 5, 79, 54)],
+                        1,
+                        5,
+                    )
+                k.cord("Iron", [(0, 67, 53), (0, 84, 54)], 0.86, 5)
             return
         k.jewel(0, 77, 49, 10 if king else 7, self.jewel)
 
@@ -1357,6 +1374,8 @@ class Fitting:
             x, y, z = k.offset_stance(p, bone)
             if self.elf and bone == "Head":
                 return lethwyn.contour((x, y, z), self.female)
+            if self.dwarf and self.female and bone == "Head":
+                x *= 1 - 0.086 * min(1, max(0, (202 - y) / 43))
             factor = head if bone == "Head" else width
             height = body if bone != "Head" else head
             if bone == "Head" and y > 164:
