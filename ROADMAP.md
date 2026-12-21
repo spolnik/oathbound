@@ -321,9 +321,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Rebuilt [both gauntlets for 11 one-handed axe fighters](docs/model-review.md#single-handed-axes) and adjusted the elbow through impact. Checked Gareth and Corvin up close, reviewed turns and skill poses for all 11, and checked grip coverage and wrist clearance on exported models. Passed 651 unit tests, 13 browser scenarios and the production build ([ee1b1d7](https://github.com/spolnik/oathbound/commit/ee1b1d7)).
 
+- [x] Graphics 4 · Gave [all six campaign regions](docs/highlands.md#six-campaign-regions) their own terrain, 3D bridges and wildlife. Added worn roads, foam around rocks, ice shelves and drifting lava crust. Verified crossing clearance on three map sizes, delayed and missing art, graphics recovery and saved campaigns. Passed 653 unit tests, 31 browser scenarios and the production build ([c3d4b7b](https://github.com/spolnik/oathbound/commit/c3d4b7b)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
+- [ ] Graphics 4 · Extend the art and movement to summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
 
 - [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
