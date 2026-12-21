@@ -900,6 +900,13 @@ def cape_material():
         gold = (
             np.array([0.66, 0.57, 0.45]) if idx != 12 else np.array([0.46, 0.32, 0.19])
         )
+    if fitting and fitting.elf:
+        if fitting.trim == "Iron":
+            gold = np.array([0.59, 0.57, 0.56])
+        else:
+            gold *= np.array([0.87, 0.82, 0.76])
+        # Finer warp and weft between the raised threads on the yoke.
+        silk[:, :, :3] *= (0.83 + 0.07 * np.cos(1021 * x) * np.sin(1506 * y))[..., None]
     if fitting and sum(color) > 1.85:
         gold = np.array([0.51, 0.285, 0.08])
     if idx in (1, 9) and not fitting:
@@ -3379,20 +3386,21 @@ def ear(s, w, mat):
     surface(rings, mat, True)
 
 
-def studio_portrait(rows):
+def studio_portrait(rows, uid, shape, *, fit=None, path=None):
     """Match the frontal references to the turned sculpt and curved corneas."""
     import numpy as np
 
-    fit = portrait_fit.COMPANY.get(idx)
-    if idx in (17, 18):
-        path = BASE / "public" / "flame-and-shadow.webp"
-    else:
-        path = BASE / "art" / ("company-heads.png" if fit else "archers.png")
+    if path is None:
+        fit = portrait_fit.COMPANY.get(uid)
+        if uid in (17, 18):
+            path = BASE / "public" / "flame-and-shadow.webp"
+        else:
+            path = BASE / "art" / ("company-heads.png" if fit else "archers.png")
     source = bpy.data.images.load(str(path), check_existing=True)
     pixels = np.empty(source.size[0] * source.size[1] * 4, dtype=np.float32)
     source.pixels.foreach_get(pixels)
     colors = pixels.reshape(source.size[1], source.size[0], 4)[::-1]
-    rowan = idx == 1
+    rowan = uid == 1
     stations = [
         51,
         70,
@@ -3417,6 +3425,12 @@ def studio_portrait(rows):
     ]
     if fit:
         marks, centers, span = portrait_fit.calibrate(fit, stations)
+        if uid in portrait_fit.LETHWYN:
+            # At eye level these brows sit close to the upper lid. Preserve
+            # their original thickness across the curved brow ridge.
+            eye = fit.lines[2]
+            marks[4] = eye - fit.pupil * (0.46 if shape.jaw < 0.9 else 0.49)
+            marks[3] = eye - fit.pupil * 1.04
     elif rowan:
         marks = [
             10,
@@ -3515,7 +3529,7 @@ def studio_portrait(rows):
         dx = np.interp(u, [0, 4.24, 7.65, 11.3, 15, 18.42, 22.35, 26, 29, 33, 38], span)
         # Keep the nasal floor aligned with the actual alar wings.
         if fit:
-            dx = portrait_fit.pigment(fit, SHAPES[idx], u, y, dx)
+            dx = portrait_fit.pigment(fit, shape, u, y, dx)
         else:
             dx *= 1 + (0.06 if rowan else 0.07) * np.exp(
                 -(((y - 119) / 5.7) ** 2) - (u / 10) ** 4
@@ -3573,7 +3587,7 @@ def studio_portrait(rows):
         [9, 17, 25, 29, 30, 29, 26, 19, 10],
     )
     mask = smooth((width + 5 - abs(x)) / 9) * smooth((1.42 - abs(a)) / 0.42)
-    start = {5: 65, 17: 92, 18: 85}.get(idx, 69)
+    start = {5: 65, 17: 92, 18: 85, 51: 86}.get(uid, 69)
     mask *= smooth((y - start) / 10) * smooth((155 - y) / 6)
     neck = (
         np.array([0.57, 0.363, 0.268, 1]) if rowan else np.array([0.55, 0.35, 0.28, 1])
@@ -3585,23 +3599,19 @@ def studio_portrait(rows):
         - 0.33 * np.exp(-(((y - 156) / 11) ** 2))
         - 0.07 * np.cos(5 * a)
         + 0.051 * np.sin(0.27 * y + 2.7 * a)
-        + np.random.default_rng(idx).normal(0, 0.024, y.shape)
+        + np.random.default_rng(uid).normal(0, 0.024, y.shape)
     )
     if fit:
         # Keep the weathering continuous over the bare scalp and nape.
         # Irregular low-frequency skin mottling avoids visible rings in profile.
-        rough = np.random.default_rng(idx)
+        rough = np.random.default_rng(uid)
         shade = 1 - 0.34 * np.exp(-(((y - 157) / 12) ** 2)) + 0.035 * np.cos(a * 2)
         shade += 0.024 * np.sin(3 * a + y * 0.04) * np.cos(8 * a + 0.12 * y)
         shade += 0.019 * np.sin(11 * a + y * 0.36) * np.sin(17 * a - 0.25 * y)
-        shade += rough.normal(0, 0.026 + (idx == 5) * 0.021, y.shape)
-        if idx in (8, 17):
-            shade -= (
-                0.28
-                * smooth((116 - y) / 12)
-                * smooth((abs(a) - 0.86) / 0.73)
-            )
-        if idx == 5:
+        shade += rough.normal(0, 0.026 + (uid == 5) * 0.021, y.shape)
+        if uid in (8, 17):
+            shade -= 0.28 * smooth((116 - y) / 12) * smooth((abs(a) - 0.86) / 0.73)
+        if uid == 5:
             # Stop before the background and ears in the frontal study.
             # Sample mottling from the forehead elsewhere on the shaved skull.
             mask *= smooth((32 - abs(x)) / 7)
@@ -3609,8 +3619,12 @@ def studio_portrait(rows):
             py = np.rint(476 + 19 * np.cos(5 * a - y * 0.11)).astype(int)
             shade += (colors[py, px, 0] - 0.6) * 0.39
             shade -= 0.08 * smooth((119 - y) / 16) * smooth((abs(a) - 0.86) / 0.73)
-        if idx == 18:
+        if uid == 18:
             shade *= 0.78
+        if uid in portrait_fit.LETHWYN:
+            # Fade the jaw before it wraps onto the reference's shadowed neck.
+            mask *= 1 - smooth((y - 128) / 17) * smooth((abs(x) - 13) / 10)
+            shade += 0.05 * np.exp(-(((y - 126) / 18) ** 2))
     base = np.broadcast_to(neck, portrait.shape).copy()
     base[:, :, :3] *= shade[..., None]
     skin = mix(base, portrait, mask[..., None])
@@ -3640,7 +3654,7 @@ def studio_portrait(rows):
         np.where(u < 160, -15, 15) + (u % 160 - 79.5) * 7.35 / 79.36,
         102.77 + (v - 159.5) * 22 / 320,
     )
-    gain = 1.34 if idx in (17, 18) else 1.48 if fit else 1.66
+    gain = 1.34 if uid in (17, 18) else 1.48 if fit else 1.66
     eyes[:, :, :3] = np.clip(eyes[:, :, :3] * gain, 0, 1)
     # Reserve a separate UV for lashes, away from eye highlights.
     eyes[0:16, :, :3] = (0.105, 0.048, 0.036)
@@ -3687,7 +3701,7 @@ def face():
     shape = SHAPES[idx]
     w = shape.width
     rows = list(head_grid(shape, EXPRESSIONS.get(idx), close=True))
-    mat, eyes_material = studio_portrait(rows)
+    mat, eyes_material = studio_portrait(rows, idx, shape)
     for sign in (-1, 1):
         lens = eye_grid(shape, sign, close=True)
         surface(lens, eyes_material)
@@ -3938,8 +3952,8 @@ def plait(x, y, z, length, w, slant=0):
             (1774 * (0.125 + 0.25 * j), 399, 78, 376),
         )
         groom(fiber_mat, path, widths, 7)
-        if idx == 1 and not fitting:
-            # Fine, irregular filaments wrap over the copper locks.
+        if (idx == 1 and not fitting) or (fitting and fitting.id in (19, 23)):
+            # Fine, irregular filaments wrap over the plaited locks.
             for lane in range(8):
                 guide = []
                 for i, (px, py, pz) in enumerate(path):
@@ -5748,7 +5762,7 @@ def chain_mail():
 
 
 def painted_material(name, base, pixels):
-    if not fitting and name.startswith(
+    if (not fitting or fitting.elf) and name.startswith(
         ("Cuirass", "Gorget", "Spaulder", "Harness", "Honed")
     ):
         pixels = surfaces.battle_wear(pixels, 127 * idx + sum(map(ord, name)))

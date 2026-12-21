@@ -119,6 +119,8 @@ Use the reference image ONLY for character, armor, faces and style. Repaint a SQ
 
 ## The three castles
 
+See [Lethwyn portrait workshop](lethwyn-heads.md) for the two high-resolution studies, source paintings, exact prompts, landmark calibration and Blender rebuild. The 13 elves use a 768 × 768 complexion and a 320 × 320 map for their own eyes and lashes.
+
 The [painting log](realm-art.md) records the prompts and public paths for all 18 original WebP assets. Use the zero-based sheet and cell pairs in src/realms.json. Full paintings normally use four columns. Sheet 9 has two and sheet 10 holds the three kings. Portraits use a four-by-three grid, except sheet 3 with three columns and two rows.
 
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python art/realms.py`. Append `-- 27 37 47` for selected GLBs. A full export also generates Lethwyn.blend, Karth.blend and Cinderclan.blend in .cache. Reopen them, check the packed images and review the exported turns before copying the packed scenes to art. The existing Company.blend owns the original humanoids. Ashwing.blend owns the dragon.

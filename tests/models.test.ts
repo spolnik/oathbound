@@ -23,6 +23,7 @@ async function scene(path: string) {
   );
   // Node has no image decoder. Check the packed PNG here and exercise
   // Three's real image decoding in the gallery browser test.
+  const id = Number(path.split("/")[1]);
   const loader = new GLTFLoader().register((parser) => ({
     name: "CheckEmbeddedFace",
     async loadTexture(index) {
@@ -38,11 +39,14 @@ async function scene(path: string) {
           : /^Complexion(Rowan|Isolde)/.test(image.name)
             ? [1024, 1024]
             : image.name?.startsWith("Complexion") &&
-                /^knights\/(?:[0-9]|1[0-8])$/.test(path)
+                (id <= 18 || realmUnit(id)?.race === "Elf")
               ? [768, 768]
               : [320, 320],
       );
-      return new Texture();
+      const texture = new Texture();
+      if (image.name?.startsWith("Iris"))
+        texture.userData.png = Buffer.from(data.buffer);
+      return texture;
     },
   }));
   return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
@@ -111,6 +115,7 @@ test("all combatants have finite rest poses at game scale", async () => {
 });
 
 test("open faces keep the original head height and evenly map both cheeks", async () => {
+  const elfEyes: Buffer[] = [];
   for (const id of [
     1,
     2,
@@ -144,6 +149,15 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       (o): o is Mesh => o instanceof Mesh && o.material.name.startsWith("Iris"),
     );
     expect(eyes?.material.map).toBeInstanceOf(Texture);
+    const unit = realmUnit(id);
+    const elf = unit?.race === "Elf";
+    if (elf) {
+      // The old exporter copied the same pair of eyes onto all 13 elves.
+      const eyesPng = eyes!.material.map.userData.png;
+      expect(Buffer.isBuffer(eyesPng), names[id]).toBe(true);
+      expect(elfEyes.some((png) => png.equals(eyesPng)), names[id]).toBe(false);
+      elfEyes.push(eyesPng);
+    }
     // Both corneas must be on the front hemisphere. Interpolating the
     // negative X eye from the rear UV seam puts it behind the skull.
     const sockets = new Box3().setFromBufferAttribute(
@@ -195,10 +209,10 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       expect(position.getX(front[i])).toBeGreaterThan(
         position.getX(front[i - 1]),
       );
-    expect(front.length).toBeGreaterThan(id <= 18 ? 110 : 50);
+    expect(front.length).toBeGreaterThan(id <= 18 || elf ? 110 : 50);
     expect(eyeRow.length).toBeGreaterThan(30);
-    if ([1, 3, 6, 9].includes(id)) {
-      // These four portraits have tapered jaws. Check the exported geometry
+    if ([1, 3, 6, 9].includes(id) || (elf && unit.stance === "seraph")) {
+      // These portraits have tapered jaws. Check the exported geometry
       // at a common height, regardless of vertex ordering or camera framing.
       const jaw = Array.from({ length: position.count }, (_, i) => i).filter(
         (i) =>

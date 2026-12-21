@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.4/10**. The four [Graphics 1 reviews](#graphics-1) and 15 [Company reviews](#graphics-4-company) use a stricter standard for portrait likeness. The other 49 still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.2/10**. The four [Graphics 1 reviews](#graphics-1), 15 [Company reviews](#graphics-4-company) and 13 [Lethwyn reviews](#graphics-4-lethwyn) use a stricter standard for portrait likeness. The other 36 still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -31,16 +31,16 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Ashwing | 9.5 | 9.4 | 9.5 | Overlapping bronze plates turn with the throat. The veins fan out from armored wing joints, and the mouth glows between the teeth as the jaw opens. | The wings stand more upright and the tail curls more tightly than in the painting. |
 | Flamus | 8.1 | 7.5 | 7.9 | Fiery curls taper above the nape. The glowing eyes and jeweled band stay aligned on the turn. | The chin is rounder and the expression more relaxed than the painting. |
 | Malrec | 8.0 | 8.2 | 8.1 | Sunken cheeks, dark sockets and green eyes stand out under the purple hood. The diamond trim continues down the back. | The hood peak sits too high and the gold edging is too even. |
-| Lethiel | 8.7 | 8.7 | 8.7 | The copper plait, temple leaves and green scale tips give her bow side a recognizable outline. | Her braid is smoother at the hairline than in the painting. |
-| Oryn | 8.6 | 8.5 | 8.6 | Raised scales and green clasps stand out above the shield. The sweep of dark hair breaks up the brow. | The painted shoulder plates overlap further across the chest. |
-| Nimue | 8.8 | 8.9 | 8.8 | The silver bob now curls continuously around the nape, picking up lavender from the mantle. | The front strands are straighter than the loose waves in the painting. |
-| Talan | 8.6 | 8.7 | 8.6 | The pinned knot has a visible coil and a silver tie above the navy mantle. | His straight black hair hides the upper mantle ornament from behind. |
-| Eirwen | 8.7 | 8.7 | 8.7 | The plait follows the temples and runs down one shoulder. The blue shield keeps its bright edge in stance. | The ends of her hair are quite stiff across the back of the collar. |
-| Faelar | 8.6 | 8.6 | 8.6 | Brass cuffs pick out individual locs against the amber armor. His quiver clears the leaf tips. | His hair is still less full at the temples than the painted locs. |
-| Sylra | 8.8 | 8.7 | 8.8 | The burgundy waves pick up the red of the dark blade-shaped shoulder plates. | She could use more volume near the temples and larger waves at the tips. |
-| Ithil | 8.7 | 8.7 | 8.7 | The white beard ends at the chin, clearing the engraved collar. His silver locks carry into the back view. | The beard still has a fairly solid lower edge and could show more grey. |
-| Vaelis | 9.0 | 9.0 | 9.0 | A raised crescent and silver leaves stand out over the white hair. The blue gems echo her earrings. | The moon and side leaves are a little heavier than in the painting. |
-| Caladren | 8.9 | 8.8 | 8.9 | Individual rays frame the sun at the brow. The green leaf tips separate his hair from his bright armor. | The back of the diadem gets lost against the hair in strong light. |
+| Lethiel | 7.7 | 7.9 | 7.8 | Her freckles, hazel eyes and narrow chin are distinct at eye level. The copper braid now crosses the shoulder on the same side as the painting. | The rear hair falls too straight and loose curls conceal some temple leaves. |
+| Oryn | 7.7 | 7.6 | 7.7 | The light eyes and squared jaw stand out under an asymmetric forelock. Rear embroidery sits between the shoulder scales. | The dark fringe is longer than in the portrait and its ends look stiff. |
+| Nimue | 7.9 | 8.0 | 7.9 | The swept bob clears her violet eyes and the cheek blends smoothly into the jaw. Silver threads stand out on the purple mantle. | The lower edge of the bob looks sparse at the nape. |
+| Talan | 7.6 | 7.5 | 7.6 | A furrowed brow, slate eyes and hooked side locks frame his face. A silver tie separates the topknot and the two rear braids. | The hairline is too straight. The mantle covers more mail than it does in the painting. |
+| Eirwen | 7.6 | 7.7 | 7.6 | Blue eyes and warm cheeks sit between soft golden strands. Her braid falls clear of the shield. | The braiding at the temples disappears under the waves. |
+| Faelar | 7.8 | 7.9 | 7.8 | The lower nasal bridge, amber eyes and broader mouth match his painting. Gold cuffs wrap the locs behind the quiver. | The rows above his forehead are too regular and need more variation. |
+| Sylra | 7.7 | 7.9 | 7.8 | The wine-colored eyes, dark lips and auburn waves carry the palette around both sides of the head. | Her rear waves are tighter than the wild locks in the painting. |
+| Ithil | 7.6 | 7.6 | 7.6 | The forehead lines and lower lids convey age. His short silver beard clears the emerald collar. | The beard and swept front hair are both too bright and evenly combed. |
+| Vaelis | 8.0 | 8.1 | 8.0 | The ice-blue irises, soft lips and tapered chin sit beneath the crescent. Rear twists flank the quiver. | Hair looks too white under the gallery lights. The silver crescent is heavier than in the painting. |
+| Caladren | 7.7 | 7.8 | 7.7 | Individual rays frame a stern brow. The angled cheek and sunlit braid catch the light as he turns. | The green and gold shoulder plates are more saturated than the painting. |
 | Borin | 8.1 | 8.5 | 8.3 | Copper waves continue from his forehead over the shoulders, with a longer braid in the middle of his beard. | The front sweep is too regular and the painting has a rougher fur collar. |
 | Svala | 8.2 | 8.3 | 8.2 | The swept braids sit above the purple bow arm. | Hair detail is hard to read from the dark side. |
 | Durgan | 8.2 | 8.4 | 8.3 | His black beard follows the chin and gathers into three short bronze-bound tails. | The sideburns cut a sharp edge under the ears and the dark braids merge in shade. |
@@ -61,9 +61,9 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Grib | 8.2 | 8.0 | 8.1 | His white beard stays clear of the staff and pointed ears. | The beard hides some of the mouth and chest ornaments. |
 | Veska | 8.6 | 8.6 | 8.6 | The gold crown and sweeping locks follow the wide ear line. | The cape motif is simpler than the painted embroidery. |
 | Rhaz | 8.5 | 8.4 | 8.5 | Dark hair and gold spikes frame a vivid red axe fighter. | The cheek strands and tusks compete in profile. |
-| Naeris | 8.9 | 8.9 | 8.9 | Fine thorns and turquoise stones continue around the dark hair. The green-black mantle frames her staff. | The circlet is brighter than the blackened metal in the portrait. |
-| Aelthorn | 8.7 | 8.7 | 8.7 | Swept silver hair leaves his forehead bare. Ruby pins and a red mantle distinguish him from the king. | The plates catch a strong orange reflection in the Gallery. |
-| King Aurelion | 9.1 | 9.1 | 9.1 | Tall gold branches frame the emerald. The embossed shield tree and embroidered white mantle identify him from opposite sides. | The gold shoulder plates still dominate the darker green tones in the painting. |
+| Naeris | 7.8 | 8.0 | 7.9 | Her green eyes stay distinct beneath the crown of thorns. Deep teal cloth frames her staff from behind. | The circlet catches more light than the blackened branches in the painting. |
+| Aelthorn | 7.6 | 7.7 | 7.6 | Dark red irises sit inside shadowed sockets. Silver locks with plain metal cuffs contrast with the crimson cloak. | His hair rises too high off the brow and the armor reads as copper in some views. |
+| King Aurelion | 8.2 | 8.1 | 8.2 | The original royal portrait gives him a broad jaw and mature features. Paired braids and gold branches frame the emerald wreath. | His crown is taller than in the painting and the white shoulder drape needs more volume. |
 | Rune Warden | 7.9 | 8.6 | 8.2 | The round iron bowl has raised ribs, studs and a bronze motif between them above dark overlapping neck plates. | The metal looks cleaner than in the painting. The cheek guards could flare outward more. |
 | Haldra | 8.3 | 8.3 | 8.3 | Purple cloth and a jeweled circlet pick up the staff light. | Her white hair needs the wild volume of the illustration. |
 | Vorn | 8.6 | 8.7 | 8.6 | Dark horns frame the red mane. Shorter knotted braids and copper whiskers sit clear of the axe grip. | His shoulder fur still looks too pale at the back and the horns lack the painted ridges. |
@@ -122,3 +122,9 @@ I watched Hawkeye, Ruby sight, Winter’s claim and Mountain blood in the Galler
 I compared all 15 remaining Company figures against their illustrations at the front, back, profiles and intermediate angles. Eleven have newly fitted face maps and four wear enclosed helmets. I checked the [face studies](company-heads.md) at eye level, reviewed the cloak fastenings from behind and played a skill for each character. The scores use the same criteria as Graphics 1.
 
 I adjusted the pigment boundary on Osric’s scalp, filled the gaps at Elara’s temples and exposed Darius’s engraved shoulder caps. The updated packed Blender scene reopened with all 18 characters and 157 images. Seraph and the summon relic share the engraved helmet geometry.
+
+## Graphics 4 Lethwyn
+
+The earlier reassessment overstated the accuracy of the eyes, brow angles and cheek contours. The earlier exporter reused one iris map across the faction. I used [individual landmarks](lethwyn-heads.md) on two new frontal studies and the original royal portrait. All 13 models now have their own eye maps.
+
+I reviewed heads and full figures at 45° intervals, intermediate angles, both profiles, the nape and close-ups. The second pass corrected the raised brows and curled mouths. The final pass rounded the nasal tips, extended the earlobes and secured the earrings. I checked the skill previews, desktop and touch Battle stance and the royal defense at Lethwyn Palace. The packed scene reopened in Blender with 13 collections and 108 images.

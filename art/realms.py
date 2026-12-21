@@ -391,20 +391,23 @@ class Fitting:
 
     def face_mesh(self):
         k.joint("Head", "Spine", (0, 164, 0))
-        w = 37 if self.elf else 42 if self.dwarf else 43 if self.hob else 44
+        if self.elf:
+            lethwyn.face(self)
+            return
+        w = 42 if self.dwarf else 43 if self.hob else 44
         w += self.rng.uniform(-1.3, 1.3) - (1 if self.female else 0)
-        jaw = 0.86 if self.female else 0.96 if self.elf else 1.02
+        jaw = 0.86 if self.female else 1.02
         if self.small:
             jaw = 0.78
         shape = Shape(
             w,
             jaw,
-            1.4 if self.elf else 2.4,
+            2.4,
             2.1 if self.female else 4.1,
-            9.1 if self.elf else 14.8 if self.small else 11.6,
-            0.92 if self.elf else 1.46 if self.small else 1.24,
+            14.8 if self.small else 11.6,
+            1.46 if self.small else 1.24,
             1 if self.female else 0.88,
-            24 if self.elf else 28,
+            28,
         )
         if self.id == 55:
             shape = Shape(w, 1.03, 2.8, 5.3, 10.1, 1.42, 0.86, 31)
@@ -471,9 +474,6 @@ class Fitting:
             # Use real forehead skin above the temple, never an ear or sky.
             px *= np.interp(gy, [0, 0.13, 0.29, 0.36, 1], [0.28, 0.52, 0.87, 1, 1])
             py = np.maximum(py, eye - spacing * 1.53)
-        if self.elf:
-            # Stay within the hairline of the painting above the outer brow.
-            px *= np.interp(gy, [0, 0.24, 0.31, 0.36, 1], [0.3, 0.55, 0.80, 1, 1])
         face = read(px * spacing / 15, py)
         if self.style in ("bald", "crest"):
             # The forehead can contain runes or a helmet. Use the cheek tone
@@ -513,15 +513,6 @@ class Fitting:
                 gy, [0, 0.37, 0.49, 0.62, 0.7, 1], [0.87, 0.87, 0.72, 0.73, 0.90, 0.90]
             )
             weight *= np.clip((limit - abs(a)) * 4.6, 0, 1)
-        if self.elf:
-            # End the projection at skin before the temple or ear picks up
-            # painted rim light from adjacent hair.
-            limit = np.interp(
-                gy, [0, 0.33, 0.41, 0.58, 0.7, 1], [0.68, 0.77, 0.78, 0.64, 0.72, 0.85]
-            )
-            weight *= np.clip((limit - abs(a)) * 5, 0, 1)
-            if self.id in (27, 28, 49, 51):
-                weight *= np.clip((gy - 0.268) * 27, 0, 1)
         color = face * weight[..., None] + skin * shade[..., None] * (
             1 - weight[..., None]
         )
@@ -570,7 +561,7 @@ class Fitting:
         iris = k.painted_material(
             "Iris" + self.name,
             k.VISAGE,
-            surfaces.iris(13 if self.small or self.hob else 1 if self.elf else 10),
+            surfaces.iris(13 if self.small or self.hob else 10),
         )
         for s in (-1, 1):
             k.surface(eye_grid(shape, s), iris)
@@ -611,7 +602,7 @@ class Fitting:
                 y = 110 - lift * t**0.86 + (16 if self.small else 13) * h * thick
                 z = 10 - 18 * t + (7 * cos(a) + rim - 2) * thick
                 light = 0.15 + 0.09 * cos(a) + 0.145 * rim + 0.14 * t
-                if self.elf or self.id in (40, 42, 43, 45, 59):
+                if self.id in (40, 42, 43, 45, 59):
                     # An arched upper rim with a secondary fold in the bowl.
                     y -= (8 if self.small else 4) * sin(t * pi)
                     fold = exp(-(((h - 0.36 + 0.7 * t) / 0.15) ** 2)) * max(0, cos(a))
@@ -1364,6 +1355,8 @@ class Fitting:
 
         def transform(p, bone):
             x, y, z = k.offset_stance(p, bone)
+            if self.elf and bone == "Head":
+                return lethwyn.contour((x, y, z), self.female)
             factor = head if bone == "Head" else width
             height = body if bone != "Head" else head
             if bone == "Head" and y > 164:

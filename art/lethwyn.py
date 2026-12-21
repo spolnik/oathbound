@@ -1,9 +1,145 @@
 """Lethwyn hair guides, botanical metalwork and insignia for the realm rigs."""
 
-from math import cos, sin, tau, pi
+from math import cos, sin, tau, pi, exp
 from random import Random
 
 import knights as k
+from human_head import Shape, Expression, eye_grid, head_grid
+from portrait_fit import LETHWYN
+
+# Origin of the eye line and head joint stay fixed through all face changes.
+# Temple span, jaw taper, chin, brow, nasal bridge, nostrils, lips, neck.
+FACES = {
+    19: Shape(37.1, 0.784, 1.04, 1.72, 9.18, 0.89, 1.08, 22.2),
+    20: Shape(38.4, 0.925, 1.6, 3.05, 10.1, 0.96, 0.91, 24.9),
+    21: Shape(36.8, 0.792, 0.61, 1.37, 8.67, 0.85, 1.13, 22.1),
+    22: Shape(39.2, 0.957, 2.2, 3.84, 10.65, 1, 0.86, 25.6),
+    23: Shape(37.6, 0.81, 0.78, 1.44, 8.72, 0.87, 1.04, 22.4),
+    24: Shape(39.4, 0.946, 1.47, 3.53, 8.78, 1.18, 1.26, 26),
+    25: Shape(36.8, 0.777, 1.21, 2.11, 9.55, 0.91, 0.97, 22),
+    26: Shape(38.8, 0.924, 1.46, 4.12, 11.6, 1.09, 0.76, 25),
+    27: Shape(37.3, 0.802, 0.84, 1.56, 9.78, 0.88, 1.16, 22.6),
+    28: Shape(39, 0.923, 1.85, 3.49, 10.55, 0.97, 0.91, 25.3),
+    49: Shape(37.2, 0.795, 1.08, 2.07, 9.41, 0.87, 1.12, 22.4),
+    50: Shape(38.3, 0.905, 1.8, 3.74, 10.36, 0.96, 0.92, 24.6),
+    51: Shape(39.3, 0.977, 2.07, 3.96, 10.3, 1.02, 0.87, 26.1),
+}
+# Keep the severity of the painted expressions in the relaxed pose.
+LOOKS = {
+    19: Expression(-0.91, -1.7, -1.26, -0.16),
+    20: Expression(-1.16, -1.6, -1.49, 0.12),
+    21: Expression(-1.06, -1.19, -1.13, 0.17),
+    22: Expression(-0.58, -1.64, -1.72),
+    23: Expression(-0.87, -1.79, -0.98, -0.21),
+    24: Expression(-0.94, -1.61, -1.72),
+    25: Expression(-0.57, -1.17, -1.23, -0.14),
+    26: Expression(-0.91, -1.45, -1.58),
+    27: Expression(-1.03, -1.54, -1.12),
+    28: Expression(-0.84, -1.56, -1.62, 0.12),
+    49: Expression(-0.78, -1.37, -1.3, 0.15),
+    50: Expression(-0.55, -1.32, -1.68, -0.15),
+    51: Expression(-0.56, -1.27, -1.49),
+}
+
+
+def face(unit):
+    uid = unit.id
+    shape = FACES[uid]
+    unit.wide = shape.width
+    rows = list(head_grid(shape, LOOKS[uid], close=True))
+    # Ease the abrupt transition from cheekbone to the ascending ramus
+    # beneath the ear. Keep the front loops and orbital surfaces untouched.
+    for row in rows:
+        t = row[0][4]
+        if 110 < t < 142:
+            for i, (x, y, z, a, _) in enumerate(row):
+                blend = sin(pi * (t - 110) / 32) ** 2 * min(1, max(0, (22 - z) / 18))
+                radius = shape.width * (1 - (1 - shape.jaw * 0.918) * (t - 110) / 32)
+                row[i] = (x + (radius * sin(a) - x) * blend, y, z, a, t)
+    sheet = "lethwyn-dawn.png" if unit.female else "lethwyn-dusk.png"
+    path = k.BASE / "art" / sheet
+    if uid == 51:
+        path = k.BASE / "public" / "realms" / "faces-3.webp"
+    skin, iris = k.studio_portrait(rows, uid, shape, fit=LETHWYN[uid], path=path)
+    for sign in (-1, 1):
+        lens = eye_grid(shape, sign, close=True)
+        k.surface(lens, iris)
+        k.eyelashes(lens[0], sign, iris)
+        ear(unit, sign, skin)
+
+
+def contour(p, female):
+    # Fit the hair, diadem and ears with the temples. Preserve the existing
+    # position of the curls and plaits where they drape over the collar.
+    x, y, z = p
+    top = min(1, max(0, (200 - y) / 47))
+    side = min(1, max(0, (abs(x) - 12) / 17))
+    taper = (0.052 + 0.051 * side) if female else (0.018 + 0.024 * side)
+    # Give the lower cheek a continuous arc into the chin, avoiding a
+    # hollow below the zygoma. Ease out in front of the ear.
+    jaw = exp(-(((y - 135) / 11) ** 2)) * min(1, max(0, (z - 9) / 20))
+    x *= (1 - top * taper) * (1 + (0.078 if female else 0.025) * jaw)
+    # Round off the point in profile without changing nostril spacing.
+    tip = exp(-((x / 6.5) ** 2) - ((y - 116) / 5.1) ** 2)
+    if z > 42:
+        z -= min(1, (z - 42) / 5) * tip * (1.12 if female else 1.8)
+    return (x, y, z)
+
+
+def ear(unit, s, mat):
+    """Fold the helix into a swept tip. Keep the bowl in front of the hair."""
+    w = unit.wide
+    length = 30 if unit.female else 32
+    lift = {19: 23, 21: 21, 24: 19, 27: 20, 49: 26, 51: 28}.get(unit.id, 24)
+
+    # The complexion strip is horizontal. The old constant U discarded
+    # the shadows in the concha and the highlight on the rim.
+    def point(t, a):
+        h, c = sin(a), cos(a)
+        front = max(c, 0)
+        thick = (1 - t) ** 0.74
+        rim = exp(-(((abs(h) - 0.82) / 0.19) ** 2))
+        inner = exp(-(((h - 0.3 + 0.71 * t) / 0.18) ** 2))
+        root = exp(-(((t - 0.43) / 0.16) ** 2) - ((h + 0.03) / 0.38) ** 2)
+        x = w - 9 + length * t
+        y = 111 - lift * t**0.94 + 14 * h * thick - 2.6 * sin(pi * t)
+        # Roll the lower rim down into the lobe where it meets the skull.
+        lobe = exp(-(((t - 0.34) / 0.19) ** 2))
+        y += lobe * (3.25 + 4.35 * h)
+        z = (
+            10
+            - 16 * t
+            + 3 * t**3
+            + thick * (6.9 * c + (5.3 * rim + 3.1 * inner - 3.1 * root) * front**0.34)
+        )
+        light = 0.29 + 0.108 * c + 0.463 * rim + 0.165 * inner - 0.253 * root + 0.12 * t
+        return s * x, y, z, 1774 * max(0.015, min(0.82, light)), 887 * 0.982
+
+    rings = [[point(i / 32, tau * j / 36) for j in range(36)] for i in range(33)]
+    k.surface(rings[::s], mat, True)
+    if unit.female or unit.id == 24:
+        # Attach the hook through the earlobe and seat a pear-cut stone below.
+        x, z = w + 1.35, 9
+        k.cord(
+            unit.trim,
+            [
+                (
+                    s * (x + 2.35 * cos(i * pi / 16)),
+                    117 + 4.4 * sin(i * pi / 16),
+                    z + sin(i * pi / 16),
+                )
+                for i in range(33)
+            ],
+            0.69,
+            6,
+        )
+        k.orb(unit.trim, s * x, 115, z + 1, 1.3, 1.3, 1.3, n=8)
+        if unit.id != 24:
+            drop = 8 if unit.id in (21, 27, 49) else 5
+            k.cord(unit.trim, [(s * x, 120, z), (s * x, 120 + drop, z)], 0.59, 6)
+            k.orb(unit.trim, s * x, 121 + drop, z, 2.4, 3.8, 1.85, n=10)
+            k.orb(unit.jewel, s * x, 121 + drop, z + 0.9, 2, 3.3, 1.4, n=10)
+
 
 # Hair pigment, nape length, volume of the wave and part offset.
 HAIR = {
@@ -12,7 +148,7 @@ HAIR = {
     21: ("c5abaf", 143, 5.6, 4),
     22: ("211817", 268, 2, 0),
     23: ("b28352", 167, 2.7, -1),
-    24: ("211713", 232, 2.3, 1),
+    24: ("281911", 232, 2.3, 1),
     25: ("531f23", 299, 8.5, 2),
     26: ("c4bfb1", 268, 2, 0),
     27: ("dad4cb", 263, 5.7, 0),
@@ -33,6 +169,223 @@ STONES = {
     50: "9a2c31",
     51: "13875d",
 }
+
+
+def accents(unit, base):
+    """Raise the gathered locks from the cap and braid them behind the ears."""
+    rng = Random(4560 + unit.id)
+    uid = unit.id
+    _, length, wave, part = HAIR[uid]
+    for s in (-1, 1):
+        # Pin back the outer locks with a low twist. Its tail follows the
+        # fall of the hair, keeping clear of the mantle when the head turns.
+        if length > 170 and uid != 24:
+            for j in range(3):
+                path = []
+                widths = []
+                for i in range(53):
+                    t = i / 52
+                    a = tau * (j / 3 + 3.26 * t)
+                    h = sin(t * pi / 2)
+                    x = (43 - (28 if uid in (49, 51) else 18) * h**2) + 3.3 * sin(a)
+                    y = 78 + 82 * t + 1.98 * cos(2 * a)
+                    z = (
+                        -11
+                        - 46 * sin(2 * t if t < 0.7 else 1.4)
+                        - max(0, y - 131) * 0.56
+                        + 4 * cos(a)
+                    )
+                    if uid in (49, 51):
+                        z -= 4
+                    path.append((s * x, y, z))
+                    widths.append(3.2 * min(1, 0.24 + 9 * t, 7 * (1 - t) + 0.3))
+                k.cord(base, path, widths, 6)
+                k.groom(k.fiber_mat, path, [1.15 * r for r in widths], 6)
+                if j == 0:
+                    x, y, z = path[-3]
+                    k.orb(unit.trim, x, y, z, 5.6, 3.8, 5.1, n=10)
+                    if uid != 50:
+                        k.orb(unit.jewel, x, y, z - 4, 2.38, 3.94, 1.81, n=8)
+        # Individually wound, gold-bound locks from Faelar's hairline.
+        if uid == 24:
+            for i in range(7):
+                t = i / 6
+                x = s * (4 + 28 * t)
+                guide = [
+                    (x, 75 + 10 * t * t, 30 - 16 * t * t),
+                    (x, 70 + 11 * t * t, 38 - 17 * t * t),
+                    (x * 1.25, 56 + 15 * t * t, 36 - 11 * t * t),
+                    (x * 1.35, 47 + 17 * t * t, 19),
+                    (x * 1.43, 50 + 24 * t * t, -4),
+                    (x * 1.4, 62 + 18 * t, -26),
+                    (x * 1.39, 88, -57 + 36 * t * t),
+                    (x * 1.45, 127, -61 + 35 * t * t),
+                    (x * 1.56, 168, -82 + 32 * t * t),
+                    (x * 1.89, 215 + 17 * sin(i * 7), -109 + 26 * t * t),
+                ]
+                k.cord(base, guide, [1.3, 3.2, 3.8, 4, 4, 4, 4, 4, 3.7, 1.34], 8)
+                k.strand(guide, 3.78, 6, 3)
+                for d in (-1, 1):
+                    tip = [
+                        (x + 1.76 * d * sin(i * 4), y, z + 3.75 * d * cos(i * 4))
+                        for i, (x, y, z) in enumerate(guide)
+                    ]
+                    k.strand(tip, 1.13, 4, 3)
+                if i in (0, 4):
+                    x, y, z = guide[7]
+                    for dh in (0, 3, 6):
+                        k.ring("Brass", x, y + dh, z - dh * 0.49, 5, 5, 0.9)
+        # Wisps with irregular spacing cross the otherwise hard part line.
+        for j in range(22):
+            t = j / 21
+            jitter = rng.uniform(-2.2, 2.2)
+            if uid in (22, 24, 26, 50, 51):
+                x = s * (4 + t * 26)
+                z = 36 - 14 * t * t
+                y = 74 + 7 * t * t + 2 * cos(t * tau)
+                guide = [
+                    (x, y + 3, z - 3),
+                    (x + 1, y + jitter, z + 2),
+                    (x + 3, y - 9, z + 4 + jitter),
+                    (x * 1.15 + 5, y - 21 + jitter, z - 3),
+                    (x * 1.23, y - 24, z - 21),
+                    (x, y - 13, -28),
+                ]
+            else:
+                lift = rng.uniform(-6, 4)
+                guide = [
+                    (part - s * 6, 68 + jitter, 26),
+                    (part - s, 65 + lift, 37 + jitter),
+                    (part + s * 10, 66 + lift, 42 + jitter),
+                    (s * (19 + t * 7) + part * 0.45, 74 + lift, 38 + jitter),
+                    (s * (26 + t * 8), 86 + jitter, 30 + lift * 0.36),
+                    (s * (32 + t * 5), 93 + 8 * t, 23 + jitter),
+                    (s * 36, 107 + 14 * t, 15 + jitter),
+                ]
+            k.strand(guide, rng.uniform(0.25, 1.09), 4, 3)
+
+
+def hairline(unit, base):
+    """Cover the temple with swept sections rooted in the frontal hairline."""
+    uid = unit.id
+    _, length, wave, part = HAIR[uid]
+    rng = Random(5501 + uid)
+    short = length < 170
+    swept = uid in (22, 26, 50, 51)
+    for s in (-1, 1):
+        # The first layer lies against the brow. The close-packed second
+        # row leaves a broken fringe with individual hairs over the temple.
+        for j in range(32):
+            t = j / 31
+            q = rng.uniform(-1.6, 1.6)
+            a = t * pi / 2
+            x = s * (30 * sin(a) + q * 0.32)
+            y = 74 + 10 * t * t + 2.7 * cos(2 * pi * t) + q
+            z = 36.8 - 17.8 * sin(a) ** 2 + q * 0.5
+            if swept:
+                y += 4 * t * t - 1 + sin(13 * t) * 1.5
+                guide = [
+                    (x, y + 1, z - 3),
+                    (x * 1.03, y - 2, z + 2),
+                    (x * 1.12 + 2 * sin(9 * t), y - 11, z + 1.4 + q),
+                    (x * 1.05 + 3 * sin(8 * t), y - 21 + q, z - 7),
+                    (x * 1.12, y - 27, z - 25),
+                    (x * 1.13, 55 + 19 * t, -29),
+                    (x, 74 + 24 * t, -45),
+                ]
+            else:
+                lift = sin(t * pi)
+                guide = [
+                    (part - s * 2, 76 - 18 * t, 29 - 10 * t),
+                    (part + s * 3, 73 - 17 * t + q, 38 - 10 * t),
+                    (part * 0.8 + s * (13 + 2 * lift), 69 - 19 * t + q, 39 - 9 * t),
+                    (s * (24 + 5 * t) + part * 0.55, 70 - 15 * t + q, 34 - 4 * t),
+                    (s * (31 + 9 * t), 80 - 12 * t + q, 27 - 8 * t),
+                    (s * (37 + 8 * t), 86 - 5 * t + q, 15 - 17 * t),
+                    (s * (40 + 5 * t), 97 + 8 * lift, -9 - 16 * t),
+                    (s * 37, 121 + q, -20),
+                ]
+            if uid != 24:
+                k.strand(guide, rng.uniform(1.3, 2.83), 6, 3)
+        # Fill behind the ear, then break the outline over the jaw with fine
+        # sideburns. Leave enough clearance for the hooked earrings.
+        for j in range(24):
+            t = j / 23
+            q = rng.uniform(-2, 2)
+            guide = [
+                (s * 25, 71, 16),
+                (s * 33, 78 + q, 15 - 10 * t),
+                (s * (36 + q), 87, 10 - 16 * t),
+                (s * (37 + q), 102, -2 - 18 * t),
+                (s * (35 + q + 4 * t), 120, -6 - 19 * t),
+                (s * (34 + q + 7 * t), 140, -3 - 21 * t),
+                (s * (32 + q), 159 + q, -15 - 28 * t),
+            ]
+            k.strand(guide, 2.72, 6, 2)
+        # Fine locks descend behind the lobes along the jaw hinge.
+        for j in range(12):
+            q = rng.uniform(-1.6, 1.6)
+            f = j / 11
+            guide = [
+                (s * 33, 78, 5),
+                (s * (36 + q), 97, -4 - 7 * f),
+                (s * (38 + q), 112, -3 - 10 * f),
+                (s * (37 + q), 126, 1 - 9 * f),
+                (s * (32 + q), 135 + 6 * f, 4 - 13 * f),
+                (s * 30, 140 + 13 * f, -7 - 12 * f),
+            ]
+            k.strand(guide, rng.uniform(1, 2.4), 6, 2)
+        for j in range(18):
+            t = j / 17
+            q = rng.uniform(-1.8, 1.8)
+            guide = [
+                (s * 29, 75, 18),
+                (s * (32 + q), 84 + t * 8, 22 - t * 5),
+                (s * (33 + q), 96, 17 + q),
+                (s * (34 + q), 105 + t * 7, 16 + q),
+                (s * (34 + q - 4 * t), 116 + 9 * t, 14 + t * 7),
+            ]
+            k.strand(guide, rng.uniform(0.49, 1.71), 6, 2)
+        # Nimue wears her bob swept across her right brow. Sylra and Naeris
+        # wear long waves, Lethiel and Eirwen have loose curls off the braid.
+        if swept or uid == 24:
+            continue
+        curl = uid in (19, 21, 23, 25, 27, 49)
+        fan = uid in (21, 20, 19, 23) and s < 0
+        count = 31 if curl else 16
+        for j in range(count):
+            u = j / (count - 1)
+            q = rng.uniform(-2.2, 2.2)
+            phi = 5 * u + q * 0.22
+            sweep = 9 if fan else 2
+            start = part + s * 2
+            guide = [
+                (start, 67, 30),
+                (start + s * 7, 64 + q + u * 5, 36),
+                (part * 0.7 + s * (15 + u * 10), 67 + q + 6 * u, 39 - 3 * u),
+                (s * (27 - sweep + 10 * u), 80 + q, 36 + q - 8 * u),
+                (s * (33 - sweep * 0.47 + 5 * u + q), 94 + q, 28 + q - 6 * u),
+            ]
+            end = rng.uniform(134, 165) if short else rng.uniform(170, 223)
+            if j % 5 == 1:
+                end -= 24
+            for i in range(1, 10):
+                t = i / 9
+                y = 94 + (end - 94) * t
+                r = 3 + wave * 0.6 if curl else 2
+                x = 33 + u * 8 + q + max(0, y - 135) * 0.24 + r * sin(phi + t * 7.9) * t
+                z = (
+                    24
+                    - 6 * u
+                    + q
+                    + r * cos(phi + t * 7.9)
+                    + min(43, max(0, y - 140) * 0.88)
+                )
+                if uid == 21:
+                    x += 5 * sin(pi * t)
+                    z -= 13 * t
+                guide.append((s * x, y, z))
+            k.strand(guide, rng.uniform(0.52, 2.53), 6, 2)
 
 
 def hair(unit, base):
@@ -223,7 +576,7 @@ def hair(unit, base):
                 )
             k.strand(path, rng.uniform(0.85, 2.9), 6, 2)
         if uid in (19, 23, 26, 51):
-            if uid in (26, 51) or s == -1:
+            if uid in (26, 51) or s == (1 if uid == 19 else -1):
                 k.plait(
                     s * (w - 1),
                     94,
@@ -253,6 +606,8 @@ def hair(unit, base):
                     for h in (y, y + 5):
                         z = 56 + j + (15 - j) * (h - 182) / (y + 34 - 182)
                         k.ring("Brass", x, h, z, 4.5, 4.5, 1.3)
+    hairline(unit, base)
+    accents(unit, base)
     if uid == 22:
         unit.coiled_knot(base)
     if uid == 26:
@@ -563,6 +918,29 @@ def mantle(unit, fold):
                     (0, 0, -1),
                     unit.trim,
                 )
+    # Tie a second, smaller device to the embroidered folds. The center
+    # carries the same gem as the wearer's circlet or staff.
+    if not royal:
+        x, y, z = pos(0, 0.35)
+        n = 8 if unit.id in (27, 28, 49) else 5
+        for j in range(n):
+            a = tau * j / n
+            leaf(
+                unit.leaf_alloy,
+                (x, y, z - 8),
+                pos(0.16 * sin(a), 0.35 + 0.042 * cos(a)),
+                5,
+                (0, 0, -1),
+                unit.trim,
+            )
+        k.orb(unit.trim, x, y, z - 7, 8, 11, 5, n=10)
+        k.orb(unit.jewel, x, y, z - 10, 5.5, 8, 4, n=10)
+        for s in (-1, 1):
+            guide = [
+                pos(s * 0.17 * (1 - i / 12), 0.307 + 0.045 * sin(i * pi / 24))
+                for i in range(13)
+            ]
+            k.cord(unit.trim, guide, 1.1, 6)
     if royal:
         k.cord(
             "Gold",
