@@ -8,6 +8,7 @@ import { heroes, weaponFor } from "../src/game";
 import { drakeRig, flyover } from "../src/arena/drake";
 import { animateFoci } from "../src/arena/elementalFocus";
 import { footwork, receiveBlow } from "../src/arena/footwork";
+import { landing } from "../src/arena/landing";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
@@ -655,6 +656,37 @@ function motionRig(root: Object3D, id: number) {
   };
   return { joints, bone, rig };
 }
+
+test("every summon lands on the dais and keeps its two-handed grip", async () => {
+  for (const id of heroes) {
+    const root = await scene("knights/" + id);
+    const { rig } = motionRig(root, id);
+    const settle = landing(rig, id);
+    for (const since of [-0.56, -0.21, 0, 0.14, 0.45, 0.93, 2.52]) {
+      const air = settle(2.94 + since, since);
+      expect(air > 0).toBe(since < 0);
+      root.updateMatrixWorld(true);
+      const box = new Box3();
+      for (const { knee } of rig.legs) box.expandByObject(knee, true);
+      if (since >= 0)
+        for (const { knee } of rig.legs)
+          expect(
+            Math.abs(new Box3().setFromObject(knee, true).min.y),
+            names[id] + " " + since,
+          ).toBeLessThan(0.028);
+      expect(Math.abs(box.min.y), names[id] + " " + since).toBeLessThan(0.028);
+      if (twoHandedAxe(id)) {
+        const [a, b] = rig.arms.map(({ hand }) =>
+          hand.getWorldPosition(new Vector3()),
+        );
+        expect(a.distanceTo(b), names[id]).toBeCloseTo(
+          53 * 0.00265 * proportions(id).body,
+          4,
+        );
+      }
+    }
+  }
+});
 
 test("Coalheart follows the hand through stance and attacks for every sword user", async () => {
   const source = await scene("hoard/coalheart");

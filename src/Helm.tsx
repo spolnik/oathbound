@@ -10,7 +10,7 @@ type Props = {
   setStatus: (status: "loading" | "ready" | "fallback") => void;
 };
 export function Helm({ sequence, show, done, status, setStatus }: Props) {
-  const [preparing, prepare] = useState(false);
+  const [ready, prepare] = useState<number | null>(null);
   const target = useRef<HTMLCanvasElement>(null);
   const active = useRef<ReturnType<typeof ritual> | null>(null);
   useEffect(() => {
@@ -45,10 +45,14 @@ export function Helm({ sequence, show, done, status, setStatus }: Props) {
     }
     if (status !== "ready" || !active.current) return;
     let live = true;
-    prepare(!!sequence);
-    active.current.start(sequence ?? []).then(() => {
-      if (live) prepare(false);
-    });
+    prepare(sequence ? 0 : null);
+    active.current
+      .start(sequence ?? [], (count) => {
+        if (live) prepare(count);
+      })
+      .then(() => {
+        if (live) prepare(null);
+      });
     return () => {
       live = false;
     };
@@ -71,8 +75,11 @@ export function Helm({ sequence, show, done, status, setStatus }: Props) {
           <div className="seraphPortrait" aria-hidden="true" />
           <LoadingBadge>Lighting the braziers…</LoadingBadge>
         </>
-      ) : preparing && sequence ? (
-        <LoadingBadge>Gathering the company…</LoadingBadge>
+      ) : ready !== null && sequence ? (
+        <LoadingBadge>
+          Gathering the company…
+          {sequence.length > 1 && ` ${ready}/${sequence.length}`}
+        </LoadingBadge>
       ) : null}
     </div>
   );

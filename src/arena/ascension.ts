@@ -15,21 +15,21 @@ function pinions() {
       const k = i / (n - 1),
         base = pos.length / 3,
         reach = 1 - row * 0.23;
-      const tipX = (4.11 - 2.59 * k ** 1.5) * reach;
-      const tipY = (2.04 - 3.1 * k + 0.27 * k * k) * reach;
+      const tipX = (4.38 - 3.08 * k ** 1.42 + 0.063 * Math.sin(i * 8)) * reach;
+      const tipY = (2.46 - 4.12 * k + 0.66 * k * k) * reach;
       for (let j = 0; j <= 22; j++) {
         const u = j / 22,
           arch = Math.sin(Math.PI * u);
         const x = 0.29 + u * tipX + 0.18 * arch;
         const y =
-          0.09 + u * tipY + (0.53 - k * 0.46) * arch - 0.23 * Math.sin(tau * u);
-        const width = Math.pow(arch, 0.72) * (0.32 + 0.14 * u) * reach;
+          0.09 + u * tipY + (0.59 - k * 0.55) * arch - 0.23 * Math.sin(tau * u);
+        const width = Math.pow(arch, 0.72) * (0.25 + 0.101 * u) * reach;
         for (let b = 0; b <= 2; b++) {
           const side = b - 1;
           pos.push(
             x - (side * width * tipY) / tipX,
             y + side * width,
-            -0.16 * arch + row * 0.085 + i * 0.004 + (b === 1 ? 0.06 : 0),
+            -0.24 * arch + row * 0.145 + i * 0.023 + (b === 1 ? 0.022 : 0),
           );
           uv.push(u, side);
           order.push(k, row);
@@ -93,6 +93,64 @@ function inscriptions() {
     }
   });
 }
+// Loose quills lift from the halo as the rarest oaths are sworn.
+// Keep the center clear for the eyes, hands and weapon.
+function quills(scene: T.Scene) {
+  const feather = new T.Shape();
+  feather.moveTo(0, -0.52);
+  feather.bezierCurveTo(-0.18, -0.21, -0.07, 0.26, 0.12, 0.5);
+  feather.quadraticCurveTo(0.13, 0.21, 0.076, 0.033);
+  feather.lineTo(0.048, -0.061);
+  feather.lineTo(0.089, -0.023);
+  feather.quadraticCurveTo(0.074, -0.25, 0, -0.52);
+  const mesh = new T.InstancedMesh(
+    new T.ShapeGeometry(feather, 6),
+    new T.MeshBasicMaterial({
+      color: 0xffcb70,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      toneMapped: false,
+    }),
+    42,
+  );
+  scene.add(mesh);
+  mesh.frustumCulled = false;
+  const pivot = new T.Object3D();
+  return (s: number, rank: number) => {
+    mesh.visible = s > 0 && rank >= 4;
+    if (!mesh.visible) return;
+    mesh.count = rank === 5 ? 42 : 25;
+    mesh.material.opacity = smooth(s / 0.27) * 0.73;
+    for (let i = 0; i < mesh.count; i++) {
+      const a = i * 7.42,
+        sign = i % 2 ? -1 : 1;
+      const age = (s * (0.25 + 0.011 * (i % 9)) + i * 0.38197) % 1;
+      const span = 0.84 + ((i * 1.276) % 2.35);
+      const z = 0.9 * Math.sin(a) + 0.21;
+      pivot.position.set(
+        sign * (span + 0.21 * Math.sin(a + s * 3) + 0.28 * age),
+        3.05 - 3.18 * age + 0.16 * Math.sin(5 * s + i),
+        z,
+      );
+      pivot.rotation.set(
+        0.34 * Math.sin(a + s * 4),
+        s * 3 + i,
+        sign * (s * 2 + a),
+      );
+      pivot.scale.setScalar(
+        (0.115 + z * 0.065 + 0.014 * (i % 4)) *
+          smooth(age / 0.09) *
+          smooth((1 - age) / 0.18),
+      );
+      pivot.updateMatrix();
+      mesh.setMatrixAt(i, pivot.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function ascension(scene: T.Scene, map: T.Texture) {
   const material = new T.ShaderMaterial({
     uniforms: {
@@ -122,18 +180,23 @@ export function ascension(scene: T.Scene, map: T.Texture) {
     uniform vec3 tint;uniform float strength,time;
     void main(){
      float d=abs(v.y);
-     float vein=pow(max(0.,1.-d),14.);
-     float edge=smoothstep(.78,.99,d);
-     float fibers=sin(490.*v.x-40.*d+phase)*.07;
+     float vein=pow(max(0.,1.-d),24.);
+     float fiber=244.*v.x-28.*d+phase*13.+7.*d*d;
+     float barb=sin(fiber)*.044+sin(1.93*fiber+2.)*.037;
+     float gap=pow(max(0.,cos(fiber*.264)),32.);
+     if(d>.998-gap*.18) discard;
+     float edge=smoothstep(.91,.995,d-gap*.11);
      float shine=pow(max(0.,cos(v.x*6.-time*3.+phase)),12.);
-     float bright=.19+v.x*.43+vein*.72+edge*.54+fibers+shine*.34;
-     vec3 col=mix(sqrt(tint),vec3(1.,.89,.57),v.x*.68);
-     gl_FragColor=vec4(col*bright+vec3(1.,.87,.48)*(vein*.4+edge*.39),strength*smoothstep(.02,.38,v.x)*(.84-.22*d));
+     float bright=.075+.37*v.x*v.x+.13*v.y+barb+shine*.21;
+     vec3 col=mix(sqrt(tint),vec3(1.,.91,.73),.16+v.x*.32);
+     vec3 rim=vec3(1.,.87,.48)*(vein*.51+edge*.47+.69*smoothstep(.88,1.,v.x));
+     gl_FragColor=vec4(col*bright+rim,strength*smoothstep(.02,.38,v.x));
     }`,
   });
   const wings = new T.Group();
   scene.add(wings);
   const shape = pinions();
+  const shed = quills(scene);
   for (const sign of [-1, 1]) {
     const wing = new T.Mesh(shape, material);
     wing.scale.x = sign;
@@ -184,7 +247,9 @@ export function ascension(scene: T.Scene, map: T.Texture) {
     aspect: number,
     solo: boolean,
     phase: number,
+    rank: number,
   ) => {
+    shed(solo ? phase - 0.56 : -1, rank);
     const spread = smooth((elapsed - 0.19) / 1.39);
     const hot = gold.clone().lerp(color, spread * 0.85);
     const flash = Math.sin(open * Math.PI);
@@ -192,12 +257,12 @@ export function ascension(scene: T.Scene, map: T.Texture) {
     wings.position.set(0, 1.62 - arrival * 0.43, -1.03);
     wings.scale.setScalar(
       Math.min(0.94, aspect * 0.82 + 0.13) *
-        (1 - arrival * (solo ? 0.35 : 0.15)),
+        (1 - arrival * (solo ? 0.39 : 0.15)),
     );
     material.uniforms.time.value = time;
     material.uniforms.spread.value = spread;
     material.uniforms.strength.value =
-      spread * (1 - arrival * (solo ? 0.44 : 0.75));
+      spread * (1 - arrival * (solo ? 0.12 : 0.75));
     material.uniforms.tint.value.copy(hot);
     portal.visible = elapsed >= 0;
     portal.material.color.copy(hot).lerp(gold, 0.28);

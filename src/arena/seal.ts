@@ -140,7 +140,7 @@ export function sanctum(scene: T.Scene, map: T.Texture) {
       dust,
     ])
       m.material.color.copy(hot);
-    const strength = 1 - arrival * (solo ? 0.22 : 0.78);
+    const strength = 1 - arrival * (solo ? 0.61 : 0.8);
     const radius = 1 - 0.19 * charge + 0.12 * arrival;
     for (const [i, m] of [orbit, core, raysPlane].entries()) {
       m.position.set(0, 1.64 - 0.38 * arrival, -1.23);
@@ -154,9 +154,9 @@ export function sanctum(scene: T.Scene, map: T.Texture) {
         (0.84 + 0.16 * pulse + 0.65 * charge);
     }
     flood.material.opacity = strength * (0.74 + 0.14 * pulse + 0.42 * charge);
-    pool.material.opacity = 0.56 + 0.2 * pulse;
-    floor.material.opacity = 0.78;
-    mosaic.material.opacity = 0.45 + charge * 0.3;
+    pool.material.opacity = (0.56 + 0.2 * pulse) * (1 - arrival * 0.77);
+    floor.material.opacity = 0.78 - arrival * 0.52;
+    mosaic.material.opacity = 0.45 + charge * 0.3 - arrival * 0.31;
     floor.rotation.z = -t * 0.09;
     mosaic.rotation.z = t * 0.05;
     flash.visible = blast >= 0 && blast < 0.74;

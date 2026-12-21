@@ -4,7 +4,7 @@ import { scenery } from "../game";
 import { stoneMaps } from "./court";
 import { lightRig } from "./forge";
 import { span } from "./procession";
-import { floorReflection } from "./rain";
+import { floorReflection } from "./reflection";
 
 // The route and the art have different indices. A dungeon can be attacked
 // from any kingdom. The same holds for both dragon coats.

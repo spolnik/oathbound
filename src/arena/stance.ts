@@ -184,6 +184,7 @@ export function battleStance(
   run = 0,
   down = 0,
   seconds?: number,
+  squareLanding = false,
 ) {
   const action = p > 0 && p < 1 ? Math.sin(Math.PI * p) ** 2 : 0;
   const ready = (1 - down) * (1 - 0.84 * action);
@@ -221,7 +222,7 @@ export function battleStance(
     const lead = i ? 1 : -1;
     // A long robe limits the forward stride. Keep both knees inside
     // the fabric while still setting the left foot ahead of the right.
-    const stride = k.role === "Mage" ? 0.095 : 0.29;
+    const stride = squareLanding ? 0.045 : k.role === "Mage" ? 0.095 : 0.29;
     thigh.rotation.x -= (flex + stride * lead) * weight;
     thigh.rotation.z += lead * (k.role === "Mage" ? 0.11 : 0.16) * weight;
     knee.rotation.x += 2 * flex * weight;

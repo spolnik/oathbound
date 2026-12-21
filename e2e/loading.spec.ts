@@ -73,6 +73,33 @@ test("delayed summons show the helm portrait, then the live ceremony while recru
   });
   await expect(page.locator(".loadingBadge")).toHaveCount(0);
 });
+test("skipping a ten-pull while models load leaves the drawn cards intact", async ({
+  page,
+}) => {
+  const arrivals = await hold(page, "**/knights/*.glb");
+  await page.goto("/");
+  await page.getByText("Try summoning", { exact: true }).click();
+  await expect(page.locator(".seraphPortrait")).toHaveCount(0, {
+    timeout: 15000,
+  });
+  await page.getByRole("button", { name: "Summon ×10", exact: true }).click();
+  await expect(page.getByText("Gathering the company… 0/10")).toBeVisible({
+    timeout: 15000,
+  });
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  const cards = page.locator(".oathCard b");
+  await expect(cards).toHaveCount(10);
+  const original = await cards.allTextContents();
+  arrivals();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await expect(page.locator(".arrivalNames h2").first()).toBeVisible({
+    timeout: 20000,
+  });
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(cards).toHaveText(original);
+  await expect(page.locator(".loadingBadge")).toHaveCount(0);
+});
+
 test("a cold realm shows the correct landscape, including reduced motion", async ({
   page,
 }) => {

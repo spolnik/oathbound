@@ -1,7 +1,8 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { battleStance } from "./stance";
+import { landing } from "./landing";
+import { altar } from "./altar";
 import { ascension } from "./ascension";
 import { sanctum } from "./seal";
 import { ceremonyCue, previewVoice } from "../music";
@@ -9,7 +10,7 @@ import { processional } from "../ceremony";
 import { lights, disposeScene } from "./forge";
 import { patina } from "./patina";
 import { prepareKnights } from "./company";
-import { knight, pose } from "./knight";
+import { knight } from "./knight";
 import { haze, flame, ring, burst, glow, smooth, clamp } from "./effects";
 import { ranks } from "../game";
 
@@ -48,6 +49,7 @@ export function ritual(
   scene.add(rim);
   const camera = new T.PerspectiveCamera(33, 1, 0.1, 45);
   const map = haze();
+  const dais = altar(scene, map, canvas.clientWidth >= 800);
   const seal = sanctum(scene, map);
   const helmet = new T.Group();
   scene.add(helmet);
@@ -99,6 +101,7 @@ export function ritual(
   scene.add(arrivals);
   const characters: ReturnType<typeof knight>[] = [];
   const proportions: T.Vector3[] = [];
+  const landings: ReturnType<typeof landing>[] = [];
   const stations = Array.from({ length: 3 }, () => {
     const shadow = new T.Mesh(
       new T.PlaneGeometry(1.75, 1.1),
@@ -112,10 +115,15 @@ export function ritual(
     );
     shadow.rotation.x = -Math.PI / 2;
     scene.add(shadow);
+    const soles = [shadow.clone(), shadow.clone()];
+    for (const sole of soles) {
+      sole.scale.set(0.36, 0.79, 1);
+      scene.add(sole);
+    }
     const light = glow(scene, map, 0xffffff, 3.8);
     const pillar = glow(scene, map, 0xffffff, 1);
     const circle = ring(scene, 0.7, 0.009, 0xffcc66);
-    return { light, pillar, circle, shadow, land: burst(scene, map) };
+    return { light, pillar, circle, shadow, soles, land: burst(scene, map) };
   });
   let elapsed = -1,
     last = 0,
@@ -148,15 +156,23 @@ export function ritual(
     disposeScene(arrivals);
     arrivals.clear();
     characters.length = 0;
-    proportions.length = 0;
+    proportions.length = landings.length = 0;
     show([]);
   }
-  async function play(draw: number[]) {
+  async function play(draw: number[], progress?: (ready: number) => void) {
     const request = ++ticket;
     reset();
     if (!draw.length) return;
     ids = draw;
-    await prepareKnights(ids);
+    // The template cache shares duplicate knights. Count each slot in the
+    // procession once its detailed model or lightweight fallback is ready.
+    let ready = 0;
+    await Promise.all(
+      draw.map(async (id) => {
+        await prepareKnights([id]);
+        if (request === ticket) progress?.(++ready);
+      }),
+    );
     if (request !== ticket) return;
     resize();
     waves = processional(ids, camera.aspect >= 1.15);
@@ -164,6 +180,7 @@ export function ritual(
       const k = knight(arrivals, id);
       k.root.visible = false;
       characters.push(k);
+      landings.push(landing(k, id));
       proportions.push(k.root.scale.clone());
     }
     elapsed = 0;
@@ -207,16 +224,21 @@ export function ritual(
     const rank = elapsed < 0 ? 4 : ranks[ids[waves.at(-1)![0]]];
     const color = new T.Color(colors[rank]);
     const impact = phase - 0.56;
-    const shake = wave < 0 ? 0 : clamp(1 - Math.abs(impact) * 6) * 0.024;
+    const shake = wave < 0 ? 0 : clamp(1 - Math.abs(impact) * 6) * 0.016;
     const aspect = camera.aspect;
     const spacing = aspect < 1 ? 1.48 : 1.9;
     const travel = smooth((phase - 0.56) / 2.75);
-    const width = group.length * spacing;
+    // Frame the incoming group before its first member enters the shot.
+    // Glide from the last wide composition into the final solo, especially
+    // on narrow screens where a pair needs substantially more distance.
+    const width = (wave < 0 ? (waves[0]?.length ?? 1) : group.length) * spacing;
+    const focus = waves.length === 1 ? 1 : solo ? smooth(phase / 0.55) : 0;
     const idle = Math.max(8.65, 7.36 / aspect);
-    const close = Math.max(
-      solo ? 7.01 - travel * 0.71 : 6.85,
-      (solo ? 3.32 : width * 1.85) / aspect,
-    );
+    const groupWidth =
+      solo && wave > 0 ? waves[wave - 1].length * spacing : width;
+    const wide = Math.max(6.85, (groupWidth * 1.85) / aspect);
+    const close =
+      wide + (Math.max(7.01 - travel * 0.71, 3.32 / aspect) - wide) * focus;
     const open = smooth((elapsed - 1.42) / 0.92);
     const distance =
       (idle * (1 - 0.12 * Math.sin(charge * Math.PI)) + 0.42 * charge) *
@@ -225,13 +247,13 @@ export function ritual(
     const angle =
       (0.12 * Math.sin(t * 0.44) + 0.26 * Math.sin(charge * Math.PI)) *
         (1 - unveil) +
-      (solo ? -0.18 + 0.32 * travel : 0) * unveil;
-    const y = 1.38 * (1 - unveil) + (0.83 - 0.055 * travel) * unveil;
+      (-0.18 + 0.32 * travel) * focus * unveil;
+    const y = 1.38 * (1 - unveil) + (0.91 - 0.045 * travel) * unveil;
     camera.position.set(
       distance * Math.sin(angle) + shake * Math.cos(ms * 0.068),
       3.04 -
         1.2 * charge -
-        (solo ? 2.19 : 1.26) * unveil +
+        (1.03 + 0.5 * focus) * unveil +
         shake * Math.sin(ms * 0.045),
       distance * Math.cos(angle),
     );
@@ -243,7 +265,7 @@ export function ritual(
     seal(t, charge, gateTime, unveil, color, solo);
     rim.color.copy(color);
     rim.intensity = 2.2 + charge * 4 + unveil * 2;
-    wings(t, elapsed, open, unveil, color, aspect, solo, phase);
+    wings(t, elapsed, open, unveil, color, aspect, solo, phase, rank);
     const ascend = smooth((gateTime - 0.52) / 0.84);
     helmet.scale.setScalar(1 - 0.8 * open);
     helmet.rotation.set(
@@ -297,11 +319,12 @@ export function ritual(
     for (const k of characters) k.root.visible = false;
     for (const [
       j,
-      { light, pillar, shadow, circle, land },
+      { light, pillar, shadow, soles, circle, land },
     ] of stations.entries()) {
       const index = group[j],
         k = characters[index];
       light.visible = pillar.visible = circle.visible = shadow.visible = !!k;
+      for (const sole of soles) sole.visible = !!k;
       if (!k) {
         land(-1, 0, 0, 0);
         continue;
@@ -313,52 +336,46 @@ export function ritual(
         ceremonyCue(solo ? "crown" : "step", ranks[id]);
       }
       const x = (j - (group.length - 1) * 0.5) * spacing;
-      const airborne = clamp(-since / 0.56);
-      const crouch =
-        smooth((since + 0.04) / 0.16) * (1 - smooth((since - 0.13) / 0.48));
+      const airborne = landings[index](t + j, since);
       const exit = solo ? 0 : smooth((phase - 1.44) / 0.24);
-      const altitude = 2.64 * (1 - (1 - airborne) ** 2);
+      const altitude = 2.17 * (1 - (1 - airborne) ** 2);
       k.root.visible = since >= -0.56;
-      k.root.position.set(x, altitude, -airborne * 0.86 - exit * 0.84);
-      k.root.rotation.y = -x * 0.09 - 0.08 + airborne * 0.84 + 0.11 * travel;
+      k.root.position.set(x, altitude, -airborne * 0.86);
+      k.root.rotation.y = -x * 0.09 - 0.08 + smooth(airborne) * 0.86;
       k.root.scale
         .copy(proportions[index])
-        .multiplyScalar(
-          1 - 0.87 * exit - 0.68 * smooth((airborne - 0.31) / 0.69),
-        );
-      k.root.position.y += exit * 2.55;
-      pose(k, t + j);
-      battleStance(k, id);
-      k.hips.position.y -= crouch * 0.205;
-      k.body.rotation.x += crouch * 0.28;
-      k.head.rotation.x += 0.22 * crouch - 0.055 * travel;
-      k.cape.rotation.x += airborne * 0.6;
-      for (const [i, leg] of k.legs.entries()) {
-        leg.thigh.rotation.x -= 0.4 * crouch + airborne * (i ? 0.19 : 0.82);
-        leg.knee.rotation.x += 0.72 * crouch + 0.87 * airborne;
-      }
+        .multiplyScalar(1 - 0.45 * smooth((airborne - 0.31) / 0.69));
+
       const tint = colors[ranks[id]];
       light.position.set(x, 1.12, -0.7);
       pillar.position.set(x, 1.85, -0.54);
-      pillar.scale.set(0.62 + 1.5 * airborne, 8, 1);
+      pillar.scale.set(0.62 + 1.5 * airborne + 3 * exit, 8, 1);
+      pillar.position.z += 1.46 * exit;
       pillar.material.color.setHex(tint);
-      pillar.material.opacity = (1 - smooth(since / 0.82)) * 0.97 + exit;
+      pillar.material.opacity = (1 - smooth(since / 0.82)) * 0.97 + exit * 1.65;
       light.material.color.setHex(tint);
       light.material.opacity = 0.83 * (1 - exit);
-      circle.position.set(x, 0.03, 0);
+      circle.position.set(x, 0.018, 0);
       circle.material.color.setHex(tint);
       circle.material.opacity = (1 - airborne) * (1 - exit) * 0.78;
-      shadow.position.set(x, 0.022, 0);
+      shadow.position.set(x, 0.027, 0);
+      for (const [i, sole] of soles.entries()) {
+        const { knee } = k.legs[i];
+        sole.position.set(0, -0.55, 0.09);
+        knee.localToWorld(sole.position);
+        sole.position.y = 0.024;
+      }
+      shadow.scale.set(1.34, 0.9, 1);
       shadow.material.opacity = (1 - airborne) * (1 - exit);
       land(since / 0.8, x, 0.05, 0, false, solo ? 1.65 : 0.85);
     }
-    renderer.render(scene, camera);
+    dais.render(renderer, camera, t, wave < 0 ? -1 : impact, color, solo);
   }
   draw(performance.now());
   renderer.setAnimationLoop(draw);
   return {
-    start(draw: number[]) {
-      const current = play(draw);
+    start(draw: number[], progress?: (ready: number) => void) {
+      const current = play(draw, progress);
       const started = ticket;
       return current.catch(() => {
         if (started !== ticket) return;
@@ -371,6 +388,7 @@ export function ritual(
       ceremonyCue("stop");
       observer.disconnect();
       renderer.setAnimationLoop(null);
+      dais.dispose();
       reflections.dispose();
       disposeScene(scene);
       renderer.dispose();
