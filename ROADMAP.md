@@ -293,9 +293,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 3 · Raised the [campaign terrain](docs/highlands.md) with wind in the forests, flowing rivers, lava and weather lighting. Added walking and trotting horses, turning, cloth and dust, castle patrols and supply deliveries to active worksites. Kept painted landmarks and the fallback map. Passed 621 unit tests, 27 browser checks and the production build ([7bde55d](https://github.com/spolnik/oathbound/commit/7bde55d)).
 
+- [x] Graphics 4 · Finished the [15 remaining Company figures](docs/model-review.md#graphics-4-company). Fitted eleven faces, reworked four enclosed helmets and added mantle hardware and engraved armor. Checked full rotations and skill previews. Passed 621 unit tests, 34 browser checks and the production build ([65c9b21](https://github.com/spolnik/oathbound/commit/65c9b21)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships.
+- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships. Reviewed 19 of 68. Next up are the 13 Lethwyn elves, followed by the remaining Karth and Cinderclan units, dragons, mages and dungeon bosses.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
