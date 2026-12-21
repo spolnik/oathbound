@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Hoard } from "./Hoard";
 import { ForgeCatalog } from "./ForgeCatalog";
 import { Anvil, ShieldCheck, X } from "lucide-react";
 import {
@@ -65,7 +66,8 @@ function Smith({
     return () => d.close();
   }, []);
   const [kit, setKit] = useState("A");
-  const [rework, switchPage] = useState(false);
+  const [tab, switchPage] = useState<"catalog" | "hoard" | "rework">("catalog");
+  const rework = tab === "rework";
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
   const [key, pick] = useState(item?.id);
@@ -99,9 +101,9 @@ function Smith({
         <>
           <div className="kitBar">
             <button
-              aria-pressed={!rework}
+              aria-pressed={tab === "catalog"}
               onClick={() => {
-                switchPage(false);
+                switchPage("catalog");
                 ask("");
                 tell("");
               }}
@@ -109,10 +111,20 @@ function Smith({
               Equipment catalog
             </button>
             <button
+              aria-pressed={tab === "hoard"}
+              onClick={() => {
+                switchPage("hoard");
+                ask("");
+                tell("");
+              }}
+            >
+              Ashwing’s hoard
+            </button>
+            <button
               aria-pressed={rework}
               disabled={!save.gear.length}
               onClick={() => {
-                switchPage(true);
+                switchPage("rework");
                 ask("");
                 tell("");
               }}
@@ -120,7 +132,9 @@ function Smith({
               Rework & dismantle
             </button>
           </div>
-          {!rework ? (
+          {tab === "hoard" ? (
+            <Hoard />
+          ) : !rework ? (
             <ForgeCatalog
               {...{ save, update, id, item }}
               made={(made) => {

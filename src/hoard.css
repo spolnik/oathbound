@@ -1,0 +1,181 @@
+.ashHoard {
+  display: grid;
+  grid-template-columns: 1.14fr 1fr;
+  border: 1px solid #87603b;
+  border-radius: 5px;
+  overflow: hidden;
+  color: #e7ded2;
+  background: linear-gradient(120deg, #17161b, #0d1016);
+}
+.relicScene {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 44px;
+  min-height: clamp(332px, 48vh, 456px);
+  align-items: center;
+  justify-items: center;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 48% 46%, #9f4b2359, transparent 58%),
+    linear-gradient(20deg, #100f18 3%, #311917b3, #0b0e159e),
+    url("/forge.webp") center/cover;
+}
+.relicScene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse, #321a1399, #0c0c10da 82%);
+  backdrop-filter: blur(4px);
+}
+.relicView {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(3px 11px 9px #080305bd);
+}
+.relicView canvas,
+.relicView img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  cursor: grab;
+}
+.relicView canvas:active {
+  cursor: grabbing;
+}
+.relicTools {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.ashHoard button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: #0d0e16ab;
+  border: 1px solid #9a744447;
+  color: #e0bb86;
+  border-radius: 3px;
+}
+.relicTools button {
+  width: 42px;
+  height: 36px;
+}
+.relicTools svg {
+  width: 18px;
+}
+.ashHoard button:hover,
+.ashHoard button:focus-visible {
+  color: #fff3dd;
+  border-color: #f8cb7c;
+}
+.relicScene span,
+.relicStory span {
+  font-size: 12px;
+  color: #c3b9ab;
+}
+.relicStory {
+  align-self: center;
+  padding: clamp(14px, 2.4vw, 32px);
+  display: grid;
+  gap: 10px;
+}
+.relicStory small,
+.relicStory strong {
+  color: #eab279;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.ashHoard .relicStory h3 {
+  margin: 0;
+  font:
+    600 clamp(21px, 2.1vw, 30px)/1.16 Cinzel,
+    Georgia,
+    serif;
+  color: #ffdea4;
+}
+.ashHoard .relicStory p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #eee4d6;
+}
+.ashHoard p.relicLore {
+  font:
+    italic 16px/1.35 Georgia,
+    serif;
+  color: #cbb59b;
+  border-bottom: 1px solid #b0915a42;
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+}
+.ashHoard p.relicPair {
+  color: #b6bcc8;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.relicShelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  grid-column: 1/-1;
+  padding: 9px;
+  border-top: 1px solid #7e582d66;
+}
+.relicShelf button {
+  gap: 9px;
+  font:
+    600 14px Cinzel,
+    Georgia,
+    serif;
+  padding: 6px;
+  color: #d7c6b0;
+  background: linear-gradient(115deg, #231d1d, #0b0d12);
+}
+.relicShelf img {
+  width: clamp(44px, 5.2vw, 70px);
+}
+.relicShelf button[aria-pressed="true"] {
+  color: #ffe7b5;
+  border-color: #f9ba63;
+  background:
+    radial-gradient(ellipse at bottom left, #70422299, transparent 83%), #241816;
+  box-shadow: inset 0 0 14px #f4a55418;
+}
+@media (max-width: 720px) {
+  .ashHoard {
+    grid-template-columns: 1fr;
+  }
+  .relicScene {
+    min-height: 0;
+    height: clamp(220px, 32dvh, 310px);
+  }
+  .relicShelf {
+    grid-row: 2;
+    padding: 6px;
+    gap: 4px;
+  }
+  .relicShelf button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .relicStory {
+    gap: 6px;
+  }
+  .ashHoard p.relicLore {
+    padding-bottom: 7px;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .ashHoard .relicStory p {
+    font-size: 13px;
+  }
+}

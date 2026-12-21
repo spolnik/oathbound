@@ -1,0 +1,179 @@
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { hallWindows } from "./hallWindows";
+import { disposeScene } from "./forge";
+
+export async function inspect(
+  canvas: HTMLCanvasElement,
+  key: string,
+  signal: AbortSignal,
+) {
+  const { scene: model } = await new GLTFLoader().loadAsync(
+    "/hoard/" + key + ".glb",
+  );
+  if (signal.aborted) {
+    disposeScene(model);
+    return;
+  }
+  const sword = key === "coalheart",
+    ring = key === "signet";
+  const scene = new T.Scene();
+  const stand = new T.Group();
+  const bounds = new T.Box3().setFromObject(model);
+  model.position.sub(bounds.getCenter(new T.Vector3()));
+  // Small hammer marks stay on the casting as it turns. Keep cut stones smooth.
+  model.traverse((o) => {
+    if (
+      !(o instanceof T.Mesh) ||
+      !(o.material instanceof T.MeshStandardMaterial)
+    )
+      return;
+    const m = o.material;
+    m.side = T.DoubleSide;
+    if (m.metalness < 0.7) return;
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec3 casting;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n casting=position;",
+        );
+      shader.fragmentShader =
+        `varying vec3 casting;
+      float pits(vec3 p) {
+        vec3 h=fract(p*.1031);
+        h+=dot(h,h.yzx+33.33);
+        return fract((h.x+h.y)*h.z);
+      }
+      float grain(vec3 p){
+        vec3 i=floor(p),t=smoothstep(vec3(0.),vec3(1.),fract(p));
+        vec3 x=vec3(1,0,0),y=x.yxz,z=x.yzx;
+        return mix(mix(mix(pits(i),pits(i+x),t.x),mix(pits(i+y),pits(i+y+x),t.x),t.y),
+            mix(mix(pits(i+z),pits(i+x+z),t.x),mix(pits(i+y+z),pits(i+y+x+z),t.x),t.y),t.z);
+      }
+      ` +
+        shader.fragmentShader
+          .replace(
+            "#include <roughnessmap_fragment>",
+            `
+        #include <roughnessmap_fragment>
+        vec3 p=casting*${sword ? "355." : "155."};
+        float grit=grain(p);
+        float age=grain(p*0.066)+grit*.56;
+        roughnessFactor+=.28*(grit-.38);
+        diffuseColor.rgb*=1.-.53*smoothstep(.72,1.46,age);
+      `,
+          )
+          .replace(
+            "#include <normal_fragment_maps>",
+            `
+        #include <normal_fragment_maps>
+        normal=normalize(normal+vec3(dFdx(grit),dFdy(grit),0.)*.14);
+      `,
+          );
+    };
+  });
+  stand.add(model);
+  scene.add(stand);
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
+  camera.position.z = 6;
+  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const observer = new ResizeObserver(draw);
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect();
+      disposeScene(scene);
+      scene.environment?.dispose();
+      gl.dispose();
+      if (!gl.getContext().isContextLost()) gl.forceContextLoss();
+    },
+    { once: true },
+  );
+  gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  gl.toneMapping = T.ACESFilmicToneMapping;
+  gl.toneMappingExposure = 0.83;
+  if (gl.extensions.has("EXT_color_buffer_float")) {
+    scene.environment = hallWindows();
+    scene.environmentIntensity = 0.54;
+  }
+  scene.add(new T.HemisphereLight(0xffe6d9, 0x684d4b, 0.85));
+  for (const [color, power, x, y, z] of [
+    [0xffdcc4, 3.8, -3, 4, 3],
+    [0xff8029, 3.3, 1, -3, 0],
+    [0xd0eeff, 5, 4, 3, -2],
+    [0xeafeff, 1.3, 3, 1, 4],
+  ]) {
+    const light = new T.DirectionalLight(color, power);
+    light.position.set(x, y, z);
+    scene.add(light);
+  }
+  let yaw = 0,
+    tilt = 0,
+    zoom = false;
+  const size = new T.Vector2();
+  const span = sword ? 0.577 : ring ? 1.32 : 1.55;
+  function draw() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h || signal.aborted) return;
+    gl.getSize(size);
+    if (size.x !== w || size.y !== h) gl.setSize(w, h, false);
+    const radius = span * (zoom ? 0.62 : 1);
+    camera.top = radius * Math.max(1, h / w);
+    camera.bottom = -camera.top;
+    camera.right = (camera.top * w) / h;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    stand.rotation.set(
+      (ring ? 0.56 : 0.088) + tilt,
+      (ring ? -0.59 : -0.29) + yaw,
+      sword ? -0.71 : ring ? -0.25 : 0.06,
+      "ZXY",
+    );
+    gl.render(scene, camera);
+  }
+  let held: number | undefined,
+    x = 0,
+    y = 0;
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      held = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "lostpointercapture",
+    () => {
+      held = undefined;
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "pointermove",
+    (e) => {
+      if (held !== e.pointerId) return;
+      yaw += (e.clientX - x) * 0.019;
+      tilt = T.MathUtils.clamp(tilt + (e.clientY - y) * 0.012, -1.3, 1.1);
+      x = e.clientX;
+      y = e.clientY;
+      draw();
+    },
+    { signal },
+  );
+  observer.observe(canvas);
+  draw();
+  return (turn: number | "zoom" | "reset") => {
+    if (turn === "zoom") zoom = !zoom;
+    else if (turn === "reset") {
+      zoom = false;
+      yaw = 0;
+      tilt = 0;
+    } else yaw += turn;
+    draw();
+  };
+}

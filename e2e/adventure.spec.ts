@@ -356,3 +356,41 @@ for (const width of [390, 1366])
       expect(errors).toEqual([]);
     },
   );
+
+for (const width of [390, 1366])
+  test("Inspect Ashwing’s hoard at " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+    const errors = await setup(page);
+    const click = (name: string) =>
+      page.getByRole("button", { name, exact: true }).first().click();
+    await click("Knights");
+    await click("Gear");
+    await click("Forge");
+    await click("Ashwing’s hoard");
+    const dialog = page.getByRole("dialog", { name: "Forge" });
+    const inspect = dialog.locator(".relicView canvas");
+    for (const name of ["Coalheart", "Cinder Signet", "Reliquary of Ash"]) {
+      await click(name);
+      await expect(inspect).toHaveAttribute("aria-label", name + " in 3D");
+      await expect(inspect).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(name + ".jpg"),
+        quality: 95,
+      });
+      await click("Rotate right");
+      await click("Zoom in");
+      await click("Zoom out");
+      await click("Reset view");
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+    }
+    await page.route("**/hoard/signet.glb", (route) => route.abort());
+    await click("Cinder Signet");
+    await expect(dialog.getByRole("status")).toContainText("3D unavailable");
+    await expect(dialog.locator(".relicView img")).toBeVisible();
+    await click("Equipment catalog");
+    await expect(dialog.getByLabel("Set", { exact: true })).toBeVisible();
+    await click("Close workshop");
+    expect(errors).toEqual([]);
+  });

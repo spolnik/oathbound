@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Hoard render</title>
+  <style>
+    body {
+      margin: 0;
+      background: #231b1c;
+      display: flex;
+    }
+    canvas {
+      width: 33.33vw;
+      height: 33.33vw;
+    }
+  </style>
+  <script type="module">
+    import { inspect } from "/src/arena/hoard.ts";
+    for (const key of ["coalheart", "signet", "reliquary"]) {
+      const canvas = document.body.appendChild(
+        document.createElement("canvas"),
+      );
+      canvas.id = key;
+      const turn = await inspect(canvas, key, new AbortController().signal);
+      canvas.turn = turn;
+      canvas.poster = () => {
+        turn("reset");
+        return canvas.toDataURL("image/webp", 0.95);
+      };
+    }
+    document.body.dataset.ready = "yes";
+  </script>
+</html>
