@@ -32,7 +32,11 @@ async function scene(path: string) {
       );
       expect(data.getUint32(0)).toBe(0x89504e47);
       expect([data.getUint32(16), data.getUint32(20)]).toEqual(
-        image.name?.startsWith("Brocade") ? [512, 768] : [320, 320],
+        image.name?.startsWith("Brocade")
+          ? [512, 768]
+          : /^Complexion(Rowan|Isolde)/.test(image.name)
+            ? [1024, 1024]
+            : [320, 320],
       );
       return new Texture();
     },
@@ -90,7 +94,7 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (realmUnit(id)) expected.push("Complexion", "Iris");
       if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63, 65, 66, 67].includes(id))
         expected.push("Tresses");
-      if ([2, 5, 10, 13].includes(id)) expected.push("Pelt");
+      if ([2, 5, 10, 13, 55].includes(id)) expected.push("Pelt");
       if ([0, 2, 7, 13, 14].includes(id)) expected.push("Chainmail");
       if ([0, 7, 11, 14, 15].includes(id)) expected.push("Honed");
       for (const prefix of expected)
@@ -189,6 +193,25 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       );
     expect(front.length).toBeGreaterThan(50);
     expect(eyeRow.length).toBeGreaterThan(30);
+    if (id === 1 || id === 9) {
+      // The reference archers have tapered jaws. Check the exported geometry
+      // at a common height, regardless of vertex ordering or camera framing.
+      const jaw = Array.from({ length: position.count }, (_, i) => i).filter(
+        (i) =>
+          Math.abs(164 - position.getY(i) / (0.00265 * scale.head) - 131) <
+            0.6 &&
+          position.getZ(i) > 0 &&
+          uv.getY(i) < 0.95,
+      );
+      const halfWidth = (indices: number[]) =>
+        Math.max(...indices.map((i) => Math.abs(position.getX(i)))) /
+        (0.00265 * scale.head);
+      expect(halfWidth(eyeRow)).toBeLessThan(34);
+      expect(halfWidth(eyeRow)).toBeGreaterThan(31);
+      expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeLessThan(0.86);
+      expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeGreaterThan(0.7);
+      expect(front.length).toBeGreaterThan(110);
+    }
     // Both cheeks get equal texel density. The middle of the face
     // receives more horizontal samples than the back of the head.
     const spacing = eyeRow
@@ -599,6 +622,23 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
         ...j.position.toArray(),
       ]);
     };
+    if ([1, 9, 15, 55].includes(id)) {
+      for (const [move, recoil, down] of [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 0.5],
+        [0, 0, 1],
+      ]) {
+        animateRecruit(rig, 1, move, 0, recoil, down);
+        root.updateMatrixWorld(true);
+        for (const joint of joints.values()) {
+          expect(
+            joint.matrixWorld.elements.every(Number.isFinite),
+            names[id],
+          ).toBe(true);
+        }
+      }
+    }
     const guard = ready(0);
     expect(guard.every(Number.isFinite), names[id]).toBe(true);
     if (id === 67) {

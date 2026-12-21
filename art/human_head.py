@@ -24,14 +24,14 @@ class Shape(NamedTuple):
 SHAPES = {
     17: Shape(39, 0.96, 1.5, 3.6, 10.1, 1.04, 0.94, 26),
     18: Shape(37, 0.88, 2, 4.5, 12, 0.95, 0.76, 24),
-    1: Shape(37, 0.88, 1, 2.4, 9.2, 0.95, 0.95, 23),
+    1: Shape(37.4, 0.793, 1, 1.7, 9.35, 0.914, 0.98, 23),
     2: Shape(40, 0.99, 2, 4.2, 11, 1.08, 0.84, 27),
     3: Shape(36, 0.86, 0, 2.1, 8.5, 0.93, 0.93, 22),
     4: Shape(38, 0.90, 0.5, 2.4, 9, 0.98, 0.93, 23),
     5: Shape(42, 1, 2.4, 4.5, 11.6, 1.14, 0.8, 29),
     6: Shape(38, 0.86, 1.2, 2.2, 8.4, 1.23, 1.29, 23),
     8: Shape(43, 1, 2, 4, 9.4, 1.26, 1.16, 29),
-    9: Shape(37, 0.84, 0.6, 2.35, 9.2, 0.96, 1.04, 22.8),
+    9: Shape(37.2, 0.786, 0.9, 1.53, 9.89, 0.86, 1.09, 22.8),
     10: Shape(41, 1.02, 2, 4, 10.8, 1.08, 0.94, 28),
     12: Shape(38, 0.95, 1, 3.8, 9.5, 1, 0.95, 25),
     13: Shape(40, 1, 1.8, 4.3, 10.7, 1.14, 1, 28),
@@ -144,13 +144,13 @@ class Expression(NamedTuple):
 # Move the sculpt and its paint together. Positive brow values lower the
 # inner brow, positive arch and corner values lift the outer ends.
 EXPRESSIONS = {
-    1: Expression(2, 0.6, 1.95, 0.29),  # Rowan
+    1: Expression(0.82, 0.2, 0.7, 0.27),  # Rowan
     2: Expression(1.7, 0.65, 1.5),
     3: Expression(1.95, 0.6, 1.55, -0.22),
     4: Expression(0.85, 0.52, 2.25, -0.38),
     6: Expression(1.3, 0.5, 1.1, 0.3),
     8: Expression(1.6, 0.55, 1.3),
-    9: Expression(1.95, 0.87, 2, 0.4),
+    9: Expression(0.36, 0.12, 0.61, -0.16),
     10: Expression(2.85, 1.1, 1.75),
 }
 
@@ -170,6 +170,62 @@ def expression_offset(pose, x, t):
             -weight * pull * exp(-(((u - 14) / 8.2) ** 2)) * (1 - exp(-((u / 7) ** 2)))
         )
     return 0
+
+
+def portrait_sculpt(shape, x, y, bridge, radius):
+    """Continuous orbital, midface and muzzle planes for the close-up rig."""
+
+    def oval(cx, cy, rx, ry):
+        return exp(-(((x - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+
+    # Roll the cheek over the zygoma towards the hollow in front of the ear.
+    z = 1.87 * oval(22, 111.8, 11.6, 9.8) + 1.08 * oval(13, 118, 10, 11)
+    z -= 0.33 * oval(25, 127.6, 8.8, 10.2) + 0.67 * oval(30, 95, 7.5, 10)
+    z += shape.brow * oval(14, 95 - 0.1 * (x - 15), 13, 5.3)
+    z -= 2.84 * oval(15, 102, 11.8, 6.7)
+    z += 1.4 * oval(6, 98, 4.3, 5.5) - 0.58 * oval(10, 107.6, 4.3, 2.6)
+    # Domed globe. The lip of the upper lid overhangs its crease.
+    u = (x - 15) / 7.35
+    v = y - 103 + 0.74 * u
+    arc = max(0, 1 - u * u)
+    lid = exp(-((u / 1.01) ** 6))
+    z += 3.02 * oval(15, 103.15, 7.09, 4.68)
+    z += lid * (
+        0.82 * exp(-(((v + 2.98 * arc + 0.3) / 1.05) ** 2))
+        - 0.74 * exp(-(((v + 2.98 * arc + 2.3) / 0.91) ** 2))
+        + 0.48 * exp(-(((v - 2.28 * arc - 0.42) / 1.13) ** 2))
+    )
+    # A glabella, narrow nasal bone, lateral cartilage and turned-under tip.
+    nx = x / shape.ala
+    z += shape.nose * bridge * exp(-((nx / (radius + 0.45)) ** 2))
+    z += 0.84 * oval(0, 111, 7, 8) + 0.5 * oval(2.2, 116.9, 2.0, 1.56)
+    z += 3.79 * oval(6.39 * shape.ala, 118.45, 2.74, 3.15)
+    z -= 1.36 * oval(4.36 * shape.ala, 120.45 - 0.24 * (nx - 4.4), 1.83, 0.95)
+    z += 1.73 * oval(0, 120.5, 1.77, 2.26) - 0.75 * oval(9.26, 119.5, 1.56, 2.9)
+    z -= 0.47 * oval(10 + 0.5 * (y - 121), 124, 1.7, 5.1)
+    # Preserve the diagonal plane from the base of the nose to the upper lip.
+    z += 1.48 * oval(0, 128, 13.8, 8.3) + 0.49 * oval(2.42, 125, 1.39, 3.84)
+    z -= 0.36 * oval(0, 125.8, 1.87, 3.12)
+    line = 131.35 + 0.52 * exp(-((x / 2.6) ** 2)) + 0.83 * (x / 12) ** 2
+    fullness = exp(-((x / 10.3) ** 4))
+    bow = 0.63 * exp(-(((x - 3.04) / 2.48) ** 2))
+    z += (
+        shape.lips
+        * fullness
+        * (
+            1.77 * oval(0, line - 1.35 - bow, 15, 1.95)
+            - 0.92 * oval(0, line, 12, 0.53)
+            + 2.02 * oval(0, line + 2.08, 10.3, 2.3)
+        )
+    )
+    z -= 0.97 * oval(12.37, 132.34, 2.22, 2.38) + 1.03 * oval(0, 138.4, 8.9, 2.47)
+    if shape == SHAPES[9]:
+        z += 0.61 * oval(23, 112.6, 8.2, 6.5) - 0.42 * oval(22, 126.2, 10, 7.6)
+        z += 0.39 * oval(10, 96.6, 11, 3.5) - 0.37 * oval(14, 101, 12, 4.2)
+    else:
+        z += 1.05 * oval(18, 119.7, 12, 8.2) + 0.95 * oval(0, 116.5, 4.1, 2.4)
+    z += shape.chin * oval(0, 144.35, 12.35, 5.19)
+    return z
 
 
 def head_grid(shape, pose=None):
@@ -212,15 +268,32 @@ def head_grid(shape, pose=None):
         (123, 0, 3),
         (202, 0, 3),
     ]
-    for t in STATIONS:
+    close = shape in (SHAPES[1], SHAPES[9])
+    stations, front_count = STATIONS, FRONT
+    if close:
+        # Ease from the cheekbone into the masseter before tapering to the chin.
+        sections[9:16] = [
+            (119, 0.969 * w, 41.3, -42, -0.5, 0.61),
+            (126, 0.887 * w, 41.35, -38, 0.5, 2.55),
+            (134, 0.99 * j, 40.94, -34, 1, 6.3),
+            (140, 0.908 * j, 40.65, -31, 2, 8.9),
+            (146, 0.836 * j, 41.6, -29, 2, 10.1),
+            (150, 0.786 * j, 39.9, -28, 1, 11),
+            (152, 0.761 * j, 36, -27, 0, 11.6),
+            (154, 0.76 * j, 29, -26, -0.5, 11.5),
+        ]
+        # Keep every original ring, then subdivide the facial mask.
+        stations = sorted(set(STATIONS).union(i / 2 for i in range(184, 279)))
+        front_count = 64
+    for t in stations:
         width, front, back, side, lift = section(sections, t)
         bridge, radius = section(dorsum, t)
         row = []
-        for i in range(-FRONT - BACK, FRONT + BACK + 1):
+        for i in range(-front_count - BACK, front_count + BACK + 1):
             a = (pi / 2) * (
-                i / FRONT
-                if abs(i) <= FRONT
-                else (1 + (abs(i) - FRONT) / BACK) * (1 if i > 0 else -1)
+                i / front_count
+                if abs(i) <= front_count
+                else (1 + (abs(i) - front_count) / BACK) * (1 if i > 0 else -1)
             )
             s, c = sin(a), cos(a)
             x = width * s
@@ -230,8 +303,14 @@ def head_grid(shape, pose=None):
                     y += expression_offset(pose, x, t) * min(1, c * 3)
                 # The chin rounds underneath, then flows back into the throat.
                 chin = exp(-(((t - 150) / 6.7) ** 2))
-                z = side + (front - side) * c ** (0.84 + 0.8 * chin)
-                z += relief(shape, abs(x), t, bridge, radius) * min(1, c * 4)
+                plane = 0.84 + 0.8 * chin
+                if close:
+                    # Blend the angle of the jaw into the cheek and support
+                    # the wider chin without adding volume below the ear.
+                    plane = 0.84 + 0.47 * chin - 0.111 * exp(-(((t - 144) / 9) ** 2))
+                z = side + (front - side) * c**plane
+                sculpt = portrait_sculpt if close else relief
+                z += sculpt(shape, abs(x), t, bridge, radius) * min(1, c * 4)
                 tendon = exp(-(((abs(s) - (0.98 - 0.014 * (t - 146))) / 0.16) ** 2))
                 z += 1.6 * tendon * exp(-(((t - 169) / 15) ** 2)) * c
             else:
@@ -243,7 +322,8 @@ def head_grid(shape, pose=None):
 def eye_grid(shape, sign):
     """Fit the exposed arc of each cornea to the sculpted orbital rim."""
     # Interpolate the actual rings so different head widths share the same lids.
-    sockets = [row for row in head_grid(shape) if 99 <= row[0][-1] <= 107]
+    close = shape in (SHAPES[1], SHAPES[9])
+    sockets = [row for row in head_grid(shape) if 98 <= row[0][-1] <= 107]
 
     def depth(row, x):
         i = next(i for i, p in enumerate(row) if p[0] >= x and p[2] > 0)
@@ -259,11 +339,14 @@ def eye_grid(shape, sign):
             arc = 1 - u * u
             x = sign * 15 + 7 * u
             y = 103 - sign * 0.49 * u + arc * (-2.45 + 4.49 * v)
+            if close:
+                x = sign * 15 + 7.35 * u
+                y = 103 - sign * 0.74 * u + arc * (-3.05 + 5.26 * v)
             k = next(k for k, r in enumerate(sockets) if r[0][-1] >= y)
             a, b = sockets[k - 1], sockets[k]
             t = (y - a[0][-1]) / (b[0][-1] - a[0][-1])
             z = depth(a, x) * (1 - t) + depth(b, x) * t
-            z += 0.14 + 0.31 * arc * sin(pi * v)
+            z += 0.14 + (0.78 if close else 0.31) * arc * sin(pi * v)
             row.append(
                 (
                     x,

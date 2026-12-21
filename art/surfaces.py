@@ -15,14 +15,14 @@ def opaque(rgb):
 
 HAIR = {
     0: "941327",
-    1: "68381f",
+    1: "60331b",
     2: "392824",
     3: "976e45",
     4: "452c1d",
     5: "776c61",
     6: "24191c",
     8: "2a1d1b",
-    9: "2e1d20",
+    9: "20191b",
     10: "503526",
     11: "c79656",
     12: "442d20",
@@ -94,6 +94,45 @@ def fibres(index, pelt=False):
     rgba = opaque(rgb)
     rgba[..., 3] = coverage
     return rgba
+
+
+def battle_wear(pixels, seed):
+    """Hammer marks, oxidation, fine scratches and narrow ridges of exposed metal."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[:320, :320]
+    rgb = pixels[:, :, :3].copy()
+    # Correlated marks at three different scales. Roughness follows the same
+    # grain as the diffuse pigment, to pick out contrast in grazing light.
+    patina = np.zeros_like(x, dtype=float)
+    for period, intensity in ((3, 0.06), (11, 0.082), (32, 0.11)):
+        noise = rng.normal(0, intensity, (2 + 320 // period, 2 + 320 // period))
+        u = x // period
+        v = y // period
+        a = (x % period) / period
+        b = (y % period) / period
+        patina += ((1 - a) * noise[v, u] + a * noise[v, u + 1]) * (1 - b) + (
+            (1 - a) * noise[v + 1, u] + a * noise[v + 1, u + 1]
+        ) * b
+    cuts = np.zeros_like(patina)
+    for _ in range(82):
+        cx, cy = rng.uniform(0, 320, 2)
+        angle = rng.uniform(-1.5, 1.5)
+        length = rng.uniform(3.2, 28)
+        a, b = np.cos(angle), np.sin(angle)
+        d = (x - cx) * a + (y - cy) * b
+        h = (x - cx) * b - (y - cy) * a + 0.001 * d * d
+        cuts += np.exp(-((d / length) ** 4) - (h / 0.61) ** 2) * rng.uniform(0.13, 0.66)
+    iron = pigment("998675")
+    # Keep the gold inlay warmer than the underlying blackened steel.
+    soot = np.clip(0.19 + patina * 0.39, 0, 0.46)
+    rgb = rgb * (1 - soot[..., None]) + 0.06 * rgb.mean(axis=2, keepdims=True)
+    pits = np.clip((rng.normal(size=x.shape) - 1.5) * 0.46, 0, 1)
+    rgb *= (0.93 + patina - 0.42 * pits - 0.58 * np.roll(cuts, 1, axis=0))[..., None]
+    return opaque(
+        rgb
+        + (iron - rgb)
+        * np.clip(cuts + 0.34 * np.roll(pits, 1, axis=0), 0, 1)[..., None]
+    )
 
 
 def damascene(index):

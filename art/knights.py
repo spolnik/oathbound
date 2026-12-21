@@ -386,6 +386,14 @@ def offset_stance(p, bone):
     # profile is used for joint centres and geometry before race scaling.
     if not dawn_fit() or (not fitting and idx == 11):
         return p
+    if bone == "Head" and not fitting and idx in (1, 9):
+        # The temples, ear attachments, jewelry and groom move with the jaw.
+        # Taper out at the collar so the braid and its binding retain their fit.
+        x, y, z = p
+        influence = min(1, max(0, (202 - y) / 43))
+        outer = min(1, max(0, (abs(x) - 12) / 17))
+        scale = (0.068 + 0.046 * outer) if idx == 1 else (0.063 + 0.042 * outer)
+        return x * (1 - scale * influence), y, z
     if bone not in ("Hips", "Spine", "ThighL", "ThighR", "KneeL", "KneeR"):
         return p
     x, y, z = p
@@ -890,6 +898,9 @@ def cape_material():
         )
     if fitting and sum(color) > 1.85:
         gold = np.array([0.51, 0.285, 0.08])
+    if idx in (1, 9) and not fitting:
+        # Tarnished leaf and rose threads. Keep highlights on the folds.
+        gold *= np.array([0.85, 0.79, 0.73])
     silk[thread, :3] = gold * (shade[thread, None] + 0.24)
     stitch = 0.085 * np.sin(x * 802 + y * 783)
     gilt = (
@@ -1064,6 +1075,46 @@ def cloak():
             for i in range(9, 47, 4):
                 orb(trim, *piping(i / 48), 3.3, 5, 3.3, n=6)
     if idx == 15:
+        # A broken iron ward runs over the actual folds of the cloak.
+        # Fissures under each rune glow through the black iron lattice.
+        for sign in (-1, 1):
+            for lane in range(2):
+                start = 0.045 + 0.12 * lane
+
+                def ward(t):
+                    u = sign * ((0.73 - 0.09 * lane) * (1 - t) ** 0.86)
+                    x, y, z, *_ = fold(
+                        u, start + (0.196 - 0.053 * lane) * sin(t * pi / 2)
+                    )
+                    return x, y, z - 4
+
+                chain = [ward(i / 52) for i in range(53)]
+                cord("Onyx", chain, 2.4, 6)
+                for i in range(1, 51, 3):
+                    x, y, z = chain[i]
+                    orb(IRON, x, y, z, 2.76, 3.54, 2.47, n=6)
+                    if i % 2 == 0:
+                        orb("Cinder", x, y, z - 2.36, 0.87, 1.18, 0.65, n=5)
+            for i in range(6):
+                u = sign * (0.71 + 0.021 * sin(7 * i))
+                t = 0.31 + 0.091 * i
+                rune = [
+                    fold(u + sign * a, t + b)
+                    for a, b in [
+                        (0, -0.032),
+                        (0.061, -0.007),
+                        (0, 0.031),
+                        (-0.066, -0.006),
+                        (0, -0.032),
+                    ]
+                ]
+                cord("Onyx", [(x, y, z - 3.1) for x, y, z, *_ in rune], 1.87, 5)
+                cord(
+                    "Cinder",
+                    [(x, y, z - 4.9) for x, y, z, *_ in rune[1:]],
+                    [0.11, 0.76, 0.52, 0.11],
+                    5,
+                )
         dread_mantle()
         return
     for t in (0.969, 0.992):
@@ -1100,6 +1151,58 @@ def cloak():
                 ],
                 1.8,
             )
+        return
+    if idx == 9 and not fitting:
+        # Attach Isolde's mantle underneath the shoulder caps. Two gathered
+        # loops run behind the gorget, leaving the rose on the chest exposed.
+        for side in (-1, 1):
+            panels = []
+            for j in range(27):
+                t = j / 26
+                row = []
+                for i in range(23):
+                    u = i / 22
+                    bx, by, bz = fold(side * (0.18 + u * 0.68), 0.118)[:3]
+                    ridge = 3.3 * sin(21 * u + 3 * t) + 1.6 * sin(38 * u - t)
+                    row.append(
+                        (
+                            mix(side * (32 + 56 * u), bx, t),
+                            mix(195 + 14 * u, by, t) - (31 + ridge) * sin(pi * t),
+                            mix(14, bz, t) + ridge,
+                            1774 * (0.06 + 0.21 * u),
+                            887 * (0.4 + 0.21 * t),
+                        )
+                    )
+                panels.append(row)
+            surface(panels[::side], brocade)
+            cord(BRASS, [row[-1][:3] for row in panels], 1.37)
+            # The pin sits in a leather tab folded over the shoulder seam.
+            tab = []
+            for j, (x, y, z, half) in enumerate(
+                [
+                    (26, 183, 25, 5),
+                    (36, 192, 36, 7),
+                    (47, 199, 43, 9),
+                    (56, 202, 40, 7),
+                    (66, 211, 29, 4),
+                ]
+            ):
+                tab.append(
+                    [
+                        (
+                            side * (x - 3 * u),
+                            y + half * u,
+                            z + 3.1 * (1 - u * u),
+                            443 + u * 247,
+                            887 * j / 4,
+                        )
+                        for u in (-1, -0.5, 0, 0.5, 1)
+                    ]
+                )
+            surface(tab[::side], brocade)
+            for lane in (0, -1):
+                cord(BRASS, [p[lane][:3] for p in tab], 0.84, 5)
+            jewel(side * 47, 199, 46, 6, "Ruby")
         return
     if fitting and fitting.leaf_collar:
         return
@@ -1385,6 +1488,9 @@ def shawl(s, brocade, anchor, back):
                 y += 5 * sin(pi * u)
         tx = 1774 * (0.12 + 0.76 * u)
         ty = 887 * (0.71 + 0.29 * v)
+        if idx == 1 and not fitting:
+            tx = 1774 * (0.025 + 0.28 * u)
+            ty = 887 * (0.22 + 0.34 * v)
         return x, y, z, tx, ty
 
     rows = [[point(j / 56, i / 22) for j in range(57)] for i in range(23)]
@@ -2114,6 +2220,32 @@ def shoulder_plate(p, h, r):
             )
         rows.append(row)
     surface(rows, pauldron)
+    if idx in (1, 9) and not fitting:
+        # Raised flutes follow the exact flared cross sections of the lame.
+        # Alternate coiled thorns and leaf tips down the outside and rear.
+        for i in range(0, 48, 6):
+
+            def relief(row, j, raise_by):
+                x, y, z = rows[row][j % 48][:3]
+                a = tau * (j / 48 - 0.5)
+                return (x + raise_by * sin(a), y, z + raise_by * cos(a))
+
+            cord(
+                BRASS,
+                [relief(k, i, 0.82) for k in range(2, 8)],
+                [0.35, 0.68, 0.93, 1.12, 1.18, 0.66],
+                5,
+            )
+            if h == 187 or i % 12 == 0:
+                for side in (-1, 1):
+                    guide = [
+                        relief(k, i + side * j, 1.12)
+                        for k, j in [(6, 0), (5, 1), (4, 2), (3, 2), (2, 1)]
+                    ]
+                    cord(trim, guide, [0.44, 1.14, 1.81, 1.35, 0.19], 5)
+            orb(BRASS, *relief(6, i, 1.26), 1.81, 1.76, 1.81, n=6)
+        for k, radius in [(7, 0.74), (8, 1.32)]:
+            cord(BRASS, [p[:3] for p in rows[k]], radius, 6)
     ring(trim, p, h + 47, 0, r + 1, r * 1.091, 0.75, 6)
     for sign in (-1, 1):
         orb(trim, p + sign * r * 1.02, h + 24, 0, 2.1, 2.25, 2.25, n=7)
@@ -2142,6 +2274,8 @@ def pauldron_spur(origin, offset):
         for i in range(13):
             a = i * tau / 12
             w = r * (1 + 0.135 * cos(4 * a))
+            if idx == 15:
+                w *= 0.76 + 0.16 * cos(3 * a) + 0.097 * sin(5 * a + 11 * t)
             row.append(
                 (*tuple(p + w * (sin(a) * u + cos(a) * v)), 1774 * i / 12, 887 * t)
             )
@@ -2226,6 +2360,11 @@ def arm(s, casting_hand=None):
             h = 187 + j * 32
             r = (54 - j * 6) * (0.69 if dawn_fit() else 0.79 if slender else 1)
             p = a + j * s * 10
+            if idx == 9 and not fitting:
+                # The round fluted cap sits higher than the cloak at rest.
+                h -= 15 - 5 * j
+                r += 6 - 1.5 * j
+                p += s * (4 - j)
             shoulder_plate(p, h, r)
             ring(trim, p, h + 53, 0, r + 2, r * 1.11, 1.9, 6)
             for i in (-1, 0, 1):
@@ -3455,6 +3594,280 @@ def ear(s, w, mat):
     surface(rings, mat, True)
 
 
+def archer_portrait(rows):
+    """Project the two frontal reference heads onto the fully turned sculpt.
+
+    Use a separate projection for each character. X and Y guide values were
+    measured in art/archers.png at the brow, canthi, alae, lips and chin.
+    Neck and ears stay on the same material as the face.
+    """
+    import numpy as np
+
+    source = bpy.data.images.load(
+        str(BASE / "art" / "archers.png"), check_existing=True
+    )
+    pixels = np.empty(source.size[0] * source.size[1] * 4, dtype=np.float32)
+    source.pixels.foreach_get(pixels)
+    colors = pixels.reshape(source.size[1], source.size[0], 4)[::-1]
+    rowan = idx == 1
+    stations = [
+        51,
+        70,
+        78,
+        87,
+        95,
+        103,
+        109,
+        116.5,
+        120.5,
+        123,
+        128,
+        131.7,
+        136.3,
+        143,
+        149,
+        152,
+        156,
+        164,
+        188,
+        202,
+    ]
+    if rowan:
+        marks = [
+            10,
+            92,
+            167,
+            245,
+            323,
+            384,
+            433,
+            496,
+            532,
+            557,
+            605,
+            646,
+            691,
+            754,
+            797,
+            818,
+            842,
+            884,
+            938,
+            950,
+        ]
+        centers = [
+            1150,
+            1152,
+            1156,
+            1158,
+            1161,
+            1163,
+            1165,
+            1170,
+            1170,
+            1171,
+            1172,
+            1172,
+            1170,
+            1169,
+            1168,
+            1168,
+            1168,
+            1168,
+            1168,
+            1168,
+        ]
+        span = [0, 38, 66, 100, 130, 165, 190, 218, 237, 251, 260]
+    else:
+        marks = [
+            10,
+            107,
+            169,
+            244,
+            308,
+            380,
+            428,
+            488,
+            525,
+            547,
+            596,
+            634,
+            678,
+            744,
+            787,
+            809,
+            832,
+            881,
+            938,
+            950,
+        ]
+        centers = [
+            406,
+            406,
+            406,
+            408,
+            409,
+            412,
+            412,
+            413,
+            413,
+            413,
+            412,
+            412,
+            413,
+            414,
+            414,
+            414,
+            414,
+            414,
+            414,
+            414,
+        ]
+        span = [0, 36, 62, 97, 125, 155, 184, 208, 225, 236, 241]
+
+    def project(x, y):
+        u = np.abs(x)
+        dx = np.interp(u, [0, 4.24, 7.65, 11.3, 15, 18.42, 22.35, 26, 29, 33, 38], span)
+        # Keep the nasal floor aligned with the actual alar wings.
+        dx *= 1 + (0.06 if rowan else 0.07) * np.exp(
+            -(((y - 119) / 5.7) ** 2) - (u / 10) ** 4
+        )
+        # Pull the visible chin contour up towards the angle of the jaw.
+        jaw = np.clip((y - 134) / 17, 0, 1)
+        tx = np.interp(y, stations, centers) + np.sign(x) * dx
+        ty = (
+            np.interp(y, stations, marks)
+            - jaw * 54 * np.clip((u - 6) / 19, 0, 1) ** 1.39
+        )
+        ix, iy = tx.astype(int), ty.astype(int)
+        fx, fy = (tx - ix)[..., None], (ty - iy)[..., None]
+        return mix(
+            mix(colors[iy, ix], colors[iy, ix + 1], fx),
+            mix(colors[iy + 1, ix], colors[iy + 1, ix + 1], fx),
+            fy,
+        )
+
+    size, strip = 1024, 38
+    h, w = len(rows), len(rows[0])
+    col = np.arange(w)
+    uv = col / (w - 1)
+    uv -= 0.102 * np.sin(tau * uv)
+    samples = np.arange(size) / (size - 1)
+    fi = np.interp(samples, uv, col)
+    fj = np.minimum(h - 1, np.arange(size) * (h - 1) / (size - 1 - strip))
+    i = np.minimum(fi.astype(int), w - 2)
+    j = np.minimum(fj.astype(int), h - 2)
+
+    def grid(channel):
+        a = np.asarray(rows)[:, :, channel]
+        b = mix(a[:, i], a[:, i + 1], fi - i)
+        return mix(b[j], b[j + 1], (fj - j)[:, None])
+
+    x, y, a = grid(0), grid(6), grid(5)
+    portrait = project(x, y)
+    # Compensate for occlusion in the source where it meets the curved cheek
+    # and keep the eye-socket shadow from doubling under the game lights.
+    outer = np.clip((np.abs(x) - 13) / 16, 0, 1) * np.exp(-(((y - 124) / 17) ** 2))
+    socket = np.exp(-(((abs(x) - 15) / 11) ** 4) - ((y - 102) / 6.7) ** 2)
+    weight = 0.09 + 0.29 * outer + 0.065 * socket
+    portrait[:, :, :3] = mix(
+        portrait[:, :, :3], np.array([0.71, 0.48, 0.37]), weight[..., None]
+    )
+
+    # Fall back to the local skin tone beyond the silhouette of the face.
+    # This removes the photographed hairline, jewelry and cast neck shadow.
+    def smooth(t):
+        t = np.clip(t, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    width = np.interp(
+        y,
+        [60, 76, 88, 103, 117, 131, 144, 151, 154],
+        [9, 17, 25, 29, 30, 29, 26, 19, 10],
+    )
+    mask = smooth((width + 5 - abs(x)) / 9) * smooth((1.42 - abs(a)) / 0.42)
+    mask *= smooth((y - 69) / 10) * smooth((155 - y) / 6)
+    neck = (
+        np.array([0.57, 0.363, 0.268, 1]) if rowan else np.array([0.55, 0.35, 0.28, 1])
+    )
+    shade = (
+        0.98
+        - 0.33 * np.exp(-(((y - 156) / 11) ** 2))
+        - 0.07 * np.cos(5 * a)
+        + 0.051 * np.sin(0.27 * y + 2.7 * a)
+        + np.random.default_rng(idx).normal(0, 0.024, y.shape)
+    )
+    base = np.broadcast_to(neck, portrait.shape).copy()
+    base[:, :, :3] *= shade[..., None]
+    skin = mix(base, portrait, mask[..., None])
+    edge = np.interp(
+        samples, [0, 0.28, 0.45, 0.65, 0.82, 1], [0.35, 0.65, 0.87, 0.61, 1.02, 0.69]
+    )
+    skin[-strip:, :, :3] = neck[:3] * edge[None, :, None]
+    mat = painted_material("Complexion" + title, VISAGE, skin.astype(np.float32))
+    surface(
+        [
+            [
+                (
+                    *p[:3],
+                    1774 * (0.5 + (size - 1) * uv[i]) / size,
+                    887 * (0.5 + (size - 1 - strip) * j / (h - 1)) / size,
+                )
+                for i, p in enumerate(row)
+            ]
+            for j, row in enumerate(rows)
+        ],
+        mat,
+    )
+    # The curved cornea shares landmarks with the skin, including highlights
+    # and the distinct pupil positions, to avoid a second painted eye.
+    v, u = np.mgrid[:320, :320]
+    eyes = project(
+        np.where(u < 160, -15, 15) + (u % 160 - 79.5) * 7.35 / 79.36,
+        102.77 + (v - 159.5) * 22 / 320,
+    )
+    eyes[:, :, :3] = np.clip(eyes[:, :, :3] * 1.66, 0, 1)
+    # Reserve a separate UV for lashes, away from eye highlights.
+    eyes[0:16, :, :3] = (0.105, 0.048, 0.036)
+    return mat, painted_material("Iris" + title, VISAGE, eyes.astype(np.float32))
+
+
+def eyelashes(rim, sign, eyes_material):
+    """Shade the cornea under the raised lid and sweep the lashes outward."""
+    hair_rng = Random(621 + sign + idx)
+    shade = 887, 22
+
+    # Use the pupil's dark pigment for the lash roots, sharing the eye draw call.
+    def vertex(x, y, z):
+        return x, y, z, *shade
+
+    edge = [[], [], []]
+    for j, (x, y, z, *_) in enumerate(rim):
+        f = j / (len(rim) - 1)
+        if sign < 0:
+            f = 1 - f
+        w = (0.12 + 0.69 * f) * sin(pi * f) ** 0.4
+        edge[0].append(vertex(x, y - 0.56 * w, z - 0.28))
+        edge[1].append(vertex(x, y + 0.16 * w, z + 0.81 * w))
+        edge[2].append(vertex(x, y + 0.75 * w, z - 0.18))
+        if f < 0.15 or f > 0.98:
+            continue
+        for lane in (0, 1):
+            a = x + 0.21 * sign * lane
+            length = hair_rng.uniform(1.25, 2.24) * w
+            dx = sign * min(length * f, 22.35 - abs(a))
+            strip = []
+            for t in (0, 0.43, 0.78, 1):
+                c = a + t * dx
+                h = y + w * 0.31 - length * (t**2 - 0.46 * t)
+                d = z + length * t + w * 0.49
+                strip.append(
+                    [vertex(c + side * 0.117 * (1 - t), h, d) for side in (-1, 1)]
+                )
+            surface(strip, eyes_material)
+    surface(edge, eyes_material)
+
+
 def face():
     mid, spacing, (eye, nostril, lip, jaw) = likeness[idx]
     shape = SHAPES[idx]
@@ -3479,10 +3892,16 @@ def face():
             u, v = paint_face(x, t, a, w, cx, cy, spacing)
             row.append((x, y, z, u, v, a, t))
         rows.append(row)
-    mat = face_material(rows)
-    eyes_material = painted_material("Iris" + title, VISAGE, surfaces.iris(idx))
+    if idx in (1, 9):
+        mat, eyes_material = archer_portrait(rows)
+    else:
+        mat = face_material(rows)
+        eyes_material = painted_material("Iris" + title, VISAGE, surfaces.iris(idx))
     for sign in (-1, 1):
-        surface(eye_grid(shape, sign), eyes_material)
+        lens = eye_grid(shape, sign)
+        surface(lens, eyes_material)
+        if idx in (1, 9):
+            eyelashes(lens[0], sign, eyes_material)
     for s in (-1, 1):
         if idx not in (12, 13, 18):
             ear(s, w, mat)
@@ -3729,6 +4148,21 @@ def plait(x, y, z, length, w, slant=0):
             (1774 * (0.125 + 0.25 * j), 399, 78, 376),
         )
         groom(fiber_mat, path, widths, 7)
+        if idx == 1 and not fitting:
+            # Fine, irregular filaments wrap over the copper locks.
+            for lane in range(8):
+                guide = []
+                for i, (px, py, pz) in enumerate(path):
+                    b = lane * tau / 8 + 0.089 * i + 0.18 * sin(i * 0.68 + lane)
+                    d = widths[i] * 1.12
+                    guide.append(
+                        (
+                            px + d * cos(b),
+                            py + 0.59 * sin(i * 0.29 + lane),
+                            pz + d * sin(b),
+                        )
+                    )
+                groom(fiber_mat, guide, [r * 0.126 for r in widths], 4)
         for k in (-1, 1):
             fine = []
             for i, (px, py, pz) in enumerate(path):
@@ -3948,6 +4382,117 @@ def beard(rows):
             plait(s * 15, 151, 43, 64, 5.7, s * 23)
 
 
+def framing_locks():
+    """Short roots, broken curls and fine backlit filaments around the hairline."""
+    r = Random(2781 + idx)
+    archer = idx == 1
+    part = 5 if archer else -8
+    for side in (-1, 1):
+        # Grow fine, irregularly staggered locks directly from the temples
+        # and frontal hairline rather than ending the cap in a straight rim.
+        roots = Random(78311 + side + idx)
+        for i in range(69):
+            f = i / 68
+            x = part + side * f * 6 + roots.uniform(-1.4, 1.4)
+            y = 70.5 - 8.7 * f + roots.uniform(-1.5, 2.2)
+            depth = 36.3 - 0.016 * x * x - f * 4.4
+            curve = roots.uniform(-3.1, 3.8)
+            path = [
+                (x, y + 1.5, depth - 3),
+                (x + side * 4.1, y + 0.9, depth + 1.4),
+                (x + side * (9.6 + curve), y - 4.3, depth + 5.1),
+                (side * 22 + curve, 69.8 - f * 5 + curve, 42 - 4 * f),
+                (side * 32 + curve, 79 - f * 10, 34 - 4 * f),
+                (side * 42, 89 + curve, 23 - 9 * f),
+            ]
+            strand(path, roots.uniform(0.29, 1.22), 5, 3)
+        for i in range(32):
+            u = i / 31
+            lift = r.uniform(-1.5, 1.5) + 5.2 * u
+            z = 42 + r.uniform(-1.5, 1.5)
+            root = part + side * (i % 6) * 2.12 + r.uniform(-2.6, 2.6)
+            path = [
+                (root, 68 - lift, 27),
+                (root + 4 * side, 65 - lift + 1.9 * sin(i), z - 6),
+                (part + side * (13 + 4 * u), 65 - lift, z + 0.69),
+                (side * 24, 70 - lift, z + 0.47),
+                (side * 32, 77 - lift, z - 1.7),
+                (side * 39, 86 - lift, 28.5),
+                (side * 42, 94 - lift, 19.8),
+            ]
+            strand(path, r.uniform(0.3, 1.67), 4, 2)
+        # Thin S curls break the temple silhouette where the paintings show
+        # wisps of hair partly rolling over the cheekbone.
+        for group in range(3):
+            bend = 0.91 * group + 0.86 * side
+            for lane in range(13):
+                q = roots.uniform(-1.7, 1.7)
+                phi = bend + roots.uniform(-0.15, 0.15)
+                end = 50 + 10 * group + 6 * side + 2.8 * q
+                path = [
+                    (part + 4 * side, 71, 36),
+                    (14 * side, 63, 41.5),
+                    (24 * side, 66.4, 40),
+                ]
+                for n in range(24):
+                    t = n / 23
+                    oscillation = t * (9.6 if archer else 12) + phi
+                    x = 26 + 2.2 * group + q + 8.5 * t + 4.3 * sin(oscillation)
+                    z = 36 - 8 * t + 3.74 * cos(oscillation) + 0.61 * q
+                    path.append((x * side, 71 + t * end + q, z))
+                strand(path, roots.uniform(0.18, 0.89), 4, 2)
+        for group in range(5):
+            phi = r.uniform(0, tau)
+            length = r.uniform(34, 66) + 5 * group
+            for lane in range(7):
+                drift = r.uniform(-1.7, 1.7)
+                phi0 = phi + r.uniform(-0.2, 0.2)
+                path = [
+                    (part + side * 6, 66, 35),
+                    (side * 19, 62 + drift, 42),
+                    (side * 27, 70 + drift, 40.5),
+                ]
+                for j in range(18):
+                    t = j / 17
+                    amp = min(1, t * 4)
+                    a = phi0 + t * (9.6 if archer else 13.35)
+                    x = 30 + 2.7 * group + drift + t * (9 + 1.38 * group)
+                    x += (3.4 + 0.84 * group) * sin(a) * amp
+                    z = 39 - t * (14 + 1.23 * group) + 5 * amp * cos(a) - 1.65 * group
+                    path.append((x * side, 75 + t * length + 1.5 * drift, z + drift))
+                strand(path, r.uniform(0.17, 0.68), 4, 2)
+        # Disrupt the straight comb lines across the part and over the nape.
+        for i in range(43):
+            az = r.uniform(0.02, 1.62)
+            phase = r.uniform(0, tau)
+            path = []
+            for j in range(20):
+                f = j / 19
+                a = az + 0.091 * sin(phase + f * 9.5)
+                radius = 46.7 + 4.1 * sin(phase + f * 10)
+                t = 0.18 + (2.12 if archer else 1.65) * f
+                x = side * radius * sin(t) * sin(a)
+                z = -6 - (radius + 9) * sin(t) * cos(a)
+                y = 100 - 56 * cos(t) + 3.14 * cos(phase + 7.8 * f)
+                if archer:
+                    x -= 24 * f**4
+                else:
+                    x += 6.7 * sin(phase + f * 12) * f**2
+                path.append((x, y, z))
+            if not archer:
+                for j in range(1, 15):
+                    f = j / 14
+                    q = 11 * f + phase
+                    path.append(
+                        (
+                            x + side * 8 * f + 6.1 * f * sin(q),
+                            y + 97 * f,
+                            z - 21 * f + 9 * f * cos(q),
+                        )
+                    )
+            strand(path, r.uniform(0.28, 1.14), 4, 1)
+
+
 def rowan_hair():
     """The long strands gather behind Rowan's ear into a loose plait."""
     waved = Random(161)
@@ -3960,7 +4505,7 @@ def rowan_hair():
             # Follow the convex cranium, peeling off the cheek just
             # over the ear, then sweep to the nape under the braid.
             path = [
-                (4 + q, 69 + rise, z - 3),
+                (3 + q + sign * (j % 3) * 3, 64 + rise + q, z - 5),
                 (sign * 10 + q, 56 + rise + q, z),
                 (sign * 26, 61 + rise + q, z + 1),
                 (sign * (36 + 7 * sin(pi * f)), 76 + q, z - 2),
@@ -4115,7 +4660,7 @@ def waves():
             q = rand.uniform(-2.2, 2.2)
             peak = 54 + q - 6 * u
             guide = [
-                (part + q, 74 - 21 * u, 40 - 31 * u),
+                (part + q, (68 if idx == 9 else 74) - 21 * u, 40 - 31 * u),
                 (part + side * 9, peak + 7, 45 - 30 * u),
                 (side * 24, peak + 11, 42 - 27 * u),
                 (side * (34 + 7 * u + q), 74 - 9 * u, 33 - 21 * u),
@@ -4131,7 +4676,7 @@ def waves():
                 [
                     (
                         part + rand.uniform(-4, 4),
-                        74 + rand.uniform(-3, 2),
+                        (68 if idx == 9 else 74) + rand.uniform(-3, 2),
                         35 + rand.uniform(-4, 7),
                     ),
                     (
@@ -4154,7 +4699,7 @@ def waves():
             jitter = rand.uniform(-2.8, 2.8)
             strand(
                 [
-                    (part - 6 * side, 55 + 12 * p, 10 + 28 * p),
+                    (part - 6 * side, 55 + (7 if idx == 9 else 12) * p, 10 + 28 * p),
                     (part + 5 * side, 45 + 14 * p + jitter, 14 + 27 * p),
                     (part + 16 * side, 48 + 18 * p + jitter, 14 + 28 * p),
                     (26 * side, 55 + 14 * p + jitter, 14 + 27 * p),
@@ -4282,7 +4827,7 @@ def locks(tex):
                 if idx in (3, 9):
                     length -= 0.15 * max(v, 0) ** 2
                 if idx == 1:
-                    length -= 0.072 + 0.035 * sin(8 * a)
+                    length -= 0.16 + 0.035 * sin(8 * a)
                 r = sin(length * t)
                 row.append(
                     (
@@ -4363,6 +4908,8 @@ def locks(tex):
     if idx == 10:
         royal_waves()
         return
+    if idx in (1, 9):
+        framing_locks()
     if idx == 1:
         rowan_hair()
         return
@@ -4841,6 +5388,15 @@ def dread_head():
                 ]
             )
         surface(rows, DARK, True)
+        # Recessed embers deep in the two sockets. A dark inner rim leaves
+        # only a small, broken point of light from the side.
+        cord(
+            "Cinder",
+            [(s * 14.1, 99.4, 39.2), (s * 16.4, 98.8, 39.86), (s * 19.2, 98.1, 39.32)],
+            [0.07, 0.78, 0.09],
+            6,
+        )
+        orb("Ember", s * 16.4, 98.8, 40.31, 0.5, 0.49, 0.22, n=7)
         ridge(
             [
                 (0, 86, 45),
@@ -4919,6 +5475,13 @@ def dread_head():
                     (887, 443, 881, 441 if upper else -441),
                     10,
                 )
+        # Recessed fractures from the orbit to the zygomatic arch.
+        for line in [
+            [(13, 85, 49), (15, 88, 48), (19, 86, 47), (21, 88, 45)],
+            [(23, 107, 39), (21, 110, 43), (24, 111, 43), (21, 113, 42)],
+            [(4, 143, 47), (8, 145, 49), (7, 149, 50), (11, 151, 47)],
+        ]:
+            cord(DARK, [(s * x, y, z) for x, y, z in line], [0.06, 0.61, 0.44, 0.09], 5)
         # The split veil follows the jaw before tearing away at the collar.
         for k in range(3):
             strip = []
@@ -4928,7 +5491,8 @@ def dread_head():
                 for l in range(13):
                     u = l / 12
                     a = (k + u) * 0.67 + 0.11 * sin(4 * t + k)
-                    ripple = 2.8 * sin(10 * a + 2 * t) + 1.2 * sin(17 * a + 3 * t)
+                    ripple = 3.9 * sin(10 * a + 2 * t) + 2.2 * sin(17 * a + 3 * t)
+                    ripple += 1.12 * sin(42 * a - 7 * t) * t
                     r = 42 + 7 * t + 21 * t * t + ripple
                     x = s * (r * sin(a + 0.79) + 3 * sin(6 * t + k) * t)
                     y = (
@@ -4936,7 +5500,7 @@ def dread_head():
                         + 158 * t
                         + t**4 * (13 * sin(17 * a) + 8 * cos(39 * a) + 6 * sin(8 * a))
                     )
-                    z = r * cos(a + 0.79) + t * t * 21
+                    z = r * cos(a + 0.79) + t * t * 21 + 5.3 * sin(7 * t + 2 * a) * t
                     row.append((x, y, z, 1774 * u, 887 * t))
                 strip.append(row)
             surface(strip, shroud)
@@ -4981,7 +5545,20 @@ def dread_crown():
         surface(inlaid, steel, True)
         for k in [0, 4]:
             cord(IRON, [row[k] for row in rows], 0.85)
-        y = 7 + 13 * (i % 2) + 3 * sin(3 * a)
+        y = 5 + 15 * (i % 2) + 4.5 * sin(3 * a)
+        # Dark triangular recesses, narrow inset ember channels and fluted backs.
+        for sign in (-1, 1):
+            channel = [
+                band(a + sign * dx, h, r)
+                for dx, h, r in [
+                    (0.007, 67, 55),
+                    (0.105, 61, 55),
+                    (0.126, 56, 55),
+                    (0.155, 59, 54),
+                ]
+            ]
+            cord("Onyx", channel, [1.27, 1.51, 1.02, 0.12], 5)
+            cord("Cinder", channel, [0.25, 0.43, 0.29, 0.07], 4)
         path = [
             band(a + da, h, r)
             for da, h, r in [
@@ -5156,13 +5733,44 @@ def dread_pauldron(s):
         surface(rows[::-1] if s < 0 else rows, pauldron)
         cord("Onyx", [row[3][:3] for row in rows], 2)
         cord(IRON, [row[4][:3] for row in rows], 0.8)
+        # Ragged saw-toothed lower lip and individually chased plates.
+        for j in range(0, 30, 3):
+            a = tau * j / 30
+            q, c = sin(a), cos(a)
+            if q >= -0.5:
+                start = rows[j][3][:3]
+                end = (
+                    start[0] + s * (5 + 14 * q),
+                    start[1] + 13 + 7 * sin(6 * a + i),
+                    start[2] + c * 12,
+                )
+                tip = tuple(mix(x, y, 0.45) for x, y in zip(start, end))
+                cord("Onyx", [start, tip, end], [7.6, 4.68, 0.07], 5)
+                cord(
+                    IRON,
+                    [(x, y, z + 1) for x, y, z in (start, tip, end)],
+                    [0.54, 0.71, 0.01],
+                    4,
+                )
+                orb("Onyx", *rows[j][2][:3], 2.96, 2.96, 2.96, n=6)
+                fracture = []
+                for l in range(5):
+                    b, c1 = rows[j][1], rows[j][2]
+                    f = l / 4
+                    x, y, z = (mix(p, r, f) for p, r in zip(b[:3], c1[:3]))
+                    fracture.append(
+                        (x + s * (q * 2 + 2.6 * sin(i + j + l * 2.7)), y, z + 2 * c)
+                    )
+                cord("Cinder", fracture, [0.07, 0.51, 0.76, 0.41, 0.06], 4)
     for x, y, z, dx, dy in [
-        (83, 176, 29, 2, -76),
-        (113, 181, -4, 45, -84),
-        (132, 201, 23, 51, -58),
-        (145, 235, 21, 55, -32),
-        (93, 193, 51, -13, -60),
-        (135, 181, -26, 33, -87),
+        (83, 176, 29, 15, -72),
+        (113, 181, -4, 49, -106),
+        (132, 201, 23, 63, -49),
+        (145, 235, 21, 46, -26),
+        (93, 193, 51, -8, -56),
+        (135, 181, -26, 28, -91),
+        (121, 186, -48, 36, -46),
+        (88, 178, -32, 2, -64),
     ]:
         pauldron_spur((s * x, y, z), (s * dx, dy, 12))
 
@@ -5328,6 +5936,12 @@ def chain_mail():
 
 
 def painted_material(name, base, pixels):
+    if (
+        idx in (1, 9, 15)
+        and not fitting
+        and name.startswith(("Cuirass", "Gorget", "Spaulder", "Harness", "Honed"))
+    ):
+        pixels = surfaces.battle_wear(pixels, 127 * idx + sum(map(ord, name)))
     masked = name.startswith(("Tresses", "Pelt"))
     h, w = pixels.shape[:2]
     image = bpy.data.images.new(name, width=w, height=h, alpha=masked)
@@ -6013,7 +6627,59 @@ def bow(x, y, z):
                 (-35, 300),
             ]
         ]
-        cord(GOLD if idx != 4 else BRASS, curve, [9, 8, 7, 7, 6, 5, 4, 3, 0.6], 9)
+        wood_limb = idx in (1, 9) and not fitting
+        cord(
+            WOOD if wood_limb else GOLD if idx != 4 else BRASS,
+            curve,
+            [9, 8, 7, 7, 6, 5, 4, 3, 0.6],
+            9,
+        )
+        if wood_limb:
+            # Laminate the horn belly, bind the tips and attach a pair of
+            # branch-shaped inlays on each limb. Keep the rigged grip clear.
+            for face in (-1, 1):
+                line = [
+                    (u + face * b, v, d - face * b)
+                    for (u, v, d), b in zip(curve, [6, 6, 5, 5, 4, 3.8, 3, 2, 0.5])
+                ]
+                cord(
+                    BRASS,
+                    line,
+                    [1.44, 1.81, 1.62, 1.73, 1.41, 1.23, 1.08, 0.76, 0.29],
+                    5,
+                )
+                for i in (1, 2, 4):
+                    u, v, d = line[i]
+                    if idx == 1:
+                        for k in range(3):
+                            cord(
+                                trim,
+                                [
+                                    (u, v + s * k * 6, d),
+                                    (u + 6, v + s * (6 + k * 6), d - 4),
+                                    (u + 7, v + s * (12 + k * 6), d - 5),
+                                ],
+                                [0.59, 2.1, 0.16],
+                                5,
+                            )
+                    else:
+                        cord(
+                            GOLD,
+                            [
+                                (u, v, d),
+                                (u + face * 8, v + s * 8, d - 3 * face),
+                                (u + face * 11, v + s * 17, d - 5 * face),
+                                (u + face * 6, v + s * 24, d - 4 * face),
+                            ],
+                            [1.32, 2.72, 1.65, 0.31],
+                            6,
+                        )
+            for i in (1, 3, 5, 7):
+                u, v, d = curve[i]
+                size = 10.4 - 0.91 * i
+                ring(BRASS, u, v, d, size, size, 1.64)
+                if i < 4:
+                    jewel(u, v, d + size, 5.6, "Ruby" if idx == 9 else "Jade")
         cord(
             WOOD,
             [(u - 2, v, d + 3) for u, v, d in curve],
@@ -6282,8 +6948,16 @@ def export(path, objects):
 
 
 if __name__ == "__main__":
+    # Pass -- 9 1 to iterate on individual models without replacing the packed company.
+    selected = (
+        set(map(int, sys.argv[sys.argv.index("--") + 1 :]))
+        if "--" in sys.argv
+        else set()
+    )
+    if not selected.issubset(i for i, name in enumerate(names) if name):
+        raise ValueError("Expected IDs from the original company")
     for idx, title in enumerate(names):
-        if title is None:
+        if title is None or (selected and idx not in selected):
             continue
         atlas = "flame-and-shadow.webp" if idx in (17, 18) else "knights.webp"
         plate_path = (
@@ -6399,5 +7073,6 @@ if __name__ == "__main__":
             viewport.region_3d.view_rotation = (sqrt(0.5), sqrt(0.5), 0, 0)
             viewport.region_3d.view_distance = 16
             viewport.region_3d.view_location = (0, 0, 1.1)
-    bpy.ops.file.pack_all()
-    bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "Company.blend"), compress=True)
+    if not selected:
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "Company.blend"), compress=True)

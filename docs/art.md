@@ -207,3 +207,22 @@ npx playwright test e2e/kingdom.spec.ts -g "district kit|illustrated fallback|3D
 The Blender generator uses the existing plot origins and converts game coordinates to Blender axes. It writes the editable scene into `.cache/ironhold.blend`. The shipped GLB has 12 independently attachable pieces, 11,428 triangles and 725,804 bytes. Rebuild the bake when the projection, plot layout, buildings, materials, lighting or terrain change. Keep the two WebPs and `src/kingdom/ward.json` together. The fallback uses 33 regions for the keep and nine districts at three levels plus three scaffold shapes. It downloads 1,370,856 bytes on demand. The fallback supports construction, previews and labels with a fixed viewpoint. The worker and crane animation requires 3D.
 
 Compare `.cache/ironhold-{timber,reinforced,stone}.jpg` with the `.cache/ward-*.jpg` campaign captures, especially the worksite on mobile. Check window and tool clearance, the view after an orbit and all nine silhouettes. The initial local Edge measurement on the stone citadel gave a median 16.7 ms and p95 of 16.7–16.8 ms between animation callbacks during rotation at all three zooms. The check discards ten warmup frames and samples forty more per size at 1366 × 850 and 390 × 844. This measures callback cadence on a desktop browser. Physical-phone GPU time, frame delivery and memory pressure still need device tests.
+
+## Graphics 1 portrait studies
+
+[The paired face study](../art/archers.png) is a Blender input. It was generated from the [original portraits](../public/knights.webp). The left half is Isolde (9), the right half Rowan (1). The game loads their baked materials from the GLBs. The original painted portraits, icons and IDs stay in place.
+
+The reference brief was two equally scaled, front-facing adult heads at eye level, even diffuse light, natural pores and distinct expressions. Keep Isolde’s dark curls, facial moles and ruby earrings and Rowan’s copper hair, green eyes and freckles. Preserve the 1536 × 1024 sheet when rebuilding. If replacing the source, remeasure the inner and outer eye corners, nostrils, lips, temples and chin in `archer_portrait` in [knights.py](../art/knights.py).
+
+Fit the silhouette in [human_head.py](../art/human_head.py) before adjusting the projection. Check width at the temples independently of the jaw. Keep the central features, hairline, neck height and collar in register. The jaw checks in [models.test.ts](../tests/models.test.ts) measure the exported geometry. Verify iris highlights under the Gallery lights as the reference already carries a catchlight. Compare both side views of the braid and earrings before tuning the front.
+
+For the kings check the Dread King’s spiked shoulders, veil, ember seams and axe from behind. On Durgrim inspect where the beard crosses the pelt and the crown meets the hair. Reopen the packed scenes after a complete export. The joint roots are Blender empties.
+
+```powershell
+$blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
+& $blender --background --factory-startup --python-exit-code 1 --python art/knights.py -- 1 9 15
+& $blender --background --factory-startup --python-exit-code 1 --python art/realms.py -- 55
+npm run turntable -- 1 9 15 55
+```
+
+These commands preview four models. Rebuild the complete Company and Karth collections for the packed files. Inspect the [review](model-review.md#graphics-1) and use the five sets of views per character before accepting the export.

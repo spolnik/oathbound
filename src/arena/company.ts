@@ -125,7 +125,18 @@ async function load(id: number) {
         m.emissive.setScalar(0.23);
         m.bumpMap = m.map;
         m.bumpScale = 0.00052;
+        if (id === 1 || id === 9) {
+          m.metalness = 0.58;
+          m.roughness = 0.45;
+          m.emissive.setScalar(0.11);
+          m.bumpScale = 0.00077;
+        }
       }
+    }
+    if (id === 55 && m.name.startsWith("Tresses")) {
+      m.color.setScalar(0.64);
+      m.emissive.setScalar(0.42);
+      m.roughness = 0.96;
     }
     if (m.map && m.name.startsWith("Iris")) {
       m.map.anisotropy = 4;
@@ -136,14 +147,22 @@ async function load(id: number) {
       // their highlights from the room and their corneal texture.
       m.emissive.setScalar(id === flamus || id === malrec ? 0.88 : 0);
       m.color.setScalar(0.61);
+      if (id === 1 || id === 9) {
+        // The studio reference includes the corneal glint. Avoid reflecting
+        // a second, broader highlight across the dark adapted pupil.
+        m.roughness = 1;
+        m.color.setScalar(0.27);
+        m.emissive.setScalar(0.73);
+      }
     }
     if (m.name.startsWith("Complexion")) {
       if (!m.map) throw new Error("Missing face material for " + names[id]);
       m.map.anisotropy = 4;
       m.emissiveMap = m.map;
-      m.emissive.setScalar(0.61);
-      m.color.setScalar(0.69);
-      m.roughness = 0.9;
+      const sculpted = id === 1 || id === 9;
+      m.emissive.setScalar(sculpted ? 0.57 : 0.61);
+      m.color.setScalar(sculpted ? 0.63 : 0.69);
+      m.roughness = sculpted ? 0.76 : 0.9;
     }
     if (m.map && m.name.startsWith("Drake")) {
       m.map.anisotropy = 4;
@@ -166,6 +185,17 @@ async function load(id: number) {
     if (id === 15 && m.map) {
       m.bumpMap = m.map;
       m.bumpScale = 0.0016;
+      if (/^(Spaulder|Honed|Gorget|Harness|Cuirass)/.test(m.name)) {
+        m.color.setRGB(0.39, 0.36, 0.38);
+        m.emissive.setScalar(0.035);
+        m.roughness = 0.61;
+        m.metalness = 0.74;
+        m.bumpScale = 0.00094;
+      }
+      if (m.name.startsWith("Brocade")) {
+        m.color.setRGB(0.29, 0.22, 0.21);
+        m.roughness = 0.93;
+      }
       if (m.name === "Mantling") {
         m.color.setScalar(0.52);
         m.emissive.setScalar(0.28);

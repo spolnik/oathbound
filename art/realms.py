@@ -212,6 +212,10 @@ class Fitting:
             0,
             1,
         )
+        if self.id == 55:
+            # Warm gold only at the raised edges of the blackened plate.
+            g[:] *= 0.56 + 0.39 * bright
+            return surfaces.battle_wear(base, 6321)
         return base
 
     def charge(self, x, y):
@@ -368,6 +372,8 @@ class Fitting:
                 14,
             )
             k.ring(self.trim, 0, 765, 0, 142, 95, 1.6, 14)
+        if self.id == 55:
+            karth.royal_mantle(self)
         if self.elf:
             if self.leaf_collar:
                 k.part = "Spine"
@@ -400,6 +406,8 @@ class Fitting:
             1 if self.female else 0.88,
             24 if self.elf else 28,
         )
+        if self.id == 55:
+            shape = Shape(w, 1.03, 2.8, 5.3, 10.1, 1.42, 0.86, 31)
         self.wide = w
         page, cell = self.face
         atlas = k.reference_sheet(f"realms/faces-{page}.webp")
@@ -877,6 +885,8 @@ class Fitting:
         hair = surfaces.fibres(3)
         hair[:, :, :3] *= surfaces.pigment(self.hair) / surfaces.pigment("976e45")
         hair[:, :, :3] = np.clip(0.81 * hair[:, :, :3], 0, 1)
+        if self.id == 55:
+            hair[:, :, :3] *= np.array([0.89, 0.847, 0.81])
         self.braid_core = solid(
             "Bound" + self.name,
             bytes(int(v * 0.72) for v in bytes.fromhex(self.hair)).hex(),
