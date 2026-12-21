@@ -1,5 +1,5 @@
 import { smooth } from "./effects";
-import { Mesh, Quaternion, type Object3D, type Vector3 } from "three";
+import { Euler, Mesh, Quaternion, type Object3D, type Vector3 } from "three";
 import type { Knight } from "./knight";
 
 // Keep the shared GLB geometry immutable. Clones have their own joints and
@@ -23,7 +23,11 @@ export function drakeRig(root: Object3D) {
     if (index !== undefined && part.morphTargetInfluences)
       sails.push({ weights: part.morphTargetInfluences, index });
   });
-  return { links, extended, claws, sails };
+  // Exported joints have different local axes. Accumulate the uncurled
+  // orientations once so each segment can be aimed in the hip frame.
+  const straight = new Quaternion();
+  const axes = extended.map((q) => straight.multiply(q).clone());
+  return { links, axes, claws, sails };
 }
 
 // Sample secondary motion from the same clock as the strike. Each tail
@@ -52,16 +56,37 @@ export function breathe(
   for (const { weights, index } of rig.sails) weights[index] = open;
 }
 
-// Uncoil on takeoff and hold a straight line
-// behind the hips until the final approach. Both species use the same pose.
+// Use the full length in the air, easing back to the grounded curl on landing.
 export function extension(p: number) {
   return smooth(Math.min(p, 1 - p) / 0.165);
 }
 
 function streamTail(rig: ReturnType<typeof drakeRig>, p: number) {
   const align = extension(p);
+  const light = rig.claws.length === 0;
+  const parent = new Quaternion(),
+    joint = new Quaternion(),
+    curve = new Euler();
   rig.links.forEach((link, i) => {
-    link.quaternion.slerp(rig.extended[i], align ** (1 + i * 0.086));
+    const u = i / (rig.links.length - 1);
+    // The heavy base trails slightly below the hips. Lift the flexible tip,
+    // with the wingbeat reaching it about half a beat after the shoulders.
+    const beat = (light ? 8 : 10) * Math.PI * p - 3.6 * u;
+    const pitch =
+      -0.065 -
+      0.143 * Math.sin(1.55 * Math.PI * u) +
+      0.235 * u ** 4 +
+      (0.035 + 0.087 * u) * Math.sin(beat);
+    const bank = light ? 0 : turn(p) - turn(p - 0.065 * u);
+    const yaw =
+      (light ? -1 : 1) *
+        (0.32 * u ** 3 +
+          (0.04 + 0.14 * u) * Math.sin(4 * Math.PI * p - 4.1 * u)) -
+      0.36 * bank;
+    joint.setFromEuler(curve.set(pitch, yaw, 0, "YXZ")).multiply(rig.axes[i]);
+    const local = parent.invert().multiply(joint);
+    link.quaternion.slerp(local, align ** (1 + i * 0.086));
+    parent.copy(joint);
   });
 }
 
@@ -93,6 +118,13 @@ export function flyover(unit: Knight, p: number, altitude: number) {
   });
 }
 
+function turn(p: number) {
+  const phase = smooth(p);
+  return (
+    Math.PI * (smooth((phase - 0.286) / 0.52) + smooth((phase - 0.81) / 0.19))
+  );
+}
+
 // Sample the oval at any emission time, including on a rewind or at 4x.
 // Hold the inbound line until the leading edge of the flame reaches the party.
 export function flightOffset(out: Vector3, p: number, portrait: boolean) {
@@ -106,7 +138,5 @@ export function flightOffset(out: Vector3, p: number, portrait: boolean) {
     height,
     portrait ? 6.65 * across : bank,
   );
-  return (
-    Math.PI * (smooth((phase - 0.286) / 0.52) + smooth((phase - 0.81) / 0.19))
-  );
+  return turn(p);
 }

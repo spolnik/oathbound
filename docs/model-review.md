@@ -143,4 +143,4 @@ I reviewed all 14 skill previews and checked the ten recruitable heroes in close
 
 ## Graphics 4 Drakes
 
-Checked both heads and bodies through a full turn, then compared the grounded and airborne silhouettes in Gallery. Checked the red and black dragon flyovers and the wyvern attack in the courtyard. All ten tail joints align behind the hips during sustained flight. The tips can leave a fixed battle camera during a close pass. Use the action camera or Gallery to follow the extended pose. The two dragon coats share one model and count once.
+Checked both heads and bodies through a full turn, then compared the grounded and airborne silhouettes in Gallery. Checked the red and black dragon flyovers and the wyvern attack in the courtyard. The ten tail joints trail behind the hips in a shallow arc. A delayed rise at the tip follows each wingbeat and turn. The tips can leave a fixed battle camera during a close pass. Use the action camera or Gallery to follow the extended pose. The two dragon coats share one model and count once.

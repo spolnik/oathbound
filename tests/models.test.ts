@@ -957,7 +957,7 @@ test("Gallery can restore every original mesh and reapply all seven gear slots w
 });
 
 test.each([16, 64])(
-  "drake %i trails a straight tail in flight and curls it at rest",
+  "drake %i trails a gently bending tail in flight and curls it at rest",
   async (id) => {
     const root = await scene("knights/" + id);
     const { rig, bone } = motionRig(root, id);
@@ -995,20 +995,30 @@ test.each([16, 64])(
     const rest = sample(0);
     expect(rest.tip.z).toBeGreaterThan(1);
     expect(new Box3().setFromObject(root, true).min.y).toBeGreaterThan(-0.002);
+    const tipHeights: number[] = [];
     for (let i = 1; i <= 99; i++) {
       const { tip, open } = sample(i / 100);
       expect(tip.toArray().every(Number.isFinite)).toBe(true);
       // Check the whole chain during sustained flight, in both axes.
       if (i >= 17 && i <= 83) {
         const base = world(links[0]);
-        let previous = base.z;
+        let previous = base;
+        let length = 0;
+        let bow = 0;
         for (const node of links.slice(1)) {
           const joint = world(node);
-          expect(joint.x).toBeCloseTo(base.x, 4);
-          expect(joint.y).toBeCloseTo(base.y, 4);
-          expect(joint.z).toBeLessThan(previous - 0.1);
-          previous = joint.z;
+          length += joint.distanceTo(previous);
+          expect(joint.z).toBeLessThan(previous.z - 0.1);
+          const line = base
+            .clone()
+            .lerp(tip, (joint.z - base.z) / (tip.z - base.z));
+          bow = Math.max(bow, line.distanceTo(joint));
+          previous = joint;
         }
+        expect((base.z - tip.z) / length).toBeGreaterThan(0.93);
+        expect(bow).toBeGreaterThan(0.06);
+        expect(bow).toBeLessThan(0.57);
+        tipHeights.push(tip.y);
         expect(tip.z).toBeLessThan(-3);
       }
       if (i === 50) {
@@ -1019,6 +1029,9 @@ test.each([16, 64])(
         } else expect(tip.y).toBeGreaterThan(rest.tip.y + 0.24);
       }
     }
+    expect(Math.max(...tipHeights) - Math.min(...tipHeights)).toBeGreaterThan(
+      0.18,
+    );
     const landed = sample(0);
     expect(landed.tip.distanceTo(rest.tip)).toBeLessThan(1e-6);
     expect(landed.feet.distanceTo(rest.feet)).toBeLessThan(1e-6);
