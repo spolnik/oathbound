@@ -133,6 +133,7 @@ for (const mobile of [false, true]) {
           "King Mardok",
         ],
       ],
+      ["V · Monsters", ["Ashwing", "Vesperwing"]],
       [
         "III · Dwarves",
         [
@@ -180,6 +181,22 @@ for (const mobile of [false, true]) {
             await expect(model).toHaveAttribute("data-stance", "true");
             await model.press("ArrowRight");
             await model.screenshot({ path: info.outputPath(name + ".jpg") });
+            if (name === "Ashwing" || name === "Vesperwing") {
+              await button("Skills").click();
+              const skill =
+                name === "Ashwing" ? "Scorching gale" : "Acid spray";
+              await button("Preview " + skill).click();
+              await expect(model).toHaveAttribute("data-skill", skill);
+              await expect(model).toHaveAttribute("data-performing", "true");
+              await page.waitForTimeout(760);
+              await model.screenshot({
+                path: info.outputPath(name + "-flight.jpg"),
+              });
+              await expect(model).not.toHaveAttribute(
+                "data-performing",
+                "true",
+              );
+            }
             await expect(page.locator("body")).toHaveJSProperty(
               "scrollWidth",
               mobile ? 390 : 1366,

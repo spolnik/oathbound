@@ -120,13 +120,13 @@ export function battleStance(k: Knight, id: number, p = 0, run = 0, down = 0) {
   const action = p > 0 && p < 1 ? Math.sin(Math.PI * p) ** 2 : 0;
   const ready = (1 - down) * (1 - 0.84 * action);
   if (drake(id)) {
-    k.hips.position.y -= 0.054 * ready;
+    // Flex the spine while the planted claws and curled tail stay grounded.
     k.body.rotation.x += 0.047 * ready;
     k.head.rotation.y -= 0.14 * ready;
     k.arms[1].hand.rotation.x += 0.076 * ready;
     k.arms.forEach(({ arm, elbow }, i) => {
-      arm.rotation.z += (i ? 1 : -1) * 0.19 * ready;
-      elbow.rotation.y += (i ? 1 : -1) * 0.15 * ready;
+      arm.rotation.z += (i ? 1 : -1) * -0.066 * ready;
+      elbow.rotation.y += (i ? 1 : -1) * 0.085 * ready;
     });
     return;
   }

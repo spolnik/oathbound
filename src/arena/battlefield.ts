@@ -1,3 +1,4 @@
+import { extension, flyover, flightOffset } from "./drake";
 import { bladeTrail, groundImpacts, ricochet } from "./impact";
 import { footwork, receiveBlow, finalBlow, absorbed } from "./footwork";
 import { nightLights, wetStone } from "./rain";
@@ -173,6 +174,10 @@ export function battlefield(
     glow(scene, map, 0xff5414, 1.05),
   );
   const mouth = new V();
+  const passOffset = new V(),
+    earlier = new V(),
+    muzzleOffset = new V();
+  let passYaw = 0;
   const showTarget = targetRing(scene);
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
@@ -517,7 +522,11 @@ export function battlefield(
     const elevation = ((lens.diagonal ? 30 : 48) * pi) / 180;
     const distance = 20 * Math.cos(elevation);
     const shake = follow ? 0.022 * power : 0;
-    const height = portrait ? 1.08 : 1.21;
+    const pass = fly && follow ? extension(p) : 0;
+    // Lift the action lens as the extended tail crosses the far edge.
+    // The static and manually panned views keep their chosen framing.
+    const overhead = pass && !portrait ? Math.sin(pi * p) ** 6 : 0;
+    const height = (portrait ? 1.08 : 1.21) + pass * (0.78 + 1.84 * overhead);
     if (portrait) point.z -= assault ? 1.13 : 1.46 * gallop;
     else point.x += 1.46 * gallop;
     camera.position.set(
@@ -527,7 +536,11 @@ export function battlefield(
     );
     camera.lookAt(point.x, height, point.z);
     camera.zoom =
-      (1 + lens.zoom * 0.14 * (1 - gallop) + focus * 0.025 - 0.08 * gallop) *
+      (1 +
+        lens.zoom * 0.14 * (1 - gallop) +
+        focus * 0.025 -
+        0.08 * gallop -
+        (portrait ? 0.42 : 0.345 + 0.048 * overhead) * pass) *
       (lens.diagonal ? (portrait ? 0.87 : 0.91) : 1);
     const panScale = 1 - 1 / (1 + lens.zoom * 0.14);
     camera.translateX(panX * camera.right * panScale);
@@ -660,25 +673,15 @@ export function battlefield(
           // the same world-space pass, rotated to follow the deployment.
           const phase = smooth(p);
           const altitude = Math.sin(pi * p) ** 2;
-          const across = Math.sin(pi * phase) ** 2;
-          const bank = -1.55 * Math.sin(2 * pi * phase);
-          pos.x += portrait ? bank : -6.55 * across;
-          pos.z += portrait ? 6.65 * across : bank;
-          pos.y = altitude * (2.84 + 0.13 * Math.sin(10 * pi * p));
-          const yaw =
-            pi *
-            (smooth((phase - 0.22) / 0.56) + smooth((phase - 0.81) / 0.19));
-          unit.root.rotation.y = facing + yaw;
+          passYaw = flightOffset(passOffset, p, portrait);
+          pos.add(passOffset);
+          unit.root.rotation.y = facing + passYaw;
           unit.root.rotation.z =
             -0.42 * altitude * Math.sin(2 * pi * phase + 0.54);
           unit.body.rotation.x +=
             altitude * (0.18 - 0.38 * Math.sin(2 * pi * p));
           unit.head.rotation.x += 0.37 * push;
-          unit.arms.forEach(({ arm, elbow }, j) => {
-            const flap = (j ? 1 : -1) * altitude;
-            arm.rotation.z += flap * (0.22 + 0.58 * Math.sin(10 * pi * p));
-            elbow.rotation.y += flap * 0.24 * Math.cos(10 * pi * p);
-          });
+          flyover(unit, p, altitude);
         }
         shadow.position.copy(pos).setY(0.018);
         shadow.scale.setScalar(1.65 + pos.y * 0.25);
@@ -890,6 +893,7 @@ export function battlefield(
     }
     if (dragon) {
       rigs[actor].unit.arms[0].hand.getWorldPosition(mouth);
+      if (fly) muzzleOffset.subVectors(mouth, rigs[actor].unit.root.position);
       bolt.visible = shot.visible = false;
       pulse.position.copy(mouth);
       pulse.color.setHex(0xff6317);
@@ -910,9 +914,17 @@ export function battlefield(
         frame.change[victim] < 0;
       if (!ember.visible) continue;
       const spread = 0.04 + flight * 0.28;
-      ember.position
-        .copy(mouth)
-        .lerp(point.copy(homes[victim]).setY(1.03), flight);
+      // A volley leaves the muzzle once. Reconstruct the earlier position
+      // and heading so a bank cannot swing the entire jet through the torso.
+      if (fly) {
+        const yaw = flightOffset(earlier, age, portrait);
+        ember.position
+          .copy(muzzleOffset)
+          .applyAxisAngle(up, yaw - passYaw)
+          .add(earlier)
+          .add(origin);
+      } else ember.position.copy(mouth);
+      ember.position.lerp(point.copy(homes[victim]).setY(1.03), flight);
       ember.position.y += Math.sin(i * 157 + time * 9) * spread;
       ember.position.x += Math.cos(i * 13) * spread;
       ember.scale.setScalar(

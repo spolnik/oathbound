@@ -5,19 +5,37 @@ import {
   prepareKnights,
 } from "../src/arena/battlefield";
 import { fresh, names, xpAtLevel } from "../src/game";
+import { limit } from "../src/modes";
 import { createBattle } from "../src/combat";
 import { impact } from "../src/battleAudio";
-const save = fresh(),
-  mage = location.search.includes("mage");
+const save = fresh();
+const query = new URLSearchParams(location.search);
+const mage = query.has("mage");
+const hard = query.has("obsidian");
+const dragon = hard || query.has("dragon");
+if (dragon) {
+  save.dragon = limit("Dragon");
+  save.dragonHard = hard;
+  document.querySelector("h1")!.textContent = hard
+    ? "Black Ashwing"
+    : "Ashwing";
+}
 save.team = [0, 1, 2, 9];
 save.roster.push(9);
 save.xp.fill(xpAtLevel(save, 12));
-const fight = createBattle(save, 9, () => 0.42, "Tower", null, {
-  foes: mage ? [64, 60, 64] : [55, 12, 15, 14],
-  lv: 12,
-  boss: true,
-  bonus: () => ({ health: 1, attack: 1 }),
-});
+const fight = createBattle(
+  save,
+  9,
+  () => 0.42,
+  dragon ? "Dragon" : "Tower",
+  null,
+  {
+    foes: dragon ? [16] : mage ? [64, 60, 64] : [55, 12, 15, 14],
+    lv: 12,
+    boss: true,
+    bonus: () => ({ health: 1, attack: 1 }),
+  },
+);
 while (fight.turn) fight.advance();
 const canvas = document.querySelector("canvas")!;
 const step = document.querySelector<HTMLSelectElement>("#step")!;
@@ -45,11 +63,19 @@ for (const _ of fight.ids) {
   bar.hidden = true;
   canvas.parentElement!.append(bar);
 }
+if (dragon || mage) {
+  const featured = fight.frames.findIndex(
+    (frame) =>
+      fight.ids[frame.actor] === (dragon ? 16 : 64) &&
+      (dragon ? frame.skill?.effect : frame.skill?.poison),
+  );
+  if (featured > 0) step.value = String(featured);
+}
 const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
   const [maps] = await Promise.all([stoneMaps(), prepareKnights(fight.ids)]);
   const scene = battlefield(canvas, fight, 0, maps, () => {});
-  const lens = { diagonal: false, zoom: 0, action: false };
+  const lens = { diagonal: false, zoom: 0, action: dragon };
   let clock = 0,
     p = 0,
     speed = 1,
@@ -72,6 +98,12 @@ async function start() {
   button("angle").onclick = (e) => {
     lens.diagonal = !lens.diagonal;
     button("angle").textContent = lens.diagonal ? "Overhead" : "Diagonal";
+    draw();
+  };
+  button("camera").textContent = dragon ? "Action" : "Static";
+  button("camera").onclick = () => {
+    lens.action = !lens.action;
+    button("camera").textContent = lens.action ? "Action" : "Static";
     draw();
   };
   button("zoom").onclick = () => {

@@ -5,14 +5,14 @@ Three and Blender share the illustration for the remaining painted materials.
 """
 
 from collections import defaultdict
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 from pathlib import Path
 from random import Random
 
 import sys
 import numpy as np
 import bpy
-from mathutils import Vector as V
+from mathutils import Quaternion, Vector as V
 
 root = Path(__file__).resolve().parents[1]
 (root / ".cache").mkdir(exist_ok=True)
@@ -29,7 +29,8 @@ def blender(p):
 
 def material(name, metal=0.12, rough=0.52, color=(1, 1, 1), glow=0):
     m = bpy.data.materials.new(name)
-    m.use_nodes = True
+    if not m.use_nodes:
+        m.use_nodes = True
     shader = m.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = (*color, 1)
     shader.inputs["Metallic"].default_value = metal
@@ -170,12 +171,26 @@ def bake(mat):
         pigment = np.array([0.575, 0.448, 0.379]) * (1 - 0.38 * y[..., None])
     if wyvern and mat != keratin:
         tint = {
-            "DrakeFace": (0.15, 0.44, 0.28),
-            "DrakeScute": (0.68, 0.73, 0.11),
+            "DrakeFace": (0.165, 0.299, 0.191),
+            "DrakeScute": (0.54, 0.565, 0.163),
             "DrakeEmbers": (0.42, 0.87, 0.025),
-            "DrakeRuby": (0.23, 0.49, 0.21),
+            "DrakeRuby": (0.198, 0.312, 0.185),
         }
         pigment = np.array(tint[mat.name])
+        if mat.name == "DrakeEmbers":
+            # Pool the venom in the throat folds. The darker tongue tip
+            # stays visible between the teeth even under the gallery light.
+            pigment = (
+                pigment * np.clip(0.34 + 0.53 * hot - 0.32 * y, 0.11, 1)[..., None]
+            )
+            pigment[:, :, 0] += 0.11 * np.clip(hot * y, 0, 1)
+        if mat == ruby:
+            pigment = pigment + (0.068 * lip + 0.14 * mottling)[..., None]
+            pigment[:, :, 1] += 0.067 * np.sin(8 * u - 1.54 * v)
+        if mat == skull:
+            pigment = (
+                pigment + (0.051 * lip + 0.059 * np.cos(21 * y + 14 * x))[..., None]
+            )
     pixels = np.ones((*x.shape, 4), dtype=np.float32)
     pixels[:, :, :3] = np.clip(color[..., None] * pigment, 0, 1)
     image = bpy.data.images.new(mat.name, width=320, height=320, alpha=False)
@@ -193,16 +208,69 @@ def bake(mat):
     if mat.name == "DrakeEmbers":
         shader = tree.nodes["Principled BSDF"]
         tree.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
-        shader.inputs["Emission Strength"].default_value = 3.2
+        shader.inputs["Emission Strength"].default_value = 1.65 if wyvern else 3.2
 
 
+# The six membrane panels share a continuous UV island on each side.
+# Give each bay its own worn margin, translucent center and folded root.
+def membrane():
+    y, x = np.mgrid[:768, :512].astype(float)
+    y /= 767
+    x /= 511
+    u = 6 * x
+    v = y + 0.024 * np.sin(u * 6 + y * 16) + 0.014 * np.cos(31 * u - 9 * y)
+    span = np.abs(np.sin(u * pi))
+    fold = u + span * 0.045 * np.sin(y * 11 + u * 5)
+    tension = (
+        0.073 * np.sin(fold * 22)
+        + 0.04 * np.sin(fold * 67 + v * 4)
+        + 0.032 * np.cos(fold * 134 + v * 5)
+    )
+    fibers = 0.022 * np.cos(fold * 211 - v * 3) + 0.014 * np.sin(92 * y + 22 * u)
+    rng = np.random.default_rng(1408)
+    noise = rng.normal(0, 0.035, x.shape)
+    light = (0.22 + 0.92 * np.clip(v, 0, 1) ** 1.17) * (0.41 + 0.59 * span**0.51)
+    light *= 0.9 + 0.08 * np.cos(u * 2.7) + 0.09 * np.sin(18 * v + u * 5.7)
+    for i in range(58):
+        cx = rng.uniform(0, 6)
+        cy = rng.uniform(0.39, 1)
+        r = rng.uniform(0.014, 0.064)
+        pits = ((u - cx + 0.04 * np.sin(14 * v + cx)) / r) ** 2 + (
+            (y - cy) / (0.18 * r)
+        ) ** 2
+        light *= 1 - 0.78 * np.exp(-pits)
+    light += tension + noise + fibers - 0.36 * np.clip((v - 0.93) * 13, 0, 1)
+    color = (
+        np.array([0.59, 0.583, 0.174]) if wyvern else np.array([0.793, 0.217, 0.092])
+    )
+    dark = np.array([0.065, 0.08, 0.049]) if wyvern else np.array([0.111, 0.039, 0.037])
+    rgb = dark + color * np.maximum(light[..., None], 0)
+    if not wyvern:
+        rgb[:, :, 1] += 0.12 * light**2
+    rgba = np.ones((768, 512, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.clip(rgb, 0, 1)
+    image = bpy.data.images.new(wing.name, width=512, height=768, alpha=False)
+    image.pixels.foreach_set(rgba[::-1].copy().ravel())
+    image.update()
+    image.pack()
+    tree = wing.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.location = (-640, 245)
+    shader = tree.nodes["Principled BSDF"]
+    for socket in ("Base Color", "Emission Color"):
+        tree.links.new(tex.outputs["Color"], shader.inputs[socket])
+    shader.inputs["Emission Strength"].default_value = 0.44
+
+
+membrane()
 bake(skull)
 bake(keratin)
 bake(brass)
 bake(ruby)
 
 fire = material("Furnace", 0, 0.5, (1, 0.061, 0.002), 2.2)
-eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 3.8)
+eye = material("Amber", 0, 0.27, (1, 0.38, 0.008), 1.94)
 black = material("Obsidian", 0.05, 0.48, (0.008, 0.002, 0.001))
 teeth = material("Enamel", 0.08, 0.34, (0.35, 0.205, 0.104), 0.04)
 palate = material("Palate", 0, 0.72, (0.054, 0.005, 0.003), 0.25)
@@ -216,7 +284,6 @@ patches = {
     ],
     crest: [(293, 174, 372, 206), (371, 151, 430, 185), (419, 159, 462, 191)],
     bone: [(393, 83, 446, 127), (359, 90, 405, 123)],
-    wing: [(834, 314, 963, 641)],
 }
 if wyvern:
     patches.update(
@@ -229,7 +296,6 @@ if wyvern:
                 (373, 632, 444, 679),
             ],
             crest: [(552, 215, 605, 268), (459, 294, 512, 357)],
-            wing: [(815, 381, 925, 484)],
             bone: [(648, 285, 733, 366), (650, 302, 699, 344)],
         }
     )
@@ -253,7 +319,7 @@ def joint(name, p, parent=None):
 
 
 def surface(b, m, rows, wrap=True, box=None, uv=None):
-    if b.name == "Mantle":
+    if b.name == "Mantle" or b.name.startswith("Caudal"):
         # Compress the soft underside against the ground, preserving the
         # ridge line and keeping the tail tip and claws on the same plane.
         for row in rows:
@@ -368,11 +434,20 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
 
         return radial(i).lerp(radial(i + 1), k - i)
 
-    tube(b, hide, *sections, n=18)
+    if b == tail:
+        # Each overlapping shell belongs to one vertebra. Duplicate the
+        # edge of the hide inside the joint to leave no open ends on bends.
+        for i, segment in enumerate(vertebrae):
+            start = max(0, i * 3 - 1)
+            end = (i + 1) * 3 + 2
+            tube(segment, hide, *sections[start:end], n=14)
+    else:
+        tube(b, hide, *sections, n=18)
     step = 2 * pi / count
     # The underside of a +Z tube faces down. On the upward neck this
     # same frame turns toward +Z, on the downward limbs it turns away.
     for i in range(bands):
+        owner = vertebrae[min(9, i * 10 // bands)] if b == tail else b
         for j in range(count):
             if belly and abs(j - count // 4) <= 1:
                 continue
@@ -403,7 +478,7 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
                 dx = random.uniform(0.13, 0.87)
                 span = min(dx, 1 - dx, 0.173)
                 surface(
-                    b,
+                    owner,
                     ruby,
                     rows,
                     False,
@@ -416,7 +491,7 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
                     ],
                 )
             else:
-                surface(b, scale, rows, False)
+                surface(owner, scale, rows, False)
         if belly:
             # The flanks of the throat curl under red marginal scales.
             # Narrow the plates near the jaw, flare the breastbone and
@@ -474,7 +549,7 @@ base = joint("Root", (0, 0, 0))
 hips = joint("Hips", (0, 0.69, 0), base)
 body = joint("Spine", (0, 0.85, 0.12), hips)
 head = joint("Head", (0, 1.825, 0.515), body)
-tail = joint("Mantle", (0, 0.625, -0.57), hips)
+tail = joint("Mantle", (0, 0.784, -0.571) if wyvern else (0, 0.66, -0.59), hips)
 jaw = joint("GripL", (0, 1.77, 0.676), head)
 # The skull and jaw are separate. GripR is the moving breath origin.
 joint("GripR", (0, 1.656, 1.112), jaw)
@@ -482,35 +557,61 @@ joint("GripR", (0, 1.656, 1.112), jaw)
 # the nape down the breast, following the reverse curve of the throat.
 plated(
     hips,
-    [
-        (0, 0.62, -0.91, 0.121, 0.113),
-        (0, 0.67, -0.64, 0.315, 0.312),
-        (0, 0.74, -0.31, 0.38, 0.378),
-        (0, 0.83, 0.03, 0.399, 0.421),
-        (0, 0.905, 0.271, 0.345, 0.33),
-        (0, 0.92, 0.445, 0.13, 0.177),
-    ],
+    (
+        [
+            (0, 0.71, -0.835, 0.122, 0.11),
+            (0, 0.799, -0.616, 0.213, 0.185),
+            (0, 0.874, -0.344, 0.276, 0.222),
+            (0, 0.969, -0.111, 0.299, 0.236),
+            (0, 1.078, 0.124, 0.262, 0.217),
+            (0, 1.144, 0.257, 0.155, 0.132),
+        ]
+        if wyvern
+        else [
+            (0, 0.62, -0.91, 0.121, 0.113),
+            (0, 0.67, -0.64, 0.315, 0.312),
+            (0, 0.74, -0.31, 0.38, 0.378),
+            (0, 0.83, 0.03, 0.399, 0.421),
+            (0, 0.905, 0.271, 0.345, 0.33),
+            (0, 0.92, 0.445, 0.13, 0.177),
+        ]
+    ),
     11,
     16,
     0.014,
 )
 neck = plated(
     body,
-    [
-        (0, 1.81, 0.59, 0.137, 0.127),
-        (0, 1.805, 0.404, 0.18, 0.17),
-        (0, 1.687, 0.31, 0.217, 0.202),
-        (0, 1.5, 0.394, 0.225, 0.203),
-        (0, 1.27, 0.493, 0.287, 0.241),
-        (0, 1.04, 0.446, 0.379, 0.313),
-        (0, 0.856, 0.331, 0.392, 0.324),
-        (0, 0.655, 0.19, 0.319, 0.27),
-        (0, 0.49, -0.048, 0.207, 0.139),
-        (0, 0.45, -0.29, 0.102, 0.069),
-    ],
-    21,
+    (
+        [
+            (0, 1.788, 0.646, 0.102, 0.092),
+            (0, 1.905, 0.457, 0.117, 0.114),
+            (0, 1.907, 0.253, 0.131, 0.129),
+            (0, 1.731, 0.135, 0.14, 0.129),
+            (0, 1.525, 0.275, 0.157, 0.145),
+            (0, 1.343, 0.407, 0.2, 0.176),
+            (0, 1.177, 0.339, 0.261, 0.228),
+            (0, 1.009, 0.112, 0.297, 0.239),
+            (0, 0.858, -0.137, 0.215, 0.171),
+            (0, 0.811, -0.315, 0.155, 0.112),
+        ]
+        if wyvern
+        else [
+            (0, 1.81, 0.59, 0.137, 0.127),
+            (0, 1.805, 0.404, 0.18, 0.17),
+            (0, 1.687, 0.31, 0.217, 0.202),
+            (0, 1.5, 0.394, 0.225, 0.203),
+            (0, 1.27, 0.493, 0.287, 0.241),
+            (0, 1.04, 0.446, 0.379, 0.313),
+            (0, 0.856, 0.331, 0.392, 0.324),
+            (0, 0.655, 0.19, 0.319, 0.27),
+            (0, 0.49, -0.048, 0.207, 0.139),
+            (0, 0.45, -0.29, 0.102, 0.069),
+        ]
+    ),
+    25 if wyvern else 21,
     16,
-    0.021,
+    0.013 if wyvern else 0.021,
     True,
 )
 for i in range(14):
@@ -518,23 +619,37 @@ for i in range(14):
     for side in (-1, 0, 1):
         p = neck(t, -pi / 2 + side * 0.78)
         reach = (1.1 - 0.55 * t) * (0.93 if side else 1.15)
+        reach *= (1 + 0.15 * sin(i * 1.93 + side)) * (0.64 if wyvern and side else 1)
         barb(
             body,
             p,
             p + reach * V((side * 0.074, 0.124 - 0.14 * t, -0.193)),
-            0.065 if side else 0.074,
+            (0.065 if side else 0.074) * (0.67 if wyvern else 1),
             crest,
             (0, 0.032, 0),
         )
 for i in range(11):
     z = -0.82 + i * 0.103
-    y = 0.901 + 0.42 * (z + 0.82)
+    y = 0.87 + 0.432 * (z + 0.82) if wyvern else 0.901 + 0.42 * (z + 0.82)
     barb(hips, (0, y - 0.06, z), (0, y + 0.151, z - 0.135), 0.079)
 
 # Curl behind the far hindleg and return across the foreground.
-sweep = plated(
-    tail,
+curl = (
     [
+        (0, 0.784, -0.571, 0.175),
+        (-0.101, 0.575, -0.843, 0.151),
+        (-0.416, 0.32, -1.056, 0.129),
+        (-0.795, 0.178, -0.841, 0.113),
+        (-0.911, 0.149, -0.303, 0.092),
+        (-0.883, 0.129, 0.272, 0.081),
+        (-0.68, 0.109, 0.799, 0.076),
+        (-0.184, 0.099, 1.016, 0.062),
+        (0.341, 0.128, 0.96, 0.053),
+        (0.588, 0.155, 1.137, 0.039),
+        (0.481, 0.167, 1.362, 0.029),
+    ]
+    if wyvern
+    else [
         (0, 0.66, -0.59, 0.257),
         (0.03, 0.524, -0.919, 0.213),
         (0.337, 0.292, -1.16, 0.172),
@@ -546,13 +661,36 @@ sweep = plated(
         (-0.012, 0.081, 1.169, 0.059),
         (-0.38, 0.099, 1.25, 0.052),
         (-0.57, 0.114, 1.362, 0.022),
-    ],
-    39,
-    9,
+    ]
+)
+# Bake the local rotation of every link in the extended flight pose.
+# Yaw aligns the centerline with -Z. Pitch lifts the heavy root level
+# with the barbed tip while keeping the dorsal ridge uppermost.
+vertebrae = [tail]
+parent_rotation = Quaternion()
+for i in range(len(curl) - 1):
+    if i:
+        vertebrae.append(joint(f"Caudal{i}", curl[i][:3], vertebrae[-1]))
+    end = curl[i + 1][:3]
+    if i == len(curl) - 2:
+        end = (0.171, 0.053, 1.428) if wyvern else (-0.83, 0.068, 1.405)
+    delta = V(end) - V(curl[i][:3])
+    yaw = Quaternion((0, 1, 0), atan2(delta.x, -delta.z))
+    pitch = Quaternion((1, 0, 0), -atan2(delta.y, (delta.x**2 + delta.z**2) ** 0.5))
+    flight = pitch @ yaw
+    local = parent_rotation.inverted() @ flight
+    vertebrae[-1]["unwind"] = [local.x, local.y, local.z, local.w]
+    parent_rotation = flight
+sweep = plated(
+    tail,
+    curl,
+    42 if wyvern else 44,
+    10,
     0.012,
 )
 for i in range(35):
     t = 0.053 + i * 0.026
+    segment = vertebrae[int(t * 10)]
     a = sweep(t, 0).lerp(sweep(t, pi), 0.5)
     nxt = sweep(t + 0.015, 0).lerp(sweep(t + 0.015, pi), 0.5)
     tangent = (nxt - a).normalized()
@@ -562,14 +700,19 @@ for i in range(35):
     if i < 29 and i % 2 == 0:
         cross = tangent.cross(V((0, 1, 0))).normalized()
         for sign in (-1, 1):
-            axis = sign*cross
-            root_point = a + r*(axis*0.62 + V((0,0.49,0)))
-            barb(tail, root_point,
-                 root_point + r*(axis*0.84 + V((0,0.5,0)) - tangent*0.59),
-                 r*0.28, bone if wyvern else crest, (0,0.013,0))
+            axis = sign * cross
+            root_point = a + r * (axis * 0.62 + V((0, 0.49, 0)))
+            barb(
+                segment,
+                root_point,
+                root_point + r * (axis * 0.84 + V((0, 0.5, 0)) - tangent * 0.59),
+                r * 0.28,
+                bone if wyvern else crest,
+                (0, 0.013, 0),
+            )
     p = a + V((0, 0.85 * r, 0))
     barb(
-        tail,
+        segment,
         p,
         p - tangent * (0.127 - i * 0.001) + V((0, 0.141 - i * 0.0024, 0)),
         min(0.053, r * 0.49),
@@ -577,16 +720,37 @@ for i in range(35):
 
 # Central tail lancet flanked by two smaller hooked barbs.
 for i in (-1, 0, 1):
-    tube(
-        tail,
-        fire if wyvern and not i else crest,
-        (-0.465, 0.104, 1.291, 0.035),
-        (-0.548, 0.118, 0.049 * i + 1.336, 0.052 if not i else 0.031),
-        (-0.65, 0.134, 0.093 * i + 1.378, 0.031 if not i else 0.018),
-        (-0.83 + 0.125 * abs(i), 0.068, 0.126 * i + 1.405, 0.001),
-        steps=4,
-    )
+    if wyvern:
+        tube(
+            vertebrae[-1],
+            brass if not i else crest,
+            (0.55, 0.16, 1.26, 0.033),
+            (0.466, 0.169, 1.371 + i * 0.019, 0.051 if not i else 0.028),
+            (0.325, 0.139, 1.429 + i * 0.052, 0.038 if not i else 0.016),
+            (0.171 + abs(i) * 0.103, 0.053, 1.428 + i * 0.071, 0.001),
+            steps=5,
+            box=(40, 220, 932, 1294),
+        )
+    else:
+        tube(
+            vertebrae[-1],
+            crest,
+            (-0.465, 0.104, 1.291, 0.035),
+            (-0.548, 0.118, 0.049 * i + 1.336, 0.052 if not i else 0.031),
+            (-0.65, 0.134, 0.093 * i + 1.378, 0.031 if not i else 0.018),
+            (-0.83 + 0.125 * abs(i), 0.068, 0.126 * i + 1.405, 0.001),
+            steps=4,
+        )
 
+if wyvern:
+    tube(
+        vertebrae[-1],
+        fire,
+        (0.48, 0.2, 1.38, 0.008),
+        (0.333, 0.171, 1.432, 0.013),
+        (0.171, 0.055, 1.427, 0.002),
+        steps=6,
+    )
 # Wrap one continuous island around the snout, with its seam along the
 # palate. The tessellated ridges break up the surface even in silhouette.
 sections = [
@@ -738,22 +902,33 @@ def horn(b, *path, rings=11):
 
 
 for s in (-1, 1):
-    horn(
-        head,
-        (s * 0.123, 1.963, 0.641, 0.101),
-        (s * 0.187, 2.079, 0.535, 0.083),
-        (s * 0.26, 2.136, 0.336, 0.064),
-        (s * 0.314, 2.167, 0.215, 0.047),
-        (s * 0.316, 2.245, 0.205, 0.026),
-        (s * 0.282, 2.319, 0.276, 0.001),
-    )
+    if wyvern:
+        horn(
+            head,
+            (s * 0.102, 1.963, 0.65, 0.071),
+            (s * 0.155, 2.081, 0.557, 0.069),
+            (s * 0.226, 2.194, 0.398, 0.054),
+            (s * 0.25, 2.324, 0.282, 0.035),
+            (s * 0.285, 2.492, 0.237, 0.001),
+            rings=8,
+        )
+    else:
+        horn(
+            head,
+            (s * 0.123, 1.963, 0.641, 0.101),
+            (s * 0.187, 2.079, 0.535, 0.079),
+            (s * 0.296, 2.124, 0.346, 0.064),
+            (s * 0.353, 2.173, 0.196, 0.045),
+            (s * 0.354, 2.241, 0.161, 0.023),
+            (s * 0.294, 2.327, 0.194, 0.001),
+        )
     for i in range(3):
         x = s * (0.084 + i * 0.062)
         barb(
             head,
             (x, 1.932, 0.7),
             (x + s * 0.083, 2.117 - i * 0.028, 0.443 - i * 0.018),
-            0.059,
+            0.044 if wyvern else 0.059,
             crest,
             (s * 0.015, 0.02, 0),
         )
@@ -763,7 +938,8 @@ for s in (-1, 1):
         z = 0.642 + i * 0.019
         p = V((s * 0.134, h, z))
         tip = p + V((s * (0.203 - i * 0.016), 0.135 - 0.051 * i, -0.309 + 0.022 * i))
-        barb(head, p, tip, 0.077, crest, (s * 0.031, -0.018, 0.02))
+        tip = p.lerp(tip, (0.61 if wyvern else 1.06) * (1 + 0.12 * cos(i * 2.7)))
+        barb(head, p, tip, 0.061 if wyvern else 0.072, crest, (s * 0.031, -0.018, 0.02))
         barb(
             head,
             p + V((s * 0.034, 0.005, 0.046)),
@@ -778,8 +954,35 @@ for s in (-1, 1):
         barb(jaw, (x, y, z), (x + s * 0.043, y - 0.084, z - 0.081), 0.039, crest)
     # Almond-shaped sockets, slit pupils, overhanging ridged brows.
     orb(head, black, s * 0.17, 1.849, 0.821, 0.036, 0.029, 0.061)
-    orb(head, fire, s * 0.186, 1.849, 0.823, 0.027, 0.016, 0.041)
-    orb(head, eye, s * 0.193, 1.849, 0.829, 0.023, 0.013, 0.023)
+    # Layered limbal ring, gold radial fibers, slit and a catchlight.
+    orb(head, fire, s * 0.186, 1.849, 0.823, 0.025, 0.014, 0.035, n=24)
+    orb(head, eye, s * 0.193, 1.849, 0.829, 0.023, 0.014, 0.023, n=24)
+    for i in range(34):
+        a = i * 2 * pi / 34
+        length = 0.88 + 0.082 * sin(i * 97)
+        tube(
+            head,
+            fire,
+            (s * 0.2155, 1.849 + 0.004 * cos(a), 0.829 + 0.006 * sin(a), 0.00039),
+            (s * 0.213, 1.849 + 0.008 * cos(a), 0.829 + 0.012 * sin(a), 0.00087),
+            (
+                s * 0.207,
+                1.849 + length * 0.014 * cos(a),
+                0.829 + length * 0.023 * sin(a),
+                0.00012,
+            ),
+            n=5,
+        )
+    orb(head, eye, s * 0.219, 1.855, 0.836, 0.0019, 0.002, 0.002)
+    tube(
+        head,
+        crest,
+        (s * 0.136, 1.837, 0.879, 0.008),
+        (s * 0.194, 1.862, 0.853, 0.01),
+        (s * 0.206, 1.869, 0.817, 0.012),
+        (s * 0.196, 1.869, 0.768, 0.001),
+        steps=4,
+    )
     orb(head, black, s * 0.215, 1.849, 0.831, 0.004, 0.013, 0.005)
     tube(
         head,
@@ -881,7 +1084,8 @@ for s in (-1, 1):
             0.036,
             0.021,
         )[j]
-        radius = min(0.014, 0.006 + length * 0.17)
+        length *= 1.47 if wyvern and j in (2, 8, 10) else 1 + 0.12 * sin(j * 4.74)
+        radius = min(0.012, 0.004 + length * 0.165)
         tube(
             head,
             teeth,
@@ -920,36 +1124,57 @@ for s in (-1, 1):
         orb(jaw, palate, x * 0.855, y - 0.066, z + 0.01, 0.016, 0.014, 0.019, n=9)
 
     # Shoulders and staggered stance. Forefeet stay planted while breathing.
+    side = "L" if s > 0 else "R"
     leg = joint("Thigh" + ("L" if s > 0 else "R"), (s * 0.32, 0.71, -0.43), hips)
     foot = joint("Knee" + ("L" if s > 0 else "R"), (s * 0.49, 0.32, -0.565), leg)
     plated(
         leg,
-        [
-            (s * 0.275, 0.771, -0.45, 0.16),
-            (s * 0.365, 0.597, -0.51, 0.252),
-            (s * 0.458, 0.426, -0.348, 0.175),
-            (s * 0.455, 0.355, -0.292, 0.101),
-        ],
+        (
+            [
+                (s * 0.153, 0.863, -0.42, 0.107),
+                (s * 0.292, 0.799, -0.334, 0.17),
+                (s * 0.391, 0.752, -0.152, 0.149),
+                (s * 0.434, 0.679, 0.089, 0.091),
+            ]
+            if wyvern
+            else [
+                (s * 0.275, 0.771, -0.45, 0.16),
+                (s * 0.365, 0.597, -0.51, 0.252),
+                (s * 0.458, 0.426, -0.348, 0.175),
+                (s * 0.455, 0.355, -0.292, 0.101),
+            ]
+        ),
         6,
         10,
         0.019,
     )
     plated(
         foot,
-        [
-            (s * 0.433, 0.42, -0.334, 0.149),
-            (s * 0.492, 0.312, -0.581, 0.119),
-            (s * 0.536, 0.21, -0.701, 0.081),
-            (s * 0.53, 0.072, -0.54, 0.064),
-        ],
+        (
+            [
+                (s * 0.435, 0.698, 0.087, 0.096),
+                (s * 0.452, 0.561, -0.073, 0.091),
+                (s * 0.483, 0.37, -0.297, 0.067),
+                (s * 0.521, 0.125, -0.163, 0.052),
+            ]
+            if wyvern
+            else [
+                (s * 0.433, 0.42, -0.334, 0.149),
+                (s * 0.492, 0.312, -0.581, 0.119),
+                (s * 0.536, 0.21, -0.701, 0.081),
+                (s * 0.53, 0.072, -0.54, 0.064),
+            ]
+        ),
         6,
         9,
         0.012,
     )
     forward = 0.099 if s < 0 else -0.074
+    front = None
     if not wyvern:
+        front = joint("Forelimb" + side, (s * 0.27, 1.022, 0.247), hips)
         plated(
-            hips,
+            front,
             [
                 (s * 0.206, 1.137, 0.234, 0.099),
                 (s * 0.317, 1.007, 0.275, 0.205),
@@ -962,7 +1187,7 @@ for s in (-1, 1):
             0.022,
         )
         plated(
-            hips,
+            front,
             [
                 (s * 0.474, 0.699, 0.125, 0.109),
                 (s * 0.473, 0.593, 0.189, 0.137),
@@ -976,26 +1201,62 @@ for s in (-1, 1):
         )
         for j in range(4):
             barb(
-                hips,
+                front,
                 (s * 0.44, 1.055 - 0.067 * j, 0.245),
                 (s * (0.55 + 0.02 * j), 1.23 - 0.095 * j, 0.022 - j * 0.031),
                 0.059,
             )
             barb(
-                hips,
+                front,
                 (s * 0.558, 0.641 - 0.081 * j, 0.166 + forward + 0.066 * j),
                 (s * 0.646, 0.736 - 0.081 * j, 0.022 + forward + 0.077 * j),
                 0.043,
             )
+    if wyvern:
+        for i in (-1, 1):
+            barb(
+                foot,
+                (s * 0.494, 0.362, -0.264),
+                (s * (0.53 + i * 0.06), 0.485, -0.425),
+                0.035,
+                crest,
+            )
+        tube(
+            foot,
+            hide,
+            (s * 0.49, 0.379, -0.292, 0.047),
+            (s * 0.514, 0.229, -0.219, 0.065),
+            (s * 0.529, 0.104, -0.139, 0.081),
+            steps=5,
+        )
+        horn(
+            foot,
+            (s * 0.504, 0.139, -0.159, 0.032),
+            (s * 0.514, 0.14, -0.207, 0.026),
+            (s * 0.544, 0.109, -0.313, 0.017),
+            (s * 0.57, 0.049, -0.345, 0.0001),
+            rings=4,
+        )
     for j in range(4):
         barb(
             leg,
-            (s * 0.485, 0.712 - j * 0.081, -0.522),
-            (s * 0.591, 0.851 - j * 0.097, -0.72),
+            (
+                (s * 0.394, 0.789, -0.337 + 0.048 * j)
+                if wyvern
+                else (s * 0.485, 0.712 - j * 0.081, -0.522)
+            ),
+            (
+                (s * 0.465, 0.91, -0.521 + 0.06 * j)
+                if wyvern
+                else (s * 0.591, 0.851 - j * 0.097, -0.72)
+            ),
             0.051,
         )
-    for b, x, z in [(hips, 0.475, 0.598 + forward), (foot, 0.526, -0.501)]:
-        if wyvern and b == hips:
+    for b, x, z in [
+        (front, 0.475, 0.598 + forward),
+        (foot, 0.526, -0.147 if wyvern else -0.501),
+    ]:
+        if b is None:
             continue
         orb(b, hide, s * x, 0.094, z, 0.14, 0.093, 0.162)
         for t in [-1.5, -0.5, 0.5, 1.5]:
@@ -1023,7 +1284,7 @@ for s in (-1, 1):
                 (px, 0.092, pz + 0.03, 0.034),
                 (px + 0.015 * t, 0.1, pz + 0.074, 0.038),
                 (px + 0.026 * t, 0.071, pz + 0.128, 0.027),
-                (px + 0.034 * t, 0.009, pz + 0.164, 0),
+                (px + 0.045 * t, 0.009, pz + (0.215 if wyvern else 0.177), 0),
                 steps=3,
                 n=12,
             )
@@ -1031,7 +1292,7 @@ for s in (-1, 1):
     # A bent leading edge carries the thumb hook. Each pair of fingers
     # shares the curved boundaries of its membrane, even at the scallops.
     side = "L" if s > 0 else "R"
-    hub = V((s * 0.966, 2.127, 0.059))
+    hub = V((s * 0.976, 2.236 if wyvern else 2.127, 0.059))
     arm = joint("Arm" + side, (s * 0.221, 1.022, 0.0), body)
     wrist = joint("Elbow" + side, hub, arm)
     plated(
@@ -1052,10 +1313,10 @@ for s in (-1, 1):
     horn(
         wrist,
         (*hub, 0.071),
-        (s * 0.87, 2.174, 0.031, 0.062),
-        (s * 0.78, 2.191, 0.098, 0.046),
-        (s * 0.701, 2.153, 0.143, 0.029),
-        (s * 0.663, 2.081, 0.167, 0.001),
+        (s * 0.87, hub.y + 0.047, 0.031, 0.062),
+        (s * 0.78, hub.y + 0.064, 0.098, 0.046),
+        (s * 0.701, hub.y + 0.026, 0.143, 0.029),
+        (s * 0.663, hub.y - 0.046, 0.167, 0.001),
         rings=6,
     )
     # Wrapping scales continue onto the knuckle below the hook.
@@ -1098,15 +1359,27 @@ for s in (-1, 1):
             hub + V((s * (0.154 + i * 0.052), 0.097 - i * 0.034, -0.047)),
             0.05,
         )
-    tips = [
-        (1.464, 1.59, -0.17),
-        (1.446, 0.917, -0.371),
-        (1.28, 0.571, -0.87),
-        (1.068, 0.514, -1.152),
-        (0.665, 0.653, -1.096),
-        (0.355, 0.824, -0.734),
-        (0.235, 1.029, 0.026),
-    ]
+    tips = (
+        [
+            (1.463, 1.728, -0.3),
+            (1.516, 1.113, -0.595),
+            (1.44, 0.429, -0.842),
+            (1.097, 0.613, -1.2),
+            (0.676, 0.839, -1.191),
+            (0.41, 0.944, -0.698),
+            (0.235, 1.064, 0.026),
+        ]
+        if wyvern
+        else [
+            (1.464, 1.59, -0.17),
+            (1.446, 0.917, -0.371),
+            (1.28, 0.571, -0.87),
+            (1.068, 0.514, -1.152),
+            (0.665, 0.653, -1.096),
+            (0.355, 0.824, -0.734),
+            (0.235, 1.029, 0.026),
+        ]
+    )
 
     def rib(j, f, tips=tips, s=s, hub=hub):
         x, y, z = tips[j]
@@ -1186,18 +1459,30 @@ for s in (-1, 1):
             wing,
             rows,
             False,
-            box=(833 + 4 * j, 302, 936 + 6 * j, 608 if j < 6 else 536),
+            box=((j - 1) * 1024 / 6, 0, j * 1024 / 6, 1536),
         )
         # A thick, tapering edge and small bone clasps complete each
         # scallop as a silhouette against the sky during the flyover.
-        tube(wrist, crest, *[(*web(1, k/40), 0.003 + 0.005*abs(cos(pi*k/40)))
-                             for k in range(41)], n=5)
+        tube(
+            wrist,
+            crest,
+            *[
+                (*web(1, k / 40), 0.003 + 0.005 * abs(cos(pi * k / 40)))
+                for k in range(41)
+            ],
+            n=5,
+        )
         for f in (0.25, 0.43, 0.62):
-            base_point = rib(j,f)
+            base_point = rib(j, f)
             # The scales overlap the dorsal side of the finger.
-            barb(wrist, base_point,
-                 rib(j,f+0.048)+V((0,0.023,-0.052*(1-f))),
-                 0.027*(1-f), bone if wyvern else scale, (0,0,-0.014))
+            barb(
+                wrist,
+                base_point,
+                rib(j, f + 0.048) + V((0, 0.023, -0.052 * (1 - f))),
+                0.027 * (1 - f),
+                bone if wyvern else scale,
+                (0, 0, -0.014),
+            )
         # Veins branch toward the scalloped border. Sample the web at
         # each fork so both sides of the wing show the same vessels.
         for k in range(1, 4):
@@ -1238,27 +1523,49 @@ for s in (-1, 1):
             )
 
 if wyvern:
-    # Narrow the chest and lengthen the spines. Shift the ankles forward
-    # to balance the weight over the remaining pair of feet.
-    for (b, mat), (verts, _, _) in parts.items():
-        joint_origin = blender(origins[b])
-        if b in (hips, body):
-            for v in verts:
-                v.x *= 0.86
-                if b == body and mat == crest:
-                    v.y *= 1.08
-        if b.name.startswith("Knee"):
-            for v in verts:
-                v.y -= 0.34 * max(0, 1 - (v.z + joint_origin.z) / 0.42)
+    # Suspend drops from the inner lip. Keep the fluid off the chin spur.
     for s in [-1, 1]:
+        low = 1.478 + 0.034 * s
         tube(
             jaw,
             fire,
-            (s * 0.062, 1.66, 1.051, 0.007),
-            (s * 0.059, 1.59, 1.063, 0.004),
-            (s * 0.053, 1.53 + s * 0.024, 1.07, 0.008),
-            n=7,
+            (s * 0.058, 1.611, 1.054, 0.005),
+            (s * 0.059, 1.569, 1.064, 0.003),
+            (s * 0.053, low + 0.016, 1.075, 0.0018),
+            (s * 0.053, low, 1.077, 0.007),
+            (s * 0.053, low - 0.008, 1.079, 0.0001),
+            n=8,
+            steps=4,
         )
+
+    # Fit the entire skull around its hinge, including the jaw and
+    # projectile socket. Rotate the jaw in its own local frame in game.
+    def skull_fit(p):
+        return V(
+            (p.x * 0.684, 1.81 + (p.y - 1.825) * 0.766, 0.59 + (p.z - 0.515) * 0.829)
+        )
+
+    # Rebase from the old rest-pose origin, so moving a hinge cannot
+    # pull the limb away from its parent.
+    original = origins.copy()
+    for ob in (head, jaw, bpy.data.objects["GripR"]):
+        origins[ob] = skull_fit(original[ob])
+    for ob in origins:
+        if ob.name.startswith("Knee"):
+            origins[ob] = V((0.43 if ob.name.endswith("L") else -0.43, 0.69, 0.067))
+    for ob in origins:
+        if ob.parent:
+            ob.location = blender(origins[ob] - origins[ob.parent])
+    for (ob, mat), (points, _, _) in parts.items():
+        if ob in (head, jaw):
+            for v in points:
+                v.x *= 0.684
+                v.y *= 0.829
+                v.z *= 0.766
+        if ob.name.startswith("Knee"):
+            offset = blender(original[ob] - origins[ob])
+            for v in points:
+                v += offset
 triangles = 0
 for (b, m), (vertices, faces, coords) in parts.items():
     data = bpy.data.meshes.new(b.name + m.name)
@@ -1275,6 +1582,21 @@ for (b, m), (vertices, faces, coords) in parts.items():
     ob = bpy.data.objects.new(data.name, data)
     scene.collection.objects.link(ob)
     ob.parent = b
+    if b.name.startswith("Elbow") and m != keratin:
+        # Open the trailing fingers around the wrist. Apply the same
+        # material-independent deformation to the ribs, veins and web.
+        side = 1 if b.name.endswith("L") else -1
+        ob.shape_key_add(name="Basis")
+        spread = ob.shape_key_add(name="Downstroke")
+        spread.value = 0
+        for pt in spread.data:
+            p = pt.co
+            outer = max(0, min(1, (side * p.x + 0.47) / 0.84))
+            a = outer * max(0, min(1, (-p.z - 0.14) * 1.24)) * 0.74
+            x, h = p.x * side, p.z
+            p.x = side * (x * cos(a) - h * sin(a))
+            p.z = h * cos(a) + x * sin(a)
+            p.y += 0.21 * a
 print("Ashwing", triangles, "triangles")
 bpy.ops.export_scene.gltf(
     filepath=str(
@@ -1282,6 +1604,7 @@ bpy.ops.export_scene.gltf(
     ),
     export_format="GLB",
     export_extras=True,
+    export_morph_normal=True,
 )
 painting = bpy.data.images.load(
     str(root / ("public/wyvern.webp" if wyvern else "public/ashwing-gallery.png"))

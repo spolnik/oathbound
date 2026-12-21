@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **7.9/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn), [Karth](#graphics-4-karth) and [Cinderclan](#graphics-4-cinderclan) reviews cover 59 distinct models using a stricter standard for portrait likeness. The other nine still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **7.9/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn), [Karth](#graphics-4-karth), [Cinderclan](#graphics-4-cinderclan) and [drake](#graphics-4-drakes) reviews cover 61 distinct models using a stricter standard for portrait likeness. The other seven still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -28,7 +28,7 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Raider | 7.5 | 7.7 | 7.6 | The copper beard separates clearly from the coif. The furrowed brow and clenched mouth show from either side. | The mail repeats mechanically at the nape. His shoulders need more mass. |
 | Blackguard | 7.9 | 8.2 | 8.0 | A red slit sits under the crown of spikes. Rivets and scalloped plates follow the back of the neck. | The lower visor looks smoother and more cylindrical than the painted one. |
 | Dread King | 8.4 | 8.4 | 8.4 | The ember seams below the skull, dark shoulder spikes and torn veil read from the side. The red chainwork carries the design around the back. | The crown prongs are too uniformly spaced and the teeth look cleaner than in the painting. |
-| Ashwing | 9.5 | 9.4 | 9.5 | Overlapping bronze plates turn with the throat. The veins fan out from armored wing joints, and the mouth glows between the teeth as the jaw opens. | The wings stand more upright and the tail curls more tightly than in the painting. |
+| Ashwing | 8.7 | 8.5 | 8.6 | Bronze belly, fiery slit eyes and serrated jaws hold up in profile. The wing web follows each rib. | The horns have a regular ring pattern and the resting torso sits lower than in the painting. |
 | Flamus | 8.1 | 7.5 | 7.9 | Fiery curls taper above the nape. The glowing eyes and jeweled band stay aligned on the turn. | The chin is rounder and the expression more relaxed than the painting. |
 | Malrec | 8.0 | 8.2 | 8.1 | Sunken cheeks, dark sockets and green eyes stand out under the purple hood. The diamond trim continues down the back. | The hood peak sits too high and the gold edging is too even. |
 | Lethiel | 7.7 | 7.9 | 7.8 | Her freckles, hazel eyes and narrow chin are distinct at eye level. The copper braid now crosses the shoulder on the same side as the painting. | The rear hair falls too straight and loose curls conceal some temple leaves. |
@@ -76,7 +76,7 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Nivara | 9.2 | 9.4 | 9.3 | Faceted ice spires, silver temple locks and a revolving snow crystal give her a clear silhouette. | The rear locks still move as a group when she turns her head. |
 | Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
 | Zephyra | 9.2 | 9.4 | 9.3 | Curved feather vanes extend from the temples to the shoulders. Violet discharges travel around the staff and palm. | The painted silk has more movement at the hem. |
-| Vesperwing | 8.8 | 8.8 | 8.8 | Two hooked wings, a serrated jaw and a bright tail barb stand out on the Tower stones. | The neck is thicker and the chest is lower than in the painting. |
+| Vesperwing | 8.4 | 8.3 | 8.4 | Arched neck, bent talons, venom drops and a barbed tail distinguish the wyvern from the dragon. | The jaw looks narrow head-on. The wing edges are smoother and the spines more regular than in the painting. |
 | Ice Queen | 9.0 | 9.2 | 9.1 | The ice diadem and cold blue gaze read from the side as well as the front. | The silver locks carry more volume than the painted fur collar. |
 | Lich Emperor | 8.9 | 8.9 | 8.9 | The grille, crown and luminous emerald staff give the silhouette a strong center. | The spikes are more regular than the original crown. |
 | Magma Titan | 8.7 | 9.2 | 8.9 | The swept horns and glowing fissures stay legible in profile. The hammer clearly sets him apart. | The cloak is cleaner and the torso narrower than in the painting. |
@@ -140,3 +140,7 @@ I reviewed all 14 skill previews. The raised arms brought a large fur piece acro
 I compared the 14 goblins and hobgoblins with their illustrations on full turns, at eye level, between the main angles and in close-up. The [portrait studies](cinder-heads.md) supplied twelve faces. The other two came directly from the royal sheet. I reduced the tusks, corrected the eye line above the hooked noses, and gave the inner ears their own shading. Grib's hairline and Mardok's crown still look too regular.
 
 I reviewed all 14 skill previews and checked the ten recruitable heroes in closed helmets. The last pass moved the ends of the braids over the armor and cleared an extra collar on Rhaz. I checked Battle stance on desktop and touch and the royal defense at the Cinder Throne. The packed scene reopened in Blender with 14 collections and 121 images.
+
+## Graphics 4 Drakes
+
+Checked both heads and bodies through a full turn, then compared the grounded and airborne silhouettes in Gallery. Checked the red and black dragon flyovers and the wyvern attack in the courtyard. All ten tail joints align behind the hips during sustained flight. The tips can leave a fixed battle camera during a close pass. Use the action camera or Gallery to follow the extended pose. The two dragon coats share one model and count once.

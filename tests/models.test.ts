@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { drakeRig, flyover } from "../src/arena/drake";
 import { animateFoci } from "../src/arena/elementalFocus";
 import { footwork, receiveBlow } from "../src/arena/footwork";
 import { battleStance } from "../src/arena/stance";
@@ -34,7 +35,7 @@ async function scene(path: string) {
       );
       expect(data.getUint32(0)).toBe(0x89504e47);
       expect([data.getUint32(16), data.getUint32(20)]).toEqual(
-        image.name?.startsWith("Brocade")
+        image.name?.startsWith("Brocade") || image.name === "WyrmWing"
           ? [512, 768]
           : /^Complexion(Rowan|Isolde)/.test(image.name)
             ? [1024, 1024]
@@ -55,7 +56,8 @@ async function scene(path: string) {
 test("all combatants have finite rest poses at game scale", async () => {
   for (const id of names.keys()) {
     const model = await scene("knights/" + id);
-    const box = new Box3().setFromObject(model);
+    // Animated wing bounds include every morph delta. Measure the actual rest vertices.
+    const box = new Box3().setFromObject(model, id === 16 || id === 64);
     expect(Math.abs(box.min.y)).toBeLessThan(0.05);
     expect(box.max.y).toBeGreaterThan(1.95 * proportions(id).body);
     expect(box.max.y).toBeLessThan(2.4);
@@ -82,11 +84,11 @@ test("all combatants have finite rest poses at game scale", async () => {
         );
       }
     });
-    expect(joints.size).toBe(15);
+    expect(joints.size).toBe(id === 16 ? 26 : id === 64 ? 24 : 15);
     if (id === 16 || id === 64) {
       expect(embedded.has("DrakeFace")).toBe(true);
       expect(embedded.has("DrakeIvory")).toBe(true);
-      for (const name of ["DrakeRuby", "DrakeScute", "DrakeEmbers"])
+      for (const name of ["DrakeRuby", "DrakeScute", "DrakeEmbers", "WyrmWing"])
         expect(embedded.has(name), name).toBe(true);
     } else {
       const expected = [
@@ -384,35 +386,41 @@ test.each([10, 15, 38, 54])(
   },
 );
 
-test("Ashwing's breath follows the articulated lower jaw", async () => {
-  const dragon = await scene("knights/16");
-  const mouth = dragon.getObjectByName("GripR")!;
-  expect(mouth.parent?.userData.rigJoint).toBe("GripL");
-  expect(mouth.parent?.parent?.userData.rigJoint).toBe("Head");
-  const tail = dragon.getObjectByName("Mantle")!;
-  expect(new Box3().setFromObject(tail).min.y).toBeGreaterThanOrEqual(0);
-  // A glow attached only to the skull separates from the tongue on attack.
-  for (const parent of [mouth.parent!, mouth.parent!.parent!]) {
-    expect(
-      parent.children.some(
-        (part) => part instanceof Mesh && part.material.name === "DrakeEmbers",
-      ),
-    ).toBe(true);
-  }
-  for (const side of ["L", "R"]) {
-    const wrist = dragon.getObjectByName("Elbow" + side)!;
-    for (const layer of ["DrakeRuby", "WyrmWing"]) {
+test.each([16, 64])(
+  "breath follows the articulated lower jaw on rig %i",
+  async (id) => {
+    const dragon = await scene("knights/" + id);
+    const mouth = dragon.getObjectByName("GripR")!;
+    expect(mouth.parent?.userData.rigJoint).toBe("GripL");
+    expect(mouth.parent?.parent?.userData.rigJoint).toBe("Head");
+    const tail = dragon.getObjectByName("Mantle")!;
+    expect(new Box3().setFromObject(tail).min.y).toBeGreaterThanOrEqual(0);
+    // A glow attached only to the skull separates from the tongue on attack.
+    for (const parent of [mouth.parent!, mouth.parent!.parent!]) {
       expect(
-        wrist.children.some(
-          (part) => part instanceof Mesh && part.material.name === layer,
+        parent.children.some(
+          (part) =>
+            part instanceof Mesh && part.material.name === "DrakeEmbers",
         ),
       ).toBe(true);
     }
-  }
-  const start = mouth.getWorldPosition(mouth.position.clone());
-  mouth.parent!.rotation.x = 0.26;
-  expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(start.y - 0.08);
-});
+    for (const side of ["L", "R"]) {
+      const wrist = dragon.getObjectByName("Elbow" + side)!;
+      for (const layer of ["DrakeRuby", "WyrmWing"]) {
+        expect(
+          wrist.children.some(
+            (part) => part instanceof Mesh && part.material.name === layer,
+          ),
+        ).toBe(true);
+      }
+    }
+    const start = mouth.getWorldPosition(mouth.position.clone());
+    mouth.parent!.rotation.x = 0.26;
+    expect(mouth.getWorldPosition(start.clone()).y).toBeLessThan(
+      start.y - 0.08,
+    );
+  },
+);
 
 test("Korr and Nix have a narrow crest down the nape with cropped sides", async () => {
   for (const id of [42, 43]) {
@@ -616,34 +624,41 @@ test("the Seraph cut keeps the shoulders tucked and both knees under the hips", 
   }
 });
 
+function motionRig(root: Object3D, id: number) {
+  const joints = new Map<string, Object3D>();
+  root.traverse((o) => joints.set(o.userData.rigJoint, o));
+  const bone = (key: string) => joints.get(key)!;
+  const hips = bone("Hips"),
+    body = bone("Spine");
+  const rig = {
+    ...(id === 16 || id === 64 ? { drake: drakeRig(root) } : {}),
+    root,
+    hips,
+    body,
+    role: roles[id],
+    head: bone("Head"),
+    cape: bone("Mantle"),
+    arms: ["R", "L"].map((s) => ({
+      arm: bone("Arm" + s),
+      elbow: bone("Elbow" + s),
+      hand: bone("Grip" + s),
+    })),
+    legs: ["R", "L"].map((s) => ({
+      thigh: bone("Thigh" + s),
+      knee: bone("Knee" + s),
+    })),
+    rest: { id, hip: hips.position.y, spine: body.position.y },
+  };
+  return { joints, bone, rig };
+}
+
 test("each fighter has a distinct repeatable motion on the exported rig", async () => {
   const motionsSeen = new Set<string>();
   expect(motions).toHaveLength(names.length);
   for (const id of names.keys()) {
     const root = await scene("knights/" + id);
-    const joints = new Map<string, Object3D>();
-    root.traverse((o) => joints.set(o.userData.rigJoint, o));
-    const bone = (key: string) => joints.get(key)!;
-    const hips = bone("Hips"),
-      body = bone("Spine");
-    const rig = {
-      root,
-      hips,
-      body,
-      role: roles[id],
-      head: bone("Head"),
-      cape: bone("Mantle"),
-      arms: ["R", "L"].map((s) => ({
-        arm: bone("Arm" + s),
-        elbow: bone("Elbow" + s),
-        hand: bone("Grip" + s),
-      })),
-      legs: ["R", "L"].map((s) => ({
-        thigh: bone("Thigh" + s),
-        knee: bone("Knee" + s),
-      })),
-      rest: { id, hip: hips.position.y, spine: body.position.y },
-    };
+    const { rig, joints } = motionRig(root, id);
+    const { body } = rig;
     const sample = (p: number) => {
       animateRecruit(rig, 1, 0, 0.5, 0, 0);
       perform(rig, id, p);
@@ -901,3 +916,74 @@ test("Gallery can restore every original mesh and reapply all seven gear slots w
     expect(gear).toEqual(items);
   }
 });
+
+test.each([16, 64])(
+  "drake %i trails a straight tail in flight and curls it at rest",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const { rig, bone } = motionRig(root, id);
+    if (!rig.drake) throw Error("Missing articulated wing rig");
+    const { links, claws, sails } = rig.drake;
+    expect(links).toHaveLength(10);
+    expect(claws).toHaveLength(id === 16 ? 2 : 0);
+    expect(sails.length).toBeGreaterThanOrEqual(8);
+    const second = drakeRig(root.clone());
+    for (let i = 0; i < links.length; i++) {
+      expect(links[i].name).toBe(i === 0 ? "Mantle" : "Caudal" + i);
+      if (i > 0) expect(links[i].parent).toBe(links[i - 1]);
+    }
+    const world = (node: Object3D) => node.getWorldPosition(new Vector3());
+    const sample = (p: number) => {
+      const height = Math.sin(Math.PI * p) ** 2;
+      animateRecruit(rig, 0, 0, height, 0, 0);
+      perform(rig, id, p, 1, kit(id).at(-1));
+      if (id === 16) flyover(rig, p, height);
+      battleStance(rig, id, p);
+      root.updateMatrixWorld(true);
+      const widths = sails.map(({ weights, index }) => weights[index]);
+      expect(widths.every((n) => n >= 0 && n <= 1)).toBe(true);
+      expect(
+        second.sails.every(({ weights, index }) => weights[index] === 0),
+      ).toBe(true);
+      expect(world(bone("ElbowL")).x).toBeGreaterThan(0.52);
+      expect(world(bone("ElbowR")).x).toBeLessThan(-0.52);
+      return {
+        tip: world(links[9]),
+        open: widths[0],
+        feet: world(bone("KneeL")),
+      };
+    };
+    const rest = sample(0);
+    expect(rest.tip.z).toBeGreaterThan(1);
+    expect(new Box3().setFromObject(root, true).min.y).toBeGreaterThan(-0.002);
+    for (let i = 1; i <= 99; i++) {
+      const { tip, open } = sample(i / 100);
+      expect(tip.toArray().every(Number.isFinite)).toBe(true);
+      // Check the whole chain during sustained flight, in both axes.
+      if (i >= 17 && i <= 83) {
+        const base = world(links[0]);
+        let previous = base.z;
+        for (const node of links.slice(1)) {
+          const joint = world(node);
+          expect(joint.x).toBeCloseTo(base.x, 4);
+          expect(joint.y).toBeCloseTo(base.y, 4);
+          expect(joint.z).toBeLessThan(previous - 0.1);
+          previous = joint.z;
+        }
+        expect(tip.z).toBeLessThan(-3);
+      }
+      if (i === 50) {
+        expect(open).toBeGreaterThan(rest.open + 0.19);
+        if (id === 16) {
+          expect(tip.z).toBeLessThan(-3);
+          expect(claws.every((part) => part.rotation.x > 0.9)).toBe(true);
+        } else expect(tip.y).toBeGreaterThan(rest.tip.y + 0.24);
+      }
+    }
+    const landed = sample(0);
+    expect(landed.tip.distanceTo(rest.tip)).toBeLessThan(1e-6);
+    expect(landed.feet.distanceTo(rest.feet)).toBeLessThan(1e-6);
+    expect(landed.open).toBe(rest.open);
+    expect(claws.every((part) => part.rotation.x === 0)).toBe(true);
+  },
+);

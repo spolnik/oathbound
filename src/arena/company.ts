@@ -1,3 +1,4 @@
+import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -172,16 +173,18 @@ async function load(id: number) {
       m.emissiveMap = m.map;
       if (m.name === "DrakeEmbers") {
         m.emissive.setScalar(1);
-        m.emissiveIntensity = 3.2;
+        m.emissiveIntensity = id === wyvern ? 1.65 : 3.2;
       } else m.emissive.setScalar(0.16);
     }
     if (m.name.startsWith("Wyrm")) {
-      m.map = texture;
-      m.emissiveMap = texture;
-      m.emissive.setScalar(m.name === "WyrmWing" ? 0.61 : 0.26);
-      m.color.setScalar(m.name === "WyrmHorn" ? 0.48 : 0.76);
-      m.bumpMap = texture;
-      m.bumpScale = 0.003;
+      const sail = m.name === "WyrmWing";
+      if (!sail || !m.map) m.map = texture;
+      m.map.anisotropy = 4;
+      m.emissiveMap = m.map;
+      m.emissive.setScalar(sail ? 0.47 : 0.175);
+      m.color.setScalar(m.name === "WyrmHorn" ? 0.48 : sail ? 0.91 : 0.71);
+      m.bumpMap = m.map;
+      m.bumpScale = sail ? 0.0015 : 0.0024;
     }
     if (
       (id <= malrec || portraitRig) &&
@@ -332,6 +335,7 @@ export function recruit(parent: T.Object3D, id: number) {
     head: bone("Head"),
     cape: bone("Mantle"),
     ...(focus ? { focus } : {}),
+    ...(drake(id) ? { drake: drakeRig(root) } : {}),
     rest: { id, hip: hips.position.y, spine: body.position.y },
   };
 }
@@ -357,21 +361,28 @@ export function animateRecruit(
     id === wyvern ? 3.05 : id === 16 ? 2.35 : 1.82 + ((id * 17) % 61) * 0.016;
   const breath = Math.sin(t * beat);
   if (drake(id)) {
+    const venom = id === wyvern;
     k.hips.position.y = hip - down * 0.39;
+    for (const { thigh, knee } of k.legs) {
+      thigh.rotation.x = 0;
+      knee.rotation.x = 0;
+    }
     k.body.rotation.x =
       0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing;
     k.head.rotation.set(
-      0.085 - 0.04 * breath + 0.22 * swing,
+      (venom ? 0.235 : 0.061) - 0.04 * breath + (venom ? 0.08 : 0.14) * swing,
       0.16 + 0.065 * Math.sin(t * 1.6) - 0.16 * swing,
       0,
     );
-    k.cape.rotation.y = 0.021 * Math.sin(t * 1.9);
-    k.arms[1].hand.rotation.x = 0.046 + 0.012 * breath + 0.26 * swing;
+    k.cape.rotation.y = 0;
+    if (k.drake) breathe(k.drake, t, swing, down, venom);
+    k.arms[1].hand.rotation.x =
+      (venom ? 0.234 : 0.05) + 0.019 * breath + 0.21 * swing;
     k.arms.forEach(({ arm, elbow }, i) => {
       arm.rotation.z =
-        (i ? 1 : -1) * (0.044 * breath + 0.2 * swing - 0.6 * down);
+        (i ? 1 : -1) * (0.037 * breath - 0.075 * swing - 0.6 * down);
       elbow.rotation.y =
-        (i ? 1 : -1) * (0.08 * Math.sin(t * 2.35 - 0.8) - 0.16 * swing);
+        (i ? 1 : -1) * (0.045 * Math.sin(t * beat - 0.8) - 0.085 * swing);
     });
     return;
   }
@@ -478,9 +489,9 @@ export function obsidian(root: T.Object3D) {
       variants.set(original, material);
       const horn = material.name === "WyrmHorn";
       const wing = material.name === "WyrmWing";
-      material.color.set(horn ? 0xb8b3ab : wing ? 0x40394d : 0x273041);
+      material.color.set(horn ? 0xb8b3ab : wing ? 0x504460 : 0x3c4861);
       material.emissiveMap = null;
-      material.emissive.set(wing ? 0x100813 : 0x03050a);
+      material.emissive.set(wing ? 0x150b1e : 0x050812);
       material.metalness = horn ? 0.2 : 0.48;
       material.roughness = wing ? 0.57 : 0.36;
       material.onBeforeCompile = (shader) => {

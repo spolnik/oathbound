@@ -16,6 +16,7 @@ import {
   isHero,
   malrec,
 } from "../game";
+import { extension, flyover } from "./drake";
 import { perform } from "./motion";
 import { spells } from "./spells";
 import { kit } from "../abilities";
@@ -159,10 +160,11 @@ export function viewer(
     // the teeth and lips as Ashwing turns, without lighting the entire head.
     const heat = new T.PointLight(
       id === wyvern ? 0x96ed38 : 0xff5a12,
-      0.102,
+      id === wyvern ? 0.043 : 0.102,
       0.245,
     );
     heat.position.set(0, -0.104, 0.298);
+    if (id === wyvern) heat.position.multiplyScalar(0.8);
     model.arms[1].hand.add(heat);
   }
   if (hasFocus(id)) {
@@ -324,6 +326,14 @@ export function viewer(
         signature.skill?.effect ? 1 : signature.skill?.cooldown ? 0.64 : 0.42,
         signature.skill,
       );
+    const aerial =
+      acting && (id === wyvern || (id === 16 && !!signature.skill?.effect));
+    const stretch = aerial && !still ? extension(p) : 0;
+    if (aerial && id === 16) {
+      const rise = Math.sin(p * Math.PI) ** 2;
+      if (!still) model.hips.position.y += 0.68 * rise;
+      flyover(model, p, rise);
+    }
     const ready = canvas.dataset.stance === "true";
     if (acting || ready) battleStance(model, id, acting ? p : 0);
     if (!acting) footprint(ready);
@@ -339,16 +349,31 @@ export function viewer(
       }
     if (drake(id)) {
       const close = portrait || zoom > 1;
+      // Let the player see the airborne silhouette, including the tail
+      // beyond the plinth. Keep portrait inspection on the jaw.
+      if (!close) model.root.rotation.y += 0.56 * stretch;
+      const yaw = model.root.rotation.y;
+      const shift = close ? 0 : -1.64 * Math.sin(yaw) * stretch;
+      const restDistance = still
+        ? Math.max(7.4, 8 / camera.aspect)
+        : Math.max(5.67, 6.54 / camera.aspect);
+      const airDistance =
+        Math.max(8.7, (9.45 + 4.4 * Math.abs(Math.sin(yaw))) / camera.aspect) -
+        2.85 * Math.cos(yaw);
       camera.position.set(
-        0,
-        close ? 1.94 : 1.19,
+        shift,
+        close ? 1.94 : 1.19 + 1.26 * stretch,
         close
-          ? Math.max(portrait && zoom > 1 ? 2.04 : 2.62, 1.8 / camera.aspect)
-          : Math.max(5.2, 6.05 / camera.aspect),
+          ? Math.max(portrait && zoom > 1 ? 2.04 : 2.98, 1.96 / camera.aspect)
+          : restDistance +
+              (airDistance - restDistance) * stretch +
+              (acting && !aerial && !still
+                ? 0.73 * Math.sin(p * Math.PI) ** 2
+                : 0),
       );
       frame(
-        close ? 0.655 * Math.sin(angle) : -0.08 * Math.sin(angle),
-        close ? 1.864 : 1.02,
+        close ? 0.655 * Math.sin(angle) : shift - 0.08 * Math.sin(angle),
+        close ? (id === wyvern ? 1.791 : 1.864) : 1.101 + 0.29 * stretch,
         close ? 0.655 * Math.cos(angle) : 0,
         portrait,
       );

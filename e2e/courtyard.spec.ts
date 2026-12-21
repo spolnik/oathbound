@@ -85,3 +85,36 @@ for (const reduced of [false, true]) {
     },
   );
 }
+
+test("both dragon coats can fly, switch cameras and land in the rehearsal", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  for (const coat of ["dragon", "obsidian"]) {
+    await page.goto("/scripts/courtyard.html?" + coat);
+    await expect(page.locator("#veil")).toHaveCount(0, { timeout: 15000 });
+    const canvas = page.locator("canvas");
+    const time = page.getByRole("slider");
+    await expect(canvas).toHaveAttribute("data-arena", "cavern");
+    await expect(page.locator("#step option:checked")).toContainText(
+      "Scorching gale",
+    );
+    await time.fill("350");
+    await expect(canvas).toHaveAttribute("data-flight", "true");
+    const action = await canvas.screenshot({
+      path: info.outputPath(coat + "-action.png"),
+    });
+    await page.getByRole("button", { name: "Action" }).click();
+    expect((await canvas.screenshot()).equals(action)).toBe(false);
+    await page.getByRole("button", { name: "Diagonal" }).click();
+    await time.fill("605");
+    await canvas.screenshot({ path: info.outputPath(coat + "-static.png") });
+    await time.fill("1000");
+    await expect(canvas).not.toHaveAttribute("data-flight");
+  }
+  expect(errors).toEqual([]);
+});

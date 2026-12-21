@@ -1,3 +1,4 @@
+import { flyover } from "./drake";
 import { wyvern, drake } from "../game";
 import { motif, type Motif } from "../motifs";
 import type { Skill } from "../abilities";
@@ -100,16 +101,17 @@ export function perform(
   if (style === "roar") {
     if (id === wyvern) {
       k.head.rotation.z += 0.28 * (load - settle);
-      k.cape.rotation.y += 0.46 * (load - hit);
-      k.hips.position.y += 0.32 * sweep;
+      k.cape.rotation.y += 0.085 * (load - hit);
+      k.hips.position.y += 0.46 * sweep;
     }
-    k.head.rotation.x += 0.32 * hit - 0.34 * load;
+    k.head.rotation.x += (id === wyvern ? 0.095 : 0.24) * hit - 0.34 * load;
     k.head.rotation.y += 0.21 * (settle - load);
     k.body.rotation.x -= 0.15 * load;
     k.arms[1].hand.rotation.x += 0.18 * sweep;
     k.arms.forEach(
-      ({ arm }, i) => (arm.rotation.z += (i ? 1 : -1) * 0.29 * (load - hit)),
+      ({ arm }, i) => (arm.rotation.z += (i ? 1 : -1) * 0.153 * (load - hit)),
     );
+    if (id === wyvern) flyover(k, p, sweep);
     return;
   }
   const twist = coil * rad * (load - 0.56 * hit - 0.28 * settle);
@@ -207,7 +209,18 @@ export function perform(
       k.body.rotation.x += stride * load;
       break;
     case "ascend":
-      k.hips.position.y += 0.32 * sweep;
+      k.hips.position.y += 0.46 * sweep;
+      // The wyvern hops to spit. Keep the barb clear of its own claws.
+      if ("rest" in k && k.drake) {
+        k.drake.links.forEach((link, i) => {
+          link.rotation.y +=
+            link.userData.unwind * 0.24 * sweep ** (1 + i * 0.09);
+        });
+        for (const { thigh, knee } of k.legs) {
+          thigh.rotation.x -= 0.24 * sweep;
+          knee.rotation.x += 0.45 * sweep;
+        }
+      }
       k.head.rotation.x -= 0.32 * load;
       left.arm.rotation.z += 0.72 * sweep;
       right.arm.rotation.z -= 0.72 * sweep;
@@ -233,8 +246,8 @@ function gesture(k: Knight, id: number, p: number, m: Motif) {
       k.head.rotation.y += 0.32 * Math.sin((p - 0.48) * 11) * sweep;
       k.arms[1].hand.rotation.x += 0.12 * lift;
     } else {
-      k.head.rotation.x += 0.21 * hit;
-      k.cape.rotation.y += 0.36 * turn * (lift - follow);
+      k.head.rotation.x += 0.08 * hit;
+      k.cape.rotation.y += 0.096 * turn * (lift - follow);
     }
     return;
   }
