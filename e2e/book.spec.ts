@@ -1,3 +1,5 @@
+import { faction, factions } from "../src/factions";
+import { names } from "../src/game";
 import { test, expect } from "@playwright/test";
 for (const width of [1366, 390]) {
   test(
@@ -95,65 +97,10 @@ for (const mobile of [false, true]) {
       hasTouch: mobile,
       reducedMotion: mobile ? "reduce" : "no-preference",
     });
-    for (const [chapter, names] of [
-      [
-        "II · Elves",
-        [
-          "Lethiel",
-          "Oryn",
-          "Nimue",
-          "Talan",
-          "Eirwen",
-          "Faelar",
-          "Sylra",
-          "Ithil",
-          "Vaelis",
-          "Caladren",
-          "Naeris",
-          "Aelthorn",
-          "King Aurelion",
-        ],
-      ],
-      [
-        "IV · Goblins & hobgoblins",
-        [
-          "Pik",
-          "Rakka",
-          "Mizzi",
-          "Korr",
-          "Nix",
-          "Ghor",
-          "Zetha",
-          "Grib",
-          "Veska",
-          "Rhaz",
-          "Bog Skulker",
-          "Skrit",
-          "Vorga",
-          "King Mardok",
-        ],
-      ],
-      ["V · Monsters", ["Ashwing", "Vesperwing"]],
-      [
-        "III · Dwarves",
-        [
-          "Borin",
-          "Svala",
-          "Durgan",
-          "Helvi",
-          "Runa",
-          "Keld",
-          "Magna",
-          "Ormund",
-          "Brynja",
-          "Thorek",
-          "Rune Warden",
-          "Haldra",
-          "Vorn",
-          "King Durgrim",
-        ],
-      ],
-    ] as const)
+    for (const group of factions) {
+      const chapter =
+        group.numeral + " · " + ("full" in group ? group.full : group.name);
+      const entries = names.filter((_, id) => faction(id) === group.id);
       test(
         "keeps stance and switches rigs in " + chapter,
         async ({ page }, info) => {
@@ -165,10 +112,11 @@ for (const mobile of [false, true]) {
           await page.goto("/");
           await button("Gallery").click();
           await button("Chapter " + chapter).click();
-          for (const name of names) {
+          expect(entries.length).toBeGreaterThan(0);
+          for (const name of entries) {
             await page.getByLabel("Search gallery").fill(name);
             await expect(page.locator(".bioHeader")).toContainText(name);
-            if (name === names[0]) {
+            if (name === entries[0]) {
               await button("3D model").click();
               await button("Battle stance").click();
             }
@@ -205,5 +153,6 @@ for (const mobile of [false, true]) {
           expect(errors).toEqual([]);
         },
       );
+    }
   });
 }

@@ -9,13 +9,35 @@ export default defineConfig({
     {
       name: "oathbound-version",
       apply: "build",
-      transformIndexHtml() {
-        return [
-          {
-            tag: "meta",
-            attrs: { name: "oathbound-version", content: version },
-          },
-        ];
+      // Start the download in the head, but block rendering only after the
+      // inline loading screen. Modules still wait for the real stylesheet.
+      transformIndexHtml: {
+        order: "post",
+        handler(html) {
+          const sheets: string[] = [];
+          const preloaded = html.replace(
+            /<link rel="stylesheet"[^>]*>/g,
+            (tag) => {
+              sheets.push(tag);
+              return tag.replace(
+                'rel="stylesheet"',
+                'rel="preload" as="style"',
+              );
+            },
+          );
+          return {
+            html: preloaded.replace(
+              "</body>",
+              () => sheets.join("\n") + "\n</body>",
+            ),
+            tags: [
+              {
+                tag: "meta",
+                attrs: { name: "oathbound-version", content: version },
+              },
+            ],
+          };
+        },
       },
       generateBundle() {
         this.emitFile({

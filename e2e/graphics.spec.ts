@@ -32,6 +32,7 @@ function errorsOn(page: Page) {
 for (const mode of presets)
   test(
     mode + " renders rain, spell impacts and a castle across a resize",
+    { tag: "@workshop" },
     async ({ page }, info) => {
       test.setTimeout(60000);
       const errors = errorsOn(page);

@@ -85,9 +85,12 @@
           const splash = document.getElementById("vigil");
           if (
             splash &&
-            event.target instanceof HTMLScriptElement &&
-            event.target.type === "module"
+            ((event.target instanceof HTMLScriptElement &&
+              event.target.type === "module") ||
+              (event.target instanceof HTMLLinkElement &&
+                event.target.rel === "stylesheet"))
           ) {
+            splash.dataset.failed = "true";
             splash.querySelector("span").hidden = true;
             splash.querySelector("i").hidden = true;
             splash.querySelector("a").hidden = false;

@@ -813,6 +813,7 @@ for (const width of [390, 1366]) {
   );
   test(
     "Deep hunts show frostbite and the live vent gauge at " + width,
+    { tag: "@workshop" },
     async ({ page }, info) => {
       test.setTimeout(80000);
       await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });

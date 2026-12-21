@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // Release requests only after checking what a player on a cold cache sees.
-async function hold(page: Page, glob: string) {
+const entry = /\/(?:src\/main\.tsx|assets\/index-[\w-]+\.js)(?:\?.*)?$/;
+async function hold(page: Page, glob: string | RegExp) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -16,7 +17,7 @@ async function hold(page: Page, glob: string) {
 test("a missing entry module offers a retry without clearing data", async ({
   page,
 }) => {
-  await page.route("**/src/main.tsx*", (route) => route.abort(), { times: 1 });
+  await page.route(entry, (route) => route.abort(), { times: 1 });
   await page.goto("/");
   await page.getByRole("link", { name: /Try again/ }).click();
   await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
@@ -24,7 +25,7 @@ test("a missing entry module offers a retry without clearing data", async ({
 test("first boot and a slow Gallery keep their artwork until the right knight arrives", async ({
   page,
 }) => {
-  const boot = await hold(page, "**/src/main.tsx*");
+  const boot = await hold(page, entry);
   await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#vigil")).toBeVisible();
   await expect(page.locator("#vigil")).toContainText("Opening the chronicle");
@@ -100,15 +101,21 @@ test("skipping a ten-pull while models load leaves the drawn cards intact", asyn
   await expect(page.locator(".loadingBadge")).toHaveCount(0);
 });
 
+async function visitRealm(page: Page, castle = false) {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Begin the King’s Road");
+  await click("Skip story");
+  if (castle) await click("Castle");
+}
 test("a cold realm shows the correct landscape, including reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   const ground = await hold(page, "**/atlas/ground.webp");
-  await page.goto("/scripts/siege-review.html?counter=ours", {
-    waitUntil: "domcontentloaded",
-  });
+  await visitRealm(page);
   const survey = page.locator(".survey");
   await expect(survey).toBeVisible();
   await expect(survey.locator(".watchSeal")).toBeVisible();
@@ -120,9 +127,7 @@ test("the castle waits for textures and the first painted frame even when its ki
   page,
 }) => {
   const masonry = await hold(page, "**/masonry.webp");
-  await page.goto("/scripts/capital-review.html", {
-    waitUntil: "domcontentloaded",
-  });
+  await visitRealm(page, true);
   const canvas = page.locator(".capitalView canvas");
   await expect(canvas).toHaveAttribute("data-kit", "ironhold", {
     timeout: 15000,
@@ -140,7 +145,7 @@ test("a missing castle texture resolves into the illustrated city", async ({
   page,
 }) => {
   await page.route("**/masonry.webp", (r) => r.abort());
-  await page.goto("/scripts/capital-review.html");
+  await visitRealm(page, true);
   await expect(page.locator(".capitalPainting")).toHaveAttribute(
     "data-terrain",
     "ready",
@@ -223,9 +228,7 @@ test("a slow chapter surface arrives over a playable map without resetting the c
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const release = await hold(page, "**/terrain-0.webp");
-  await page.goto("/scripts/atlas-review.html", {
-    waitUntil: "domcontentloaded",
-  });
+  await visitRealm(page);
   const relief = page.locator(".highlands[data-relief]");
   await expect(relief).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".survey")).toHaveCount(0);
