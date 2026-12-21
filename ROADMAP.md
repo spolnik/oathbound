@@ -335,9 +335,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Opened [the Goldsmith](docs/treasures.md#the-goldsmith) with six Blender casts, two rolled properties, targeted drops and single-cut rework. Verified both hands and pendants on Gareth, Corvin and Isolde. Matched 8,000 ordinary drops and compared 2,400 seeded fights. Passed 673 unit tests, 39 browser scenarios and a production smoke test ([1814a32](https://github.com/spolnik/oathbound/commit/1814a32)).
 
+- [x] Graphics 4 · Tuned [late dungeon fights](docs/treasures.md#dungeon-pacing) and linked matching gauntlet recipes. Tested 6,000 hunts, 120,000 ordinary rolls and 11,400 battles before and after tuning. Added a practice room, Frostbite and a live furnace meter. Passed 680 unit tests, 43 browser scenarios and the production build ([adf5d77](https://github.com/spolnik/oathbound/commit/adf5d77)).
+
 ## In progress
 
-- [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Measure early, middle and late gear hunts. Compare partial armor and weapon collections before tuning the Cathedral and Ancient Forge.
+- [ ] Graphics 4 · Verify the complete visual upgrade and cold loading on the release build.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
