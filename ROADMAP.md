@@ -364,17 +364,17 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] [Adventures by realm](docs/reputation.md#adventures-by-realm) · Five adventures per realm, 30 different bosses, 30 illustrated heirlooms and 125 new narrated passages. Verified both finale paths, old saves, 18 rival simulations and every realm’s reward previews on 5180. Passed 703 tests, eight browser scenarios and the production build (local commit `9f89dd0`).
 - [x] [Campaign heirlooms in 3D](docs/reputation.md#rebuilding-heirlooms) · 30 unique Blender models in the Forge, boss previews, loot and equipped gear. Checked front, side and rear views, rest and battle stances, weapon grips, ring sockets and save reload. Passed 704 tests, nine browser scenarios and the production build (local commit `61296ec`).
 
-## In progress
-
 ### [Grand Kingdoms · phases 27–29](docs/grand-kingdoms.md)
 
 - [x] Phase 27 · Bring reputation, nine expedition destinations and rival progression to Grand and Epic maps in all six realms. Preserve older games and check campaign starts, gates, route access, endings and save reloads ([175feec](https://github.com/spolnik/oathbound/commit/175feec)).
 - [x] Phase 27 · Make a fresh campaign simple to start. Add seeded secrets, legendary encounters and neutral powers ([175feec](https://github.com/spolnik/oathbound/commit/175feec)).
-- [ ] Playtest a 20–40 hour campaign with players.
 - [x] Phase 28 · Build six world events with competing decisions, map consequences and rival responses. Give named commanders memories, rivalries, growth, gear and rematches ([c1a9eef](https://github.com/spolnik/oathbound/commit/c1a9eef)).
-- [ ] Phase 29 · Give every knight branching specializations and skill gem sockets. Add risky corruption, boss-exclusive drops, 30 awakenings, visible equipment evolution and effects. Verify manual, automatic and AI battles.
+- [x] Phase 29 · Give every knight branching specializations and skill gem sockets. Add risky corruption, boss-exclusive drops, 30 awakenings, visible equipment evolution and effects. Verify manual, automatic and AI battles ([7ca1c54](https://github.com/spolnik/oathbound/commit/7ca1c54)).
 
-- [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
+## In progress
+
+- [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
+- [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
 ## Next
 
