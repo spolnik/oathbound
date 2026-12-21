@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.7/10**. The four [Graphics 1 reviews](#graphics-1) use a stricter standard for portrait likeness. The other 64 still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.4/10**. The four [Graphics 1 reviews](#graphics-1) and 15 [Company reviews](#graphics-4-company) use a stricter standard for portrait likeness. The other 49 still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -12,25 +12,25 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 
 | Character | Figure | Head | Overall | What stands out | Remaining work |
 | --- | ---: | ---: | ---: | --- | --- |
-| Aldric | 9.3 | 9.4 | 9.3 | The raised ridge now meets the engraved waist plate cleanly. The plume separates into strands across the back of the helmet. | The breastplate looks darker than the silver shoulder plates. The cloak needs more folds at the clasp. |
+| Aldric | 8.0 | 7.8 | 7.9 | The neck plates sit neatly under the red plume. The lion shield and gold trim stand out on the turn. | The dark visor loses the high silver sheen of the portrait. |
 | Rowan | 8.0 | 7.5 | 7.8 | The copper braid clears the quiver. Freckles, the brow and tapered cheeks remain distinct at eye level. | Her crown is too neat from the back. A few flat strands show where the hair parts. |
-| Gareth | 9.5 | 9.1 | 9.3 | Individual links are visible below the blue sash. The pointed wolf muzzle reads clearly from either side. | The mail is very even. The beard hangs straighter at the chin than in the illustration. |
-| Elara | 9.3 | 9.3 | 9.3 | The pale gold chest plate catches the light along the eight raised points of the star. The hair frames both cheeks. | A few dark wedges interrupt the blonde waves at her temples in profile. |
-| Finn | 9.2 | 9.3 | 9.2 | The red and ivory crosses, mail sleeves and leather boots bring his outfit closer to the painting. Curls now cover the nape. | The high leather collar and the folded cloak are stiffer than the fabric in the painting. |
-| Osric | 9.4 | 9.2 | 9.3 | Two bronze knots frame his silver braids. The cheek stubble follows the sculpt and longer guard hairs catch light over both shoulders. | The moustache is more symmetrical and the silver beard is a little brighter than the reference. |
-| Imani | 9.3 | 9.2 | 9.3 | A teal band now echoes the mantle and earrings. The loose curls at both temples are distinct from her bun. | The shoulder guards are pale and the bun is lower and more tightly bound than in the painting. |
-| Corvin | 9.2 | 9.3 | 9.2 | The blackened ridge and the angle of the sight slit follow the painted visor. Engraved borders catch the light below the breastplate. | The helmet is rounder at the temples. A small gold detail peeks through the purple cloak near the shoulder. |
-| Darius | 9.1 | 9.3 | 9.2 | The scar, close curls and short sideburns stay readable as he turns. The red waist plate meets the breastplate cleanly. | He needs the engraved winged beast and dark steel on his exposed shoulder. The red waist panel is too bright. |
+| Gareth | 7.7 | 7.7 | 7.7 | The furrowed brow, loose dark hair and beard frame the eyes. The split blue cloak shows below the fur. | The fur comes up too high on the shoulders. The rear locks look stiff. |
+| Elara | 7.6 | 7.4 | 7.5 | The tapered jaw and lip line hold up in profile. The temple locks overlap on both sides. | The blonde hair still forms thick, parallel ribbons at the back. The brow needs softer highlights. |
+| Finn | 7.5 | 7.8 | 7.6 | Tousled curls, light brows and the soft chin make him look younger than Gareth. The quiver clears the shoulder. | The cloak and shoulder plates hide much of the lighter mail in the painting. |
+| Osric | 7.6 | 7.6 | 7.6 | Weathered temples blend into the shaved head. Deep creases and long silver whiskers distinguish him from the Raider. | The beard spreads too wide at the sides and needs a more distinct central plait. |
+| Imani | 7.8 | 7.9 | 7.8 | The cheekbones, narrower jaw and curls read together in profile. The staff stone picks up the teal of her mantle. | The front roll of hair sits high. The folds across the shoulders look too regular. |
+| Corvin | 7.7 | 7.9 | 7.8 | Layered nape plates follow the pointed visor around the back. The violet cloak keeps the axe silhouette clear. | The purple shoulder cloth is too bright. The helmet ridge needs more wear. |
+| Darius | 8.0 | 8.0 | 8.0 | The new cord exposes both shoulder caps. Tight curls, a strong brow and a short beard give him a clear profile. | The sideburns taper abruptly and the rear cloak repeats Aldric’s folds. |
 | Isolde | 8.0 | 7.8 | 7.9 | The slimmer jaw, dark eyelids and moles distinguish her in profile. The red and gold detailing wraps around both shoulders. | The sculpt needs a softer lower eyelid. Hair at the temples separates into visible strips. |
-| Edric | 9.5 | 9.4 | 9.5 | Hair now sits inside the scalloped crown from the rear. A smaller lion sits between the two ruby pins and the axe has a twisted gold grip. | The painted lion looks softer than the engraving on the crown. The axe blades need sharper detailing. |
-| Seraph | 9.5 | 9.5 | 9.5 | Her slimmer gauntlets, two belts, split ivory skirts and smaller shoulders follow the full painting. Blonde waves now spill over both sides of the mantle. | The front locks hang farther down than in the painting. The cheek inlay is simpler and the ivory cloak needs more embroidered leaves. |
-| Outlaw | 9.2 | 9.2 | 9.2 | The raised hood casts a clear shadow over the eyes. Stray threads catch light on all three turns of the neckerchief. | The skirt and cloak have cleaner hems and less patchwork than in the reference. |
-| Raider | 9.3 | 9.1 | 9.2 | Thicker fur frames the coif. Stray copper whiskers emerge between the cheek and the braids. | The mail looks more regular on the back of the head than it does around the face. |
-| Blackguard | 9.3 | 9.3 | 9.3 | Both gloves follow their weapon grips through battle stance. The visor stays clear during a sword raise. | The lower helmet still shares its outline with Corvin. |
+| Edric | 7.8 | 7.9 | 7.8 | Ruby settings continue around the crown. The new heavy brow and tawny beard give him a stern expression. | The fur lacks dark spots. The crown points repeat too evenly. |
+| Seraph | 8.1 | 8.5 | 8.3 | The laurel band runs behind both wings. Gold edges stay visible on the back of the ivory dome and the summon relic. | The front locks hang low and the ivory cloak could use more varied folds. |
+| Outlaw | 7.6 | 7.7 | 7.6 | Both eyes sit inside the hood shadow. The rear stitching catches the rim light. | The hood is too round at the top and the cloak hems look too clean. |
+| Raider | 7.5 | 7.7 | 7.6 | The copper beard separates clearly from the coif. The furrowed brow and clenched mouth show from either side. | The mail repeats mechanically at the nape. His shoulders need more mass. |
+| Blackguard | 7.9 | 8.2 | 8.0 | A red slit sits under the crown of spikes. Rivets and scalloped plates follow the back of the neck. | The lower visor looks smoother and more cylindrical than the painted one. |
 | Dread King | 8.4 | 8.4 | 8.4 | The ember seams below the skull, dark shoulder spikes and torn veil read from the side. The red chainwork carries the design around the back. | The crown prongs are too uniformly spaced and the teeth look cleaner than in the painting. |
 | Ashwing | 9.5 | 9.4 | 9.5 | Overlapping bronze plates turn with the throat. The veins fan out from armored wing joints, and the mouth glows between the teeth as the jaw opens. | The wings stand more upright and the tail curls more tightly than in the painting. |
-| Flamus | 9.5 | 9.3 | 9.4 | The flame crest comes to a clean point above the engraved waist. The golden eyes and ember tips stay bright in profile. | His boots are more copper than the black and gold in the illustration. |
-| Malrec | 9.4 | 9.3 | 9.4 | Gold piping follows the higher peak on the purple hood. His green eyes stay distinct beneath the rim. | The gem is rounder than in the illustration and the dark chest embroidery looks soft at close range. |
+| Flamus | 8.1 | 7.5 | 7.9 | Fiery curls taper above the nape. The glowing eyes and jeweled band stay aligned on the turn. | The chin is rounder and the expression more relaxed than the painting. |
+| Malrec | 8.0 | 8.2 | 8.1 | Sunken cheeks, dark sockets and green eyes stand out under the purple hood. The diamond trim continues down the back. | The hood peak sits too high and the gold edging is too even. |
 | Lethiel | 8.7 | 8.7 | 8.7 | The copper plait, temple leaves and green scale tips give her bow side a recognizable outline. | Her braid is smoother at the hairline than in the painting. |
 | Oryn | 8.6 | 8.5 | 8.6 | Raised scales and green clasps stand out above the shield. The sweep of dark hair breaks up the brow. | The painted shoulder plates overlap further across the chest. |
 | Nimue | 8.8 | 8.9 | 8.8 | The silver bob now curls continuously around the nape, picking up lavender from the mantle. | The front strands are straighter than the loose waves in the painting. |
@@ -116,3 +116,9 @@ I checked the full figures and portraits every 45°, intermediate angles, profil
 I checked Rowan, Isolde, the Dread King and King Durgrim against the original paintings, including the front, profiles, nape, intermediate views and full figures. The [frontal studies](../art/archers.png) also show how the archers differ at eye level. I gave more weight within the head assessment to likeness and the way hair meets the face. The previous scores overestimated both. The 60/40 split between figure and head stays the same.
 
 I watched Hawkeye, Ruby sight, Winter’s claim and Mountain blood in the Gallery renderer. The bows clear both faces during the draw. The kings keep their weapons in hand through the swing and return. The scores cover the resting figures. The two scenes reopened in Blender with 32 joint hierarchies and all 277 file images packed.
+
+## Graphics 4 Company
+
+I compared all 15 remaining Company figures against their illustrations at the front, back, profiles and intermediate angles. Eleven have newly fitted face maps and four wear enclosed helmets. I checked the [face studies](company-heads.md) at eye level, reviewed the cloak fastenings from behind and played a skill for each character. The scores use the same criteria as Graphics 1.
+
+I adjusted the pigment boundary on Osric’s scalp, filled the gaps at Elara’s temples and exposed Darius’s engraved shoulder caps. The updated packed Blender scene reopened with all 18 characters and 157 images. Seraph and the summon relic share the engraved helmet geometry.

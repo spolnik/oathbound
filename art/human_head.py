@@ -26,10 +26,10 @@ SHAPES = {
     18: Shape(37, 0.88, 2, 4.5, 12, 0.95, 0.76, 24),
     1: Shape(37.4, 0.793, 1, 1.7, 9.35, 0.914, 0.98, 23),
     2: Shape(40, 0.99, 2, 4.2, 11, 1.08, 0.84, 27),
-    3: Shape(36, 0.86, 0, 2.1, 8.5, 0.93, 0.93, 22),
-    4: Shape(38, 0.90, 0.5, 2.4, 9, 0.98, 0.93, 23),
+    3: Shape(37.1, 0.79, 0.8, 1.65, 9.18, 0.88, 1.02, 22),
+    4: Shape(37.9, 0.875, 0.9, 2.3, 9.5, 0.99, 0.96, 23),
     5: Shape(42, 1, 2.4, 4.5, 11.6, 1.14, 0.8, 29),
-    6: Shape(38, 0.86, 1.2, 2.2, 8.4, 1.23, 1.29, 23),
+    6: Shape(37.6, 0.798, 1.1, 1.91, 8.35, 1.16, 1.32, 23),
     8: Shape(43, 1, 2, 4, 9.4, 1.26, 1.16, 29),
     9: Shape(37.2, 0.786, 0.9, 1.53, 9.89, 0.86, 1.09, 22.8),
     10: Shape(41, 1.02, 2, 4, 10.8, 1.08, 0.94, 28),
@@ -222,13 +222,27 @@ def portrait_sculpt(shape, x, y, bridge, radius):
     if shape == SHAPES[9]:
         z += 0.61 * oval(23, 112.6, 8.2, 6.5) - 0.42 * oval(22, 126.2, 10, 7.6)
         z += 0.39 * oval(10, 96.6, 11, 3.5) - 0.37 * oval(14, 101, 12, 4.2)
+    elif shape == SHAPES[3]:
+        z += 0.82 * oval(20, 114, 12, 8) - 0.37 * oval(25, 129, 10, 7)
+    elif shape in (SHAPES[6], SHAPES[8]):
+        z += 1.12 * oval(22, 111.5, 10, 8) + 1.18 * oval(0, 128, 16, 11)
+        z += 0.74 * oval(7.5, 118, 3.8, 3.2) - 0.57 * oval(0, 102, 6, 5)
+    elif shape in (SHAPES[5], SHAPES[10], SHAPES[13], SHAPES[18]):
+        # Lower orbital bag, nasolabial fold, corrugator and hollow temple.
+        z += 0.85 * oval(15, 108.7, 8, 2.3) - 0.75 * oval(17, 111, 9, 1.38)
+        z -= 0.95 * oval(11 + (y - 120) * 0.51, 125, 1.53, 8)
+        z += 0.66 * oval(4.65, 94.2, 2.06, 5.79) - 0.46 * oval(1.81, 93, 1, 4)
+        z -= (2.31 if shape == SHAPES[18] else 0.67) * oval(23, 124, 9, 9)
+    elif shape in (SHAPES[2], SHAPES[12], SHAPES[17]):
+        z += 1.21 * oval(23, 111, 10, 7) - 0.93 * oval(22, 123, 8, 9)
+        z += 0.63 * oval(5.5, 96, 2.63, 6)
     else:
         z += 1.05 * oval(18, 119.7, 12, 8.2) + 0.95 * oval(0, 116.5, 4.1, 2.4)
     z += shape.chin * oval(0, 144.35, 12.35, 5.19)
     return z
 
 
-def head_grid(shape, pose=None):
+def head_grid(shape, pose=None, *, close=False):
     w, j, n = shape.width, shape.width * shape.jaw, shape.neck
     # station, radius, front, back, plane at temples, jaw lift
     sections = [
@@ -268,9 +282,8 @@ def head_grid(shape, pose=None):
         (123, 0, 3),
         (202, 0, 3),
     ]
-    close = shape in (SHAPES[1], SHAPES[9])
     stations, front_count = STATIONS, FRONT
-    if close:
+    if close and shape.jaw < 0.9:
         # Ease from the cheekbone into the masseter before tapering to the chin.
         sections[9:16] = [
             (119, 0.969 * w, 41.3, -42, -0.5, 0.61),
@@ -282,6 +295,19 @@ def head_grid(shape, pose=None):
             (152, 0.761 * j, 36, -27, 0, 11.6),
             (154, 0.76 * j, 29, -26, -0.5, 11.5),
         ]
+    elif close:
+        # Blend the underside of the jaw into the sternomastoid at the ear.
+        sections[9:16] = [
+            (120, 0.985 * w, 41.31, -41, -0.5, 0.51),
+            (127, 0.968 * j, 41.35, -38, 0.5, 2.91),
+            (135, 0.941 * j, 40.86, -34, 1, 6.17),
+            (141, 0.896 * j, 40.8, -31, 2, 8.52),
+            (146, 0.826 * j, 41.76, -29, 1.72, 10.64),
+            (150, 0.758 * j, 40, -28, 1, 11),
+            (152, 0.739 * j, 36, -27, 0, 11.38),
+            (154, 0.72 * j, 29, -26, -0.5, 11.5),
+        ]
+    if close:
         # Keep every original ring, then subdivide the facial mask.
         stations = sorted(set(STATIONS).union(i / 2 for i in range(184, 279)))
         front_count = 64
@@ -319,11 +345,10 @@ def head_grid(shape, pose=None):
         yield row
 
 
-def eye_grid(shape, sign):
+def eye_grid(shape, sign, *, close=False):
     """Fit the exposed arc of each cornea to the sculpted orbital rim."""
     # Interpolate the actual rings so different head widths share the same lids.
-    close = shape in (SHAPES[1], SHAPES[9])
-    sockets = [row for row in head_grid(shape) if 98 <= row[0][-1] <= 107]
+    sockets = [row for row in head_grid(shape, close=close) if 98 <= row[0][-1] <= 107]
 
     def depth(row, x):
         i = next(i for i, p in enumerate(row) if p[0] >= x and p[2] > 0)

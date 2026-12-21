@@ -125,7 +125,7 @@ async function load(id: number) {
         m.emissive.setScalar(0.23);
         m.bumpMap = m.map;
         m.bumpScale = 0.00052;
-        if (id === 1 || id === 9) {
+        if (id <= malrec && id !== 15 && !leather) {
           m.metalness = 0.58;
           m.roughness = 0.45;
           m.emissive.setScalar(0.11);
@@ -147,7 +147,7 @@ async function load(id: number) {
       // their highlights from the room and their corneal texture.
       m.emissive.setScalar(id === flamus || id === malrec ? 0.88 : 0);
       m.color.setScalar(0.61);
-      if (id === 1 || id === 9) {
+      if (id < flamus) {
         // The studio reference includes the corneal glint. Avoid reflecting
         // a second, broader highlight across the dark adapted pupil.
         m.roughness = 1;
@@ -159,7 +159,7 @@ async function load(id: number) {
       if (!m.map) throw new Error("Missing face material for " + names[id]);
       m.map.anisotropy = 4;
       m.emissiveMap = m.map;
-      const sculpted = id === 1 || id === 9;
+      const sculpted = id <= malrec;
       m.emissive.setScalar(sculpted ? 0.57 : 0.61);
       m.color.setScalar(sculpted ? 0.63 : 0.69);
       m.roughness = sculpted ? 0.76 : 0.9;
@@ -181,6 +181,13 @@ async function load(id: number) {
       m.color.setScalar(m.name === "WyrmHorn" ? 0.48 : 0.76);
       m.bumpMap = texture;
       m.bumpScale = 0.003;
+    }
+    if (id <= malrec && m.map && m.name.startsWith("Brocade")) {
+      m.map.anisotropy = 4;
+      m.roughness = 0.87;
+      m.metalness = 0;
+      m.bumpMap = m.map;
+      m.bumpScale = 0.00038;
     }
     if (id === 15 && m.map) {
       m.bumpMap = m.map;

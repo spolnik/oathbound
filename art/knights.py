@@ -21,7 +21,8 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "art"))
 import surfaces
 import armour
-from human_head import FRONT, SHAPES, EXPRESSIONS, head_grid, eye_grid
+import portrait_fit
+from human_head import BACK, SHAPES, EXPRESSIONS, head_grid, eye_grid
 
 OUT = BASE / "public" / "knights"
 OUT.mkdir(exist_ok=True)
@@ -386,7 +387,7 @@ def offset_stance(p, bone):
     # profile is used for joint centres and geometry before race scaling.
     if not dawn_fit() or (not fitting and idx == 11):
         return p
-    if bone == "Head" and not fitting and idx in (1, 9):
+    if bone == "Head" and not fitting and idx in (1, 3, 6, 9):
         # The temples, ear attachments, jewelry and groom move with the jaw.
         # Taper out at the collar so the braid and its binding retain their fit.
         x, y, z = p
@@ -843,11 +844,11 @@ def cape_material():
     royal = key in (11, 15, 17, 18, 51, 55, 59)
     u, v = abs(x - 0.5) * 2, (y - 0.41) * 2.85
     sweep = 0.35 + (key % 4) * 0.045
-    arc = np.sqrt((u / 0.73)**2 + (v / 1.14)**2)
+    arc = np.sqrt((u / 0.73) ** 2 + (v / 1.14) ** 2)
     quill = np.arctan2(v, u) * (12 + key % 4)
     line = abs(arc - 0.9 + 0.055 * np.cos(quill))
     tendril = (line < 0.013) | (abs(arc - 0.99) < 0.008)
-    leaf = (abs(arc - 0.8) * 9 + abs(np.sin(quill)) < 0.88)
+    leaf = abs(arc - 0.8) * 9 + abs(np.sin(quill)) < 0.88
     # Geometric step-work for the mountain courts, thorns for the clans.
     if fitting and fitting.dwarf:
         arc = u + abs(v) * 0.72
@@ -858,10 +859,13 @@ def cape_material():
     wreath = (tendril | leaf) & (v > -0.4) & (edge > 0.077)
     tail = u + abs(v - 1.25) * sweep
     drops = (abs(tail - 0.16) < 0.014) | (tail < 0.084)
-    chevron = (y - 0.92 + u * (0.25 if royal else 0.16))
+    chevron = y - 0.92 + u * (0.25 if royal else 0.16)
     fringe = (abs(chevron) < 0.005) | (abs(chevron + 0.023) < 0.003)
-    fringe |= (abs(chevron + 0.065) * 20 + abs(np.sin(30 * u)) < 0.77)
-    embroidery = np.maximum(embroidery, (wreath | drops | (fringe & (edge > 0.074))) * (1 if royal else 0.70))
+    fringe |= abs(chevron + 0.065) * 20 + abs(np.sin(30 * u)) < 0.77
+    embroidery = np.maximum(
+        embroidery,
+        (wreath | drops | (fringe & (edge > 0.074))) * (1 if royal else 0.70),
+    )
     # A quiet, tone-on-tone damask under the raised gold thread.
     damask = np.sin(28 * pi * x + 2 * np.sin(29 * y)) * np.sin(
         39 * pi * y + np.cos(21 * x)
@@ -1052,25 +1056,29 @@ def cloak():
         cord(trim, [yoke(j / 64 - 1, t)[:3] for j in range(129)], 0.74, 5)
     if fitting and fitting.elf:
         fitting.leaf_mantle(fold)
+    if not fitting and idx not in (1, 9, 15):
+        mantle_clasp(fold)
     if fitting and fitting.id >= 60:
         # The elemental courts fasten chains to the mantle itself. Follow
         # each fold to keep the fine chain visible from the back in motion.
-        for depth in (0.132,0.238):
+        for depth in (0.132, 0.238):
             path = []
             for j in range(97):
-                u = (j/48-1)*0.82
-                x,y,z = fold(u, 0.059+depth*(1-(u/0.82)**2))[:3]
-                path.append((x,y,z-3))
-                if j%12==0:
-                    orb(trim,x,y,z-4,5.1,6,5.1,n=8)
-                    orb(fitting.jewel,x,y,z-8,3.8,5.3,3,n=8)
-            cord(trim,path,1.9)
+                u = (j / 48 - 1) * 0.82
+                x, y, z = fold(u, 0.059 + depth * (1 - (u / 0.82) ** 2))[:3]
+                path.append((x, y, z - 3))
+                if j % 12 == 0:
+                    orb(trim, x, y, z - 4, 5.1, 6, 5.1, n=8)
+                    orb(fitting.jewel, x, y, z - 8, 3.8, 5.3, 3, n=8)
+            cord(trim, path, 1.9)
     # Weight the sweeping corners with a band of stitched metal and
     # alternating bosses. Work in fold space so all pieces follow the cloth.
     if idx not in (4, 12, 13, 15):
         for s in (-1, 1):
+
             def piping(t):
                 return fold(s * (0.79 - 0.04 * sin(t * pi)), t)[:3]
+
             cord(trim, [piping(i / 48) for i in range(7, 47)], 1.28, 5)
             for i in range(9, 47, 4):
                 orb(trim, *piping(i / 48), 3.3, 5, 3.3, n=6)
@@ -1152,6 +1160,30 @@ def cloak():
                 1.8,
             )
         return
+    if idx == 8 and not fitting:
+        # The marshal wears his cloak behind the shoulders. The painted
+        # gilt rope falls across the breastplate between two medallions.
+        for side in (-1, 1):
+            clasp(side * 63, 203, 62)
+            cord(
+                GOLD,
+                [(side * 62, 203, 61), (side * 73, 193, 52), (side * 92, 182, 32)],
+                [5, 4, 2],
+            )
+        for strand_no in range(3):
+            path = []
+            for j in range(85):
+                t = j / 84
+                roll = t * tau * 12 + tau * strand_no / 3
+                path.append(
+                    (
+                        126 * t - 63,
+                        204 + 19 * sin(pi * t) + 2.4 * sin(roll),
+                        63 + 11 * sin(pi * t) + 2.45 * cos(roll),
+                    )
+                )
+            cord(GOLD if strand_no else BRASS, path, 1.87, 6)
+        return
     if idx == 9 and not fitting:
         # Attach Isolde's mantle underneath the shoulder caps. Two gathered
         # loops run behind the gorget, leaving the rose on the chest exposed.
@@ -1231,6 +1263,69 @@ def cloak():
     if idx in (2, 5, 10):
         for s in (-1, 1):
             pelt_pin(s, brocade)
+
+
+def mantle_clasp(fold):
+    """Make each house's rear clasp follow the moving mantle and its folds."""
+    rugged = idx in (2, 4, 5, 12, 13)
+    red = idx in (0, 8, 10, 14, 17)
+    metal = IRON if idx in (2, 5, 7, 13, 14) else BRASS if rugged else GOLD
+    stone = (
+        "Ruby"
+        if red
+        else (
+            "Aqua"
+            if idx == 6
+            else "Jade" if idx == 18 else "Onyx" if rugged or idx == 7 else "Ivory"
+        )
+    )
+    width = 0.76 if rugged else 0.68
+    drop = {2: 0.17, 3: 0.22, 5: 0.16, 6: 0.16, 11: 0.23, 12: 0.12, 14: 0.09}.get(
+        idx, 0.135
+    )
+    for k in range(1 if rugged else 2):
+        pts = []
+        for i in range(73):
+            u = i / 36 - 1
+            x, y, z = fold(u * width, 0.027 + (drop - 0.043 * k) * (1 - u * u))[:3]
+            pts.append((x, y, z - 3))
+            if i % 6 == 0:
+                orb(metal, x, y, z - 4, 2.52, 3.54, 2.08, n=6)
+        cord(WOOD if rugged else metal, pts, 2.54 if rugged else 1.57, 6)
+    x, y, z = fold(0, 0.027 + drop)[:3]
+    for layer, (r, m) in enumerate([(14, metal), (11, "Onyx"), (8, metal), (6, stone)]):
+        orb(m, x, y, z - 4 - 2 * layer, r, 1.17 * r, 3.77, n=10)
+    if not rugged:
+        for i in range(8):
+            a = tau * i / 8
+            radius = 26 if i == 0 else 21 if i % 2 == 0 else 16
+            cord(
+                metal,
+                [
+                    (x + 11 * sin(a), y + 11 * cos(a), z - 6),
+                    (x + radius * sin(a), y + radius * cos(a), z - 5),
+                ],
+                [2.4, 0.15],
+            )
+    if idx in (3, 6, 7, 11, 17, 18):
+        for side in (-1, 1):
+            for j in range(9):
+                t = 0.43 + 0.045 * j
+                for flip in [-1, 1]:
+                    guide = []
+                    for k in range(8):
+                        u = k / 7
+                        pos = fold(
+                            side * (0.76 - 0.12 * u + flip * 0.023 * sin(pi * u)),
+                            t + 0.032 * u,
+                        )
+                        guide.append((*pos[:2], pos[2] - 2.31))
+                    cord(
+                        metal,
+                        guide,
+                        [0.38 + 1.12 * sin(pi * k / 7) for k in range(8)],
+                        4,
+                    )
 
 
 def pelt_pin(s, brocade):
@@ -2220,10 +2315,60 @@ def shoulder_plate(p, h, r):
             )
         rows.append(row)
     surface(rows, pauldron)
-    if idx in (1, 9) and not fitting:
+    if idx == 8 and h == 172 and not fitting:
+        # The silver griffin is chased into the curved cap. Use the same
+        # ring sections as the shell so the feather tips stay on the dome.
+        def crest(u, v):
+            angle = u * 0.021
+            y = max(2, min(51, v))
+            k = next(k for k in range(3, 9) if rows[k][0][1] >= h + y)
+            lo, hi = rows[k - 1][0], rows[k][0]
+            rad = mix(-lo[2], -hi[2], (h + y - lo[1]) / (hi[1] - lo[1])) + 1.55
+            return (
+                p + 0.916 * rad * sin(angle),
+                h + y + 6 * max(0, cos(angle)) ** 5 * min(1, (y + 7) / 36),
+                rad * cos(angle),
+            )
+
+        for sign in (-1, 1):
+            for i in range(6):
+                a = 17 + 4 * i
+                cord(
+                    IRON,
+                    [
+                        crest(sign * x, y)
+                        for x, y in [
+                            (2, 25 + i),
+                            (9, 20 + i * 2.7),
+                            (a - 5, 10 + i * 3.4),
+                            (a, 5 + i * 3.6),
+                        ]
+                    ],
+                    [1, 2.4, 1.9, 0.18],
+                    5,
+                )
+            cord(
+                IRON,
+                [
+                    crest(sign * x, y)
+                    for x, y in [(0, 29), (6, 34), (12, 34), (13, 42), (18, 43)]
+                ],
+                [3, 2, 2, 1.3, 0.22],
+            )
+        cord(
+            IRON,
+            [
+                crest(u, v)
+                for u, v in [(0, 35), (0, 26), (-2, 21), (1, 15), (6, 14), (8, 17)]
+            ],
+            [3, 4, 3.8, 3, 2, 0.4],
+            7,
+        )
+        orb(GOLD, *crest(3, 14), 1.5, 1.5, 1.6, n=7)
+    if not fitting and idx not in (2, 5, 10, 12, 13, 14, 15):
         # Raised flutes follow the exact flared cross sections of the lame.
         # Alternate coiled thorns and leaf tips down the outside and rear.
-        for i in range(0, 48, 6):
+        for i in range(0, 48, 6 if idx in (1, 9, 11, 3, 6) else 8):
 
             def relief(row, j, raise_by):
                 x, y, z = rows[row][j % 48][:3]
@@ -2360,7 +2505,7 @@ def arm(s, casting_hand=None):
             h = 187 + j * 32
             r = (54 - j * 6) * (0.69 if dawn_fit() else 0.79 if slender else 1)
             p = a + j * s * 10
-            if idx == 9 and not fitting:
+            if idx in (8, 9) and not fitting:
                 # The round fluted cap sits higher than the cloak at rest.
                 h -= 15 - 5 * j
                 r += 6 - 1.5 * j
@@ -2686,6 +2831,20 @@ def seraph_helm():
     )
     for t, r in [(1, 2), (0.932, 0.68), (0.71, 1.35), (0.65, 0.46)]:
         cord(GOLD, [dome(j * tau / 56, t) for j in range(57)], r, 8)
+    # Laurel stems and chased leaves continue across the back of the dome.
+    for sign in (-1, 1):
+        for j in range(11):
+            a = sign * (0.39 + j * 0.24)
+            for lane in (-1, 1):
+                guide = []
+                for k in range(7):
+                    f = k / 6
+                    x, y, z = dome(
+                        a + sign * (0.19 * f + 0.034 * lane * sin(f * pi)),
+                        0.91 - 0.17 * f,
+                    )
+                    guide.append((1.012 * x, y - 0.15, 1.012 * z))
+                cord(GOLD, guide, [0.22, 0.55, 0.72, 0.83, 0.62, 0.44, 0.12], 5)
     for s in (-1, 1):
         # The cheek bows forward at the nose and rolls out at the jaw.
         fragment("Guard" + str(s))
@@ -2989,6 +3148,47 @@ def closed_helm():
                 band[j] = x, y, z, tx, ty
     surface(rows[:8], steel)
     visor_plate(rows[8:])
+    # Nest the nape scales over the existing solid shell, leaving the vents
+    # and recessed visor untouched. Hinge pins face sideways in profile.
+    for layer in range(3):
+        scales = []
+        for j in range(5):
+            f = j / 4
+            row = []
+            for k in range(37):
+                a = pi + (k / 36 - 0.5) * 2.87
+                bow = sin(k * pi / 36)
+                y = 103 + layer * 13 + 16 * f + bow**2 * (7 if idx == 7 else 3.2)
+                if idx == 14:
+                    y += 5.6 * max(0, cos(8 * a)) ** 4 * f**3
+                r = 41.8 + 2.25 * f + layer * 0.61
+                row.append(
+                    (
+                        r * sin(a),
+                        y,
+                        (r + 5) * cos(a),
+                        1774 * k / 36,
+                        887 * (0.12 + layer * 0.28 + f * 0.23),
+                    )
+                )
+            scales.append(row)
+        surface(scales, steel)
+        cord(trim, [pt[:3] for pt in scales[-1]], 1.28, 5)
+        for k in (1, 9, 18, 27, 35):
+            x, y, z = scales[3][k][:3]
+            orb(
+                IRON if idx == 14 else BRASS,
+                x * 1.018,
+                y,
+                z * 1.018,
+                1.64,
+                1.64,
+                1.64,
+                n=6,
+            )
+    for s in (-1, 1):
+        orb(trim, 42 * s, 102, -4, 4, 7, 7, n=10)
+        orb(IRON, 45 * s, 102, -4, 2, 4, 4, n=9)
     for edge in (slice(0, 20), slice(45, None)):
         surface([brow[edge], lip[edge]], steel)
 
@@ -3109,24 +3309,6 @@ def closed_helm():
             )
 
 
-# Landmark positions in the larger 1254x1254 portrait atlas. The four
-# vertical landmarks are eyes, underside of nose, mouth and base of chin.
-# X positions track perspective in the original three-quarter paintings.
-likeness = {
-    17: ((982, 985, 983, 983), 52, (195, 275, 305, 369)),
-    18: ((992, 993, 994, 994), 43, (782, 852, 881, 938)),
-    1: ((484, 488, 488, 486), 21, (106, 125, 141, 174)),
-    2: ((792, 793, 793, 794), 21, (99, 120, 134, 168)),
-    3: ((1110, 1112, 1113, 1111), 22, (101, 118, 132, 165)),
-    4: ((164, 165, 165, 165), 22, (400, 421, 437, 476)),
-    5: ((481, 484, 484, 482), 24, (380, 401, 417, 456)),
-    6: ((808, 815, 815, 812), 22, (391, 408, 422, 453)),
-    8: ((179, 188, 187, 181), 25, (700, 723, 741, 783)),
-    9: ((488, 495, 495, 489), 21, (701, 718, 733, 765)),
-    10: ((794, 800, 801, 798), 22, (706, 724, 738, 776)),
-    12: ((169, 171, 170, 170), 23, (1057, 1077, 1094, 1129)),
-    13: ((477, 483, 483, 480), 24, (1009, 1030, 1049, 1091)),
-}
 # Base colour, highlight and shadow swatches for hair, not whole faces.
 hair = {
     17: (900, 60, 38, 22),
@@ -3157,403 +3339,6 @@ def blend_rows(points, y):
         if y <= b:
             return tuple(mix(x, z, max(0, (y - a) / (b - a))) for x, z in zip(p, q))
     return points[-1][1:]
-
-
-# Atlas coordinates at the bridge, nose tip, nostril line, pupil and
-# hairline on the unobstructed side of the painted head.
-landmarks = {
-    17: (982, 985, 266, 930, 866),
-    18: (992, 993, 845, 949, 896),
-    2: (792, 793, 115, 771, 746),
-    5: (481, 484, 395, 456, 412),
-    12: (169, 171, 1073, 145, 125),
-    13: (478, 483, 1024, 454, 427),
-    1: (484, 488, 120, 461, 431),
-    3: (1110, 1113, 114, 1089, 1057),
-    4: (164, 165, 414, 142, 116),
-    6: (810, 816, 402, 786, 752),
-    8: (182, 189, 718, 156, 114),
-    9: (490, 496, 713, 466, 435),
-    10: (796, 801, 718, 774, 742),
-}
-
-
-# Diffuse midtones for skin outside the painting, including the nape.
-flesh = {
-    17: (144, 91, 67),
-    18: (131, 104, 89),
-    1: (166, 111, 85),
-    2: (125, 82, 66),
-    3: (183, 131, 102),
-    4: (166, 112, 83),
-    5: (127, 88, 75),
-    6: (96, 55, 39),
-    8: (81, 49, 39),
-    9: (174, 118, 97),
-    10: (139, 90, 59),
-    12: (85, 49, 38),
-    13: (133, 70, 53),
-}
-
-
-def paint_face(x, y, angle, w, cx, cy, spacing):
-    bridge, tip, nares, pupil, edge = landmarks[idx]
-    u = abs(x)
-    if idx in (17, 18):
-        # The paired atlas is frontal at over twice the original resolution.
-        # Compress the painted outline outside the eye. The ear and
-        # orange rim light otherwise reappear across Flamus's cheek.
-        if idx == 17:
-            u = min(u, 19) + 5.3 * (1 - exp(-max(0, u - 19) / 5.3))
-        return cx - spacing * u / 15, cy
-    orbit = exp(-(((y - 102) / 10) ** 2))
-    center = mix(mix(cx, bridge, orbit), tip, exp(-(((y - 116) / 6) ** 2)))
-    span = mix(spacing, bridge - pupil, orbit)
-    # The original is a three-quarter view. The distant eye ends just
-    # a few pixels before the silhouette, leaving no cheek to project.
-    # Unwrap both sides by arc length from the visible eye to the ear.
-    if u <= 15:
-        d = span * u / 15
-    else:
-        orbit_angle = asin(15 / w)
-        fraction = max(
-            0, (min(pi / 2, abs(angle)) - orbit_angle) / (pi / 2 - orbit_angle)
-        )
-        fraction *= 1 + 0.34 * (1 - fraction)
-        d = mix(span, center - edge, fraction)
-        # Taper the UV island under the jaw with the jaw itself.
-        d = mix(d, span + (u - 15) * 1.24, min(1, max(0, (y - 125) / 19)))
-
-    tx = center - d
-
-    # Compress the dark underside of the nostrils onto the alar wings.
-    eye, base, lip, _ = likeness[idx][2]
-    (ny,) = blend_rows(
-        [(103, eye), (115, nares - 6), (119.5, nares), (122, base + 1), (132, lip)], y
-    )
-    if 103 < y < 132:
-        cy = mix(cy, ny, exp(-((u / 10) ** 4)))
-    # Lift the outer cheek slightly to account for the original head tilt.
-    cy += 5.5 * abs(sin(angle)) ** 3 * exp(-(((y - 112) / 26) ** 2))
-    return tx, cy
-
-
-def face_material(rows):
-    """Bake the entire head to its own diffuse material for the turned portraits.
-    Use the original central features, then blend into the better exposed
-    cheek before the far eye. Keep the texture in the GLB and the .blend.
-    """
-    import numpy as np
-
-    sheet = bpy.data.images.load(str(BASE / "public" / atlas), check_existing=True)
-    pixels = np.empty(sheet.size[0] * sheet.size[1] * 4, dtype=np.float32)
-    sheet.pixels.foreach_get(pixels)
-    colors = pixels.reshape(sheet.size[1], sheet.size[0], 4)[::-1]
-
-    def bilinear(grid, x, y):
-        i = np.minimum(x.astype(int), grid.shape[1] - 2)
-        j = np.minimum(y.astype(int), grid.shape[0] - 2)
-        return mix(
-            mix(grid[j, i], grid[j, i + 1], (x - i)[..., None]),
-            mix(grid[j + 1, i], grid[j + 1, i + 1], (x - i)[..., None]),
-            (y - j)[..., None],
-        )
-
-    def smooth(t):
-        t = np.clip(t, 0.0, 1.0)
-        return (t * t * (3 - 2 * t))[..., None]
-
-    def sample(x, y):
-        return bilinear(colors, x - 0.5, y - 0.5)
-
-    size = 320
-    height, width = len(rows), len(rows[0])
-    gy, gx = np.mgrid[0:size, 0:size] / (size - 1)
-    gy = np.minimum(1, gy * (size - 1) / (size - 13))
-    # Spend more texels on the central third of the head, especially
-    # the tiny highlight and two shadow pockets under the nose.
-    column = np.arange(width)
-    f = column / (width - 1)
-    uv = f - 0.077 * np.sin(tau * f)
-    grid_x = np.interp(gx, uv, column)
-    x, _, _, u, v, angle, y = bilinear(
-        np.array(rows), grid_x, gy * (height - 1)
-    ).transpose(2, 0, 1)
-    center = bilinear(
-        np.array(rows), np.full_like(gx, (width - 1) / 2), gy * (height - 1)
-    )[..., 3]
-    skin = sample(u, v)
-    if idx in (4, 10):
-        # Subdue the painted rim light at the jaw. It belongs on the
-        # silhouette of the illustration and moves with the camera in 3D.
-        rim = smooth((abs(angle) - 0.68) / 0.65) * smooth((y - 110) / 15)
-        rgb = skin[..., :3]
-        skin[..., :3] = mix(
-            rgb,
-            rgb / (1 + 1.65 * np.maximum(0, rgb.max(axis=2, keepdims=True) - 0.32)),
-            rim,
-        )
-    if idx == 8:
-        # Darius carries his scar only on the near side. Diffuse skin
-        # tones inward from its border on the reconstructed side.
-        scar = np.interp(
-            v, [703, 708, 715, 723, 734, 746, 755], [170, 161, 149, 145, 141, 132, 127]
-        )
-        weight = (
-            smooth((v - 704) / 6)
-            * smooth((754 - v) / 9)
-            * smooth((9 - abs(u - scar)) / 4)
-            * smooth(x / 8)
-        )
-        sy, sx = np.where(weight[..., 0] > 0.01)
-        region = np.s_[sy.min() - 1 : sy.max() + 2, sx.min() - 1 : sx.max() + 2]
-        clean = skin[region].copy()
-        mask = weight[region]
-        for _ in range(180):
-            adjacent = (
-                np.roll(clean, -1, 0)
-                + np.roll(clean, 1, 0)
-                + np.roll(clean, -1, 1)
-                + np.roll(clean, 1, 1)
-            ) * 0.25
-            clean = mix(skin[region], adjacent, mask)
-        skin[region] = clean
-
-    # Preserve both original eyes where the source is frontal. For the
-    # turned heads keep the asymmetry at the bridge, philtrum and lips.
-    frontal = idx in (1, 2, 3, 4, 12, 17, 18)
-    radius = 26 if frontal else 8 + 8 * np.exp(-(((y - 130) / 8) ** 2))
-    skin = mix(
-        skin,
-        sample(center + (center - u) * (1 if frontal else 0.87), v),
-        smooth((radius + 4 - x) / 8) * (x > 0)[..., None],
-    )
-
-    # The low-angle paintings show the whole underside of the nose.
-    # Rebuild its shadow on the sculpt so the nares do not stretch up
-    # either flank of the bridge, particularly in three-quarter views.
-    scale = SHAPES[idx].ala
-    nx = abs(x) / scale
-    nose = smooth((12 - nx) / 5) * smooth((y - 106) / 6) * smooth((125 - y) / 3)
-    mid, _, nares, _, _ = landmarks[idx]
-    cheek = sample(np.full_like(v, mid - 18), np.clip(v, nares - 9, nares + 2))
-    if idx in EXPRESSIONS:
-        # Sampling a single column of the low-angle painting projects a
-        # horizontal stripe across the tip. Use the local cheek midtone,
-        # then let the actual nasal surface receive the directional light.
-        patch = colors[nares - 8 : nares + 1, mid - 21 : mid - 15]
-        cheek = np.median(patch, axis=(0, 1))
-    bridge = sample(np.full_like(v, mid), np.full_like(v, nares - 12))
-    tone = np.array([*flesh[idx], 255]) / 255
-    base = mix(mix(cheek, bridge, 0.24), tone, 0.42)
-
-    def oval(cx, cy, rx, ry):
-        return np.exp(-(((nx - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
-
-    # Accommodate the actual undersurface of the tip. Feather the floor
-    # into the crease, avoiding two isolated black dots on frontal views.
-    light = (
-        1
-        + 0.21 * oval(0, 113, 3.8, 7)
-        + 0.17 * oval(0, 116.5, 3.4, 1.9)
-        + 0.11 * oval(6, 117.7, 2.1, 1.8)
-        - 0.16 * oval(5.5, 112, 2.8, 5.4)
-        - 0.24 * oval(8.3, 119, 1.55, 3.2)
-        - 0.29 * oval(0, 120.9, 8.2, 2.05)
-        - 0.51 * oval(4.12, 120.45 - 0.33 * (nx - 4), 1.94, 0.94)
-        + 0.09 * oval(6.25, 118.1, 1.35, 0.67)
-        + 0.13 * oval(0.65, 115.15, 1.45, 0.91)
-        + 0.11 * oval(0, 121, 1.5, 2)
-    )
-    base[..., :3] *= light[..., None]
-    skin = mix(skin, base, nose * (0.2 if idx in (17, 18) else 1))
-
-    # Neutralize the illustrated pupil under the separate corneal surface.
-    orbit = (abs(x) - 15) / 7
-    rim = y - 103 + 0.49 * orbit
-    socket = smooth((2.9 * (1 - orbit**2) - abs(rim)) / 0.94)
-    skin = mix(skin, np.array([0.113, 0.061, 0.042, 1]), socket)
-    # Fade atlas lighting out before it reaches the temples or the jaw.
-    # Wrap one skin tone all the way around, using continuous 3D variation.
-    temple = smooth((abs(angle) - 0.76) / 0.59)
-    if idx == 17:
-        temple = smooth((abs(angle) - 0.52) / 0.62)
-    if idx == 18:
-        # Keep the gold embroidery on the cowl, off the forehead.
-        temple = np.maximum(temple, smooth((94 - y) / 8))
-    if idx == 5:
-        temple = np.maximum(
-            temple, smooth((abs(angle) - 0.56) / 0.47) * smooth((96 - y) / 15)
-        )
-    limit = (1 - temple) * smooth((y - 53) / 22) * smooth((154 - y) / 9)
-    noise = np.random.default_rng(907 + idx).normal(0, 0.019, y.shape)
-    noise[:, -1] = noise[:, 0]
-    # Shade the mastoid and paired neck muscles in the same UV island.
-    tendon = np.exp(-(((abs(angle) - (0.99 - 0.016 * (y - 146))) / 0.165) ** 2))
-    throat = np.exp(-(((y - 169) / 15) ** 2)) * np.cos(angle * 0.5) ** 2
-    shade = (
-        1
-        + 0.039 * np.sin(x * 0.31) * np.cos(y * 0.28)
-        + noise
-        + (0.2 * tendon - 0.08 - 0.08 * np.cos(5 * angle)) * throat
-        - 0.18 * np.exp(-(((y - 155) / 7.5) ** 2)) * np.cos(angle * 0.5) ** 4
-        + 0.13 * np.exp(-(((y - 68) / 21) ** 2))
-        - 0.19 * np.exp(-(((y - 128) / 19) ** 2))
-        - 0.28 * np.exp(-(((y - 154) / 12) ** 2))
-        - 0.22 * np.exp(-(((y - 183) / 15) ** 2))
-    )
-    diffuse = np.ones_like(skin) * tone
-    diffuse[..., :3] *= shade[..., None]
-    if idx == 5:
-        # Keep the old soldier's asymmetric scars and age spots, with no
-        # background or painted highlights projected onto the silhouette.
-        scalp = smooth((100 - y) / 12) * smooth((y - 51) / 11)
-        original = sample(473 + 1.25 * x, 331 + 0.94 * (y - 51) + 0.0065 * x * x)
-        skin = mix(skin, original, scalp * smooth((1.28 - abs(angle)) / 0.38))
-        limit = mix(limit, smooth((1.33 - abs(angle)) / 0.67), scalp)
-        mottling = (
-            0.052 * np.cos(0.87 * x + np.sin(0.71 * y)) * np.sin(0.55 * y)
-            + 0.017 * np.sin(0.39 * x - 0.33 * y + np.cos(x))
-            + noise * 1.7
-        )
-        diffuse[..., :3] *= 1 + mottling[..., None] * smooth((140 - y) / 15)
-        diffuse[..., :3] *= (
-            1
-            - 0.19 * np.exp(-(((y - 100) / 13) ** 2))
-            + 0.11 * np.exp(-(((y - 60) / 17) ** 2))
-        )[..., None]
-    # Break up the flat band from the zygoma to the ear. Skin gets
-    # warmer below the cheekbone and darker inside the temple.
-    malar = np.exp(-(((y - 112) / 8) ** 2) - ((abs(angle) - 0.91) / 0.39) ** 2)
-    hollow = np.exp(-(((y - 124) / 8) ** 2) - ((abs(angle) - 1.12) / 0.36) ** 2)
-    side = np.exp(-(((y - 119) / 25) ** 2) - ((abs(angle) - 1.05) / 0.56) ** 2)
-    pores = (
-        0.035 * np.sin(1.35 * y + 2 * np.sin(x)) * np.cos(0.74 * x + angle)
-        + noise * 1.6
-    )
-    diffuse[..., :3] *= (1 + 0.115 * malar - 0.095 * hollow + pores * side)[..., None]
-    diffuse[..., 0] += 0.025 * side
-    skin = mix(diffuse, skin, limit)
-    if idx in (1, 3, 4, 6, 9, 17):
-        # Remove the shadows of painted wisps on the upper cheeks.
-        cheeks = np.exp(-(((abs(x) - 23) / 9) ** 2) - ((y - 119) / 8.5) ** 2)
-        clean = diffuse.copy()
-        clean[..., :3] *= np.array([1.13, 1.02, 1.05])
-        skin = mix(skin, clean, 0.49 * cheeks[..., None] * limit)
-
-    if idx in (1, 3, 4, 6, 9):
-        # The upward angle of the art pushes neck shadows and rim light
-        # across the jaw line. Transition to the side plane before the ear.
-        jaw_mask = smooth((abs(x) - 13) / 12) * smooth((y - 115) / 16)
-        lip_end = np.exp(-(((abs(x) - 13.7) / 3.6) ** 2) - ((y - 133) / 3.5) ** 2)
-        skin = mix(skin, diffuse, jaw_mask * 0.8 + 0.35 * lip_end[..., None])
-        # Keep the brow and lip edges crisp at portrait magnification.
-        detail = skin[..., :3]
-        surround = sum(np.roll(detail, s, a) for s in (-2, 2) for a in (0, 1)) * 0.25
-        contrast = np.clip(detail - surround, -0.085, 0.085)
-        detail += contrast * 0.28 * limit
-
-    if idx == 4:
-        # The source freckles disappear with mipmapping. Give Finn a
-        # scattering of small umber freckles, denser on the upper cheeks.
-        dots = np.random.default_rng(411)
-        stain = np.zeros_like(y)
-        for side in (-1, 1):
-            for j in range(68):
-                px = dots.uniform(1, 26) * side
-                py = dots.normal(112 + 0.006 * (abs(px) - 8) ** 2, 3.64)
-                if py < 108 or py > 121:
-                    continue
-                r = dots.uniform(0.35, 0.84)
-                stain += dots.uniform(0.17, 0.38) * np.exp(
-                    -(((x - px) / r) ** 2) - ((y - py) / (0.8 * r)) ** 2
-                )
-        stain *= np.maximum(0, np.cos(angle)) ** 2
-        skin[..., :3] *= 1 - np.minimum(stain, 0.6)[..., None] * np.array(
-            [0.78, 1, 1.05]
-        )
-
-    if idx == 18:
-        # Occlusion cast by the deep cowl.
-        skin[..., :3] *= 0.25 + 0.75 * smooth((y - 73 - 9 * abs(np.sin(angle))) / 24)
-    if idx == 17:
-        jaw = smooth((abs(x) - 16) / 9) * smooth((y - 124) / 12)
-        skin = mix(skin, diffuse, jaw * 0.68)
-    if idx == 13:
-        # Keep the war paint around the eyes, soften the light band
-        # on the tip and leave the underlying skin texture visible.
-        skin = mix(skin, tone * np.array([1.13, 1.01, 1.03, 1]), nose * 0.39)
-    if idx == 12:
-        skin[..., :3] *= 0.26 + 0.74 * smooth((y - 77) / 22)
-    if idx in beards:
-        # Stubble continues from the temples to the underside of the jaw.
-        fall = 141 - 28 * np.sin(angle) ** 2 + 1.65 * np.cos(0.63 * x)
-        mask = (
-            smooth((y - fall) / 10)
-            * smooth((1.57 - abs(angle)) / 0.36)
-            * smooth((162 - y) / 8)
-        )
-        bx, by, _, _ = beards[idx]
-        stubble = sample(
-            bx + 11 * np.sin(angle * 2.7), by + 5 * np.sin(0.37 * y + 0.17 * x)
-        )
-        if idx == 5:
-            # Thin, greying sideburns. Start the transition in the skin
-            # itself so that short whiskers have a softer silhouette.
-            flow = abs(angle) + 0.002 * (y - 116) + 0.01 * np.sin(y * 0.37 + x)
-            line = 128 - 14 * np.sin(angle) ** 2 + 1.6 * np.cos(0.7 * x)
-            coverage = (
-                smooth((y - line + 7) / 16)
-                * smooth((abs(angle) - 0.3) / 0.28)
-                * smooth((1.49 - abs(angle)) / 0.42)
-                * smooth((153 - y) / 9)
-            )
-            grey = np.full_like(skin, [0.35, 0.28, 0.22, 1])
-            grey[..., :3] *= (
-                0.95 + 0.18 * np.sin(flow * 106) + 0.16 * np.cos(flow * 163) + noise * 3
-            )[..., None]
-            skin = mix(skin, grey, coverage * 0.76)
-        skin = mix(skin, stubble, mask * 0.73)
-    # Reserve the final strip for auricular cartilage, from concha to helix.
-    ear = np.interp(
-        gx[-12:], [0, 0.28, 0.45, 0.65, 0.82, 1], [0.35, 0.65, 0.87, 0.61, 1.02, 0.69]
-    )
-    skin[-12:, :, :3] = tone[:3] * ear[..., None] * np.array([1.04, 0.91, 0.9])
-    skin = np.clip(skin, 0, 1)
-
-    tex = bpy.data.images.new(
-        names[idx] + " complexion", width=size, height=size, alpha=False
-    )
-    tex.colorspace_settings.name = "sRGB"
-    tex.pixels.foreach_set(np.ascontiguousarray(skin[::-1], dtype=np.float32).ravel())
-    tex.update()
-    tex.pack()
-    mat = materials[VISAGE].copy()
-    mat.name = "Complexion" + names[idx]
-    tree = mat.node_tree
-    node = tree.nodes.new("ShaderNodeTexImage")
-    node.image = tex
-    node.location = (-420, 260)
-    tree.links.new(
-        node.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
-    )
-    materials[mat.name] = mat
-    surface(
-        [
-            [
-                (
-                    *p[:3],
-                    1774 * (0.5 + (size - 1) * uv[j]) / size,
-                    887 * (0.5 + (size - 13) * i / (height - 1)) / size,
-                )
-                for j, p in enumerate(row)
-            ]
-            for i, row in enumerate(rows)
-        ],
-        mat.name,
-    )
-
-    return mat.name
 
 
 def ear(s, w, mat):
@@ -3594,18 +3379,16 @@ def ear(s, w, mat):
     surface(rings, mat, True)
 
 
-def archer_portrait(rows):
-    """Project the two frontal reference heads onto the fully turned sculpt.
-
-    Use a separate projection for each character. X and Y guide values were
-    measured in art/archers.png at the brow, canthi, alae, lips and chin.
-    Neck and ears stay on the same material as the face.
-    """
+def studio_portrait(rows):
+    """Match the frontal references to the turned sculpt and curved corneas."""
     import numpy as np
 
-    source = bpy.data.images.load(
-        str(BASE / "art" / "archers.png"), check_existing=True
-    )
+    fit = portrait_fit.COMPANY.get(idx)
+    if idx in (17, 18):
+        path = BASE / "public" / "flame-and-shadow.webp"
+    else:
+        path = BASE / "art" / ("company-heads.png" if fit else "archers.png")
+    source = bpy.data.images.load(str(path), check_existing=True)
     pixels = np.empty(source.size[0] * source.size[1] * 4, dtype=np.float32)
     source.pixels.foreach_get(pixels)
     colors = pixels.reshape(source.size[1], source.size[0], 4)[::-1]
@@ -3632,7 +3415,9 @@ def archer_portrait(rows):
         188,
         202,
     ]
-    if rowan:
+    if fit:
+        marks, centers, span = portrait_fit.calibrate(fit, stations)
+    elif rowan:
         marks = [
             10,
             92,
@@ -3729,15 +3514,18 @@ def archer_portrait(rows):
         u = np.abs(x)
         dx = np.interp(u, [0, 4.24, 7.65, 11.3, 15, 18.42, 22.35, 26, 29, 33, 38], span)
         # Keep the nasal floor aligned with the actual alar wings.
-        dx *= 1 + (0.06 if rowan else 0.07) * np.exp(
-            -(((y - 119) / 5.7) ** 2) - (u / 10) ** 4
-        )
-        # Pull the visible chin contour up towards the angle of the jaw.
+        if fit:
+            dx = portrait_fit.pigment(fit, SHAPES[idx], u, y, dx)
+        else:
+            dx *= 1 + (0.06 if rowan else 0.07) * np.exp(
+                -(((y - 119) / 5.7) ** 2) - (u / 10) ** 4
+            )
         jaw = np.clip((y - 134) / 17, 0, 1)
+        lift = fit.pupil * 0.43 if fit else 54
         tx = np.interp(y, stations, centers) + np.sign(x) * dx
         ty = (
             np.interp(y, stations, marks)
-            - jaw * 54 * np.clip((u - 6) / 19, 0, 1) ** 1.39
+            - jaw * lift * np.clip((u - 6) / 19, 0, 1) ** 1.39
         )
         ix, iy = tx.astype(int), ty.astype(int)
         fx, fy = (tx - ix)[..., None], (ty - iy)[..., None]
@@ -3747,7 +3535,7 @@ def archer_portrait(rows):
             fy,
         )
 
-    size, strip = 1024, 38
+    size, strip = (768, 28) if fit else (1024, 38)
     h, w = len(rows), len(rows[0])
     col = np.arange(w)
     uv = col / (w - 1)
@@ -3763,16 +3551,15 @@ def archer_portrait(rows):
         b = mix(a[:, i], a[:, i + 1], fi - i)
         return mix(b[j], b[j + 1], (fj - j)[:, None])
 
-    x, y, a = grid(0), grid(6), grid(5)
+    x, y, a = grid(0), grid(4), grid(3)
     portrait = project(x, y)
     # Compensate for occlusion in the source where it meets the curved cheek
     # and keep the eye-socket shadow from doubling under the game lights.
     outer = np.clip((np.abs(x) - 13) / 16, 0, 1) * np.exp(-(((y - 124) / 17) ** 2))
     socket = np.exp(-(((abs(x) - 15) / 11) ** 4) - ((y - 102) / 6.7) ** 2)
+    tint = np.array(fit.tone) / 255 * 1.14 if fit else np.array([0.71, 0.48, 0.37])
     weight = 0.09 + 0.29 * outer + 0.065 * socket
-    portrait[:, :, :3] = mix(
-        portrait[:, :, :3], np.array([0.71, 0.48, 0.37]), weight[..., None]
-    )
+    portrait[:, :, :3] = mix(portrait[:, :, :3], tint, weight[..., None])
 
     # Fall back to the local skin tone beyond the silhouette of the face.
     # This removes the photographed hairline, jewelry and cast neck shadow.
@@ -3786,10 +3573,13 @@ def archer_portrait(rows):
         [9, 17, 25, 29, 30, 29, 26, 19, 10],
     )
     mask = smooth((width + 5 - abs(x)) / 9) * smooth((1.42 - abs(a)) / 0.42)
-    mask *= smooth((y - 69) / 10) * smooth((155 - y) / 6)
+    start = {5: 65, 17: 92, 18: 85}.get(idx, 69)
+    mask *= smooth((y - start) / 10) * smooth((155 - y) / 6)
     neck = (
         np.array([0.57, 0.363, 0.268, 1]) if rowan else np.array([0.55, 0.35, 0.28, 1])
     )
+    if fit:
+        neck = np.array([*fit.tone, 255]) / 255
     shade = (
         0.98
         - 0.33 * np.exp(-(((y - 156) / 11) ** 2))
@@ -3797,6 +3587,30 @@ def archer_portrait(rows):
         + 0.051 * np.sin(0.27 * y + 2.7 * a)
         + np.random.default_rng(idx).normal(0, 0.024, y.shape)
     )
+    if fit:
+        # Keep the weathering continuous over the bare scalp and nape.
+        # Irregular low-frequency skin mottling avoids visible rings in profile.
+        rough = np.random.default_rng(idx)
+        shade = 1 - 0.34 * np.exp(-(((y - 157) / 12) ** 2)) + 0.035 * np.cos(a * 2)
+        shade += 0.024 * np.sin(3 * a + y * 0.04) * np.cos(8 * a + 0.12 * y)
+        shade += 0.019 * np.sin(11 * a + y * 0.36) * np.sin(17 * a - 0.25 * y)
+        shade += rough.normal(0, 0.026 + (idx == 5) * 0.021, y.shape)
+        if idx in (8, 17):
+            shade -= (
+                0.28
+                * smooth((116 - y) / 12)
+                * smooth((abs(a) - 0.86) / 0.73)
+            )
+        if idx == 5:
+            # Stop before the background and ears in the frontal study.
+            # Sample mottling from the forehead elsewhere on the shaved skull.
+            mask *= smooth((32 - abs(x)) / 7)
+            px = np.rint(223 + 69 * np.sin(3 * a + y * 0.04)).astype(int)
+            py = np.rint(476 + 19 * np.cos(5 * a - y * 0.11)).astype(int)
+            shade += (colors[py, px, 0] - 0.6) * 0.39
+            shade -= 0.08 * smooth((119 - y) / 16) * smooth((abs(a) - 0.86) / 0.73)
+        if idx == 18:
+            shade *= 0.78
     base = np.broadcast_to(neck, portrait.shape).copy()
     base[:, :, :3] *= shade[..., None]
     skin = mix(base, portrait, mask[..., None])
@@ -3826,7 +3640,8 @@ def archer_portrait(rows):
         np.where(u < 160, -15, 15) + (u % 160 - 79.5) * 7.35 / 79.36,
         102.77 + (v - 159.5) * 22 / 320,
     )
-    eyes[:, :, :3] = np.clip(eyes[:, :, :3] * 1.66, 0, 1)
+    gain = 1.34 if idx in (17, 18) else 1.48 if fit else 1.66
+    eyes[:, :, :3] = np.clip(eyes[:, :, :3] * gain, 0, 1)
     # Reserve a separate UV for lashes, away from eye highlights.
     eyes[0:16, :, :3] = (0.105, 0.048, 0.036)
     return mat, painted_material("Iris" + title, VISAGE, eyes.astype(np.float32))
@@ -3869,39 +3684,14 @@ def eyelashes(rim, sign, eyes_material):
 
 
 def face():
-    mid, spacing, (eye, nostril, lip, jaw) = likeness[idx]
     shape = SHAPES[idx]
     w = shape.width
-    mapping = [
-        (51, mid[0], eye - (47 if idx == 5 else 43)),
-        (79, mid[0], eye - 29),
-        (103, mid[0], eye),
-        (121, mid[1], nostril),
-        (132, mid[2], lip),
-        (151, mid[3], jaw),
-        (153, mid[3], jaw + 2),
-    ]
-    if idx in (17, 18):
-        mapping[0] = (51, mid[0], eye - 149)
-        mapping[1] = (79, mid[0], eye - 82)
-    rows = []
-    for loop in head_grid(shape, EXPRESSIONS.get(idx)):
-        row = []
-        for x, y, z, a, t in loop:
-            cx, cy = blend_rows(mapping, t)
-            u, v = paint_face(x, t, a, w, cx, cy, spacing)
-            row.append((x, y, z, u, v, a, t))
-        rows.append(row)
-    if idx in (1, 9):
-        mat, eyes_material = archer_portrait(rows)
-    else:
-        mat = face_material(rows)
-        eyes_material = painted_material("Iris" + title, VISAGE, surfaces.iris(idx))
+    rows = list(head_grid(shape, EXPRESSIONS.get(idx), close=True))
+    mat, eyes_material = studio_portrait(rows)
     for sign in (-1, 1):
-        lens = eye_grid(shape, sign)
+        lens = eye_grid(shape, sign, close=True)
         surface(lens, eyes_material)
-        if idx in (1, 9):
-            eyelashes(lens[0], sign, eyes_material)
+        eyelashes(lens[0], sign, eyes_material)
     for s in (-1, 1):
         if idx not in (12, 13, 18):
             ear(s, w, mat)
@@ -4199,7 +3989,7 @@ def jaw_hair(rows, length):
         for j in range(89):
             a = brush.uniform(0.37, 1.30)
             h = 138 - 25 * sin(a) ** 2 + brush.uniform(-8, 5)
-            col = mid + side * a * FRONT / (pi / 2)
+            col = mid + side * a * (mid - BACK) / (pi / 2)
             k = int(col)
 
             def on_skin(row):
@@ -4386,7 +4176,7 @@ def framing_locks():
     """Short roots, broken curls and fine backlit filaments around the hairline."""
     r = Random(2781 + idx)
     archer = idx == 1
-    part = 5 if archer else -8
+    part = 5 if archer else -3 if idx == 3 else -8
     for side in (-1, 1):
         # Grow fine, irregularly staggered locks directly from the temples
         # and frontal hairline rather than ending the cap in a straight rim.
@@ -4908,7 +4698,7 @@ def locks(tex):
     if idx == 10:
         royal_waves()
         return
-    if idx in (1, 9):
+    if idx in (1, 3, 9):
         framing_locks()
     if idx == 1:
         rowan_hair()
@@ -5249,8 +5039,30 @@ def locks(tex):
                 )
             strand(path, wave.uniform(0.55, 2.17), 5, 1)
     if idx == 6:
+        # Tight spirals at the temple taper into separate tendrils.
+        ringlets = Random(6391)
+        for side in (-1, 1):
+            for i in range(32):
+                u = i / 31
+                turn = ringlets.uniform(-0.7, 0.7)
+                height = ringlets.uniform(62, 93) if i < 6 else ringlets.uniform(29, 58)
+                path = []
+                for j in range(33):
+                    f = j / 32
+                    theta = turn + f * height * 0.22 + u * 7
+                    rad = 4.2 + 1.35 * sin(5 * f + turn)
+                    x = 30 + 17 * u + 13 * sin(f * 2.1) + rad * sin(theta)
+                    path.append(
+                        (
+                            x * side,
+                            72 + height * f + 6 * sin(3 * u),
+                            33 - 42 * u + rad * cos(theta) - 9 * f,
+                        )
+                    )
+                strand(path, ringlets.uniform(0.63, 1.52), 5, 1)
+    if idx == 6:
         # Imani's gathered curls cover a low, off-centre chignon.
-        orb(LOCK, -21, 124, -45, 35, 34, 32, tex, 20)
+        orb(LOCK, -21, 118, -45, 35, 34, 32, tex, 20)
         for i in range(26):
             a = i * tau / 26 + 0.054 * sin(i * 3.1)
             strand(
@@ -5936,10 +5748,8 @@ def chain_mail():
 
 
 def painted_material(name, base, pixels):
-    if (
-        idx in (1, 9, 15)
-        and not fitting
-        and name.startswith(("Cuirass", "Gorget", "Spaulder", "Harness", "Honed"))
+    if not fitting and name.startswith(
+        ("Cuirass", "Gorget", "Spaulder", "Harness", "Honed")
     ):
         pixels = surfaces.battle_wear(pixels, 127 * idx + sum(map(ord, name)))
     masked = name.startswith(("Tresses", "Pelt"))

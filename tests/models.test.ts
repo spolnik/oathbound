@@ -37,7 +37,10 @@ async function scene(path: string) {
           ? [512, 768]
           : /^Complexion(Rowan|Isolde)/.test(image.name)
             ? [1024, 1024]
-            : [320, 320],
+            : image.name?.startsWith("Complexion") &&
+                /^knights\/(?:[0-9]|1[0-8])$/.test(path)
+              ? [768, 768]
+              : [320, 320],
       );
       return new Texture();
     },
@@ -192,10 +195,10 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       expect(position.getX(front[i])).toBeGreaterThan(
         position.getX(front[i - 1]),
       );
-    expect(front.length).toBeGreaterThan(50);
+    expect(front.length).toBeGreaterThan(id <= 18 ? 110 : 50);
     expect(eyeRow.length).toBeGreaterThan(30);
-    if (id === 1 || id === 9) {
-      // The reference archers have tapered jaws. Check the exported geometry
+    if ([1, 3, 6, 9].includes(id)) {
+      // These four portraits have tapered jaws. Check the exported geometry
       // at a common height, regardless of vertex ordering or camera framing.
       const jaw = Array.from({ length: position.count }, (_, i) => i).filter(
         (i) =>
@@ -211,7 +214,6 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       expect(halfWidth(eyeRow)).toBeGreaterThan(31);
       expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeLessThan(0.86);
       expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeGreaterThan(0.7);
-      expect(front.length).toBeGreaterThan(110);
     }
     // Both cheeks get equal texel density. The middle of the face
     // receives more horizontal samples than the back of the head.
