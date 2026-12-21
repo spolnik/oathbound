@@ -1,4 +1,13 @@
 import {
+  adventure,
+  inherited,
+  identifyBooks,
+  storyFoes,
+  finaleOrders,
+} from "./campaignStories";
+import { inscriptions } from "./treasure";
+import type { FieldOrder } from "../combat";
+import {
   oathForms,
   type OathId,
   awardPartyXp,
@@ -20,13 +29,12 @@ import { activeId } from "./armies";
 import { randomFor } from "./land";
 import { seedKey, type Side } from "./realms";
 import {
-  books,
   credit,
   division,
   divisions,
   landmarks,
   report,
-  venues,
+  venueName,
   type RealmRecord,
   type Trial,
 } from "./renown";
@@ -216,6 +224,7 @@ export function enterTrial(
     if (special === "tournament") r.tournament = season(w);
     if (special === "defence") r.defended = season(w);
   } else r.expeditions.push(activeId(w.sides[s]));
+  identifyBooks(w, s);
   w.pending = { attacker: s, type: "neutral", at: landmarks(s)[i], trial };
   return true;
 }
@@ -239,6 +248,7 @@ export function opposition(
   title: string;
   rival?: Save;
   formation?: number[];
+  orders?: FieldOrder[];
 } {
   const { venue: i, step: n } = t,
     r = w.renown![s];
@@ -272,6 +282,19 @@ export function opposition(
   const k = i - 2,
     branch = t.choice ?? r.choices[k] ?? 0,
     final = n === 12;
+  const title = venueName(w, s, i) + " · " + n + "/12";
+  const lv = 1 + Math.floor((n - 1) * 0.63) + [0, 4, 7, 11, 15, 4][k];
+  if (i <= 6 && !inherited(w, s, k)) {
+    const a = adventure(w, s, k);
+    return {
+      foes: storyFoes(a, k, n, branch),
+      lv,
+      boss: final,
+      title: final ? title + " · " + names[a.boss] : title,
+      orders: final ? finaleOrders(a, branch) : undefined,
+    };
+  }
+  // Old saves can include an unresolved encounter with the original formation.
   const foes = retinues[k].slice();
   if (final) foes.splice(1, 2, patrons[k]);
   else {
@@ -282,9 +305,9 @@ export function opposition(
   }
   return {
     foes,
-    lv: 1 + Math.floor((n - 1) * 0.63) + [0, 4, 7, 11, 15, 4][k],
+    lv,
     boss: final,
-    title: venues[i] + " · " + n + "/12",
+    title,
   };
 }
 function recruit(save: Save, id: number) {
@@ -316,6 +339,7 @@ export function settleTrial(
     p = w.sides[s],
     save = p.save,
     { venue: i, step: n } = t;
+  identifyBooks(w, s);
   const title = opposition(w, s, t).title;
   delete w.pending;
   if (!won) {
@@ -330,26 +354,28 @@ export function settleTrial(
     save.gear.unshift(g);
     prize.item = g.id;
   };
-  const awaken = (id: OathId) => {
+  const awaken = (id: OathId, reward?: Gear) => {
     if (!save.roster.includes(id)) recruit(save, id);
     if (!save.oaths?.includes(id)) (save.oaths ??= []).push(id);
     const form = oathForms[id];
     prize.honour = names[id] + " · " + form.name + " · " + form.description;
     report(w, s, prize.honour);
-    item({
-      ...makeTreasure("sunderspark", 4),
-      regalia:
-        id === 10
-          ? "Meridian"
-          : id === 7
-            ? "Fell Standard"
-            : "Crown of Cinders",
-      inscription: {
-        key: id === 7 ? "ward" : id === 10 ? "axe" : "cinder",
-        value: id === 7 ? 12 : id === 10 ? 21 : 24,
-        source: form.name,
+    item(
+      reward ?? {
+        ...makeTreasure("sunderspark", 4),
+        regalia:
+          id === 10
+            ? "Meridian"
+            : id === 7
+              ? "Fell Standard"
+              : "Crown of Cinders",
+        inscription: {
+          key: id === 7 ? "ward" : id === 10 ? "axe" : "cinder",
+          value: id === 7 ? 12 : id === 10 ? 21 : 24,
+          source: form.name,
+        },
       },
-    });
+    );
   };
   const grant = (id: number) => {
     prize.honour = recruit(save, id);
@@ -448,15 +474,35 @@ export function settleTrial(
     }
     prize.xp = 55;
     if (n === 12) {
-      if (k === 0) grant(11);
-      if (k === 1) item(makeTreasure("thornwake", 4));
-      if (k === 2) awaken(7);
-      if (k === 3) item(makeTreasure("rimewall", 4));
-      if (k === 4) {
-        if (random() < 0.25) grant(flamus);
-        else item(makeTreasure("reliquary", 4));
+      const a = adventure(w, s, k);
+      if (a.relic) {
+        const [regalia, key, glyph] = a.relic;
+        if (k === 4 && random() < 0.25) grant(flamus);
+        const reward: Gear = {
+          ...makeTreasure(key, 4, random),
+          regalia,
+          inscription: {
+            key: glyph,
+            value: inscriptions[glyph][2],
+            source: a.title,
+          },
+        };
+        if (a.recruit === 7) awaken(7, reward);
+        else {
+          if (a.recruit !== undefined) grant(a.recruit);
+          item(reward);
+        }
+      } else {
+        if (k === 0) grant(11);
+        if (k === 1) item(makeTreasure("thornwake", 4));
+        if (k === 2) awaken(7);
+        if (k === 3) item(makeTreasure("rimewall", 4));
+        if (k === 4) {
+          if (random() < 0.25) grant(flamus);
+          else item(makeTreasure("reliquary", 4));
+        }
       }
-      credit(w, s, "adventure", k, books[k]);
+      credit(w, s, "adventure", k, a.title);
     }
   }
   save.gold += prize.gold;

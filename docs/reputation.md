@@ -30,7 +30,7 @@ Arrival weeks guide balance. The campaign clock keeps running while armies commi
 2. Discover venues by travelling. Resolve every fight with the campaign team and equipment. Give the rival the same time limits, combat and rewards. Verify both sides can unlock all five territories.
 3. Climb 100 floors through changing environments. Save ten-floor checkpoints, mage and wyvern encounters, jewellery, gems, signature drops, rising Mythical odds and a guaranteed summit recruit.
 4. Contest 100 seeded arena ranks, three challenges per day, seven divisions, weekly tournaments and title defences. Show the reigning champion, rewards, influence, crowds, commentary and entrances.
-5. Five branching twelve-stage adventures with campaign consequences, spoken scenes and final bosses. The Fallen Order grants a cleric, The Hollow Hunt a bow, The Last Legion an undead commander, Heart of Winter a frost relic and The Ashen Covenant a Mythical chance.
+5. Five branching twelve-stage adventures per realm, each with a spoken story, a distinct final boss and a guaranteed heirloom.
 6. Build a second foothold in the Underkeep. Establish a settlement, mines, lifts and defences. Meet ancient factions, obtain materials and treasure, challenge underground bosses, use tunnels and pursue a subterranean victory in selected realms.
 7. Test saving, resuming, lost challenges, rival behaviour, rewards, time to completion, different map seeds, old campaigns, and desktop and small-screen layouts. Promote verified changes to the local play checkout.
 
@@ -40,13 +40,32 @@ Choose Kingdoms, select a realm, then choose Wars of Renown. The existing campai
 
 Open Reputation above the company selector for the next gate, your deeds and rival dispatches. Click any destination and use Find on map to centre the camera. Enter it once to send an army back from anywhere. Each company can commit to one expedition a day or take up to three Arena bouts. The three bouts are shared by the court. These actions spend neither MP nor gear hunt points. The assignment is saved before the opening strike. Changing company cannot give the same knights a second expedition. Surface movement, economic decisions and defence are still available.
 
-The Arena has an independent ladder for each crown against the same seeded opponents. Spend influence on the Saltborn, Bell Founders or Obsidian Court. Keep influence for weekly gems and the Deep Crown. Corvin’s undead Legion Commander form comes from The Last Legion. At Grandmaster, Rhaz becomes Pit Marshal. Rank one awakens Edric as the Mythical Sun Sovereign. These oaths use the knights’ existing models, XP and equipment, add named regalia and apply their own opening effects. An existing recruit earns the form in place. The Tower grants Flamus at the summit and converts duplicate recruits into training XP.
+The Arena has an independent ladder for each crown against the same seeded opponents. Spend influence on the Saltborn, Bell Founders or Obsidian Court. Keep influence for weekly gems and the Deep Crown. In Ironhold, Corvin’s undead Legion Commander form comes from The Last Legion. At Grandmaster, Rhaz becomes Pit Marshal. Rank one awakens Edric as the Mythical Sun Sovereign. These oaths use the knights’ existing models, XP and equipment, add named regalia and apply their own opening effects. An existing recruit earns the form in place. The Tower grants Flamus at the summit and converts duplicate recruits into training XP.
 
 The Underkeep venue adds twelve halls alongside the existing explorable passages. Your lift opens a two-way 45 MP route from the Underkeep to the far bank once the destination region opens. In Chapters III and V, open the Royal Dominion, clear all twelve halls, build all four works and spend 20 amber and 10 influence to claim the Deep Crown instead of besieging the capital.
 
+## Adventures by realm
+
+Visit the five sites in a Wars of Renown campaign to unlock their stories. Travel to each site once, then use Reputation to send your company back. At stage five, pick a route. Win that fight to commit to it. One route pays 25 extra gems per victory and the other pays four extra ore. Your choice changes later opponents, the spoken story and the opening two turns of the final battle. Scout the boss and compare both boons before committing.
+
+| Realm | First adventure | Final adventure | Recruits in adventures I and III |
+| --- | --- | --- | --- |
+| Ironhold | The Fallen Order | The Ashen Covenant | Seraph and Corvin as Legion Commander |
+| Briarwatch | The Gravedigger’s Tax | A Wake for Kings | Edric and Isolde |
+| Frosthaven | The Rope Bridge | The Last Updraft | Brynja and Ormund |
+| Starfall | The Path of Hares | Roots of Heaven | Vaelis and Ithil |
+| Copperhall | The Knocking Shift | The Mountain’s Wage | Thorek and Magna |
+| Emberfen | Three Crooked Reeds | Crown of Shed Teeth | Veska and Grib |
+
+Each of the 30 stage-twelve victories earns 350 reputation and a four-star heirloom. Every heirloom pairs an existing treasure power with a distinct maximum-strength inscription. The fifth adventure in each realm also has a 25% chance of recruiting Flamus. Both crowns follow those rules. Recruits already in your roster grant training XP, except for Corvin’s promotion in Ironhold.
+
+The existing cast plays all 30 bosses. The two original inventory sheets in `public/hoard` are `ironhold.webp` (three columns, two rows, final cell reserved for the campaign book) and `heirlooms.webp` (five columns with one row per subsequent realm). The 3D inspector and equipment on the character use the underlying treasure models.
+
+Older saves retain the original adventure, lineup and reward in each started or completed slot, including pending first battles. The optional `inherited` array records those slots separately for each side. Unstarted slots follow the local realm. Saved chapter indices, venue indices and reputation keys remain unchanged. The separate Short adventures menu is independent of the campaign.
+
 ## Balance checks
 
-On Normal against an idle human, the AI won all 18 seeded trials across the six chapters with map seeds Blackwood, Leviathan and Market. It won on days 118–139 and usually crossed into Contested Lands in week six. These are simulation results. An active opponent can delay construction or deprive the rival of estates. Run `npx vitest run tests/renown.test.ts` for the six fixed-map campaigns and rules tests, and `npx playwright test e2e/renown.spec.ts` for the browser checks.
+On Normal against an idle human, the AI won all 18 seeded trials across the six chapters with map seeds Blackwood, Leviathan and Market. It won on days 118–138 and usually crossed into Contested Lands in week six. These are simulation results. An active opponent can delay construction or deprive the rival of estates. Run `npx vitest run tests/renown.test.ts tests/campaignStories.test.ts` for the six fixed-map campaigns and rules tests, and `npx playwright test e2e/renown.spec.ts` for the browser checks.
 
 ## Original map artwork
 

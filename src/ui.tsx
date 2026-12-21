@@ -1,3 +1,4 @@
+import { heirloomIndex } from "./kingdom/heirlooms";
 import { describeMark } from "./kingdom/treasure";
 import { weapons } from "./game";
 import { portrait } from "./art";
@@ -108,7 +109,32 @@ export function Icon({
     />
   );
 }
+export function HeirloomArt({ index }: { index: number }) {
+  const iron = index < 5,
+    cell = iron ? index : index - 5;
+  const cols = iron ? 3 : 5,
+    rows = iron ? 2 : 5;
+  return (
+    <span
+      aria-hidden
+      className="gearArt namedGear"
+      style={{
+        backgroundImage: iron
+          ? "url(/hoard/ironhold.webp)"
+          : "url(/hoard/heirlooms.webp)",
+        backgroundSize: cols * 100 + "% " + rows * 100 + "%",
+        backgroundPosition:
+          ((cell % cols) * 100) / (cols - 1) +
+          "% " +
+          (Math.floor(cell / cols) * 100) / (rows - 1) +
+          "%",
+      }}
+    />
+  );
+}
 export function GearArt({ g }: { g: Gear }) {
+  const index = heirloomIndex(g.regalia);
+  if (index >= 0) return <HeirloomArt index={index} />;
   const key = g.treasure ?? g.jewel;
   if (key)
     return (

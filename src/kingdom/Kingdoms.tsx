@@ -155,6 +155,7 @@ import { Party } from "../Party";
 import { Gallery } from "../Gallery";
 import { Summon } from "../Collection";
 import { boutsLeft, enterTrial, restriction } from "./trials";
+import { adventure } from "./campaignStories";
 import { acclamation } from "./crowd";
 import { RenownPanel, BorderOpening } from "./RenownPanel";
 import {
@@ -1620,7 +1621,13 @@ function WarBattle({
     q.trial?.venue === 0
       ? [7, 5, 6, 3, 9][Math.floor((q.trial.step - 1) / 20)]
       : q.trial
-        ? [0, 0, 9, 1, 7, 6, 5, 8, 5][q.trial.venue]
+        ? q.trial.venue >= 2 && q.trial.venue <= 6
+          ? adventure(w, q.attacker, q.trial.venue - 2).ground
+          : q.trial.venue === 7
+            ? 8
+            : q.trial.venue === 8
+              ? 5
+              : 0
         : fight.mode === "Cathedral"
           ? 6
           : fight.mode === "Necropolis"

@@ -235,9 +235,12 @@ it("retains exclusive forms, status skills, relics and clan deals in the same ca
   const w = start(2),
     r = w.renown![0],
     p = w.sides[0];
+  // A pre-anthology save with every original story in progress.
+  delete r.inherited;
+  r.chapters.fill(1);
   r.discovered = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   for (let i = 2; i <= 6; i++) {
-    for (let n = 1; n <= 12; n++) {
+    for (let n = 2; n <= 12; n++) {
       w.day++;
       expect(enterTrial(w, 0, i, 1)).toBe(true);
       const sim = auto(w);

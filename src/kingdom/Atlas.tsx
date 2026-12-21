@@ -1,4 +1,9 @@
-import { landmarks as warSites, boundaries, regions, venues } from "./renown";
+import {
+  landmarks as warSites,
+  boundaries,
+  regions,
+  venueName,
+} from "./renown";
 import { SceneLoading } from "../SceneLoading";
 import { planDays, planAt } from "./countermarch";
 import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
@@ -1076,7 +1081,7 @@ export function Atlas({
                     if (!e.detail) pick(id);
                   }}
                 >
-                  {venues[i]}
+                  {venueName(w, 0, i)}
                 </button>
               );
             })}

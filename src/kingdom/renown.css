@@ -26,6 +26,13 @@
   text-transform: none;
   margin-top: 3px;
 }
+.rnBook {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: url(/hoard/ironhold.webp) right bottom / 300% 200% no-repeat;
+  filter: drop-shadow(0 3px 4px #0009);
+}
 .warStart b {
   font: 600 16px Cinzel;
 }
@@ -693,7 +700,10 @@
 .rnScene .rnPortrait {
   right: 6%;
   top: 0;
-  mask-image: linear-gradient(black 24%, transparent 49%);
+  mask-image:
+    linear-gradient(black 24%, transparent 49%),
+    linear-gradient(90deg, transparent, black 20%, black 80%, transparent);
+  mask-composite: intersect;
 }
 @media (max-width: 620px) {
   .rnDepth span {
@@ -760,5 +770,106 @@
 @media (max-height: 500px) {
   .rnFight {
     position: static;
+  }
+}
+
+.rnFinale {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 13px 15px;
+  background: linear-gradient(108deg, #251b26, #121626 55%, #332c27);
+  border-block: 1px solid #c69b603d;
+}
+.rnFinale > div {
+  flex: 1;
+}
+.rnFinale .rnPrize {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rnPrize .gearArt {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  filter: drop-shadow(0 3px 4px #000a);
+}
+.rnDialog .rnFinale p {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 3px 0 0;
+}
+.rnFinale small {
+  letter-spacing: 0.08em;
+}
+.rnFinale .rnBoon,
+.rnOptions strong {
+  color: #95dfc7;
+}
+.rnOptions button {
+  display: block;
+  text-align: center;
+}
+.rnOptions strong {
+  display: block;
+  font-weight: 500;
+}
+.rnScene h1 {
+  max-width: 79%;
+  font-size: clamp(23px, 2.4vw, 36px);
+  text-wrap: balance;
+}
+.rnScene p {
+  max-width: 81%;
+}
+@media (max-width: 700px) {
+  .rnFinale {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .rnPrize .gearArt {
+    height: 43px;
+    width: 43px;
+  }
+  .rnScene h1 {
+    max-width: 74%;
+  }
+}
+
+.rnGuard,
+.rnGuard > div + div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rnGuard {
+  flex: auto;
+  justify-content: space-between;
+  margin-right: 2%;
+  flex-wrap: wrap;
+}
+.rnGuard .face {
+  width: 39px;
+  height: 39px;
+}
+.rnGuard small {
+  letter-spacing: 0.07em;
+}
+.rnFight:has(.rnGuard) {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .rnGuard .face {
+    width: 30px;
+    height: 30px;
+  }
+  .rnGuard > div + div {
+    gap: 3px;
+  }
+  .rnGuard p {
+    font-size: 11px;
   }
 }

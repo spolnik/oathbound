@@ -363,6 +363,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+- [ ] [Adventures by realm](docs/reputation.md#adventures-by-realm) · Verify 30 final battles, both story paths, local narration, 30 illustrated rewards, rival progression and saves on the play checkout.
+
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
 ## Next

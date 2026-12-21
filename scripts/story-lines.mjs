@@ -30,6 +30,8 @@ try {
   }
   const { gateLines, arenaLines, tales } = await load("warStories.ts");
   [...gateLines, ...arenaLines, ...tales.flat()].forEach(add);
+  const { chronicles } = await load("chronicles.ts");
+  for (const story of chronicles.flat()) story.lines.forEach(add);
   for (const chapter of scripts) for (const page of chapter) scene(page);
   for (let chapter = 0; chapter < scripts.length; chapter++) {
     for (const rival of [true, false]) {

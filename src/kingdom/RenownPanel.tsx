@@ -1,3 +1,7 @@
+import { adventure, inherited, type Adventure } from "./campaignStories";
+import { heirloomIndex } from "./heirlooms";
+import { effects } from "../status";
+import { inscriptions } from "./treasure";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -15,9 +19,9 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { names, numerals } from "../game";
+import { names, numerals, scenery } from "../game";
 import { illustration } from "../art";
-import { Face } from "../ui";
+import { Face, HeirloomArt } from "../ui";
 
 import { Narrator } from "./Narrator";
 import { campaign, type Side } from "./realms";
@@ -32,7 +36,7 @@ import {
   regions,
   reputation,
   thresholds,
-  venues,
+  venueName,
   type Trial,
 } from "./renown";
 import {
@@ -49,14 +53,7 @@ import {
   season,
   trialLimit,
 } from "./trials";
-import {
-  arenaLines,
-  choices,
-  gateLines,
-  promises,
-  sceneIndex,
-  tales,
-} from "./warStories";
+import { arenaLines, gateLines, sceneIndex } from "./warStories";
 import {
   amberForge,
   construct,
@@ -167,8 +164,8 @@ const art = [
   "forge",
 ];
 const poster = [60, 8, 11, 51, 66, 65, 67, 55, 16];
-const venueTitle = (i: number) =>
-  i === -1 ? "Reputation" : i === -2 ? "Rival dispatches" : venues[i];
+const venueTitle = (w: World, i: number) =>
+  i === -1 ? "Reputation" : i === -2 ? "Rival dispatches" : venueName(w, 0, i);
 const tiers = [
   "#100 · Gold and XP",
   "#75 · Bronze, 200 gems",
@@ -381,6 +378,46 @@ function Underworks({ w, edit }: Props) {
     </div>
   );
 }
+function Finale({
+  story,
+  path,
+  inherited,
+}: {
+  story: Adventure;
+  path: number;
+  inherited: boolean;
+}) {
+  const relic = story.relic;
+  const mark = relic && inscriptions[relic[2]];
+  return (
+    <div className="rnFinale">
+      <div>
+        <small>Final boss · {names[story.boss]}</small>
+        {!inherited && (
+          <p>
+            {story.opening.map((id) => effects[id][0]).join(" + ")} · 2 turns
+          </p>
+        )}
+        {path >= 0 && !inherited && (
+          <p className="rnBoon">
+            Your party · {effects[story.boons[path]][0]} · 2 turns
+          </p>
+        )}
+      </div>
+      {relic && mark && (
+        <div className="rnPrize">
+          <HeirloomArt index={heirloomIndex(relic[0])} />
+          <div>
+            <small>{relic[0]}</small>
+            <p>
+              {mark[2]}% {mark[3]}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 function Venue({
   w,
   edit,
@@ -400,6 +437,7 @@ function Venue({
     arena = i === 1,
     book = i >= 2 && i <= 6,
     k = i - 2;
+  const story = book ? adventure(w, 0, k) : undefined;
   const cleared = progress(r, i) === trialLimit[i],
     ended = cleared && !special;
   const trial = preview(r, i, special),
@@ -407,8 +445,8 @@ function Venue({
   const fork = book && n === 5,
     scene = book ? sceneIndex(n, r.choices[k]) : 0;
   const enemy = ended ? undefined : opposition(w, 0, { ...trial, choice });
-  const intro = book
-    ? tales[k][scene]
+  const intro = story
+    ? story.lines[scene]
     : arena
       ? arenaLines[special === "defence" ? 1 : special ? 2 : 0]
       : "";
@@ -423,12 +461,15 @@ function Venue({
   const image =
     i === 0
       ? [60, 61, 62, 63][Math.floor((n - 1) / 10) % 4]
-      : (champion ?? poster[i]);
+      : (champion ?? story?.boss ?? poster[i]);
   return (
     <>
       <div
         className="rnPanorama rnScene"
-        style={{ backgroundImage: "url(/" + art[i] + ".webp)" }}
+        style={{
+          backgroundImage:
+            "url(/" + (story ? scenery[story.ground] : art[i]) + ".webp)",
+        }}
       >
         <div
           className="rnPortrait"
@@ -448,12 +489,12 @@ function Venue({
                     : "Adventure " + numerals[k]
             : "Undiscovered · " + w.map[site].name}
         </small>
-        <h1>{venues[i]}</h1>
+        <h1>{venueName(w, 0, i)}</h1>
         <p>
           {arena
             ? "Statue of " + names[image] + " · Reigning champion"
-            : book
-              ? promises[k]
+            : story
+              ? story.promise
               : i === 0
                 ? "100 floors · Mythical at the summit"
                 : i === 7
@@ -594,15 +635,22 @@ function Venue({
             </div>
           </details>
         )}
+        {story && (
+          <Finale
+            story={story}
+            inherited={inherited(w, 0, k)}
+            path={choice ?? r.choices[k]}
+          />
+        )}
         {intro && seen && !ended && (
           <div className="rnTale">
             <p>{intro}</p>
             <Narrator key={intro} passages={[intro]} />
           </div>
         )}
-        {fork && seen && (
+        {fork && seen && story && (
           <div className="rnOptions">
-            {choices[k].map((c, j) => (
+            {story.choices.map((c, j) => (
               <button
                 key={c}
                 aria-pressed={choice === j}
@@ -611,44 +659,66 @@ function Venue({
                 {c}
                 <br />
                 {j ? "+4 ore" : "+25 gems"} per stage
+                {!inherited(w, 0, k) && (
+                  <strong>{effects[story.boons[j]][0]} in the finale</strong>
+                )}
               </button>
             ))}
           </div>
         )}
-        {book && r.choices[k] >= 0 && (
-          <p>Chosen path · {choices[k][r.choices[k]]}</p>
+        {story && r.choices[k] >= 0 && (
+          <p>Chosen path · {story.choices[r.choices[k]]}</p>
         )}
         {enemy && seen && (
           <>
-            <div className="rnOpposition">
-              <div>
-                <small>
-                  Level {enemy.lv} {enemy.boss ? "· Boss" : ""}
-                </small>
-                <h3>{enemy.title}</h3>
-                {enemy.rival && (
-                  <p>
-                    {enemy.rival.gear.length} items ·{" "}
-                    {enemy.foes.map((h) => names[h]).join(", ")}
-                  </p>
-                )}
+            {!book && (
+              <div className="rnOpposition">
+                <div>
+                  <small>
+                    Level {enemy.lv} {enemy.boss ? "· Boss" : ""}
+                  </small>
+                  <h3>{enemy.title}</h3>
+                  {enemy.rival && (
+                    <p>
+                      {enemy.rival.gear.length} items ·{" "}
+                      {enemy.foes.map((h) => names[h]).join(", ")}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  {enemy.foes.map((id, j) => (
+                    <Face key={j} id={id} />
+                  ))}
+                </div>
               </div>
-              <div>
-                {enemy.foes.map((id, j) => (
-                  <Face key={j} id={id} />
-                ))}
-              </div>
-            </div>
+            )}
             <div className="rnFight">
-              <div>
-                <small>{names[w.sides[0].save.team[0]]}’s company</small>
-                <p>
-                  {arena
-                    ? "One of three daily bouts"
-                    : "One expedition per company per day"}{" "}
-                  · No MP
-                </p>
-              </div>
+              {book ? (
+                <div className="rnGuard">
+                  <div>
+                    <small>
+                      Stage {n} · Level {enemy.lv}
+                      {enemy.boss ? " · Boss" : ""}
+                    </small>
+                    <p>One expedition · No MP</p>
+                  </div>
+                  <div aria-label="Opponents">
+                    {enemy.foes.map((id, j) => (
+                      <Face key={j} id={id} />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <small>{names[w.sides[0].save.team[0]]}’s company</small>
+                  <p>
+                    {arena
+                      ? "One of three daily bouts"
+                      : "One expedition per company per day"}{" "}
+                    · No MP
+                  </p>
+                </div>
+              )}
               <button
                 className="primary"
                 disabled={!!reason}
@@ -661,7 +731,7 @@ function Venue({
             </div>
           </>
         )}
-        {ended && <p className="warGain">Completed · {venues[i]}</p>}
+        {ended && <p className="warGain">Completed · {venueName(w, 0, i)}</p>}
       </div>
     </>
   );
@@ -700,7 +770,7 @@ export function RenownPanel({
         {venue >= 0 && (
           <button onClick={() => show(venue)}>
             <Flag size={16} />
-            {venues[venue]} ·{" "}
+            {venueName(w, 0, venue)} ·{" "}
             {r.discovered.includes(venue) ? "Enter" : "Explore"}
           </button>
         )}
@@ -733,7 +803,7 @@ export function RenownPanel({
                     onClick={() => show(i)}
                   >
                     <Icon size={16} />
-                    {venueTitle(i)}
+                    {venueTitle(w, i)}
                     <em>
                       {open ? (
                         i < 0 ? (

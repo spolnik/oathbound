@@ -307,10 +307,12 @@ export function CampaignMap({
               <ChevronRight size={18} />
             </button>
             <button className="warStart" onClick={war}>
-              <Crown size={18} />
+              <i className="rnBook" aria-hidden />
               <span>
                 <b>Wars of Renown</b>
-                <small>New campaign · Five regions · 15–21 weeks</small>
+                <small>
+                  5 {campaign[id].homeland} adventures · 15–21 weeks
+                </small>
               </span>
               <ChevronRight size={17} />
             </button>

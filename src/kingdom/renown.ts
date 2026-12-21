@@ -1,3 +1,4 @@
+import { books, storyTitle } from "./campaignStories";
 import { ranks, names } from "../game";
 import { campaign, type Side } from "./realms";
 import { boardFor, type Land } from "./land";
@@ -23,13 +24,7 @@ export const divisions = [
 ];
 export const division = (rank: number) =>
   [75, 50, 25, 10, 3, 1].filter((n) => rank <= n).length;
-export const books = [
-  "The Fallen Order",
-  "The Hollow Hunt",
-  "The Last Legion",
-  "Heart of Winter",
-  "The Ashen Covenant",
-];
+export { books };
 export const venues = [
   "Spiral Tower",
   "Crown Arena",
@@ -37,6 +32,9 @@ export const venues = [
   "Underkeep",
   "Dragon shrine",
 ];
+export function venueName(w: World, s: Side, i: number) {
+  return i >= 2 && i <= 6 ? storyTitle(w, s, i - 2) : venues[i];
+}
 export function landmarks(s: Side) {
   return [10, 28, 0, 2, 38, 30, 4, 36, 12].map((id) =>
     s ? id + 8 - 2 * (id % 9) : id,
@@ -79,6 +77,7 @@ export type RealmRecord = {
   floor: number;
   rank: number;
   best: number;
+  inherited?: number[];
   chapters: number[];
   choices: number[];
   cave: number;
@@ -109,6 +108,7 @@ export function charterWar(w: World) {
       floor: 0,
       rank: 100,
       best: 100,
+      inherited: [],
       chapters: books.map(() => 0),
       choices: books.map(() => -1),
       cave: 0,
@@ -154,7 +154,7 @@ export function discover(w: World, s: Side, id: number) {
   const i = landmarks(s).indexOf(id);
   if (i < 0 || r.discovered.includes(i)) return;
   r.discovered.push(i);
-  report(w, s, "Discovered " + venues[i]);
+  report(w, s, "Discovered " + venueName(w, s, i));
 }
 export const reputation = (r: RealmRecord) =>
   r.deeds.reduce((sum, d) => sum + points[d.kind], 0);
@@ -302,6 +302,10 @@ export function validWar(w: World) {
         r.reports,
       ].every(Array.isArray) &&
       r.discovered.every((i) => count(i, 8)) &&
+      (r.inherited === undefined ||
+        (Array.isArray(r.inherited) &&
+          r.inherited.length <= 5 &&
+          r.inherited.every((k) => count(k, 4)))) &&
       r.chapters.length === 5 &&
       r.chapters.every((n) => count(n, 12)) &&
       r.choices.length === 5 &&

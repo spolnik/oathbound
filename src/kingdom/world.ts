@@ -310,7 +310,7 @@ import {
   discover,
   landmarks,
   updateBorders,
-  venues,
+  venueName,
   type RealmRecord,
   type Trial,
 } from "./renown";
@@ -1472,7 +1472,10 @@ export function makeBattle(
         ...enemy,
         tactics,
         venue: t.venue,
-        orders: careerOrders(company, save.team, true),
+        orders: [
+          ...careerOrders(company, save.team, true),
+          ...(enemy.orders ?? []),
+        ],
         bonus: (id, friendly) => {
           if (!friendly) return { health: strength, attack: strength };
           const bonus = companyBonus(w, attacker, id, save.team);
@@ -3326,7 +3329,11 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
       (i) => !restriction(w, 1, i) && (r.lost !== i || w.day % 3 === 0),
     );
     if (next !== undefined) {
-      yield { side: 1, captain: w.sides[1].save.team[0], action: venues[next] };
+      yield {
+        side: 1,
+        captain: w.sides[1].save.team[0],
+        action: venueName(w, 1, next),
+      };
       run(next);
     }
   }

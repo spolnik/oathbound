@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { xpAtLevel } from "../src/game";
 import { playOut } from "./battle";
 test("Wars of Renown · walk to a landmark, fight with the campaign team and resume", async ({
   page,
@@ -108,8 +109,15 @@ test("Discoveries, rival records, arena lineup, Underkeep and narrated events fi
   await show(2);
   await expect(modal).toContainText("Floor 10");
   await show(4);
-  await expect(modal).toContainText("Free the sick");
-  await click(/Take the keys/);
+  await expect(modal).toContainText("The Gravedigger’s Tax");
+  await expect(modal).toContainText("Grave Penny");
+  await expect(modal).toContainText("Pay in silver");
+  await click(/Open the graves/);
+  await expect(modal).toContainText("Your party · Attack up");
+  if (process.env.REVIEW) {
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: ".cache/realm-first.jpg" });
+  }
   await expect(modal.getByRole("button", { name: "Fight" })).toBeEnabled();
   await show(9);
   await click(/5 ◆ Hearthhold/);
@@ -137,5 +145,70 @@ test("Discoveries, rival records, arena lineup, Underkeep and narrated events fi
     await page.screenshot({ path: ".cache/rn-arena.jpg" });
   await playOut(page);
   await click("Return to map");
+  expect(errors).toEqual([]);
+});
+
+test("Starfall · a boss fight grants a named heirloom that survives reloading", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  const w = charterWar(startWorld(3)),
+    book = emptyBook(),
+    r = w.renown![0],
+    save = w.sides[0].save;
+  for (const id of save.team) save.xp[id] = xpAtLevel(save, 30);
+  r.discovered = [2, 3, 4, 5, 6];
+  r.chapters[2] = 11;
+  r.choices[2] = 0;
+  book.games[3] = w;
+  book.last = 3;
+  await seedWorld(page, book);
+  await page.reload();
+  const click = (name: RegExp) => page.getByRole("button", { name }).click();
+  await click(/^Continue ·/);
+  await click(/Reputation ·/);
+  await page
+    .locator(".rnRail")
+    .getByRole("button", { name: /The Glass Apiary/ })
+    .click();
+  const modal = page.locator(".rnDialog");
+  await expect(modal).toContainText("Final boss · Naeris");
+  await expect(modal).toContainText("Queen of Glass");
+  await expect(modal).toContainText("Your party · Attack up");
+  await expect(modal.locator(".rnPrize .gearArt")).toHaveCSS(
+    "background-image",
+    /heirlooms.webp/,
+  );
+  if (process.env.REVIEW) {
+    await page.waitForTimeout(1100);
+    await page.screenshot({ path: ".cache/realm-boss.jpg" });
+  }
+  await click(/^Fight$/);
+  await expect(page.locator(".arena")).toBeVisible();
+  await playOut(page);
+  const loot = page.getByLabel("Battle loot");
+  await expect(loot).toContainText("Queen of Glass");
+  await expect(loot).toContainText("Campaign heirloom");
+  await expect(loot.locator(".gearArt")).toHaveCSS(
+    "background-image",
+    /heirlooms.webp/,
+  );
+  if (process.env.REVIEW)
+    await page.screenshot({ path: ".cache/realm-reward.jpg" });
+  await click(/Return to map/);
+  await page.reload();
+  await click(/^Continue ·/);
+  await click(/Reputation ·/);
+  await expect(modal).toContainText("The Glass Apiary");
+  await page
+    .locator(".rnRail")
+    .getByRole("button", { name: /The Glass Apiary/ })
+    .click();
+  await expect(modal).toContainText("Completed · The Glass Apiary");
   expect(errors).toEqual([]);
 });

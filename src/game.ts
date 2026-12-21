@@ -1,3 +1,4 @@
+import { heirloomIndex } from "./kingdom/heirlooms";
 import { castings, type Casting, type GoldsmithTrack } from "./gems";
 import { masteryBonus } from "./mastery";
 import recruits from "./realms.json" with { type: "json" };
@@ -495,7 +496,13 @@ export const ringSlots = [7, 8];
 export const gearSlots = [...slots, "Ring I", "Ring II", "Amulet"];
 export const isJewel = (g: Gear) => g.slot > weaponSlot;
 export const family = (g: Gear) =>
-  g.jewel ? "Goldsmith" : isJewel(g) ? "Ashwing’s hoard" : sets[g.set];
+  heirloomIndex(g.regalia) >= 0
+    ? "Campaign heirloom"
+    : g.jewel
+      ? "Goldsmith"
+      : isJewel(g)
+        ? "Ashwing’s hoard"
+        : sets[g.set];
 export const hoardGuarantee = (hall = -1) => (hall < 0 ? 8 : 12);
 export const hoardChance = (hard: boolean, hall = -1) =>
   hall < 0 ? (hard ? 0.2 : 0.125) : hard ? 0.12 : 0.06;
@@ -594,7 +601,12 @@ export function awardHoard(
 export type Gear = {
   jewel?: Casting;
   treasure?: TreasureKey;
-  regalia?: "Meridian" | "Nightglass" | "Crown of Cinders" | "Fell Standard";
+  regalia?:
+    | import("./kingdom/heirlooms").Heirloom[0]
+    | "Meridian"
+    | "Nightglass"
+    | "Crown of Cinders"
+    | "Fell Standard";
   roll?: number;
   locked?: boolean;
   inscription?: import("./kingdom/treasure").Inscription;
