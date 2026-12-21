@@ -9,6 +9,7 @@ export function mountBlade(
   root: T.Object3D,
   id: number,
   source = wearable("coalheart"),
+  title = "Coalheart",
 ) {
   const grip = root.getObjectByName("GripR");
   if (!grip || !source || weaponFor(id) !== "sword") return;
@@ -35,7 +36,7 @@ export function mountBlade(
     }
   }
   const blade = source.clone();
-  blade.name = "Coalheart";
+  blade.name = title;
   blade.rotation.z = Math.PI;
   blade.scale.setScalar(body * 1.1);
   const hot: T.MeshStandardMaterial[] = [];
@@ -49,8 +50,9 @@ export function mountBlade(
       m.emissive.copy(m.color);
       m.emissiveIntensity = 0.1;
     }
-    if (m.name.endsWith("steel")) {
-      m.emissive.setHex(0xff4205);
+    // Rainseam carries the same attack pulse along its malachite fuller.
+    if (m.name.endsWith("steel") || m.name === "Malachite") {
+      m.emissive.setHex(m.name === "Malachite" ? 0x18c779 : 0xff4205);
       m.emissiveIntensity = 0;
       hot.push(m);
     }

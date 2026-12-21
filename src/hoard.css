@@ -380,13 +380,100 @@
     grid-column: span 2;
     padding: 5px 3px;
   }
-  .workshop .kitBar button:nth-child(n + 4) {
-    grid-column: span 3;
-  }
+
   .gemCase .relicStory {
     padding: 12px;
   }
   .gemCase .relicShelf img {
     width: 36px;
+  }
+}
+
+.stillHeirloom {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.stillHeirloom .gearArt {
+  width: min(72%, 225px);
+  aspect-ratio: 1;
+  height: auto;
+}
+.heirloomCase .realmChoices {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid #87603b66;
+}
+.realmChoices button {
+  font:
+    600 13px Cinzel,
+    serif;
+  color: #dbcbba;
+  padding: 10px 3px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.realmChoices button:hover,
+.realmChoices button[aria-pressed="true"] {
+  color: #ffe7b5;
+  border-color: #97633b;
+  background: linear-gradient(180deg, #67422a85, #281b13);
+}
+.heirloomCase .relicShelf {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-row: auto;
+}
+.heirloomCase .relicShelf button {
+  flex-direction: column;
+  justify-content: start;
+  line-height: 1.27;
+  gap: 7px;
+  padding: 11px 2px;
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: normal;
+}
+.heirloomCase .relicShelf .gearArt {
+  width: clamp(34px, 6vw, 63px);
+  aspect-ratio: 1;
+  height: auto;
+}
+.rnFinale button.rnPrize {
+  flex: 1;
+  background: #0b0b0f4a;
+  text-align: left;
+  border: 1px solid #dbb98755;
+  padding: 7px 10px;
+  justify-content: start;
+}
+.rnFinale button.rnPrize:hover,
+.rnFinale button.rnPrize[aria-expanded="true"] {
+  border-color: #e4b46e;
+  background: #70462242;
+}
+.rnBody .relicScene,
+.equipmentDetails .relicScene {
+  min-height: 0;
+  height: clamp(220px, 38vh, 358px);
+  margin-bottom: 14px;
+}
+@media (max-width: 720px) {
+  .heirloomCase .realmChoices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .heirloomCase .relicShelf {
+    grid-row: 3;
+  }
+  .heirloomCase .relicShelf button {
+    padding: 5px 2px;
+  }
+  .heirloomCase .relicShelf button span:not(.gearArt) {
+    display: none;
+  }
+  .heirloomCase .relicShelf button .gearArt {
+    width: min(94%, 56px);
   }
 }

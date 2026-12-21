@@ -1,4 +1,4 @@
-import type { TreasureKey } from "../game";
+import type { Gear, TreasureKey } from "../game";
 import type { Glyph } from "./treasure";
 
 // Rows in the icon sheet follow the five new realms. Columns are the
@@ -44,4 +44,15 @@ export const heirlooms = [
 export type Heirloom = (typeof heirlooms)[number];
 export function heirloomIndex(name?: string) {
   return name ? heirlooms.findIndex(([title]) => title === name) : -1;
+}
+
+// Mesh IDs follow the atlas order. Append new entries, never reorder these
+// slots. Old loot only needs its persisted display name and base power.
+export type HeirloomModel = `heirloom-${string}`;
+export function modelFor(index: number): HeirloomModel {
+  return `heirloom-${String(index).padStart(2, "0")}`;
+}
+export function heirloomFor(g: Pick<Gear, "regalia" | "treasure">) {
+  const i = heirloomIndex(g.regalia);
+  return i >= 0 && heirlooms[i][1] === g.treasure ? modelFor(i) : undefined;
 }

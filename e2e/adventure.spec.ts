@@ -515,6 +515,29 @@ for (const width of [390, 1366])
   );
 
 for (const width of [390, 1366])
+  test("Forge previews campaign heirlooms at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 810 });
+    const errors = await setup(page);
+    for (const name of ["Knights", "Gear", "Forge", "Heirlooms"])
+      await page.getByRole("button", { name, exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Forge" });
+    await expect(dialog.getByLabel("Vigil Bell in 3D")).toBeVisible();
+    await expect(dialog.locator(".realmChoices button")).toHaveCount(6);
+    await dialog.locator(".realmChoices button").last().click();
+    await dialog.getByRole("button", { name: /The Last Fang/ }).click();
+    await expect(
+      dialog.locator('canvas[data-model="heirloom-29"]'),
+    ).toBeVisible();
+    await dialog.getByLabel("Rotate right").click();
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThan(2);
+    if (process.env.REVIEW)
+      await page.screenshot({ path: ".cache/forge-" + width + ".jpg" });
+    expect(errors).toEqual([]);
+  });
+
+for (const width of [390, 1366])
   test(
     "Dungeon relics and saved targets at " + width,
     async ({ page }, info) => {

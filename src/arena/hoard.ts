@@ -1,3 +1,4 @@
+import { heirlooms } from "../kingdom/heirlooms";
 import { castings, type Casting } from "../gems";
 import { graphics } from "../graphics";
 import { presentation } from "./finish";
@@ -19,8 +20,12 @@ export async function inspect(
     return;
   }
   const mode = graphics();
-  const sword = key === "coalheart",
-    ring = key === "signet" || castings[key as Casting]?.slot === 7;
+  const heirloom = key.startsWith("heirloom-")
+    ? heirlooms[Number(key.slice(9))]
+    : undefined;
+  const kind = heirloom?.[1] ?? key;
+  const sword = kind === "coalheart",
+    ring = kind === "signet" || castings[key as Casting]?.slot === 7;
   const scene = new T.Scene();
   const stand = new T.Group();
   const bounds = new T.Box3().setFromObject(model);
@@ -124,26 +129,36 @@ export async function inspect(
     thornwake: [0.866, -0.57],
   };
   const [span, roll] =
-    angles[key] ??
+    angles[kind] ??
     (sword ? [0.577, -0.71] : ring ? [1.32, -0.25] : [1.55, 0.06]);
+  const pitch = ring ? (heirloom ? -0.51 : 0.56) : 0.088;
+  const heading = ring ? (heirloom ? -0.32 : -0.59) : -0.29;
+  const facing = heirloom && kind === "thornwake" ? Math.PI : 0;
+  const box = new T.Box3(),
+    center = new T.Vector3(),
+    ext = new T.Vector3();
   function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h || signal.aborted) return;
     gl.getSize(size);
     if (size.x !== w || size.y !== h) display.resize(w, h);
-    const radius = span * (zoom ? 0.62 : 1);
-    camera.top = radius * Math.max(1, h / w);
-    camera.bottom = -camera.top;
-    camera.right = (camera.top * w) / h;
-    camera.left = -camera.right;
+    stand.rotation.set(pitch + tilt, heading + facing + yaw, roll, "ZXY");
+    let radius = span * Math.max(1, h / w);
+    if (heirloom) {
+      // Allow for asymmetrical blades and wing tips in each inspection pose.
+      stand.updateMatrixWorld(true);
+      box.setFromObject(stand, true);
+      box.getCenter(center);
+      box.getSize(ext);
+      radius = Math.max(ext.y, (ext.x * h) / w) * 0.554;
+    }
+    const fit = radius * (zoom ? 0.62 : 1);
+    camera.top = center.y + fit;
+    camera.bottom = center.y - fit;
+    camera.right = center.x + (fit * w) / h;
+    camera.left = center.x - (fit * w) / h;
     camera.updateProjectionMatrix();
-    stand.rotation.set(
-      (ring ? 0.56 : 0.088) + tilt,
-      (ring ? -0.59 : -0.29) + yaw,
-      roll,
-      "ZXY",
-    );
     gl.render(scene, camera);
     display.finish();
   }

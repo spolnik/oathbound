@@ -1,3 +1,4 @@
+import { InspectHeirloom } from "../Hoard";
 import { adventure, inherited, type Adventure } from "./campaignStories";
 import { heirloomIndex } from "./heirlooms";
 import { effects } from "../status";
@@ -387,35 +388,45 @@ function Finale({
   path: number;
   inherited: boolean;
 }) {
+  const [inspect, toggle] = useState(false);
   const relic = story.relic;
   const mark = relic && inscriptions[relic[2]];
   return (
-    <div className="rnFinale">
-      <div>
-        <small>Final boss · {names[story.boss]}</small>
-        {!inherited && (
-          <p>
-            {story.opening.map((id) => effects[id][0]).join(" + ")} · 2 turns
-          </p>
-        )}
-        {path >= 0 && !inherited && (
-          <p className="rnBoon">
-            Your party · {effects[story.boons[path]][0]} · 2 turns
-          </p>
+    <>
+      <div className="rnFinale">
+        <div>
+          <small>Final boss · {names[story.boss]}</small>
+          {!inherited && (
+            <p>
+              {story.opening.map((id) => effects[id][0]).join(" + ")} · 2 turns
+            </p>
+          )}
+          {path >= 0 && !inherited && (
+            <p className="rnBoon">
+              Your party · {effects[story.boons[path]][0]} · 2 turns
+            </p>
+          )}
+        </div>
+        {relic && mark && (
+          <button
+            className="rnPrize"
+            aria-expanded={inspect}
+            onClick={() => toggle(!inspect)}
+          >
+            <HeirloomArt index={heirloomIndex(relic[0])} />
+            <div>
+              <small>
+                {relic[0]} · {inspect ? "Close 3D" : "Inspect 3D"}
+              </small>
+              <p>
+                {mark[2]}% {mark[3]}
+              </p>
+            </div>
+          </button>
         )}
       </div>
-      {relic && mark && (
-        <div className="rnPrize">
-          <HeirloomArt index={heirloomIndex(relic[0])} />
-          <div>
-            <small>{relic[0]}</small>
-            <p>
-              {mark[2]}% {mark[3]}
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+      {inspect && relic && <InspectHeirloom index={heirloomIndex(relic[0])} />}
+    </>
   );
 }
 function Venue({

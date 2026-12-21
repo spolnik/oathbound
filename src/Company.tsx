@@ -1,3 +1,5 @@
+import { InspectHeirloom } from "./Hoard";
+import { heirloomIndex } from "./kingdom/heirlooms";
 import { CutDetail } from "./Goldsmith";
 import { RingPicker, LockGear, lostPair } from "./GearChoice";
 import { Workshop } from "./Workshop";
@@ -350,6 +352,8 @@ function EquipmentDetails({
   g,
   filter,
 }: Pick<Props, "save" | "knight" | "update"> & { g: Gear; filter: number }) {
+  const modelIndex = heirloomIndex(g.regalia);
+  const [inspectId, inspect] = useState<string>();
   const mark = g.inscription && describeMark(g.inscription);
   const wearing = g.owner === knight;
   const compatible = canEquip(g, knight);
@@ -366,6 +370,18 @@ function EquipmentDetails({
   return (
     <div className="equipmentDetails">
       <Item g={g} />
+      {modelIndex >= 0 && (
+        <>
+          <button
+            className="secondary"
+            aria-expanded={inspectId === g.id}
+            onClick={() => inspect(inspectId === g.id ? undefined : g.id)}
+          >
+            {inspectId === g.id ? "Close 3D" : "Inspect in 3D"}
+          </button>
+          {inspectId === g.id && <InspectHeirloom index={modelIndex} />}
+        </>
+      )}
       {mark && g.inscription && (
         <>
           <p className="affix">

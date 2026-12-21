@@ -1,3 +1,4 @@
+import { heirloomFor } from "../kingdom/heirlooms";
 import * as T from "three";
 import { isRing, proportions, realmUnit, weaponFor, type Gear } from "../game";
 import { twoHandedAxe } from "./company";
@@ -44,8 +45,10 @@ function setting(source: T.Group | undefined, slot: number) {
         metal.emissiveIntensity = 0.82;
       } else {
         metal.metalness = Math.min(0.65, metal.metalness);
-        metal.emissive.copy(metal.color);
-        metal.emissiveIntensity = 0.2;
+        if (metal.emissive.getHex() === 0) {
+          metal.emissive.copy(metal.color);
+          metal.emissiveIntensity = 0.2;
+        }
       }
     });
   return piece;
@@ -191,8 +194,9 @@ export function mountJewelry(
             ? 1.07
             : 1;
   const helmet = gear.some((g) => g.slot === 0);
-  for (const { slot, treasure, jewel } of gear) {
-    const key = treasure ?? jewel;
+  for (const g of gear) {
+    const { slot, treasure, jewel } = g;
+    const key = heirloomFor(g) ?? treasure ?? jewel;
     if (!key || (!isRing(slot) && slot !== 9)) continue;
     // Long plaits cover the entire cuirass. Fasten the bail around the
     // braid on these six knights so a head turn carries the jewel with it.
@@ -203,6 +207,7 @@ export function mountJewelry(
     if (!parent) continue;
     const source = get(key);
     const piece = setting(source, slot);
+    if (source) piece.userData.model = key;
     if (isRing(slot)) finger(parent, id, slot, width, body, piece);
     else {
       const scale = 0.073 * body;

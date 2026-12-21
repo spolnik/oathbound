@@ -1,3 +1,5 @@
+import { heirloomFor } from "../kingdom/heirlooms";
+import { wearable } from "./wearables";
 import { mountJewelry } from "./jewelry";
 import { mountRelic } from "./relicArms";
 import { mountBlade } from "./coalheart";
@@ -101,7 +103,10 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
   if (!gear.length) return;
   const worn = (slot: number) => gear.find((g) => g.slot === slot);
   const { body } = proportions(id);
-  const blade = worn(6)?.treasure;
+  const hand = worn(6),
+    blade = hand?.treasure;
+  const key = hand && heirloomFor(hand);
+  const source = key ? wearable(key) : undefined;
   // Gather the cloak before measuring it, irrespective of inventory order.
   const fitted = new Set<number>();
   for (const slot of [0, 1, 2]) {
@@ -182,9 +187,11 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
       material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
     }
   });
-  if (blade && blade !== "coalheart") mountRelic(root, id, blade);
+  if (blade && blade !== "coalheart")
+    mountRelic(root, id, blade, source, source ? hand?.regalia : undefined);
   mountJewelry(root, id, gear);
-  if (blade === "coalheart") return mountBlade(root, id);
+  if (blade === "coalheart")
+    return mountBlade(root, id, source, source ? hand?.regalia : undefined);
 }
 
 // Keep the same rig and camera while switching looks. Dressing replaces

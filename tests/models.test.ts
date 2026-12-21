@@ -1773,3 +1773,116 @@ test("rare castings leave room for the armored finger and meet the two chain anc
     } else expect(Math.max(left, right), key).toBeLessThan(0.065);
   }
 });
+
+test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", async () => {
+  const { makeTreasure } = await import("../src/game");
+  const { heirlooms, heirloomFor, modelFor } =
+    await import("../src/kingdom/heirlooms");
+  const { prepareWearables, wearable } = await import("../src/arena/wearables");
+  const { dress } = await import("../src/arena/equipment");
+  // Exercise the real glTF decoder, substituting a local file for the HTTP request.
+  const loader = vi
+    .spyOn(GLTFLoader.prototype, "loadAsync")
+    .mockImplementation(async (path) => {
+      const bytes = await readFile(
+        new URL("../public" + path, import.meta.url),
+      );
+      return new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+    });
+  const signatures = new Set<string>();
+  const bodies = new Map<number, Awaited<ReturnType<typeof scene>>>();
+  try {
+    for (const [i, [regalia, base]] of heirlooms.entries()) {
+      const gear = makeTreasure(base, 4);
+      expect(heirloomFor(gear)).toBeUndefined();
+      gear.regalia = regalia;
+      const key = modelFor(i);
+      expect(heirloomFor(gear)).toBe(key);
+      await prepareWearables([gear, gear]);
+      const source = wearable(key)!;
+      expect(source, regalia).toBeDefined();
+      const bounds = new Box3()
+        .setFromObject(source, true)
+        .getSize(new Vector3());
+      expect(Math.min(...bounds.toArray()), regalia).toBeGreaterThan(0.03);
+      signatures.add(
+        bounds
+          .toArray()
+          .map((n) => n.toFixed(5))
+          .join("/"),
+      );
+      const holders = gear.weapon
+        ? heroes.filter((id) => weaponFor(id) === gear.weapon)
+        : [1, 11, 29, 42, 48];
+      expect(holders.length).toBeGreaterThan(0);
+      for (const id of holders) {
+        if (!bodies.has(id)) bodies.set(id, await scene("knights/" + id));
+        const root = bodies.get(id)!.clone();
+        root.traverse((o) => {
+          if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+        });
+        const { rig, bone } = motionRig(root, id);
+        dress(
+          root,
+          id,
+          gear.slot === 7 ? [gear, { ...gear, slot: 8 }] : [gear],
+        );
+        const label = regalia + " on " + names[id];
+        const node = root.getObjectByName(
+          gear.weapon ? regalia : "Jewel" + gear.slot,
+        )!;
+        expect(node, label).toBeDefined();
+        if (!gear.weapon) {
+          expect(node.userData.model).toBe(key);
+          if (gear.slot === 7) {
+            const left = root.getObjectByName("Jewel8")!;
+            expect(left.userData.model).toBe(key);
+            expect(bone("GripL").getObjectByName("Jewel8")?.uuid).toBe(
+              left.uuid,
+            );
+            expect(bone("GripR").getObjectByName("Jewel7")?.uuid).toBe(
+              node.uuid,
+            );
+          }
+        }
+        const grip = bone(
+          gear.weapon === "bow" || gear.weapon === "clericStaff"
+            ? "GripL"
+            : "GripR",
+        );
+        if (gear.weapon) expect(node.parent?.uuid, label).toBe(grip.uuid);
+        root.updateMatrixWorld(true);
+        expect(
+          new Box3().setFromObject(node, true).min.y,
+          label,
+        ).toBeGreaterThan(-0.035);
+        for (const p of [0, 0.53, 1]) {
+          animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+          perform(rig, id, p);
+          battleStance(rig, id, p);
+          root.updateMatrixWorld(true);
+          const origin = node.getWorldPosition(new Vector3());
+          expect(origin.toArray().every(Number.isFinite), label).toBe(true);
+          if (gear.weapon) {
+            expect(
+              origin.distanceTo(grip.getWorldPosition(new Vector3())),
+              label,
+            ).toBeLessThan(1e-5);
+            if (gear.weapon === "axe" && p === 0.53) {
+              const edge = node
+                .localToWorld(new Vector3(1, 0, 0))
+                .sub(origin)
+                .normalize();
+              expect(edge.y, label).toBeLessThan(-0.94);
+            }
+          }
+        }
+        expect(source.parent).toBeNull();
+      }
+    }
+    expect(signatures.size).toBe(30);
+    expect(loader).toHaveBeenCalledTimes(30);
+  } finally {
+    loader.mockRestore();
+  }
+}, 20000);

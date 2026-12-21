@@ -1,3 +1,4 @@
+import { HeirloomGallery } from "./HeirloomGallery";
 import { useEffect, useRef, useState } from "react";
 import { Goldsmith, Cutter } from "./Goldsmith";
 import { Hoard } from "./Hoard";
@@ -68,7 +69,7 @@ function Smith({
   }, []);
   const [kit, setKit] = useState("A");
   const [tab, switchPage] = useState<
-    "catalog" | "hoard" | "relics" | "goldsmith" | "rework"
+    "catalog" | "hoard" | "relics" | "goldsmith" | "rework" | "heirlooms"
   >("catalog");
   const [pairSet, planPair] = useState<number>();
   const rework = tab === "rework";
@@ -136,6 +137,16 @@ function Smith({
               Dungeon relics
             </button>
             <button
+              aria-pressed={tab === "heirlooms"}
+              onClick={() => {
+                switchPage("heirlooms");
+                ask("");
+                tell("");
+              }}
+            >
+              Heirlooms
+            </button>
+            <button
               aria-pressed={tab === "goldsmith"}
               onClick={() => {
                 switchPage("goldsmith");
@@ -157,7 +168,9 @@ function Smith({
               Rework & dismantle
             </button>
           </div>
-          {tab === "goldsmith" ? (
+          {tab === "heirlooms" ? (
+            <HeirloomGallery save={save} initial={item} />
+          ) : tab === "goldsmith" ? (
             <Goldsmith save={save} update={update} />
           ) : tab === "hoard" || tab === "relics" ? (
             <Hoard

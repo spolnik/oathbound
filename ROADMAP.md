@@ -365,6 +365,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+- [ ] Verify all 30 campaign heirlooms on the Forge turntable and equipped on knights, including weapon grips, ring sockets and old saves.
+
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
 ## Next

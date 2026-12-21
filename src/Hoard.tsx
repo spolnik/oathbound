@@ -1,3 +1,5 @@
+import { heirloomIndex, heirlooms, modelFor } from "./kingdom/heirlooms";
+import { HeirloomArt } from "./ui";
 import { castings, type Casting } from "./gems";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -109,6 +111,7 @@ export function SignetPreview() {
 
 type Turn = (move: number | "zoom" | "reset") => void;
 export function Turntable({ piece }: { piece: { id: string; name: string } }) {
+  const index = heirloomIndex(piece.name);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [turn, setTurn] = useState<Turn>();
   const [failed, fail] = useState(false);
@@ -138,8 +141,16 @@ export function Turntable({ piece }: { piece: { id: string; name: string } }) {
   return (
     <div className="relicScene">
       <div className="relicView">
-        {!turn && <img src={"/hoard/" + piece.id + ".webp"} alt={piece.name} />}
+        {!turn &&
+          (index >= 0 ? (
+            <div className="stillHeirloom">
+              <HeirloomArt index={index} />
+            </div>
+          ) : (
+            <img src={"/hoard/" + piece.id + ".webp"} alt={piece.name} />
+          ))}
         <canvas
+          data-model={piece.id}
           ref={canvas}
           aria-label={piece.name + " in 3D"}
           style={{ visibility: turn ? "visible" : "hidden" }}
@@ -181,7 +192,24 @@ export function Turntable({ piece }: { piece: { id: string; name: string } }) {
   );
 }
 
-export function InspectTreasure({ id }: { id: TreasureKey | Casting }) {
+export function InspectHeirloom({ index }: { index: number }) {
+  return (
+    <Turntable
+      key={index}
+      piece={{ id: modelFor(index), name: heirlooms[index][0] }}
+    />
+  );
+}
+export function InspectTreasure({
+  id,
+  regalia,
+}: {
+  id: TreasureKey | Casting;
+  regalia?: string;
+}) {
+  const index = heirloomIndex(regalia);
+  if (index >= 0 && heirlooms[index][1] === id)
+    return <InspectHeirloom index={index} />;
   if (id in castings)
     return (
       <Turntable key={id} piece={{ id, name: castings[id as Casting].name }} />

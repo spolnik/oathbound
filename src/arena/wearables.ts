@@ -1,3 +1,4 @@
+import { heirloomFor, type HeirloomModel } from "../kingdom/heirlooms";
 import type { Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Gear, TreasureKey } from "../game";
@@ -5,7 +6,7 @@ import type { Gear, TreasureKey } from "../game";
 import { styles, type ArmorStyle } from "../armor";
 
 import type { Casting } from "../gems";
-type ModelKey = Casting | TreasureKey | ArmorStyle;
+type ModelKey = Casting | TreasureKey | ArmorStyle | HeirloomModel;
 const templates = new Map<ModelKey, Group>();
 const pending = new Map<ModelKey, Promise<void>>();
 export const wearable = (key: ModelKey) => templates.get(key);
@@ -15,7 +16,7 @@ export const wearable = (key: ModelKey) => templates.get(key);
 export function prepareWearables(items: Gear[]) {
   const keys = new Set<ModelKey>();
   for (const g of items) {
-    if (g.treasure) keys.add(g.treasure);
+    if (g.treasure) keys.add(heirloomFor(g) ?? g.treasure);
     else if (g.jewel) keys.add(g.jewel);
     else if (g.slot < 3 && styles[g.set]) keys.add(styles[g.set]);
   }

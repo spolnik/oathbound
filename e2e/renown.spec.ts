@@ -188,6 +188,11 @@ test("Starfall · a boss fight grants a named heirloom that survives reloading",
     await page.waitForTimeout(1100);
     await page.screenshot({ path: ".cache/realm-boss.jpg" });
   }
+  await modal.locator(".rnPrize").click();
+  await expect(modal.locator('canvas[data-model="heirloom-17"]')).toBeVisible({
+    timeout: 15000,
+  });
+  await modal.locator(".rnPrize").click();
   await click(/^Fight$/);
   await expect(page.locator(".arena")).toBeVisible();
   await playOut(page);
@@ -200,6 +205,10 @@ test("Starfall · a boss fight grants a named heirloom that survives reloading",
   );
   if (process.env.REVIEW)
     await page.screenshot({ path: ".cache/realm-reward.jpg" });
+  await loot.getByRole("button", { name: "Inspect in 3D" }).click();
+  await expect(loot.locator('canvas[data-model="heirloom-17"]')).toBeVisible({
+    timeout: 15000,
+  });
   await click(/Return to map/);
   await page.reload();
   await click(/^Continue ·/);

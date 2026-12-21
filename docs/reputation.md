@@ -59,7 +59,11 @@ Visit the five sites in a Wars of Renown campaign to unlock their stories. Trave
 
 Each of the 30 stage-twelve victories earns 350 reputation and a four-star heirloom. Every heirloom pairs an existing treasure power with a distinct maximum-strength inscription. The fifth adventure in each realm also has a 25% chance of recruiting Flamus. Both crowns follow those rules. Recruits already in your roster grant training XP, except for Corvin’s promotion in Ironhold.
 
-The existing cast plays all 30 bosses. The two original inventory sheets in `public/hoard` are `ironhold.webp` (three columns, two rows, final cell reserved for the campaign book) and `heirlooms.webp` (five columns with one row per subsequent realm). The 3D inspector and equipment on the character use the underlying treasure models.
+The existing cast plays all 30 bosses. The two original inventory sheets in `public/hoard` are `ironhold.webp` (three columns, two rows, final cell reserved for the campaign book) and `heirlooms.webp` (five columns with one row per subsequent realm). Each heirloom has its own Blender model. In Knights → Forge → Heirlooms, choose a realm and a reward to rotate it or zoom in. You can also inspect the item before a finale, in victory loot and in your inventory. The same model appears on the knight.
+
+### Rebuilding heirlooms
+
+Run `blender --background --factory-startup --python-exit-code 1 --python art/heirlooms.py` from the repository root with Blender 5.3. Add `-- 2 17` to rebuild only Legion’s End and Queen of Glass. The full run also writes a working scene in `.cache/heirlooms.blend`. The 30 individual files in `public/hoard` load on demand. Keep their order aligned with `src/kingdom/heirlooms.ts` and the illustrations. The saved name and treasure power identify an heirloom, so previously earned gear needs no migration.
 
 Older saves retain the original adventure, lineup and reward in each started or completed slot, including pending first battles. The optional `inherited` array records those slots separately for each side. Unstarted slots follow the local realm. Saved chapter indices, venue indices and reputation keys remain unchanged. The separate Short adventures menu is independent of the campaign.
 

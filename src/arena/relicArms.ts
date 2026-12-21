@@ -17,6 +17,7 @@ export function mountRelic(
   id: number,
   key: TreasureKey,
   source = wearable(key),
+  title: string = treasureNames[key],
 ) {
   const weapon = relicArms[key]?.weapon;
   if (!weapon || !source || weaponFor(id) !== weapon || weapon === "sword")
@@ -47,10 +48,10 @@ export function mountRelic(
   }
   const model = source.clone();
   const { body } = proportions(id);
-  model.name = treasureNames[key];
+  model.name = title;
   model.scale.setScalar(body);
   if (weapon === "axe") {
-    // The cutting edge is local -X and the haft points down, as in readyAxe.
+    // The cutting edge is local +X and the haft points down, as in readyAxe.
     const diagonal = id === 2 || id === 44;
     model.rotation.z = Math.PI + (diagonal ? Math.atan2(0.93, 0.36) : 0);
     model.scale.multiplyScalar(

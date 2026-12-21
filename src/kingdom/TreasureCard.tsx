@@ -140,7 +140,9 @@ export function Treasure({
             </button>
             {update && <LockGear g={g} update={update} />}
           </div>
-          {inspect && <InspectTreasure id={g.treasure ?? g.jewel!} />}
+          {inspect && (
+            <InspectTreasure id={g.treasure ?? g.jewel!} regalia={g.regalia} />
+          )}
           {update && g.owner === null && isRing(g.slot) && (
             <RingPicker save={save} who={who} value={seat} onChange={choose} />
           )}
