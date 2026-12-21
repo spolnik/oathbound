@@ -291,17 +291,15 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 2 · Opened the [rain court](docs/rain-court.md) in the Tower. Added moonlit shadows, wet stone reflections, drifting smoke, animated braziers, distance-based strides, shield braces, directional falls, lit spells and scorch marks. Checked 1×, 2× and 4×, mobile and desktop, manual targeting, pause and reduced motion. Passed 615 unit tests, 24 browser checks and the production build ([d15fdb7](https://github.com/spolnik/oathbound/commit/d15fdb7)).
 
+- [x] Graphics 3 · Raised the [campaign terrain](docs/highlands.md) with wind in the forests, flowing rivers, lava and weather lighting. Added walking and trotting horses, turning, cloth and dust, castle patrols and supply deliveries to active worksites. Kept painted landmarks and the fallback map. Passed 621 unit tests, 27 browser checks and the production build ([7bde55d](https://github.com/spolnik/oathbound/commit/7bde55d)).
+
 ## In progress
 
-- [ ] Graphics 3 · Build the campaign in 3D with elevation, forests, rivers and weather. Animate mounted turns, acceleration, gaits, cloth and dust. Populate castles with workers, smoke and construction that follows the build queue.
+- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
 ## Next
-
-### Graphics 2.0
-
-- [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships.
 
 ### Kingdoms · single-player campaign overhaul
 
