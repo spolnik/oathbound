@@ -287,9 +287,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Loading screens · Show the crest before startup, hero and summon art while models load, and the chapter landscape until the map or castle is ready. Keep a retry for a missing entry module and an illustrated city if WebGL or its textures fail. Verified with deliberately delayed downloads, 611 unit tests, 15 browser checks and a production build ([43d79c1](https://github.com/spolnik/oathbound/commit/43d79c1)).
 
+- [x] Graphics 1 · Rebuilt Rowan, Isolde, the Dread King and King Durgrim in Blender. Reviewed [full turns, facial likeness and four skill previews](docs/model-review.md#graphics-1). Reopened both packed scenes, checked the exported jaw profiles and passed 611 unit tests, 28 browser scenarios and the production build ([8aca24e](https://github.com/spolnik/oathbound/commit/8aca24e)).
+
 ## In progress
 
-- [ ] Graphics 1 · Rebuild Isolde, Rowan, King Durgrim and the Dread King in Blender. Match facial anatomy, skin and hair to the portraits, preserve Rowan’s braid, sculpt Durgrim’s beard and crown, and give the Dread King a distinct silhouette and supernatural materials. Review close-ups, rear armor, animation and full rotations under gameplay lighting before wider adoption.
+- [ ] Graphics 2 · Build a rainy night courtyard. Light wet stone, fires and drifting smoke with moving shadows. Ground footwork, blocks, impacts and directional falls in skeletal animation. Let spells light the ground and leave scorch marks. Check readability at all speeds.
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
@@ -297,7 +299,6 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 ### Graphics 2.0
 
-- [ ] Graphics 2 · Build a rainy night courtyard. Light wet stone, fires and drifting smoke with moving shadows. Ground footwork, blocks, impacts and directional falls in skeletal animation. Let spells light the ground and leave scorch marks. Check readability at all speeds.
 - [ ] Graphics 3 · Build the campaign in 3D with elevation, forests, rivers and weather. Animate mounted turns, acceleration, gaits, cloth and dust. Populate castles with workers, smoke and construction that follows the build queue.
 - [ ] Graphics 4 · Extend the art and movement to all 68 heroes and enemies, battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Reassess [each model](docs/model-review.md) from every angle as it ships.
 
