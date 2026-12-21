@@ -323,9 +323,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Gave [all six campaign regions](docs/highlands.md#six-campaign-regions) their own terrain, 3D bridges and wildlife. Added worn roads, foam around rocks, ice shelves and drifting lava crust. Verified crossing clearance on three map sizes, delayed and missing art, graphics recovery and saved campaigns. Passed 653 unit tests, 31 browser scenarios and the production build ([c3d4b7b](https://github.com/spolnik/oathbound/commit/c3d4b7b)).
 
+- [x] Graphics 4 · Restaged the [Hall of Vows](docs/hall-of-vows.md) with an obsidian dais, candlelight, feathered wings, class-specific landings and ten-pull loading progress. Checked both boots on 43 heroes, tested skipping and replaying during downloads, and added a rehearsal for any recruit. Passed 654 unit tests, 32 browser scenarios and the production build ([2f941db](https://github.com/spolnik/oathbound/commit/2f941db)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
+- [ ] Graphics 4 · Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
 
 - [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
