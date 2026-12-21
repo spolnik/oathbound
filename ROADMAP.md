@@ -313,9 +313,11 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Rebuilt the [four Tower mages and three dungeon sovereigns](docs/model-review.md#graphics-4-tower-and-dungeon). Checked their visor openings, cloaks, weapons, stances and skill previews. Finished full rotations and close-ups for all 68 models. Passed 642 unit tests, 19 browser scenarios and the production build ([101d982](https://github.com/spolnik/oathbound/commit/101d982)).
 
+- [x] Graphics 4 · Upgraded [campaign and dungeon battlefields](docs/battlefields.md) plus Eternal Expedition. Added 20 surfaces, distinct approaches, ice reflections, animated weather, tree canopies, grass and mechanical details. Fixed offstage auras. Checked both views and orientations, missing textures, combat and transitions. Passed 647 unit tests, 25 browser scenarios and the production build ([f6bd34d](https://github.com/spolnik/oathbound/commit/f6bd34d)).
+
 ## In progress
 
-- [ ] Graphics 4 · Extend the art and movement to campaign and dungeon battlefields, campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves. Start with the battlefields.
+- [ ] Graphics 4 · Extend the art and movement to campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
 
 - [ ] Graphics 4 · [Treasures of the Six Kingdoms](docs/treasures.md). Expand the collection to other weapon and armor families, fit jewelry to character rigs and make rare jewelry compete with named pieces. Compare higher difficulties and more party combinations.
 
