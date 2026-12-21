@@ -173,3 +173,9 @@ The bows have individual limb curves, spans, bindings, tip shapes and a taut str
 - Edit [weapons.py](../art/weapons.py) for the shared construction tools and each character’s specification. Supply the actual unit ID alongside the rig. The pose index belongs to the underlying body and is shared by many units. Add fittings in [knights.py](../art/knights.py) for Company specials and [elementals.py](../art/elementals.py) for focus users.
 - Rebuild Company, Lethwyn, Karth, Cinderclan, Elementals and Sovereigns. Verify all images are packed. Check the packed size of Company before copying it into art. It is close to the GitHub single-file limit.
 - Test the exported profiles by running `npx vitest run tests/models.test.ts`. Check the grip and silhouette through a full turn at rest, then try the skill in stance. Watch the contacts on Thorek and Vorn, the edge on Ghor, the braced bowstrings, and the staff orbs. Compare both dressed and original models in Gallery. Avoid crossing the face or forearm when widening the silhouette.
+
+### Single-handed axes
+
+Gareth and Ghor hold a diagonal shaft in their portraits. The Raider holds a shallower angle and Corvin carries his axe vertically. Build the closed glove with the same `axe_point` transform as the weapon. In guard, check the thumb points towards the head and the four knuckles wrap across the visible side of the haft. Rotate the model to both sides to check the flared cuff and the separate fingertips on the free hand. The elbow should clear the end of the handle through the cut.
+
+Rebuild Company, Lethwyn, Karth and Cinderclan for a shared glove change. Review 2, 7, 13, 22, 25, 31, 33, 40, 44, 48 and 55. The two-handed axes have separate constraints. Keep both palms on their shared grip.

@@ -11,7 +11,7 @@ import { footwork, receiveBlow } from "../src/arena/footwork";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
-import { animateRecruit } from "../src/arena/company";
+import { animateRecruit, twoHandedAxe } from "../src/arena/company";
 import {
   names,
   mages,
@@ -694,6 +694,47 @@ test("Coalheart follows the hand through stance and attacks for every sword user
   }
 });
 
+test("single axe gloves wrap the haft and cover the free fingertips", async () => {
+  for (const id of [2, 7, 13, 22, 25, 31, 33, 40, 44, 48, 55]) {
+    const { rig } = motionRig(await scene("knights/" + id), id);
+    const [grip, free] = rig.arms.map(({ hand }) => {
+      const plates = hand.children.find(
+        (o) => o instanceof Mesh && o.material.name.startsWith("Harness"),
+      ) as Mesh;
+      return plates.geometry.attributes.position;
+    });
+    const unit = 0.00265 * proportions(id).body;
+    const reach = new Box3().setFromBufferAttribute(free);
+    expect(reach.min.y / unit, names[id]).toBeLessThan(-57);
+    expect(reach.max.y / unit, names[id]).toBeGreaterThan(10);
+    // Inspect four cross-sections along the handle. Each needs plates
+    // on both sides, including the fingers facing the viewer in guard.
+    const cant =
+      id === 2 || id === 44
+        ? Math.atan2(0.93, 0.36)
+        : id === 13
+          ? Math.atan2(0.32, 0.94)
+          : 0;
+    // Normalize to the opposite glove. Both are tapered on slim rigs,
+    // while dwarf hands are wider relative to their length.
+    const length = -reach.min.y / 64;
+    const depth = reach.max.z;
+    for (const level of [-15, -5, 5, 15]) {
+      let near = 0,
+        far = 0;
+      for (let i = 0; i < grip.count; i++) {
+        const along =
+          grip.getX(i) * Math.sin(cant) - grip.getY(i) * Math.cos(cant);
+        if (Math.abs(along / length - level) > 2) continue;
+        near = Math.min(near, grip.getZ(i));
+        far = Math.max(far, grip.getZ(i));
+      }
+      expect(near / depth, names[id]).toBeLessThan(-0.65);
+      expect(far / depth, names[id]).toBeGreaterThan(0.58);
+    }
+  }
+});
+
 test("each fighter has a distinct repeatable motion on the exported rig", async () => {
   const motionsSeen = new Set<string>();
   expect(motions).toHaveLength(names.length);
@@ -850,6 +891,18 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
         direction(-Math.cos(cant), -Math.sin(cant)).y,
         names[id],
       ).toBeLessThan(-0.94);
+      if (!twoHandedAxe(id)) {
+        const { hand, elbow } = rig.arms[0];
+        for (const progress of [0, 0.3, 0.45, 0.53, 0.6, 0.65, 0.75]) {
+          ready(progress);
+          const forearm = elbow
+            .getWorldPosition(new Vector3())
+            .sub(hand.getWorldPosition(new Vector3()))
+            .normalize();
+          const shaft = direction(Math.sin(cant), -Math.cos(cant));
+          expect(Math.abs(forearm.dot(shaft)), names[id]).toBeLessThan(0.82);
+        }
+      }
     }
     ready(0.42);
     expect(ready(0), names[id]).toEqual(guard);

@@ -2161,13 +2161,18 @@ def tabard():
             y + h * (2 * t - 1),
         )
 
-    surface([[pleat(i / 16 - 1, j / 16) for i in range(33)] for j in range(17)], CLOTH)
+    # Gareth's axe crosses the painted skirt. Continue the blue woven
+    # cloth onto the front panel instead of printing a second weapon on it.
+    if idx == 2 and not fitting:
+        x, y, w, h = 887, 523, 346, 327
+    skirt = "Brocade" + title if idx == 2 and not fitting else CLOTH
+    surface([[pleat(i / 16 - 1, j / 16) for i in range(33)] for j in range(17)], skirt)
     if idx != 4:
         for u in (-1, -0.91, 0.91, 1):
             cord(trim, [pleat(u, j / 16)[:3] for j in range(17)], 1, 4)
         cord(trim, [pleat(i / 16 - 1, 0.99)[:3] for i in range(33)], 1.5)
     loft(
-        CLOTH,
+        skirt,
         [
             (361, width * 0.83, 55, 0, 0),
             (423, width, 61, 0, 0),
@@ -2705,7 +2710,17 @@ def arm(s, casting_hand=None):
     if casting_hand:
         casting_hand(x, y, z)
         return
-    gauntlet(x, y, z, s, open_hand)
+    if s < 0 and idx in (2, 7, 13):
+        # The grip joint carries both glove and weapon. Align the four
+        # knuckles with the actual haft, with the thumb towards the head.
+        gauntlet(x, y, z, s, False)
+        for (bone, _), (verts, _, _) in groups.items():
+            if bone == part:
+                verts[:] = [
+                    axe_point(x, y, z, px - x, y - py, z - pz) for px, py, pz in verts
+                ]
+    else:
+        gauntlet(x, y, z, s, open_hand)
     if dawn_fit():
         # Keep the staff at the grip pivot. Only the glove tapers.
         for (bone, key), (verts, _, _) in groups.items():
@@ -2736,6 +2751,7 @@ def gauntlet(x, y, z, s, open_hand):
     # A supple palm below separate lames across the back of the hand.
     # An open hand hangs thumb forward with a slight inward curl.
     leather = idx in (4, 12, 13)
+    single_axe = idx in (2, 7, 13)
 
     def finger(path, size):
         cord(WOOD, path, size, 9)
@@ -2748,8 +2764,65 @@ def gauntlet(x, y, z, s, open_hand):
             )
             orb(harness, *p, r + 0.6, r + 0.6, r + 0.6, (887, 462, 589, 339), 9)
         tip = size[-1]
-        orb(WOOD, *path[-1], tip, tip, tip, n=9)
+        if single_axe:
+            orb(
+                harness,
+                *path[-1],
+                tip + 0.55,
+                tip + 0.55,
+                tip + 0.55,
+                (887, 446, 685, 335),
+                9,
+            )
+        else:
+            orb(WOOD, *path[-1], tip, tip, tip, n=9)
 
+    if open_hand and single_axe:
+        # A relaxed guard. The heel of the palm fills the flared cuff and
+        # the outer two fingers fold in first. Keep a web between thumb
+        # and forefinger instead of planting the thumb on the wrist.
+        orb(harness, x, y + 11, z, 16, 26, 22, (887, 443, 857, 435), 16)
+        for t in (0, 1):
+            loft(
+                harness,
+                [
+                    (y + h, rx, rz, x + s * dx, z)
+                    for h, rx, rz, dx in [
+                        (t * 10 - 5, 10, 16, 3),
+                        (t * 10 + 1, 13, 22, 6),
+                        (t * 10 + 11, 12, 23, 7),
+                        (t * 10 + 14, 11, 21, 6),
+                    ]
+                ],
+                (887, 443, 868, 441),
+                16,
+            )
+        for i in range(4):
+            q = z + 16.9 - 11 * i
+            reach = (35, 39, 35, 29)[i]
+            h = y + 27 - abs(i - 1) * 1.75
+            fx = x + s * (9 - i)
+            finger(
+                [
+                    (fx, h, q),
+                    (fx - s * (1 + i), h + reach * 0.4, q + 1),
+                    (fx - s * (10 + i * 2), h + reach * 0.72, q + 0.3),
+                    (fx - s * (20 + i * 2), h + reach * (0.86 - 0.05 * i), q - 1),
+                    (fx - s * (26 + i), h + reach * (0.75 - 0.075 * i), q - 2),
+                ],
+                [6.1, 5.7, 5.1, 4.7, 4.2],
+            )
+            orb(trim, fx + s * 5.7, h - 1, q, 2, 2, 2, n=6)
+        finger(
+            [
+                (x - s * 4, y + 11, z + 12),
+                (x - s * 12, y + 20, z + 20),
+                (x - s * 22, y + 29, z + 20),
+                (x - s * 25, y + 37, z + 14),
+            ],
+            [9, 8, 6.8, 5.4],
+        )
+        return
     if open_hand:
         orb(WOOD, x, y + 9, z, 15, 24, 21, n=16)
         orb(harness, x + s * 6, y + 9, z, 12, 21, 21, (887, 443, 855, 441), 18)
@@ -2777,7 +2850,26 @@ def gauntlet(x, y, z, s, open_hand):
             [8, 7.3, 5.9, 4.5],
         )
         return
-    orb(WOOD, x + s * 9, y, z - 4, 17, 25, 20, n=16)
+    if single_axe:
+        # Close the back of the fist behind the haft. Articulated plates
+        # keep the heel of the hand covered even in the overhead swing.
+        orb(harness, x + s * 8, y, z - 8, 17, 23, 17, (887, 443, 820, 439), 16)
+        for j in range(3):
+            a = y - 14 + j * 12
+            cord(
+                harness,
+                [
+                    (x + s * 18, a, z - 6),
+                    (x + s * 13, a, z - 17),
+                    (x, a, z - 19),
+                    (x - s * 9, a, z - 10),
+                ],
+                [8, 9, 8, 7],
+                8,
+                (887, 443, 849, 441),
+            )
+    else:
+        orb(WOOD, x + s * 9, y, z - 4, 17, 25, 20, n=16)
     orb(harness, x + s * 17, y, z - 2, 11, 24, 19, (887, 443, 855, 442), 16)
     for i in range(4):
         h = y - 14.9 + i * 10
@@ -6791,17 +6883,21 @@ def dread_axe(z):
             )
 
 
+def axe_point(x, y, z, u, v, d=0):
+    if idx == 2:
+        return (x + 0.36 * u + 0.93 * v, y - 0.93 * u + 0.36 * v, z + d)
+    if idx == 13:
+        return (x + 0.94 * u + 0.32 * v, y - 0.32 * u + 0.94 * v, z + d)
+    return (x + u, y + v, z + d)
+
+
 def axe(x, y, z):
     if idx == 15:
         dread_axe(z)
         return
 
     def p(u, v, d=0):
-        if idx == 2:
-            return (x + 0.36 * u + 0.93 * v, y - 0.93 * u + 0.36 * v, z + d)
-        if idx == 13:
-            return (x + 0.94 * u + 0.32 * v, y - 0.32 * u + 0.94 * v, z + d)
-        return (x + u, y + v, z + d)
+        return axe_point(x, y, z, u, v, d)
 
     weapons.axe(sys.modules[__name__], fitting.id if fitting else idx, p)
     if idx == 10:

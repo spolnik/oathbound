@@ -110,9 +110,13 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
     reach(right, mid.clone().sub(delta), -1, q);
     reach(left, mid.add(delta), 1, q);
   } else {
-    right.arm.rotation.x = -0.19 - 0.71 * load - 0.86 * strike + 0.3 * follow;
+    // Bring the fist down in front of the elbow. Keeping the forearm
+    // collinear with the haft drives the pommel into the wrist at impact.
+    right.arm.rotation.x = -0.19 - 0.71 * load - 0.39 * strike + 0.54 * follow;
     right.arm.rotation.z = -0.19 - 0.27 * load - 0.28 * down;
-    right.elbow.rotation.x = -0.54 - 0.37 * load + 0.31 * strike;
+    // A shorter, stockier forearm already points forward in its rest pose.
+    const pitch = Math.atan2(right.hand.position.z, -right.hand.position.y);
+    right.elbow.rotation.x = -0.54 - 0.37 * load + (0.24 + pitch) * strike;
     right.hand.quaternion
       .copy(right.arm.quaternion)
       .multiply(right.elbow.quaternion)
@@ -268,6 +272,7 @@ export function battleStance(
     left.arm.rotation.z += 0.28 * ready;
     left.elbow.rotation.x -= 0.94 * ready;
     left.elbow.rotation.y -= 0.46 * ready;
+    if (reaver) left.hand.rotation.y -= 0.94 * ready;
   } else {
     right.arm.rotation.z -= 0.44 * ready;
     right.elbow.rotation.x -= 0.56 * ready;
