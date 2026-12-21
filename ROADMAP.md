@@ -319,6 +319,8 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Gave [61 fighters personal weapons](docs/model-review.md#graphics-4-personal-weapons). Fitted 15 swords, 14 axes, 15 bows and 17 staffs. Adjusted the guard poses to show the blade faces and checked cutting direction at impact. Reviewed turns and skills, reloaded six packed Blender scenes and tested weapon profiles and bowstrings. Passed 650 unit tests, 22 browser scenarios and the production build ([299f198](https://github.com/spolnik/oathbound/commit/299f198)).
 
+- [x] Graphics 4 · Rebuilt [both gauntlets for 11 one-handed axe fighters](docs/model-review.md#single-handed-axes) and adjusted the elbow through impact. Checked Gareth and Corvin up close, reviewed turns and skill poses for all 11, and checked grip coverage and wrist clearance on exported models. Passed 651 unit tests, 13 browser scenarios and the production build ([ee1b1d7](https://github.com/spolnik/oathbound/commit/ee1b1d7)).
+
 ## In progress
 
 - [ ] Graphics 4 · Extend the art and movement to campaign regions and summons. Test scalable rendering, physically based materials, post-processing, cold loads and local saves.
