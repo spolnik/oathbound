@@ -3,6 +3,7 @@
 export type Decoration = {
   x: number;
   y: number;
+  crossing?: boolean;
   wild?: {
     index: number;
     px: number;
@@ -141,7 +142,7 @@ export function atlasDetail(
       relief?.dispose();
       relief = undefined;
     }
-    for (const d of visible) if (!ready || !d.wild) d.paint(g);
+    for (const d of visible) if (!ready || (!d.wild && !d.crossing)) d.paint(g);
     canvas.dataset.painted = String(visible.length);
   }
 }

@@ -1,3 +1,7 @@
+import { Mesh, Raycaster, Vector3 } from "three";
+import { crossings, spanAt } from "../src/kingdom/crossings";
+import { flocks } from "../src/kingdom/flocks";
+import { grade } from "../src/kingdom/contours";
 import { it, expect } from "vitest";
 import { banks, land } from "../src/kingdom/land";
 import { channel, tw, th } from "../src/kingdom/paint";
@@ -93,5 +97,61 @@ it("delivers materials from the gate to each construction site by the streets", 
         .slice(1)
         .every(([x, z], i) => route[i][0] === x || route[i][1] === z),
     ).toBe(true);
+  }
+});
+
+it("fits each visible crossing to the playable banks on all map sizes", () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    for (const grand of ["standard", "grand", "epic"]) {
+      const board = land(
+        chapter,
+        "Highroad",
+        grand !== "standard",
+        grand === "epic" ? "crags" : undefined,
+      );
+      const spans = crossings(board, { clockTime: { value: 0 } }, "");
+      try {
+        expect(spans.group.children.length).toBe(board.crossings.length);
+        for (const [k, row] of board.crossings.entries()) {
+          const mesh = spans.group.children[k] as Mesh;
+          const { x, y, half } = spanAt(chapter, board.cols, row);
+          mesh.updateMatrixWorld(true);
+          // Probe the middle of the road from above. Piers, roofs and
+          // icicles must stay out of the rider's path on both approaches.
+          for (const u of [-0.96, -0.63, -0.21, 0, 0.21, 0.63, 0.96]) {
+            const ray = new Raycaster(
+              new Vector3(x + u * half, 120, y / grade),
+              new Vector3(0, -1, 0),
+            );
+            const [hit] = ray.intersectObject(mesh, false);
+            expect(hit, chapter + "/" + row + "/" + u).toBeDefined();
+            expect(hit.point.y).toBeGreaterThan(0);
+            expect(hit.point.y).toBeLessThan(17);
+          }
+          expect(mesh.position.x).toBeCloseTo(x);
+          expect(mesh.position.z * grade).toBeCloseTo(y);
+          const center = Math.round(banks(chapter, row, board.cols).center);
+          expect(board.surface[center + row * board.cols]).toBe("bridge");
+        }
+      } finally {
+        spans.dispose();
+      }
+    }
+  }
+});
+
+it("flocks glide and flap independently of the world clock and return to the same pose", () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const birds = flocks(land(chapter, "", true));
+    const a = birds.flock.geometry.attributes.position;
+    const rest = a.array.slice();
+    birds.fly(2.4);
+    expect(a.array.every(Number.isFinite)).toBe(true);
+    expect(a.array.some((x, i) => Math.abs(x - rest[i]) > 15)).toBe(true);
+    const dy = (pos: ArrayLike<number>) => pos[8 * 3 + 1] - pos[1];
+    expect(Math.abs(dy(a.array) - dy(rest))).toBeGreaterThan(0.01);
+    birds.fly(0);
+    expect(a.array).toEqual(rest);
+    birds.dispose();
   }
 });

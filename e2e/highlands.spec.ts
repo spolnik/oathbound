@@ -63,3 +63,56 @@ test("reduced motion keeps the relief, suppresses the ride and still allows zoom
     await relief.evaluate((el: HTMLCanvasElement) => el.width * el.height),
   ).toBeLessThan(2360000);
 });
+
+test("each realm streams its own surface and keeps crossings selectable", async ({
+  page,
+}) => {
+  const errors: string[] = [],
+    tiles: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("request", (r) => {
+    const name = r.url().match(/terrain-(\d+)\.webp$/);
+    if (name) tiles.push(name[1]);
+  });
+  await page.goto(preview);
+  const relief = page.locator(".highlands[data-relief]");
+  for (const chapter of ["0", "1", "2", "3", "4", "5"]) {
+    if (chapter !== "0")
+      await page.getByLabel("Campaign", { exact: true }).selectOption(chapter);
+    await expect(relief).toHaveAttribute("data-province", chapter, {
+      timeout: 10000,
+    });
+    const sites = page.getByLabel("Landmark", { exact: true });
+    const crossing = (await sites.locator("option").allTextContents()).find(
+      (x) => x.endsWith(" Crossing"),
+    )!;
+    await sites.selectOption({ label: crossing });
+    const where = page.locator(".mapPlace[aria-pressed=true]");
+    await expect(where).toBeInViewport();
+    await expect(where).toHaveAttribute("data-site", await sites.inputValue());
+    await expect(where).toBeVisible();
+    await page.getByLabel("Zoom in", { exact: true }).click();
+    await expect(relief).toBeVisible();
+  }
+  expect(tiles).toEqual(["0", "1", "2", "3", "4", "5"]);
+  expect(errors).toEqual([]);
+});
+
+test("a missing region surface still leaves relief, panning and the rider available", async ({
+  page,
+}) => {
+  await page.route("**/terrain-0.webp", (r) => r.abort());
+  await page.goto(preview);
+  const relief = page.locator(".highlands[data-relief]");
+  await expect(relief).toHaveAttribute("data-province", "base", {
+    timeout: 10000,
+  });
+  const field = page.locator(".overland");
+  const start = await field.getAttribute("style");
+  await page.locator(".countryView").press("ArrowRight");
+  await expect(field).not.toHaveAttribute("style", start!);
+  await expect(
+    page.locator(".standardBearer").first().locator("canvas"),
+  ).toBeVisible();
+  await expect(relief).toBeVisible();
+});

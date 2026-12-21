@@ -141,6 +141,31 @@ function stroke(g: Context, width: number, color: string) {
   g.lineWidth = width;
   g.stroke();
 }
+export function roadCurves(b: Land) {
+  const { chapter: c, cols } = b;
+  const curves: Path2D[] = [];
+
+  for (const track of b.tracks) {
+    let path = new Path2D(),
+      drawing = false;
+    for (const coord of track) {
+      const x = (coord.x + 0.5) * tw,
+        y = (coord.y + 0.5) * th;
+      const river = banks(c, coord.y, cols);
+      if (Math.abs(coord.x - river.center) < river.width) {
+        if (drawing) curves.push(path);
+        path = new Path2D();
+        drawing = false;
+        continue;
+      }
+      if (drawing) path.lineTo(x, y);
+      else path.moveTo(x, y);
+      drawing = true;
+    }
+    if (drawing) curves.push(path);
+  }
+  return curves;
+}
 export function drawCountry(
   canvas: HTMLCanvasElement,
   b: Land,
@@ -303,27 +328,7 @@ export function drawCountry(
     dot(g, x - 1, y - 2, d * 0.83, d * 0.52, c === 2 ? "#eefbff" : "#b7ab8c");
   }
   // Wheel ruts, gravel and irregular verges follow the navigable road cells.
-  const curves: Path2D[] = [];
-
-  for (const track of b.tracks) {
-    let path = new Path2D(),
-      drawing = false;
-    for (const coord of track) {
-      const x = (coord.x + 0.5) * tw,
-        y = (coord.y + 0.5) * th;
-      const river = banks(c, coord.y, cols);
-      if (Math.abs(coord.x - river.center) < river.width) {
-        if (drawing) curves.push(path);
-        path = new Path2D();
-        drawing = false;
-        continue;
-      }
-      if (drawing) path.lineTo(x, y);
-      else path.moveTo(x, y);
-      drawing = true;
-    }
-    if (drawing) curves.push(path);
-  }
+  const curves = roadCurves(b);
   const road = c === 2 ? "#bbc6c7" : c === 5 ? "#9f6242" : "#c2995e";
   for (const [width, col] of [
     [46, "#3a27130e"],
@@ -374,7 +379,12 @@ export function drawCountry(
       h = edges(1, y) + 24;
     const x = (l + h) / 2;
     haze(g, x + 4, y + 12, (h - l) * 0.76, 44, "#040711cd");
-    deco.push({ x, y: y + 19, paint: (ctx) => bridge(ctx, l, h, y, c) });
+    deco.push({
+      x,
+      y: y + 19,
+      crossing: true,
+      paint: (ctx) => bridge(ctx, l, h, y, c),
+    });
     if (c === 5) continue;
     const rapidY = y + th * 3.5;
     const low = edges(-1, rapidY),
@@ -382,9 +392,16 @@ export function drawCountry(
     deco.push({
       x: (low + high) / 2,
       y: rapidY,
+      crossing: true,
       paint: (ctx) => rapids(ctx, low, high, rapidY),
     });
   }
+  // Low scrub is drawn above the 3D layer. Leave the gate towers and
+  // railings visible without clearing real obstacles from the board.
+  const bridges = b.crossings.map((row) => {
+    const y = (row + 0.5) * th;
+    return { y, ...channel(c, cols, y) };
+  });
   for (const [k, v] of b.surface.entries()) {
     const { x, y } = point(k);
     if (v === "rock" || v === "wood") {
@@ -424,8 +441,14 @@ export function drawCountry(
         paint: (g) => stamp(g, a, "wilds", index, px, py, w, k % 2 === 1),
       });
     } else if (v === "heath" && r() > 0.58) {
+      const nearGate = bridges.some(
+        (bridge) =>
+          Math.abs(bridge.x - x) < bridge.radius + 69 &&
+          Math.abs(bridge.y - y) < 77,
+      );
       if (c !== 5 && r() > 0.48) {
         const width = 32 + r() * 45;
+        if (nearGate) continue;
         haze(g, x + 8, y, width * 0.75, width * 0.32, "#070f16aa");
         deco.push({
           x,
@@ -444,6 +467,7 @@ export function drawCountry(
         continue;
       }
       const width = 21 + r() * 16;
+      if (nearGate) continue;
       deco.push({
         x,
         y,

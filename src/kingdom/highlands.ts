@@ -1,4 +1,7 @@
 import * as T from "three";
+import { flocks } from "./flocks";
+import { crossings } from "./crossings";
+import { highway, scree, regionPalette, regionSurface } from "./regions";
 import type { Decoration } from "./atlasDetail";
 import { elevation, grade } from "./contours";
 import type { Land } from "./land";
@@ -20,20 +23,17 @@ const soil =
   `
 uniform sampler2D ground,grain,borders,occlusion;
 uniform vec2 pixel;
-varying vec2 bed, coords;
+varying vec4 bed; varying vec2 coords;
 varying vec3 slopes;
 ` +
   sun +
+  regionSurface +
   `
-uniform float lava;
 void main(){
   vec3 base=texture2D(ground,coords).rgb;
   vec2 p=world.xz;
   vec4 tint=texture2D(borders,coords);
-  base=mix(base,tint.rgb,tint.a);
-  float grit=texture2D(grain,p/390.).g;
-  float grit2=texture2D(grain,p/91.).r;
-  vec3 color=daylight(base*(.79+.41*grit+.18*grit2),normalize(slopes));
+  vec3 color=terrain(base,p,normalize(slopes));
   float shadow=0.;
   for(int i=1;i<=5;i++){
     float s=float(i);
@@ -43,20 +43,13 @@ void main(){
   color*=mix(vec3(1.),vec3(.39,.50,.70),shadow);
   // Signed distance to the same meandering banks the land generator uses.
   float bank=bed.y-abs(bed.x);
-  if(bank>0.){
-    vec2 stream=vec2(bed.x,p.y);
-    float t=clockTime*mix(1.,.28,lava);
-    vec2 flow=stream*vec2(.078,.19)-vec2(.35,t*2.7);
-    float ripple=sin(flow.y+sin(flow.x*1.6+t)+sin(flow.x*.38+flow.y*.26)*2.);
-    float curl=sin(stream.y*.78-t*5.+sin(flow.x*3.+t)*2.+ripple*1.66);
-    float caustic=smoothstep(1.45,2.,ripple+curl);
-    float spray=(1.-smoothstep(1.,13.,bank))*(.5+.5*curl);
-    vec3 surface=texture2D(ground,coords+vec2(.00033*ripple,.00063*curl)).rgb;
-    vec3 glint=mix(vec3(.64,.94,1.),vec3(1.,.65,.03),lava);
-    surface += glint*(caustic*.54+spray*.68+.042*ripple);
-    surface *= .76+.27*smoothstep(-36.,27.,bed.x);
-    color=mix(color,surface,smoothstep(0.,5.,bank));
+  float light=smoothstep(18.,42.,bed.z);
+  if(bank > -12.){
+    float shore=1.-smoothstep(.0,10.,abs(bank));
+    color=mix(color,ice>.5?vec3(.87,.94,.99):vec3(.22,.15,.12),shore*.64);
+    color=mix(color,current(p,bank,light),smoothstep(-2.,4.,bank));
   }
+  color=mix(color,tint.rgb,tint.a*smoothstep(-3.,8.,-bank));
   gl_FragColor=vec4(color,1.);
 }`;
 
@@ -79,10 +72,19 @@ function landscape(
     ny = Math.ceil((h + 120) / spacing) + 2;
   const earth = new T.PlaneGeometry(nx * spacing, ny * spacing, nx, ny);
   const pos = earth.attributes.position;
-  const bed = new Float32Array(pos.count * 2);
+  const bed = new Float32Array(pos.count * 4);
   for (let j = 0; j <= ny; j++) {
     const y = y0 + j * spacing,
       river = channel(b.chapter, b.cols, y);
+    // Unsigned distance avoids interpolating a false crossing halfway
+    // between adjacent bridges. Rapids lie 3½ cells downstream.
+    let shade = 1e4,
+      rapids = 1e4;
+    for (const row of b.crossings) {
+      const offset = y - (row + 0.5) * th;
+      shade = Math.min(shade, Math.abs(offset - 8));
+      rapids = Math.min(rapids, Math.abs(offset - 3.5 * th));
+    }
     for (let i = 0; i <= nx; i++) {
       const k = j * (nx + 1) + i,
         x = x0 + i * spacing;
@@ -91,11 +93,13 @@ function landscape(
         e > 5 ? e * 0.08 * Math.sin(x * 0.31) * Math.cos(y * 0.28) : 0;
       pos.setXYZ(k, x, e + above, y / grade);
       earth.attributes.uv.setXY(k, x / (tw * b.cols), 1 - y / (th * b.rows));
-      bed[k * 2] = x - river.x;
-      bed[k * 2 + 1] = river.radius;
+      bed[k * 4] = x - river.x;
+      bed[k * 4 + 1] = river.radius;
+      bed[k * 4 + 2] = shade;
+      bed[k * 4 + 3] = rapids;
     }
   }
-  earth.setAttribute("riverBed", new T.BufferAttribute(bed, 2));
+  earth.setAttribute("riverBed", new T.BufferAttribute(bed, 4));
   earth.computeVertexNormals();
   const wilds = new T.BufferGeometry();
   const points: number[] = [],
@@ -159,7 +163,13 @@ export function highlands(
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 22000);
   let compiled = true;
-  renderer.debug.onShaderError = () => {
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    if (import.meta.env.DEV)
+      console.warn(
+        gl.getProgramInfoLog(program),
+        gl.getShaderInfoLog(vertex),
+        gl.getShaderInfoLog(fragment),
+      );
     compiled = false;
     console.warn(
       "The landscape shader is unavailable. Showing the painted map.",
@@ -179,7 +189,15 @@ export function highlands(
   occlusion.flipY = true;
   occlusion.minFilter = occlusion.magFilter = T.LinearFilter;
   occlusion.needsUpdate = true;
+  const routes = highway(b),
+    grit = scree();
   const uniforms = {
+    ...regionPalette(b.chapter),
+    routes: { value: routes },
+    grit: { value: grit },
+    ice: { value: Number(b.chapter === 2) },
+    province: { value: grain },
+    localArt: { value: 0 },
     borders: { value: borders },
     occlusion: { value: occlusion },
     pixel: { value: new T.Vector2(0.47 / b.cols, 0.47 / b.rows) },
@@ -196,9 +214,9 @@ export function highlands(
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `
-    varying vec2 coords,bed;
+    varying vec2 coords; varying vec4 bed;
     varying vec3 world, slopes;
-    attribute vec2 riverBed;
+    attribute vec4 riverBed;
     void main(){
       coords=uv;bed=riverBed;world=position;slopes=normal;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
@@ -235,12 +253,31 @@ export function highlands(
     }`,
     }),
   );
-  scene.add(floor, trees);
+  const bridges = crossings(b, uniforms, sun);
+  const wildlife = flocks(b);
+  scene.add(floor, trees, bridges.group, wildlife.flock);
   let live = true,
     play = false,
     visible = false,
     raf = 0,
     last = 0;
+  // Let the relief render immediately. A delayed or missing texture
+  // leaves the fully navigable base terrain in place.
+  const tile = new T.TextureLoader().load(
+    "/atlas/terrain-" + b.chapter + ".webp",
+    (tex) => {
+      if (!live) return;
+      tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping;
+      uniforms.province.value = tex;
+      uniforms.localArt.value = 1;
+      canvas.dataset.province = String(b.chapter);
+      if (canvas.dataset.relief) renderer.render(scene, camera);
+    },
+    undefined,
+    () => {
+      if (live) canvas.dataset.province = "base";
+    },
+  );
   const lost = () => {
     delete canvas.dataset.relief;
     refresh();
@@ -259,6 +296,7 @@ export function highlands(
       if (time - last >= 50) {
         uniforms.clockTime.value += Math.min(0.12, (time - last) / 1000);
         last = time;
+        wildlife.fly(uniforms.clockTime.value);
         renderer.render(scene, camera);
       }
       animate();
@@ -345,6 +383,12 @@ export function highlands(
         m.geometry.dispose();
         m.material.dispose();
       }
+      delete canvas.dataset.province;
+      bridges.dispose();
+      wildlife.dispose();
+      tile.dispose();
+      routes.dispose();
+      grit.dispose();
       ground.dispose();
       grain.dispose();
       grove.dispose();

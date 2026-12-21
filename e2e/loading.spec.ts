@@ -190,3 +190,24 @@ test("a delayed battlefield texture keeps the illustrated loader visible", async
   );
   await expect(page.locator(".battleLoading")).toHaveCount(0);
 });
+
+test("a slow chapter surface arrives over a playable map without resetting the camera", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const release = await hold(page, "**/terrain-0.webp");
+  await page.goto("/scripts/atlas-review.html", {
+    waitUntil: "domcontentloaded",
+  });
+  const relief = page.locator(".highlands[data-relief]");
+  await expect(relief).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".survey")).toHaveCount(0);
+  await expect(page.locator(".mapDetail[data-painted]")).toBeVisible();
+  await page.getByLabel("Zoom in", { exact: true }).click();
+  const camera = await page.locator(".overland").getAttribute("style");
+  await expect(relief).not.toHaveAttribute("data-province", "0");
+  release();
+  await expect(relief).toHaveAttribute("data-province", "0");
+  await expect(relief).toBeVisible();
+  await expect(page.locator(".overland")).toHaveAttribute("style", camera!);
+});

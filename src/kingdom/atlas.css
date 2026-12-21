@@ -38,6 +38,7 @@
   visibility: hidden;
 }
 .highlands[data-relief] ~ .guardTerrain,
+.highlands[data-relief] ~ .riverLight i,
 .highlands[data-relief] ~ .wind {
   display: none;
 }
