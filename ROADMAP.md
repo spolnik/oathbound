@@ -343,6 +343,10 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Added the [spoken chronicle](docs/combat.md#campaign-narration) to all six campaigns. Recorded 297 local passages, mixed the music under speech and added pause, replay, mute and retry. Checked all encoded files, the six prologues, skipping, slow downloads and muted saves. Passed 680 unit tests, eight development audio scenarios, four production narration scenarios and the build (local commit `b5c0aed`).
 
+### Character fittings
+
+- [x] Rebuilt Rhaz’s axe glove and fitted Ring I around the third finger. Inspected Twin Adders with Sunderspark at rest, in guard and during the strike. Checked the original axe and added a twelve-point ring fit test. Passed 681 unit tests, 12 desktop and mobile browser scenarios and the build (local commit `d27d259`).
+
 ## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
