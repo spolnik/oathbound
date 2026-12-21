@@ -337,9 +337,9 @@ Finish days and castle tiers cover completed wars only. One original-map Starfal
 
 - [x] Graphics 4 · Tuned [late dungeon fights](docs/treasures.md#dungeon-pacing) and linked matching gauntlet recipes. Tested 6,000 hunts, 120,000 ordinary rolls and 11,400 battles before and after tuning. Added a practice room, Frostbite and a live furnace meter. Passed 680 unit tests, 43 browser scenarios and the production build ([adf5d77](https://github.com/spolnik/oathbound/commit/adf5d77)).
 
-## In progress
+- [x] Graphics 4 · Finished the [release checks](docs/graphics.md#release-checks) across all four graphics phases. Kept the startup crest visible during slow CSS downloads and confirmed retry after missing CSS or JavaScript. Checked 375 packaged assets and all 68 Blender models in both desktop and touch Gallery layouts. Passed 680 unit tests, 61 production browser scenarios, 23 development browser scenarios and the production build ([59e13f6](https://github.com/spolnik/oathbound/commit/59e13f6)).
 
-- [ ] Graphics 4 · Verify the complete visual upgrade and cold loading on the release build.
+## In progress
 
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
