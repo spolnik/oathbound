@@ -48,7 +48,7 @@ function sheet(path: string) {
 async function load(id: number) {
   const unit = realmUnit(id);
   const mage = mages.includes(id);
-  const portraitRig = unit?.race === "Elf" || unit?.race === "Dwarf";
+  const portraitRig = !!unit;
   const [{ scene }, texture, portrait] = await Promise.all([
     new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
     sheet(

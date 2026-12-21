@@ -702,7 +702,9 @@ def body():
             (1107, 817, 12, 10),
             40,
         )
-    elif idx not in SHAPES and not (fitting and fitting.elf):
+    elif idx not in SHAPES and not (
+        fitting and (fitting.elf or fitting.small or fitting.hob)
+    ):
         loft(
             SKIN if not helm else DARK,
             [(112, 26, 24, 0, 0), (175, 27, 27, 0, 0), (219, 38, 34, 0, 0)],
@@ -1065,6 +1067,8 @@ def cloak():
         fitting.leaf_mantle(fold)
     elif fitting and fitting.dwarf:
         fitting.rune_mantle(fold)
+    elif fitting and (fitting.small or fitting.hob):
+        fitting.solar_mantle(fold)
     if not fitting and idx not in (1, 9, 15):
         mantle_clasp(fold)
     if fitting and fitting.id >= 60:
@@ -1245,6 +1249,9 @@ def cloak():
                 cord(BRASS, [p[lane][:3] for p in tab], 0.84, 5)
             jewel(side * 47, 199, 46, 6, "Ruby")
         return
+    if fitting and fitting.id in (40, 42, 45, 48, 58, 59):
+        fitting.gathered_mantle(brocade)
+        return
     if fitting and (fitting.leaf_collar or fitting.plate_collar):
         return
     if fitting and fitting.casting_hand:
@@ -1267,7 +1274,7 @@ def cloak():
             ]
             cord(BRASS, frame, 1.52, 6)
             cord(BRASS, [(brooch - 7, 201, 89), (brooch + 11, 211, 91)], 1, 6)
-        elif idx != 18:
+        elif idx != 18 and not (fitting and fitting.id in (41, 46, 47, 57)):
             clasp(brooch, 204, 82)
     if idx in (2, 5, 10):
         for s in (-1, 1):
@@ -1713,11 +1720,12 @@ def fur(s):
                 for a in range(37)
             ]
         )
-    surface(rows[::s], WEAVE)
+    backing = fitting.wolf_hide if fitting and fitting.id == 44 else WEAVE
+    surface(rows[::s], backing)
     # Return the cut edge under the roll so it reads as a backed hide.
     for edge in (rows[0], rows[-1]):
         inner = [(x * 0.78, y + 18, z * 0.59, tx, ty) for x, y, z, tx, ty in edge]
-        surface([edge, inner], WEAVE)
+        surface([edge, inner], backing)
     # Grow a staggered coat over the entire roll. Spacing follows the
     # increasing distance between the surface rows below the shoulder.
     fiber = Random(197 * idx + 18 * s)
@@ -1916,7 +1924,10 @@ def wolf_pelt(pelt):
             ty = max(211, 252 + (y - 194) * 1.12 - 4 * cos(a))
             row.append((x + w * sin(a), y, z + d * cos(a), tx, ty))
         rows.append(row)
-    surface(rows, WEAVE)
+    # Gareth samples his Company painting. Ghor's pelt needs its own
+    # opaque backing under the cutout tufts on the realm rig.
+    hide = fitting.wolf_hide if fitting and fitting.id == 44 else WEAVE
+    surface(rows, hide)
     rng = Random(71230)
 
     def tuft(points, size):
@@ -1931,7 +1942,7 @@ def wolf_pelt(pelt):
             (x + s * 5, 150, 73),
             (x + s * 7, 143, 68),
         ]
-        cord(WEAVE, path, [12, 11, 7, 0.23], 9, (690, 213, 22, 22))
+        cord(hide, path, [12, 11, 7, 0.23], 9, (690, 213, 22, 22))
         cord(DARK, [(u, v, w + 5) for u, v, w in path], [6, 7, 4, 0.04], 7)
         for k in (-1, 1):
             tuft(
@@ -3427,12 +3438,26 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
     ]
     if fit:
         marks, centers, span = portrait_fit.calibrate(fit, stations)
-        if uid in portrait_fit.LETHWYN or uid in portrait_fit.KARTH:
+        if (
+            uid in portrait_fit.LETHWYN
+            or uid in portrait_fit.KARTH
+            or uid in portrait_fit.CINDER
+        ):
             # At eye level these brows sit close to the upper lid. Preserve
             # their original thickness across the curved brow ridge.
             eye = fit.lines[2]
             marks[4] = eye - fit.pupil * (0.46 if shape.jaw < 0.9 else 0.49)
             marks[3] = eye - fit.pupil * 1.04
+        if uid in portrait_fit.CINDER:
+            # Very broad pupil spans can push a brow guide above the
+            # preceding forehead guide. Interpolate monotonically up to
+            # the last visible row so no creases or scars get mirrored.
+            top = fit.lines[0]
+            marks[:4] = np.interp(
+                stations[:4],
+                [51 if uid in (39, 44, 46, 56) else 69, 95],
+                [top, marks[4]],
+            )
     elif rowan:
         marks = [
             10,
@@ -3588,11 +3613,43 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
         [60, 76, 88, 103, 117, 131, 144, 151, 154],
         [9, 17, 25, 29, 30, 29, 26, 19, 10],
     )
+    if uid in portrait_fit.CINDER:
+        # Keep the painted teeth off the moving silhouette. Sample skin
+        # along each cheek beside the tusk, retaining the lip seam.
+        if uid in (40, 42, 44, 45, 48, 58, 59):
+            side = abs(x)
+            area = (y > 122) & (y < 138) & (side > 7) & (side < 23)
+            root = (
+                smooth((side - 10.4) / 2.3)
+                * smooth((22 - side) / 3)
+                * smooth((y - 122) / 4)
+                * smooth((137 - y) / 3)
+            )
+            other = project(np.sign(x[area]) * (22 + 0.34 * (side[area] - 15)), y[area])
+            portrait[area] = mix(portrait[area], other, root[area, None])
+        if uid in (39, 44, 46, 56):
+            width += 6 * smooth((99 - y) / 21)
     if uid == 36:
         # Keep the full twin runes at the sides of the shaved forehead.
-        width += 10*smooth((98-y)/16)
+        width += 10 * smooth((98 - y) / 16)
     mask = smooth((width + 5 - abs(x)) / 9) * smooth((1.42 - abs(a)) / 0.42)
-    start = {5: 65, 17: 92, 18: 85, 51: 86, 52: 90, 55: 89, 31: 58, 36: 57}.get(uid, 69)
+    start = {
+        5: 65,
+        17: 92,
+        18: 85,
+        51: 86,
+        52: 90,
+        55: 89,
+        31: 58,
+        36: 57,
+        39: 56,
+        42: 72,
+        43: 75,
+        44: 57,
+        46: 57,
+        56: 56,
+        59: 87,
+    }.get(uid, 69)
     mask *= smooth((y - start) / 10) * smooth((155 - y) / 6)
     neck = (
         np.array([0.57, 0.363, 0.268, 1]) if rowan else np.array([0.55, 0.35, 0.28, 1])
@@ -3616,6 +3673,23 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
         shade += rough.normal(0, 0.026 + (uid == 5) * 0.021, y.shape)
         if uid in (8, 17):
             shade -= 0.28 * smooth((116 - y) / 12) * smooth((abs(a) - 0.86) / 0.73)
+        if uid in portrait_fit.CINDER:
+            if uid in (39, 44, 46, 56):
+                mask *= smooth((y - 61 - abs(x) * 0.32) / 10)
+            # Fine flecks and sun spots continue across the ear roots and
+            # over the crown on bald heads, where the atlas ends.
+            shade += (
+                0.027
+                * np.sin(9 * a + 0.54 * y + 3 * np.cos(a * 11))
+                * np.cos(17 * a - 0.33 * y)
+            )
+            shade += 0.026 * np.sin(15 * a - 0.34 * y + np.cos(0.2 * y))
+            shade += rough.normal(0, 0.044, y.shape)
+            if uid in (42, 43):
+                side = smooth((abs(a) - 0.34) / 0.46) * smooth((119 - y) / 16)
+                shade *= 1 - 0.34 * side
+                line = y - 70 - 7 * np.sin(a)
+                shade *= 1 - 0.37 * side * np.exp(-(((abs(line) - 3) / 1.12) ** 2))
         if uid in (31, 36):
             # Extend weathering over the bald pate without repeating scars.
             px = np.rint(fit.center[0] + 62 * np.sin(3 * a + y * 0.08)).astype(int)
@@ -3631,7 +3705,11 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
             shade -= 0.08 * smooth((119 - y) / 16) * smooth((abs(a) - 0.86) / 0.73)
         if uid == 18:
             shade *= 0.78
-        if uid in portrait_fit.LETHWYN or uid in portrait_fit.KARTH:
+        if (
+            uid in portrait_fit.LETHWYN
+            or uid in portrait_fit.KARTH
+            or uid in portrait_fit.CINDER
+        ):
             # Fade the jaw before it wraps onto the reference's shadowed neck.
             mask *= 1 - smooth((y - 128) / 17) * smooth((abs(x) - 13) / 10)
             shade += 0.05 * np.exp(-(((y - 126) / 18) ** 2))
@@ -3642,6 +3720,11 @@ def studio_portrait(rows, uid, shape, *, fit=None, path=None):
         samples, [0, 0.28, 0.45, 0.65, 0.82, 1], [0.35, 0.65, 0.87, 0.61, 1.02, 0.69]
     )
     skin[-strip:, :, :3] = neck[:3] * edge[None, :, None]
+    if uid in portrait_fit.CINDER:
+        # Warm translucency inside the bowl, with cooler outer rim.
+        skin[-strip:, :, :3] *= np.array([1.08, 0.94, 0.89]) ** np.sin(
+            pi * samples[None, :, None]
+        )
     mat = painted_material("Complexion" + title, VISAGE, skin.astype(np.float32))
     surface(
         [
@@ -5773,7 +5856,11 @@ def chain_mail():
 
 def painted_material(name, base, pixels):
     if (
-        not fitting or fitting.elf or (fitting.dwarf and fitting.id != 55)
+        not fitting
+        or fitting.elf
+        or (fitting.dwarf and fitting.id != 55)
+        or fitting.hob
+        or fitting.small
     ) and name.startswith(("Cuirass", "Gorget", "Spaulder", "Harness", "Honed")):
         pixels = surfaces.battle_wear(pixels, 127 * idx + sum(map(ord, name)))
     masked = name.startswith(("Tresses", "Pelt"))

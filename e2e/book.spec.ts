@@ -116,7 +116,22 @@ for (const mobile of [false, true]) {
       ],
       [
         "IV · Goblins & hobgoblins",
-        ["Korr", "Nix", "Zetha", "Rakka", "King Mardok"],
+        [
+          "Pik",
+          "Rakka",
+          "Mizzi",
+          "Korr",
+          "Nix",
+          "Ghor",
+          "Zetha",
+          "Grib",
+          "Veska",
+          "Rhaz",
+          "Bog Skulker",
+          "Skrit",
+          "Vorga",
+          "King Mardok",
+        ],
       ],
       [
         "III · Dwarves",

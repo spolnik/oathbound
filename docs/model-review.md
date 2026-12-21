@@ -1,6 +1,6 @@
 # Oathbound model review
 
-I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **8.1/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn) and [Karth](#graphics-4-karth) reviews cover 45 distinct models using a stricter standard for portrait likeness. The other 23 still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
+I compared all 68 exported models with their paintings in the Gallery renderer. The score weighs the whole figure at 60% and the head, helmet or skull at 40%. The roster average is **7.9/10**. The [Graphics 1](#graphics-1), [Company](#graphics-4-company), [Lethwyn](#graphics-4-lethwyn), [Karth](#graphics-4-karth) and [Cinderclan](#graphics-4-cinderclan) reviews cover 59 distinct models using a stricter standard for portrait likeness. The other nine still have their earlier scores. These are my visual judgments about the idle poses. A 10 would require consistent likeness, believable anatomy, material detail and clean silhouettes from every angle.
 
 I inspected the new figures and heads through a full turn, including both profiles, the nape, the crowns and the weapon grips. I compared the front and three-quarter views of the 22 other women to Seraph. The new factions have distinct proportions and strong color matches. Their main gaps are the simpler armor motifs, some stiff braids and beards, and repeated cloak shapes.
 
@@ -51,16 +51,16 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Ormund | 7.7 | 7.5 | 7.6 | Creased brow, scar and warm skin contrast with the grey whiskers and red cloak. | The moustache is too symmetrical. The painted beard fans out lower on the cheek. |
 | Brynja | 7.8 | 7.8 | 7.8 | The ruby, diamond border, four plaits and gold clasps carry the red and gold theme around the head. | The painted eyebrows are lower and her shoulder relief should be deeper. |
 | Thorek | 7.9 | 7.6 | 7.8 | White brows, sculpted nose and winged band frame the eyes. His blue cloak carries the hammer between the folds. | The wing feathers and lightning stone are simpler than the illustration. |
-| Pik | 8.1 | 8.3 | 8.2 | The long ears and angular green nose read even at small size. | The back of the skull needs more skin variation. |
-| Rakka | 8.3 | 8.7 | 8.5 | A bronze cuff and a red pin break up the black coils above the spiked pauldrons. | The loose lock at her temple bends more sharply than the hair in the portrait. |
-| Mizzi | 8.4 | 8.5 | 8.4 | The pale braids and large ears frame a distinct green face. | The robe is simpler below the belt than in the painting. |
-| Korr | 8.2 | 8.8 | 8.4 | The crest narrows down to the nape. The shaved stripes frame the pointed ears in profile. | The transition between cheek and jaw is too flat, especially in side light. |
-| Nix | 8.4 | 9.0 | 8.6 | The red ridge follows her skull. Ringed plaits frame both cheeks and fall across the teal mantle. | Her quiff is fuller and more upright than the sweep in the painting. |
-| Ghor | 8.1 | 8.3 | 8.2 | A bald scarred head stands out above the gray fur. | The brightest tufts on the pelt distract from the jaw. |
-| Zetha | 8.4 | 8.7 | 8.5 | A silver clasp, spiral strands and a pin hold the knot together from behind. | The fringe looks blunt and the layers below the knot still end too evenly. |
-| Grib | 8.2 | 8.0 | 8.1 | His white beard stays clear of the staff and pointed ears. | The beard hides some of the mouth and chest ornaments. |
-| Veska | 8.6 | 8.6 | 8.6 | The gold crown and sweeping locks follow the wide ear line. | The cape motif is simpler than the painted embroidery. |
-| Rhaz | 8.5 | 8.4 | 8.5 | Dark hair and gold spikes frame a vivid red axe fighter. | The cheek strands and tusks compete in profile. |
+| Pik | 7.2 | 7.4 | 7.3 | The hooked profile, creased brow and amber eyes give him a wary expression. | The bald scalp is smoother than his face and the yellow scarf sits too flat. |
+| Rakka | 7.6 | 7.5 | 7.6 | Her bronze axe, red plates and tall black knot frame a sharp brow and small tusks. | Break up the even edge of the hair at her forehead. |
+| Mizzi | 7.5 | 7.4 | 7.5 | The green pendant, pursed lips and pale braids make a recognizable healer. | The temple locks hide too much ear and need more variation. |
+| Korr | 7.3 | 7.4 | 7.3 | Shaved lines follow the black crest and the high brow gives him a fierce stare. | Soften the square jaw corners and weather the mustard sash. |
+| Nix | 7.6 | 7.4 | 7.5 | Red temple braids, gold earrings and a teal mantle carry the color around the back. | The painted crest is longer and less orderly. |
+| Ghor | 7.5 | 7.8 | 7.6 | The stitched forehead, red skin and worn tusks stand out above the wolf pelt. | The fur separates into coarse clumps on the shoulders. |
+| Zetha | 7.7 | 7.6 | 7.7 | Her blue eyes, silver hair clasps and blue shield read clearly in a fighting pose. | Loosen the stiff knot and vary the long locks below it. |
+| Grib | 7.3 | 7.6 | 7.4 | The hooked nose, drooping ears and whiskers give this shaman his age. | The temple hair ends sharply and the beard hides much of his necklace. |
+| Veska | 7.7 | 7.5 | 7.6 | Gold sun ornaments and pale hair stand out against her green cloak. | The white waves are more regular than the windblown locks in the painting. |
+| Rhaz | 7.7 | 7.7 | 7.7 | Dark waves, a scarlet jaw and a high collar frame the tusks well from either side. | The short ears disappear under the hair at some angles. |
 | Naeris | 7.8 | 8.0 | 7.9 | Her green eyes stay distinct beneath the crown of thorns. Deep teal cloth frames her staff from behind. | The circlet catches more light than the blackened branches in the painting. |
 | Aelthorn | 7.6 | 7.7 | 7.6 | Dark red irises sit inside shadowed sockets. Silver locks with plain metal cuffs contrast with the crimson cloak. | His hair rises too high off the brow and the armor reads as copper in some views. |
 | King Aurelion | 8.2 | 8.1 | 8.2 | The original royal portrait gives him a broad jaw and mature features. Paired braids and gold branches frame the emerald wreath. | His crown is taller than in the painting and the white shoulder drape needs more volume. |
@@ -68,10 +68,10 @@ Run `npm run turntable` with the local game on port 5180 to reproduce the inspec
 | Haldra | 7.7 | 7.8 | 7.7 | The violet eyes and amethyst setting stand out even in profile. The white curls fill out the silhouette from behind. | Her painted curls spread further at the temples. The staff head still looks plain. |
 | Vorn | 7.8 | 7.4 | 7.6 | The cheek scar and orange beard sit below a dark, ridged pair of horns. | His red hair needs more volume at the sides and the cheek line is sharp. |
 | King Durgrim | 7.8 | 7.9 | 7.8 | The fitted eyes and nose bring the face closer to the painting. The engraved crown and deep red pelt stand out from every angle. | The beard still needs fuller, softer knots and more irregular waves below the ears. |
-| Bog Skulker | 8.0 | 8.2 | 8.1 | The sharp ears and narrow nose are legible above the dark scarf. | The leather needs more weathering along the edges. |
-| Skrit | 8.4 | 8.5 | 8.4 | The horned skull and green staff separate him from the other goblins. | The skull needs weathered cracks and finer teeth. |
-| Vorga | 8.5 | 8.6 | 8.5 | The curved horns, cheek tusks and purple shield hold up through a turn. | The cloak is missing some of the painted gold filigree. |
-| King Mardok | 8.7 | 9.0 | 8.8 | Gold edges pick out the iron crown points from behind. Bound locks frame the central garnet. | The painting has finer engraving along the band and shorter tusks. |
+| Bog Skulker | 7.1 | 7.6 | 7.3 | Yellow eyes, the long ears and a weathered face give him a distinct silhouette. | The dark cloak needs a thicker rolled scarf and the nose could be shorter. |
+| Skrit | 7.7 | 7.6 | 7.7 | Deep sockets in the ram skull, a pointed chin and a necklace of teeth frame the green stone. | Lighten the skull ridges to match the bone in the painting. |
+| Vorga | 7.6 | 7.3 | 7.5 | The amethyst circlet and earrings pick up the shield and plate colors. | The painted skin is warmer and the gold armor trim more ornate. |
+| King Mardok | 8.0 | 7.8 | 7.9 | The paired tusks, heavy scowl and iron crown carry through the turn to braids and an orange sun cloak. | Vary the height and spacing of the crown spikes. |
 | Veyr | 9.3 | 9.5 | 9.4 | Tapered flame horns, a black visor and glowing seams match the furnace colors in the painting. Flames rise from the staff and the cupped gauntlet. | The crown is more symmetrical than the tongues of fire in the portrait. |
 | Nivara | 9.2 | 9.4 | 9.3 | Faceted ice spires, silver temple locks and a revolving snow crystal give her a clear silhouette. | The rear locks still move as a group when she turns her head. |
 | Orren | 9.2 | 9.4 | 9.3 | Branched antlers frame the green visor. Leaf clusters now follow the shoulders and skirt, and the staff carries a coiling poison cloud. | The leaves are more regular than the moss and ivy in the painting. |
@@ -134,3 +134,9 @@ I reviewed heads and full figures at 45° intervals, intermediate angles, both p
 I compared all 14 dwarves against their illustrations on full turns, at eye level, from intermediate angles and in close-up. Durgrim already counted in Graphics 1. The [new reference sheets](karth-heads.md) supplied the twelve unhelmeted faces, with the original paintings supplying the king and Rune Warden. The stronger likenesses include Helvi, Magna and Durgrim. The beard roots and regularity of the plaits are still conspicuous in some profiles. The lower scores reflect the stricter portrait standard.
 
 I reviewed all 14 skill previews. The raised arms brought a large fur piece across the screen during Thorek’s and Vorn’s swings. I replaced it with articulated plate and replayed the swings. I checked the head turns with closed helmets on heroes 29 through 37. The final Blender scene reopened with 14 collections and 119 images.
+
+## Graphics 4 Cinderclan
+
+I compared the 14 goblins and hobgoblins with their illustrations on full turns, at eye level, between the main angles and in close-up. The [portrait studies](cinder-heads.md) supplied twelve faces. The other two came directly from the royal sheet. I reduced the tusks, corrected the eye line above the hooked noses, and gave the inner ears their own shading. Grib's hairline and Mardok's crown still look too regular.
+
+I reviewed all 14 skill previews and checked the ten recruitable heroes in closed helmets. The last pass moved the ends of the braids over the armor and cleared an extra collar on Rhaz. I checked Battle stance on desktop and touch and the royal defense at the Cinder Throne. The packed scene reopened in Blender with 14 collections and 121 images.

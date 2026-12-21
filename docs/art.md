@@ -125,6 +125,8 @@ The [painting log](realm-art.md) records the prompts and public paths for all 18
 
 See the [Karth portrait workshop](karth-heads.md) for all 14 dwarves, including the two new face studies, original helmet and crown paintings, braid guides and back views.
 
+See the [Cinderclan portrait workshop](cinder-heads.md) for all 14 goblins and hobgoblins, including the face studies, original paintings, ear and tusk profiles and helmet checks.
+
 Run Blender in background mode with `--factory-startup --python-exit-code 1 --python art/realms.py`. Append `-- 27 37 47` for selected GLBs. A full export also generates Lethwyn.blend, Karth.blend and Cinderclan.blend in .cache. Reopen them, check the packed images and review the exported turns before copying the packed scenes to art. The existing Company.blend owns the original humanoids. Ashwing.blend owns the dragon.
 
 The generator samples facial landmarks and projects the front armor, shield and clothing from the paintings. It builds the skull, ears, hair, regalia and articulated limbs procedurally. It shares the 15 pivots of the original company. The skeleton and mesh receive the same rest-pose transformation before export so combat can still rotate each joint. The short races have proportionally larger heads. The shoulder height, eye line and axe grip spacing follow those proportions in the browser.

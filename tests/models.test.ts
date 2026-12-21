@@ -39,9 +39,7 @@ async function scene(path: string) {
           : /^Complexion(Rowan|Isolde)/.test(image.name)
             ? [1024, 1024]
             : image.name?.startsWith("Complexion") &&
-                (id <= 18 ||
-                  realmUnit(id)?.race === "Elf" ||
-                  realmUnit(id)?.race === "Dwarf")
+                (id <= 18 || realmUnit(id))
               ? [768, 768]
               : [320, 320],
       );
@@ -106,6 +104,8 @@ test("all combatants have finite rest poses at game scale", async () => {
       if (id === 12) expected.push("Homespun", "Neckerchief");
       if (id === 15 || id === 18) expected.push("Cowl");
       if (id === 15) expected.push("BoneDread", "EnamelDread");
+      if (id === 57) expected.push("BoneSkrit", "EnamelSkrit");
+      if (id === 46) expected.push("EnamelGrib");
       if (realmUnit(id)) expected.push("Complexion", "Iris");
       if (![7, 14, 15, 18, 39, 44, 56, 60, 61, 62, 63, 65, 66, 67].includes(id))
         expected.push("Tresses");
@@ -157,8 +157,8 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     );
     expect(eyes?.material.map).toBeInstanceOf(Texture);
     const unit = realmUnit(id);
-    const dwarf = unit?.race === "Dwarf";
-    const fitted = unit?.race === "Elf" || dwarf;
+    const fitted = !!unit;
+    const broad = fitted && unit.race !== "Elf";
     if (fitted) {
       // The old exporter copied a single pair of eyes onto entire factions.
       const eyesPng = eyes!.material.map.userData.png;
@@ -179,6 +179,21 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
     expect(sockets.max.x).toBeCloseTo(-sockets.min.x, 5);
     const { position, uv } = face!.geometry.attributes;
     expect(uv.count).toBe(position.count);
+    if (unit?.race === "Goblin" || unit?.race === "Hobgoblin") {
+      // The old ears read just one color. UVs must span the concha
+      // shadow and the rim highlight on both sides of the skull.
+      for (const sign of [-1, 1]) {
+        const shades: number[] = [];
+        for (let i = 0; i < position.count; i++)
+          if (uv.getY(i) > 0.965 && sign * position.getX(i) > 0.12)
+            shades.push(uv.getX(i));
+        expect(shades.length, names[id]).toBeGreaterThan(400);
+        expect(
+          Math.max(...shades) - Math.min(...shades),
+          names[id],
+        ).toBeGreaterThan(0.38);
+      }
+    }
     // Eyebrow and lip adjustments must not fold the skin over itself.
     // Follow every front-facing column from the forehead into the chin.
     const columns = new Map<number, number[]>();
@@ -220,7 +235,7 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       expect(position.getX(front[i])).toBeGreaterThan(
         position.getX(front[i - 1]),
       );
-    expect(front.length).toBeGreaterThan(id <= 18 || fitted ? 110 : 50);
+    expect(front.length, names[id]).toBeGreaterThan(110);
     expect(eyeRow.length).toBeGreaterThan(30);
     if ([1, 3, 6, 9].includes(id) || (fitted && unit.stance === "seraph")) {
       // These portraits have tapered jaws. Check the exported geometry
@@ -235,10 +250,12 @@ test("open faces keep the original head height and evenly map both cheeks", asyn
       const halfWidth = (indices: number[]) =>
         Math.max(...indices.map((i) => Math.abs(position.getX(i)))) /
         (0.00265 * scale.head);
-      expect(halfWidth(eyeRow)).toBeLessThan(dwarf ? 37 : 34);
-      expect(halfWidth(eyeRow)).toBeGreaterThan(dwarf ? 34 : 31);
+      expect(halfWidth(eyeRow)).toBeLessThan(
+        unit?.race === "Dwarf" ? 37 : broad ? 37.5 : 34,
+      );
+      expect(halfWidth(eyeRow)).toBeGreaterThan(broad ? 34 : 31);
       expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeLessThan(
-        dwarf ? 0.9 : 0.86,
+        broad ? 0.9 : 0.86,
       );
       expect(halfWidth(jaw) / halfWidth(eyeRow)).toBeGreaterThan(0.7);
     }
