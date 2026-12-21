@@ -1,3 +1,10 @@
+import {
+  banners,
+  bannerBattle,
+  lostBanner,
+  trophy,
+  type LostBanner,
+} from "./lostBanners";
 import { awardJewel } from "../gems";
 import { awardHoard, isRing } from "../game";
 import {
@@ -389,6 +396,7 @@ import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
 export type World = {
   renown?: [RealmRecord, RealmRecord];
+  banners?: LostBanner[];
   fieldPlans?: FieldPlan[];
   roll?: Roll;
   bells?: Bells;
@@ -712,7 +720,10 @@ export function navigation(w: World, s: Side) {
   const supply = supplies(w, s);
   const supplied = provisioned(w, s, supply);
   const roads = borderRoads(w, s, board, winterRoads(w, board, allowed));
-  const tunnels = deepRoad(w, s, board) ?? tunnelLinks(w, board);
+  const lift = deepRoad(w, s, board),
+    trade = tunnelLinks(w, board);
+  const tunnels =
+    lift && trade ? new Map([...trade, ...lift]) : (lift ?? trade);
   const routes = search(
     board,
     p.position,
@@ -1295,6 +1306,8 @@ export function foes(w: World, challenge: Challenge) {
   if (w.bells?.risen.includes(at)) return [14, 13, 18, 14];
   if (villageWatch(w, attacker, at)) return [14, 12, 13, 18];
   if (v.fortified || castleTown(w.chapter, at)) return [14, 12, 13, 14];
+  const secret = bannerBattle(w, challenge);
+  if (secret) return [14, banners[secret.banner][0], ...c.guards.slice(0, 2)];
   if (v.kind === "P") return [14, c.guards[0], 13, 18];
   if (v.kind === "D") return [16];
   if (v.kind === "F")
@@ -1309,6 +1322,11 @@ export function difficulty(w: World, i: number) {
   if (holdingPrisoners(w, i)) return 3 + Number(w.veteran);
   if (siteBoss(w, i) !== undefined)
     return Math.min(20, 3 + w.chapter + week(w) + (w.veteran ? 3 : 0));
+  if (lostBanner(w, i))
+    return (
+      Math.min(20, Math.max(5, v.level + 2) + Math.min(7, week(w) - 1)) +
+      (w.veteran ? 3 : 0)
+    );
   if (w.road?.supply.flat().includes(i))
     return Math.max(v.level, 8 + week(w) + (w.veteran ? 3 : 0));
   if (v.fortified) return 4 + week(w) + w.chapter + (w.veteran ? 3 : 0);
@@ -1600,7 +1618,10 @@ export function makeBattle(
                 : guardLevel(w, challenge.underground!)
               : difficulty(w, at),
       boss:
-        challenge.drake !== undefined || type === "gate" || !!challenge.bell,
+        challenge.drake !== undefined ||
+        type === "gate" ||
+        !!challenge.bell ||
+        !!bannerBattle(w, challenge),
       defending: duel && attacker === 1,
       rival: duel ? { ...w.sides[1].save, team: lineup } : undefined,
       bonus: (id, friendly) => {
@@ -1897,6 +1918,9 @@ export function battleTitle(w: World, q: Challenge) {
     );
   const boss = hunting(w, q);
   if (boss !== undefined) return "Hunt · " + names[boss] + " · " + v.name;
+  const banner = bannerBattle(w, q);
+  if (banner)
+    return banners[banner.banner][1] + " · " + names[banners[banner.banner][0]];
   if (q.ambush) return "Forest ambush · " + locationName(w, q.at);
   if (q.escort) return "Caravan defense · " + locationName(w, q.at);
   if (q.type === "last") return "Last stand · " + v.name;
@@ -2133,6 +2157,10 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
     reward.item = trophy;
     return reward;
   }
+  const secret =
+    hunting(w, q) === undefined && !holdingPrisoners(w, at)
+      ? bannerBattle(w, q)
+      : undefined;
   const duel = rivalFight(w, q);
   spendFavour(w, q);
   const guards = defendingGate(w, q)
@@ -2455,15 +2483,22 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
       }
     }
   }
-  grantDrop(
-    w,
-    p,
-    at,
-    reward,
-    p.wins === 1,
-    q.underground,
-    q.type === "neutral" && hunt === undefined,
-  );
+  if (secret && attackingWin) {
+    const item = trophy(secret, victor);
+    save.gear.unshift(item);
+    reward.item = item.id;
+    reward.honour = "Lost banner · " + banners[secret.banner][1];
+    credit(w, victor, "commander", "banner-" + at, "Claimed " + item.regalia);
+  } else
+    grantDrop(
+      w,
+      p,
+      at,
+      reward,
+      p.wins === 1,
+      q.underground,
+      q.type === "neutral" && hunt === undefined,
+    );
   if (q.underground === undefined)
     note(w, leader(w, victor) + " prevailed at " + locationName(w, at) + ".");
   return reward;
@@ -2870,6 +2905,34 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
   return (at: number) =>
     Math.max(-35, Math.min(50, (from - distance(at)) * urgency));
 }
+// A rival needs to scout beyond the edge of its current territory to
+// find a specific venue or a western foothold. March to a real reachable
+// intermediate stop, with the same guards, visibility and pacts as the player.
+function expeditionGoal(w: World, nav: ReturnType<typeof navigation>) {
+  const r = w.renown?.[1];
+  if (!w.grand || !r || activeId(w.sides[1]) !== 0 || w.day < 4) return;
+  const targets: number[] = [];
+  if (r.opened.length < 3) {
+    if (r.floor < 10) targets.push(0);
+    if (r.best > 75) targets.push(1);
+    if (!r.chapters.includes(12)) targets.push(2, 3);
+  }
+  const sites = targets
+    .filter((i) => !r.discovered.includes(i))
+    .map((i) => landmarks(1)[i]);
+  if (r.opened.length === 3)
+    for (const i of [7, 8, 2, 3, 4, 5, 6])
+      if (!r.discovered.includes(i)) sites.push(landmarks(1)[i]);
+  if (r.opened.length === 5 && !palaceAccess(w, 1))
+    sites.push(exiles[1].seat, exiles[0].seat);
+  for (const id of sites) {
+    if (barred(w, 1, id) || protectedSite(w, 1, id)) continue;
+    if (nav.plan(id)?.steps.length) return id;
+    const next = approach(w, nav, id, 1);
+    if (next && next.kind !== "border" && nav.plan(next.at)?.steps.length)
+      return next.at;
+  }
+}
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
@@ -2958,7 +3021,11 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     const trip = nav.plan(step);
     if (trip) pathsTo.set(step, trip.steps);
   }
+  const expedition = expeditionGoal(w, nav);
+  if (expedition !== undefined && !pathsTo.has(expedition))
+    pathsTo.set(expedition, nav.plan(expedition)!.steps);
   const priority = (at: number) => {
+    if (at === expedition) return 420;
     if (at === strike && reclaim.length) return 950;
     if (at === strike && winsAtDawn(w, 0)) return 950;
     if (at === nav.trappedBy) return 500;
@@ -3320,11 +3387,27 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     const route =
       r.floor < 10
         ? [0, 2, 7, 3, 4, 8]
-        : r.chapters[0] < 12
+        : (w.grand ? !r.chapters.includes(12) : r.chapters[0] < 12)
           ? [2, 0, 7, 3, 4, 8]
           : r.floor < 30
             ? [0, 7, 3, 4, 8]
             : [7, 3, 4, 5, 6, 8, 0];
+    // An ally or a warring court can seal one entrance. Finish a different
+    // accessible book before spending three months climbing the Tower.
+    if (
+      w.grand &&
+      r.floor >= 10 &&
+      (!r.chapters.includes(12) ||
+        (r.floor >= 30 &&
+          r.opened.length === 3 &&
+          r.chapters.filter((n) => n === 12).length < 3))
+    ) {
+      const stories = [2, 3, 4, 5, 6].sort(
+        (a, b) => r.chapters[b - 2] - r.chapters[a - 2],
+      );
+      route.unshift(...stories);
+    }
+    if (w.grand && r.floor >= 30 && r.opened.length === 3) route.unshift(7, 8);
     const next = route.find(
       (i) => !restriction(w, 1, i) && (r.lost !== i || w.day % 3 === 0),
     );

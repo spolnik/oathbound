@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import { useRef } from "react";
 import {
   ChevronRight,
@@ -513,12 +514,15 @@ export function WinterWatch({ w, edit, locate }: Props) {
             <b>{saved}/2 safe</b>
           </div>
           <p>
-            Win without a siege. Light both towers on each route, defeat its
-            bridge watch and hold the village. Dispatch the sleds and defend the
-            crossing until dusk. A stranded convoy resumes when the road clears.
-            Light one beacon on each route for Shield and Counterattack at
-            Frosthaven. Dispatch the first sleds for Speed up and Regeneration
-            there. Both bonuses last two turns.
+            Win without a siege.{" "}
+            {dominionNeed(w) &&
+              "Open the Royal Dominion to claim victory once both villages are safe. "}
+            Light both towers on each route, defeat its bridge watch and hold
+            the village. Dispatch the sleds and defend the crossing until dusk.
+            A stranded convoy resumes when the road clears. Light one beacon on
+            each route for Shield and Counterattack at Frosthaven. Dispatch the
+            first sleds for Speed up and Regeneration there. Both bonuses last
+            two turns.
           </p>
           <div className="iceRoutes">
             {lanes.map((lane, k) => {

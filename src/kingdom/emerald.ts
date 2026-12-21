@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import type { World, Challenge } from "./world";
 import type { Place, Side } from "./realms";
 import type { Land } from "./land";
@@ -297,6 +298,7 @@ export function councilNeed(w: World) {
   if (pledged(w) !== 3) return "Secure all three pledges";
   if (!restored(w, e.tree)) return "Restore the Council Oak";
   if (!defenders(w)) return "Station a company at the oak";
+  return dominionNeed(w);
 }
 export function assemble(w: World) {
   if (

@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import type { Place, Side } from "./realms";
 import type { World } from "./world";
 import { grandMap, district } from "./grand";
@@ -240,7 +241,9 @@ export function frontierDawn(w: World, report: (s: string) => void) {
     delete c.campaignUntil;
     delete c.repulsed;
   }
-  const leader = ([0, 1] as const).find((s) => keepCount(w, s) >= 4);
+  const leader = ([0, 1] as const).find(
+    (s) => !dominionNeed(w, s) && keepCount(w, s) >= 4,
+  );
   if (c.leader !== leader) {
     if (c.dawns)
       report("The frontier oath is broken. The three dawns must begin again.");

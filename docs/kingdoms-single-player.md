@@ -1,6 +1,6 @@
 # Kingdoms · A single-player campaign overhaul
 
-Design and playtest targets for phases 18–26. See the [roadmap](../ROADMAP.md) for verified features. Classic is the default map size. Choose **Kingdoms → Customize → Grand** for the larger maps and branching construction. The King's Road also has an experimental war council in Grand.
+Design and playtest targets for phases 18–26. See the [roadmap](../ROADMAP.md) for verified features. [Grand Kingdoms](grand-kingdoms.md) is now the default. Choose **Kingdoms → Campaign size** for Classic, Wars of Renown, Grand or Epic. Customize still offers the earlier campaigns. The King's Road also has an experimental war council in Grand.
 
 Grand Blackwood adds [The buried bell](blackwood.md), a choice between breaking the curse and leading a survivors’ coalition into Briar Hold.
 

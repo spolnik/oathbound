@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import { useMemo, useState } from "react";
 import { Castle, Route, Swords, Flag } from "lucide-react";
 import { names } from "../game";
@@ -12,7 +13,12 @@ type Locate = (site: number, company?: number) => void;
 export function frontierWatch(w: World) {
   const ours = keepCount(w, 0),
     theirs = keepCount(w, 1);
-  const leader = ours >= 4 ? 0 : theirs >= 4 ? 1 : undefined;
+  const leader =
+    ours >= 4 && !dominionNeed(w)
+      ? 0
+      : theirs >= 4 && !dominionNeed(w, 1)
+        ? 1
+        : undefined;
   const dawns = w.marches?.leader === leader ? (w.marches?.dawns ?? 0) : 0;
   return { ours, theirs, leader, deadline: w.day + 3 - dawns };
 }
@@ -119,6 +125,8 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
           </>
         ) : (
           <>
+            {dominionNeed(w) &&
+              "Open the Royal Dominion to begin your countdown. "}
             Hold four keeps for three consecutive dawns. Your rival holds{" "}
             {theirs} of six. Campaign victories still apply.
           </>

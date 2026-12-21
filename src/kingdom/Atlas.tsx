@@ -1,3 +1,4 @@
+import { lostBanner, banners } from "./lostBanners";
 import {
   landmarks as warSites,
   boundaries,
@@ -1048,7 +1049,11 @@ export function Atlas({
             boundaries.map(
               (x, i) =>
                 i + 1 >= w.renown![0].opened.length && (
-                  <div className="warFrontier" key={i} style={{ left: x * tw }}>
+                  <div
+                    className="warFrontier"
+                    key={i}
+                    style={{ left: (x * tw * b.cols) / 105 }}
+                  >
                     {[0.18, 0.52, 0.83].map((y) => (
                       <span key={y} style={{ top: y * H }}>
                         {
@@ -1092,6 +1097,7 @@ export function Atlas({
               court = foreign === undefined ? undefined : w.sides[foreign];
             const guard = threatened(w, id),
               owner = v.owner;
+            const hiddenBanner = lostBanner(w, id);
             const goal = ash
               ? ashGoal(w, id)
               : v.kind === campaign[w.chapter].aim &&
@@ -1182,6 +1188,7 @@ export function Atlas({
                 data-important={
                   !!(
                     signature ||
+                    hiddenBanner ||
                     winterLane ||
                     (w.bells &&
                       (w.bells.shrines.includes(id) ||
@@ -1229,6 +1236,12 @@ export function Atlas({
                   >
                     <Crown size={16} /> {v.name}
                     {danger && " · At risk"}
+                  </span>
+                )}
+                {hiddenBanner && (
+                  <span className="lostPennon">
+                    <Crown size={13} />
+                    {banners[hiddenBanner.banner][1]}
                   </span>
                 )}
                 {ash && <AshMark w={w} id={id} />}

@@ -1,3 +1,4 @@
+import { newCampaign, formats, type CampaignScale } from "./grandKingdoms";
 import { DisplayOptions } from "../DisplayOptions";
 import { campaignFor, claims } from "./counterclaim";
 import { choices } from "./reign";
@@ -115,6 +116,9 @@ export function CampaignMap({
   browse: (open: boolean) => void;
   initial?: number;
 }) {
+  const [scale, resize] = useState<CampaignScale>("grand");
+  const [difficulty, setDifficulty] = useState(false);
+  const [unified, combine] = useState(false);
   const [id, select] = useState(initial ?? book.last ?? 0);
   const w = book.games[id],
     c = campaignFor(w ?? { chapter: id }),
@@ -150,6 +154,7 @@ export function CampaignMap({
     setCount(w?.sides.length ?? 2);
     setRules(choices(book.records[id] && !letter ? w?.reign : undefined));
     setGrand(w?.grand ?? !!letter);
+    combine(!!w?.renown);
     setEpic(w?.epic);
     setContest(w?.epic ? !!w.marches : true);
     hint("");
@@ -179,31 +184,24 @@ export function CampaignMap({
       replace(world);
     else open(remember(book, world, true), world.chapter);
   }
-  const war = () =>
-    begin(
-      charterWar(
-        startWorld(id, w?.veteran ?? false, false, native(id), w?.seed ?? ""),
-      ),
+  const play = () => {
+    if (!w) return begin(newCampaign(id, scale, difficulty));
+    if (w.winner === undefined || w.road?.terms === "unsigned")
+      return open(remember(book, w), id);
+    const replay = startWorld(
+      id,
+      !!w.veteran,
+      !!record,
+      readSociety(w, 0).house,
+      w.seed ?? "",
+      w.sides.length,
+      !!w.grand,
+      w.epic,
+      !!w.marches,
+      w.reign,
     );
-  const play = () =>
-    w && (w.winner === undefined || w.road?.terms === "unsigned")
-      ? open(remember(book, w), id)
-      : w?.renown
-        ? war()
-        : begin(
-            startWorld(
-              id,
-              w?.veteran ?? false,
-              !!record,
-              w ? readSociety(w, 0).house : native(id),
-              w?.seed ?? "",
-              w?.sides.length ?? 2,
-              w?.grand,
-              w?.epic,
-              !!w?.marches,
-              w?.reign,
-            ),
-          );
+    begin(w.renown ? charterWar(replay) : replay);
+  };
   return (
     <main className="kingdomList sixRealms">
       <nav>
@@ -279,13 +277,52 @@ export function CampaignMap({
                 <b>{names[c.enemy]}</b>
               </span>
             </div>
-            {w && w.winner === undefined ? (
-              <Dispatch w={w} />
+            {w ? (
+              w.winner === undefined ? (
+                <Dispatch w={w} />
+              ) : (
+                <div className="campaignExpect">
+                  {houses[readSociety(w, 0).house].name} ·{" "}
+                  {w.veteran ? "Veteran" : "Normal"} ·{" "}
+                  {w.epic
+                    ? "Epic"
+                    : w.grand
+                      ? "Grand"
+                      : w.renown
+                        ? "Wars of Renown"
+                        : "Classic"}
+                </div>
+              )
             ) : (
-              <div className="campaignExpect">
-                {w ? houses[readSociety(w, 0).house].name : c.faction} ·{" "}
-                {w?.veteran ? "Veteran" : "Normal"} ·{" "}
-                {w?.renown ? "Wars of Renown" : "About 5 weeks"}
+              <div className="bannerOptions">
+                <label>
+                  Campaign
+                  <select
+                    aria-label="Campaign size"
+                    value={scale}
+                    onChange={(e) => resize(e.target.value as CampaignScale)}
+                  >
+                    {Object.entries(formats).map(([key, [title]]) => (
+                      <option key={key} value={key}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Difficulty
+                  <select
+                    aria-label="Difficulty"
+                    value={difficulty ? "veteran" : "normal"}
+                    onChange={(e) =>
+                      setDifficulty(e.target.value === "veteran")
+                    }
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="veteran">Veteran</option>
+                  </select>
+                </label>
+                <span>{formats[scale][1]}</span>
               </div>
             )}
             {w?.reign && <p>Second Reign · {summaryOf(w.reign)}</p>}
@@ -305,16 +342,6 @@ export function CampaignMap({
                     : "Play again"
                 : "Begin campaign"}{" "}
               <ChevronRight size={18} />
-            </button>
-            <button className="warStart" onClick={war}>
-              <i className="rnBook" aria-hidden />
-              <span>
-                <b>Wars of Renown</b>
-                <small>
-                  5 {campaign[id].homeland} adventures · 15–21 weeks
-                </small>
-              </span>
-              <ChevronRight size={17} />
             </button>
             <button className="link" onClick={() => setup(id)}>
               <Settings2 size={16} />
@@ -397,6 +424,17 @@ export function CampaignMap({
                 <option value="epic">Epic · 14 regions · 247 sites</option>
               </select>
             </label>
+            {(grand || count === 2) && !rules.rival && (
+              <label className="unifiedRules">
+                <input
+                  type="checkbox"
+                  checked={unified}
+                  onChange={(e) => combine(e.target.checked)}
+                />{" "}
+                {grand ? "Grand Kingdoms" : "Wars of Renown"} · Reputation
+                borders, adventures, Tower, Arena and Underkeep
+              </label>
+            )}
             {epic && (
               <>
                 <label className="courtCount">
@@ -487,7 +525,7 @@ export function CampaignMap({
                 ))}
               </select>
             </label>
-            {record && (
+            {(record || (unified && (grand || count === 2))) && (
               <label>
                 <input
                   type="checkbox"
@@ -531,22 +569,25 @@ export function CampaignMap({
             </div>
             <button
               className="primary"
-              onClick={() =>
+              onClick={() => {
+                const run = startWorld(
+                  id,
+                  hard,
+                  !!record,
+                  house,
+                  seed.trim(),
+                  count,
+                  grand,
+                  epic,
+                  contest,
+                  rules,
+                );
                 begin(
-                  startWorld(
-                    id,
-                    hard,
-                    !!record,
-                    house,
-                    seed.trim(),
-                    count,
-                    grand,
-                    epic,
-                    contest,
-                    rules,
-                  ),
-                )
-              }
+                  (grand || count === 2) && unified && !rules.rival
+                    ? charterWar(run)
+                    : run,
+                );
+              }}
             >
               Raise the banner
             </button>

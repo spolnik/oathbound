@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import type { Challenge, World } from "./world";
 import type { Side } from "./realms";
 import type { FieldOrder } from "../combat";
@@ -225,6 +226,7 @@ export function rallyNeed(w: World) {
   if (activeClans(w).length < 2) return "Hold two sworn halls";
   if (c.voices < muster) return "Gather " + muster + " voices";
   if (w.map[belfry].owner !== 0) return "Hold the Bell House";
+  return dominionNeed(w);
 }
 export function rally(w: World) {
   if (!idle(w) || w.cinder!.rally || rallyNeed(w)) return false;

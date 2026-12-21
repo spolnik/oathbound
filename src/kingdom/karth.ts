@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import type { World, Challenge } from "./world";
 import type { Place, Side } from "./realms";
 import type { FieldOrder } from "../combat";
@@ -258,6 +259,7 @@ export function strikeNeed(w: World) {
   if (unionsReady(w) < 3) return "Guilds ready · " + unionsReady(w) + "/3";
   if (secured(w) < 2) return "Hold two switches";
   if (progress(w, "chains") < quota.chains) return "Break the remaining chains";
+  return dominionNeed(w);
 }
 export const canSiege = (w: World, s: Side) =>
   !w.karth || (s === 0 ? !!w.karth.cannon : royalForge(w) >= quota.royal);

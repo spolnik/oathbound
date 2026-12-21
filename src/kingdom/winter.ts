@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import { siegeHealth } from "./citadels";
 import type { World, Challenge } from "./world";
 import type { FieldOrder } from "../combat";
@@ -264,7 +265,7 @@ export function dusk(w: World) {
       note(w, name + " reached Frosthaven. +200 gems.");
     }
   }
-  if (winter.lanes.every((l) => l.stage === 3)) {
+  if (winter.lanes.every((l) => l.stage === 3) && !dominionNeed(w)) {
     winter.ending = "Exodus";
     w.winner = 0;
     note(

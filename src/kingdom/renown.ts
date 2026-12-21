@@ -1,3 +1,4 @@
+import { hideBanners, validBanners } from "./lostBanners";
 import { books, storyTitle } from "./campaignStories";
 import { ranks, names } from "../game";
 import { campaign, type Side } from "./realms";
@@ -97,7 +98,13 @@ export type RealmRecord = {
   lost?: number;
 };
 export function charterWar(w: World) {
-  if (w.grand || w.sides.length !== 2 || w.day !== 1 || w.renown) return w;
+  if (
+    w.mandate ||
+    (!w.grand && w.sides.length !== 2) ||
+    w.day !== 1 ||
+    w.renown
+  )
+    return w;
   function found(s: Side): RealmRecord {
     w.sides[s].save.xpCurve = "ironhold";
     return {
@@ -125,6 +132,13 @@ export function charterWar(w: World) {
     };
   }
   w.renown = [found(0), found(1)];
+  if (w.grand) w.banners = hideBanners(w);
+  // A rumour locates the entrance. Visiting it still requires a scouted road.
+  if (w.grand)
+    for (const side of [0, 1] as const) {
+      const p = w.sides[side];
+      p.seen = [...new Set([...p.seen, ...landmarks(side)])];
+    }
   w.log.unshift(
     "Day 1 · The mountain passes are sealed. Find the Tower and the Arena on your side of the river.",
   );
@@ -223,8 +237,8 @@ export function credit(
   updateBorders(w, s);
   return true;
 }
-export function district(x: number, s: Side) {
-  const distance = s ? 104 - x : x;
+export function district(x: number, s: Side, cols = 105) {
+  const distance = ((s ? cols - 1 - x : x) * 105) / cols;
   for (let i = 0; i < boundaries.length; i++)
     if (distance < boundaries[i]) return i;
   return 4;
@@ -232,23 +246,25 @@ export function district(x: number, s: Side) {
 export function barred(w: World, s: Side, id: number) {
   if (!w.renown) return false;
   const b = boardFor(w);
-  return district(b.at(id) % b.cols, s) >= w.renown[s].opened.length;
+  return district(b.at(id) % b.cols, s, b.cols) >= w.renown[s].opened.length;
 }
 export function borderRoads(w: World, s: Side, b: Land, allowed: Uint8Array) {
   const r = w.renown?.[s];
   if (!r || r.opened.length === 5) return allowed;
   const mask = allowed.slice();
   for (let k = 0; k < mask.length; k++)
-    if (district(k % b.cols, s) >= r.opened.length) mask[k] = 0;
+    if (district(k % b.cols, s, b.cols) >= r.opened.length) mask[k] = 0;
   return mask;
 }
 export function validWar(w: World) {
+  if (!validBanners(w)) return false;
   if (w.renown === undefined) return !w.pending?.trial;
   const count = (n: number, max: number) =>
     Number.isInteger(n) && n >= 0 && n <= max;
   if (
-    w.grand ||
-    w.sides.length !== 2 ||
+    w.mandate ||
+    w.sides.length < 2 ||
+    w.sides.length > (w.grand ? 8 : 2) ||
     !Array.isArray(w.renown) ||
     w.renown.length !== 2
   )

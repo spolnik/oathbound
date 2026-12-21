@@ -20,6 +20,7 @@ function button(page: Page, name: string | RegExp) {
 }
 async function begin(page: Page, i: number) {
   await page.locator(".paintedRealms button").nth(i).click();
+  await page.getByLabel("Campaign size").selectOption("classic");
   await button(page, "Begin campaign").click();
   await button(page, "Skip story").click();
   await expect(

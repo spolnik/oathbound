@@ -324,3 +324,40 @@
     font-size: clamp(10px, 3vw, 12px);
   }
 }
+
+.bannerOptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.bannerOptions label {
+  font: 600 11px Inter;
+  letter-spacing: 1.6px;
+  color: #d4b481;
+  text-transform: uppercase;
+  min-width: 0;
+}
+.bannerOptions select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  min-height: 40px;
+  padding: 7px 6px;
+  border: 1px solid #765d3b;
+  border-radius: 4px;
+  color: #f5e6ca;
+  background: #141c25;
+  font: 500 14px Inter;
+}
+.bannerOptions span {
+  grid-column: 1/-1;
+  color: #c5cfcd;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.unifiedRules {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #edd09f;
+}

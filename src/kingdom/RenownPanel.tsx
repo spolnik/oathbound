@@ -1,3 +1,4 @@
+import { banners } from "./lostBanners";
 import { InspectHeirloom } from "../Hoard";
 import { adventure, inherited, type Adventure } from "./campaignStories";
 import { heirloomIndex } from "./heirlooms";
@@ -839,7 +840,45 @@ export function RenownPanel({
             </div>
             <div className="rnPage" key={page}>
               {page < 0 ? (
-                <Ledger w={w} s={page === -1 ? 0 : 1} />
+                <>
+                  {page === -1 && w.banners && (
+                    <details className="lostLedger">
+                      <summary>
+                        Lost banners ·{" "}
+                        {w.banners.filter((b) => b.claimed === 0).length}/
+                        {w.banners.length} trophies
+                      </summary>
+                      <p>
+                        Scout ruins, shrines and war camps to find legendary
+                        champions. Only the first victor claims each weapon.
+                      </p>
+                      {w.banners
+                        .filter(
+                          (b) =>
+                            w.sides[0].seen.includes(b.at) ||
+                            b.claimed !== undefined,
+                        )
+                        .map((b) => (
+                          <button
+                            className="secondary"
+                            key={b.at}
+                            onClick={() => {
+                              show(undefined);
+                              locate(b.at);
+                            }}
+                          >
+                            {banners[b.banner][1]} ·{" "}
+                            {b.claimed === undefined
+                              ? w.map[b.at].name
+                              : b.claimed === 0
+                                ? "Yours"
+                                : "Rival"}
+                          </button>
+                        ))}
+                    </details>
+                  )}
+                  <Ledger w={w} s={page === -1 ? 0 : 1} />
+                </>
               ) : (
                 <Venue
                   {...{ w, edit }}

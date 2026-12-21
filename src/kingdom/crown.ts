@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import {
   cutImports,
   updateBreakout,
@@ -244,6 +245,7 @@ export function promiseSeat(w: World, s: Side, at: number, pay = true) {
 }
 export function proclaim(w: World, s: Side) {
   if (
+    dominionNeed(w, s) ||
     !w.road ||
     w.pending ||
     w.winner !== undefined ||
@@ -484,6 +486,7 @@ export function crownPriority(w: World, at: number) {
 }
 export function endFieldWar(w: World, s: Side, at?: number) {
   if (
+    dominionNeed(w, s) ||
     !w.road ||
     w.winner !== undefined ||
     at === undefined ||

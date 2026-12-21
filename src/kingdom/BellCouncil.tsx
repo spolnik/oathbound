@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import { useRef } from "react";
 import {
   Bell,
@@ -554,9 +555,10 @@ export function AtBell({
           {here && clear && lights(b) === 3 && learned(w).size === 3 ? (
             <button
               className="primary"
+              disabled={!!dominionNeed(w)}
               onClick={() => edit((n) => challengeBell(n))}
             >
-              Fight the king’s echo
+              {dominionNeed(w) ?? "Fight the king’s echo"}
             </button>
           ) : (
             <p>

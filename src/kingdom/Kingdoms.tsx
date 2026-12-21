@@ -1,3 +1,4 @@
+import { lostBanner, banners } from "./lostBanners";
 import { accordWins, campaignFor } from "./counterclaim";
 import {
   RivalCouncil,
@@ -1903,7 +1904,11 @@ function Destination({
     );
   })();
   if (barred(w, 0, selected)) {
-    const index = district(nav.board.at(selected) % nav.board.cols, 0);
+    const index = district(
+      nav.board.at(selected) % nav.board.cols,
+      0,
+      nav.board.cols,
+    );
     return (
       <section className="destination">
         <small>
@@ -1994,6 +1999,7 @@ function Destination({
   const type =
     encounter === "field" && !observed(w, 0, selected) ? undefined : encounter;
   const q = type ? { at: selected, attacker: 0 as const, type } : undefined;
+  const lost = known && lostBanner(w, selected);
   const opponents = q ? foes(w, q) : [];
   const loot = q ? rewards(w, q) : undefined;
   const visible = sight(w, 0).has(selected);
@@ -2052,6 +2058,17 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {lost && (
+        <div className="lostStory">
+          <small>Lost banner · {banners[lost.banner][1]}</small>
+          <p>{banners[lost.banner][5]}</p>
+          <strong>
+            Defeat {names[banners[lost.banner][0]]} for{" "}
+            {banners[lost.banner][2]} · Legendary ★5
+          </strong>
+          <p>First crown to win claims the weapon and 150 reputation.</p>
+        </div>
+      )}
       <FieldReport w={w} at={selected} changeCaptain={changeCaptain} />
       {capital && w.mandate && !w.reign?.trials.includes("foot") && (
         <p className="beaconReport">

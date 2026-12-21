@@ -603,6 +603,7 @@ export type Gear = {
   treasure?: TreasureKey;
   regalia?:
     | import("./kingdom/heirlooms").Heirloom[0]
+    | import("./kingdom/lostBanners").Trophy
     | "Meridian"
     | "Nightglass"
     | "Crown of Cinders"

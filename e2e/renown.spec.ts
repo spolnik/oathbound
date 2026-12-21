@@ -12,7 +12,8 @@ test("Wars of Renown · walk to a landmark, fight with the campaign team and res
     page.getByRole("button", { name, exact: typeof name === "string" }).click();
   await page.goto("/");
   await click("Kingdoms");
-  await click(/Wars of Renown/);
+  await page.getByLabel("Campaign size").selectOption("renown");
+  await click("Begin campaign");
   await click("Skip story");
   await expect(page.locator(".rnEntry")).toContainText("0 / 500");
   await click(/Reputation ·/);

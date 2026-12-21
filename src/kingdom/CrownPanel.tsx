@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import { campaignFor } from "./counterclaim";
 import { canFortify, fortify, fortCost, fortPrice } from "./warfare";
 import { CouncilRoutes } from "./CouncilRoutes";
@@ -574,11 +575,11 @@ export function CrownPanel({
             })}
           </div>
           <button
-            disabled={votes < 3 || !!c.ceremony}
+            disabled={votes < 3 || !!c.ceremony || !!dominionNeed(w)}
             className="primary"
             onClick={() => edit((next) => proclaim(next, 0))}
           >
-            Call the council · {votes}/3
+            {(votes >= 3 && dominionNeed(w)) || "Call the council"} · {votes}/3
           </button>
           <div className="orderEscorts">
             <h3>Delegate escorts</h3>

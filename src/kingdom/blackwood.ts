@@ -1,3 +1,4 @@
+import { dominionNeed } from "./dominion";
 import type { World, Challenge } from "./world";
 import { home, type Place } from "./realms";
 import { activeId } from "./armies";
@@ -209,6 +210,7 @@ export function challengeBell(w: World) {
   const b = w.bells;
   if (
     !b ||
+    dominionNeed(w) ||
     !here(w, b.source) ||
     lights(b) !== 3 ||
     learned(w).size < 3 ||

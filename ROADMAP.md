@@ -366,6 +366,13 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+### [Grand Kingdoms · phases 27–29](docs/grand-kingdoms.md)
+
+- [ ] Phase 27 · Bring reputation, nine expedition destinations and rival progression to Grand and Epic maps in all six realms. Preserve older games and check campaign starts, gates, route access, endings and save reloads.
+- [ ] Phase 27 · Make a fresh campaign simple to start. Add seeded secrets, legendary encounters and neutral powers. Check a 20–40 hour campaign with players.
+- [ ] Phase 28 · Build six world events with competing decisions, map consequences and rival responses. Give named commanders memories, rivalries, growth, gear and rematches.
+- [ ] Phase 29 · Give every knight branching specializations and skill gem sockets. Add risky corruption, boss-exclusive drops, 30 awakenings, visible equipment evolution and effects. Verify manual, automatic and AI battles.
+
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Keep Classic the default during Grand playtests.
 
 ## Next
