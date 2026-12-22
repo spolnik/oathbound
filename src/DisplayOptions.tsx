@@ -4,6 +4,8 @@ import { Check, Monitor, X } from "lucide-react";
 import {
   chooseDragonLighting,
   dragonLighting,
+  startInValley,
+  chooseValleyStart,
   chooseGraphics,
   graphics,
   presets,
@@ -24,6 +26,8 @@ const notes = {
 export function DisplayOptions({ compact = false }: { compact?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, set] = useState<Preset>();
+  const [valley, setValley] = useState(false);
+  const [valleySaved, saveValley] = useState(true);
   const [dragon, setDragon] = useState(false);
   const [dragonSaved, saveDragon] = useState(true);
   const [saved, persist] = useState(true);
@@ -36,6 +40,7 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
         onClick={() => {
           set(graphics());
           setDragon(dragonLighting());
+          setValley(startInValley());
           ref.current!.showModal();
         }}
       >
@@ -92,7 +97,23 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
                   ))}
                 </div>
               </div>
-              <label className="dragonLighting">
+              <label className="displayToggle">
+                <input
+                  type="checkbox"
+                  checked={valley}
+                  onChange={(event) => {
+                    const enabled = event.currentTarget.checked;
+                    setValley(enabled);
+                    saveValley(chooseValleyStart(enabled));
+                  }}
+                />
+                <span>
+                  <strong>Open campaigns in 3D</strong>
+                  Go straight to the valley on start or resume. Switch views on
+                  the map.
+                </span>
+              </label>
+              <label className="displayToggle dragonLighting">
                 <input
                   type="checkbox"
                   checked={dragon && !!navigator.gpu}
@@ -113,7 +134,7 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
               {hosted && <ArtDownloads />}
               <div className="displayFooter">
                 <p role="status">
-                  {saved && dragonSaved
+                  {saved && valleySaved && dragonSaved
                     ? "Saved in this browser."
                     : "Storage unavailable. Applies for this session."}{" "}
                   Changes apply when you open a scene.

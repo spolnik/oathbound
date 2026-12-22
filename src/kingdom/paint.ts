@@ -136,6 +136,12 @@ function dot(
   g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   g.fill();
 }
+const grain: typeof dot = (g, x, y, rx, ry, color) => {
+  const w = Math.sqrt(Math.PI) * rx,
+    h = Math.sqrt(Math.PI) * ry;
+  g.fillStyle = color;
+  g.fillRect(x - w / 2, y - h / 2, w, h);
+};
 function stroke(g: Context, width: number, color: string) {
   g.strokeStyle = color;
   g.lineWidth = width;
@@ -345,11 +351,15 @@ export function drawCountry(
     g.strokeStyle = col;
     for (const curve of curves) g.stroke(curve);
   }
+  // Gravel and grass on an Epic terrain texture are smaller than two
+  // pixels across. Keep their centres, area and alpha without tessellating
+  // a separate path per fleck. Denser textures retain ellipses.
+  const fleck = ratio <= 0.34 ? grain : dot;
   for (const [i, t] of b.surface.entries()) {
     const { x, y } = point(i);
     if (t === "road") {
       for (let j = 0; j < 116; j++)
-        dot(
+        fleck(
           g,
           x + (r() - 0.5) * 46,
           y + (r() - 0.5) * 43,
@@ -361,8 +371,8 @@ export function drawCountry(
       for (let j = 0; j < 4; j++) {
         const dx = x + (r() - 0.5) * tw,
           dy = y + (r() - 0.5) * th;
-        dot(g, dx, dy, 2.5, 1.3, "#1d241e66");
-        dot(
+        fleck(g, dx, dy, 2.5, 1.3, "#1d241e66");
+        fleck(
           g,
           dx - 1,
           dy - 1,
@@ -489,8 +499,8 @@ export function drawCountry(
       for (let i = 0; i < 14; i++) {
         const px = x + r() * 32 - 16,
           py = y + r() * 17 - 8;
-        dot(g, px, py, 1.6, 2, "#273c25");
-        dot(g, px, py - 2, r() + 0.65, 1, clr);
+        fleck(g, px, py, 1.6, 2, "#273c25");
+        fleck(g, px, py - 2, r() + 0.65, 1, clr);
       }
     }
   }

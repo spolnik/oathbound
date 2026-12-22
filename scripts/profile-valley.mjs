@@ -72,6 +72,8 @@ try {
   }, preset);
   const town = process.argv.includes("--town");
   const epic = process.argv.includes("--epic");
+  const direct = process.argv.includes("--direct");
+  if (direct && !epic) throw Error("--direct requires --epic");
   if (town && epic) throw Error("Choose one valley scenario");
   await page.goto("http://localhost:5181/" + (town || epic ? "" : "#wonders"));
   if (!town && !epic)
@@ -101,7 +103,18 @@ try {
       book.last = 0;
       await writeKingdoms(book);
     }, epic);
+    if (direct)
+      await page.evaluate(() =>
+        localStorage.setItem("oathbound.campaignView", "valley"),
+      );
     await page.reload();
+    await page.evaluate(() => {
+      document.addEventListener(
+        "click",
+        () => (window.resume = performance.now()),
+        { capture: true, once: true },
+      );
+    });
     await page
       .getByRole("button", { name: /^Continue ·/ })
       .first()
@@ -110,30 +123,47 @@ try {
   // Continue can still be painting the atlas when Playwright starts waiting
   // for the 3D control. Only the time after the delivered click measures
   // the transition the player experiences from a responsive map.
-  await page.evaluate(() => {
-    window.start = performance.now();
-    document.addEventListener(
-      "click",
-      () => {
-        window.clicked = performance.now();
-      },
-      { capture: true, once: true },
-    );
-  });
-  await click(town || epic ? "Explore in 3D" : "Challenge the court");
+  if (!direct) {
+    await page.evaluate(() => {
+      window.start = performance.now();
+      document.addEventListener(
+        "click",
+        () => {
+          window.clicked = performance.now();
+        },
+        { capture: true, once: true },
+      );
+    });
+    await click(town || epic ? "Explore in 3D" : "Challenge the court");
+  }
   const canvas = page.locator(".valleyWindow canvas[data-valley=ready]");
   await canvas.waitFor({ timeout: 30000 });
   console.log(
     preset,
     width,
     height,
-    await page.evaluate(() => {
+    await page.evaluate((direct) => {
+      const now = performance.now();
+      const elapsed = window.resume
+        ? { continueToReadyMs: Math.round(now - window.resume) }
+        : {};
+      if (direct) {
+        if (
+          !window.resume ||
+          performance
+            .getEntriesByType("resource")
+            .some((r) => r.name.includes("/atlas/wilds.webp"))
+        )
+          throw Error("Direct entry should bypass the painted map");
+        return elapsed;
+      }
       if (!window.clicked) throw Error("The entry click was never delivered");
       return {
+        ...elapsed,
         waitingForClickMs: Math.round(window.clicked - window.start),
-        clickToReadyMs: Math.round(performance.now() - window.clicked),
+        clickToReadyMs: Math.round(now - window.clicked),
       };
-    }),
+    }, direct),
   );
   async function sample(view) {
     await page.waitForTimeout(1400);

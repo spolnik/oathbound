@@ -140,8 +140,8 @@
     gap: 10px;
   }
   .displaySample .relicScene {
-    min-height: 185px;
-    height: 27dvh;
+    min-height: 128px;
+    height: 17dvh;
   }
   .modes button {
     padding: 9px 12px;
@@ -216,6 +216,7 @@
   background: none;
   padding: 0;
 }
+.displayToggle + .displayFooter,
 .artDownloads + .displayFooter {
   margin-top: 12px;
 }
@@ -226,7 +227,7 @@
   }
 }
 
-.displayOptions .dragonLighting {
+.displayOptions .displayToggle {
   margin-top: 14px;
   padding: 12px 14px;
   display: flex;
@@ -240,15 +241,23 @@
   color: #c3c4cb;
   cursor: pointer;
 }
-.dragonLighting input {
+.displayToggle input {
   flex: none;
   width: 18px;
   height: 18px;
   accent-color: var(--gold);
 }
-.dragonLighting strong {
+.displayToggle strong {
   display: block;
   margin-bottom: 3px;
   color: #f6debd;
   font-size: 14px;
+}
+
+@media (max-width: 620px) {
+  .displayOptions .displayToggle {
+    margin-top: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
 }

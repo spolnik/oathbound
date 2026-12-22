@@ -5,6 +5,8 @@ import {
   chooseGraphics,
   chooseDragonLighting,
   dragonLighting,
+  startInValley,
+  chooseValleyStart,
   presets,
   resolution,
   shadowSize,
@@ -96,4 +98,27 @@ test("Enhanced dragon lighting is opt-in and separate from quality, including se
   expect(dragonLighting()).toBe(false);
   expect(chooseDragonLighting(false)).toBe(true);
   expect(values.get("oathbound.dragonLighting")).toBe("webgl");
+});
+
+test("The valley start preference defaults to painted, survives blocked storage and stays independent of lighting", () => {
+  const values = new Map([
+    ["oathbound.campaignView", "obsolete"],
+    ["oathbound.dragonLighting", "webgpu"],
+  ]);
+  const store = {
+    getItem: (key: string) => values.get(key),
+    setItem: (key: string, value: string) => values.set(key, value),
+  };
+  vi.stubGlobal("localStorage", store);
+  expect(startInValley()).toBe(false);
+  expect(chooseValleyStart(true)).toBe(true);
+  expect(values.get("oathbound.campaignView")).toBe("valley");
+  expect(startInValley()).toBe(true);
+  expect(dragonLighting()).toBe(true);
+  vi.stubGlobal("localStorage", undefined);
+  expect(chooseValleyStart(false)).toBe(false);
+  vi.stubGlobal("localStorage", store);
+  expect(startInValley()).toBe(false);
+  expect(chooseValleyStart(false)).toBe(true);
+  expect(values.get("oathbound.campaignView")).toBe("painted");
 });

@@ -207,3 +207,84 @@ test("The dragon lighting preference persists separately and reports when WebGPU
   ).toBeVisible();
   await button(page, "Done").click();
 });
+
+for (const width of [1366, 390]) {
+  test(
+    "Open Epic directly in 3D and switch views at " + width,
+    async ({ page }) => {
+      test.setTimeout(80000);
+      const errors = errorsOn(page);
+      const click = (name: string) => button(page, name).click();
+      const maps: string[] = [];
+      page.on("request", (r) => {
+        if (r.url().includes("/atlas/wilds.webp")) maps.push(r.url());
+      });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      await page.goto("/");
+      await click("Graphics");
+      const option = page.getByRole("checkbox", {
+        name: /Open campaigns in 3D/,
+      });
+      await expect(option).not.toBeChecked();
+      await option.check();
+      await click("Performance");
+      if (process.env.REVIEW)
+        await page.screenshot({
+          path: ".cache/fast-start-" + width + ".jpg",
+          quality: 95,
+        });
+      await click("Done");
+      await click("Kingdoms");
+      await page.getByLabel("Campaign size").selectOption("epic");
+      await click("Begin campaign");
+      await expect(button(page, "Skip story")).toBeVisible();
+      await expect(
+        page.locator("canvas.country, .valleyWindow canvas"),
+      ).toHaveCount(0);
+      await click("Skip story");
+      const valley = page.locator(".valleyWindow canvas[data-valley=ready]");
+      const atlas = page.locator("canvas.country[data-terrain=ready]");
+      await expect(valley).toBeVisible({ timeout: 20000 });
+      await expect(valley).toHaveAttribute("data-graphics", "Performance");
+      await expect(atlas).toHaveCount(0);
+      await page.reload();
+      await page
+        .getByRole("button", { name: /^Continue ·/ })
+        .first()
+        .click();
+      await expect(valley).toBeVisible({ timeout: 20000 });
+      expect(maps).toEqual([]);
+      const meter = page.locator(".valleyMap .rideMeter");
+      const moves = await meter.innerText();
+      if (width === 390) await click("Painted map");
+      else
+        await valley.evaluate((el) =>
+          el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
+        );
+      await expect(atlas).toBeVisible({ timeout: 20000 });
+      expect(maps.length).toBeGreaterThan(0);
+      await click("Explore in 3D");
+      await expect(valley).toBeVisible({ timeout: 20000 });
+      await expect(meter).toHaveText(moves);
+      await click("End turn");
+      await expect(page.locator(".warTime")).toContainText("Day 2", {
+        timeout: 20000,
+      });
+      await expect(valley).toBeVisible({ timeout: 20000 });
+      await click("Campaigns");
+      await click("Graphics");
+      await expect(option).toBeChecked();
+      await option.uncheck();
+      await click("Done");
+      await page.reload();
+      await page
+        .getByRole("button", { name: /^Continue ·/ })
+        .first()
+        .click();
+      await expect(atlas).toBeVisible({ timeout: 20000 });
+      await expect(valley).toHaveCount(0);
+      await expect(page.locator(".warTime")).toContainText("Day 2");
+      expect(errors).toEqual([]);
+    },
+  );
+}

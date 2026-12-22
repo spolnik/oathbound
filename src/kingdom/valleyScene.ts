@@ -789,6 +789,9 @@ export function valleyScene(
       ground.dispose();
       disposeScene(scene);
       display.dispose();
+      // The next world snapshot can reuse this canvas. Restore pixel unpack
+      // flags before Three initializes its 3D textures on the same context.
+      if (!renderer.getContext().isContextLost()) renderer.resetState();
       renderer.dispose();
     },
   };

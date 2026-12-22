@@ -66,25 +66,36 @@ export function shadowSize(mode: Preset, original: number) {
       : original;
 }
 
-// Dragon lighting is independent of texture resolution. Opt in on this
-// device only. A blocked storage backend still allows a session preference.
-const dragonKey = "oathbound.dragonLighting";
-let temporaryDragon: boolean | undefined;
-export function dragonLighting() {
-  if (temporaryDragon !== undefined) return temporaryDragon;
-  try {
-    return localStorage.getItem(dragonKey) === "webgpu";
-  } catch {
-    return false;
-  }
+// Local display choices stay separate from save files and resolution.
+// A blocked storage backend still allows session preferences.
+function deviceToggle(key: string, on: string, off: string) {
+  let temporary: boolean | undefined;
+  return {
+    read() {
+      if (temporary !== undefined) return temporary;
+      try {
+        return localStorage.getItem(key) === on;
+      } catch {
+        return false;
+      }
+    },
+    write(enabled: boolean) {
+      try {
+        localStorage.setItem(key, enabled ? on : off);
+        temporary = undefined;
+        return true;
+      } catch {
+        temporary = enabled;
+        return false;
+      }
+    },
+  };
 }
-export function chooseDragonLighting(enabled: boolean) {
-  try {
-    localStorage.setItem(dragonKey, enabled ? "webgpu" : "webgl");
-    temporaryDragon = undefined;
-    return true;
-  } catch {
-    temporaryDragon = enabled;
-    return false;
-  }
-}
+
+export const { read: dragonLighting, write: chooseDragonLighting } =
+  deviceToggle("oathbound.dragonLighting", "webgpu", "webgl");
+export const { read: startInValley, write: chooseValleyStart } = deviceToggle(
+  "oathbound.campaignView",
+  "valley",
+  "painted",
+);

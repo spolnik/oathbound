@@ -86,6 +86,7 @@ import {
 } from "./town";
 
 import { useEffect, useRef, useState } from "react";
+import { startInValley } from "../graphics";
 import {
   ArrowLeft,
   Castle,
@@ -531,7 +532,9 @@ export function Realm({
     }
   }
   const [plan, changePlan] = useState<CityPlan>();
-  const [valley, setValley] = useState(river !== undefined);
+  const [valley, setValley] = useState(
+    () => river !== undefined || (!trial && startInValley()),
+  );
   const MapView = valley ? ValleyMap : Atlas;
   const renownPage = useRef<((i: number) => void) | null>(null);
   const [journey, ride] = useState<Journey & { contact?: number }>();
@@ -1275,7 +1278,7 @@ export function Realm({
                   </span>
                 </div>
               )}
-              {(tab === "Map" || (valley && parked === w)) && (
+              {!cinema && (tab === "Map" || (valley && parked === w)) && (
                 <MapView
                   shelved={tab !== "Map"}
                   planning={planning}

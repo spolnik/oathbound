@@ -188,3 +188,20 @@ Each interval covers 2.5 seconds after 1.4 seconds of settling. The original tim
 The profiler now timestamps the delivered click. In fresh Edge profiles, Balanced spent 3,794 ms waiting for the click and 1,001 ms between the click and the ready 3D canvas. Performance at phone dimensions took 2,832 ms and 791 ms respectively. The first interval includes Playwright waiting for a usable control. These are local samples, not a measured improvement to loading speed.
 
 A CPU sample during the combined transition showed work in the atlas terrain painter and rider renderer initialization. With the illustrated map settled first, the 3D transition alone took 1,061 ms. Shader program checks dominated the first WebGL frame in that sample. Profile both intervals when changing either renderer.
+
+### Direct 3D campaign entry
+
+In **Graphics**, enable **Open campaigns in 3D**. Starting or continuing a campaign now mounts the valley directly without first drawing the atlas, building the highlands or creating its rider renderer. The preference is optional and local to this browser. The ordinary painted view stays available through the folded map button and on WebGL failure. The opening story delays both renderers until it closes. Resetting the WebGL state when retiring a valley renderer prevents stale texture upload flags from leaking into the next snapshot on the same canvas.
+
+Run `node scripts/profile-valley.mjs Balanced 1366 840 --epic --direct`, then repeat without `--direct`. Use `Performance 390 844` for the narrow comparison. Each run uses a fresh Edge profile and the fully revealed Epic Irongate save. Timing starts at the delivered Continue click and ends when the 3D canvas reports ready. The manual path clicks Explore in 3D as soon as the control is available.
+
+| Local preset | Via painted map | Direct to valley | Direct p95 interval | Mean draws | Mean triangles | Buffer requests |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Balanced | 4,183 ms | 1,603 ms | 33.5 ms | 231 | 777,672 | 12.07 MiB |
+| Performance at phone dimensions | 3,847 ms | 1,390 ms | 33.5 ms | 125 | 424,113 | 10.00 MiB |
+
+Both direct runs submitted 75 frames in 2.5 seconds, zero behind Diplomacy and 75 on return. The profiler checks for requests for the atlas forest sheet during direct entry. These individual measurements cover WebGL submissions on desktop. They do not predict performance on a physical phone.
+
+On Epic's reduced terrain texture, gravel and grass flecks less than two pixels wide use area-matched rectangular fills in place of ellipse paths. This keeps the seeded locations, sizes and colors. Antialiasing differs slightly. Denser terrain, the artwork layers and 3D geometry are unchanged. In a separate three-run comparison at 1366 × 840 with reduced motion, median Continue to painted terrain ready fell from 3,729 to 2,881 ms. The two paths above use the updated painted map.
+
+A separate Balanced WebGPU 4× Ashwing run at 1366 × 840 after the display menu change recorded 3,767 ms to the first move. Auto submitted 2,155 frames over 36.1 seconds with 16.7 ms median and 16.8 ms p95. Two gaps exceeded 50 ms, the longest at 100.1 ms. The detailed trace reported zero new pipelines during Auto, 756 mean draws, 2,788,149 mean triangles per frame and 41.6 MiB peak tracked buffer allocations. Investigate those gaps independently from map entry.
