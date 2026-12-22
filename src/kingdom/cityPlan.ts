@@ -34,7 +34,7 @@ export function cityOrder(w: World, id: number) {
     remaining = plan.required - finishedAtTier(p);
   const missing = lot.available && !lot.active ? shortfalls(w, lot) : [];
   const label = lot.active
-    ? lot.complete
+    ? lot.complete && !p.work?.district
       ? "Upgrading"
       : "Building"
     : lot.level === 3

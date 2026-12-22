@@ -91,6 +91,7 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
+  if ("strikeClip" in k) k.strikeClip?.(p, 0.6 + 0.4 * intensity);
   const m = motif(id, skill);
   if (m) gesture(k, id, p, m);
   const [style, bend, coil, lean, step, flair] = motions[id];

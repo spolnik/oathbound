@@ -215,9 +215,11 @@ export function endingScript(w: World, scene: number) {
       "The watchfires burn through the rain. At sunrise a fourth flame answers from the hills. By noon the frontier riders have carried your writ to the capital.",
       "We left a chair for their king. He came on foot, with his seal in his hand.",
     ];
-  if (w.marches?.winner === 1 && scene === 4)
+  if (w.marches?.winner !== undefined && w.marches.winner > 0 && scene === 4)
     return [
-      "The last watch",
+      w.marches.winner > 1
+        ? w.sides[w.marches.winner].court!.name + " · The last watch"
+        : "The last watch",
       "The last rider arrives from the frontier with an empty saddle behind him. Four gates have sworn to your rival.",
       "At first light, even the ferrymen turned us back.",
     ];

@@ -491,8 +491,9 @@ export function CampaignMap({
                 </label>
                 {contest && (
                   <p className="epicTip">
-                    You or your main rival can also win by holding four of six
-                    frontier keeps for three consecutive dawns.
+                    Any kingdom can win by holding four of six frontier keeps
+                    for three consecutive dawns. Independent courts need 12
+                    victories and their capital.
                   </p>
                 )}
               </>

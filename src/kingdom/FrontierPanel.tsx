@@ -3,7 +3,14 @@ import { useMemo, useState } from "react";
 import { Castle, Route, Swords, Flag } from "lucide-react";
 import { names } from "../game";
 import { activeId, armies, selectArmy } from "./armies";
-import { frontierOffensive, keepCount, marches, winsAtDawn } from "./epic";
+import {
+  frontierOffensive,
+  frontierLeader,
+  courtWins,
+  keepCount,
+  marches,
+  winsAtDawn,
+} from "./epic";
 import { keepThreat, scoutReach } from "./exposure";
 import { pact } from "./pacts";
 import { navigation, type World } from "./world";
@@ -13,12 +20,7 @@ type Locate = (site: number, company?: number) => void;
 export function frontierWatch(w: World) {
   const ours = keepCount(w, 0),
     theirs = keepCount(w, 1);
-  const leader =
-    ours >= 4 && !dominionNeed(w)
-      ? 0
-      : theirs >= 4 && !dominionNeed(w, 1)
-        ? 1
-        : undefined;
+  const leader = frontierLeader(w);
   const dawns = w.marches?.leader === leader ? (w.marches?.dawns ?? 0) : 0;
   return { ours, theirs, leader, deadline: w.day + 3 - dawns };
 }
@@ -41,9 +43,9 @@ export function frontierRoutes(w: World) {
   // Never advise an irrelevant attack when our own victory is imminent.
   const shift = leader === undefined && frontierOffensive(w);
   const targets = [
-    ...(leader === 1 ? [] : threats.keys()),
-    ...(leader === 1 || shift
-      ? keeps.filter((at) => w.map[at].owner === 1)
+    ...(leader ? [] : threats.keys()),
+    ...(leader || shift
+      ? keeps.filter((at) => w.map[at].owner === (leader ?? 1))
       : []),
   ];
   const routes = targets.length
@@ -55,7 +57,10 @@ export function frontierRoutes(w: World) {
           const chart = current ? nav : navigation(copy, 0);
           return targets.flatMap((at) => {
             const plan = chart.plan(at);
-            const attack = w.map[at].owner === 1;
+            const owner = w.map[at].owner;
+            if (owner === null) return [];
+            const attack = owner !== 0;
+            if (attack && pact(w, 0, owner).status !== "War") return [];
             const lastDay = !attack
               ? w.day
               : shift
@@ -82,8 +87,10 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
   const report = useMemo(() => frontierRoutes(w), [w]);
   const { ours, theirs, leader, deadline } = frontierWatch(w);
   const shift = frontierOffensive(w);
-  const treaty = pact(w, 0, 1);
-  const needed = theirs - 3;
+  const treaty = pact(w, 0, leader || 1);
+  const needed = keepCount(w, leader || 1) - 3;
+  const rival =
+    leader && leader >= 2 ? w.sides[leader].court!.name : "the rival";
   const protectedKeeps = w.marches!.sites.filter((id) => {
     const owner = w.map[id].owner;
     return owner !== null && owner !== 0 && pact(w, 0, owner).status !== "War";
@@ -103,7 +110,15 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
         </section>
       )}
       <p>
-        {leader === 1 ? (
+        {leader && leader >= 2 ? (
+          <>
+            Take{" "}
+            <b>
+              {needed} {needed === 1 ? "keep" : "keeps"}
+            </b>{" "}
+            from {rival} before dawn on day {deadline} to stop their victory.
+          </>
+        ) : leader === 1 ? (
           <>
             Take{" "}
             <b>
@@ -118,7 +133,7 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
           </>
         ) : w.marches!.dawns ? (
           <>
-            {w.marches!.leader === 1
+            {(w.marches!.leader ?? 0) > 0
               ? "Keep the rival below four until dawn to break their streak."
               : "Recover your fourth keep before dawn to save your streak."}{" "}
             You hold {ours}, rival {theirs}.
@@ -132,6 +147,31 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
           </>
         )}
       </p>
+      {w.sides.length > 2 && (
+        <section className="marchCourts" aria-label="Independent courts">
+          <b>Independent courts</b>
+          <p>
+            Each needs its capital, {courtWins} victories and four keeps for
+            three dawns.
+          </p>
+          {w.sides.slice(2).map(
+            (p, i) =>
+              p.court &&
+              !p.court.fallen && (
+                <div
+                  key={i}
+                  style={{ borderLeft: "3px solid " + p.court.color }}
+                >
+                  <span>{p.court.name}</span>
+                  <b>
+                    {p.wins < courtWins ? p.wins + "/" + courtWins : p.wins}{" "}
+                    wins · {keepCount(w, i + 2)}/4 keeps
+                  </b>
+                </div>
+              ),
+          )}
+        </section>
+      )}
       {protectedKeeps > 2 && (
         <p className="keepBlocked">
           {protectedKeeps} keeps are protected by treaties or neutral borders.
@@ -159,7 +199,7 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
             </button>
           ),
       )}
-      {leader === 1 && report && !report.fastest ? (
+      {!!leader && report && !report.fastest ? (
         <p className="keepBlocked">
           {treaty.status !== "War"
             ? treaty.status +
@@ -222,7 +262,7 @@ function KeepOrders({ w, locate }: { w: World; locate: Locate }) {
 
 export function FrontierPanel({ w, locate }: { w: World; locate: Locate }) {
   const { ours, leader } = frontierWatch(w);
-  const urgent = winsAtDawn(w, 1);
+  const urgent = !!leader && winsAtDawn(w, leader);
   const shift = frontierOffensive(w);
   const [expanded, expand] = useState(leader !== undefined || shift);
   return (
@@ -243,7 +283,13 @@ export function FrontierPanel({ w, locate }: { w: World; locate: Locate }) {
           );
         }}
       >
-        {urgent ? (
+        {leader && leader >= 2 ? (
+          urgent ? (
+            "Stop " + w.sides[leader].court!.name + " by dawn"
+          ) : (
+            w.sides[leader].court!.name + " leads"
+          )
+        ) : urgent ? (
           "Stop rival by dawn"
         ) : leader === 1 ? (
           "Break their hold"

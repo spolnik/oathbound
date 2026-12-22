@@ -6,6 +6,7 @@ export type WardArt = {
   background: HTMLImageElement;
   buildings: HTMLImageElement;
   regions: Regions;
+  academy?: HTMLImageElement;
   name: string;
 };
 async function image(name: string) {
@@ -16,7 +17,7 @@ async function image(name: string) {
 }
 async function load(chapter: number, city: number): Promise<WardArt> {
   const name = districts(city);
-  const [background, buildings, tiles] = await Promise.all([
+  const [background, buildings, tiles, academy] = await Promise.all([
     image(backdrop(chapter)),
     image(name),
     city === 0
@@ -25,6 +26,7 @@ async function load(chapter: number, city: number): Promise<WardArt> {
           if (!r.ok) throw Error("Missing capital layout");
           return (await r.json()) as Regions;
         }),
+    image(styles[city].name + "-academy").catch(() => undefined),
   ]);
   for (const key of Object.keys(regions)) {
     const tile = (tiles as Regions)[key];
@@ -37,7 +39,13 @@ async function load(chapter: number, city: number): Promise<WardArt> {
     )
       throw Error("Invalid capital tile " + key);
   }
-  return { background, buildings, regions: tiles, name: styles[city].name };
+  return {
+    background,
+    buildings,
+    academy,
+    regions: tiles,
+    name: styles[city].name,
+  };
 }
 
 // Share the map's decoded layers with the illustrated castle, but release

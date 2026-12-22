@@ -328,7 +328,7 @@ export function capitalScene(
       start = performance.now();
       selected = plot;
       zoom = plot === -1 ? 1 : plot === 6 ? 1 : width <= 680 ? 2.45 : 2.16;
-      yaw = plot === -1 ? 0.17 : 0.31;
+      yaw = plot === -1 ? 0.17 : plot === 4 ? -0.69 : 0.31;
       pitch = plot === -1 ? 0.75 : plot === 6 ? 0.84 : 0.68;
       dirty = true;
     },

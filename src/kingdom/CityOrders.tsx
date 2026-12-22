@@ -22,6 +22,8 @@ import {
   TreePine,
   Mountain,
 } from "lucide-react";
+import { DistrictChoice } from "./DistrictChoice";
+import { academyId } from "./academy";
 import { capitalPlots, keepPlot } from "./capital";
 import { cityOrder, type CityPlan, type PlanChange } from "./cityPlan";
 import { build, hireBuilders, laborCost, type World } from "./world";
@@ -172,6 +174,14 @@ export function CityOrders({
         </strong>
         {extra && <strong>{extra}</strong>}
       </div>
+      {id === academyId && !lot.active && (
+        <DistrictChoice
+          w={w}
+          edit={edit}
+          compact
+          onBuild={() => change({ id, close: true })}
+        />
+      )}
       {lot.active && work ? (
         <div className="cityWork" role="status">
           <b>
@@ -264,7 +274,7 @@ export function CityOrders({
           <ChevronRight size={14} />
         </button>
       )}
-      {!keep && !lot.available && lot.level < 3 && (
+      {!keep && !lot.active && !lot.available && lot.level < 3 && (
         <button
           className="secondary"
           onClick={() => change({ id: keepId, close: true })}

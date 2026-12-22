@@ -376,7 +376,32 @@
   line-height: 1.4;
 }
 .embassies .keepTerms b {
-  display:block;
-  color:#efd197;
+  display: block;
+  color: #efd197;
   margin-bottom: 4px;
+}
+
+.marchCourts {
+  margin: 10px 0;
+  padding: 10px;
+  background: #0b1421;
+  border: 1px solid #d5b87d38;
+  border-radius: 4px;
+}
+.marchCourts > b {
+  color: #f3cc89;
+}
+.marchCourts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 4px 6px;
+  margin-top: 4px;
+}
+.marchCourts > div b {
+  font-weight: 500;
+  color: #e3c18d;
 }

@@ -1,3 +1,5 @@
+import type { Path as DistrictPath } from "./traditions";
+import { academies, academyId, commissionDistrict } from "./academy";
 import {
   classicWar,
   commissionWonder,
@@ -60,6 +62,7 @@ import {
 } from "./reign";
 import {
   frontierDawn,
+  frontierLeader,
   frontierOffensive,
   repelSiege,
   winsAtDawn,
@@ -340,7 +343,7 @@ export type Lord = {
   built: number[];
   castleTier?: number;
   upgrades?: Record<number, number>;
-  work?: { id: number; ready: number };
+  work?: { id: number; ready: number; district?: DistrictPath };
   hurt: Record<number, number>;
   defeatedOn?: Record<number, number>;
   wins: number;
@@ -480,7 +483,7 @@ export type World = {
   council?: Council;
   pending?: Challenge;
   rivalQueue?: number[];
-  winner?: Side;
+  winner?: number;
   log: string[];
   patrols: number[];
   // Extra sites use existing terrain IDs, keeping old route and save keys valid.
@@ -1197,6 +1200,10 @@ export function daily(w: World, s: Side) {
       12 * count("T") + 4 * local("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
     xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
+  if (p.society?.district === "civic") {
+    const c = academies[p.society.house].civic;
+    income[c.goods] += c.amount * (buildingLevel(p, academyId) + count(c.site));
+  }
   if (!s && w.reign?.trials.includes("levy"))
     income.gold = Math.floor(income.gold * 0.75);
   income.gold = Math.max(0, income.gold + eventIncome(w, s));
@@ -2715,7 +2722,15 @@ function* upkeep(w: World) {
   for (const s of [0, 1] as const) {
     const p = w.sides[s],
       save = p.save;
-    if (p.work && p.work.ready <= w.day) {
+    if (p.work?.district && p.work.ready <= w.day) {
+      const e = society(w, s);
+      e.district = p.work.district;
+      note(
+        w,
+        leader(w, s) + " opened " + academies[e.house][e.district].name + ".",
+      );
+      delete p.work;
+    } else if (p.work && p.work.ready <= w.day) {
       const id = p.work.id,
         { target, name } = project(p, id);
       if (id === keepId) p.castleTier = target;
@@ -2790,6 +2805,7 @@ function* upkeep(w: World) {
   wonderDawn(w);
   if (w.winner !== undefined) return;
   frontierDawn(w, (t) => note(w, t));
+  if (w.winner !== undefined) return;
   mandateDawn(w, (t) => note(w, t));
   if (w.winner === undefined) successionDawn(w, (t) => note(w, t));
   if (monday && w.grand) writeDispatch(w, supplies(w, 0).isolated);
@@ -2855,6 +2871,25 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     if (!p.branches?.[c.id])
       specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
   const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
+  // Finish the core economy first. A ruler under pressure favors battlefield support.
+  if (
+    p.society?.tradition &&
+    !p.society.district &&
+    !p.work &&
+    save.gold >= 700 &&
+    p.wood >= 8 &&
+    p.stone >= 8 &&
+    !project(p, keepId).available
+  ) {
+    const threat = w.sides[other(s)].wins > p.wins + 1;
+    const source = academies[p.society.house].civic.site;
+    const productive = w.map.some((v) => v.owner === s && v.kind === source);
+    commissionDistrict(
+      w,
+      s,
+      threat ? "martial" : productive ? "civic" : p.society.tradition.path,
+    );
+  }
   const nextBuild = (w.grand ? [keepId, ...order] : [...order, keepId]).find(
     (i) => (i !== keepId || keepTier(p) < keepLimit) && project(p, i).available,
   );
@@ -2928,13 +2963,18 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     Math.min(...enemies.map((a) => range(b.at(a.position), b.at(id), b.cols)));
   if (danger(home[s]) <= 20 && !p.garrison?.length && w.day > 7) {
     const guard = reserves(p);
-    if (!fieldAttrition(w)) p.garrison = guard.slice(0, 4);
+    if (!fieldAttrition(w) && !classicWar(w)) p.garrison = guard.slice(0, 4);
     else {
       // A posted squad replaces the entire gate militia, even if only one knight is sent.
       const best = guard
         .sort((a, b) => guardRating(w, s, b) - guardRating(w, s, a))
         .slice(0, 4);
-      if (matchesMilitia(w, s, best)) p.garrison = best;
+      if (
+        classicWar(w) && !fieldAttrition(w)
+          ? best.length === 4
+          : matchesMilitia(w, s, best)
+      )
+        p.garrison = best;
     }
   }
   if (
@@ -3161,7 +3201,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     );
   const escorts = relief ? [] : escortTargets(w, 1);
   const fromBlockade = relief ? distanceToBlockade(p.position) : 0;
-  const contested = keepCount(w, 0) >= 4;
+  const claimant = frontierLeader(w) ?? 0;
+  const contested = claimant !== 1 && keepCount(w, claimant) >= 4;
   const offensive = frontierOffensive(w);
   const reclaim = canRatify(w)
     ? w.mandate!.sites.filter(
@@ -3178,7 +3219,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           .filter(
             (i) =>
               w.map[i].owner !== 1 &&
-              (!contested || w.map[i].owner === 0) &&
+              (!contested || w.map[i].owner === claimant) &&
               !protectedSite(w, 1, i),
           )
           .sort(
@@ -3228,7 +3269,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (at === marchOn && w.wonder) return 900;
     if (at === marchOn && at !== home[0]) return 146;
     if (at === strike && reclaim.length) return 950;
-    if (at === strike && winsAtDawn(w, 0)) return 950;
+    if (at === strike && winsAtDawn(w, claimant)) return 950;
     if (at === nav.trappedBy) return 500;
     const enemy = companyAt(w.sides[0], at);
     if (
@@ -3327,11 +3368,16 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
         w.grand && !type && !goal && !unclaimed && !frontier && v.owner !== 0;
       const skirmish =
         classic && !pressing && type === "neutral" && danger <= level + 3;
-      const training = skirmish
-        ? nav.dist[nav.board.at(at)] <= left(p)
-          ? 32
-          : 12
-        : 0;
+      // A town seal is little help if the army has no battle experience.
+      // Favor an attainable fight this turn while still short of the siege quota.
+      const closeFight = skirmish && nav.dist[nav.board.at(at)] <= left(p);
+      const training = closeFight
+        ? p.wins < siegeWins(w, 1) && p.wins <= w.sides[0].wins && !tough
+          ? 65
+          : 32
+        : skirmish
+          ? 12
+          : 0;
       const value =
         type === "gate"
           ? w.road && activeId(p) !== 0 && !cutRoads(w, 0).length
@@ -3698,6 +3744,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (
     w.day % 2 === 0 &&
     w.day <= musterUntil &&
+    !(classicWar(w) && w.sides[0].wins > 0) &&
     !winsAtDawn(w, 0) &&
     !canRatify(w)
   ) {

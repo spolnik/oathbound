@@ -27,16 +27,22 @@ test("Play the trial through the vault and inspect the spoils", async ({
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await speed.click();
   await speed.click();
-  await expect(page.getByText(/Phase 1 .*Wing sweep/)).toBeVisible({
+  // The third strike covers the entire vault. A regular wing sweep begins only in phase two.
+  await expect(
+    page.getByText(/Phase 1 .*Vault inferno .*No safe hex/),
+  ).toBeVisible({
     timeout: 55000,
   });
   await expect(page.locator("canvas[data-flight=true]")).toBeVisible({
     timeout: 24000,
   });
   await page.screenshot({ path: ".cache/vault-flight.jpg" });
-  await expect(page.locator(".prophecy")).toContainText("Phase 2", {
-    timeout: 72000,
-  });
+  await expect(page.locator(".prophecy")).toContainText(
+    /Phase 2 .*Wing sweep/,
+    {
+      timeout: 72000,
+    },
+  );
   await page.screenshot({ path: ".cache/vault-late.jpg" });
   await expect(page.getByRole("heading", { name: "Coalheart" })).toBeVisible({
     timeout: 95000,

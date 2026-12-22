@@ -226,6 +226,7 @@ import {
 } from "./world";
 import { ValleyMap } from "./ValleyMap";
 import { Atlas, type Journey } from "./Atlas";
+import { DistrictChoice } from "./DistrictChoice";
 import { CastleView } from "./CastleView";
 import { WorkshopBook } from "./Workshop";
 import { CityOrders } from "./CityOrders";
@@ -769,35 +770,37 @@ export function Realm({
                   ? "The expedition failed. Your company stayed in place and has used its dispatch."
                   : result.replay
                     ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
-                    : w.winner === 1
-                      ? w.marches?.winner === 1
-                        ? "Four frontier keeps have sworn to your rival."
-                        : w.road?.ending === "Surrender"
-                          ? "Your relief company has fallen. Ironhold surrenders."
-                          : w.road?.ending === "Coronation"
-                            ? "The council has crowned your rival."
-                            : "The rival army has claimed your capital."
-                      : pending?.type === "last"
-                        ? "The gates have fallen. Your marching party returns to defend the keep."
-                        : reward?.routed
-                          ? (reward.routed.regroup
-                              ? "Two field defeats in seven days. Your company regrouped at "
-                              : "Your company fell back to ") +
-                            w.map[reward.routed.at].name +
-                            "." +
-                            (reward.routed.lost
-                              ? " Gear lost · " +
-                                reward.routed.lost +
-                                " · Replacements fitted · " +
-                                reward.routed.fitted +
-                                "."
-                              : "") +
-                            (p.nextRally && p.nextRally > w.day
-                              ? " The next rally is available on day " +
-                                p.nextRally +
-                                "."
-                              : "")
-                          : "Your company retreats to the capital. The fallen will recover."}
+                    : w.winner !== undefined && w.winner >= 2
+                      ? nameOf(w, w.winner) + " has claimed the frontier."
+                      : w.winner === 1
+                        ? w.marches?.winner === 1
+                          ? "Four frontier keeps have sworn to your rival."
+                          : w.road?.ending === "Surrender"
+                            ? "Your relief company has fallen. Ironhold surrenders."
+                            : w.road?.ending === "Coronation"
+                              ? "The council has crowned your rival."
+                              : "The rival army has claimed your capital."
+                        : pending?.type === "last"
+                          ? "The gates have fallen. Your marching party returns to defend the keep."
+                          : reward?.routed
+                            ? (reward.routed.regroup
+                                ? "Two field defeats in seven days. Your company regrouped at "
+                                : "Your company fell back to ") +
+                              w.map[reward.routed.at].name +
+                              "." +
+                              (reward.routed.lost
+                                ? " Gear lost · " +
+                                  reward.routed.lost +
+                                  " · Replacements fitted · " +
+                                  reward.routed.fitted +
+                                  "."
+                                : "") +
+                              (p.nextRally && p.nextRally > w.day
+                                ? " The next rally is available on day " +
+                                  p.nextRally +
+                                  "."
+                                : "")
+                            : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
             {!result.fight.won && healing > 0 && (
@@ -966,18 +969,27 @@ export function Realm({
           {chapters[w.chapter]} · Day {w.day}
         </small>
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
-        {w.wonder?.complete ? (
+        {w.winner >= 2 ? (
           <>
-            <h2>{wonderOf(w, w.winner)[0]}</h2>
+            <h2>{nameOf(w, w.winner)} won the frontier</h2>
             <p>
-              {wonderOf(w, w.winner)[2]}{" "}
+              Four keeps swore fealty for three consecutive dawns. The
+              independent court at {w.map[w.sides[w.winner].court!.seat].name}{" "}
+              now rules the marches.
+            </p>
+          </>
+        ) : w.wonder?.complete ? (
+          <>
+            <h2>{wonderOf(w, w.wonder.side)[0]}</h2>
+            <p>
+              {wonderOf(w, w.wonder.side)[2]}{" "}
               {w.winner === 0 ? "Your" : "The rival’s"} wonder at{" "}
               {w.map[w.wonder.at].name} has won the kingdom.
             </p>
           </>
         ) : (
           <p>
-            {w.renown?.[w.winner].deepVictory
+            {w.renown?.[w.winner]?.deepVictory
               ? w.winner === 0
                 ? "The three clans have crowned you beneath the mountain."
                 : "The three clans have sworn to your rival beneath the mountain."
@@ -2871,6 +2883,7 @@ function Town({
       >
         {model && (
           <CastleView
+            edit={edit}
             inspect={(id, tier) => inspect({ id, tier })}
             w={w}
             locate={locate}
@@ -3011,6 +3024,11 @@ function Town({
           )}
         </div>
       </section>
+      <DistrictChoice
+        w={w}
+        edit={edit}
+        onBuild={() => vista.current?.scrollIntoView({ block: "nearest" })}
+      />
       <div className="dailyIncome">
         <strong>Daily income</strong>{" "}
         {Object.entries(income).map(([name, n]) => (
@@ -3062,7 +3080,7 @@ function Town({
             target,
             available,
           } = project(p, i);
-          const done = !available;
+          const done = !available && p.work?.id !== i;
           return (
             <button
               key={i}
@@ -3080,7 +3098,9 @@ function Town({
                 {done
                   ? "Built · Tier " + tiers[level]
                   : p.work?.id === i
-                    ? (level ? "Upgrading · " : "Building · ") + timeLeft(w)
+                    ? (level && !p.work.district
+                        ? "Upgrading · "
+                        : "Building · ") + timeLeft(w)
                     : (level ? "Upgrade to " + tiers[target] : "Build") +
                       " · " +
                       time +

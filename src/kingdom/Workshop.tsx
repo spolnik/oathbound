@@ -150,7 +150,7 @@ export function WorkshopBook({
     plan = buildingPlan(id, tier);
   const current = tier === level,
     future = tier > level,
-    active = work?.id === id && tier === level + 1;
+    active = !work?.district && work?.id === id && tier === level + 1;
   const locked = tier > keepTier(lord);
   const next = tier === level + 1 && !locked;
   const actionable = next && canBuild(lord, id);
@@ -230,7 +230,7 @@ export function WorkshopBook({
                   ? Check
                   : n > keepTier(lord)
                     ? LockKeyhole
-                    : n === level + 1 && work?.id === id
+                    : n === level + 1 && !work?.district && work?.id === id
                       ? Hammer
                       : undefined;
               return (

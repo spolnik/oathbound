@@ -16,7 +16,7 @@ function canvas(w, h) {
   return element.getContext("2d", { willReadFrequently: true });
 }
 
-window.bake = async (city = 0) => {
+window.bake = async (city = 0, academy = false) => {
   const { name, chapter, house } = styles[city];
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   const w = 1536,
@@ -33,6 +33,46 @@ window.bake = async (city = 0) => {
     .add(center);
   camera.lookAt(center);
   camera.updateMatrixWorld();
+  if (academy) {
+    scene.background = null;
+    const stone = await new Promise((ok, fail) => surface("masonry", ok, fail));
+    const atlas = canvas(720, 576);
+    const [x, z] = plots[4],
+      mark = new T.Vector3(x, 0, z).project(camera);
+    const px = Math.round(((1 + mark.x) * w) / 2),
+      py = Math.round(((1 - mark.y) * h) / 2);
+    for (const [row, district] of ["civic", "martial"].entries())
+      for (let level = 1; level <= 3; level++) {
+        const root = new T.Group(),
+          motions = [];
+        root.position.set(x, 0, z);
+        scene.add(root);
+        buildPlot(
+          root,
+          { id: 4, level, district, complete: true },
+          city,
+          stone,
+          motions,
+        );
+        foundation(root, 4);
+        for (const fn of motions) fn(0.35);
+        renderer.render(scene, camera);
+        atlas.drawImage(
+          renderer.domElement,
+          px - 120,
+          py - 210,
+          240,
+          288,
+          (level - 1) * 240,
+          row * 288,
+          240,
+          288,
+        );
+        scene.remove(root);
+      }
+    renderer.dispose();
+    return { name, url: atlas.canvas.toDataURL("image/webp", 0.96) };
+  }
   const kit = await capitalKit(name);
   const [stone, paving, turf, trees] = await Promise.all(
     ["masonry", "court", "atlas/ground", "atlas/wilds"].map(

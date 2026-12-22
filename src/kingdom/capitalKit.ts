@@ -46,7 +46,7 @@ export async function capitalKit(name: string) {
         plot.id === keepId
           ? Array.from({ length: plot.level }, (_, i) => "Keep" + (i + 1))
           : ["Plot" + plot.id];
-      if (!plot.complete) return;
+      if (!plot.complete || plot.district) return;
       for (const name of names) {
         const part = parts.get(name);
         if (!part) continue;

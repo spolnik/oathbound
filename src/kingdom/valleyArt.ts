@@ -92,7 +92,7 @@ function courses(roof: boolean) {
 }
 
 // Batch the many small, differently tinted details by silhouette.
-export function pieces(parent: T.Object3D) {
+export function pieces(parent: T.Object3D, wind?: { value: number }) {
   const shapes = {
     pine,
     tuft: () => {
@@ -163,6 +163,28 @@ export function pieces(parent: T.Object3D) {
         flatShading: true,
         side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
       });
+      // Bend crowns in world space after instance rotation. The base stays
+      // planted and the same gust travels across streamed tile boundaries.
+      if (wind && (kind === "pine" || kind === "tuft")) {
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.windTime = wind;
+          shader.vertexShader =
+            "uniform float windTime;\n" +
+            shader.vertexShader.replace(
+              "#include <project_vertex>",
+              `
+        vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+        vec2 grove=instanceMatrix[3].xz;
+        float gust=sin(dot(grove,vec2(.62,.27))-windTime*1.65);
+        float flutter=sin(dot(grove,vec2(2.5,-1.7))-windTime*3.1+position.y);
+        float bend=max(0.,position.y);
+        mvPosition.xz+=bend*bend*vec2(.046,.021)*(.32+gust+.36*flutter);
+        mvPosition=modelViewMatrix*mvPosition;
+        gl_Position=projectionMatrix*mvPosition;
+        `,
+            );
+        };
+      }
       const mesh = new T.InstancedMesh(geo, material, batch.length);
       batch.forEach((v, i) => {
         mesh.setMatrixAt(i, v.m);
@@ -208,7 +230,7 @@ function hills(
     snow =
       b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
     burnt = b.chapter === 5;
-  const { place, finish } = pieces(group);
+  const { place, finish } = pieces(group, daylight);
   const steps = detail ? 8 : 4;
   const n = range * steps;
   const geo = new T.PlaneGeometry(range, range, n, n);
@@ -547,7 +569,7 @@ function hills(
        varying vec3 p;attribute float foam;varying float falls;attribute float clarity;varying float sight;
        void main(){sight=clarity;falls=foam;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: `
-       uniform float time;
+       uniform float time,night;
        uniform sampler2D grain;
        varying float falls,sight;
        varying vec3 p;
@@ -567,6 +589,7 @@ function hills(
        float streak=ripple(vec2(p.x*.095,p.z*.014-time*.07));
        float plume=clamp((foam-.52)*2.1+(streak-.7)*2.+.14*wave,0.,1.);
        c=mix(c,vec3(.70,.83,.80),falls*(.25+.71*plume));
+       c=mix(c,c*vec3(.29,.46,.74)+vec3(.26,.41,.62)*sun,night);
        c=mix(vec3(.011,.022,.043),c,sight);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
@@ -579,7 +602,7 @@ function hills(
   }
   return { group, earth };
 }
-export function terrain(scene: T.Scene, v: ValleyGround) {
+export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   const grain = grainTexture();
   const daylight = { value: 0 };
   const tiles = new Map<string, ReturnType<typeof hills>>();
@@ -618,8 +641,10 @@ export function terrain(scene: T.Scene, v: ValleyGround) {
         tiles.set(key, tile);
         scene.add(tile.group);
         tile.group.children.forEach((t) => {
-          if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial)
+          if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial) {
+            t.material.uniforms.night = { value: night };
             water.add(t.material);
+          }
         });
       }
     }

@@ -103,7 +103,7 @@ export function citySurvey(
             ? 0.42
             : 0.18
         : 0.14);
-    const oblique = Math.sign(x) * (z < -2 ? 1.09 : 0.39);
+    const oblique = p.id === 4 ? -0.69 : Math.sign(x) * (z < -2 ? 1.09 : 0.39);
     aim.yaw = yaw + (close ? oblique : 0.105);
     aim.pitch = clamp(
       tilt + (close ? (gate ? 0.88 : 0.535) : 0.945),

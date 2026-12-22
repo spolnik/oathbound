@@ -1,3 +1,4 @@
+import { academies, academyId, districtCost, districtText } from "./academy";
 import type { Lord } from "./world";
 
 // IDs 0–8 and the keep project ID are stored in campaign saves.
@@ -13,7 +14,8 @@ export const buildings = [
   ["Stables", "+125 movement every day", 380, 9, 4, 3],
 ] as const;
 
-export const keepId = 9;
+import { keepTier, buildingLevel, keepId } from "./buildingLevel";
+export { keepTier, buildingLevel, keepId };
 export const tierNames = [
   "",
   "Timber keep",
@@ -21,13 +23,6 @@ export const tierNames = [
   "Stone citadel",
 ];
 export const tiers = ["", "I", "II", "III"];
-export const keepTier = (p: Lord) => p.castleTier ?? 1;
-export const buildingLevel = (p: Lord, id: number) =>
-  id === keepId
-    ? keepTier(p)
-    : p.built.includes(id)
-      ? (p.upgrades?.[id] ?? 1)
-      : 0;
 export const finishedAtTier = (p: Lord) =>
   buildings.filter((_, id) => buildingLevel(p, id) >= keepTier(p)).length;
 
@@ -58,6 +53,18 @@ export const wallBonus = (p: Lord) => defensePercent[buildingLevel(p, 6)];
 
 export function project(p: Lord, id: number) {
   const level = buildingLevel(p, id);
+  if (id === academyId && p.work?.district && p.society) {
+    const path = p.work.district,
+      house = p.society.house;
+    return {
+      ...districtCost,
+      name: academies[house][path].name,
+      benefit: districtText(house, path, level),
+      target: level,
+      level,
+      available: false,
+    };
+  }
   const castle = id === keepId;
   const max = castle ? 3 : keepTier(p);
   const target = Math.min(max, level + 1);

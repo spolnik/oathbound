@@ -7258,9 +7258,13 @@ def export(path, objects):
             export_texcoords=True,
             export_yup=True,
             export_apply=False,
+            **({'export_animation_mode': 'NLA_TRACKS', 'export_meshopt_compression_enable': True} if path.stem == '0' else {}),
         )
         if "FINISHED" not in result or not staged.is_file():
             raise RuntimeError(f"GLB export failed for {path.name}")
+        if path.stem == '0':
+            from mantle_rig import attach_cloth
+            attach_cloth(staged)
         if not path.exists() or not cmp(staged, path, shallow=False):
             try:
                 staged.replace(path)
@@ -7365,6 +7369,10 @@ if __name__ == "__main__":
         if dawn_fit() and idx != 11:
             fit_rig(offset_stance)
         build_meshes()
+        if idx == 0:
+            from mantle_rig import bind_cloth, knight_actions
+            bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocadeAldric"])
+            knight_actions(bones)
         export(OUT / f"{idx}.glb", collection.objects)
         if idx == 11:
             # Keep each shard's geometry in head coordinates but recenter the

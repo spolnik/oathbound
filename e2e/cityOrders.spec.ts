@@ -165,3 +165,31 @@ test("Inspect the roof, preview and upgrade the valley keep, then order a tier I
   await expect(canvas).toHaveAttribute("data-city-plot", "0");
   expect(errors).toEqual([]);
 });
+
+for (const [phase, moves] of [
+  ["morning", 2],
+  ["dusk", 0.54],
+  ["night", 0],
+] as const)
+  test(
+    "Valley lighting follows the campaign march at " + phase,
+    async ({ page }) => {
+      const errors = errorsOn(page);
+      const book = emptyBook(),
+        w = startWorld(0);
+      w.sides[0].moves = moves;
+      w.sides[0].built = [0, 1, 2, 4, 5, 6];
+      w.sides[0].seen = w.map.map((_, i) => i);
+      book.games[0] = w;
+      await page.setViewportSize({ width: 1366, height: 818 });
+      await seedWorld(page, book);
+      await enter(page);
+      const canvas = page.locator(".valleyWindow canvas");
+      await expect(canvas).toHaveAttribute("data-phase", phase);
+      await page.waitForTimeout(900);
+      await page
+        .locator(".valleyWindow")
+        .screenshot({ path: ".cache/valley-" + phase + ".jpg", quality: 95 });
+      expect(errors).toEqual([]);
+    },
+  );

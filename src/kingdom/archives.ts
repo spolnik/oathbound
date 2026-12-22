@@ -1,3 +1,4 @@
+import { validDistrict } from "./academy";
 import { validCalls } from "./orders";
 import { validWonder } from "./wonders";
 import { banners } from "./economy";
@@ -226,6 +227,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
       !valid(p.position) ||
       (p.society && !banners.includes(p.society.house)) ||
       !validCalls(p.society) ||
+      !validDistrict(p, w.day) ||
       (t !== undefined &&
         (!t ||
           !["civic", "martial"].includes(t.path) ||

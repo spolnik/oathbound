@@ -272,3 +272,22 @@ With faction orders enabled the same 294 pairings produced 197 player wins, 97 r
 [The Long Road and The Broken Gate](score.md) share an orchestral theme across exploration and combat.
 
 Compare Blender models with their paintings at all angles. Improve rigged movement, expressive faces, lighting, camera direction, spatial sound and impact timing at every milestone. Check effects in context with the HUD, preserve clear silhouettes and record performance on multiple graphics presets.
+
+### Academy districts
+
+In Castle, build the Academy and choose a specialization in Realm. Spend 400 gold, 5 timber and 5 stone and reserve the builders for three days to add one permanent district. Choose commerce for a daily yield and extra income from connected estates, or warfare for an opening combat effect. This choice is independent of the specialization. It shares the Academy plot and improves with Academy tier. Select either card and inspect the animated model before committing. The original city plan still has nine required plots.
+
+### District trials
+
+Run `node scripts/kingdoms-balance.mjs --factions --all-maps --wars` for all 49 ordered pairs on each Classic Normal campaign. This script limits the player to three marches a day and stops after 90 days. The rival now contests reachable opening fights and can march on day two when the player has already won a battle. The watch avoids replacing the gate militia with an incomplete squad. In the first district run before these adjustments the rival won 93 times. It now won 139, with six wonder endings across both sides and no unfinished runs. All trials use the code’s fixed seed schedule.
+
+| Campaign | Player wins | Rival wins |
+| --- | ---: | ---: |
+| Ironhold | 45 | 4 |
+| Briarwatch | 30 | 19 |
+| Frosthaven | 21 | 28 |
+| Starfall | 4 | 45 |
+| Copperhall | 43 | 6 |
+| Emberfen | 12 | 37 |
+
+Without `--all-maps`, the script rotates campaigns by matchup. The standard and `--single-move` variants both ended 26–23, with two wonder endings and one respectively. This is the closest repeat of the earlier 96–0 comparison. The campaigns have changed since that baseline. Player testing and a wider range of seeds are still needed.

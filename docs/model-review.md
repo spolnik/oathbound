@@ -187,3 +187,7 @@ Reviewed both ring slots on the 43 recruits, in game ID order (0–11, 17, 19–
 - Check the third finger of each glove in [gauntlet](../art/knights.py) against [finger](../src/arena/jewelry.ts). Open hands carry the band on the first straight segment. A closed hand carries it across the front of a straight weapon or on the exposed side of a hanging axe. Apply the diagonal axe rotation before scaling the body.
 - Inspect each hand at rest, in guard and at impact. Keep the archer’s string hand aligned with the forearm. Check the right cuff on Edric and Thorek as the shaft swings forward. Their wrists should remain 53 model units apart before body scaling.
 - Run `npx vitest run tests/models.test.ts` after rebuilding. The ring probes sample 12 directions at three positions inside the band. The stance checks cover the center and edges of each setting against the wearer’s forearm.
+
+### Aldric · weighted mantle pilot
+
+ID 0 uses Blender 5.3 Meshopt export, four linked bones for BrocadeAldric and five NLA tracks. Run the existing humanoid generator with `-- 0` to rebuild only Aldric. The generator keeps Brocade directly under Mantle for the shoulder fitting and pin checks. Use `npm run turntable -- 0` for the portrait, body and intermediate angles, then `npx vitest run tests/models.test.ts` for equipment and pose checks. Watch the hem from behind while advancing and striking. The sockets and the rest of the body still use rigid articulated parts. See [visual quality](visual-quality.md#animation) for the remaining work.

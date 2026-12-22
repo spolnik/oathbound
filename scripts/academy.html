@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Oathbound · Academy review</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #080f19;
+        color: #fff4db;
+        font: 16px system-ui;
+        text-align: center;
+      }
+      main {
+        max-width: 1020px;
+        margin: auto;
+        padding: 3vh 12px;
+      }
+      h1 {
+        font: small-caps 36px Georgia;
+        margin: 12px;
+      }
+      select,
+      button {
+        padding: 9px;
+        color: #ffe0ac;
+        background: #162337;
+        border: 1px solid #98774c;
+        border-radius: 4px;
+        margin: 4px;
+      }
+      section {
+        display: flex;
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0 0;
+        width: 50%;
+        border: 1px solid #746245;
+        background: radial-gradient(
+          ellipse at 50% 40%,
+          #385370,
+          #141c29 67%,
+          #0d1622
+        );
+      }
+      canvas {
+        width: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      figcaption,
+      p {
+        color: #d7bf9c;
+        margin-bottom: 18px;
+      }
+      small {
+        color: #f4c278;
+        letter-spacing: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>OATHBOUND · THE SEVEN HOUSES</small>
+      <h1>Academy</h1>
+      <select id="city" aria-label="City"></select
+      ><select id="branch" aria-label="District">
+        <option value="civic">Commerce</option>
+        <option value="martial">Warfare</option></select
+      ><select id="tier" aria-label="Academy tier">
+        <option>1</option>
+        <option>2</option>
+        <option selected>3</option>
+      </select>
+      <button id="fx" aria-pressed="true">Lantern light · On</button
+      ><button id="bench">Measure frame timing</button>
+      <section>
+        <figure>
+          <canvas></canvas>
+          <figcaption></figcaption>
+        </figure>
+        <figure>
+          <canvas></canvas>
+          <figcaption></figcaption>
+        </figure>
+      </section>
+      <p id="status">
+        Drag to rotate. Switch off lantern light to compare identical scenes.
+      </p>
+    </main>
+    <script type="module" src="./academy.js"></script>
+  </body>
+</html>

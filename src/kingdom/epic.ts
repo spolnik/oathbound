@@ -1,5 +1,5 @@
 import { dominionNeed } from "./dominion";
-import type { Place, Side } from "./realms";
+import type { Place } from "./realms";
 import type { World } from "./world";
 import { grandMap, district } from "./grand";
 import { seedKey, type Kind } from "./realms";
@@ -171,9 +171,9 @@ export const sizeLabel = (w: { grand?: boolean; epic?: Geography }) =>
 
 export type Contest = {
   sites: number[];
-  leader?: Side;
+  leader?: number;
   dawns: number;
-  winner?: Side;
+  winner?: number;
   // Day of a failed rival invasion. A second defeat can redirect the war.
   repulsed?: number;
   campaignUntil?: number;
@@ -196,10 +196,27 @@ export function keepSites(map: Place[]) {
     map.findIndex((v) => v.x === x && v.z === z),
   );
 }
-export function keepCount(w: World, side: Side) {
+export function keepCount(w: World, side: number) {
   return w.marches?.sites.filter((i) => w.map[i].owner === side).length ?? 0;
 }
-export function winsAtDawn(w: World, side: Side) {
+// Main rulers earn access through the Royal Dominion. Independent houses
+// must earn a field record and retain their own seat before swearing the oath.
+export const courtWins = 12;
+export function frontierLeader(w: World) {
+  if (!w.marches) return;
+  const side = w.sides.findIndex(
+    (p, i) =>
+      keepCount(w, i) >= 4 &&
+      (i === 0 || i === 1
+        ? !dominionNeed(w, i)
+        : !!p.court &&
+          !p.court.fallen &&
+          p.wins >= courtWins &&
+          w.map[p.court.seat]?.owner === i),
+  );
+  return side < 0 ? undefined : side;
+}
+export function winsAtDawn(w: World, side: number) {
   return (
     w.marches?.leader === side &&
     w.marches.dawns === 2 &&
@@ -208,12 +225,27 @@ export function winsAtDawn(w: World, side: Side) {
 }
 export function validContest(w: World) {
   const c = w.marches;
+  if (
+    c !== undefined &&
+    (!c ||
+      !Array.isArray(c.sites) ||
+      c.sites.length !== marches.length ||
+      !c.sites.every((id) => Number.isSafeInteger(id) && !!w.map[id]))
+  )
+    return false;
+  if (
+    w.winner !== undefined &&
+    w.winner !== 0 &&
+    w.winner !== 1 &&
+    (!c ||
+      c.winner !== w.winner ||
+      c.dawns !== 3 ||
+      frontierLeader(w) !== w.winner)
+  )
+    return false;
   if (c === undefined) return true;
   return (
-    !!c &&
     !!w.epic &&
-    Array.isArray(c.sites) &&
-    c.sites.length === marches.length &&
     keepSites(w.map).every((id, i) => id >= 0 && id === c.sites[i]) &&
     (c.repulsed === undefined ||
       (Number.isInteger(c.repulsed) &&
@@ -226,7 +258,11 @@ export function validContest(w: World) {
     c.dawns <= 3 &&
     (c.dawns === 0
       ? c.leader === undefined
-      : c.leader === 0 || c.leader === 1) &&
+      : c.leader !== undefined &&
+        Number.isInteger(c.leader) &&
+        c.leader >= 0 &&
+        c.leader < w.sides.length &&
+        (c.leader < 2 || !!w.sides[c.leader]?.court)) &&
     (c.dawns === 3
       ? c.winner === c.leader && w.winner === c.winner
       : c.winner === undefined)
@@ -241,9 +277,7 @@ export function frontierDawn(w: World, report: (s: string) => void) {
     delete c.campaignUntil;
     delete c.repulsed;
   }
-  const leader = ([0, 1] as const).find(
-    (s) => !dominionNeed(w, s) && keepCount(w, s) >= 4,
-  );
+  const leader = frontierLeader(w);
   if (c.leader !== leader) {
     if (c.dawns)
       report("The frontier oath is broken. The three dawns must begin again.");
@@ -253,7 +287,11 @@ export function frontierDawn(w: World, report: (s: string) => void) {
   if (leader === undefined) return;
   c.dawns++;
   report(
-    (leader === 0 ? "Your banner" : "The rival banner") +
+    (leader === 0
+      ? "Your banner"
+      : leader === 1
+        ? "The rival banner"
+        : w.sides[leader].court!.name) +
       " holds the frontier · Dawn " +
       c.dawns +
       " of 3.",

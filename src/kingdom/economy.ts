@@ -1,3 +1,4 @@
+import { academies, academyId } from "./academy";
 import { left, stride } from "./armies";
 import type { World, Lord } from "./world";
 import { home, type Side } from "./realms";
@@ -103,6 +104,7 @@ export type Society = {
   studies: number[];
   charge: number;
   tradition?: Tradition;
+  district?: Path;
   calls?: Partial<Record<1 | 2 | 3, number>>;
   powerDay?: number;
   until?: number;
@@ -349,6 +351,15 @@ export function invoke(w: World, s: Side, to?: number) {
 export function armyOrders(w: World, s: Side, friendly: boolean): FieldOrder[] {
   const e = readSociety(w, s),
     orders: FieldOrder[] = [];
+  if (e.district === "martial") {
+    const m = academies[e.house].martial;
+    orders.push({
+      friendly: m.hostile ? !friendly : friendly,
+      effects: [m.effect],
+      turns: buildingLevel(w.sides[s], academyId),
+      label: m.name,
+    });
+  }
   if (e.tradition?.path === "martial") {
     const drill = traditions[e.house].martial;
     orders.push({

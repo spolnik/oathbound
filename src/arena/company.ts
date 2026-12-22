@@ -1,8 +1,10 @@
+import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { prepareWearables } from "./wearables";
 import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
 import { burnish } from "./metal";
 import * as T from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glow, haze } from "./effects";
 import {
@@ -52,8 +54,10 @@ async function load(id: number) {
   const unit = realmUnit(id);
   const mage = mages.includes(id);
   const portraitRig = !!unit;
-  const [{ scene }, texture, portrait] = await Promise.all([
-    new GLTFLoader().loadAsync("/knights/" + id + ".glb"),
+  const [{ scene, animations }, texture, portrait] = await Promise.all([
+    new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .loadAsync("/knights/" + id + ".glb"),
     sheet(
       isSovereign(id)
         ? "/sovereigns.webp"
@@ -279,6 +283,7 @@ async function load(id: number) {
   ]) {
     if (!scene.getObjectByName(name)) throw new Error("Missing joint: " + name);
   }
+  scene.animations = animations;
   templates.set(id, scene);
 }
 
@@ -308,9 +313,65 @@ export async function prepareKnights(
   return ids.every((id) => id >= names.length || templates.has(id));
 }
 
+// Sample authored rotation offsets against the combat phase. Position, grips
+// and planted feet stay under the tactical movement and IK solvers.
+export function posture(
+  root: T.Object3D,
+  clips: T.AnimationClip[],
+  name: string,
+) {
+  const clip = T.AnimationClip.findByName(clips, name);
+  if (!clip) return;
+  const tracks = clip.tracks.flatMap((track) => {
+    if (!(track instanceof T.QuaternionKeyframeTrack)) return [];
+    const node = root.getObjectByName(track.name.split(".")[0]);
+    if (!node) return [];
+    return [
+      {
+        node,
+        sample: new T.QuaternionLinearInterpolant(track.times, track.values, 4),
+      },
+    ];
+  });
+  const q = new T.Quaternion(),
+    delta = new T.Quaternion();
+  return (phase: number, weight: number) => {
+    if (weight <= 0) return;
+    for (const { node, sample } of tracks) {
+      q.fromArray(sample.evaluate(phase * clip.duration));
+      node.quaternion.multiply(delta.identity().slerp(q, Math.min(1, weight)));
+    }
+  };
+}
+// The combat clock supplies motion weights and phase. No wall-clock drift
+// when pausing, scrubbing a replay or switching to 4x.
+export function mantleMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  const mixer = new T.AnimationMixer(root);
+  const actions = ["MantleRest", "MantleRun", "MantleStrike"].map((name) => {
+    const clip = T.AnimationClip.findByName(clips, name);
+    return clip ? mixer.clipAction(clip).play() : undefined;
+  });
+  const [idle, run, strike] = actions;
+  if (!idle || !run || !strike) return;
+  return (t: number, move: number, swing: number, down: number) => {
+    const live = 1 - down,
+      hit = Math.min(1, Math.abs(swing)),
+      stride = Math.min(1, Math.abs(move));
+    idle.setEffectiveWeight((1 - stride) * (1 - hit) * live);
+    run.setEffectiveWeight(stride * (1 - hit) * live);
+    strike.setEffectiveWeight(hit * live);
+    idle.time = ((t * 0.42) % 1) * idle.getClip().duration;
+    run.time = ((t * 2.7) % 1) * run.getClip().duration;
+    strike.time = hit * 0.69 * strike.getClip().duration;
+    mixer.update(0);
+  };
+}
 export function recruit(parent: T.Object3D, id: number) {
-  const model = templates.get(id)?.clone();
-  if (!model) return;
+  const template = templates.get(id);
+  if (!template) return;
+  const model = template.animations.length
+    ? copySkeleton(template)
+    : template.clone();
   const root = model.getObjectByName("Root")!;
   const bone = (name: string) => root.getObjectByName(name)!;
   parent.add(root);
@@ -371,6 +432,13 @@ export function recruit(parent: T.Object3D, id: number) {
     role: roles[id],
     head: bone("Head"),
     cape: bone("Mantle"),
+    ...(template.animations.length
+      ? {
+          cloth: mantleMotion(root, template.animations),
+          marchClip: posture(root, template.animations, "ShieldMarch"),
+          strikeClip: posture(root, template.animations, "ShieldStrike"),
+        }
+      : {}),
     ...(focus ? { focus } : {}),
     ...(drake(id) ? { drake: drakeRig(root) } : {}),
     rest: { id, hip: hips.position.y, spine: body.position.y },
@@ -392,6 +460,7 @@ export function animateRecruit(
   // Settle all secondary motion once the body reaches the stones.
   if (down === 1) t = 0;
   k.focus?.(t, swing, down);
+  k.cloth?.(t, move, swing, down);
   const { id, hip, spine } = k.rest;
   // Stagger the idle breath and glance even among units of the same role.
   const beat =
@@ -502,6 +571,10 @@ export function animateRecruit(
       hand.rotation.x = -0.66 * swing;
     }
   });
+  k.marchClip?.(
+    ((t * 21) / (2 * Math.PI) + 0.75) % 1,
+    move * (1 - down) * (1 - Math.abs(swing)),
+  );
   if (axe) {
     const upper = k.arms[0].hand;
     const lower = k.arms[1].hand;

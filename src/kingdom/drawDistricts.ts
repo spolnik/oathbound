@@ -26,7 +26,23 @@ export function drawDistricts(
   // Composite from the ridge to the outer gate.
   for (const id of [keepId, 4, 1, 0, 5, 2, 3, 8, 7, 6]) {
     const p = lots[id];
-    if (ghost === id) {
+    if (p.district && sheet.academy) {
+      const [x, y] = centers[id];
+      const level = ghost === id ? p.target : p.level;
+      if (ghost === id) context.globalAlpha = 0.66;
+      context.drawImage(
+        sheet.academy,
+        (level - 1) * 240,
+        p.district === "civic" ? 0 : 288,
+        240,
+        288,
+        x - 120,
+        y - 210,
+        240,
+        288,
+      );
+      context.globalAlpha = 1;
+    } else if (ghost === id) {
       context.globalAlpha = 0.66;
       tile(id + "-" + p.target);
       context.globalAlpha = 1;

@@ -19,7 +19,8 @@ import { readSociety } from "./economy";
 import { styleOf, styles } from "./wardStyle";
 import { valleyTraffic, type CargoSnapshot } from "./valleyTraffic";
 import { crossing } from "./iceRoads";
-import { activeId, left, allowance } from "./armies";
+import { activeId } from "./armies";
+import { sunlight, riverAir } from "./valleyAir";
 import { home } from "./realms";
 import { ride, steer } from "./canter";
 import { heightOf } from "./valleySites";
@@ -65,7 +66,10 @@ export function valleyScene(
     storm = weather === "Rain" || weather === "Ashfall",
     red = weather === "Blood moon",
     night = red || weather === "Eclipse" || weather === "Starfall";
-  const evening = clamp(1 - left(w.sides[0]) / allowance(w.sides[0]));
+  const light = sunlight(w.sides[0]);
+  const evening = light.dusk,
+    dark = night ? 1 : light.dark;
+  canvas.dataset.phase = night ? "night" : light.phase;
   const horizon = red
     ? 0x462429
     : night
@@ -85,9 +89,17 @@ export function valleyScene(
     sun.color.set(red ? 0xff8167 : night ? 0x8db0ff : 0xfff8ec);
     sun.intensity = night ? 1.13 : storm ? 1.48 : 2;
   } else sun.color.lerp(new T.Color(0xff9a62), evening * evening);
+  if (!night) {
+    sun.color.lerp(new T.Color(0x9dafff), dark);
+    sun.intensity = mix(sun.intensity * (1 - evening * 0.19), 1.26, dark);
+    sky.color.lerp(new T.Color(0x899bdc), dark);
+    sky.intensity = mix(sky.intensity, 1.08, dark);
+    fog.color.lerp(new T.Color(0x17203e), dark);
+    scene.background.copy(fog.color);
+  }
   const bounce = new T.DirectionalLight(
-    night ? 0x96a6ff : 0xffe6c1,
-    night ? 0.35 : 0.68,
+    new T.Color(0xffe6c1).lerp(new T.Color(0xacc6ff), dark),
+    0.68 + dark * 0.4,
   );
   bounce.position.set(6, 2, 5);
   scene.add(bounce);
@@ -113,7 +125,11 @@ export function valleyScene(
   });
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sky, sun, sun.target);
-  const ground = terrain(scene, v);
+  const ground = terrain(scene, v, dark);
+  const air =
+    level === "Performance"
+      ? undefined
+      : riverAir(scene, v, dark, storm || cold);
   const towns = new T.Group();
   scene.add(towns);
   landmarks(towns, v, nav);
@@ -211,6 +227,11 @@ export function valleyScene(
   const company = mount(scene, false),
     enemy = mount(scene, true);
   const horses = [company, enemy];
+  if (dark > 0.2 && level !== "Performance") {
+    const lantern = new T.PointLight(0xffbc73, 0.55 * dark, 2.1, 1.5);
+    lantern.position.set(0.66, 2.33, 1.05);
+    company.root.add(lantern);
+  }
   const hoofShade = haze();
   const crews = estateCrews(towns, v, nav, hoofShade);
   for (const h of horses) {
@@ -562,10 +583,15 @@ export function valleyScene(
         });
         shadow.updateProjectionMatrix();
       }
-      sun.position.set(x - 26, 29 - evening * 15, z - 16);
+      sun.position.set(
+        x - 26,
+        22 + Math.sin(light.day * Math.PI) * 9 - evening * 10,
+        z - 22 + light.day * 26,
+      );
       sun.target.position.set(x, 0, z);
     }
     ground.flow(t);
+    air?.(t);
     crews(t, cam);
     const { loaded, herd } = traffic(t, cam, dist, playing);
     if (canvas.dataset.carts !== String(loaded))
@@ -575,7 +601,7 @@ export function valleyScene(
     if (Math.hypot(x - castle.x, z - castle.z) < 18) {
       if (gateFire)
         gateFire.intensity =
-          (night ? 1.06 : 0.78) *
+          (0.78 + dark * 0.68) *
           (1 + 0.063 * Math.sin(t * 7) + 0.031 * Math.sin(t * 13));
       crowd.draw(t);
       district.draw(t);

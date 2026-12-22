@@ -38,7 +38,13 @@ export function capitalDistrict(
         : p.complete
           ? p.level * 2
           : -1;
-      if (old && old.stage === stage && old.preview === preview) continue;
+      if (
+        old &&
+        old.stage === stage &&
+        old.preview === preview &&
+        old.plot.district === p.district
+      )
+        continue;
       if (old) {
         kit?.detach(old.root);
         scene.remove(old.root);

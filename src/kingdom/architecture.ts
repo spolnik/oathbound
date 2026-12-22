@@ -2,6 +2,8 @@ import * as T from "three";
 import { Forge, joint, pi } from "../arena/forge";
 import { glow, haze, texture } from "../arena/effects";
 import type { Plot } from "./capital";
+import { upperCourt } from "./academyArt";
+import { styles } from "./wardStyle";
 
 const ashlar = 0xffecd0,
   trim = 0xe0c89d,
@@ -607,7 +609,7 @@ export function keep(
 
 export function buildPlot(
   root: T.Group,
-  p: Plot,
+  p: Pick<Plot, "id" | "level" | "district">,
   chapter: number,
   map: T.Texture,
   animate: Animation[],
@@ -743,6 +745,18 @@ export function buildPlot(
       break;
     case 4: // Academy observatory
       m.tower(0, 0, 0.96, 1.55, 0);
+      if (p.district) {
+        upperCourt(
+          root,
+          styles[chapter].house,
+          p.district,
+          p.level,
+          f,
+          animate,
+        );
+        m.arch(0, 0.04, 1.02, 0.52, 0.96, true);
+        break;
+      }
       f.orb(
         [
           0x368280, 0x23504b, 0x9fcee7, 0x51b688, 0xae6031, 0x5c2e32, 0x573964,

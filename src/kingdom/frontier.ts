@@ -3,7 +3,7 @@ import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
 import { production } from "./realms";
 import { createBattle, type LiveBattle } from "../combat";
-import { drop, awardPartyXp, canEquip, equip } from "../game";
+import { drop, awardPartyXp, canEquip, equip, knightLevel } from "../game";
 import { careerBonus, careerOrders, shareVictory, trainRival } from "./legacy";
 import { fieldTeam, companyAt, selectArmy } from "./armies";
 import { attackBonus } from "./town";
@@ -12,8 +12,9 @@ import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
 import { boardFor, search } from "./land";
 import { roadGuard, reinforcementOrders } from "./warfare";
-import { winterRoads } from "./winter";
-import { home } from "./realms";
+import { frontierLeader, keepCount, courtWins } from "./epic";
+import { winterRoads, openPass } from "./winter";
+import { home, campaign } from "./realms";
 import { siteBoss, seasonOrders } from "./tales";
 import {
   seekPeace,
@@ -191,16 +192,58 @@ function simulate(f: LiveBattle) {
   while (f.turn) f.advance();
   return f.won;
 }
-// A border house travels one whole link on alternating days. While wounded
-// it may take only every second such order.
+// In the Epic keep race every court gets a daily road order. Wounds halve
+// march frequency. Other modes keep their slower diplomatic cadence.
 function courtCanMarch(w: World, i: number) {
   const p = w.sides[i];
   return (
     w.day > 3 &&
-    w.day % 2 === i % 2 &&
+    (w.marches || w.day % 2 === i % 2) &&
     !!p.moves &&
-    (!recoveryDay(p) || (w.day - i) % 4 === 0)
+    (!recoveryDay(p) || (w.day - i) % (w.marches ? 2 : 4) === 0)
   );
+}
+// Search the public road network for a first step. Local orders still enforce
+// company interception, diplomacy, the winter calendar and actual battles.
+export function courtObjective(w: World, i: number) {
+  const c = w.marches,
+    p = w.sides[i];
+  if (!c || !p.court || p.court.fallen) return;
+  const leader = frontierLeader(w);
+  if (leader === i) return;
+  const strength =
+    p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) /
+    p.save.team.length;
+  const goals = new Set(
+    c.sites.filter((at) => {
+      const v = w.map[at];
+      return (
+        v.owner !== i &&
+        (v.owner === null || hostile(w, i, v.owner)) &&
+        (leader === undefined ? strength >= v.level - 2 : v.owner === leader)
+      );
+    }),
+  );
+  if (!goals.size) return;
+  const queue = [p.position],
+    first = new Map([[p.position, p.position]]);
+  for (const from of queue) {
+    for (const at of w.map[from].links) {
+      const v = w.map[at];
+      if (
+        first.has(at) ||
+        ["C", "D", "F"].includes(v.kind) ||
+        siteBoss(w, at) !== undefined
+      )
+        continue;
+      if (v.owner !== null && v.owner !== i && !hostile(w, i, v.owner))
+        continue;
+      const step = first.get(from) === p.position ? at : first.get(from)!;
+      first.set(at, step);
+      if (goals.has(at)) return step;
+      queue.push(at);
+    }
+  }
 }
 function borderTurn(w: World, i: number, notify: Announce) {
   const p = w.sides[i];
@@ -226,6 +269,8 @@ function borderTurn(w: World, i: number, notify: Announce) {
     return;
   }
   const at = p.position;
+  if (w.marches && keepCount(w, i) >= 4 && p.wins >= courtWins) return;
+  const objective = courtObjective(w, i);
   // The additional houses march along the atlas roads. Crossings stay closed until cleared.
   const board = boardFor(w);
   const options = w.map[at].links
@@ -238,16 +283,19 @@ function borderTurn(w: World, i: number, notify: Announce) {
         siteBoss(w, j) !== undefined
       )
         return [];
+      let bridge: number | undefined;
       if (w.grand ? w.map[at].x > 7 !== v.x > 7 : at % 9 > 4 !== j % 9 > 4) {
         const row = w.grand
           ? Math.floor(board.points[at] / board.cols)
           : 12 + Math.floor(at / 9) * 10;
-        if (
-          ![...board.extras].some(
-            ([k, t]) => t.kind === "P" && t.z === row && w.clearedSites?.[k],
-          )
-        )
-          return [];
+        const crossing = [...board.extras].find(
+          ([, t]) => t.kind === "P" && t.z === row,
+        );
+        if (!crossing || !openPass(w, crossing[0])) return [];
+        if (!w.clearedSites?.[crossing[0]]) {
+          if (!w.marches || objective !== j) return [];
+          bridge = crossing[0];
+        }
       }
       const station = w.sides.findIndex(
         (r, k) => i !== k && !r.court?.fallen && companyAt(r, j),
@@ -261,6 +309,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
       if (enemy !== undefined && w.day < 10 && seatOf(w, enemy) === j)
         return [];
       const priority =
+        (objective === j ? 45 : 0) +
         (enemy !== undefined
           ? 9
           : v.owner === null && production[v.kind]
@@ -269,12 +318,29 @@ function borderTurn(w: World, i: number, notify: Announce) {
               ? 1
               : 2) +
         ((j * 31 + w.day * i) % 7) * 0.25;
-      return [{ j, priority, enemy, station }];
+      return [{ j, priority, enemy, station, bridge }];
     })
     .sort((a, b) => b.priority - a.priority);
   const next = options[0];
   if (!next) return;
-  const { j, enemy, station } = next;
+  const { j, enemy, station, bridge } = next;
+  if (bridge !== undefined) {
+    const v = board.extras.get(bridge)!;
+    const battle = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+      skirmish: !!w.renown,
+      tactics: prepare(w, i, bridge, p.save.team),
+      foes: [14, campaign[w.chapter].guards[0], 13, 18],
+      lv: v.level,
+      boss: false,
+      bonus: () => ({ health: 1, attack: 1 }),
+    });
+    if (simulate(battle)) {
+      (w.clearedSites ??= {})[bridge] = w.day;
+      prize(w, i);
+      notify(nameOf(w, i) + " cleared " + v.name + ".");
+    } else p.position = p.court!.seat;
+    return;
+  }
   // Lesser houses travel one road at a time. Check its actual path before
   // awarding the far estate, including when a defender is on open ground.
   if (hostile(w, 0, i)) {
@@ -316,13 +382,17 @@ function borderTurn(w: World, i: number, notify: Announce) {
       };
       return;
     }
-    if (enemy < 2) {
-      if (w.map[j].fortified) {
+    // A distant field company cannot defend every province simultaneously.
+    // Defend the capital with its court and an unattended keep with local guards.
+    const frontierKeep = w.marches?.sites.includes(j);
+    const remote = !!w.marches && station < 0 && j !== seatOf(w, enemy);
+    if (enemy < 2 || remote) {
+      if (w.map[j].fortified || (remote && frontierKeep)) {
         const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
           skirmish: !!(w.grand && w.renown),
           tactics: prepare(w, i, j, p.save.team),
           foes: [14, 12, 13, 14],
-          lv: 5 + w.chapter,
+          lv: frontierKeep ? w.map[j].level : 5 + w.chapter,
           boss: false,
           bonus: () => ({ health: 1, attack: 1 }),
         });
@@ -330,6 +400,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
           p.position = p.court!.seat;
           return;
         }
+        if (frontierKeep) prize(w, i);
       }
       if (station === 1) {
         const army = companyAt(w.sides[1], j)!;
@@ -397,7 +468,13 @@ export function* courtSteps(w: World, notify: Announce) {
     yield {
       side,
       captain: p.save.team[0],
-      action: !courtCanMarch(w, side) ? "Mustering troops" : "Issuing orders",
+      action: !courtCanMarch(w, side)
+        ? "Mustering troops"
+        : w.marches && keepCount(w, side) >= 4 && p.wins >= courtWins
+          ? "Guarding four keeps"
+          : courtObjective(w, side) !== undefined
+            ? "Marching for the frontier"
+            : "Issuing orders",
     };
     borderTurn(w, side, notify);
   }

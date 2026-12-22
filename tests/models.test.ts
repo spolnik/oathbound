@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, vi } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { furnace } from "../src/arena/furnace";
 import { mountBlade } from "../src/arena/coalheart";
@@ -12,7 +13,13 @@ import { landing } from "../src/arena/landing";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { perform, motions } from "../src/arena/motion";
-import { animateRecruit, twoHandedAxe } from "../src/arena/company";
+import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
+import {
+  animateRecruit,
+  twoHandedAxe,
+  posture,
+  mantleMotion,
+} from "../src/arena/company";
 import {
   names,
   mages,
@@ -30,32 +37,36 @@ async function scene(path: string) {
   // Node has no image decoder. Check the packed PNG here and exercise
   // Three's real image decoding in the gallery browser test.
   const id = Number(path.split("/")[1]);
-  const loader = new GLTFLoader().register((parser) => ({
-    name: "CheckEmbeddedFace",
-    async loadTexture(index) {
-      const image = parser.json.images[parser.json.textures[index].source];
-      expect(image.mimeType).toBe("image/png");
-      const data = new DataView(
-        await parser.getDependency("bufferView", image.bufferView),
-      );
-      expect(data.getUint32(0)).toBe(0x89504e47);
-      expect([data.getUint32(16), data.getUint32(20)]).toEqual(
-        image.name?.startsWith("Brocade") || image.name === "WyrmWing"
-          ? [512, 768]
-          : /^Complexion(Rowan|Isolde)/.test(image.name)
-            ? [1024, 1024]
-            : image.name?.startsWith("Complexion") &&
-                (id <= 18 || realmUnit(id))
-              ? [768, 768]
-              : [320, 320],
-      );
-      const texture = new Texture();
-      if (image.name?.startsWith("Iris"))
-        texture.userData.png = Buffer.from(data.buffer);
-      return texture;
-    },
-  }));
-  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
+  const loader = new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .register((parser) => ({
+      name: "CheckEmbeddedFace",
+      async loadTexture(index) {
+        const image = parser.json.images[parser.json.textures[index].source];
+        expect(image.mimeType).toBe("image/png");
+        const data = new DataView(
+          await parser.getDependency("bufferView", image.bufferView),
+        );
+        expect(data.getUint32(0)).toBe(0x89504e47);
+        expect([data.getUint32(16), data.getUint32(20)]).toEqual(
+          image.name?.startsWith("Brocade") || image.name === "WyrmWing"
+            ? [512, 768]
+            : /^Complexion(Rowan|Isolde)/.test(image.name)
+              ? [1024, 1024]
+              : image.name?.startsWith("Complexion") &&
+                  (id <= 18 || realmUnit(id))
+                ? [768, 768]
+                : [320, 320],
+        );
+        const texture = new Texture();
+        if (image.name?.startsWith("Iris"))
+          texture.userData.png = Buffer.from(data.buffer);
+        return texture;
+      },
+    }));
+  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+  gltf.scene.animations = gltf.animations;
+  return gltf.scene;
 }
 
 test("all combatants have finite rest poses at game scale", async () => {
@@ -1913,5 +1924,40 @@ test("Ashes uses its own enamel mask, heartfire and chain on the wearer", async 
     expect(materials.has("Blue-black enamel")).toBe(true);
     expect(materials.has("Heartfire 2")).toBe(true);
     expect(materials.has("Honey gold")).toBe(true);
+  }
+});
+
+test("Aldric blends cloth and combat poses without moving a duplicate or its grips", async () => {
+  const source = await scene("knights/0");
+  const a = copySkeleton(source),
+    b = copySkeleton(source);
+  const bone = "BrocadeLink3",
+    hand = a.getObjectByName("GripR")!;
+  const tip = a.getObjectByName(bone)!,
+    other = b.getObjectByName(bone)!;
+  const rest = other.quaternion.clone(),
+    grip = hand.position.clone();
+  const cloth = mantleMotion(a, source.animations)!;
+  cloth(0.3, 1, 0, 0);
+  expect(tip.quaternion.angleTo(rest)).toBeGreaterThan(0.01);
+  const run = tip.quaternion.clone();
+  cloth(0.3, 0, 1, 0);
+  expect(tip.quaternion.angleTo(run)).toBeGreaterThan(0.01);
+  cloth(0.3, 1, 0, 0);
+  expect(tip.quaternion.angleTo(run)).toBeLessThan(0.001);
+  cloth(0.3, 0, 0, 1);
+  expect(tip.quaternion.angleTo(rest)).toBeLessThan(0.001);
+  expect(other.quaternion.angleTo(rest)).toBeLessThan(0.001);
+  for (const name of ["ShieldMarch", "ShieldStrike"]) {
+    const elbow = a.getObjectByName("ElbowR")!,
+      pose = posture(a, source.animations, name)!;
+    elbow.quaternion.identity();
+    pose(0.25, 1);
+    expect(elbow.quaternion.angleTo(rest)).toBeGreaterThan(0.08);
+    const full = elbow.quaternion.angleTo(rest);
+    elbow.quaternion.identity();
+    pose(0.25, 0.5);
+    expect(elbow.quaternion.angleTo(rest)).toBeCloseTo(full / 2, 3);
+    expect(hand.position.equals(grip)).toBe(true);
   }
 });

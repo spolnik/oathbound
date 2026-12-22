@@ -141,10 +141,15 @@ function gatherMantle(root: T.Object3D, body: number) {
     if (!(m instanceof T.Mesh) || m.userData.panoply) continue;
     const geo: T.BufferGeometry = m.geometry.clone(),
       p = geo.attributes.position;
+    // Blender stores skinned vertices in bind space. Gather the cloth in
+    // shoulder-local coordinates, then restore its bind-space offset.
+    const origin = new T.Vector3();
+    if (m instanceof T.SkinnedMesh)
+      origin.setFromMatrixPosition(m.skeleton.boneInverses[0].clone().invert());
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i);
+      const x = p.getX(i) - origin.x,
+        y = p.getY(i) - origin.y,
+        z = p.getZ(i) - origin.z;
       const outer = T.MathUtils.smoothstep(
         Math.abs(x) / Math.sqrt(body),
         0.06,
@@ -154,9 +159,9 @@ function gatherMantle(root: T.Object3D, body: number) {
       const pull = top * outer;
       p.setXYZ(
         i,
-        x * (1 - 0.35 * pull),
-        y - 0.043 * body * pull,
-        z * (1 - 0.115 * pull),
+        origin.x + x * (1 - 0.35 * pull),
+        origin.y + y - 0.043 * body * pull,
+        origin.z + z * (1 - 0.115 * pull),
       );
     }
     geo.computeVertexNormals();

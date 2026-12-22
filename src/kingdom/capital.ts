@@ -1,3 +1,4 @@
+import { academyId } from "./academy";
 import { boardFor, range } from "./land";
 import { sites } from "./realms";
 import type { World } from "./world";
@@ -28,6 +29,7 @@ function plot(w: World, id: number, x: number, z: number) {
     x,
     z,
     ...detail,
+    district: id === academyId ? lord.society?.district : undefined,
     complete,
     active,
     days,

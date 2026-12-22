@@ -1,5 +1,7 @@
 import { SceneLoading } from "../SceneLoading";
 import { CapitalPainting } from "./CapitalPainting";
+import { DistrictChoice } from "./DistrictChoice";
+import { academyId } from "./academy";
 import { WorkshopButton } from "./Workshop";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -21,10 +23,12 @@ import { capitalPlots, shortfalls, regionalBenefit } from "./capital";
 export function CastleView({
   w,
   construct,
+  edit,
   inspect,
   locate,
 }: {
   w: World;
+  edit: (fn: (next: World) => void) => void;
   locate: (id: number) => void;
   construct: (id: number) => void;
   inspect: (id: number, tier: number) => void;
@@ -271,7 +275,9 @@ export function CastleView({
           <div className="plotDetails">
             <small>
               {target.active
-                ? (target.complete ? "Upgrading · " : "Building · ") +
+                ? (target.complete && !lord.work?.district
+                    ? "Upgrading · "
+                    : "Building · ") +
                   target.days +
                   (target.days === 1 ? " day left" : " days left")
                 : target.complete
@@ -338,6 +344,9 @@ export function CastleView({
               <em>Fully upgraded</em>
             )}
           </div>
+          {selected === academyId && !target.active && (
+            <DistrictChoice w={w} edit={edit} compact />
+          )}
           {!target.active && target.available && (
             <div className="plotActions">
               <button

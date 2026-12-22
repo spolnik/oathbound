@@ -1,0 +1,230 @@
+.districtInvite {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 13px 16px;
+  color: #edca89;
+  background: linear-gradient(115deg, #273345, #101923);
+  border: 1px solid #e7c88960;
+  border-radius: 6px;
+  max-width: 100%;
+  width: 100%;
+  margin: 12px 0;
+}
+.districtInvite[data-open="true"],
+.districtInvite:hover {
+  border-color: #f5be64;
+  background: linear-gradient(115deg, #513822, #161d29);
+}
+.districtInvite span {
+  flex: 1;
+}
+.districtInvite small {
+  display: block;
+  color: #cad3df;
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.districtInvite[data-compact="true"] {
+  padding: 9px 11px;
+  margin: 6px 0;
+  gap: 7px;
+  font-size: 14px;
+}
+.districtPicker {
+  max-height: 94dvh;
+  width: min(94vw, 680px);
+  margin: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+  border: 1px solid #ad8b59;
+  background: #0d141f;
+  color: #f9edd8;
+  box-shadow: 0 12px 75px #000b;
+  border-radius: 8px;
+  text-align: left;
+}
+.districtPicker::backdrop {
+  background: #03060bd1;
+  backdrop-filter: blur(4px);
+}
+.districtSky {
+  padding: 21px 48px 19px 24px;
+  background-position: 50% 40%;
+  background-size: cover;
+  text-shadow: 0 2px 6px black;
+}
+.districtSky button {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #050a14a8;
+  color: #f9dbaa;
+}
+.districtPicker strong {
+  color: #edc281;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.districtPicker h2 {
+  color: #ffe8bd;
+  font-size: 29px;
+  line-height: 1.1;
+  margin: 7px 0 4px;
+}
+.districtPicker p {
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+  color: #e3e5e9;
+}
+.districtCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+.districtCards button {
+  justify-content: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  border: 1px solid #70829e77;
+  padding: 7px 13px 16px;
+  border-radius: 6px;
+  opacity: 1;
+  text-align: center;
+  background: radial-gradient(
+    ellipse at 50% 27%,
+    #465670,
+    #141e2e 62%,
+    #111924
+  );
+}
+.districtCards button:hover:enabled,
+.districtCards button[aria-pressed="true"] {
+  border-color: #ffcd79;
+  background: radial-gradient(
+    ellipse at 50% 27%,
+    #81603e,
+    #34261f 62%,
+    #17151b
+  );
+  box-shadow: inset 0 0 14px #f4c27a26;
+}
+.districtCards button[data-blocked="true"] {
+  filter: grayscale(0.8);
+  opacity: 0.58;
+}
+.districtModel {
+  width: min(100%, 220px);
+  aspect-ratio: 5/6;
+  background-size: 300% 200%;
+  margin-bottom: -10px;
+}
+.districtCards h3 {
+  font-size: 21px;
+  margin: 5px 0;
+  color: #ffe4b2;
+}
+.districtPrice {
+  padding: 0 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #eed39d;
+}
+.districtPrice [data-short="true"] {
+  color: #ff997e;
+}
+.districtPrice button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  background: linear-gradient(130deg, #ffdfa5, #c49152);
+  color: #25190e;
+  padding: 9px 14px;
+  border: 1px solid #edc887;
+  border-radius: 4px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .districtSky {
+    padding: 14px 39px 12px 14px;
+  }
+  .districtPicker h2 {
+    font-size: 24px;
+  }
+  .districtCards {
+    gap: 7px;
+    padding: 9px;
+  }
+  .districtCards button {
+    padding: 4px 7px 13px;
+  }
+  .districtCards h3 {
+    font-size: 17px;
+  }
+  .districtPicker strong {
+    font-size: 11px;
+  }
+  .districtPicker p,
+  .districtPrice {
+    font-size: 13px;
+  }
+  .districtPrice {
+    justify-content: center;
+    padding: 8px 10px 12px;
+  }
+  .districtPrice button {
+    width: 100%;
+  }
+}
+
+.districtInspection {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  background: #070e1c;
+}
+.districtInspection canvas {
+  width: min(100%, 520px, 53dvh);
+  aspect-ratio: 520/536;
+  touch-action: none;
+  cursor: grab;
+}
+.districtInspection small {
+  color: #c6ced9;
+}
+.districtPicker .inspectAcademy,
+.districtInspection button {
+  display: block;
+  color: #ecd099;
+  margin: 0 auto 10px;
+  padding: 7px 12px;
+  border: 1px solid #97774985;
+  background: #171e2a;
+  border-radius: 4px;
+}
+@media (max-height: 760px) {
+  .districtModel {
+    max-width: 22dvh;
+  }
+}
