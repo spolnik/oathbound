@@ -26,7 +26,7 @@ Run `node scripts/tactical-ladders.mjs`. Each fight starts independently with th
 
 ## Paired wars
 
-Run `npx vitest run scripts/tactical-war.test.ts --reporter=verbose`. Each chapter uses Irongate and the same initial random seed for both arms. One run disables tactical combat for all participants in the test harness. The other uses the shipping rules. The two runs diverge as they use random rolls and make different decisions. The scripted west favors repeatable adventures and sieges, ignores some alternate win conditions and uses Auto in combat. Each row represents six wars.
+For these historical comparisons set `WAR_BLACKWOOD=legacy` to use the original western strategy. Run `npx vitest run scripts/tactical-war.test.ts --reporter=verbose`. Each chapter uses Irongate and the same initial random seed for both arms. One run disables tactical combat for all participants in the test harness. The other uses the shipping rules. The two runs diverge as they use random rolls and make different decisions. The scripted west favors repeatable adventures and sieges, ignores some alternate win conditions and uses Auto in combat. Each row represents six wars.
 
 | Map | Combat | West wins | Days | Battles | Rounds per fight | Holds |
 | --- | --- | ---: | --- | ---: | ---: | ---: |
@@ -105,6 +105,30 @@ The western script already bought and equipped gear. In six Grand wars on Ironga
 
 Each row covers the same six chapters on Irongate and Fairwater. Early results change the later fights and their frequency. The carving strategy won more field battles but one fewer war than free preparation. This small scripted sample cannot predict player win rates or establish that a specific purchase helps.
 
-Reproduce with `WAR_TACTICAL_ONLY=1`, `WAR_SAMPLES=1`, each of `WAR_MAP=Irongate` and `WAR_MAP=Fairwater`, and each of `WAR_PREPARE=none`, `free` and `links`. Run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` for each combination.
+Reproduce with `WAR_BLACKWOOD=legacy`, `WAR_TACTICAL_ONLY=1`, `WAR_SAMPLES=1`, each of `WAR_MAP=Irongate` and `WAR_MAP=Fairwater`, and each of `WAR_PREPARE=none`, `free` and `links`. Run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` for each combination.
 
 Shorter chapters still need review. In Classic II the west went from zero wins in ten to two in ten with free preparation. In Renown VI it went from zero in four to four in four, with field records of 5–199 and 110–11 respectively. Track recovery after the first lost company across more seeds before changing either chapter's difficulty.
+
+## Epic preparation and Blackwood
+
+The original western script could never launch the Blackwood siege because it skipped the two required evacuations. In one Epic Irongate war with paid links, the west won 62 field battles, completed all five adventures and never rescued a village. The war was still open after 240 days. Fixing the script to escort two villages revealed a second problem. It kept trying the same siege after losing in the keep.
+
+| Western policy in Blackwood | Standard equipment | Free preparation | Optional rune links |
+| --- | --- | --- | --- |
+| Original | Rival day 109 | Rival day 109 | Open after 240 days |
+| Escort families, keep besieging | Open after 240 days | West day 77 | Open after 240 days |
+| Escort families, change plans after two failed assaults | Silence day 76 | Silence day 87 | Silence day 78 |
+
+The two unresolved escort runs recorded 61 and 76 defeats in the keep. For the third row the script uses the campaign’s normal evacuation orders and leads families to safety. After two failed assaults it pursues the bell. It travels to the sanctuaries, lights the fires, learns the three verses from the ruins and fights the bell guard. All three victories used two rescues, three fires and three verses. No change to the live rival, victory requirements or battle rules. The result points to a useful playtest question. Can players find a different route to victory after a failed assault?
+
+Reproduce with `WAR_MAP=Irongate`, `WAR_TACTICAL_ONLY=1`, `WAR_SAMPLES=1` and `WAR_PREPARE=none`, `free` or `links`. Use `WAR_BLACKWOOD=legacy`, `escort` or `adaptive` (default) for the three rows. Run `npx vitest run scripts/tactical-war.test.ts -t "epic 1" --disableConsoleIntercept` for Blackwood and change the filter to `"epic "` for all six chapters. The script still fails a war left open at the cutoff.
+
+With the adaptive script, all 18 Epic wars on Irongate ended within the original time limit. There were 21,203 tactical battles with no holds. Each row covers the same six chapters with one random seed per chapter.
+
+| Western preparation | West wins | Rival wins | Independent wins | West field victories | West field defeats | Median end day |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standard | 2 | 4 | 0 | 27 | 105 | 96 |
+| Free | 3 | 2 | 1 | 27 | 49 | 87.5 |
+| Optional rune links | 3 | 3 | 0 | 41 | 51 | 94 |
+
+An independent court held the frontier for three dawns in Emerald Court and won on day 57 with the free strategy. The rival won three other wars through frontier control. None of the 18 runs recorded a wonder under construction at the end of a simulated day. The scripts can miss a project destroyed the same day. The next comparison needs to separate eligibility, supply, treaties and project survival. More field victories with paid links again failed to translate into more campaign wins than free preparation. Each policy changes subsequent battles and the opportunities to take objectives. These results cannot establish a human win rate or a causal effect of carving.

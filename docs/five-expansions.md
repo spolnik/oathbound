@@ -123,7 +123,7 @@ Classic and Wars of Renown now share these rules with Grand and Epic. The smalle
 
 On the map, open **Prepare company** below the active knights. Tap an item to inspect its rolls. Uncheck any knight or category you want to handle yourself. Free orders use spare equipment, unchosen specializations and available skill gems. They preserve worn gear and existing choices. Unbound weapons need a manual choice. Optional carving shows the two items and the exact gold and ore cost before you commit. To try it outside your campaign, choose **Challenge the court** in the [Wonders trial](http://localhost:5180/#wonders).
 
-Scout a visible rival company to compare paths, socketed gems and active rune links alongside the strength estimate. The estimate omits those effects, so review them before attacking. See [the matched campaign runs](tactical-balance.md#preparing-the-western-company) for how preparation changed the scripted western army's results.
+Scout a visible rival company to compare paths, socketed gems and active rune links alongside the strength estimate. The estimate omits those effects, so review them before attacking. See [the matched campaign runs](tactical-balance.md#preparing-the-western-company) for how preparation changed the scripted western army's results. On Epic, the [Blackwood comparison](tactical-balance.md#epic-preparation-and-blackwood) also tests alternate victory routes after repeated repulses.
 
 ## 30 · Tactical warfare
 
@@ -280,7 +280,7 @@ From day 57, a surviving court can spend 3,000 gold after 12 battle victories an
 
 In twelve fresh Grand campaigns with tactical battles, a court started construction in Irongate VI and Fairwater V. Both projects fell. The west started projects in three games and the story rival in six. Two rival wonders survived. The rival won eleven wars overall and the scripted west won one. The western script won 75 field battles and lost 362 across the twelve runs, even though it opened the last region first in eleven. Inspect repeated field defeats and army strength before changing recruitment costs or the wonder deadline. The practice scenario separately checks both successful defense by the court and a player capture.
 
-To repeat, set `WAR_TACTICAL_ONLY=1` and run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` once with `WAR_MAP=Irongate` and once with `WAR_MAP=Fairwater`. The report lists each distinct builder seen at the end of a simulated day in `claimants` and records whether the victory came from a wonder.
+To repeat, set `WAR_BLACKWOOD=legacy` and `WAR_TACTICAL_ONLY=1` and run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` once with `WAR_MAP=Irongate` and once with `WAR_MAP=Fairwater`. The report lists each distinct builder seen at the end of a simulated day in `claimants` and records whether the victory came from a wonder.
 
 #### Practice and verification
 

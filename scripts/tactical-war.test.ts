@@ -20,6 +20,15 @@ import { campaign, home } from "../src/kingdom/realms";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { landmarks, reputation, updateBorders } from "../src/kingdom/renown";
 import { selectArmy, armies } from "../src/kingdom/armies";
+import {
+  escorting,
+  rescueVillage,
+  shelter,
+  fireShrine,
+  challengeBell,
+  learned,
+  districtFire,
+} from "../src/kingdom/blackwood";
 import { construct, deepClaim } from "../src/kingdom/deepCourt";
 import { enterTrial } from "../src/kingdom/trials";
 import {
@@ -104,11 +113,12 @@ function west(w: World) {
     venues = landmarks(0);
   const recent = new Map<number, number>();
   const scores = new Map<string, [number, number]>();
+  let repelled = 0;
   function resolve() {
     let guard = 0;
     while (w.pending && w.winner === undefined) {
       if (++guard > 30) throw Error("unresolved battle");
-      const { at, trial, type } = w.pending;
+      const { at, trial, type, attacker } = w.pending;
       const f = makeBattle(w, w.pending);
       while (f.turn) f.advance();
       if (!f.won && !trial) recent.set(at, w.day);
@@ -117,6 +127,13 @@ function west(w: World) {
       record[Number(f.won)]++;
       scores.set(key, record);
       finishBattle(w, f);
+      if (
+        attacker === 0 &&
+        (type === "last" || type === "gate") &&
+        w.winner === undefined &&
+        !w.pending
+      )
+        repelled++;
     }
   }
   function visit() {
@@ -151,6 +168,22 @@ function west(w: World) {
       break;
     }
   }
+  // A siege in Blackwood requires two evacuated villages. Use the same
+  // public actions as the campaign. Do not grant the seals or skip the ride.
+  const strategy = process.env.WAR_BLACKWOOD ?? "adaptive";
+  const bells = strategy === "legacy" ? undefined : w.bells;
+  const seekBell = () => strategy === "adaptive" && repelled >= 2 && !!bells;
+  function villageOrders() {
+    if (!bells || w.pending || w.winner !== undefined) return;
+    if (seekBell()) {
+      fireShrine(w, p.position, "dawn");
+      if (challengeBell(w)) resolve();
+      return;
+    }
+    shelter(w, p.position);
+    if (bells.rescued.length + Object.keys(bells.escorts ?? {}).length < 2)
+      rescueVillage(w, p.position);
+  }
   function travel() {
     const nav = navigation(w, 0),
       goals = paths(w, 0, nav);
@@ -176,6 +209,41 @@ function west(w: World) {
       if (dest !== undefined && !priority.has(dest))
         priority.set(dest, at === home[1] ? 1200 : 130 - index * 6);
     }
+    // After two failed assaults, pursue the actual alternative ending instead
+    // of feeding the same attacking company back into the keep every day.
+    if (bells && seekBell()) {
+      const known = learned(w);
+      const targets = [
+        ...bells.shrines.filter((id) => !bells.fires[id]),
+        ...bells.verses.filter((id) => !known.has(districtFire(w, id))),
+      ];
+      if (!targets.length) targets.push(bells.source);
+      for (const id of targets) {
+        const via = goals.has(id) ? id : approach(w, nav, id)?.at;
+        if (via !== undefined) priority.set(via, 900);
+      }
+    } else if (bells && bells.rescued.length < 2) {
+      const travelling = Object.values(bells.escorts ?? {});
+      if (escorting(w) !== undefined) {
+        const shelters = [
+          home[0],
+          ...bells.shrines.filter((id) => bells.fires[id]),
+        ];
+        for (const id of shelters) {
+          const via = goals.has(id) ? id : approach(w, nav, id)?.at;
+          if (via !== undefined) priority.set(via, 600);
+        }
+      } else if (bells.rescued.length + travelling.length < 2) {
+        for (const id of goals.keys())
+          if (
+            nav.sites.get(id)?.kind === "V" &&
+            p.seen.includes(id) &&
+            !travelling.includes(id) &&
+            !bells.rescued.includes(id)
+          )
+            priority.set(id, 240);
+      }
+    }
     let best = 0,
       dest: number | undefined;
     for (const at of new Set([...goals.keys(), ...priority.keys()])) {
@@ -185,6 +253,7 @@ function west(w: World) {
       const site = nav.sites.get(at);
       const fight =
         site || goals.has(at) ? encounterAt(w, 0, at, true) : undefined;
+      if (seekBell() && fight === "gate") continue;
       const score =
         (priority.get(at) ?? 0) +
         (fight === "gate" ? 1200 : fight === "field" ? 160 : fight ? 25 : 0) +
@@ -210,8 +279,11 @@ function west(w: World) {
     if (deepClaim(w, 0)) return scores;
     for (const a of armies(p)) {
       if (w.winner !== undefined || !selectArmy(w, 0, a.id)) continue;
+      villageOrders();
+      if (w.winner !== undefined) break;
       visit();
       if (w.winner === undefined && travel()) resolve();
+      villageOrders();
     }
     selectArmy(w, 0, 0);
     if (w.winner === undefined) {
@@ -260,6 +332,11 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
                   size,
                   seed,
                   preparation: process.env.WAR_PREPARE ?? "none",
+                  rescued: w.bells?.rescued.length,
+                  bellEnding: w.bells?.ending,
+                  lights: w.bells && Object.keys(w.bells.fires).length,
+                  verses: w.bells && learned(w).size,
+                  frontierWinner: w.marches?.winner,
                   claimants: [...claimants],
                   wonderVictory: !!w.wonder?.complete,
                   chapter,
