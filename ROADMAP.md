@@ -378,6 +378,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · [Duel at the ridge](docs/five-expansions.md#duel-at-the-ridge) and Grand and Epic field duels. Both armies maneuver with sight lines, cover, flanks, backstabs and overwatch. Preview valid targets on hover or hold. Passed 744 unit tests, 14 browser scenarios and the production build. Auto won 45 of 60 seeded practice duels, averaging 12.5 rounds across all outcomes ([34d8656](https://github.com/spolnik/oathbound/commit/34d8656)).
 
+- [x] Phase 30 · [Stormford](docs/five-expansions.md#stormford). Preview storm chains, oil fire, venom flares and shattering on skill icons. Fight on hexes at Grand and Epic crossings, in the field, underground, in adventures, Arena, Tower and Underkeep. Verified 750 unit tests, 12 browser scenarios and production build. Ran 2,160 seeded encounters including 1,200 tactical battles with no round-limit draws ([21a9944](https://github.com/spolnik/oathbound/commit/21a9944)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -385,13 +387,13 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Connect elemental reactions to terrain and skills. Show how fire ignites poison, lightning travels through water, and heavy blows shatter frozen targets.
+- [ ] Phase 30 · Extend tactical movement through both guard waves and boss chambers in Grand and Epic gear hunts. Carry wounds, abilities and cooldowns across rooms. Give each equipment boss a distinct terrain hazard and telegraph.
 
 ## Next
 
 ### [Five expansions · rollout order](docs/five-expansions.md)
 
-- [ ] Phase 30 · Extend tactical battles to all modes. Add height, sight, facing, formations, charges, overwatch, reinforcements, elemental combos, interactive sieges and boss encounters.
+- [ ] Phase 30 · Extend tactical battles to remaining modes. Add cavalry charges, reinforcements, interactive sieges and remaining boss encounters. Compare outcomes in full campaigns.
 - [ ] Phase 33 · Expand item bases, affixes, equipped visuals, crafting, linked runes, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Build a continuous 3D world from terrain to towns with seasons, moving populations, destruction, trade and rebuilding.
 - [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
