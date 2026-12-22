@@ -71,7 +71,8 @@ export function footwork(rig: Knight, id: number) {
   const point = new Vector3();
   const step = strideLength(rig, id);
   const march = rig.marchClip;
-  const planted = rig.drawClip ? boots.map(() => new Vector3()) : undefined;
+  const planted =
+    rig.drawClip || rig.chopClip ? boots.map(() => new Vector3()) : undefined;
   const axis = new Vector3(),
     rotation = new Quaternion(),
     chest = new Quaternion();
@@ -118,7 +119,7 @@ export function footwork(rig: Knight, id: number) {
     }
     let floor = contacts(down);
     if (!Number.isFinite(floor)) return;
-    // A staggered bow stance can leave the forward boot suspended. Level
+    // A staggered stance can leave the forward boot suspended. Level
     // the line between sole contacts while preserving the upper-body aim.
     if (planted && weight < 1 && !down) {
       // Recheck the sole after banking since the lowest edge can switch.

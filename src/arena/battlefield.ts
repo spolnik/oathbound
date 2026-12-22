@@ -957,7 +957,8 @@ export function battlefield(
           shield.arm.rotation.x -= 0.83 * power;
           shield.hand.rotation.x += 0.83 * power;
         }
-        if (fight.ids[i] !== 67) unit.body.rotation.y -= power * 0.81;
+        if (fight.ids[i] !== 67 && !("chopClip" in unit && unit.chopClip))
+          unit.body.rotation.y -= power * 0.81;
         // Blender weapons hang point down at rest. Bring the blade
         // forward at contact, keeping both hands on the long axes.
         if ("rest" in unit) {

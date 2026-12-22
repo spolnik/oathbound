@@ -8,8 +8,9 @@ const indices = new WeakMap<T.BufferGeometry, T.BufferAttribute>();
 export async function readBoardDetail({ scene, parser }: GLTF) {
   const tasks: Promise<void>[] = [];
   scene.traverse((node) => {
-    if (!(node instanceof T.Mesh) || node instanceof T.SkinnedMesh) return;
+    if (!(node instanceof T.Mesh)) return;
     const g = node.geometry;
+    if (node instanceof T.SkinnedMesh && !g.userData.boardCape) return;
     const index = g.userData.boardIndex;
     if (!Number.isInteger(index) || !g.index) return;
     tasks.push(

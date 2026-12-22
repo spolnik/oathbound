@@ -100,6 +100,16 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
+  if ("chopClip" in k && k.chopClip) {
+    // The haft must reach the same contact plane even on basic attacks.
+    k.chopClip(contactPhase(p), 1);
+    if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), intensity);
+    const m = motif(id, skill);
+    // The full generic flourish would turn the wrist through the haft
+    // on Cleave. Keep the skill's accent over the authored swing.
+    if (m) gesture(k, id, p, m, 0.18);
+    return;
+  }
   if ("strikeClip" in k) {
     const weight = 0.6 + 0.4 * intensity;
     k.strikeClip?.(contactPhase(p), weight);
@@ -255,12 +265,12 @@ export function perform(
 
 // Shift the weight, aim and recovery with each move. Only rotate the
 // torso on shared haft rigs so neither hand can slide off the shaft.
-function gesture(k: Knight, id: number, p: number, m: Motif) {
+function gesture(k: Knight, id: number, p: number, m: Motif, weight = 1) {
   const { kind, key, turn } = m;
-  const lift = arc(p, 0.05, 0.58 + (key % 5) * 0.021);
-  const hit = arc(p, 0.34, 0.72);
-  const follow = arc(p, 0.47, 0.94);
-  const sweep = arc(p, 0.14, 0.83);
+  const lift = weight * arc(p, 0.05, 0.58 + (key % 5) * 0.021);
+  const hit = weight * arc(p, 0.34, 0.72);
+  const follow = weight * arc(p, 0.47, 0.94);
+  const sweep = weight * arc(p, 0.14, 0.83);
   if (drake(id)) {
     if (kind === "fire") {
       k.head.rotation.y += 0.32 * Math.sin((p - 0.48) * 11) * sweep;

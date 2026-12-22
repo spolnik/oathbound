@@ -11,8 +11,8 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
 | 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig) and [Rowan](#rowans-bow) each use two skins | Fit Gareth’s one-handed axe and check the grip through a heavy swing. Follow with a two-handed weapon. |
-| 5 | Authored clips | Eight clips on Aldric and seven on Rowan | Match Gareth’s weight transfer, swing, contact and recovery to the strike timing. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow) and [Gareth](#gareth-and-the-moving-capes) each use two skins | Rig Elara’s casting arm and robe. Follow with a two-handed weapon. |
+| 5 | Authored clips | Eight clips on Aldric and seven each on Rowan and Gareth | Give Elara separate healing and attack gestures aligned to their effects. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -52,11 +52,11 @@ In game, choose Castle → Academy district → a card → Inspect in 3D. Three.
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Blender armatures | Aldric and Rowan use 14 body bones and four mantle bones each. Both retain fifteen named pivots including Root. | Test a broader frame and a two-handed grip. |
-| Authored movement and attacks | Aldric guards, marches, strikes, braces and recovers. Rowan has guard, march, draw and release actions. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
+| Blender armatures | Aldric, Rowan and Gareth use 14 body bones and four mantle bones each. All retain fifteen named pivots including Root. | Test a broader frame and a two-handed grip. |
+| Authored movement and attacks | Aldric guards, marches, strikes, braces and recovers. Rowan has guard, march, draw and release actions. Gareth guards, marches, chops and recovers. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
 | Blending and transitions | Phase-sampled rotations and three blended mantle actions, independent per clone | Scrub attack interruption, freeze, revive, speed changes and duplicate summons. |
 | Inverse kinematics | Existing foot placement and weapon reach solvers | Measure heel drift, wrist slip and grip offsets for bows, axes, swords, shields and staffs. |
-| Secondary motion | Both weighted cloaks and their gold borders follow idle, running and striking. Rowan’s bow limbs flex under tension. | Check hair tips, jewelry and loose accessories against armor and the ground. |
+| Secondary motion | All three weighted cloaks and their gold borders follow idle, running and striking. Rowan’s bow limbs flex under tension. | Check hair tips, jewelry and loose accessories against armor and the ground. |
 | Class stances | Existing role-specific guard, ranged, caster and two-handed poses | Test class recognition at board distance with UI hidden and real equipment. |
 
 ## Asset delivery
@@ -353,3 +353,17 @@ WebGPU Ashwing replay with seed 0, speed 4× and the same move, shot and Auto or
 Compared with the Aldric-only desktop replay, the mean rose by two draws and 43,642 triangles. Tracked buffers went up by 0.7 MiB. Lowering the cost of the weighted borders is a candidate for another geometry pass. Avoid simplifying through skin seams.
 
 The separate Grand valley profile entered in 997 ms on Balanced at 1366 × 840. River p95 was 33.4 ms and overview p95 was 33.5 ms. The valley submitted zero frames behind party selection and when paused. After resuming it submitted 75 frames in the 2.5 second sample.
+
+## Gareth and the moving capes
+
+Gareth has 14 body bones, four mantle bones and seven Blender actions. AxeGuard and AxeMarch respond to the idle and movement clocks. AxeChop reaches its midpoint on the damage frame. AxeRecover has a separate weight for basic and special attacks. The wrist solve includes hip rotation and the original grip angle. The levelled soles preserve the upper-body aim. See the [rebuild and review notes](model-review.md#gareth--one-handed-axe).
+
+The board packer now includes the four-bone cloak fabric and gold trim. It expands each vertex’s sparse list of bone IDs and weights into the same four channels before simplifying. This keeps changes in the fold weights in the error calculation. Both detail levels use the same vertex attributes and each recruit retains an independent skeleton. Zoom and close shots still select the full geometry.
+
+| Knight | Previous GLB bytes | New GLB bytes | Previous board triangles | New board triangles | New full triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Aldric | 3,151,348 | 3,192,656 | 127,599 | 108,684 | 173,158 |
+| Rowan | 5,753,796 | 5,793,928 | 149,572 | 130,646 | 289,286 |
+| Gareth | 7,987,296 | 8,064,468 | 183,946 | 184,442 | 300,044 |
+
+Together these three GLBs cost 158,612 additional bytes and submit 37,345 fewer triangles per overhead pass. Rowan’s external texture files are unchanged. Gareth’s new sleeves add 512 triangles in full detail.

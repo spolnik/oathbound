@@ -53,8 +53,9 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   // +Z is the attack direction. Turn the cutting edge from forward
   // to downward as the haft swings through the impact plane.
   const angle = 0.49 - 0.88 * load + 1.01 * strike + 0.6 * follow + 1.24 * down;
+  const authored = "chopClip" in k && k.chopClip;
   const shaft = new Vector3(
-    (two ? 0.59 : -0.24) * (1 - strike),
+    authored ? -0.24 - 0.36 * load : (two ? 0.59 : -0.24) * (1 - strike),
     Math.cos(angle),
     Math.sin(angle),
   ).normalize();
@@ -66,7 +67,9 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
     (1 - smooth((p - 0.035) / 0.29) + smooth((p - 0.65) / 0.34)) *
     (1 - down);
   edge.applyAxisAngle(shaft, roll);
-  const toSpine = k.body.quaternion.clone().invert();
+  const toSpine = k.body.quaternion.clone();
+  if (authored) toSpine.premultiply(k.hips.quaternion);
+  toSpine.invert();
   const q = new Quaternion().setFromRotationMatrix(
     new Matrix4().makeBasis(
       edge.clone().negate(),
@@ -116,11 +119,19 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   } else {
     // Bring the fist down in front of the elbow. Keeping the forearm
     // collinear with the haft drives the pommel into the wrist at impact.
-    right.arm.rotation.x = -0.19 - 0.71 * load - 0.39 * strike + 0.54 * follow;
-    right.arm.rotation.z = -0.19 - 0.27 * load - 0.28 * down;
-    // A shorter, stockier forearm already points forward in its rest pose.
-    const pitch = Math.atan2(right.hand.position.z, -right.hand.position.y);
-    right.elbow.rotation.x = -0.54 - 0.37 * load + (0.24 + pitch) * strike;
+    if (authored && !down) {
+      // Base guard offsets under the authored wind-up and recovery.
+      right.arm.rotation.x -= 0.19;
+      right.arm.rotation.z -= 0.19;
+      right.elbow.rotation.x -= 0.54;
+    } else {
+      right.arm.rotation.x =
+        -0.19 - 0.71 * load - 0.39 * strike + 0.54 * follow;
+      right.arm.rotation.z = -0.19 - 0.27 * load - 0.28 * down;
+      // A shorter, stockier forearm already points forward in its rest pose.
+      const pitch = Math.atan2(right.hand.position.z, -right.hand.position.y);
+      right.elbow.rotation.x = -0.54 - 0.37 * load + (0.24 + pitch) * strike;
+    }
     right.hand.quaternion
       .copy(right.arm.quaternion)
       .multiply(right.elbow.quaternion)

@@ -32,6 +32,7 @@ import {
   posture,
   shieldMotion,
   rangerMotion,
+  axeMotion,
   mantleMotion,
 } from "../src/arena/company";
 import {
@@ -107,14 +108,21 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
       second = meshes(b);
     const control = boardDetail([a, b]);
     expect(control.update(88, 0, 0)).toBe("board");
-    let saved = 0;
+    let saved = 0,
+      capeSavings = 0;
     for (const [i, m] of first.entries()) {
       const g = m.geometry;
       expect(g).toBe(second[i].geometry);
       if (full[i] === g) continue;
       expect(g.attributes.position).toBe(full[i].attributes.position);
       expect(g.attributes.uv).toBe(full[i].attributes.uv);
-      expect(g.attributes.skinIndex).toBeUndefined();
+      expect(g.attributes.skinIndex).toBe(full[i].attributes.skinIndex);
+      expect(g.attributes.skinWeight).toBe(full[i].attributes.skinWeight);
+      if (m instanceof SkinnedMesh) {
+        expect(m.skeleton.bones).toHaveLength(4);
+        expect(m.skeleton).not.toBe((second[i] as SkinnedMesh).skeleton);
+        capeSavings += (full[i].index!.count - g.index!.count) / 3;
+      }
       expect(Object.keys(full[i].morphAttributes)).toHaveLength(0);
       expect(g.index!.array.every((v) => v < g.attributes.position.count)).toBe(
         true,
@@ -122,6 +130,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
       saved += full[i].index!.count - g.index!.count;
     }
     expect(saved).toBeGreaterThan(30000);
+    if (id <= 2) expect(capeSavings).toBeGreaterThan(14000);
     expect(control.update(115, 0, 0)).toBe("board");
     expect(control.update(130, 0, 0)).toBe("full");
     expect(control.update(115, 0, 0)).toBe("full");
@@ -2015,6 +2024,8 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           if (o.userData.rigJoint) o.name = o.userData.rigJoint;
         });
         const { rig, bone } = motionRig(root, id);
+        if (id === 2)
+          Object.assign(rig, axeMotion(root, bodies.get(id)!.animations));
         dress(
           root,
           id,
@@ -2235,4 +2246,62 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
     expect(elbow.quaternion.angleTo(rest)).toBeCloseTo(full / 2, 3);
     expect(hand.position.equals(grip)).toBe(true);
   }
+});
+
+test("Gareth plants both boots and clears his wrist through the axe swing", async () => {
+  const model = await scene("knights/2");
+  const { rig: base, bone } = motionRig(model, 2);
+  const rig = { ...base, ...axeMotion(model, model.animations) };
+  const feet = footwork(rig, 2)!;
+  expect(model.animations).toHaveLength(7);
+  for (const clip of [
+    rig.marchClip,
+    rig.guardClip,
+    rig.chopClip,
+    rig.recoverClip,
+  ])
+    expect(clip).toBeTypeOf("function");
+  const grip = bone("GripR");
+  const sample = (p: number, skill?: ReturnType<typeof kit>[number]) => {
+    animateRecruit(rig, 2, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+    perform(
+      rig,
+      2,
+      p,
+      skill?.effect ? 1 : skill?.cooldown ? 0.64 : 0.42,
+      skill,
+    );
+    battleStance(rig, 2, p, 0, 0, 2);
+    feet(0, 0, p, 0);
+    model.updateMatrixWorld(true);
+    const center = grip.getWorldPosition(new Vector3());
+    const shaft = grip
+      .localToWorld(new Vector3(0.93, -0.36, 0))
+      .sub(center)
+      .normalize();
+    const forearm = center
+      .clone()
+      .sub(bone("ElbowR").getWorldPosition(new Vector3()));
+    const boots = rig.legs.map(
+      (leg) => new Box3().setFromObject(leg.knee, true).min.y,
+    );
+    const angle = shaft.angleTo(forearm);
+    const pommel = center.clone().addScaledVector(shaft, -0.19);
+    expect(
+      pommel.distanceTo(bone("Head").getWorldPosition(new Vector3())),
+    ).toBeGreaterThan(0.27);
+    expect(angle, skill?.name + " at " + p).toBeGreaterThan(0.84);
+    for (const sole of boots) expect(Math.abs(sole)).toBeLessThan(0.012);
+    return { center, shaft };
+  };
+  const hit = sample(impact);
+  expect(hit.shaft.z).toBeGreaterThan(0.94);
+  expect(hit.center.z).toBeGreaterThan(0.65);
+  expect(sample(0.32).center.y).toBeGreaterThan(hit.center.y + 0.26);
+  expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4);
+  for (const skill of kit(2))
+    for (let i = 0; i <= 100; i++) sample(i / 100, skill);
+  sample(0.11);
+  sample(0.37);
+  expect(sample(impact).center.distanceTo(hit.center)).toBeLessThan(1e-5);
 });

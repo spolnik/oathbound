@@ -227,3 +227,11 @@ Use Blender 5.3 with `--background --factory-startup --python-exit-code 1 --pyth
 The five turntable sheets show the original face, braid, cloak, quiver, boots and branch inlays. All 15 socket translations match the earlier GLB. The first draw crossed the braid. The second passes in front of it with the shaft offset to clear the grip. Inspect both hands from the bow side and the shooting side at full draw. Check the string endpoints, fingers, tip clearance and recovery with Rowan’s own bow, Thornwake, Stag of Autumn, Seventh Light, High Noon and Rain of Iron. Her fingers still use one glove pose. The two wrist solvers position the entire glove.
 
 For the draw in combat, enter Ashwing’s vault, move to D3 and use Piercing shot on Ashwing. Check the handoff from the bow to free flight and then the return to guard. Run `npx vitest run tests/models.test.ts` for string lengths, shaft clearance, five-shot spread, impact, interruption and clone isolation. See [visual quality](visual-quality.md#rowans-bow).
+
+### Gareth · one-handed axe
+
+Run Blender 5.3 with `--background --factory-startup --python-exit-code 1 --python art/knights.py -- 2` and then `node scripts/board-models.mjs --write`. Inspect the packed `.cache/Gareth.blend` before updating `art/Gareth.blend`. The belt and brocade attach to the thighs through a shared weighted pleat. His gauntlet and fitted weapon share the original diagonal grip socket.
+
+The full turn and four head sheets preserve the painted beard, brow, blue brocade, raised wolf pelt and axe. The first strike drove the pommel into the bracer. The revised elbow leads the swing with the haft outside the wrist. The free arm balances the step. Compare the forearm and pommel from above and from the weapon side at wind-up, contact and recovery. The swing test checks 101 samples per skill, including the additional rotation on Cleave. It checks clearance estimates and sole heights. Finger joints still use the closed glove pose.
+
+The rear views of Aldric, Rowan and Gareth retain the moving gold edges and the pattern on each cape at both detail levels. Check the trim against the underlying fabric when changing the fold weights. The board indices are specific to those weights and must be rebuilt with the character.

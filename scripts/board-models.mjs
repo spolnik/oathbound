@@ -133,7 +133,26 @@ function build(id) {
   const source = readFileSync(file);
   const { doc: d, bin } = readGLB(source);
   const primitives = d.meshes.flatMap((m) => m.primitives);
-  if (primitives.some((p) => p.extras?.boardIndex !== undefined)) {
+  const packed = primitives.some((p) => p.extras?.boardIndex !== undefined);
+  // Only reduce the four-link cape. Expand Blender's sparse joint slots
+  // into a consistent four-component field so folds keep their weights.
+  const capes = new Set(
+    d.nodes.flatMap((node) =>
+      node.skin !== undefined &&
+      d.skins[node.skin].joints.length === 4 &&
+      /^Mantle(Brass|Brocade)/.test(node.name)
+        ? d.meshes[node.mesh].primitives
+        : [],
+    ),
+  );
+  if (
+    packed &&
+    ![...capes].some(
+      (p) =>
+        p.extras?.boardIndex === undefined &&
+        d.accessors[p.indices].count >= 9000,
+    )
+  ) {
     console.log("Already packed", id);
     return;
   }
@@ -149,6 +168,22 @@ function build(id) {
     );
     return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
   };
+  function folds(p) {
+    const { JOINTS_0: joints, WEIGHTS_0: weights } = p.attributes;
+    const ids = data(joints);
+    const values = floats(weights);
+    assert(
+      d.accessors[joints].componentType === 5121 &&
+        !d.accessors[joints].byteOffset &&
+        ids.length === values.length,
+    );
+    const result = new Float32Array(values.length);
+    for (let i = 0; i < values.length; i++) {
+      assert(ids[i] < 4);
+      result[(i & ~3) + ids[i]] += values[i];
+    }
+    return result;
+  }
   let before = 0,
     after = 0;
   const chunks = [bin];
@@ -158,7 +193,17 @@ function build(id) {
     const name = d.materials[p.material].name;
     before += a.count;
     after += a.count;
-    if (a.count < 9000 || p.attributes.JOINTS_0 !== undefined || p.targets)
+    if (p.extras?.boardIndex !== undefined) {
+      after -= a.count - d.accessors[p.extras.boardIndex].count;
+      continue;
+    }
+    const cape = capes.has(p);
+    if (packed && !cape) continue;
+    if (
+      a.count < 9000 ||
+      (!cape && p.attributes.JOINTS_0 !== undefined) ||
+      p.targets
+    )
       continue;
     if (
       !/^(Tresses|Pelt|Complexion|Brocade|Gold|Brass|DrakeRuby|DrakeScute|WyrmCrest)/.test(
@@ -173,14 +218,27 @@ function build(id) {
     // Keep distinct strips and UV islands. Limit displacement in model metres.
     const organic = /^(Tresses|Pelt|Complexion)/.test(name);
     const target = Math.floor((base.length * (organic ? 0.21 : 0.45)) / 3) * 3;
-    const [reduced] = MeshoptSimplifier.simplify(
-      base,
-      pos,
-      3,
-      target,
-      organic ? 0.0015 : 0.002,
-      ["ErrorAbsolute"],
-    );
+    const [reduced] = cape
+      ? MeshoptSimplifier.simplifyWithAttributes(
+          base,
+          pos,
+          3,
+          folds(p),
+          4,
+          [0.08, 0.08, 0.08, 0.08],
+          null,
+          target,
+          0.002,
+          ["ErrorAbsolute"],
+        )
+      : MeshoptSimplifier.simplify(
+          base,
+          pos,
+          3,
+          target,
+          organic ? 0.0015 : 0.002,
+          ["ErrorAbsolute"],
+        );
     if (reduced.length < 3 || reduced.length > 0.85 * base.length) continue;
     const bytes = Buffer.from(
       (a.componentType === 5123 ? Uint16Array.from(reduced) : reduced).buffer,
@@ -195,7 +253,11 @@ function build(id) {
     chunks.push(bytes, Buffer.alloc(align(bytes.length) - bytes.length));
     end += align(bytes.length);
     raw.push(bytes);
-    p.extras = { ...p.extras, boardIndex: d.accessors.length };
+    p.extras = {
+      ...p.extras,
+      boardIndex: d.accessors.length,
+      ...(cape ? { boardCape: true } : {}),
+    };
     d.accessors.push({
       bufferView,
       componentType: a.componentType,

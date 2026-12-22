@@ -400,11 +400,25 @@ export function rangerMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+export function axeMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  return {
+    marchClip: posture(root, clips, "AxeMarch"),
+    guardClip: posture(root, clips, "AxeGuard"),
+    chopClip: posture(root, clips, "AxeChop"),
+    recoverClip: posture(root, clips, "AxeRecover"),
+  };
+}
+
 function combatMotion(
   root: T.Object3D,
   clips: T.AnimationClip[],
   role: string,
-): Partial<ReturnType<typeof shieldMotion> & ReturnType<typeof rangerMotion>> {
+): Partial<
+  ReturnType<typeof shieldMotion> &
+    ReturnType<typeof rangerMotion> &
+    ReturnType<typeof axeMotion>
+> {
+  if (role === "Reaver") return axeMotion(root, clips);
   return role === "Ranger"
     ? rangerMotion(root, clips)
     : shieldMotion(root, clips);
@@ -537,6 +551,9 @@ export function animateRecruit(
     });
     return;
   }
+  // Cloth still reacts to the attack envelope. AxeChop supplies the
+  // whole torso and both arms, so don't add the generic swing as well.
+  if (k.chopClip) swing = 0;
   const fall = (down * Math.PI) / 2;
   const buckle = Math.sin(Math.PI * down);
   k.hips.position.y =
