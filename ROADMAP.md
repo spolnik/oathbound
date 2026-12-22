@@ -380,6 +380,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · [Stormford](docs/five-expansions.md#stormford). Preview storm chains, oil fire, venom flares and shattering on skill icons. Fight on hexes at Grand and Epic crossings, in the field, underground, in adventures, Arena, Tower and Underkeep. Verified 750 unit tests, 12 browser scenarios and production build. Ran 2,160 seeded encounters including 1,200 tactical battles with no round-limit draws ([21a9944](https://github.com/spolnik/oathbound/commit/21a9944)).
 
+- [x] Phase 30 · Attack directly on a 3D model, including during Move. Read ally and enemy health by color, check distances and tap a locked enemy for the reason and gold attack positions. Auto stages melee behind blocked passes. Verified 754 tests, 15 desktop and phone scenarios and the production build ([36e01a9](https://github.com/spolnik/oathbound/commit/36e01a9)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
