@@ -201,3 +201,46 @@ Open **Rework & dismantle**, select the item to keep and choose one affix.
 - **Reroll** spends 4 ore and 100 gold to change the stat. You keep the tier, value and upgrades.
 - **Transfer** copies a compatible prefix or suffix from a spare. Review the final value and confirm the destruction of the entire spare. This yields no ore. Locked, equipped and saved loadout items cannot be donors. A locked item also cannot receive a transfer.
 - Only the base roll travels. For example, a +6 Resistance base roll with two upgrades replaces a prefix with one upgrade for a final +7 Resistance. This works even if the receiving piece is already equipped.
+
+## The royal forge
+
+Choose **Try forging** on the title screen, or open [the local practice forge](http://localhost:5180/#forge). Aldric models a borrowed Bloodmoon set. Select his helm, pauldrons, chestplate or sword and inspect the finish from any angle in 3D. A sacrifice removes that piece from his preview. **Reset gear** restores four fresh Legendaries and the practice purse. Leaving discards the entire set.
+
+For keeps, open **Knights → Gear → Forge → Rework & dismantle**. Select a piece with tiered affixes, then choose **Polish, fuse & corrupt**. Old equipment, named treasures, heirlooms and jewellery keep their existing rules.
+
+### Ancient finds
+
+An ordinary Rare or better gear roll has an 8% chance of being Ancient from a normal Adventure dragon or the first seven equipment dungeon depths. The chance is 12% from hard dragons, equipment depths eight to ten and Kingdoms dragon lairs and gear dungeons, including remote replays. These are conditional odds after rarity is rolled. Bonus treasures and jewellery have their own rolls.
+
+The Ancient bonus stacks with affixes and stays with the base even if an affix is transferred.
+
+| Item | Ancient base | Bonus |
+| --- | --- | --- |
+| Helm | Crown of the Watch | +8 Resistance |
+| Pauldrons | Rampart Mantle | +5% DEF |
+| Chestplate | Heartwood Cuirass | +6% HP |
+| Gauntlets | Duelist’s Grasp | +3% Crit chance |
+| Greaves | Marchwarden Plate | +8 Accuracy |
+| Boots | Windstep Treads | +4% Speed |
+| Sword | Dawnsteel | +5% ATK |
+| Bow | Nightstring | +4% Crit chance |
+| Axe | Kingsplitter | +9% Crit damage |
+| Shield | Winter Bastion | +6% DEF |
+| Cleric staff | Saint’s Crook | +7% HP |
+
+### Finishing an item
+
+1. **Polish** costs 3 ore and 100 gold per step. It raises quality by 5% up to 20%. Quality multiplies the main stat including later enhancements. You can polish equipped gear.
+2. **Fusion** costs 20 ore and 800 gold. Select two ordinary Legendaries with tiered affixes. The first becomes Ancient, retaining its identity, set, stars, levels, quality, rolls and inscription. Confirming destroys the second piece and all its bonuses. The donor can come from another set or slot.
+3. **Corruption** costs 10 ore and 300 gold. Review the numbers, choose a rite and confirm. Every outcome permanently seals the item, including its enhancement level, inscription and affixes. Finish other upgrades first. You can still equip, lock, sell or dismantle it under normal rules.
+
+Locked gear cannot be polished. Equipped items, locked items and saved loadouts are protected from both fusion and corruption. Combat capture still transfers the actual piece with its finish.
+
+| Outcome | Chance | Flame | Iron | Gale |
+| --- | ---: | --- | --- | --- |
+| Exalted | 15% | +12% ATK | +14% DEF | +8% Speed |
+| Blessed | 45% | +6% ATK | +7% DEF | +4% Speed |
+| Sealed | 25% | No change | No change | No change |
+| Fractured | 15% | −25% main stat | −25% main stat | −25% main stat |
+
+The preview uses the same calculation as combat, rounding the final main stat to one decimal place. A fracture leaves other bonuses intact. Practice and real equipment share the same odds.

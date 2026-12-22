@@ -603,9 +603,13 @@ export function awardHoard(
   return bonus.id;
 }
 
+import { type Corruption, mainScale, extraStats } from "./antiquity";
 import { type Affix, rollAffixes } from "./affixes";
 export type Gear = {
   affixes?: Affix[];
+  quality?: number;
+  ancient?: true;
+  corruption?: Corruption;
   awakening?: number;
   jewel?: Casting;
   treasure?: TreasureKey;
@@ -877,6 +881,7 @@ export function mainValue(item: Gear) {
       (item.tier + 1) *
         (isJewel(item) ? 0.4 : 1) *
         (1 + item.plus / 5) *
+        mainScale(item) *
         (item.main === 5 ? 1.6 : item.main === 3 ? 0.6 : 1) *
         10,
     ) / 10
@@ -940,7 +945,7 @@ export function rollEquipment(...args: Parameters<typeof gearBase>) {
 }
 export const cost = (item: Gear) => 50 * (item.plus + 1);
 export function enhance(save: Save, item: Gear) {
-  if (item.plus >= 16 || save.gold < cost(item)) return;
+  if (item.corruption || item.plus >= 16 || save.gold < cost(item)) return;
   save.gold -= cost(item);
   item.plus++;
   if (item.plus % 4 === 0) {
@@ -1020,6 +1025,8 @@ export function attributes(save: Save, id: number) {
   for (const g of items) {
     bonuses[g.main] += mainValue(g);
     for (const [k, v] of g.subs) bonuses[k] += v;
+    if (g.ancient || g.corruption)
+      for (const [k, v] of extraStats(g)) bonuses[k] += v;
   }
   masteryBonus(save, id, bonuses);
   const scale =

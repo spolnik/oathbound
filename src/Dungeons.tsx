@@ -1,3 +1,4 @@
+import { ancientChance } from "./antiquity";
 import { RoutePreview } from "./RoutePreview";
 import {
   LockKeyhole,
@@ -168,6 +169,9 @@ export function Dungeons({
           <p>{spoils[h].map((i) => sets[i]).join(" · ")}</p>
           <p>
             Bonus {relicTier(stage)}★ · {hoardProgress(save, h)}
+          </p>
+          <p>
+            Ancient · {ancientChance(stage >= 7)}% of Rare or better gear rolls
           </p>
           <p>Goldsmith · {jewelProgress(save)}</p>
         </div>

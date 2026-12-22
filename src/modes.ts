@@ -1,3 +1,4 @@
+import { rollAncient } from "./antiquity";
 import { temperHeirlooms } from "./awakening";
 import { bossGem } from "./builds";
 import { awardJewel } from "./gems";
@@ -216,6 +217,7 @@ export function victory(save: Save, mode: Mode, s: number) {
       relicTier(s),
       awardHoard(save, s >= 7, Math.random, h, relicTier(s)),
     );
+    rollAncient(item, s >= 7);
     save.gear.unshift(item);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     bossGem(save, h);
@@ -223,6 +225,7 @@ export function victory(save: Save, mode: Mode, s: number) {
   } else {
     const normal = drop(s, hard);
     awardJewel(save, hard ? 4 : 3, awardHoard(save, hard));
+    rollAncient(normal, hard);
     save.gear.unshift(normal);
     save.ore = (save.ore ?? 0) + dungeonOre(mode, s);
     bossGem(save, -1);

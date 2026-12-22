@@ -1,3 +1,4 @@
+import { ForgeTrial } from "./ForgeTrial";
 import { VaultTrial } from "./VaultTrial";
 import { DisplayOptions } from "./DisplayOptions";
 import { useState, useEffect, useRef } from "react";
@@ -9,6 +10,7 @@ import {
   ArrowLeft,
   ChevronRight,
   BookOpen,
+  Anvil,
   Images,
   Sparkles,
   Plus,
@@ -83,6 +85,7 @@ export function Menu({ initial }: { initial: Library }) {
     };
   }, [kingdoms, game]);
   const [practice, trySummons] = useState(false);
+  const [forge, tryForge] = useState(() => location.hash === "#forge");
   const [trial, showTrial] = useState(() =>
     [
       "#ashwing",
@@ -115,6 +118,15 @@ export function Menu({ initial }: { initial: Library }) {
     setLibrary(await library());
     play(undefined);
   }
+  if (forge)
+    return (
+      <ForgeTrial
+        leave={() => {
+          history.replaceState(null, "", location.pathname + location.search);
+          tryForge(false);
+        }}
+      />
+    );
   if (trial)
     return (
       <VaultTrial
@@ -248,6 +260,9 @@ export function Menu({ initial }: { initial: Library }) {
               </button>
               <button onClick={() => trySummons(true)} disabled={busy}>
                 <Sparkles size={15} /> Try summoning
+              </button>
+              <button onClick={() => tryForge(true)} disabled={busy}>
+                <Anvil size={15} /> Try forging
               </button>
               <span>Adventure</span>
               {current && (

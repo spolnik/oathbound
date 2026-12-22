@@ -1,3 +1,4 @@
+import { ancientChance } from "./antiquity";
 import { jewelProgress } from "./gems";
 import { RoutePreview } from "./RoutePreview";
 import { Tower } from "./Tower";
@@ -366,6 +367,9 @@ export function Campaign({
           {odds && (
             <details className="dropOdds" key={stage + "-" + hard}>
               <summary>Drop rates · {odds.rarities[4] / 10}% Legendary</summary>
+              <p>
+                Ancient · {ancientChance(hard)}% of Rare or better gear rolls
+              </p>
               <div>
                 {[odds.rarities, odds.tiers].map((weights, index) => (
                   <div key={index}>

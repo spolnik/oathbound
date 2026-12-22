@@ -1,3 +1,4 @@
+import { FinishDetail, finishLabel } from "./Finishing";
 import { gifts } from "./awakening";
 import { InspectHeirloom } from "./Hoard";
 import { heirloomIndex } from "./kingdom/heirlooms";
@@ -155,10 +156,19 @@ function GearTile({
   weapon?: Weapon;
 }) {
   return (
-    <span className={"gearTile " + (gear ? "r" + gear.rank : "vacant")}>
+    <span
+      data-ancient={gear?.ancient}
+      data-rite={gear?.corruption?.rite}
+      className={"gearTile " + (gear ? "r" + gear.rank : "vacant")}
+    >
       {gear ? <GearArt g={gear} /> : <Icon id={slot} gear weapon={weapon} />}
       {gear ? (
         <>
+          {(gear.corruption || gear.ancient) && (
+            <span className="gradeMark" aria-hidden>
+              {gear.corruption ? "◆" : "♛"}
+            </span>
+          )}
           <span className="starCount">★{gear.tier}</span>
           <b>+{gear.plus}</b>
         </>
@@ -372,6 +382,7 @@ function EquipmentDetails({
   return (
     <div className="equipmentDetails">
       <Item g={g} />
+      <FinishDetail g={g} />
       {modelIndex >= 0 && (
         <>
           <button
@@ -402,7 +413,7 @@ function EquipmentDetails({
             {mark.effect} · {mark.min}–{mark.max}% · {g.inscription.source}.
             Only the strongest {mark.name} applies.
           </p>
-          {g.inscription.value < mark.max && (
+          {!g.corruption && !g.locked && g.inscription.value < mark.max && (
             <button
               className="secondary"
               disabled={(save.ore ?? 0) < 8}
@@ -494,7 +505,7 @@ function EquipmentDetails({
       </button>
       <button
         className="secondary"
-        disabled={g.plus === 16 || save.gold < cost(g)}
+        disabled={!!g.corruption || g.plus === 16 || save.gold < cost(g)}
         onClick={() => {
           sell(false);
           update((s) =>
@@ -505,7 +516,9 @@ function EquipmentDetails({
           );
         }}
       >
-        {g.plus === 16 ? (
+        {g.corruption ? (
+          "Corrupted · Sealed"
+        ) : g.plus === 16 ? (
           "Max level"
         ) : (
           <>
@@ -514,11 +527,13 @@ function EquipmentDetails({
         )}
       </button>
       <p>
-        {g.jewel
-          ? "Both cuts improve every 4 levels. Change one in Forge → Rework."
-          : g.affixes
-            ? "Every 4 levels, one affix gains +1. Transfer a spare’s roll in Forge → Rework."
-            : "Every 4 levels, gain or improve a substat."}
+        {g.corruption
+          ? "Corruption is permanent. This piece can still be equipped."
+          : g.jewel
+            ? "Both cuts improve every 4 levels. Change one in Forge → Rework."
+            : g.affixes
+              ? "Every 4 levels, one affix gains +1. Transfer a spare’s roll in Forge → Rework."
+              : "Every 4 levels, gain or improve a substat."}
       </p>
       <LockGear g={g} update={update} />
       {!protectedItem(save, g) && (
@@ -827,8 +842,11 @@ export function Company({
                       <button
                         key={g.id}
                         aria-pressed={g === current}
-                        title={family(g) + " " + gearName(g)}
+                        title={[finishLabel(g), family(g), gearName(g)]
+                          .filter(Boolean)
+                          .join(" ")}
                         aria-label={[
+                          ...(finishLabel(g) ? [finishLabel(g)] : []),
                           rarity[g.rank],
                           family(g),
                           gearName(g),

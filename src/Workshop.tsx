@@ -1,4 +1,5 @@
-import { Reforge } from "./AffixPanel";
+import { Finishing, finishLabel } from "./Finishing";
+import { Reforge, AffixPanel } from "./AffixPanel";
 import { HeirloomGallery } from "./HeirloomGallery";
 import { useEffect, useRef, useState } from "react";
 import { Goldsmith, Cutter } from "./Goldsmith";
@@ -76,6 +77,7 @@ function Smith({
   const rework = tab === "rework";
   const [confirm, ask] = useState(""),
     [notice, tell] = useState("");
+  const [finish, finishing] = useState(false);
   const [key, pick] = useState(item?.id);
   const g =
     save.gear.find((t) => t.id === key) ??
@@ -217,15 +219,49 @@ function Smith({
                 {!g && <option value="">Select gear</option>}
                 {save.gear.map((t, i) => (
                   <option key={t.id} value={t.id}>
-                    #{save.gear.length - i} · {family(t)} {gearName(t)} +
-                    {t.plus} · {t.owner === null ? "Spare" : names[t.owner]}
+                    #{save.gear.length - i} ·{" "}
+                    {finishLabel(t) && finishLabel(t) + " · "}
+                    {family(t)} {gearName(t)} +{t.plus} ·{" "}
+                    {t.owner === null ? "Spare" : names[t.owner]}
                   </option>
                 ))}
               </select>
               {g && (
                 <>
                   {!g.affixes && <Item g={g} />}
-                  {g.affixes ? (
+                  {g.affixes && !g.corruption && (
+                    <div className="forgeOrders">
+                      <button
+                        aria-pressed={!finish}
+                        onClick={() => {
+                          ask("");
+                          tell("");
+                          finishing(false);
+                        }}
+                      >
+                        Affixes
+                      </button>
+                      <button
+                        aria-pressed={finish}
+                        onClick={() => {
+                          ask("");
+                          tell("");
+                          finishing(true);
+                        }}
+                      >
+                        Polish, fuse & corrupt
+                      </button>
+                    </div>
+                  )}
+                  {g.affixes && (finish || g.corruption) ? (
+                    <div className="finishingGrid">
+                      <AffixPanel g={g} />
+                      <Finishing
+                        key={g.id + confirm}
+                        {...{ g, save, update }}
+                      />
+                    </div>
+                  ) : g.affixes ? (
                     <Reforge
                       key={g.id + confirm}
                       {...{ save, update, g }}

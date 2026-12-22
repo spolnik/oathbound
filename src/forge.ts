@@ -1,3 +1,10 @@
+import {
+  ancientBase,
+  fates,
+  qualityCap,
+  riteKeys,
+  type Rite,
+} from "./antiquity";
 import { bestTier, validAffixes } from "./affixes";
 import { conflict, cutRange, groups, rollCut, recutPrice } from "./gems";
 import {
@@ -104,6 +111,7 @@ export function reroll(s: Save, id: string, index: number) {
   if (
     !g ||
     g.locked ||
+    g.corruption ||
     g.jewel ||
     !Number.isInteger(index) ||
     !g.subs[index] ||
@@ -185,6 +193,8 @@ export function previewTransfer(
     !Number.isInteger(from) ||
     target.id === donor.id ||
     target.locked ||
+    target.corruption ||
+    donor.corruption ||
     donor.locked ||
     donor.owner !== null ||
     index % 2 !== from % 2 ||
@@ -230,4 +240,74 @@ export function transferAffix(
   target.subs[index] = [stat, value];
   save.gear = save.gear.filter((g) => g !== donor);
   return result;
+}
+
+export const forgeCosts = {
+  polish: { ore: 3, gold: 100 },
+  fusion: { ore: 20, gold: 800 },
+  corrupt: { ore: 10, gold: 300 },
+};
+export function polish(s: Save, id: string) {
+  const g = s.gear.find((t) => t.id === id);
+  const cost = forgeCosts.polish;
+  if (
+    !g?.affixes ||
+    g.locked ||
+    g.corruption ||
+    !validAffixes(g) ||
+    (g.quality ?? 0) >= qualityCap ||
+    !spend(s, cost.ore, cost.gold)
+  )
+    return;
+  return (g.quality = (g.quality ?? 0) + 5);
+}
+export function fusionPiece(s: Save, g: Gear) {
+  return (
+    g.rank === 4 &&
+    !!g.affixes &&
+    !g.ancient &&
+    !g.corruption &&
+    !protectedItem(s, g) &&
+    !!ancientBase(g) &&
+    validAffixes(g)
+  );
+}
+export function fuse(s: Save, id: string, source: string) {
+  const g = s.gear.find((t) => t.id === id);
+  const donor = s.gear.find((t) => t.id === source);
+  const cost = forgeCosts.fusion;
+  if (
+    !g ||
+    !donor ||
+    donor === g ||
+    !fusionPiece(s, g) ||
+    !fusionPiece(s, donor) ||
+    !spend(s, cost.ore, cost.gold)
+  )
+    return;
+  g.ancient = true;
+  s.gear = s.gear.filter((t) => t !== donor);
+  return g;
+}
+export function corruptGear(
+  s: Save,
+  id: string,
+  rite: Rite,
+  random = Math.random,
+) {
+  const g = s.gear.find((t) => t.id === id);
+  const cost = forgeCosts.corrupt;
+  if (
+    !g?.affixes ||
+    g.corruption ||
+    !ancientBase(g) ||
+    !riteKeys.includes(rite) ||
+    protectedItem(s, g) ||
+    !validAffixes(g) ||
+    !spend(s, cost.ore, cost.gold)
+  )
+    return;
+  let n = random() * 100;
+  const fate = fates.find((f) => (n -= f.chance) < 0) ?? fates.at(-1)!;
+  return (g.corruption = { rite, fate: fate.id });
 }

@@ -10,10 +10,15 @@ import { fitHelm } from "./helm";
 import * as T from "three";
 import { proportions, sets, type Gear } from "../game";
 
-import { enamel } from "../enamel";
+import { enamel, finishTone } from "../enamel";
 const rim = [0x9e9c97, 0x78b681, 0x69beff, 0xbd82fa, 0xffc660, 0xff6540];
+const trim = (g: Gear) =>
+  g.ancient ? 0xf6c670 : (finishTone(g) ?? rim[g.rank]);
 const tint = (g: Gear) =>
-  new T.Color(enamel[g.set]).lerp(new T.Color(rim[g.rank]), 0.22);
+  new T.Color(enamel[g.set]).lerp(
+    new T.Color(finishTone(g) ?? rim[g.rank]),
+    g.corruption ? 0.82 : g.ancient ? 0.58 : 0.22,
+  );
 // Locate an actual chisel point on the fitted mesh rather than assuming
 // human limb lengths. A dwarf's boot and a goblin's bow use different pivots.
 function fittings(root: T.Object3D, gear: Gear[]) {
@@ -48,7 +53,7 @@ function fittings(root: T.Object3D, gear: Gear[]) {
     const setting = new T.Mesh(
       new T.CylinderGeometry(size * 0.76, size, size * 0.46, rays),
       new T.MeshStandardMaterial({
-        color: rim[item.rank],
+        color: trim(item),
         metalness: 0.78,
         roughness: 0.27,
       }),
@@ -61,7 +66,7 @@ function fittings(root: T.Object3D, gear: Gear[]) {
       new T.MeshStandardMaterial({
         color: tint(item),
         emissive: tint(item),
-        emissiveIntensity: 0.055 + item.rank * 0.027,
+        emissiveIntensity: finishTone(item) ? 1.2 : 0.055 + item.rank * 0.027,
         roughness: 0.25,
       }),
     );
@@ -123,7 +128,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
   );
   const head = root.getObjectByName("Head");
   if (worn(0) && head && !fitted.has(0))
-    fitHelm(head, id, worn(0)!, tint(worn(0)!), rim[worn(0)!.rank]);
+    fitHelm(head, id, worn(0)!, tint(worn(0)!), trim(worn(0)!));
   root.traverse((obj) => {
     if (
       !(obj instanceof T.Mesh) ||
@@ -160,7 +165,7 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
     material.onBeforeCompile = m.onBeforeCompile;
     obj.material = material;
     material.name = sets[g.set] + " " + m.name;
-    material.roughness = 0.38;
+    material.roughness = 0.38 - (g.quality ?? 0) * 0.005;
     material.metalness = 0.54;
     if (leg) {
       const geo = obj.geometry.clone(),
@@ -180,13 +185,14 @@ export function dress(root: T.Object3D, id: number, gear: Gear[]) {
     } else {
       const color =
         /^(Brass|Gold)/.test(m.name) && !weapon
-          ? new T.Color(rim[g.rank])
+          ? new T.Color(trim(g))
           : tint(g);
       material.color
         .lerp(color, weapon ? 0.68 : 0.74)
         .multiplyScalar(m.map ? 1.35 : 1.08);
       material.emissive.copy(color);
-      material.emissiveIntensity = weapon ? 0.09 + g.rank * 0.05 : 0.16;
+      material.emissiveIntensity =
+        g.corruption && weapon ? 0.63 : weapon ? 0.09 + g.rank * 0.05 : 0.16;
     }
   });
   const awake = hand && source ? awakenedId(hand) : -1;

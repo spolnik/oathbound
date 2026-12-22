@@ -1,3 +1,4 @@
+import { validFinish } from "./antiquity";
 import type { Gear } from "./game";
 
 // Indexes stay paired with Gear.subs, the values used by combat. Even
@@ -50,7 +51,7 @@ export function rollAffixes(item: Gear, random = Math.random) {
 }
 
 export function validAffixes(g: Gear) {
-  if (!Array.isArray(g.subs)) return false;
+  if (!validFinish(g) || !Array.isArray(g.subs)) return false;
   const a = g.affixes;
   if (a === undefined) return g.subs.length <= 4;
   if (

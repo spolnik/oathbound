@@ -1,3 +1,4 @@
+import { ancientChance } from "../antiquity";
 import { gemHint } from "../builds";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
@@ -128,6 +129,10 @@ export function GearHunts({ w, apply }: Props) {
                         : spoils[i].map((index) => sets[index]).join(" · ")}
                     </p>
                     <p>Three waves · Gear · {dragon ? 4 : 14} ore · 10 XP</p>
+                    <p>
+                      Ancient · {ancientChance(true)}% of Rare or better gear
+                      rolls
+                    </p>
                     <p>Bonus · {hoardProgress(p.save, dragon ? -1 : i)}</p>
                     <p className="warGain">
                       {gemHint(p.save, dragon ? -1 : i)}

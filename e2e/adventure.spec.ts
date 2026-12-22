@@ -977,3 +977,87 @@ for (const width of [390, 1366])
     ).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+for (const width of [390, 1366])
+  test(
+    "Polish, fuse, corrupt and reload a legendary at " + width,
+    async ({ page }) => {
+      test.setTimeout(50000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      const errors = await setup(page);
+      const click = (name: string | RegExp) =>
+        page
+          .getByRole("button", { name, exact: typeof name === "string" })
+          .first()
+          .click();
+      await click("Knights");
+      await click("Gear");
+      await click("Forge");
+      const dialog = page.getByRole("dialog", { name: "Forge" });
+      await dialog.getByLabel("Quality").selectOption("2");
+      await click("Greaves");
+      await click(/^Craft ·/);
+      await click("Helm");
+      await click(/^Craft ·/);
+      await click("Rework & dismantle");
+      await click("Polish, fuse & corrupt");
+      await click(/^Polish ·/);
+      await click("Fusion");
+      await dialog
+        .getByLabel("Legendary to sacrifice")
+        .selectOption({ index: 1 });
+      await click(/^Fuse legendaries/);
+      await click(/^Confirm sacrifice/);
+      await expect(dialog.locator(".oldGold")).toContainText(
+        "Crown of the Watch",
+      );
+      await click("Corrupt");
+      await click("Flame");
+      await click(/^Corrupt item/);
+      const confirm = dialog.getByRole("button", {
+        name: /^Confirm corruption/,
+      });
+      await confirm.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: ".cache/seal" + width + ".jpg" });
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      expect(
+        await dialog
+          .getByRole("alert")
+          .evaluate((el) => getComputedStyle(el).position),
+      ).toBe("static");
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await confirm.click();
+      const outcome = await dialog.locator(".bloodMark").innerText();
+      await expect(dialog.locator(".fateReveal")).toContainText("Corrupted");
+      await click("Close workshop");
+      await expect(
+        page.getByRole("button", { name: /Corrupted · Sealed/ }),
+      ).toBeDisabled();
+      await click(/^Equip · Aldric/);
+      await expect(page.locator(".fullKnight canvas")).toHaveAttribute(
+        "data-gear",
+        "0",
+        { timeout: 12000 },
+      );
+      await page.reload();
+      await click("Continue");
+      await click("Knights");
+      await click("Gear");
+      await click(/Ancient · Corrupted Legendary .*Helm .* Aldric/);
+      await expect(page.locator(".equipmentDetails .bloodMark")).toHaveText(
+        outcome,
+      );
+      await expect(page.locator(".equipmentDetails .polished")).toContainText(
+        "Quality +5%",
+      );
+      await click("Forge");
+      await click("Rework & dismantle");
+      await expect(dialog.locator(".fateReveal")).toContainText("Corrupted");
+      await expect(
+        dialog.getByRole("button", { name: /^Reroll|^Polish/ }),
+      ).toHaveCount(0);
+      expect(errors).toEqual([]);
+    },
+  );

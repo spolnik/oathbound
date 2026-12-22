@@ -1,3 +1,4 @@
+import { rollAncient } from "../antiquity";
 import { temperHeirlooms } from "../awakening";
 import { bossGem, trainRival as prepareRivalBuild } from "../builds";
 import {
@@ -2140,6 +2141,7 @@ function grantDrop(
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), first);
   if (siteVictory && (v?.kind === "D" || v?.kind === "F")) {
+    rollAncient(item, true);
     reward.hoard = awardHoard(
       save,
       true,
@@ -2920,8 +2922,9 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   trainRival(p);
   command(w, s);
   limitMarch(p);
+  // A captured seal must not block upgrades to the rest of the company.
   const piece = save.gear
-    .filter((g) => g.owner !== null)
+    .filter((g) => g.owner !== null && !g.corruption && g.plus < 16)
     .sort((a, b) => a.plus - b.plus)[0];
   if (
     piece &&

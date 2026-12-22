@@ -1,0 +1,384 @@
+.finishingGrid,
+.finishBench,
+.forgeTrial .smithControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.finishingGrid {
+  align-items: start;
+}
+.finishingGrid .affixPanel {
+  grid-column: auto;
+}
+@media (min-width: 790px) {
+  .finishingGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 20px;
+  }
+}
+.finishBench {
+  background: linear-gradient(150deg, #37221377, transparent 47%), #080f18e6;
+  border: 1px solid #d5ab6747;
+  box-shadow:
+    0 12px 26px #05080b48,
+    inset 0 0 20px #0005;
+  border-radius: 6px;
+  padding: 14px;
+  font-size: 14px;
+}
+.finishItem,
+.finishDelta,
+.trialWallet,
+.trialTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.finishItem {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.finishItem h3 {
+  color: #f4d296;
+  margin: 0 0 4px;
+  line-height: 1.3;
+}
+.finishDelta {
+  justify-content: center;
+  color: #c3c6d3;
+  font-size: 14px;
+}
+.finishDelta strong {
+  color: #81d6bc;
+}
+.itemHalo {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--glow, var(--rank)) 32%, transparent),
+    transparent
+  );
+}
+.itemHalo .gearArt {
+  width: 90%;
+  filter: drop-shadow(0 4px 3px #000);
+}
+.itemHalo:before,
+.itemHalo:after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid var(--glow, var(--rank));
+  opacity: 0.48;
+  transform: rotate(45deg);
+  border-radius: 8%;
+}
+.itemHalo:after {
+  transform: none;
+  inset: 3%;
+  border-radius: 50%;
+  opacity: 0.25;
+}
+[data-ancient="true"] {
+  --glow: #ffd17d;
+}
+[data-rite="flame"] {
+  --glow: #ff8051;
+}
+[data-rite="iron"] {
+  --glow: #c894ff;
+}
+[data-rite="gale"] {
+  --glow: #65e8ee;
+}
+.gearTile .gradeMark {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: var(--glow);
+  font-size: 15px;
+  text-shadow:
+    0 0 6px black,
+    0 1px 3px black;
+}
+.gearTile[data-ancient],
+.gearTile[data-rite],
+.newTreasure[data-ancient],
+.newTreasure[data-rite] {
+  border-color: var(--glow);
+  box-shadow: inset 0 0 15px color-mix(in srgb, var(--glow) 20%, transparent);
+}
+.newTreasure[data-ancient] .relicArt:before {
+  background: #ffac4f;
+}
+.oldGold,
+.bloodMark,
+.polished {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 3px 0;
+}
+.oldGold {
+  color: #f3c574;
+}
+.oldGold svg,
+.bloodMark svg {
+  vertical-align: -2px;
+}
+.polished {
+  color: #9dcebf;
+}
+.bloodMark,
+.game .workshop .bloodMark,
+.finishBench [role="alert"] {
+  color: #ffb19b;
+}
+.forgeOrders {
+  display: flex;
+  gap: 5px;
+}
+.forgeOrders button {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #a48d6644;
+  background: #0d141ecc;
+  color: #dad2c5;
+  min-height: 40px;
+  padding: 7px 5px;
+  font-size: 13px;
+  border-radius: 3px;
+  gap: 5px;
+}
+.forgeOrders button[aria-pressed="true"] {
+  color: var(--glow, #ffdc9b);
+  border-color: var(--glow, #cca568);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--glow, #ffce77) 17%, transparent),
+    transparent
+  );
+}
+.qualityBar {
+  display: flex;
+  gap: 5px;
+}
+.qualityBar span {
+  flex: 1;
+  color: #afb5c1;
+  font-size: 12px;
+  text-align: center;
+  border-bottom: 3px solid #343943;
+  padding: 4px;
+}
+.qualityBar [data-lit="true"] {
+  color: #ffd590;
+  border-color: #ffc570;
+  box-shadow: inset 0 -12px 16px -16px #f4a146;
+}
+.fateList > div {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  border-bottom: 1px solid #ffebc11f;
+}
+.fateList > div:first-child,
+.fateReveal b {
+  color: #ffd281;
+}
+.fateList > div:last-child {
+  color: #ffab91;
+}
+.fateList strong {
+  text-align: right;
+  font-size: 12px;
+}
+.fateReveal {
+  background:
+    radial-gradient(ellipse at 30% 5%, #8c301d44, transparent), #1a1316;
+  border: 1px solid #965232;
+  border-radius: 4px;
+  line-height: 1.5;
+  padding: 16px;
+}
+.fateReveal b {
+  font:
+    600 19px Cinzel,
+    serif;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fateReveal,
+  .oldGold {
+    animation: forgeFlare 0.75s both;
+  }
+  @keyframes forgeFlare {
+    0% {
+      filter: brightness(3);
+      transform: translateY(4px);
+    }
+    100% {
+      filter: none;
+      transform: none;
+    }
+  }
+}
+.game.forgeTrial {
+  background:
+    linear-gradient(105deg, #0b0d13bb, #060b15b0 38%, #070b13f5 75%),
+    url(/forge.webp) center/cover fixed;
+  display: grid;
+  justify-items: center;
+  padding: clamp(12px, 2.4vw, 36px);
+}
+.forgeStage {
+  width: min(100%, 1170px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 46%);
+  grid-template-rows: auto 1fr;
+  gap: 20px;
+}
+.trialTools {
+  grid-column: 1/-1;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  color: #f8d49a;
+}
+.trialTools button:first-child {
+  margin-right: auto;
+}
+.smithScene {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  align-items: center;
+  text-align: center;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  height: max(520px, calc(100dvh - 135px));
+}
+.smithScene .dressing {
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+}
+.smithScene .fullKnight {
+  width: min(50cqh, 99cqw);
+}
+.trialTitle h1 {
+  font-size: clamp(24px, 3.8vw, 52px);
+  color: #fff1cf;
+  text-shadow: 0 2px 6px #000;
+}
+.forgeTrial .smithControls {
+  align-self: center;
+  background: linear-gradient(135deg, #181d26e8, #080d16ed);
+  padding: clamp(14px, 2vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: 0 20px 60px #01030999;
+}
+.smithScene p,
+.forgeTrial .smithControls p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d9d4cd;
+}
+.forgeTrial .smithControls .bloodMark {
+  color: #ffb69e;
+}
+.trialWallet {
+  justify-content: space-between;
+  color: #efc888;
+  font-size: 13px;
+}
+.trialWallet h2 {
+  font-size: 20px;
+}
+.forgeTrial summary {
+  font-size: 13px;
+  color: #dcbb85;
+  cursor: pointer;
+  margin: 6px 0;
+}
+.finishBench label {
+  display: grid;
+  gap: 6px;
+  color: #dcbb83;
+  font-size: 13px;
+  min-width: 0;
+}
+.finishBench select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 6px;
+  background: #070c12;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+@media (max-width: 780px) {
+  .forgeStage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .smithScene {
+    position: relative;
+    height: clamp(305px, 43vh, 460px);
+  }
+  .smithScene p {
+    font-size: 11px;
+  }
+  .trialTools {
+    font-size: 13px;
+  }
+  .trialWallet h2 {
+    font-size: 16px;
+  }
+  .finishBench {
+    padding: 10px;
+  }
+  .forgeOrders button {
+    font-size: 12px;
+  }
+  .itemHalo {
+    width: 58px;
+    height: 58px;
+  }
+  .smithControls > .forgeOrders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fateList > div {
+    font-size: 12px;
+    grid-template-columns: 32px 1fr auto;
+  }
+}
+
+.game .finishBench .forgeWarning {
+  position: static;
+  background: #441c1a8c;
+  border: 1px solid #e9956566;
+  border-radius: 4px;
+  padding: 10px;
+  font-size: 13px;
+  color: #ffcbab;
+  z-index: auto;
+}
+.finishBench button {
+  scroll-margin-block: 14px;
+}
+.finishBench .primary {
+  font-size: 14px;
+  min-height: 44px;
+}

@@ -71,7 +71,9 @@ export function bestMarks(gear: Gear[]) {
   return out;
 }
 export function temper(s: Save, id: string) {
-  const mark = s.gear.find((g) => g.id === id)?.inscription;
+  const gear = s.gear.find((g) => g.id === id);
+  if (gear?.corruption || gear?.locked) return;
+  const mark = gear?.inscription;
   if (!mark || mark.value >= inscriptions[mark.key][2] || (s.ore ?? 0) < 8)
     return;
   s.ore = (s.ore ?? 0) - 8;

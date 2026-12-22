@@ -1,3 +1,4 @@
+import { finishKey } from "./enamel";
 import { illustration, portrait as portraitStyle } from "./art";
 import { LoadingBadge } from "./SceneLoading";
 import { kit } from "./abilities";
@@ -154,13 +155,7 @@ export function Showcase({
       cancel();
       stop();
     };
-  }, [
-    id,
-    mode,
-    compare,
-    black,
-    gear.map((g) => g.id + String(g.awakening === 5)).join(","),
-  ]);
+  }, [id, mode, compare, black, gear.map((g) => finishKey(g)).join(",")]);
 
   const model = (
     <div className="artViewport" aria-busy={pending}>

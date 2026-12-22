@@ -1,3 +1,4 @@
+import { FinishDetail } from "../Finishing";
 import { AffixPanel } from "../AffixPanel";
 import { useState, useEffect } from "react";
 import {
@@ -44,13 +45,13 @@ export function Treasure({
     const timer = setTimeout(
       () =>
         ceremonyCue(
-          g.treasure || g.jewel || g.rank >= 3 ? "crown" : "step",
+          g.ancient || g.treasure || g.jewel || g.rank >= 3 ? "crown" : "step",
           g.rank,
         ),
       g.treasure ? 540 : g.jewel ? 920 : 160,
     );
     return () => clearTimeout(timer);
-  }, [g.id, g.rank, g.treasure, g.jewel]);
+  }, [g.id, g.rank, g.treasure, g.jewel, g.ancient]);
   const [choice, choose] = useState<number>();
   const [inspect, show] = useState(false);
   const seat = ringSeat(save, who, g, choice);
@@ -86,7 +87,12 @@ export function Treasure({
     });
   }
   return (
-    <section className={"newTreasure r" + g.rank} aria-label="Battle loot">
+    <section
+      data-ancient={g.ancient}
+      data-rite={g.corruption?.rite}
+      className={"newTreasure r" + g.rank}
+      aria-label="Battle loot"
+    >
       <div className="relicArt">
         <GearArt g={g} />
       </div>
@@ -111,6 +117,7 @@ export function Treasure({
               </span>
             ))}
         </div>
+        <FinishDetail g={g} />
         {g.jewel && (
           <p>
             <CutDetail g={g} />

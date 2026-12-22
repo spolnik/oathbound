@@ -1,7 +1,7 @@
 import * as T from "three";
 import { proportions, sets, type Gear } from "../game";
 import { styles, type ArmorStyle } from "../armor";
-import { enamel } from "../enamel";
+import { enamel, finishTone } from "../enamel";
 import { wearable } from "./wearables";
 
 const colors = (g: Gear) => {
@@ -11,10 +11,13 @@ const colors = (g: Gear) => {
   );
   const cold = styles[g.set] === "spire" || styles[g.set] === "kite";
   if (cold) trim.lerp(new T.Color(0xdce9ff), 0.67);
+  if (g.ancient) trim.set(0xffcb70);
+  const channel = finishTone(g);
+  if (channel) ink.lerp(new T.Color(channel), g.corruption ? 0.92 : 0.65);
   return [
     new T.Color(0x0b090d),
     new T.Color(0x191c24).lerp(ink, 0.031),
-    new T.Color(0x343a47).lerp(ink, 0.18),
+    new T.Color(0x343a47).lerp(ink, channel ? 0.34 : 0.18),
     new T.Color(0xdbe1ee),
     trim.clone().multiplyScalar(0.57),
     trim,
@@ -41,12 +44,15 @@ function plate(source: T.Group, part: Part, g: Gear) {
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.61,
-    roughness: 0.36,
+    roughness: 0.36 - (g.quality ?? 0) * 0.005,
     side: T.DoubleSide,
   });
   // Use the original local millimetres, so the grain never slides when a
   // knight turns. Suppress sub-pixel marks at battlefield distance.
+  const channel = finishTone(g);
+  mat.customProgramCacheKey = () => (channel ? "etched-v1" : "plate-v1");
   mat.onBeforeCompile = (shader) => {
+    if (channel) shader.uniforms.inlay = { value: new T.Color(channel) };
     shader.vertexShader =
       "varying vec3 millimetres;\n" +
       shader.vertexShader.replace(
@@ -54,6 +60,7 @@ function plate(source: T.Group, part: Part, g: Gear) {
         "#include <begin_vertex>\n millimetres=position;",
       );
     shader.fragmentShader =
+      (channel ? "uniform vec3 inlay;\n" : "") +
       `varying vec3 millimetres;
     float grit(vec3 p){
       vec3 v=fract(p*.1031);
@@ -78,6 +85,15 @@ function plate(source: T.Group, part: Part, g: Gear) {
      diffuseColor.rgb*=.79+wear;
      roughnessFactor=clamp(roughnessFactor+.14-wear*.61,.21,.76);
     `,
+      );
+    if (channel)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+       vec3 loc=millimetres*.038;
+       float vein=abs(sin(loc.y+loc.x*.55+patina(loc)*5.));
+       float falloff=1.-smoothstep(2.0,9.0,length(fwidth(millimetres)));
+       totalEmissiveRadiance+=inlay*(1.-smoothstep(.015,.13,vein))*falloff*.48;`,
       );
   };
   const shell = new T.Mesh(geo, mat);

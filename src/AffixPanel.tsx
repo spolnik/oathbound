@@ -1,3 +1,4 @@
+import { FinishDetail } from "./Finishing";
 import { useState } from "react";
 import { ArrowRight, Anvil, Dices, Flame } from "lucide-react";
 import { affixName, baseMin, bestTier } from "./affixes";
@@ -119,6 +120,7 @@ export function Reforge({
     <div className="reforgeGrid">
       <div className="reforgeTarget">
         <Item g={g} />
+        <FinishDetail g={g} />
         <p>
           {g.locked
             ? "Unlock this item in Knights to rework it."

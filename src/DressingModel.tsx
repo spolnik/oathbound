@@ -1,3 +1,4 @@
+import { finishKey } from "./enamel";
 import { LoadingBadge } from "./SceneLoading";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Box, Image } from "lucide-react";
@@ -27,9 +28,7 @@ export function DressingModel({
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, show] = useState(false);
-  const key = gear
-    .map((g) => g.slot + "-" + g.id + String(g.awakening === 5))
-    .join(",");
+  const key = gear.map((g) => g.slot + "-" + finishKey(g)).join(",");
   const [canInspect, setCanInspect] = useState(false);
   const [detail, focus] = useState<number>();
   const jewels = gear.filter(isJewel).sort((a, b) => a.slot - b.slot);

@@ -1,4 +1,6 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
+import * as antiquity from "../src/antiquity";
+import * as game from "../src/game";
 import {
   attackPoints,
   gearSites,
@@ -81,7 +83,22 @@ for (const grand of [false, true])
         const restored: World = JSON.parse(JSON.stringify(w));
         expect(attackPoints(restored)).toBe(0);
         const nextBonus = nextTreasure(restored.sides[0].save, hall);
-        const loot = fight(restored)!;
+        const helm = game.rollEquipment(0, 0, 5, 4);
+        const drop = vi.spyOn(game, "drop").mockReturnValueOnce(helm);
+        const ancient = antiquity.rollAncient;
+        const roll = vi
+          .spyOn(antiquity, "rollAncient")
+          .mockImplementationOnce((g, hard) => ancient(g, hard, () => 0.11));
+        const loot = (() => {
+          try {
+            return fight(restored)!;
+          } finally {
+            drop.mockRestore();
+            roll.mockRestore();
+          }
+        })();
+        expect(loot.item).toBe(helm.id);
+        expect(helm.ancient).toBe(true);
         const a = restored.sides[0];
         expect(loot.item).toBeDefined();
         expect(a.save.gear.find((g) => g.id === loot.jewel)).toMatchObject({
