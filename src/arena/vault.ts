@@ -22,7 +22,35 @@ export function place(v: T.Vector3, c: number, portrait: boolean) {
   return v.set(portrait ? z : x, 0, portrait ? -x : z);
 }
 
-// Cache one decal per forecast or formation until the set of moves changes.
+// Compare the marks actually painted onto the board. A new combat snapshot
+// copies the line arrays even when an attack changes only HP. The walking
+// knights in Ashwing's vault move independently of the floor texture.
+export function floorMarks(v: Vault, riders?: Frame["riders"]) {
+  const line = v.line;
+  return JSON.stringify([
+    v.basalt,
+    v.oil,
+    v.broken,
+    v.blaze,
+    v.danger,
+    v.inferno,
+    v.omen,
+    !!v.wall,
+    line && [
+      v.positions,
+      line.facing,
+      line.watching,
+      line.heights,
+      line.water,
+      line.storm,
+      line.objective,
+      line.rune?.cell,
+      line.rune?.color,
+    ],
+    riders?.map((r) => [r.column, r.friendly, r.relief]),
+  ]);
+}
+
 function paint(
   ctx: CanvasRenderingContext2D,
   v: Vault,
@@ -498,7 +526,9 @@ export function fractureField(
   const point = new T.Vector3(),
     start = new T.Vector3(),
     end = new T.Vector3();
-  let last: number[] | undefined,
+  let last: Vault | undefined,
+    orders: Frame["riders"],
+    previousMarks = "",
     outline: Element | null = null,
     rotated = false;
   function project(camera: T.Camera) {
@@ -622,8 +652,12 @@ export function fractureField(
         ? prev.vault
         : v;
     const overlay = canvas.parentElement?.querySelector(".hexMount") ?? null;
+    const next = last !== visible || orders !== frame.riders;
+    const marks = next ? floorMarks(visible, frame.riders) : previousMarks;
+    last = visible;
+    orders = frame.riders;
     if (
-      last !== (visible.line?.facing ?? visible.danger) ||
+      marks !== previousMarks ||
       overlay !== outline ||
       rotated !== portrait
     ) {
@@ -638,7 +672,7 @@ export function fractureField(
         });
       paint(ctx, visible, steps, firing, portrait, frame.riders);
       texture.needsUpdate = true;
-      last = visible.line?.facing ?? visible.danger;
+      previousMarks = marks;
       outline = overlay;
       rotated = portrait;
     }

@@ -39,4 +39,23 @@ Each cell gives Standard and Iron oath wins out of 320 runs per difficulty, usin
 
 Every captain and road combination recorded at least one win on both difficulties with Shield wall. Early hex trials gave Shield wall 8 wins in 160 Iron oath runs in The Stolen Spring. Reducing the levels of the elf patrols and final company brought this to 201 of 320. The Ice Queen and Magma Titan barely threatened the first Iron oath companies. Higher levels and a stronger final force now put both near 55% with Shield wall.
 
-Playtest the Ice Queen against Spearhead, which swept all 320 Iron oath rides. Check how often players choose to camp before Ashwing and whether they recognize when to move or brace. The formation choice there affects the roads and remaining health, while the roost always uses fixed positions.
+Check how often players choose to camp before Ashwing and whether they recognize when to move or brace. The formation choice there affects the roads and remaining health, while the roost always uses fixed positions.
+
+## The Ice Queen and Spearhead
+
+One Red Lantern's 320 wins in 320 Iron oath rides warranted a closer look. Run `node scripts/lantern-balance.mjs 40 0` for the original rolls and `node scripts/lantern-balance.mjs 40 40` for the next 40 seeds. Each batch covers both captains and all four road combinations. The script reuses the same wounded company, gifts and battle seed across the final deployments. All orders use Auto.
+
+With Spearhead on the roads, 320 companies reached the Queen in the first batch and 318 in the second. Each pair below counts wins and wins with Seraph standing at the end of all three fights.
+
+| Final deployment | First 320 | Next 318 |
+| --- | ---: | ---: |
+| Shield wall | 174 / 22 | 159 / 19 |
+| Flanks | 212 / 19 | 192 / 6 |
+| Spearhead | 320 / 205 | 315 / 206 |
+| Spearhead, Seraph trades places with the captain | 173 / 140 | 160 / 129 |
+| Spearhead, Seraph trades places with Darius | 213 / 7 | 205 / 7 |
+| Spearhead, Seraph trades places with Isolde | 174 / 16 | 159 / 6 |
+
+The final deployment explains most of the gap. Even companies that used Shield wall on the roads won 315 of 320 and 318 of 318 when they switched to Spearhead. Trading only two positions in Spearhead cost at least a third of its wins in both samples.
+
+Across all twelve setups in each batch, Auto escaped all 24,648 Whiteouts. Storm reactions from the Queen reached fewer targets in the standard Spearhead deployment. In the first batch it recorded 4,021 storm target entries compared with 7,061–7,627 after the swaps. These counts include repeated targets and vary with fight length. They do not measure health lost. Check water connectivity and the cost of leaving a marked row before raising the Queen's damage. Test the warning with people playing manually too.

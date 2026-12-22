@@ -499,6 +499,9 @@ export function battlefield(
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
   canvas.addEventListener("pointerleave", leave);
+  // Include hidden cavalry, rubble and spell variants before the fight.
+  // WebGPU primes its own shaders in the HDR pass.
+  if (renderer instanceof T.WebGLRenderer) renderer.compile(scene, camera);
   native?.prepare(scene, camera, display.mode, floor?.chambers);
   const observer = new ResizeObserver(() => {
     resize();
@@ -1078,10 +1081,14 @@ export function battlefield(
             room > 58
               ? room - 8 - after * Math.min(42, room - 48)
               : bar.y + 25 + after * 20;
-          label.style.left = bar.x + "px";
-          label.style.top = top + "px";
+          // Anchor the entire label with a compositor transform. Moving left
+          // and top makes the browser lay out each number during the hit.
           label.style.transform =
-            "translate(-50%," +
+            "translate3d(" +
+            Math.round(bar.x) +
+            "px," +
+            Math.round(top) +
+            "px,0) translate(-50%," +
             (room > 58 ? "-100%" : "0") +
             ") scale(" +
             (1 + power * 0.23) +

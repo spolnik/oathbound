@@ -117,6 +117,9 @@
 }
 .impactNumber {
   position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
   font: bold clamp(18px, 2.4vw, 36px) Inter;
   color: #fff4d9;
   text-shadow:
@@ -309,6 +312,13 @@
   position: absolute;
   inset: 0;
   transform-origin: left;
+}
+/* Keep the narrow gradients separate from the rounded frame as health
+   changes. This also covers the first shield that appears mid-attack. */
+.arena.theater .hpFill,
+.arena.theater .hpTrail,
+.arena.theater .hpShield {
+  will-change: transform;
 }
 .hpTrail {
   background: #ffc064;

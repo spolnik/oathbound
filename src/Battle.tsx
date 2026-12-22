@@ -87,7 +87,14 @@ function HealthBar({
   max: number;
   label?: string;
 }) {
-  const width = { transform: "scaleX(" + hp / max + ")" };
+  // Slide the full-sized gradient behind the clip. Even one remaining
+  // hit point keeps a visible sliver and never scales a shadow to zero.
+  const fill = {
+    transform:
+      hp > 0
+        ? "translateX(max(calc(2px - 100%), " + (hp / max - 1) * 100 + "%))"
+        : "translateX(-100%)",
+  };
   return (
     <span
       className="hpStrip"
@@ -96,8 +103,8 @@ function HealthBar({
       {label && (
         <meter min={0} max={max} value={hp} aria-label={label + " health"} />
       )}
-      <span className="hpTrail" style={width} />
-      <span className="hpFill" style={width} />
+      <span className="hpTrail" style={fill} />
+      <span className="hpFill" style={fill} />
       {shield > 0 && (
         <span
           className="hpShield"

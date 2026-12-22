@@ -1,6 +1,7 @@
 // Rehearse a complete 4× fight in an isolated profile. Mark display frames
 // with WebGPU submissions and watch for pipeline creation during combat.
 // This measures browser cadence. GPU completion can happen later.
+import { measureBoard } from "./measure-board.mjs";
 import { chromium } from "playwright";
 
 const [mode = "Balanced", width = "1366", height = "840"] =
@@ -17,6 +18,7 @@ try {
   p.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
+  await measureBoard(p);
   await p.addInitScript(
     ({ preset, detail }) => {
       localStorage.setItem("oathbound.graphics", preset);
@@ -137,6 +139,7 @@ try {
   await p.getByRole("switch", { name: "Auto battle" }).click();
   await p.evaluate(() => {
     window.vaultStats.active = true;
+    window.boardMetrics.active = true;
   });
   await button("Fight again").waitFor({ timeout: 125000 });
   const { frames, pipelines, draws, triangles, indirect, peakBufferBytes } =
@@ -152,9 +155,11 @@ try {
     .sort((a, b) => a - b);
   const percentile = (fraction) =>
     +intervals[Math.ceil(intervals.length * fraction) - 1].toFixed(1);
+  const { repaints } = await p.evaluate(() => window.boardMetrics);
   console.table([
     {
       mode,
+      repaints,
       width,
       height,
       readyMs: ready,

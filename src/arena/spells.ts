@@ -65,7 +65,12 @@ export function spells(scene: T.Scene, halo: T.Texture) {
   const sigils = new Map<number, T.Texture>();
   const plate = new T.PlaneGeometry(1, 1);
   const circles = Array.from({ length: 6 }, () => {
-    const ground = new T.Mesh(plate, new T.MeshBasicMaterial(additive));
+    // Start with a map so the opening WebGL compile includes the textured
+    // circle shader. The actual sigil is assigned before the first cast.
+    const ground = new T.Mesh(
+      plate,
+      new T.MeshBasicMaterial({ ...additive, map: halo }),
+    );
     ground.rotation.x = -Math.PI * 0.5;
     group.add(ground);
     const flare = glow(group, halo, 0xffffff, 1);

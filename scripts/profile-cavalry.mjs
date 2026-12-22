@@ -1,5 +1,6 @@
 // Sample only frames in which the battle canvas actually drew. A browser
 // timestamp measures submission cadence, not time spent inside the GPU.
+import { measureBoard } from "./measure-board.mjs";
 import { chromium } from "playwright";
 const [mode = "Balanced", width = "1366", height = "840"] =
   process.argv.slice(2);
@@ -15,6 +16,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
+  await measureBoard(page);
   await page.addInitScript((preset) => {
     localStorage.setItem("oathbound.graphics", preset);
     localStorage.setItem("oathbound.battleSpeed", "4");
@@ -44,6 +46,7 @@ try {
     .locator('.arena canvas[data-backend="WebGL 2"]')
     .evaluate((c, t) => {
       window.riderField = c;
+      window.boardMetrics.active = true;
       return Math.round(performance.now() - t);
     }, before);
   await page.getByRole("switch", { name: "Auto battle" }).click();
@@ -53,7 +56,8 @@ try {
   const frames = await page.evaluate(() => window.riderFrames);
   if (errors.length || !frames.some(([, r]) => r === "enemy"))
     throw Error(errors.join("\n") || "No enemy ride");
-  console.log({ mode, width, height, readyMs });
+  const { repaints, programs } = await page.evaluate(() => window.boardMetrics);
+  console.log({ mode, width, height, readyMs, repaints, programs });
   console.table(
     ["All", "Riders"].map((phase) => {
       const times = frames

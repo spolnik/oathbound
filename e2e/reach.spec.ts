@@ -70,6 +70,24 @@ for (const width of [1440, 390])
       await page.screenshot({ path: ".cache/range" + width + ".jpg" });
       await tap(4);
       await expect(actor).toHaveText("Flamus", { timeout: 15000 });
+      // Read the actual clipped fill at full and partial health. The yellow
+      // damage trail animates separately and may still be catching up.
+      const health = await bars.locator(".hpStrip").evaluateAll((strips) =>
+        strips.flatMap((strip) => {
+          const track = strip.getBoundingClientRect();
+          if (!track.width) return [];
+          const [hp, max] = (strip as HTMLElement).title
+            .split(" / ")
+            .map((s) => parseInt(s, 10));
+          const fill = strip.querySelector(".hpFill")!.getBoundingClientRect();
+          const actual = fill.right - (track.left + strip.clientLeft);
+          const expected =
+            hp === 0 ? 0 : Math.max(2, (strip.clientWidth * hp) / max);
+          return [{ hp, max, delta: Math.abs(actual - expected) }];
+        }),
+      );
+      expect(health.some(({ hp, max }) => hp > 0 && hp < max)).toBe(true);
+      for (const { delta } of health) expect(delta).toBeLessThan(1);
       expect(errors).toEqual([]);
     },
   );

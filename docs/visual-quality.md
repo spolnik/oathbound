@@ -212,7 +212,7 @@ The battle and the 3D valley each use a local set of mounted units. A side forge
 
 | Mounted models in one scene | Mesh geometries before / after | Unique vertex and index arrays before / after | Median creation time before / after |
 | --- | ---: | ---: | ---: |
-| Four lancers, two per side | 80 / 44 | 6.44 / 3.25 MiB | 44 / 23 ms |
+| Four lancers, two per side | 80 / 44 | 6.43 / 3.25 MiB | 44 / 23 ms |
 | Six map riders, three per side | 120 / 48 | 9.59 / 3.26 MiB | 65 / 24 ms |
 
 Twelve local construction runs per setup, counting distinct backing buffers reachable from the mounted meshes. This excludes textures, scene overhead, transient allocations, detached templates and other geometry. Actual GPU memory use depends on which riders appear. The figures describe a full deployment. The number of draw calls for a visible horse is unchanged.
@@ -220,3 +220,28 @@ Twelve local construction runs per setup, counting distinct backing buffers reac
 Run `node scripts/profile-cavalry.mjs Balanced 1366 840` on port 5181. In two separate Edge WebGL 2 trials at 4×, the median and p95 submission intervals stayed at 16.7 and 16.8 ms. The longest interval during a ride went from 66.7 to 66.8 ms. The full battles each had a gap around 100 ms. Combat rolls vary by run. Sharing reduced geometry and creation work without a measurable improvement to the slowest frames. Investigate first use of effects and rider materials separately.
 
 The WebGPU Ashwing control on Balanced recorded 2,169 frames over 36.3 seconds, median 16.7 ms and p95 16.8 ms. A single interval exceeded 50 ms at 133.5 ms. No new render pipelines appeared during Auto. These are desktop browser submission times and exclude physical phone testing.
+
+### Tactical frame timing
+
+On a fresh desktop Edge profile, the original 4× cavalry fight recorded 66.7 ms between submissions during a ride. A separate trace caught a WebGL program linking in a 72 ms animation callback on the enemy charge. In Ashwing, a 133.5 ms interval came with no new WebGPU render pipeline. Subsequent browser traces showed long raster tasks in the browser's GPU process when floating labels and health bars changed. Removing only the floating labels still left a later stall. The HUD needs testing alongside the renderer.
+
+- WebGL 2 prepares hidden mounted units, rubble and spells during loading. The initial spell material has a texture from the outset. No dummy attack plays. WebGPU keeps its existing preparation inside the HDR pass.
+- Floating combat labels move via transforms. The clipped health bar uses a full-sized gradient. Health, the damage trail and shields can be composited independently in 3D. A living fighter keeps at least two CSS pixels of color and a defeated fighter shows none. Exact HP stays in the meter and tooltip.
+- The board compares the markings when the combat snapshot changes. Damage alone can reuse the previous 1,536 × 768 texture. Formation, guards, tactical hazards, cover, movement overlays, facing, runes, cavalry signals and screen orientation still invalidate it. With seed 0, the same cavalry fight went from 113 paints to 56. This includes the transition to Auto.
+
+| Balanced at 1366 × 840, 4× Auto, seed 0 | Median | p95 | Longest | Gaps over 50 ms | New programs or pipelines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 cavalry | 16.7 ms | 16.8 ms | 49.9 ms | 0 | 0 |
+| Mounted passes in that fight | 16.7 ms | 16.8 ms | 16.9 ms | 0 | — |
+| WebGPU Ashwing | 16.7 ms | 16.8 ms | 49.9 ms | 0 | 0 |
+
+On seed 1, cavalry had 69 floor paints and a longest interval of 33.4 ms. Mounted passes still peaked at 16.9 ms. Ashwing had 12 paints and one interval of 50.1 ms in 36.2 seconds. Both runs held a median of 16.7 ms and p95 of 16.8 ms with no new programs or pipelines. Entry took 1.94–2.04 seconds for cavalry and 3.78–3.79 seconds for Ashwing across the two seeds.
+
+On seed 0, Ashwing recorded 2,157 frame submissions over 36 seconds and 11 floor paints after handing control to Auto. These measurements describe individual runs and exclude GPU completion time. The earlier unseeded timing runs used other combat rolls. A busy browser or physical phone can behave differently. Keep the 50 ms threshold as a diagnostic and report outliers on other seeds.
+
+With the development server running on port 5181, run the two commands sequentially. The optional seed replaces the random function only at the two practice entry points in the profiling browser. Omit it for normal rolls.
+
+```powershell
+node scripts/profile-cavalry.mjs Balanced 1366 840 --seed=0
+node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0
+```
