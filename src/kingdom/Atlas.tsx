@@ -292,6 +292,7 @@ function Stationed({
   );
 }
 export function Atlas({
+  switchMap,
   w,
   selected,
   select,
@@ -303,6 +304,8 @@ export function Atlas({
   order,
   lead,
 }: {
+  switchMap: () => void;
+  town: () => void;
   w: World;
   selected: number;
   select: (i: number) => void;
@@ -462,26 +465,7 @@ export function Atlas({
     );
   }
   function pick(id: number) {
-    if (journey) return;
-    warn("");
-    const guard = b.region[b.at(id)];
-    if (
-      id !== p &&
-      guard !== id &&
-      nav.areas.has(guard) &&
-      !companyAt(rival, id)
-    ) {
-      if (nav.sites.has(guard)) {
-        select(guard);
-        warn("Guarded · Defeat the defenders at " + locationName(w, guard));
-      } else warn("Guarded ground · Scout the perimeter");
-      return;
-    }
-    if (id === selected && id !== p && nav.plan(id)?.today.length) {
-      order(id);
-      return;
-    }
-    select(id);
+    pickDestination({ w, journey, selected, select, order }, nav, id, warn);
   }
   function target(
     e: PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
@@ -1648,6 +1632,14 @@ export function Atlas({
       )}
       <div className="surveyTools">
         <button
+          onClick={switchMap}
+          disabled={!loaded || !!journey}
+          aria-label="Explore in 3D"
+          title="Explore in 3D"
+        >
+          <strong>3D</strong>
+        </button>
+        <button
           onClick={() => {
             select(p);
             focus(p);
@@ -1839,4 +1831,42 @@ export function Atlas({
       </div>
     </div>
   );
+}
+
+export type MapProps = Parameters<typeof Atlas>[0];
+export function pickDestination(
+  {
+    w,
+    journey,
+    selected,
+    select,
+    order,
+  }: Pick<MapProps, "w" | "journey" | "selected" | "select" | "order">,
+  nav: ReturnType<typeof navigation>,
+  id: number,
+  warn: (text: string) => void,
+) {
+  const b = nav.board,
+    p = w.sides[0].position,
+    rival = w.sides[1];
+  if (journey) return;
+  warn("");
+  const guard = b.region[b.at(id)];
+  if (
+    id !== p &&
+    guard !== id &&
+    nav.areas.has(guard) &&
+    !companyAt(rival, id)
+  ) {
+    if (nav.sites.has(guard)) {
+      select(guard);
+      warn("Guarded · Defeat the defenders at " + locationName(w, guard));
+    } else warn("Guarded ground · Scout the perimeter");
+    return;
+  }
+  if (id === selected && id !== p && nav.plan(id)?.today.length) {
+    order(id);
+    return;
+  }
+  select(id);
 }

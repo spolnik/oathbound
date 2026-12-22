@@ -1,0 +1,153 @@
+import { banks, noise, type Land } from "./land";
+import { currentSight, type World, type navigation } from "./world";
+import { home, seedKey } from "./realms";
+import { hidden } from "./warfare";
+import { armies } from "./armies";
+export type Chart = ReturnType<typeof navigation>;
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (n: number, lo = 0, hi = 1) =>
+  Math.max(lo, Math.min(hi, n));
+export const smooth = (f: number) => f * f * (3 - 2 * f);
+export function coordinate(b: Land, id: number) {
+  const k = b.at(id);
+  return { x: k % b.cols, z: Math.floor(k / b.cols) };
+}
+// Coordinates are cell centres. Never convert a terrain index to a save ID
+// arithmetically: towns replace normal cell IDs and some roads are portals.
+export function valleyGround(w: World, nav: Chart) {
+  const b = nav.board,
+    { cols, rows, surface, ids } = b;
+  const lit = currentSight(w, 0),
+    seed = b.chapter * 27 + (seedKey(b.seed) % 463);
+  const heights = new Float32Array(ids.length),
+    tracks = new Float32Array(ids.length),
+    light = new Float32Array(ids.length);
+  const known = (k: number) => !!nav.allowed[k] || ids[k] === home[1];
+  for (let k = 0; k < ids.length; k++) {
+    if (!known(k)) continue;
+    const x = k % cols,
+      z = Math.floor(k / cols),
+      kind = surface[k];
+    const n = noise(x, z, seed);
+    const low = 0.22 + 0.106 * noise(x * 0.36, z * 0.36, seed) + 0.035 * n;
+    heights[k] =
+      kind === "water" || kind === "bridge"
+        ? -0.38
+        : kind === "rock"
+          ? 1.5 + Math.abs(n) * 0.56 + Math.sin(k * 57) * 0.32
+          : kind === "wall"
+            ? 0.95
+            : kind === "wood"
+              ? low + 0.39
+              : Math.max(0.11, low + (kind === "heath" ? 0.09 : 0));
+    tracks[k] = Number(kind === "road" || kind === "bridge");
+    light[k] = lit[k] ? 1 : 0.45;
+  }
+  function cell(x: number, z: number) {
+    const u = Math.round(x),
+      v = Math.round(z);
+    return u < 0 || v < 0 || u >= cols || v >= rows ? -1 : u + v * cols;
+  }
+  // Paint smooth centre lines from the same curves used to create road cells.
+  const curves = new Map<number, { x: number; y: number }[]>();
+  for (const path of b.tracks)
+    for (let i = 0; i < path.length; i += 2) {
+      const p = path[i],
+        k = cell(p.x, p.y);
+      if (!tracks[k]) continue;
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const index = k + dx + dz * cols;
+          if (!curves.has(index)) curves.set(index, []);
+          curves.get(index)!.push(p);
+        }
+    }
+  function road(x: number, z: number) {
+    const near = curves.get(cell(x, z));
+    const base = sample(tracks, x, z);
+    if (!near) return base;
+    let dist = 1;
+    for (const p of near)
+      dist = Math.min(dist, (p.x - x) ** 2 + (p.y - z) ** 2);
+    return Math.max(
+      0.39 * base,
+      Math.min(base * 1.65, 1.27 - Math.sqrt(dist) * 1.81),
+    );
+  }
+  for (const id of nav.sites.keys()) {
+    const k = b.at(id);
+    const radius = home.includes(id) ? 4 : 2;
+    for (let i = 0; i <= radius; i++)
+      for (let j = 1 - radius; j < radius; j++) {
+        const q = k - i * cols + j;
+        if (
+          surface[q] === "wall" ||
+          (q === k && surface[q] !== "bridge" && surface[q] !== "water")
+        )
+          heights[q] = 0.24;
+      }
+  }
+  function hit(x: number, z: number) {
+    const k = cell(x, z);
+    if (k >= 0 && nav.allowed[k]) return ids[k];
+  }
+  function sample(field: Float32Array, x: number, z: number) {
+    const u = Math.floor(x),
+      v = Math.floor(z),
+      fx = smooth(x - u),
+      fz = smooth(z - v);
+    const a = clamp(u, 0, cols - 1),
+      c = clamp(u + 1, 0, cols - 1),
+      top = clamp(v, 0, rows - 1) * cols,
+      bottom = clamp(v + 1, 0, rows - 1) * cols;
+    return mix(
+      mix(field[a + top], field[c + top], fx),
+      mix(field[a + bottom], field[c + bottom], fx),
+      fz,
+    );
+  }
+  // Descend at each rapid. Feather the terrace into dry ground away
+  // from the river so towns and the strategic grid remain level.
+  function river(x: number, z: number) {
+    const dx = Math.abs(x - banks(b.chapter, z, cols).center);
+    if (dx > 9) return 0;
+    let drop = 0;
+    for (const row of b.crossings)
+      drop += smooth(clamp((z - row - 3.23) / 0.41));
+    return (
+      (0.5 * b.crossings.length - drop) * 0.65 * smooth(clamp((9 - dx) / 5))
+    );
+  }
+  const height = (x: number, z: number) => sample(heights, x, z) + river(x, z);
+  const deck = (x: number, z: number) => {
+    const k = cell(x, z);
+    return surface[k] === "bridge" ||
+      surface[k - 1] === "bridge" ||
+      surface[k + 1] === "bridge"
+      ? Math.max(0.3 + river(x, z), height(x, z))
+      : height(x, z);
+  };
+  const sights = [...nav.sites.keys()].filter((id) => known(b.at(id)));
+  const chests = [...b.finds].filter(
+    (id) => nav.allowed[b.at(id)] && !w.taken?.includes(id),
+  );
+  const enemies = armies(w.sides[1]).filter(
+    (a) => !hidden(w.sides[1], a.id) && lit[b.at(a.position)],
+  );
+  return {
+    b,
+    river,
+    hit,
+    cell,
+    height,
+    deck,
+    sights,
+    chests,
+    enemies,
+    known,
+    seed,
+    track: road,
+    light: (x: number, z: number) => sample(light, x, z),
+  };
+}
+export type ValleyGround = ReturnType<typeof valleyGround>;

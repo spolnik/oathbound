@@ -5896,3 +5896,70 @@ test("Epic explains how allied keeps affect the count before changing a treaty",
     "Truce ends day 24",
   );
 });
+
+test("Ride to the bridge in 3D and recover on the painted map after graphics loss", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const w = startWorld(0),
+    book = emptyBook(),
+    errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const b = navigation(w, 0).board;
+  const bridge = [...b.extras].find(([, v]) => v.kind === "P")![0];
+  const p = w.sides[0];
+  p.position = b.ids[b.at(bridge) - 3];
+  for (const v of w.map) if (v.kind !== "C") v.next = 8;
+  w.patrols = [];
+  p.seen = w.map.map((_, i) => i);
+  w.clearedSites = { [bridge]: 1 };
+  book.games[0] = w;
+  const nav = navigation(w, 0);
+  expect(nav.plan(bridge)?.today.at(-1)).toBe(bridge);
+  await page.setViewportSize({ width: 1366, height: 818 });
+  await seedWorld(page, book);
+  const click = (name: string) =>
+    button(page, name).first().click({ timeout: 8000 });
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Explore in 3D");
+  const canvas = page.locator(".valleyWindow canvas");
+  await expect(canvas).toHaveAttribute("data-valley", "ready", {
+    timeout: 12500,
+  });
+  await click("Zoom in");
+  await click("Zoom in");
+  await page.waitForTimeout(900);
+  await page
+    .locator('[data-valley-pin="' + bridge + '"]')
+    .click({ timeout: 6000 });
+  await page.screenshot({ path: ".cache/valleyBridge.jpg", quality: 94 });
+  await click("Confirm");
+  await expect(page.locator(".valleyMap .rideMeter")).not.toContainText(
+    "250 / 250",
+  );
+  await page.waitForTimeout(1050);
+  await page.screenshot({ path: ".cache/valleyRiver.jpg", quality: 94 });
+  const mp = await page.locator(".valleyMap .rideMeter").textContent();
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.click(
+    bounds.x + bounds.width * 0.62,
+    bounds.y + bounds.height * 0.54,
+  );
+  await expect(page.locator(".mapStatus")).toContainText("MP");
+  const lost = await canvas.evaluate((node) => {
+    const gl = (node as HTMLCanvasElement).getContext("webgl2");
+    const ext = gl?.getExtension("WEBGL_lose_context");
+    ext?.loseContext();
+    return !!ext;
+  });
+  expect(lost).toBe(true);
+  await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+    timeout: 16000,
+  });
+  await expect(page.locator(".rideMeter")).toContainText(mp!.trim());
+  expect(errors).toEqual([]);
+});

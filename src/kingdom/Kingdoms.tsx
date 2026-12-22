@@ -221,6 +221,7 @@ import {
   type Chronicle,
   type Spoils,
 } from "./world";
+import { ValleyMap } from "./ValleyMap";
 import { Atlas, type Journey } from "./Atlas";
 import { CastleView } from "./CastleView";
 import { WorkshopBook } from "./Workshop";
@@ -495,6 +496,8 @@ export function Realm({
       });
     }
   }
+  const [valley, setValley] = useState(false);
+  const MapView = valley ? ValleyMap : Atlas;
   const [journey, ride] = useState<Journey & { contact?: number }>();
   const [halt, setHalt] = useState<number>();
   const warning = useRef<HTMLDivElement>(null);
@@ -1128,7 +1131,9 @@ export function Realm({
                 </div>
               )}
               {tab === "Map" ? (
-                <Atlas
+                <MapView
+                  switchMap={() => setValley((v) => !v)}
+                  town={() => navigate("Castle")}
                   select={selectLocation}
                   inspectPlan={(at) => {
                     select(at);

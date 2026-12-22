@@ -1,0 +1,539 @@
+import * as T from "three";
+import { disposeScene } from "../arena/forge";
+import { mount } from "../arena/mount";
+import { graphics, resolution, shadowSize } from "../graphics";
+import { playHoofbeat } from "../music";
+import { keep, buildPlot, worksite, type Animation } from "./architecture";
+import { keepId } from "./town";
+import { skyline } from "./skyline";
+import { streets } from "./castleGround";
+import { castleLife } from "./castleLife";
+import { foundation } from "./capitalGrove";
+import { capitalKit } from "./capitalKit";
+import { capitalPlots, keepPlot } from "./capital";
+import { readSociety } from "./economy";
+import { styleOf, styles } from "./wardStyle";
+import { home } from "./realms";
+import { ride, steer } from "./canter";
+import { terrain, landmarks } from "./valleyArt";
+import {
+  clamp,
+  mix,
+  coordinate,
+  type ValleyGround,
+  type Chart,
+} from "./valleyGround";
+import type { World } from "./world";
+import type { Journey } from "./Atlas";
+import type { Itinerary } from "./land";
+
+export type Vista = { x: number; z: number; zoom: number; yaw: number };
+export function valleyScene(
+  canvas: HTMLCanvasElement,
+  w: World,
+  nav: Chart,
+  v: ValleyGround,
+  view: Vista,
+  arrive: () => void,
+  pick: (id: number) => void,
+  failed: () => void,
+) {
+  const { b } = v;
+  const level = graphics();
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: level !== "Performance",
+    powerPreference: "high-performance",
+  });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(42, 1, 0.08, 160);
+  const horizon = 0x172b3b;
+  scene.background = new T.Color(horizon);
+  const fog = new T.Fog(horizon, 16, 34);
+  scene.fog = fog;
+  const sky = new T.HemisphereLight(0xfff7e5, 0xa0b2ce, 1.58);
+  const sun = new T.DirectionalLight(0xffdfa5, 2.38);
+  sun.castShadow = level !== "Performance";
+  renderer.shadowMap.enabled = sun.castShadow;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const size = shadowSize(level, 1536);
+  sun.shadow.mapSize.set(size, size);
+  sun.shadow.normalBias = 0.018;
+  sun.shadow.bias = -0.00032;
+  Object.assign(sun.shadow.camera, {
+    left: -14,
+    right: 14,
+    top: 14,
+    bottom: -14,
+    near: 0.5,
+    far: 70,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sky, sun, sun.target);
+  const ground = terrain(scene, v);
+  const towns = new T.Group();
+  scene.add(towns);
+  landmarks(towns, v, nav);
+  const pos = (id: number) => coordinate(b, id);
+  let alive = true,
+    kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
+  const city = new T.Group();
+  const castle = pos(home[0]);
+  city.position.set(
+    castle.x,
+    v.deck(castle.x, castle.z) + 0.006,
+    castle.z - 2.22,
+  );
+  city.scale.setScalar(0.344);
+  scene.add(city);
+  const house = readSociety(w, 0).house,
+    design = styleOf(w.chapter, house),
+    style = styles[design].name;
+  const motions: Animation[] = [];
+  const wall = new T.TextureLoader().load("/masonry.webp");
+  wall.colorSpace = T.SRGBColorSpace;
+  wall.wrapS = wall.wrapT = T.MirroredRepeatWrapping;
+  const paving = new T.TextureLoader().load("/court.webp");
+  paving.wrapS = paving.wrapT = T.MirroredRepeatWrapping;
+  paving.colorSpace = T.SRGBColorSpace;
+  streets(city, w.chapter, paving, 6.11);
+  const crowd = castleLife(city, w.chapter);
+  crowd.assign(w.sides[0].built.length, w.sides[0].work?.id ?? -1);
+  const plots = [keepPlot(w), ...capitalPlots(w)].flatMap((plot) => {
+    if (!plot.complete && !plot.active) return [];
+    const root = new T.Group();
+    root.position.set(plot.x, 0, plot.z);
+    if (plot.id === keepId) {
+      keep(root, design, wall, motions, plot.level);
+      skyline(root, house, motions, design);
+    } else if (plot.complete) buildPlot(root, plot, design, wall, motions);
+    if (plot.active) worksite(root, plot, motions);
+    foundation(root, plot.id);
+    city.add(root);
+    return [{ root, plot }];
+  });
+  canvas.dataset.plots = plots.map((p) => p.plot.id).join(",");
+  capitalKit(style)
+    .then((model) => {
+      if (!alive) {
+        model.dispose();
+        return;
+      }
+      kit = model;
+      for (const { root, plot } of plots) model.attach(root, plot, false);
+      canvas.dataset.city = style;
+    })
+    .catch(() => {
+      /* The outer fort and town controls work without the city kit. */
+    });
+  const ray = new T.Raycaster();
+  const footprints = v.sights.map((id) => {
+    const { x, z } = pos(id),
+      kind = nav.sites.get(id)!.kind;
+    const r = kind === "C" ? 2.36 : kind === "P" ? 0.42 : 0.74;
+    const y = v.deck(x, z);
+    return {
+      id,
+      bounds: new T.Box3(
+        new T.Vector3(x - r, y - 0.14, z - r * 2),
+        new T.Vector3(x + r, y + r, z + 0.17),
+      ),
+    };
+  });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const company = mount(scene, false),
+    enemy = mount(scene, true);
+  const horses = [company, enemy];
+  function camp(i: number, id: number) {
+    const { x, z } = pos(id);
+    const node = horses[i].root;
+    node.position.set(x, v.deck(x, z), z);
+    node.rotation.y = i ? -1.08 : 1.04;
+  }
+  camp(0, w.sides[0].position);
+  camp(1, w.sides[1].position);
+  enemy.root.visible = v.enemies.some(
+    (a) => a.position === w.sides[1].position,
+  );
+  const circle = (r: number, tint: number) => {
+    const m = new T.Mesh(
+      new T.RingGeometry(r * 0.92, r, 64),
+      new T.MeshBasicMaterial({
+        color: tint,
+        side: T.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    scene.add(m);
+    return m;
+  };
+  const halo = circle(0.51, 0x68ddff),
+    goal = circle(0.44, 0xffdc74);
+  const trail = new T.Group();
+  scene.add(trail);
+  function route(id: number, path?: Itinerary) {
+    trail.clear();
+    const dest = pos(id);
+    goal.visible = id !== w.sides[0].position;
+    goal.position.set(dest.x, v.deck(dest.x, dest.z) + 0.095, dest.z);
+    if (!path?.steps.length) return;
+    const dots = new T.InstancedMesh(
+      new T.ConeGeometry(0.115, 0.26, 4),
+      new T.MeshBasicMaterial({ depthTest: false }),
+      path.steps.length * 2,
+    );
+    const o = new T.Object3D();
+    let prev = pos(w.sides[0].position),
+      count = 0;
+    path.steps.forEach((at, index) => {
+      const next = pos(at),
+        dx = next.x - prev.x,
+        dz = next.z - prev.z;
+      const jump = Math.hypot(dx, dz) > 1.5;
+      for (const f of jump ? [1] : [0.5, 1]) {
+        const x = mix(prev.x, next.x, f),
+          z = mix(prev.z, next.z, f);
+        o.position.set(x, v.deck(x, z) + 0.13, z);
+        o.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0, "YXZ");
+        o.updateMatrix();
+        dots.setMatrixAt(count, o.matrix);
+        dots.setColorAt(
+          count++,
+          new T.Color(
+            jump ? 0x84f2ee : index < path.today.length ? 0x6fff92 : 0xffd671,
+          ),
+        );
+      }
+      prev = next;
+    });
+    dots.count = count;
+    dots.renderOrder = 10;
+    trail.add(dots);
+  }
+  const clip = new T.Vector3(),
+    cam = { ...view };
+  let width = 1,
+    height = 1;
+  function resize() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(
+      resolution(level, "castle", width, height, devicePixelRatio),
+    );
+    renderer.setSize(width, height, false);
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+  let active: Journey | undefined,
+    start = 0,
+    lastBeat = -1;
+  function march(journey: Journey) {
+    active = journey;
+    start = 0;
+    lastBeat = -1;
+    trail.visible = goal.visible = false;
+    canvas.dataset.moving = journey.side ? "enemy" : "company";
+  }
+  function advance(now: number, dt: number) {
+    const j = active;
+    if (!j) return;
+    const { steps, side } = j;
+    if (!start) start = now;
+    const duration = clamp(steps.length * (side ? 78 : 124), 420, 3200);
+    const t = reduced || steps.length < 2 ? 1 : clamp((now - start) / duration);
+    if (t === 1) {
+      active = undefined;
+      // Reduced motion and long ferry jumps may skip the last ground frame.
+      // Return the camera to the player's company after a rival march.
+      const last = side ? w.sides[0].position : steps.at(-1);
+      if (last !== undefined) Object.assign(view, pos(last));
+      delete canvas.dataset.moving;
+      arrive();
+      return;
+    }
+    const { distance, walk, beat } = ride(t, (steps.length - 1) * 38, duration);
+    const d = distance / 38,
+      index = Math.min(steps.length - 2, Math.floor(d)),
+      f = d - index;
+    const from = pos(steps[index]),
+      to = pos(steps[index + 1]),
+      dx = to.x - from.x,
+      dz = to.z - from.z;
+    const h = horses[side],
+      jump = Math.hypot(dx, dz) > 1.5;
+    const x = mix(from.x, to.x, f),
+      z = mix(from.z, to.z, f);
+    const turn = steer(h.root.rotation.y, Math.atan2(dx, dz), dt);
+    h.root.rotation.y = turn.yaw;
+    h.root.position.set(x, v.deck(x, z), z);
+    h.root.visible = !jump && (!side || v.light(x, z) > 0.5);
+    h.pose(now * 0.001, walk, beat, turn.lean * walk);
+    if (!jump && h.root.visible) {
+      view.x = x;
+      view.z = z;
+      const strike = Math.floor(beat / Math.PI);
+      if (strike !== lastBeat) {
+        playHoofbeat(b.surface[b.at(steps[index])], strike, !!side);
+        lastBeat = strike;
+      }
+    }
+  }
+  const pointers = new Map<number, { x: number; y: number }>();
+  let drag = false;
+  const zoom = (factor: number) => {
+    view.zoom = clamp(view.zoom * factor, 3.8, 46);
+  };
+  function wheel(e: WheelEvent) {
+    if (e.ctrlKey || active) return;
+    e.preventDefault();
+    zoom(Math.exp(clamp(e.deltaY, -180, 180) * 0.00165));
+  }
+  function down(e: PointerEvent) {
+    if (active || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = !!pointers.size;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  function move(e: PointerEvent) {
+    const prev = pointers.get(e.pointerId);
+    if (!prev || active) return;
+    const dx = e.clientX - prev.x,
+      dy = e.clientY - prev.y;
+    if (!drag && Math.hypot(dx, dy) < 5) return;
+    drag = true;
+    const other = [...pointers.entries()].find(
+      ([id]) => id !== e.pointerId,
+    )?.[1];
+    if (other) {
+      const dist = (x: number, y: number) =>
+        Math.max(1, Math.hypot(x - other.x, y - other.y));
+      zoom(dist(prev.x, prev.y) / dist(e.clientX, e.clientY));
+    } else {
+      const factor = (cam.zoom * 0.775) / height;
+      view.x = clamp(
+        view.x -
+          factor * (dx * Math.cos(cam.yaw) + dy * 1.35 * Math.sin(cam.yaw)),
+        0,
+        b.cols - 1,
+      );
+      view.z = clamp(
+        view.z -
+          factor * (dy * 1.35 * Math.cos(cam.yaw) - dx * Math.sin(cam.yaw)),
+        0,
+        b.rows - 1,
+      );
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  function up(e: PointerEvent) {
+    if (
+      !pointers.delete(e.pointerId) ||
+      drag ||
+      active ||
+      e.type !== "pointerup"
+    )
+      return;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new T.Vector2(
+        ((e.clientX - rect.left) * 2) / width - 1,
+        1 - ((e.clientY - rect.top) * 2) / height,
+      ),
+      camera,
+    );
+    const point = ray.intersectObjects(ground.targets(), false)[0]?.point;
+    if (!point) return;
+    // Pick the visible building above the ground (including roofs), then
+    // resolve to its gate. The terrain hit itself still uses the saved cell.
+    let id = v.hit(point.x, point.z),
+      distance = ray.ray.origin.distanceToSquared(point);
+    for (const site of footprints) {
+      const onSite = ray.ray.intersectBox(site.bounds, clip);
+      if (!onSite) continue;
+      const d = ray.ray.origin.distanceToSquared(onSite);
+      if (d < distance) {
+        distance = d;
+        id = site.id;
+      }
+    }
+    if (id !== undefined) pick(id);
+  }
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("webglcontextlost", failed);
+  let previous = 0,
+    frame = 0,
+    lastTile = "";
+  function draw(now: number) {
+    if (!alive) return;
+    frame = requestAnimationFrame(draw);
+    if (
+      document.hidden ||
+      width === 0 ||
+      height === 0 ||
+      now - previous < (active ? 14 : 31)
+    )
+      return;
+    const dt = clamp((now - previous) / 1000, 0, 0.1);
+    previous = now;
+    const t = reduced ? 0 : now * 0.001;
+    advance(now, dt);
+    const ease = reduced ? 1 : 1 - Math.exp(-dt * 10);
+    for (const key of ["x", "z", "zoom", "yaw"] as const)
+      cam[key] = mix(cam[key], view[key], ease);
+    const { x, z, zoom: dist, yaw } = cam;
+    const pitch = 0.49 + clamp(dist / 30) * 0.7;
+    const floor = v.river(x, z) + 0.24;
+    camera.position.set(
+      x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      floor + Math.sin(pitch) * dist,
+      z + Math.cos(yaw) * Math.cos(pitch) * dist,
+    );
+    camera.lookAt(x, floor, z);
+    camera.updateMatrixWorld();
+    fog.near = dist * 1.09;
+    fog.far = dist * 1.66 + 4;
+    const boundary = [
+      Math.round(x),
+      Math.round(z),
+      Math.round(dist),
+      width,
+      height,
+    ].join();
+    if (boundary !== lastTile) {
+      ground.view(x, z, dist * Math.max(1.13, camera.aspect * 0.59));
+      lastTile = boundary;
+      sun.position.set(x - 14, 22, z - 9);
+      sun.target.position.set(x, 0, z);
+    }
+    ground.flow(t);
+    if (Math.hypot(x - castle.x, z - castle.z) < 18) {
+      crowd.draw(t);
+      for (const animate of motions) animate(t);
+    }
+    horses.forEach((h, i) => {
+      h.root.scale.setScalar(clamp(dist * 0.024, 0.245, 0.82));
+      if (active?.side !== i) h.pose(t, 0, 0, 0);
+    });
+    halo.position.copy(company.root.position);
+    halo.position.y += 0.057;
+    halo.scale.setScalar(company.root.scale.x * 2.15);
+    halo.visible = company.root.visible;
+    const pins =
+      canvas.parentElement!.querySelectorAll<HTMLElement>("[data-valley-pin]");
+    const used: { cx: number; cy: number; half: number }[] = [];
+    for (const pin of pins) {
+      const id = Number(pin.dataset.valleyPin),
+        q = pos(id);
+      const lift = Number(pin.dataset.lift);
+      clip
+        .set(
+          q.x,
+          v.deck(q.x, q.z) + lift,
+          q.z -
+            (pin.dataset.kind === "C"
+              ? 2.9
+              : pin.dataset.kind && pin.dataset.kind !== "P"
+                ? 1.15
+                : 0),
+        )
+        .project(camera);
+      const visible =
+        Math.abs(clip.x) < 1.02 &&
+        Math.abs(clip.y) < 1.03 &&
+        clip.z < 1 &&
+        clip.z > 0;
+      if (!visible) {
+        if (!pin.hidden) pin.hidden = true;
+        continue;
+      }
+      // Leave space for the camera controls and nearby names. Keep the
+      // layout deterministic as the camera moves, without forced style reads.
+      const small = width < 590;
+      const half = pin.classList.contains("valleyChest")
+        ? 13
+        : Math.min(
+            87,
+            Math.ceil((pin.textContent?.length ?? 0) * (small ? 3.7 : 4.7)) +
+              16,
+          );
+      const vertical = clamp(((1 - clip.y) * height) / 2, 20, height - 20);
+      const cx = clamp(
+        ((clip.x + 1) * width) / 2,
+        half + 5,
+        width - half - (vertical < 360 ? (small ? 54 : 69) : 6),
+      );
+      const overlaps = (cy: number) =>
+        cy < 16 ||
+        cy > height - 16 ||
+        (cy < 65 && cx - half < 155) ||
+        (cy > height - 69 && Math.abs(cx - width / 2) < width * 0.35 + half) ||
+        used.some(
+          (o) =>
+            Math.abs(o.cx - cx) < o.half + half &&
+            Math.abs(o.cy - cy) < (small ? 25 : 31),
+        );
+      const cy =
+        [0, 1, -1, 2, -2]
+          .map((n) => vertical + n * (small ? 26 : 32))
+          .find((y) => !overlaps(y)) ?? vertical;
+      used.push({ cx, cy, half });
+      if (pin.hidden) pin.hidden = false;
+      const transform =
+        "translate(-50%,-50%) translate(" +
+        cx.toFixed(1) +
+        "px," +
+        cy.toFixed(1) +
+        "px)";
+      if (pin.style.transform !== transform) pin.style.transform = transform;
+    }
+    renderer.render(scene, camera);
+    if (canvas.dataset.valley !== "ready") canvas.dataset.valley = "ready";
+  }
+  frame = requestAnimationFrame(draw);
+  return {
+    focus(id: number, close = false) {
+      Object.assign(view, pos(id));
+      if (!close && view.zoom < 12) view.zoom = 18;
+      if (close) {
+        view.zoom = 7.6;
+        view.z -= 1.95;
+        view.yaw = 0.21;
+      }
+    },
+    zoom,
+    rotate(turn: number) {
+      view.yaw += (turn * Math.PI) / 4;
+    },
+    march,
+    route(id: number, path?: Itinerary) {
+      disposeScene(trail);
+      route(id, path);
+    },
+    dispose() {
+      alive = false;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      canvas.removeEventListener("wheel", wheel);
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("webglcontextlost", failed);
+      paving.dispose();
+      wall.dispose();
+      kit?.dispose();
+      ground.dispose();
+      disposeScene(scene);
+      renderer.dispose();
+    },
+  };
+}

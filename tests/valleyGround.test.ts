@@ -1,0 +1,78 @@
+import { test, expect } from "vitest";
+import { newCampaign } from "../src/kingdom/grandKingdoms";
+import { coordinate, valleyGround } from "../src/kingdom/valleyGround";
+import { startWorld, navigation, march } from "../src/kingdom/world";
+import { home } from "../src/kingdom/realms";
+import { boardFor } from "../src/kingdom/land";
+
+for (const scale of ["classic", "grand", "epic"] as const)
+  test(
+    "3D map centres, loot visibility and MP agree on every " + scale + " realm",
+    () => {
+      for (let chapter = 0; chapter < 6; chapter++) {
+        const w = newCampaign(chapter, scale, false, "Valley");
+        const nav = navigation(w, 0),
+          b = nav.board,
+          view = valleyGround(w, nav);
+        let invalid = 0;
+        b.ids.forEach((id, k) => {
+          const { x, z } = coordinate(b, id);
+          if (view.hit(x, z) !== (nav.allowed[k] ? id : undefined)) invalid++;
+          if (!Number.isFinite(view.deck(x, z))) invalid++;
+          if (!nav.allowed[k] && id !== home[1] && view.light(x, z) !== 0)
+            invalid++;
+        });
+        expect(invalid).toBe(0);
+        expect(view.hit(-1, 0)).toBeUndefined();
+        expect(view.hit(b.cols, 0)).toBeUndefined();
+        expect(view.sights).toContain(home[0]);
+        expect(view.enemies).toHaveLength(0);
+        expect(view.chests).toEqual(
+          [...b.finds].filter((id) => nav.allowed[b.at(id)]),
+        );
+        const move = b.exits[b.at(w.sides[0].position)].find(
+          (e) => nav.plan(b.ids[e.cell])?.today.length,
+        )!;
+        const { x, z } = coordinate(b, b.ids[move.cell]),
+          id = view.hit(x, z)!;
+        const plan = nav.plan(id)!;
+        const before = w.sides[0].moves;
+        expect(march(w, 0, id)).toBe(true);
+        expect(w.sides[0].position).toBe(id);
+        expect(Math.round((before - w.sides[0].moves) * 125)).toBe(plan.spent);
+      }
+    },
+    30000,
+  );
+test("rival companies disappear in ambush and leave no pin on remembered ground", () => {
+  const w = startWorld(0);
+  const nav = navigation(w, 0);
+  w.sides[1].position = w.sides[0].position;
+  expect(valleyGround(w, nav).enemies).toHaveLength(1);
+  w.sides[1].ambushes = [0];
+  expect(valleyGround(w, nav).enemies).toHaveLength(0);
+  delete w.sides[1].ambushes;
+  w.sides[1].position = home[1];
+  w.sides[0].seen.push(home[1]);
+  expect(valleyGround(w, navigation(w, 0)).enemies).toHaveLength(0);
+});
+test("water stays below each crossing and runs downhill past its rapids", () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const w = startWorld(chapter),
+      b = boardFor(w);
+    const nav = navigation(w, 0);
+    nav.allowed.fill(1);
+    const view = valleyGround(w, nav);
+    const bridges = b.ids.filter((_, k) => b.surface[k] === "bridge");
+    expect(bridges.length).toBeGreaterThan(0);
+    for (const id of bridges) {
+      const { x, z } = coordinate(b, id);
+      expect(view.height(x, z)).toBeLessThan(view.river(x, z));
+      expect(view.deck(x, z)).toBeGreaterThan(view.river(x, z) + 0.28);
+      expect(view.river(x, z + 3)).toBeGreaterThan(view.river(x, z + 4));
+      expect(
+        b.exits[b.at(id)].every((e) => coordinate(b, b.ids[e.cell]).z === z),
+      ).toBe(true);
+    }
+  }
+});

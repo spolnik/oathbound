@@ -69,54 +69,7 @@ export function grounds(
   const ground = new T.Mesh(earth, grass);
   ground.receiveShadow = true;
   scene.add(ground);
-  const paths = new Forge(),
-    garden = new Forge();
-  paths.box(0xdac6a0, 0, -0.045, 6.03, 1.66, 0.102, 11.44);
-  for (const side of [-1, 1]) {
-    const x = side * 2.99;
-    paths.box(0xd5c8b7, x, -0.052, -1.47, 0.74, 0.1, 8.48);
-    for (const z of [0.99, 2.7])
-      paths.box(0xe4cfa8, side * 1.88, -0.055, z, 2.49, 0.102, 0.64);
-    for (const z of [-2.46, 0.46, 3.04])
-      paths.box(0xc9bea5, side * 4.68, -0.06, z, 3.47, 0.095, 0.46);
-    for (let j = 0; j < 20; j++) {
-      garden.box(
-        0xa1977d,
-        0.875 * side,
-        0.034,
-        1.14 + j * 0.43,
-        0.112,
-        0.105,
-        0.411,
-      );
-    }
-  }
-  // The paths stay put even on an empty parcel.
-  for (const [x, z] of plots) {
-    if (!x) continue;
-    for (const s of [-1, 1])
-      for (const dx of [-1, 1]) {
-        garden.box(
-          0x91856a,
-          x + dx * 1.17,
-          0.029,
-          z + s * 0.865,
-          0.31,
-          0.095,
-          0.14,
-        );
-        garden.box(
-          0x91856a,
-          x + dx * 1.26,
-          0.029,
-          z + s * 0.755,
-          0.139,
-          0.093,
-          0.26,
-        );
-      }
-  }
-  masonry(paths, scene, court);
+  streets(scene, chapter, court);
   // Broken hills, fir belts and low bushes beyond the streets.
   const rock = new T.InstancedMesh(
     new T.DodecahedronGeometry(1, 1),
@@ -269,6 +222,68 @@ export function grounds(
     );
   }
   scene.add(bushes);
+}
+
+export function streets(
+  scene: T.Object3D,
+  chapter: number,
+  court: T.Texture,
+  approach = 11.44,
+) {
+  const colors = campaign[chapter].land,
+    snow = chapter === 2;
+  const paths = new Forge(),
+    garden = new Forge();
+  paths.box(0xdac6a0, 0, -0.045, 0.31 + approach * 0.5, 1.66, 0.102, approach);
+  for (const side of [-1, 1]) {
+    const x = side * 2.99;
+    paths.box(0xd5c8b7, x, -0.052, -1.47, 0.74, 0.1, 8.48);
+    for (const z of [0.99, 2.7])
+      paths.box(0xe4cfa8, side * 1.88, -0.055, z, 2.49, 0.102, 0.64);
+    for (const z of [-2.46, 0.46, 3.04])
+      paths.box(0xc9bea5, side * 4.68, -0.06, z, 3.47, 0.095, 0.46);
+    for (
+      let j = 0;
+      j < Math.min(20, Math.floor((approach - 0.83) / 0.43));
+      j++
+    ) {
+      garden.box(
+        0xa1977d,
+        0.875 * side,
+        0.034,
+        1.14 + j * 0.43,
+        0.112,
+        0.105,
+        0.411,
+      );
+    }
+  }
+  // The paths stay put even on an empty parcel.
+  for (const [x, z] of plots) {
+    if (!x) continue;
+    for (const s of [-1, 1])
+      for (const dx of [-1, 1]) {
+        garden.box(
+          0x91856a,
+          x + dx * 1.17,
+          0.029,
+          z + s * 0.865,
+          0.31,
+          0.095,
+          0.14,
+        );
+        garden.box(
+          0x91856a,
+          x + dx * 1.26,
+          0.029,
+          z + s * 0.755,
+          0.139,
+          0.093,
+          0.26,
+        );
+      }
+  }
+  masonry(paths, scene, court);
   for (const s of [-1, 1]) {
     for (const z of [1.32, 2.34, 4.76]) {
       const x = s * 1.08;

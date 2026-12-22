@@ -115,7 +115,17 @@ Choose **Try forging** from the main menu or enter the [royal forge](http://loca
 
 ## 31 · A living 3D continent
 
-- Prototype a traversable valley, then cover all six realms. Sculpt relief, waterfalls, rivers, forests and an animated mounted company. Stream local assets at several levels of detail. Zoom continuously from the strategic view into a functioning town.
+### Ride through the valley
+
+Open [Kingdoms](http://localhost:5180/), start or resume a campaign and select **3D** on the map toolbar. Drag to pan, pinch or scroll to zoom, and use the curved arrows to turn the camera. Select a piece of ground, building or label to preview the route. Green arrows use today's movement and gold arrows continue on later days. Tap again or choose **Confirm** to ride.
+
+The castle button moves the camera to the home gates. **Enter castle** opens the normal building screen. **Map** returns to the valley. The folded map icon restores the painted view, which also has the war table, regional objectives, caravans and minimap. The 3D switch stays active while changing tabs in this campaign. Loading a save starts on the painted map.
+
+The prototype uses the real campaign board, explored cells, guards, travel costs and sight rules. Its animated rider follows the ordered steps. The capital shows completed buildings, current scaffolding and residents. The river drops over rapids downstream of the crossings. Nearby terrain uses denser meshes, trees, grass and shoreline detail. Losing the graphics context returns you to the painted map. Both views use the same local save.
+
+### Remaining work
+
+- Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches. Let players manage buildings in place after zooming from the strategic view into town.
 - Populate roads and settlements with civilians, wildlife and merchant caravans. Add weather, seasons, daylight, shadows and fog. Let winter open crossings and reveal hidden routes.
 - Persist razing, recovery, dragon scars, memorials, banners, architecture and trade activity. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 

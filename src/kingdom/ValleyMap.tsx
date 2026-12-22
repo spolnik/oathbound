@@ -1,0 +1,325 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Castle,
+  Focus,
+  Compass,
+  Minus,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Shield,
+  Flag,
+  Gift,
+  Swords,
+  Map,
+} from "lucide-react";
+import { home, sites } from "./realms";
+import { left, allowance } from "./armies";
+import { navigation, locationName } from "./world";
+import { pickDestination, type MapProps } from "./Atlas";
+import { coordinate, valleyGround } from "./valleyGround";
+import type { valleyScene, Vista } from "./valleyScene";
+import { marchRisk, scoutReach } from "./exposure";
+import { names } from "../game";
+import "./valleyMap.css";
+
+export function ValleyMap(props: MapProps) {
+  const {
+    w,
+    selected,
+    select,
+    order,
+    journey,
+    recenter,
+    switchMap,
+    town,
+    lead,
+    review,
+  } = props;
+  const p = w.sides[0],
+    at = p.position;
+  const nav = useMemo(() => navigation(w, 0), [w]),
+    b = nav.board;
+  const v = useMemo(() => valleyGround(w, nav), [nav, w]);
+  const path = useMemo(() => nav.plan(selected), [nav, selected]);
+  const reach = useMemo(() => scoutReach(w, 0, nav), [w, nav]);
+  const risk = marchRisk(w, nav, reach, path);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    engine = useRef<ReturnType<typeof valleyScene> | null>(null);
+  const view = useRef<Vista>({
+    ...coordinate(b, at),
+    zoom: window.innerWidth < 650 ? 17 : 24,
+    yaw: 0.21,
+  });
+  const [ready, setReady] = useState(false),
+    [warning, warn] = useState("");
+  const latest = useRef(props);
+  function pick(id: number) {
+    pickDestination(latest.current, nav, id, warn);
+  }
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+  useEffect(() => {
+    let live = true;
+    const el = canvas.current!;
+    delete el.dataset.valley;
+    delete el.dataset.city;
+    function fallback() {
+      if (live) {
+        live = false;
+        latest.current.switchMap();
+      }
+    }
+    import("./valleyScene")
+      .then(({ valleyScene }) => {
+        if (!live) return;
+        engine.current = valleyScene(
+          el,
+          w,
+          nav,
+          v,
+          view.current,
+          () => latest.current.arrive(),
+          pick,
+          fallback,
+        );
+        engine.current.route(
+          latest.current.selected,
+          nav.plan(latest.current.selected),
+        );
+        if (latest.current.journey)
+          engine.current.march(latest.current.journey);
+        setReady(true);
+      })
+      .catch(fallback);
+    return () => {
+      live = false;
+      engine.current?.dispose();
+      engine.current = null;
+    };
+  }, [w, nav, v]);
+  useEffect(() => {
+    if (!journey) engine.current?.route(selected, path);
+  }, [path, selected, journey]);
+  useEffect(() => {
+    if (journey) {
+      warn("");
+      engine.current?.march(journey);
+    }
+  }, [journey]);
+  useEffect(() => {
+    if (recenter) {
+      const id = latest.current.selected;
+      Object.assign(view.current, coordinate(b, id));
+      engine.current?.focus(id);
+    }
+  }, [recenter]);
+  function focus(id: number, close = false) {
+    if (journey) return;
+    warn("");
+    select(id);
+    engine.current?.focus(id, close);
+  }
+  const onSite = nav.sites.get(selected);
+  const name = v.chests.includes(selected)
+    ? "Treasure chest"
+    : onSite
+      ? sites[onSite.kind]
+      : locationName(w, selected);
+  return (
+    <div
+      className="atlas worldMap valleyMap"
+      data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
+    >
+      <div className="valleyWindow">
+        <canvas
+          tabIndex={0}
+          aria-label="Explore the realm in 3D"
+          ref={canvas}
+          onKeyDown={(e) => {
+            if (journey) return;
+            if (e.key === "Home") focus(at);
+            else if (e.key === "Enter") pick(selected);
+            else if (e.key === "Escape") switchMap();
+            else if (e.key === "+" || e.key === "=") engine.current?.zoom(0.8);
+            else if (e.key === "-") engine.current?.zoom(1.25);
+            else return;
+            e.preventDefault();
+          }}
+        />
+        {v.sights.map((id) => {
+          const site = nav.sites.get(id)!;
+          const label = sites[site.kind],
+            guard = nav.areas.has(id);
+          return (
+            <button
+              key={id}
+              className="valleyPin"
+              data-valley-pin={id}
+              data-lift={
+                site.kind === "C" ? 2.52 : site.kind === "P" ? 1.7 : 1.55
+              }
+              data-kind={site.kind}
+              data-owner={site.owner ?? "neutral"}
+              aria-pressed={selected === id}
+              aria-label={label + " · " + locationName(w, id)}
+              onClick={() => pick(id)}
+            >
+              {guard ? (
+                <Shield size={12} />
+              ) : site.kind === "C" ? (
+                <Castle size={13} />
+              ) : null}
+              {site.kind === "C" ? locationName(w, id) : label}
+            </button>
+          );
+        })}
+        {v.chests.map((id) => (
+          <button
+            key={id}
+            className="valleyPin valleyChest"
+            data-valley-pin={id}
+            data-lift=".5"
+            aria-label={"Treasure chest at " + id}
+            onClick={() => pick(id)}
+          >
+            <Gift size={13} />
+          </button>
+        ))}
+        {v.enemies.map((a) => (
+          <button
+            key={a.id}
+            className="valleyPin valleyArmy"
+            data-owner="1"
+            data-valley-pin={a.position}
+            data-lift=".89"
+            onClick={() => pick(a.position)}
+          >
+            <Swords size={13} />
+            {names[a.team[0]]}
+          </button>
+        ))}
+        {p.companies?.map((a) => (
+          <button
+            key={a.id}
+            className="valleyPin valleyArmy"
+            data-owner="0"
+            data-valley-pin={a.position}
+            data-lift=".89"
+            onClick={() => lead(a.id)}
+          >
+            <Flag size={13} />
+            {names[a.team[0]]}
+          </button>
+        ))}
+      </div>
+      {!ready && <span className="survey">Surveying the valley…</span>}
+      <div className="rideMeter">
+        <Flag size={15} />
+        {left(p)} / {allowance(p)} MP
+        <i style={{ width: (left(p) * 100) / allowance(p) + "%" }} />
+      </div>
+      <div className="surveyTools">
+        <button
+          aria-label="Painted map"
+          title="Painted map"
+          onClick={switchMap}
+        >
+          <Map />
+        </button>
+        <button
+          aria-label="Center company"
+          title="Center company"
+          onClick={() => focus(at)}
+        >
+          <Focus />
+        </button>
+        <button
+          aria-label="Find home castle"
+          title="Approach your castle"
+          onClick={() => focus(home[0], true)}
+        >
+          <Castle />
+        </button>
+        <button
+          aria-label="Find enemy capital"
+          title="Find enemy capital"
+          onClick={() => focus(home[1])}
+        >
+          <Compass />
+        </button>
+        <button aria-label="Zoom in" onClick={() => engine.current?.zoom(0.74)}>
+          <Plus />
+        </button>
+        <button
+          aria-label="Zoom out"
+          onClick={() => engine.current?.zoom(1.35)}
+        >
+          <Minus />
+        </button>
+        <button
+          aria-label="Turn left"
+          onClick={() => engine.current?.rotate(-1)}
+        >
+          <RotateCcw />
+        </button>
+        <button
+          aria-label="Turn right"
+          onClick={() => engine.current?.rotate(1)}
+        >
+          <RotateCw />
+        </button>
+      </div>
+      <div className="mapStatus" aria-live="polite">
+        {journey ? (
+          journey.side ? (
+            "Rival marching"
+          ) : (
+            "Riding to " + locationName(w, journey.steps.at(-1)!)
+          )
+        ) : review ? (
+          <button onClick={review}>Review army</button>
+        ) : warning ? (
+          <span>{warning}</span>
+        ) : (
+          <>
+            {selected === at ? (
+              <span>Drag to pan · Select a destination</span>
+            ) : (
+              <>
+                <span>
+                  {name} ·{" "}
+                  {path
+                    ? path.spent +
+                      " MP" +
+                      (path.days ? " · Day " + (w.day + path.days) : "")
+                    : "No open route"}
+                </span>
+                {path && (
+                  <button
+                    disabled={!path.today.length}
+                    onClick={() => order(selected)}
+                  >
+                    {path.days ? "Ride on" : "Confirm"} <Flag size={13} />
+                  </button>
+                )}
+              </>
+            )}
+            {selected === home[0] && (
+              <button onClick={town}>Enter castle</button>
+            )}
+          </>
+        )}
+      </div>
+      {risk && !journey && (
+        <button
+          className="valleyRisk"
+          onClick={() => focus(risk.threat.a.position)}
+        >
+          Interception risk · {names[risk.threat.a.team[0]]}
+        </button>
+      )}
+    </div>
+  );
+}

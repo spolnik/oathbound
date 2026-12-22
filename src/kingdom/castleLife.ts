@@ -37,7 +37,7 @@ function route(points: Street[]) {
 
 // The crowd lives outside the building pick list. A building preview cannot
 // dispatch a porter until its job actually enters the construction queue.
-export function castleLife(scene: T.Scene, chapter: number) {
+export function castleLife(scene: T.Object3D, chapter: number) {
   const crowd = joint(scene);
   crowd.name = "Gate watch and quartermasters";
   const f = new Forge(),
@@ -67,6 +67,7 @@ export function castleLife(scene: T.Scene, chapter: number) {
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
+      sizeAttenuation: false,
       size: frost ? 5 : 3.3,
       opacity: frost ? 0.89 : 0.61,
     }),

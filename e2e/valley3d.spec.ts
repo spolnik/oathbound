@@ -1,0 +1,144 @@
+import { test, expect } from "@playwright/test";
+for (const width of [1366, 390])
+  test("Ride through Ironhold in 3D at " + width, async ({ page }) => {
+    test.setTimeout(80000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 818 });
+    const errors: string[] = [];
+    page.on("pageerror", (err) => {
+      errors.push(err.message);
+      console.log(String(err));
+    });
+    page.on("console", (m) => {
+      if (m.type() === "error") {
+        errors.push(m.text());
+        console.log(m.text().slice(0, 840));
+      }
+    });
+    const click = (name: string | RegExp) =>
+      page
+        .getByRole("button", { name, exact: typeof name === "string" })
+        .first()
+        .click({ timeout: 8000 });
+    const shot = async (name: string) => {
+      await page.waitForTimeout(1000);
+      await page.screenshot({
+        path: ".cache/valley" + name + width + ".jpg",
+        quality: 94,
+      });
+    };
+    await page.goto("/");
+    await click("Kingdoms");
+    await page.locator(".paintedRealms button").first().click();
+    await page.getByLabel("Campaign size").selectOption("classic");
+    await click("Begin campaign");
+    await click("Skip story");
+    await click("Explore in 3D");
+    const canvas = page.locator(".valleyWindow canvas");
+    await expect(canvas).toHaveAttribute("data-valley", "ready", {
+      timeout: 16000,
+    });
+    await expect(canvas).toHaveAttribute("data-city", "ironhold", {
+      timeout: 10000,
+    });
+    await shot("Start");
+    await click("Find home castle");
+    await shot("City");
+    await click("Turn right");
+    await shot("Turn");
+    await click("Enter castle");
+    await expect(page.locator(".keepVista")).toBeVisible();
+    await click("Map");
+    await expect(canvas).toHaveAttribute("data-valley", "ready", {
+      timeout: 16000,
+    });
+    if (width === 390) {
+      await click("Zoom out");
+      await click("Zoom out");
+      await page.waitForTimeout(800);
+      const rect = (await canvas.boundingBox())!;
+      await page.mouse.move(
+        rect.x + rect.width * 0.71,
+        rect.y + rect.height * 0.63,
+      );
+      await page.mouse.down();
+      await page.mouse.move(
+        rect.x + rect.width * 0.34,
+        rect.y + rect.height * 0.63,
+        { steps: 8 },
+      );
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+    }
+    const gold = page.locator('[data-valley-pin="19"]');
+    await gold.click({ timeout: 6000 });
+    await shot("Gold");
+    await click("Confirm");
+    await expect(page.locator(".valleyMap .rideMeter")).not.toContainText(
+      "250 / 250",
+    );
+    await shot("Mine");
+    await expect(gold).toHaveAttribute("data-owner", "0");
+    await expect(page.locator(".valleyMap .rideMeter")).toContainText(
+      "146 / 250",
+    );
+    await click("End turn");
+    await expect(page.locator(".warTime")).toContainText("Day 2", {
+      timeout: 12000,
+    });
+    await expect(canvas).toHaveAttribute("data-valley", "ready");
+    await click("Painted map");
+    await expect(
+      page.locator(".atlasStage canvas[data-terrain=ready]"),
+    ).toBeVisible({ timeout: 12000 });
+    expect(errors).toEqual([]);
+  });
+
+test("Visit all six 3D capitals in Classic on Performance with reduced motion", async ({
+  browser,
+}) => {
+  test.setTimeout(150000);
+  for (const [chapter, city] of [
+    "ironhold",
+    "briarwatch",
+    "frosthaven",
+    "starfall",
+    "copperhall",
+    "emberfen",
+  ].entries()) {
+    const page = await browser.newPage({
+      viewport: { width: 1180, height: 750 },
+      reducedMotion: "reduce",
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("oathbound.graphics", "Performance"),
+    );
+    const click = (name: string) =>
+      page
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click({ timeout: 9500 });
+    await page.goto("/");
+    await click("Kingdoms");
+    await page.locator(".paintedRealms button").nth(chapter).click();
+    await page.getByLabel("Campaign size").selectOption("classic");
+    await click("Begin campaign");
+    await click("Skip story");
+    await click("Explore in 3D");
+    const canvas = page.locator(".valleyWindow canvas");
+    await expect(canvas).toHaveAttribute("data-city", city, { timeout: 16000 });
+    await click("Find home castle");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: ".cache/valley-" + city + ".jpg" });
+    await click("Painted map");
+    await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({
+      timeout: 11000,
+    });
+    expect(errors).toEqual([]);
+    await page.close();
+  }
+});

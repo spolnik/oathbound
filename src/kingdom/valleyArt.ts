@@ -1,0 +1,777 @@
+import * as T from "three";
+import { noise, randomFor } from "./land";
+import {
+  clamp,
+  coordinate,
+  smooth,
+  type ValleyGround,
+  type Chart,
+} from "./valleyGround";
+import { home } from "./realms";
+import { disposeScene } from "../arena/forge";
+
+const tau = Math.PI * 2;
+const colour = (hex: number) => new T.Color(hex);
+type Shade = number | T.Color;
+function pine() {
+  const p: number[] = [],
+    c: number[] = [],
+    r = randomFor(4512);
+  for (let j = 0; j < 7; j++) {
+    const radius = 0.49 - 0.055 * j,
+      low = 0.09 + j * 0.12;
+    for (let i = 0; i < 9; i++) {
+      const a = (tau * (i + j * 0.47)) / 9,
+        b = a + tau / 9 + 0.08,
+        s = radius * (0.68 + r() * 0.36);
+      const y = low + r() * 0.06;
+      p.push(
+        0,
+        low + 0.24 - j * 0.013,
+        0,
+        Math.sin(a) * s,
+        y,
+        Math.cos(a) * s,
+        Math.sin((a + b) / 2) * radius,
+        y - 0.055,
+        Math.cos((a + b) / 2) * radius,
+        0,
+        low + 0.24 - j * 0.013,
+        0,
+        Math.sin((a + b) / 2) * radius,
+        y - 0.055,
+        Math.cos((a + b) / 2) * radius,
+        Math.sin(b) * s,
+        y + 0.03,
+        Math.cos(b) * s,
+      );
+      const l = 0.44 + j * 0.096 + r() * 0.22;
+      for (let q = 0; q < 6; q++) {
+        const tone = l * (q % 3 === 0 ? 1.18 : 0.82);
+        c.push(tone, tone, tone);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Batch the many small, differently tinted details by silhouette.
+export function pieces(parent: T.Object3D) {
+  const shapes = {
+    pine,
+    tuft: () => {
+      const a: number[] = [];
+      for (let j = 0; j < 7; j++) {
+        const angle = j * 2.39,
+          x = Math.cos(angle),
+          z = Math.sin(angle);
+        a.push(
+          0.31 * x - 0.12 * z,
+          0,
+          0.31 * z + 0.12 * x,
+          0.31 * x + 0.12 * z,
+          0,
+          0.31 * z - 0.12 * x,
+          0.58 * x,
+          0.52 + j * 0.075,
+          0.58 * z,
+        );
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(a, 3));
+      g.computeVertexNormals();
+      return g;
+    },
+    stone: () => new T.DodecahedronGeometry(0.55, 0),
+    block: () => new T.BoxGeometry(),
+    roof: () => new T.ConeGeometry(0.74, 1, 4, 1, false, Math.PI / 4),
+    spire: () => new T.ConeGeometry(0.5, 1, 8),
+    tower: () => new T.CylinderGeometry(0.5, 0.53, 1, 10),
+  };
+  type Shape = keyof typeof shapes;
+  const groups = new Map<Shape, { m: T.Matrix4; c: T.Color }[]>();
+  const o = new T.Object3D();
+  function place(
+    kind: Shape,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    tint: Shade,
+    yaw = 0,
+    tilt = 0,
+  ) {
+    o.position.set(x, y, z);
+    o.scale.set(w, h, d);
+    o.rotation.set(0, yaw, tilt);
+    o.updateMatrix();
+    if (!groups.has(kind)) groups.set(kind, []);
+    groups.get(kind)!.push({ m: o.matrix.clone(), c: new T.Color(tint) });
+  }
+  function finish() {
+    for (const [kind, batch] of groups) {
+      const geo = shapes[kind]();
+      const material = new T.MeshStandardMaterial({
+        roughness: 0.93,
+        vertexColors: kind === "pine",
+        flatShading: true,
+        side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
+      });
+      const mesh = new T.InstancedMesh(geo, material, batch.length);
+      batch.forEach((v, i) => {
+        mesh.setMatrixAt(i, v.m);
+        mesh.setColorAt(i, v.c);
+      });
+      mesh.receiveShadow = true;
+      mesh.castShadow = kind !== "tuft";
+      parent.add(mesh);
+    }
+    groups.clear();
+  }
+  return { place, finish };
+}
+function grainTexture() {
+  const size = 256,
+    data = new Uint8Array(size * size * 4),
+    r = randomFor(78);
+  for (let i = 0; i < size * size; i++) {
+    const v = r() ** 2;
+    const shade = 140 + 90 * r() + 25 * Math.sin((i / size) * 6.28 * 6) * v;
+    data.set([shade, shade, shade * 0.94, 255], i * 4);
+  }
+  const t = new T.DataTexture(data, size, size);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+const range = 12;
+function hills(
+  v: ValleyGround,
+  x0: number,
+  z0: number,
+  detail: boolean,
+  grain: T.Texture,
+) {
+  const { b, seed } = v;
+  const group = new T.Group();
+  const snow = b.chapter === 2,
+    burnt = b.chapter === 5;
+  const { place, finish } = pieces(group);
+  const steps = detail ? 8 : 4;
+  const n = range * steps;
+  const geo = new T.PlaneGeometry(range, range, n, n);
+  const pos = geo.attributes.position,
+    uv = geo.attributes.uv;
+  const colours = new Float32Array(pos.count * 3);
+  const meadow = colour(snow ? 0xb7d2dc : burnt ? 0xa37340 : 0x87964e),
+    leaf = colour(snow ? 0x71879a : burnt ? 0x564835 : 0x334629),
+    crag = colour(snow ? 0xaec2ce : 0x888473),
+    high = colour(0xe6e5d4),
+    mud = colour(0x756344),
+    path = colour(snow ? 0xb19a80 : 0xceaa71),
+    dark = colour(0x182b3c);
+  const c = new T.Color(),
+    r = randomFor(seed + x0 * 31 + z0 * 933);
+  let wet = false;
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + i / steps,
+        z = z0 + j / steps,
+        k = i + j * (n + 1);
+      const a = v.light(x, z),
+        g = v.height(x, z) - v.river(x, z);
+      const wobble = Math.sin(47 * x + 77 * z) * Math.cos(22 * x - 32 * z);
+      const y = g + Math.max(0, g - 0.49) * 0.16 * wobble;
+      pos.setXYZ(k, x, y + v.river(x, z), z);
+      uv.setXY(k, x * 0.45, z * 0.45);
+      const track = v.track(x, z);
+      c.copy(meadow).lerp(
+        leaf,
+        clamp(
+          (noise(x * 1.7, z * 1.7, seed) + 2) * 0.13 +
+            0.28 * (g > 0.51 ? 1 : 0),
+        ),
+      );
+      c.lerp(mud, clamp((0.14 - y) * 6))
+        .lerp(crag, clamp((g - 0.52) * 1.8))
+        .lerp(high, clamp((g - 1.6) * 1.7 + wobble * 0.32));
+      const rut = track + wobble * 0.055;
+      c.lerp(mud, smooth(clamp((rut - 0.41) * 4))).lerp(
+        path,
+        smooth(clamp((rut - 0.63) * 4)),
+      );
+      c.multiplyScalar(
+        0.94 +
+          noise(x * 6, z * 6, 7) * 0.078 +
+          wobble * 0.1 +
+          Math.sin(2.4 * x + z) * 0.065,
+      );
+      c.lerp(dark, 1 - smooth(a));
+      c.toArray(colours, k * 3);
+    }
+  geo.setAttribute("color", new T.BufferAttribute(colours, 3));
+  geo.computeVertexNormals();
+  const earth = new T.Mesh(
+    geo,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 1,
+      map: grain,
+    }),
+  );
+  earth.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `
+       vec2 q=vMapUv;
+       vec3 t=texture2D(map,q).rgb;
+       float tufts=texture2D(map,q*.28).r;
+       float cloud=sin(q.x*1.77+cos(q.y*2.3))*cos(q.y*2.73-q.x*.52);
+       diffuseColor.rgb*=t*(.68+tufts*.43+cloud*.085);
+     `,
+    );
+  };
+  earth.receiveShadow = true;
+  group.add(earth);
+  const wood = [0x1d4838, 0x235b46, 0x426e45, 0x536731, 0x274938, 0x456349];
+  for (let z = z0; z < z0 + range; z++)
+    for (let x = x0; x < x0 + range; x++) {
+      const k = v.cell(x, z);
+      if (k < 0 || !v.known(k)) continue;
+      const kind = b.surface[k],
+        y = v.height(x, z);
+      const light = v.light(x, z);
+      if (kind === "water" || kind === "bridge") wet = true;
+      if (kind === "wood") {
+        const trees = detail ? 4 : 1;
+        for (let i = 0; i < trees; i++) {
+          const a = x + (r() - 0.5) * 0.88,
+            d = z + (r() - 0.5) * 0.88;
+          const h = (0.61 + r() * 0.91) * (detail ? 1 : 1.28);
+          const l = v.height(a, d);
+          const shade = colour(
+            wood[Math.floor(r() * wood.length)],
+          ).multiplyScalar(light);
+          if (snow) shade.lerp(high, 0.36 + r() * 0.24);
+          if (detail)
+            place("tower", a, l + 0.1, d, 0.072, 0.46, 0.072, 0x392615);
+          place(
+            "pine",
+            a,
+            l - 0.04,
+            d,
+            h * 0.67,
+            h,
+            h * 0.67,
+            shade,
+            r() * tau,
+          );
+        }
+      } else if (kind === "rock") {
+        for (let i = 0; i < (detail ? 5 : 1); i++) {
+          const a = x + r() - 0.5,
+            d = z + r() - 0.5;
+          const h = 0.31 + r() * 0.86;
+          place(
+            "stone",
+            a,
+            v.height(a, d) - 0.12,
+            d,
+            h * 0.81,
+            h * 1.45,
+            h * 0.91,
+            colour(snow ? 0xacbfcc : 0x777368).multiplyScalar(
+              (0.54 + r() * 0.72) * light,
+            ),
+            r() * tau,
+            r() - 0.5,
+          );
+        }
+      } else if (kind === "bridge") {
+        const level = v.river(x, z);
+        for (const s of [-1, 1]) {
+          if (b.surface[k + s] === "bridge") continue;
+          const bank = v.height(x + s, z),
+            rise = bank - level - 0.3;
+          place(
+            "block",
+            x + s * 0.76,
+            level + 0.248 + rise * 0.5,
+            z,
+            0.59,
+            0.11,
+            0.73,
+            0x765034,
+            0,
+            s * Math.atan2(rise, 0.56),
+          );
+          for (const d of [-1, 1])
+            place(
+              "stone",
+              x + s * 0.7,
+              level + 0.088,
+              z + d * 0.47,
+              0.49,
+              0.5,
+              0.38,
+              0x6a6859,
+              r(),
+              r() * 0.34,
+            );
+        }
+        for (let i = 0; i < 5; i++) {
+          place(
+            "block",
+            x + i * 0.2 - 0.4,
+            level + 0.24,
+            z,
+            0.191,
+            0.11,
+            0.73,
+            colour(0x97633b).multiplyScalar(0.69 + r() * 0.53),
+          );
+        }
+        for (const s of [-1, 1]) {
+          place(
+            "block",
+            x,
+            level + 0.44,
+            z + s * 0.34,
+            1,
+            0.048,
+            0.042,
+            0x643a20,
+          );
+          place(
+            "block",
+            x,
+            level + 0.17,
+            z + s * 0.32,
+            1,
+            0.12,
+            0.083,
+            0x392818,
+          );
+          for (const a of [-0.25, 0.25])
+            place(
+              "block",
+              x + a,
+              level + 0.14,
+              z + s * 0.34,
+              0.075,
+              0.75,
+              0.075,
+              0x62422a,
+            );
+        }
+      } else if (kind === "water" && detail) {
+        for (const s of [-1, 1]) {
+          if (
+            !v.known(k + s) ||
+            b.surface[k + s] === "water" ||
+            b.surface[k + s] === "bridge"
+          )
+            continue;
+          for (let i = 0; i < 8; i++) {
+            const a = x + s * (0.41 + 0.24 * r()),
+              d = z + r() - 0.5,
+              h = 0.078 + r() * 0.29;
+            place(
+              "stone",
+              a,
+              Math.max(v.river(a, d) - 0.065, v.height(a, d) - 0.03),
+              d,
+              h * 1.36,
+              h,
+              h * 1.12,
+              colour(0x767569).multiplyScalar(0.52 + r() * 0.55),
+              r() * tau,
+              r() - 0.5,
+            );
+          }
+        }
+      } else if (detail && kind !== "wall") {
+        for (let i = 0; i < 5; i++) {
+          const a = x + r() - 0.5,
+            d = z + r() - 0.5;
+          const h = 0.014 + r() * 0.053;
+          if (v.track(a, d) > 0.71) continue;
+          place(
+            "stone",
+            a,
+            v.height(a, d),
+            d,
+            h * 1.55,
+            h,
+            h,
+            colour(i % 3 ? 0xc0ad62 : 0x485025).multiplyScalar(light),
+            r() * tau,
+            r(),
+          );
+        }
+        const density = noise(x * 1.35, z * 1.35, seed + 21);
+        if (!snow && kind !== "road" && density > -0.48) {
+          for (let j = 0; j < 9; j++) {
+            const u = x + r() - 0.5,
+              t = z + r() - 0.5;
+            const h = 0.048 + 0.065 * r() + 0.04 * density;
+            const tone = colour(j % 3 ? 0x729030 : 0xb2ac4f).multiplyScalar(
+              light,
+            );
+            place(
+              "tuft",
+              u,
+              v.height(u, t) - 0.02,
+              t,
+              h * 1.45,
+              h,
+              h * 1.45,
+              tone,
+              r() * tau,
+            );
+            if (r() < 0.1)
+              place(
+                "stone",
+                u,
+                v.height(u, t) + h * 0.66,
+                t,
+                0.036,
+                0.034,
+                0.036,
+                density > 1 ? 0xffbe53 : 0xf9ebe6,
+              );
+          }
+        }
+        if (kind === "heath" && y > 0.1)
+          place("stone", x, y, z, 0.35, 0.27, 0.25, 0x928873, r(), r());
+      }
+    }
+  finish();
+  if (wet) {
+    const stream = new T.PlaneGeometry(range, range, range * 3, range * 8);
+    const points = stream.attributes.position;
+    const foam = new Float32Array(points.count),
+      clarity = new Float32Array(points.count);
+    for (let i = 0; i < points.count; i++) {
+      const x = x0 + range / 2 + points.getX(i),
+        z = z0 + range / 2 - points.getY(i);
+      points.setZ(i, v.river(x, z));
+      clarity[i] = v.light(x, z);
+      for (const row of b.crossings)
+        foam[i] = Math.max(
+          foam[i],
+          smooth(clamp(1.7 - Math.abs(z - row - 3.6) * 2.65)),
+        );
+    }
+    stream.setAttribute("clarity", new T.BufferAttribute(clarity, 1));
+    stream.setAttribute("foam", new T.BufferAttribute(foam, 1));
+    const water = new T.Mesh(
+      stream,
+      new T.ShaderMaterial({
+        uniforms: { time: { value: 0 }, grain: { value: grain } },
+        vertexShader: `
+       varying vec3 p;attribute float foam;varying float falls;attribute float clarity;varying float sight;
+       void main(){sight=clarity;falls=foam;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        fragmentShader: `
+       uniform float time;
+       uniform sampler2D grain;
+       varying float falls,sight;
+       varying vec3 p;
+       float ripple(vec2 uv){
+        return texture2D(grain,uv).r;
+       }
+       void main(){
+       vec2 flow=p.xz*vec2(.047,.079)-vec2(.003,.051)*time;
+       float eddy=sin(4.5*p.x+sin(p.z*3.1+time*.86))*.003;
+       float r=ripple(flow+eddy);
+       float foam=ripple(flow*2.7+vec2(.01*r,time*.033));
+       float wave=sin(p.z*11.+p.x*1.5+5.*r-time*4.);
+       float n=.70*r+.3*foam+.033*wave;
+       float sun=smoothstep(.839,.98,n);
+       vec3 c=mix(vec3(.008,.064,.092),vec3(.036,.246,.254),smoothstep(.51,.91,n));
+       c+=vec3(.54,.65,.58)*sun;
+       float streak=ripple(vec2(p.x*.095,p.z*.014-time*.07));
+       float plume=clamp((foam-.52)*2.1+(streak-.7)*2.+.14*wave,0.,1.);
+       c=mix(c,vec3(.70,.83,.80),falls*(.25+.71*plume));
+       c=mix(vec3(.011,.022,.043),c,sight);
+       gl_FragColor=vec4(c,1.);
+       #include <colorspace_fragment>
+       }`,
+      }),
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(x0 + range / 2, -0.035, z0 + range / 2);
+    group.add(water);
+  }
+  return { group, earth };
+}
+export function terrain(scene: T.Scene, v: ValleyGround) {
+  const grain = grainTexture();
+  const tiles = new Map<string, ReturnType<typeof hills>>();
+  const { b } = v;
+  const known = new Set<number>();
+  for (let k = 0; k < b.ids.length; k++)
+    if (v.known(k)) {
+      const x = k % b.cols,
+        z = Math.floor(k / b.cols);
+      known.add(Math.floor(x / range) + Math.floor(z / range) * 100);
+    }
+  const water = new Set<T.ShaderMaterial>();
+  function drop(key: string) {
+    const tile = tiles.get(key)!;
+    tile.earth.material.map = null;
+    scene.remove(tile.group);
+    tile.group.children.forEach((t) => {
+      if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial)
+        water.delete(t.material);
+    });
+    disposeScene(tile.group);
+    tiles.delete(key);
+  }
+  function view(x: number, z: number, radius: number) {
+    const keys = new Set<string>();
+    for (const at of known) {
+      const x0 = (at % 100) * range,
+        z0 = Math.floor(at / 100) * range;
+      const d = Math.hypot(x0 + range / 2 - x, z0 + range / 2 - z);
+      if (d > radius + range) continue;
+      const near = d < 19 && radius < 45;
+      const key = at + ":" + near;
+      keys.add(key);
+      if (!tiles.has(key)) {
+        const tile = hills(v, x0, z0, near, grain);
+        tiles.set(key, tile);
+        scene.add(tile.group);
+        tile.group.children.forEach((t) => {
+          if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial)
+            water.add(t.material);
+        });
+      }
+    }
+    for (const key of tiles.keys()) if (!keys.has(key)) drop(key);
+  }
+  return {
+    view,
+    flow(t: number) {
+      water.forEach((m) => (m.uniforms.time.value = t));
+    },
+    targets: () => [...tiles.values()].map((t) => t.earth),
+    dispose() {
+      for (const key of tiles.keys()) drop(key);
+      grain.dispose();
+    },
+  };
+}
+
+export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
+  const { place, finish } = pieces(parent);
+  for (const id of v.sights) {
+    const { kind, owner } = nav.sites.get(id)!;
+    const { x, z: gate } = coordinate(v.b, id),
+      z = gate - (kind === "C" ? 2.24 : kind === "P" ? 0 : 1.04),
+      y = v.deck(x, gate);
+    if (id === home[0]) continue;
+    const roof = owner === 0 ? 0x305674 : owner === 1 ? 0x993822 : 0x63372a;
+    const banner = owner === 0 ? 0x36aff1 : owner === 1 ? 0xdf3325 : 0xedb34e;
+    const stone = 0xb3a38b;
+    const tower = (a: number, d: number, h: number, w: number) => {
+      place("tower", a, y + h * 0.45, d, w, h * 1.1, w, stone);
+      place("tower", a, y + h, d, w * 1.26, h * 0.16, w * 1.26, 0x806a56);
+      place("spire", a, y + h * 1.42, d, w * 1.51, h * 0.71, w * 1.51, roof);
+      place(
+        "tower",
+        a,
+        y + h * 0.78,
+        d + w * 0.49,
+        w * 0.18,
+        h * 0.19,
+        w * 0.1,
+        0x2a1812,
+      );
+      place("spire", a, y + h * 1.78, d, 0.052, 0.18, 0.052, 0xecc271);
+    };
+    const house = (a: number, d: number, h: number) => {
+      place("block", a, y + h * 0.34, d, h * 1.34, h * 0.94, h, 0xd1ae79);
+      place("roof", a, y + h * 1.14, d, h * 1.61, h * 0.8, h * 1.36, roof);
+      place(
+        "block",
+        a,
+        y + h * 0.23,
+        d + h * 0.51,
+        h * 0.27,
+        h * 0.59,
+        0.045,
+        0x2c1913,
+      );
+      place(
+        "block",
+        a + h * 0.42,
+        y + h * 0.93,
+        d,
+        h * 0.17,
+        h * 0.98,
+        h * 0.17,
+        0x69503d,
+      );
+      for (const s of [-1, 1]) {
+        place(
+          "block",
+          a + s * h * 0.41,
+          y + h * 0.48,
+          d + h * 0.51,
+          h * 0.19,
+          h * 0.22,
+          0.047,
+          0xffdb72,
+        );
+        place(
+          "block",
+          a + s * h * 0.59,
+          y + h * 0.34,
+          d + h * 0.51,
+          h * 0.095,
+          h,
+          0.05,
+          0x512d1b,
+        );
+      }
+    };
+    if (kind === "C") {
+      for (const a of [-1, 1])
+        for (const d of [-1, 1]) {
+          tower(x + a * 1.27, z + d * 1.23, 0.57, 0.34);
+          place(
+            "block",
+            x + a * 1.27,
+            y + 0.15,
+            z + d * 0.58,
+            0.17,
+            0.51,
+            1.22,
+            0x887863,
+          );
+          place(
+            "block",
+            x + a * 0.81,
+            y + 0.15,
+            z + d * 1.23,
+            0.94,
+            0.51,
+            0.17,
+            0x887863,
+          );
+          for (let i = 0; i < 5; i++) {
+            place(
+              "block",
+              x + a * (0.35 + i * 0.2),
+              y + 0.45,
+              z + d * 1.23,
+              0.115,
+              0.13,
+              0.16,
+              stone,
+            );
+            place(
+              "block",
+              x + a * 1.27,
+              y + 0.45,
+              z + d * (0.06 + i * 0.22),
+              0.15,
+              0.13,
+              0.13,
+              stone,
+            );
+          }
+        }
+      place("tower", x, y - 0.105, z, 3.54, 0.21, 3.54, 0x948367, Math.PI / 8);
+      if (id !== home[0]) {
+        tower(x, z, 1.85, 0.94);
+        for (const a of [-1, 1]) {
+          tower(x + a * 0.54, z + 0.33, 1.08, 0.42);
+          house(x + a * 0.62, z - 0.66, 0.48);
+        }
+      }
+    } else if (kind === "T" || kind === "F" || kind === "H") {
+      tower(x, z, kind === "T" ? 1.5 : 1.04, 0.6);
+      for (const s of [-1, 1]) tower(x + 0.41 * s, z + 0.21, 0.58, 0.23);
+    } else if (
+      kind === "D" ||
+      kind === "R" ||
+      kind === "S" ||
+      kind === "G" ||
+      kind === "O"
+    ) {
+      for (let i = 0; i < 10; i++) {
+        const t = i * 0.61;
+        const h =
+          (0.38 + 0.77 * Math.sin(t * 0.51)) * (kind === "D" ? 1.67 : 1);
+        place(
+          "stone",
+          x + Math.sin(t) * 0.49,
+          y + h * 0.28,
+          z + Math.cos(t) * 0.44,
+          0.43,
+          h,
+          0.54,
+          0x645f52,
+          t,
+          t * 0.19,
+        );
+      }
+      if (kind === "R") tower(x + 0.23, z - 0.12, 0.94, 0.36);
+      if (kind !== "R") {
+        place("block", x, y + 0.16, z + 0.51, 0.55, 0.49, 0.33, 0x251610);
+        for (const s of [-1, 1])
+          place(
+            "block",
+            x + s * 0.28,
+            y + 0.21,
+            z + 0.69,
+            0.084,
+            0.56,
+            0.11,
+            0x906237,
+          );
+        place("block", x, y + 0.48, z + 0.7, 0.8, 0.099, 0.12, 0x976438);
+      }
+    } else if (kind !== "P") {
+      house(x - 0.24, z + 0.16, 0.44);
+      house(x + 0.36, z - 0.21, 0.47);
+      if (kind === "W")
+        for (let j = 0; j < 4; j++)
+          place(
+            "tower",
+            x + 0.42,
+            y + 0.066,
+            z + 0.13 + 0.13 * j,
+            0.12,
+            0.6,
+            0.12,
+            0x815338,
+            0,
+            Math.PI / 2,
+          );
+      else house(x - 0.26, z - 0.43, 0.31);
+    }
+    const poleX = x + (kind === "C" ? 1.01 : 0.64);
+    place("tower", poleX, y + 0.55, z + 0.44, 0.03, 1.24, 0.03, 0x6a4621);
+    place("block", poleX + 0.19, y + 1.07, z + 0.44, 0.39, 0.2, 0.043, banner);
+  }
+  for (const id of v.chests) {
+    const { x, z } = coordinate(v.b, id),
+      y = v.deck(x, z);
+    place("block", x, y + 0.13, z, 0.44, 0.28, 0.31, 0x79301d);
+    for (const a of [-0.16, 0, 0.16])
+      place("block", x + a, y + 0.13, z, 0.045, 0.3, 0.34, 0xffc743);
+  }
+  finish();
+}
