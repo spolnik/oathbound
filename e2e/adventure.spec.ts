@@ -591,7 +591,12 @@ for (const width of [390, 1366])
     await click("Ashwing’s hoard");
     const dialog = page.getByRole("dialog", { name: "Forge" });
     const inspect = dialog.locator(".relicView canvas");
-    for (const name of ["Coalheart", "Cinder Signet", "Reliquary of Ash"]) {
+    for (const name of [
+      "Coalheart",
+      "Cinder Signet",
+      "Reliquary of Ash",
+      "Ashes of the First King",
+    ]) {
       await click(name);
       await expect(inspect).toHaveAttribute("aria-label", name + " in 3D");
       await expect(inspect).toBeVisible();
@@ -607,6 +612,11 @@ for (const width of [390, 1366])
         await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
       ).toBeLessThan(2);
     }
+    await click("Target Ashes of the First King");
+    await expect(dialog).toContainText(
+      "Ashes of the First King · next victory",
+    );
+    await page.screenshot({ path: ".cache/ashesForge" + width + ".jpg" });
     await page.route("**/hoard/signet.glb", (route) => route.abort());
     await click("Cinder Signet");
     await expect(dialog.getByRole("status")).toContainText("3D unavailable");

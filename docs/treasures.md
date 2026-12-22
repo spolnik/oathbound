@@ -6,13 +6,24 @@ You see a forked sword guard in the loot before you read the name. The blade cat
 
 ## First playable collection · Ashwing's hoard
 
-Open Knights → Gear → Forge → Ashwing’s hoard to turn each piece, check its roll range or choose it as your next bonus. Clearing the target restores automatic selection. The game looks for the first missing item in order of Signet, Coalheart and Reliquary. Once you own all three, it defaults to the Signet.
+Open Knights → Gear → Forge → Ashwing’s hoard to turn each piece, check its roll range or choose it as your next bonus. Clearing the target restores automatic selection. The game looks for the first missing item in order of Signet, Coalheart, Reliquary and Ashes of the First King. Once you own all four, it defaults to the Signet.
 
 | Treasure | Signature roll | How to use it |
 | --- | --- | --- |
 | Cinder Signet · Rare ring | 65–100% chance to attempt Burn on your first critical hit each turn. Accuracy and Resistance then apply. | Put it on the swordsman to ignite and spend Burn on the same hit. Give it to a teammate to inflict two stacks on a fresh target while a different living knight wields Coalheart. The extra stack survives an intervening enemy turn. Only the strongest Signet on each wearer triggers. |
 | Coalheart · Epic sword | Shield worth 8–12% of the wearer's maximum HP, lasting until the end of their next turn. | The first direct hit on a surviving burning target each turn consumes a stack. The shield preserves a stronger existing guard. Any ally can provide the Burn. |
 | Reliquary of Ash · Rare amulet | Heal 6–10% of the target’s maximum HP once per side per round when Coalheart spends Burn. | The strongest living wearer heals the living ally with the lowest HP percentage. Natural expiration, counters and reflected damage cannot trigger the chain. |
+| Ashes of the First King · Legendary amulet | King’s Guard strikes for 130–180% of the wearer’s ATK. | Have the wearer finish burning enemies. Every fifth blast at +16 summons the Guard. |
+
+### Ashes of the First King
+
+Open the [Ashes trial](http://localhost:5180/#ashes) and choose **Light the pyre**. Move Flamus to B4, select Phoenix volley and tap one of the marked guards. Or switch on Auto. The five sentries start wounded and burning to demonstrate the chain. No trial gear or progress enters a campaign.
+
+A killing blow by the wearer against a burning foe triggers a blast. Any teammate can apply the Burn. If Burn itself kills, the stack that dealt the lethal point determines the killer. Applying Burn after a lethal blow cannot start a chain. A blast deals 30% of the fallen unit’s maximum HP to each of its two nearest living companions, subject to shields, interception and Immortal. On the tactical board distance follows the hexes. Other battles use formation positions or lineup order. Blast kills can detonate an unburned foe. A revived body can explode only once within that chain.
+
+At +16, five rubies on the wearer’s card track the current battle. Each fifth explosion calls a spectral knight. He strikes the nearest surviving enemy after the chain settles and again at the start of the next round. If a wave ends first he follows the company into the next room. Burst damage cannot hit a future wave. Damage and kills belong to the wearer, including in rival hands. The Guard takes no deployment slot. Neither his strikes nor his counter carry into another battle.
+
+The Blender source is [art/ashes.py](../art/ashes.py). Run `blender --background --factory-startup --python-exit-code 1 --python art/ashes.py` and then `node scripts/hoard.mjs http://localhost:5181 --ashes` with the development server running. The latter renders the transparent inventory art and three inspection views from the actual mesh.
 
 ### Finding a treasure
 

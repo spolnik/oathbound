@@ -4,6 +4,7 @@ import { Castle, ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
 import { illustration } from "./art";
 import { dungeons, halls } from "./modes";
 import {
+  ashesTrial,
   siegeTrial,
   vaultTrial,
   fieldTrial,
@@ -22,25 +23,28 @@ export function VaultTrial({ leave }: { leave: () => void }) {
   const [attack, setAttack] = useState(true),
     [engine, setEngine] = useState<"Ram" | "Catapult">("Ram");
   const siege = trial === "siege";
+  const ashes = trial === "ashes";
   const mounted = trial === "cavalry";
   const hunt = trial === "hunts";
   const ford = trial === "ford",
-    field = mounted || siege || ford || trial === "skirmish";
+    field = ashes || mounted || siege || ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
   const [ended, finish] = useState(false);
   const [prize] = useState(() => makeTreasure("coalheart", 5));
   function start() {
     play(
-      siege
-        ? siegeTrial(attack, engine)
-        : hunt
-          ? huntTrial(dungeons[hall])
-          : ford
-            ? fordTrial()
-            : field
-              ? fieldTrial(Math.random, mounted)
-              : vaultTrial(),
+      ashes
+        ? ashesTrial()
+        : siege
+          ? siegeTrial(attack, engine)
+          : hunt
+            ? huntTrial(dungeons[hall])
+            : ford
+              ? fordTrial()
+              : field
+                ? fieldTrial(Math.random, mounted)
+                : vaultTrial(),
     );
     finish(false);
   }
@@ -56,17 +60,19 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         <Battle
           mode={hunt ? dungeons[hall] : field ? "Campaign" : "Dragon"}
           title={
-            siege
-              ? "The Causeway"
-              : hunt
-                ? halls[hall]
-                : ford
-                  ? "Stormford"
-                  : field
-                    ? mounted
-                      ? "Ride of the vanguard"
-                      : "Duel at the ridge"
-                    : "Ashwing’s vault"
+            ashes
+              ? "Ashes of the First King"
+              : siege
+                ? "The Causeway"
+                : hunt
+                  ? halls[hall]
+                  : ford
+                    ? "Stormford"
+                    : field
+                      ? mounted
+                        ? "Ride of the vanguard"
+                        : "Duel at the ridge"
+                      : "Ashwing’s vault"
           }
           chapter={hunt ? 6 + hall : ford ? 2 : field ? 0 : 5}
           stage={0}
@@ -82,6 +88,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
   const reward = !hunt && !field && ended && fight?.won;
   return (
     <main
+      data-ashes={ashes || undefined}
       data-hall={hunt ? dungeons[hall] : undefined}
       className={
         siege
@@ -105,6 +112,13 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             aria-label={names[65 + hall]}
           />
         )}
+        {ashes && (
+          <div className="vaultTreasure">
+            <Turntable
+              piece={{ id: "ashes", name: "Ashes of the First King" }}
+            />
+          </div>
+        )}
         {reward && (
           <div className="vaultTreasure">
             <Turntable piece={{ id: "coalheart", name: "Coalheart" }} />
@@ -124,7 +138,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               Ashwing
             </button>
             <button
-              aria-pressed={field && !ford && !siege}
+              aria-pressed={field && !ford && !siege && !ashes}
               onClick={() => {
                 choose("skirmish");
                 finish(false);
@@ -167,8 +181,56 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               <Castle size={16} />
               Siege
             </button>
+            <button
+              aria-pressed={ashes}
+              onClick={() => {
+                choose("ashes");
+                finish(false);
+                play(undefined);
+              }}
+            >
+              <Flame size={16} />
+              Ashes
+            </button>
           </nav>
-          {siege ? (
+          {ashes ? (
+            <>
+              <small>Legendary amulet · Awakened +16</small>
+              <h1>Ashes of the First King</h1>
+              {ended ? (
+                <>
+                  <p>
+                    <b>
+                      {fight?.won ? "The crown has fallen" : "The king holds"}
+                    </b>{" "}
+                    · {fight?.frames.filter((f) => f.pyre).length} explosions ·{" "}
+                    {fight?.frames.filter((f) => f.kingStrike).length} Guard
+                    strikes
+                  </p>
+                  <p>
+                    Target the amulet in the Forge, then defeat Ashwing at a
+                    dragon lair. Enhance it to +16 to call the Guard.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Five wounded sentries burn around the Dread King. Flamus
+                    wears the dead king’s crown.
+                  </p>
+                  <p>
+                    <b>Move to B4</b> and fire <b>Phoenix volley</b>. Each
+                    burning enemy you kill explodes for 30% of its maximum HP
+                    against the two nearest foes. Blast kills chain.
+                  </p>
+                  <p>
+                    The fifth explosion summons the King’s Guard. He strikes
+                    immediately and again next round.
+                  </p>
+                </>
+              )}
+            </>
+          ) : siege ? (
             <>
               <small>Tactical trial · Siege</small>
               <h1>
@@ -498,17 +560,19 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}
             {ended
               ? "Fight again"
-              : siege
-                ? "Begin siege"
-                : hunt
-                  ? "Enter the hunt"
-                  : ford
-                    ? "Cross the ford"
-                    : field
-                      ? mounted
-                        ? "Ride out"
-                        : "Start duel"
-                      : "Enter the vault"}
+              : ashes
+                ? "Light the pyre"
+                : siege
+                  ? "Begin siege"
+                  : hunt
+                    ? "Enter the hunt"
+                    : ford
+                      ? "Cross the ford"
+                      : field
+                        ? mounted
+                          ? "Ride out"
+                          : "Start duel"
+                        : "Enter the vault"}
           </button>
           <button className="link" onClick={leave}>
             <ArrowLeft size={15} /> Main menu

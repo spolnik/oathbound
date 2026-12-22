@@ -58,7 +58,7 @@ function validGearFamily(g: Gear) {
       g.main === arm.main &&
       g.rank === 3
     );
-  if (g.set !== -1 || g.rank !== 2) return false;
+  if (g.set !== -1 || g.rank !== (g.treasure === "ashes" ? 4 : 2)) return false;
   return g.treasure === "signet"
     ? isRing(g.slot) && g.main === 4
     : g.slot === 9 && g.main === 2;

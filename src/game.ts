@@ -449,6 +449,7 @@ export const treasureNames = {
   vesper: "Vesper",
   thornwake: "Thornwake",
   sunderspark: "Sunderspark",
+  ashes: "Ashes of the First King",
 } as const;
 export type TreasureKey = keyof typeof treasureNames;
 export const treasureKeys = Object.keys(treasureNames) as TreasureKey[];
@@ -459,6 +460,7 @@ export const dragonTreasures: TreasureKey[] = [
   "signet",
   "coalheart",
   "reliquary",
+  "ashes",
 ];
 export const vaults: TreasureKey[][] = [
   ["vesper", "rimewall"],
@@ -528,17 +530,20 @@ export const potency = {
   signet: [65, 100],
   coalheart: [8, 12],
   reliquary: [6, 10],
+  ashes: [130, 180],
   rimewall: [10, 16],
   vesper: [9, 14],
   thornwake: [50, 85],
   sunderspark: [12, 20],
 } as const;
+export const kingAwake = (g: Gear) => g.treasure === "ashes" && g.plus === 16;
 export function signature(g: Gear) {
   if (!g.treasure) return "";
   const [min, max] = potency[g.treasure];
   const n = g.roll ?? min;
   return (
     {
+      ashes: `Your kills against burning enemies explode for 30% of the fallen enemy’s max HP against the two nearest foes. Blast kills chain. ${kingAwake(g) ? "Awakened" : "At +16"} · Every fifth blast calls a spectral knight to strike twice for ${n}% ATK per strike.`,
       rimewall: `Start battle with a Shield worth ${n}% of max HP for two turns. Prevent the first Freeze on a teammate or yourself each round and shield them for ${n}% of their max HP.`,
       vesper: `Heal yourself 30% less. Each healing skill that restores HP also shields your most wounded teammate for ${n}% of their max HP for one turn.`,
       thornwake: `Your first surviving target each turn has a ${n}% chance to suffer Poison before resistance. Killing a poisoned foe with a direct hit passes up to three stacks to the healthiest survivor.`,
@@ -562,7 +567,7 @@ export function makeTreasure(
     owner: null,
     slot: arm ? weaponSlot : ring ? 7 : 9,
     set: arm?.set ?? -1,
-    rank: arm ? 3 : 2,
+    rank: key === "ashes" ? 4 : arm ? 3 : 2,
     plus: 0,
     tier,
     treasure: key,

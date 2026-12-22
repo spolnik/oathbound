@@ -1,18 +1,23 @@
 // Bake transparent fallback art directly from the Forge's inspection renderer.
 import { chromium } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+const ashes = process.argv.includes("--ashes");
 const rare = process.argv.includes("--rare");
 const weapons = process.argv.includes("--dungeons");
 const b = await chromium.launch({ channel: "msedge" });
 try {
   const page = await b.newPage({
-    viewport: { width: rare ? 3072 : weapons ? 2048 : 1536, height: 512 },
+    viewport: {
+      width: ashes ? 512 : rare ? 3072 : weapons ? 2048 : 1536,
+      height: 512,
+    },
     deviceScaleFactor: 1.5,
   });
   page.on("pageerror", console.error);
   await page.goto(
     new URL(
-      "/scripts/hoard.html" + (rare ? "?rare" : weapons ? "?dungeons" : ""),
+      "/scripts/hoard.html" +
+        (ashes ? "?ashes" : rare ? "?rare" : weapons ? "?dungeons" : ""),
       process.argv[2],
     ).href,
   );
@@ -35,7 +40,13 @@ try {
       .evaluateAll((cs, a) => cs.forEach((c) => c.turn(a)), angle);
     await page.screenshot({
       path:
-        (rare ? ".cache/rare-" : weapons ? ".cache/relic-" : ".cache/hoard-") +
+        (ashes
+          ? ".cache/ashes-"
+          : rare
+            ? ".cache/rare-"
+            : weapons
+              ? ".cache/relic-"
+              : ".cache/hoard-") +
         i +
         ".jpg",
       quality: 96,

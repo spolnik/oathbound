@@ -14,11 +14,13 @@
   </style>
   <script type="module">
     import { inspect } from "/src/arena/hoard.ts";
-    const keys = location.search.includes("rare")
-      ? ["adder", "polaris", "solstice", "lunette", "vigil", "laurel"]
-      : location.search.includes("dungeons")
-        ? ["rimewall", "vesper", "thornwake", "sunderspark"]
-        : ["coalheart", "signet", "reliquary"];
+    const keys = location.search.includes("ashes")
+      ? ["ashes"]
+      : location.search.includes("rare")
+        ? ["adder", "polaris", "solstice", "lunette", "vigil", "laurel"]
+        : location.search.includes("dungeons")
+          ? ["rimewall", "vesper", "thornwake", "sunderspark"]
+          : ["coalheart", "signet", "reliquary"];
     document.body.style.setProperty("--size", 100 / keys.length + "vw");
     for (const key of keys) {
       const canvas = document.body.appendChild(

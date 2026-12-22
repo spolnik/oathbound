@@ -47,6 +47,8 @@ type EventFrame = Pick<
   | "tick"
   | "change"
   | "walk"
+  | "pyre"
+  | "kingStrike"
   | "ride"
   | "hazard"
   | "fracture"
@@ -87,6 +89,23 @@ export function cues(
     return frame.fracture && phase === "impact"
       ? [{ sound: "boom", slot: 0, level: 0.72 }]
       : [];
+  if (frame.kingStrike)
+    return [
+      {
+        sound: phase === "release" ? "mail" : "cleave",
+        slot: actor,
+        level: 0.9,
+      },
+    ];
+  if (frame.pyre)
+    return phase === "release"
+      ? []
+      : [
+          { sound: "boom", slot: frame.pyre.from, level: 0.64 },
+          ...(frame.pyre.summoned
+            ? [{ sound: "chime" as const, slot: actor, level: 1 }]
+            : []),
+        ];
   if (frame.ride)
     return phase === "release"
       ? [{ sound: "mail", slot: actor, level: 0.58 }]

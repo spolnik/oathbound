@@ -14,6 +14,7 @@ import {
   autoStep,
   meleeRole,
   cover,
+  distance,
   hexName,
   newVault,
   paths,
@@ -63,6 +64,7 @@ import {
   type Status,
 } from "./status";
 import {
+  kingAwake,
   isSovereign,
   mages,
   veyr,
@@ -132,6 +134,9 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  pyre?: { from: number; count: number; summoned: boolean };
+  kingStrike?: 1 | 2;
+  embers?: number[];
   capture?: Rune;
   riders?: Riders[];
   ride?: Ride;
@@ -346,6 +351,7 @@ export function createBattle(
       signet: 0,
       coalheart: 0,
       reliquary: 0,
+      ashes: 0,
       rimewall: 0,
       vesper: 0,
       thornwake: 0,
@@ -488,7 +494,13 @@ export function createBattle(
     return fraction ? Math.max(1, Math.round(u.hp * fraction)) : 0;
   });
   const notices = new Set<string>();
-  const deaths: { i: number; source: number; poison: number }[] = [];
+  const deaths: { i: number; source: number; poison: number; pyre: boolean }[] =
+    [];
+  const coronations = gear.map((items) => items.some(kingAwake));
+  const trackBlasts = coronations.some(Boolean);
+  const blasts = ids.map(() => 0);
+  const guardOrders: { owner: number; due: number; strike: 1 | 2 }[] = [];
+
   const intercepts: { source: number; guard: number; damage: number }[] = [];
   const crits = new Set<number>();
   function protect(source: number, i: number, percent: number, turns = 1) {
@@ -549,67 +561,138 @@ export function createBattle(
       rebirth: name === heirlooms[4][0],
     });
   }
+  // Use the battlefield geometry where available. In a classic formation
+  // the neighbours are the closest occupied slots along the enemy line.
+  function nearest(from: number, friendly: boolean) {
+    const board = line ?? vault();
+    const range = (i: number) =>
+      board
+        ? distance(board.positions[from], board.positions[i])
+        : Math.abs(
+            (deployment?.slots[from] ?? from) - (deployment?.slots[i] ?? i),
+          );
+    return living(friendly)
+      .filter((i) => i !== from)
+      .sort((a, b) => range(a) - range(b) || a - b);
+  }
+  function funeral(source: number, from: number) {
+    const change = hp.map(() => 0);
+    const targets = nearest(from, from < 4).slice(0, 2);
+    const power = units[from].hp * 0.3;
+    for (const i of targets) change[i] = -hurt(source, i, power, true, true);
+    const count = ++blasts[source];
+    const summoned = coronations[source] && count % 5 === 0;
+    if (summoned) guardOrders.push({ owner: source, due: round, strike: 1 });
+    record(
+      source,
+      "Ashes of the First King · " +
+        names[ids[from]] +
+        " · " +
+        count +
+        (summoned ? " · King’s Guard summoned" : ""),
+      change,
+      targets,
+      { tick: "passive", pyre: { from, count, summoned } },
+    );
+  }
+  function callGuard() {
+    const idx = guardOrders.findIndex(
+      ({ owner, due }) =>
+        due <= round && living(owner >= 4).length && living(owner < 4).length,
+    );
+    if (idx < 0) return false;
+    const { owner, strike } = guardOrders.splice(idx, 1)[0];
+    const closest = nearest(owner, owner >= 4)[0];
+    const change = hp.map(() => 0);
+    change[closest] = -hurt(
+      owner,
+      closest,
+      (stats(owner).atk * hoards[owner].ashes) / 100,
+    );
+    record(
+      owner,
+      "King’s Guard · " + (strike === 1 ? "Oathblade" : "Last vigil"),
+      change,
+      [closest],
+      { tick: "passive", kingStrike: strike },
+    );
+    if (strike === 1) guardOrders.push({ owner, due: round + 1, strike: 2 });
+    return true;
+  }
   function aftermath() {
-    for (const { source, guard, damage } of intercepts.splice(0)) {
-      if (!hp[guard]) continue;
-      const change = hp.map(() => 0);
-      change[guard] = -hurt(source, guard, damage, false);
-      record(source, passives[0].name, change, [guard], { tick: "passive" });
-    }
-    for (const { owner, target, damage } of swarms.splice(0)) {
-      if (!hp[target]) continue;
-      const change = hp.map(() => 0);
-      change[target] = -hurt(owner, target, damage, false);
-      addStatus(target, owner, "poison", 2);
-      record(owner, "Queen of Glass · Glass bees", change, [target], {
-        tick: "poison",
-        swarm: true,
-      });
-    }
-    const raise = new Set<number>();
-    for (const { i, source, poison } of deaths.splice(0)) {
-      const team = living(i < 4);
-      if (source < 4 !== i < 4) {
-        if (team.length && invoke(source, 29))
-          for (const j of team)
-            for (let k = 0; k < Math.max(2, poison); k++)
-              addStatus(j, source, "poison", 2);
-        if (gifts[source]?.has(2)) raise.add(source);
-        for (const j of living(i >= 4))
-          if (invoke(j, 5)) addStatus(j, j, "crit", 2);
+    // Drain in batches so revivals resolve before the next splash. A single
+    // body can only fuel one burst in a chain, even if it is resurrected.
+    const spentBodies = new Set<number>();
+    do {
+      const pyres: { source: number; from: number }[] = [];
+      for (const { source, guard, damage } of intercepts.splice(0)) {
+        if (!hp[guard]) continue;
+        const change = hp.map(() => 0);
+        change[guard] = -hurt(source, guard, damage, false);
+        record(source, passives[0].name, change, [guard], { tick: "passive" });
       }
-      if (poison && i >= 4 && blessed(0, 3)) {
-        for (const j of team) addStatus(j, source, "poison", 2);
-        notices.add("Chain Reaction");
+      for (const { owner, target, damage } of swarms.splice(0)) {
+        if (!hp[target]) continue;
+        const change = hp.map(() => 0);
+        change[target] = -hurt(owner, target, damage, false);
+        addStatus(target, owner, "poison", 2);
+        record(owner, "Queen of Glass · Glass bees", change, [target], {
+          tick: "poison",
+          swarm: true,
+        });
       }
-      for (const j of team) trigger(j, "loss");
-      const seraph = team.find((j) => ids[j] === 11 && !used[j].has("grace"));
-      if (invoke(i, 4, "life")) {
-        for (const foe of living(i >= 4)) {
-          addStatus(foe, i, "burn");
-          addStatus(foe, i, "burn");
+      const raise = new Set<number>();
+      for (const { i, source, poison, pyre } of deaths.splice(0)) {
+        if (pyre && !spentBodies.has(i)) {
+          spentBodies.add(i);
+          pyres.push({ source, from: i });
         }
-        rise(i, i, 0.4, heirlooms[4][0]);
-      } else if (seraph !== undefined) {
-        used[seraph].add("grace");
-        rise(seraph, i, 0.35, passives[11].name);
-      } else if (perks[i].pairs[12] && !used[i].has("revenant")) {
-        used[i].add("revenant");
-        rise(i, i, 0.2, "Revenant");
-      } else if (blessed(i, 2) && !spent.includes(i)) {
-        spent.push(i);
-        rise(i, i, 0.4, "Phoenix Feather");
+        const team = living(i < 4);
+        if (source < 4 !== i < 4) {
+          if (team.length && invoke(source, 29))
+            for (const j of team)
+              for (let k = 0; k < Math.max(2, poison); k++)
+                addStatus(j, source, "poison", 2);
+          if (gifts[source]?.has(2)) raise.add(source);
+          for (const j of living(i >= 4))
+            if (invoke(j, 5)) addStatus(j, j, "crit", 2);
+        }
+        if (poison && i >= 4 && blessed(0, 3)) {
+          for (const j of team) addStatus(j, source, "poison", 2);
+          notices.add("Chain Reaction");
+        }
+        for (const j of team) trigger(j, "loss");
+        const seraph = team.find((j) => ids[j] === 11 && !used[j].has("grace"));
+        if (invoke(i, 4, "life")) {
+          for (const foe of living(i >= 4)) {
+            addStatus(foe, i, "burn");
+            addStatus(foe, i, "burn");
+          }
+          rise(i, i, 0.4, heirlooms[4][0]);
+        } else if (seraph !== undefined) {
+          used[seraph].add("grace");
+          rise(seraph, i, 0.35, passives[11].name);
+        } else if (perks[i].pairs[12] && !used[i].has("revenant")) {
+          used[i].add("revenant");
+          rise(i, i, 0.2, "Revenant");
+        } else if (blessed(i, 2) && !spent.includes(i)) {
+          spent.push(i);
+          rise(i, i, 0.4, "Phoenix Feather");
+        }
       }
-    }
-    for (const source of raise) {
-      const fallen = ids.flatMap((_, i) =>
-        !hp[i] && present(i, wave) && i < 4 === source < 4 && i !== source
-          ? [i]
-          : [],
-      );
-      if (fallen.length && hp[source] && invoke(source, 2, "rise"))
-        for (const i of fallen) rise(source, i, 0.25, heirlooms[2][0]);
-    }
+      for (const source of raise) {
+        const fallen = ids.flatMap((_, i) =>
+          !hp[i] && present(i, wave) && i < 4 === source < 4 && i !== source
+            ? [i]
+            : [],
+        );
+        if (fallen.length && hp[source] && invoke(source, 2, "rise"))
+          for (const i of fallen) rise(source, i, 0.25, heirlooms[2][0]);
+      }
+      for (const { source, from } of pyres) funeral(source, from);
+      // Finish the full chain before a newly summoned Guard chooses a target.
+      if (!deaths.length && !intercepts.length && !callGuard()) break;
+    } while (true);
     if (
       boss >= 0 &&
       present(boss, wave) &&
@@ -729,6 +812,7 @@ export function createBattle(
         : [],
     );
     frames.push({
+      ...(trackBlasts ? { embers: blasts.slice() } : {}),
       ...(threats.length ? { threats } : {}),
       ...(riders.length ? { riders: riders.slice(), braced: [...braced] } : {}),
       ...(ground
@@ -829,7 +913,13 @@ export function createBattle(
     totals[source].healing += amount;
     return amount;
   }
-  function hurt(source: number, i: number, value: number, intercept = true) {
+  function hurt(
+    source: number,
+    i: number,
+    value: number,
+    intercept = true,
+    chained = false,
+  ) {
     // Replace the object on absorption to preserve previous frame snapshots.
     const shield = statuses[i].find((s) => s.kind === "shield");
     if (shield?.capacity) {
@@ -866,6 +956,10 @@ export function createBattle(
       deaths.push({
         i,
         source,
+        pyre:
+          source < 4 !== i < 4 &&
+          !!hoards[source].ashes &&
+          (chained || has(i, "burn")),
         poison: statuses[i].filter((s) => s.kind === "poison").length,
       });
       statuses[i] = [];
@@ -1716,6 +1810,11 @@ export function createBattle(
   function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
       taunts.fill(-1);
+      if (guardOrders.length) {
+        aftermath();
+        if (!living(false).length || !living(true).length)
+          return !!living(true).length;
+      }
       if (round > 1 && mounted.length && !riders.length) {
         musterRiders();
         record(

@@ -1886,3 +1886,32 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
     loader.mockRestore();
   }
 }, 20000);
+
+test("Ashes uses its own enamel mask, heartfire and chain on the wearer", async () => {
+  const { mountJewelry } = await import("../src/arena/jewelry");
+  const { makeTreasure } = await import("../src/game");
+  const relic = await scene("hoard/ashes");
+  const size = new Box3().setFromObject(relic).getSize(new Vector3());
+  expect(size.x).toBeGreaterThan(1.5);
+  expect(size.y).toBeGreaterThan(2.2);
+  expect(size.z).toBeLessThan(0.8);
+  for (const id of [0, 1, 17, 36, 48]) {
+    const root = await scene("knights/" + id);
+    root.traverse((o) => {
+      if (o.userData.rigJoint) o.name = o.userData.rigJoint;
+    });
+    mountJewelry(root, id, [makeTreasure("ashes", 4)], (key) =>
+      key === "ashes" ? relic : undefined,
+    );
+    const jewel = root.getObjectByName("Jewel9")!;
+    expect(jewel.userData.model).toBe("ashes");
+    expect(["Head", "Spine"]).toContain(jewel.parent?.name);
+    const materials = new Set<string>();
+    jewel.traverse((o) => {
+      if (o instanceof Mesh) materials.add(o.material.name);
+    });
+    expect(materials.has("Blue-black enamel")).toBe(true);
+    expect(materials.has("Heartfire 2")).toBe(true);
+    expect(materials.has("Honey gold")).toBe(true);
+  }
+});

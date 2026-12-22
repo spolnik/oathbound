@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
-import { code, scenery, roles } from "./game";
+import { kingAwake, code, scenery, roles } from "./game";
 import type { Frame, LiveBattle } from "./combat";
 
 import { Effects, BattleEffects } from "./BattleEffects";
@@ -234,7 +234,9 @@ export function Battle({
   const [attempt, retry] = useState(0);
   const [incomplete, missing] = useState(false);
   const [loaded, setLoaded] = useState(0);
-  const assets = [...new Set(ids)];
+  const assets = [
+    ...new Set(fight.gear.flat().some(kingAwake) ? [...ids, 0] : ids),
+  ];
   const [halted, pause] = useState(false);
   const [inspecting, inspect] = useState(false);
   const [readingSkill, readSkill] = useState(false);
@@ -380,7 +382,7 @@ export function Battle({
             })
             .catch(() => undefined),
           Promise.all(
-            [...new Set(fight.ids)].map((id) =>
+            assets.map((id) =>
               prepareKnights(
                 [id],
                 fight.gear.flatMap((items, i) =>
@@ -439,35 +441,44 @@ export function Battle({
       last = Math.max(last, now);
       c.t += elapsed;
       const previous = c.p;
-      const duration = frames[c.step].ride
-        ? reduced.current
-          ? 0.92
-          : 2.08
-        : frames[c.step].walk
-          ? 0.74
-          : frames[c.step].advancing
-            ? classic || reduced.current
-              ? 0.65
-              : 2.55
-            : frames[c.step].tick
-              ? fight.route
-                ? 0.42
-                : 0.76
-              : classic
-                ? 0.77
-                : (frames[c.step].wave ?? 3) < 3
-                  ? 1.08
-                  : !reduced.current &&
-                      ids[frames[c.step].actor] === 16 &&
-                      (frames[c.step].skill?.effect ||
-                        (frames[c.step].fracture &&
-                          frames[c.step - 1]?.vault?.sweep))
-                    ? 3.15
-                    : 1.55;
+      const duration = frames[c.step].kingStrike
+        ? 1.65
+        : frames[c.step].pyre
+          ? 0.88
+          : frames[c.step].ride
+            ? reduced.current
+              ? 0.92
+              : 2.08
+            : frames[c.step].walk
+              ? 0.74
+              : frames[c.step].advancing
+                ? classic || reduced.current
+                  ? 0.65
+                  : 2.55
+                : frames[c.step].tick
+                  ? fight.route
+                    ? 0.42
+                    : 0.76
+                  : classic
+                    ? 0.77
+                    : (frames[c.step].wave ?? 3) < 3
+                      ? 1.08
+                      : !reduced.current &&
+                          ids[frames[c.step].actor] === 16 &&
+                          (frames[c.step].skill?.effect ||
+                            (frames[c.step].fracture &&
+                              frames[c.step - 1]?.vault?.sweep))
+                        ? 3.15
+                        : 1.55;
       const progress = (elapsed * speed) / duration;
       // Preserve wind-up, contact and recovery samples on a slow GPU.
       c.p +=
-        classic || frames[c.step].tick ? progress : Math.min(0.16, progress);
+        classic ||
+        (frames[c.step].tick &&
+          !frames[c.step].kingStrike &&
+          !frames[c.step].pyre)
+          ? progress
+          : Math.min(0.16, progress);
       const ride = frames[c.step].ride;
       if (ride && Math.floor(c.p * 9) > Math.floor(previous * 9) && c.p < 1)
         playHoofbeat("road", Math.floor(c.p * 9), !ride.friendly);
@@ -605,6 +616,9 @@ export function Battle({
             state.riders?.some(
               (r) => !r.relief && r.friendly !== i < 4 && r.column === hex % 9,
             );
+          const count = state.embers?.[i] ?? 0;
+          const rubies =
+            state.pyre?.summoned && state.actor === i ? 5 : count % 5;
           const charged = state.threats?.find((t) => t.actor === i);
           const markedGoal =
             (!state.vault || !!state.vault.line) &&
@@ -640,6 +654,20 @@ export function Battle({
               }
             >
               {targetButton(i)}
+              {state.embers && fight.gear[i].some(kingAwake) && (
+                <div
+                  role="meter"
+                  aria-valuenow={rubies}
+                  aria-valuemax={5}
+                  aria-label={nameAt(i) + " · King's Guard"}
+                  className="royalGems"
+                  title={"King’s Guard · " + rubies + "/5 explosions"}
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <i key={n} data-lit={n <= rubies} />
+                  ))}
+                </div>
+              )}
               {charged && (
                 <TriangleAlert
                   className="chargeBadge"

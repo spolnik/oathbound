@@ -147,3 +147,34 @@ export function siegeTrial(
     bonus: () => ({ health: 0.85, attack: 1.24 }),
   });
 }
+
+// A wounded vanguard surrounds a fresh king. Use the actual amulet, target
+// rules and battle AI so the trial exercises the same chain as a campaign.
+export function ashesTrial(random = Math.random) {
+  const party = fresh();
+  party.team = [17, 0, 2, 3];
+  for (const id of party.team) party.xp[id] = xpAtLevel(party, 12);
+  const relic = makeTreasure("ashes", 4, () => 0.5);
+  relic.owner = 17;
+  relic.plus = 16;
+  party.gear.push(relic);
+  return createBattle(party, 0, random, "Campaign", null, {
+    foes: [12, 13, 14, 13, 12, 15],
+    boss: true,
+    lv: 11,
+    skirmish: true,
+    tactics: { terrain: "Battlements", slots: [0, 1, 2, 4] },
+    initialHealth: [1, 1, 1, 1, 0.19, 0.19, 0.19, 0.19, 0.19, 1],
+    orders: [12, 13, 14].map((unit) => ({
+      friendly: false,
+      unit,
+      effects: ["burn", "burn"],
+      turns: 2,
+      label: "The burning vanguard",
+    })),
+    bonus: (id, friendly) => ({
+      health: id === 15 ? 2.45 : 1,
+      attack: friendly && id !== 17 ? 0.85 : 1,
+    }),
+  });
+}

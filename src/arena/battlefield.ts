@@ -23,6 +23,8 @@ import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
+import { pyre } from "./pyre";
+import { kingAwake } from "../game";
 import { riders } from "./riders";
 import { fullBoardCast } from "./onslaught";
 import { targetRing } from "./targetRing";
@@ -244,6 +246,9 @@ export function battlefield(
   const onslaught = fullBoardCast(scene, map, homes);
   const cavalry = fight.frames[0].riders
     ? riders(scene, canvas, map)
+    : undefined;
+  const royalFire = fight.gear.flat().some((g) => g.treasure === "ashes")
+    ? pyre(scene, canvas, map, homes, fight.gear.flat().some(kingAwake))
     : undefined;
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
@@ -1191,6 +1196,7 @@ export function battlefield(
       homes,
     );
     cavalry?.(frame, p, portrait, scalar);
+    royalFire?.(frame, p, scalar);
     onslaught(frame, p, scalar);
     if (frame.skill?.fullBoard && p < 1)
       canvas.dataset.fullBoard = frame.skill.name;

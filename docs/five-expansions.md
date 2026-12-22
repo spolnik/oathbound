@@ -101,6 +101,8 @@ In Grand and Epic, tap the highlighted **Take** command or move onto the glowing
 
 ## 33 · Treasure and the forge
 
+Play [Ashes of the First King](http://localhost:5180/#ashes) with a borrowed amulet. The [treasure guide](treasures.md#ashes-of-the-first-king) covers the chain, Guard, capture and campaign target.
+
 - Build hundreds of visually distinct weapon and armour bases, six-affix rare rolls, tiered prefixes and suffixes, ancient and corrupted variants, transformative uniques and rare chase drops. Show every worn slot. Give the best discoveries distinctive animated reveals and sound.
 - Start with Ashes of the First King. Burning kills explode for 30% of victim maximum HP, chain through the enemy line and summon a knight every fifth explosion when awakened. Check ownership, attribution and chain termination.
 - Implement extraction, reforging, combining legendaries, linked runes, quality, irreversible corruption with preview and recipes found by exploring. Add hunting grounds with legible target pools, materials and drop odds. Test locks, gear capture, backup and restoration.

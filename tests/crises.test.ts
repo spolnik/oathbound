@@ -26,7 +26,7 @@ import {
   foes,
   type World,
 } from "../src/kingdom/world";
-import { xpAtLevel, makeGear } from "../src/game";
+import { xpAtLevel, makeGear, makeTreasure } from "../src/game";
 
 async function resume(w: World) {
   return (await readBookmark(await encodeBookmark(snapshot(w, "Review"))))
@@ -136,7 +136,8 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   for (const id of b.save.team) b.save.xp[id] = xpAtLevel(b.save, 50);
   const helm = makeGear(0, 0, 6, 4);
   helm.owner = us;
-  a.save.gear.push(helm);
+  const pendant = { ...makeTreasure("ashes", 4), owner: us, plus: 16 };
+  a.save.gear.push(helm, pendant);
   a.position = b.position = 20;
   w.pending = { type: "field", at: 20, attacker: 0 };
   const f = makeBattle(w, w.pending, randomFor(12));
@@ -154,6 +155,15 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   });
   expect(rematchOrders(next, a.save.team[1], them)).toEqual([]);
   expect(next.duels![0].spoils.some((g) => g.id === helm.id)).toBe(true);
+  expect(next.sides[0].save.gear.some((g) => g.id === pendant.id)).toBe(false);
+  expect(
+    next.sides[1].save.gear.find((g) => g.id === pendant.id),
+  ).toMatchObject({
+    treasure: "ashes",
+    plus: 16,
+    roll: pendant.roll,
+    owner: them,
+  });
 });
 
 test("a blocked frontier only challenges an established neutral court", () => {

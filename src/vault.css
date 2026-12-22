@@ -559,3 +559,57 @@
     font-size: 11px;
   }
 }
+
+.vaultGate[data-ashes] {
+  background:
+    linear-gradient(90deg, #090a10e8 0%, #0c0a10c4 58%, #1c090033),
+    url("/cinder.webp") center / cover;
+}
+.vaultGate[data-ashes] .vaultInner {
+  justify-content: center;
+}
+.vaultGate[data-ashes] .vaultTreasure {
+  animation: none;
+  background: radial-gradient(ellipse at center, #7a330c45, #07070cd6 72%);
+}
+@media (max-width: 850px) {
+  .vaultGate[data-ashes] {
+    padding: 10px 12px;
+  }
+  .vaultGate[data-ashes] .vaultInner {
+    gap: 8px;
+  }
+  .vaultGate[data-ashes] .vaultTreasure .relicScene {
+    height: clamp(174px, 30dvh, 265px);
+  }
+  .vaultGate[data-ashes] .vaultInner section {
+    padding: 12px;
+  }
+  .vaultGate[data-ashes] .trialTabs {
+    margin-bottom: 14px;
+  }
+  .vaultGate[data-ashes] .vaultInner h1 {
+    font-size: clamp(25px, 7vw, 34px);
+    margin: 8px 0;
+  }
+  .vaultGate[data-ashes] p {
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 10px 0;
+  }
+  .vaultGate[data-ashes] footer {
+    margin-top: 12px;
+  }
+  .vaultGate[data-ashes] .vaultInner section > button {
+    padding: 10px;
+  }
+}
+@media (max-width: 650px) and (min-height: 611px) {
+  .inVault.theater.sixFoes .enemy .fighter b {
+    font:
+      600 clamp(9px, 2.38vw, 11px)/1.1 Inter,
+      sans-serif;
+    overflow-wrap: normal;
+    letter-spacing: -0.25px;
+  }
+}

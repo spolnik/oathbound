@@ -60,6 +60,17 @@ const pieces = [
     pair: "Let a swordsman spend Burn with Coalheart. Burn expiring on its own won’t trigger the heal.",
   },
   {
+    id: "ashes" as const,
+    name: "Ashes of the First King",
+    kind: "Legendary amulet",
+    lore: "Five rubies were set into the dead king’s crown. When the last one burns, his guard returns.",
+    ability: "Funeral pyre",
+    effect:
+      "Your kills against burning enemies blast the two nearest foes for 30% of the fallen enemy’s max HP. Blast kills chain.",
+    pair: "At +16, every fifth blast calls the King’s Guard. He strikes immediately and again next round, following you between waves.",
+    range: "of your ATK per strike by the Guard.",
+  },
+  {
     id: "rimewall" as const,
     name: "Rimewall",
     kind: "Shield · Osric",
