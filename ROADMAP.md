@@ -412,6 +412,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Combat and gear · Directional falls, timed landing audio, decisive 1× Action camera shots and portrait-based loot comparisons. Checked static cameras, reduced motion, speed changes, multi-kills and ring assignments on desktop and phone layouts. Passed 879 unit tests and the production build (local commit `60820c0`).
 - [x] Phase 31 · [Construction in the valley](docs/five-expansions.md#construction-in-the-valley). Inspect nine plots and the keep, preview construction, order upgrades and follow work across days on the 3D map. Verified save recovery, keep upgrades, workshop access and movement points. Passed 883 tests, 18 browser scenarios and the production build. Phone checks used touch emulation (commit `30807a1`).
 - [x] Phase 31 · [Estates on the road](docs/five-expansions.md#estates-on-the-road). Scouting shows damaged freight houses, construction crews, fortifications and Ashwing’s scars. Follow blocked deliveries back to a visible obstacle. Verified a two-day march across a reload and town visit, saved reconstruction, arrival at the gate and supply recovery. Traced deliveries in 18 realm and map size combinations. Passed 890 tests, 23 browser scenarios and the production build. Phone layouts used desktop emulation (local commit `67f391b`).
+- [x] Phase 32 · [Civilization specializations](docs/five-expansions.md#civilization-specializations). Choose the ruler and rival separately. Build Redmarch and choose between economic and military research in all seven factions. Checked 294 campaign and faction setups, nine 3D and illustrated castles, save recovery and combat effects. Passed 902 tests, 11 browser scenarios and the production build. Phone checks used emulation (local commit `1cafb6c`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -421,6 +422,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
 - [ ] Phase 31 · Test longer marches under changing weather and blockades. Check multiple simultaneous caravans and physical device performance.
+- [ ] Phase 32 · Investigate why the main rival lost 96 of 98 [Classic faction trials](docs/five-expansions.md#faction-trials). Two wars remained open at day 90. Compare the roads to the gate and the order in which the rival builds its districts.
 
 ## Next
 
@@ -429,7 +431,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Phase 30 · Extend tactical battles to remaining modes. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Extend destruction and rebuilding to larger settlements. Add regional memorials and evolving architecture.
-- [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
+- [ ] Phase 32 · Add faction recruits, summons, exclusive buildings and wonders with their own victory conditions. Enable victory for every AI court.
 - [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
 - [ ] Verify art, animation, audio, browser performance, saves and player experience across all five expansions.
 
