@@ -240,6 +240,7 @@ import {
   readSociety,
   studied,
   governEconomy,
+  armyOrders,
   exchange,
   prices,
   invoke,
@@ -996,6 +997,7 @@ export function startWorld(
   epic?: Geography,
   contest = false,
   rules?: Reign,
+  rivalHouse?: House,
 ): World {
   const reign =
     bonus && rules && validRules(rules) && hasRules(rules)
@@ -1024,7 +1026,7 @@ export function startWorld(
       ...(grand ? { grand } : {}),
       society: found(
         side
-          ? native(chapter, reign?.rival ? 0 : 1)
+          ? (rivalHouse ?? native(chapter, reign?.rival ? 0 : 1))
           : (house ?? native(chapter, reign?.rival ? 1 : 0)),
       ),
       wood: 6,
@@ -1519,6 +1521,7 @@ export function makeBattle(
         tactics: prepare(w, attacker, at, save.team, false),
         orders: [
           ...careerOrders(p, save.team, true),
+          ...armyOrders(w, attacker, true),
           ...crisisOrders(w, attacker, true),
         ],
         bonus: (id, friendly) =>
@@ -1570,6 +1573,7 @@ export function makeBattle(
         venue: t.venue,
         orders: [
           ...careerOrders(company, save.team, true),
+          ...armyOrders(w, attacker, true),
           ...crisisOrders(w, attacker, true),
           ...(enemy.orders ?? []),
         ],
@@ -1683,7 +1687,7 @@ export function makeBattle(
       siege: below ? undefined : siegePlan(w, challenge, ally),
       orders: [
         ...(below || challenge.replay
-          ? []
+          ? armyOrders(w, ally, true)
           : fieldOrders(w, challenge, ally, duel)),
         ...(!below &&
         !challenge.replay &&
@@ -1764,6 +1768,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
       });
   }
   if (production[v.kind] && v.owner !== s) {
+    if (readSociety(w, s).house === "hobgoblin") society(w, s).charge += 3;
     credit(w, s, "estate", i, sites[v.kind] + " · " + v.name);
     if (v.owner !== null && readSociety(w, s).house === "goblin") {
       const treasury = w.sides[v.owner].save;
@@ -2221,6 +2226,15 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const offset = duel && s === 1 ? 4 : 0;
   const reward = resolveBattle(w, fight, q);
   if (fight.won || duel) {
+    const e = society(w, s);
+    if (e.house === "goblin") e.charge += 3;
+    if (e.house === "hobgoblin") e.charge += 2;
+    if (e.house === "undead")
+      e.charge += fight.frames
+        .at(-1)!
+        .hp.filter(
+          (h, i) => !h && fight.ids[i] >= 0 && (offset ? i < 4 : i >= 4),
+        ).length;
     const names = temperHeirlooms(
       w.sides[s].save,
       fight.ids.slice(offset, offset + 4),
@@ -2504,10 +2518,6 @@ function resolveBattle(
       "The relief army fell. The starving court has offered its surrender.",
     );
   const e = society(w, victor);
-  if (e.house === "undead")
-    e.charge += hp.filter(
-      (h, i) => !h && (duel && victor === 1 ? i < 4 : i >= 4),
-    ).length;
   const reward = rewards(w, q, victor);
   if (w.renown) {
     if (type === "neutral" && q.underground === undefined) {

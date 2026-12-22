@@ -72,7 +72,7 @@ const details = [
   ],
 ];
 
-function Interior({ id, tier }: { id: number; tier: number }) {
+export function Interior({ id, tier }: { id: number; tier: number }) {
   const [unavailable, fail] = useState<number>();
   const fallback = tier === unavailable;
   return (

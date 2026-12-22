@@ -54,14 +54,20 @@ try {
     fight(w);
     return true;
   }
-  function run(chapter, count, trial) {
+  const actions = process.argv.includes("--single-move") ? 1 : 3;
+  function run(chapter, count, trial, house, rivalHouse) {
     const w = world.startWorld(
       chapter,
       false,
       false,
-      undefined,
+      house,
       count > 2 ? "Forest" + trial : "",
       count,
+      false,
+      undefined,
+      false,
+      undefined,
+      rivalHouse,
     );
     if (w.council) negotiate(w, 2, "Alliance");
     for (let day = 1; day <= 90 && w.winner === undefined; day++) {
@@ -70,7 +76,7 @@ try {
         for (let k = 3; k < count; k++) negotiate(w, k, "War");
       for (
         let move = 0;
-        move < 3 && w.sides[0].moves && w.winner === undefined;
+        move < actions && w.sides[0].moves && w.winner === undefined;
         move++
       )
         if (!advance(w)) break;
@@ -82,32 +88,78 @@ try {
       won: w.winner,
       player: w.sides[0].castleTier ?? 1,
       rival: w.sides[1].castleTier ?? 1,
+      paths: w.sides.slice(0, 2).map((p) => p.society.tradition?.path),
+      ranks: w.sides.slice(0, 2).map((p) => p.society.tradition?.rank ?? 0),
     };
   }
   const rows = [];
-  for (const crowns of [2, 8]) {
-    for (const [chapter, c] of campaign.entries()) {
-      const games = Array.from({ length: 4 }, (_, trial) => {
-        // Each scenario gets its own random stream. A longer game cannot skew the next one.
-        Math.random = randomFor(782 + chapter * 31 + trial * 7 + crowns * 1000);
-        return run(chapter, crowns, trial);
-      });
-      const finished = games.filter((g) => g.won !== undefined);
-      rows.push({
-        crowns,
-        capital: c.homeland,
-        wins: games.filter((g) => g.won === 0).length,
-        losses: games.filter((g) => g.won === 1).length,
-        unresolved: games.length - finished.length,
-        days: finished.map((g) => g.day).join(", "),
-        tiers: finished.map((g) => g.player + "/" + g.rival).join(", "),
-      });
+  if (process.argv.includes("--factions")) {
+    const { banners } = await server.ssrLoadModule("/src/kingdom/economy.ts");
+    // Rotate maps across all ordered pairs. Both seats use the regular economic AI.
+    for (const [i, house] of banners.entries()) {
+      for (const [j, other] of banners.entries()) {
+        const chapter = (i + j) % campaign.length;
+        Math.random = randomFor(
+          8112 + chapter * 61 + Math.min(i, j) * 7 + Math.max(i, j),
+        );
+        const game = run(chapter, 2, 0, house, other);
+        rows.push({ house, other, chapter, ...game });
+      }
+      console.log(house, "complete");
     }
+    const report = banners.map((h) => {
+      const asFirst = rows.filter((g) => g.house === h),
+        asSecond = rows.filter((g) => g.other === h);
+      const wars = [...asFirst, ...asSecond];
+      const paths = [
+        ...asFirst.map((g) => g.paths[0]),
+        ...asSecond.map((g) => g.paths[1]),
+      ];
+      return {
+        house: h,
+        playerWins: asFirst.filter((g) => g.won === 0).length,
+        rivalWins: asSecond.filter((g) => g.won === 1).length,
+        unresolved: wars.filter((g) => g.won === undefined).length,
+        civic: paths.filter((x) => x === "civic").length,
+        martial: paths.filter((x) => x === "martial").length,
+        undecided: paths.filter((x) => !x).length,
+        topTier:
+          asFirst.filter((g) => g.ranks[0] === 3).length +
+          asSecond.filter((g) => g.ranks[1] === 3).length,
+      };
+    });
+    console.log(
+      "Classic Normal · one 90-day duel per ordered pairing · each faction occupies 14 seats",
+    );
+    console.log("Player marches per day:", actions);
+    console.table(report);
+  } else {
+    for (const crowns of [2, 8]) {
+      for (const [chapter, c] of campaign.entries()) {
+        const games = Array.from({ length: 4 }, (_, trial) => {
+          // Each scenario gets its own random stream. A longer game cannot skew the next one.
+          Math.random = randomFor(
+            782 + chapter * 31 + trial * 7 + crowns * 1000,
+          );
+          return run(chapter, crowns, trial);
+        });
+        const finished = games.filter((g) => g.won !== undefined);
+        rows.push({
+          crowns,
+          capital: c.homeland,
+          wins: games.filter((g) => g.won === 0).length,
+          losses: games.filter((g) => g.won === 1).length,
+          unresolved: games.length - finished.length,
+          days: finished.map((g) => g.day).join(", "),
+          tiers: finished.map((g) => g.player + "/" + g.rival).join(", "),
+        });
+      }
+    }
+    console.log(
+      "Normal • four trials per row • 90 days maximum • final tiers shown as player / story rival for completed wars",
+    );
+    console.table(rows);
   }
-  console.log(
-    "Normal • four trials per row • 90 days maximum • final tiers shown as player / story rival for completed wars",
-  );
-  console.table(rows);
 } finally {
   Math.random = original;
   await server.close();

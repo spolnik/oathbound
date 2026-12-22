@@ -11,6 +11,7 @@ export const styles = [
   { name: "emberfen", house: "goblin", chapter: 5 },
   { name: "nightfall", house: "undead", chapter: 1 },
   { name: "aether", house: "elemental", chapter: 2 },
+  { name: "redmarch", house: "hobgoblin", chapter: 5 },
 ] as const;
 export function styleOf(chapter: number, house: House) {
   if (house === "human" && (chapter === 1 || chapter === 2)) return chapter;

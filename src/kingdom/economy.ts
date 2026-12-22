@@ -1,7 +1,13 @@
 import { left, stride } from "./armies";
 import type { World, Lord } from "./world";
 import { home, type Side } from "./realms";
-import { buildingLevel, keepTier } from "./town";
+import {
+  traditions,
+  traditionIncome,
+  type Path,
+  type Tradition,
+} from "./traditions";
+import { buildings, buildingLevel, keepTier } from "./town";
 import type { FieldOrder } from "../combat";
 
 export const houses = {
@@ -57,6 +63,16 @@ export const houses = {
     action:
       "Your armies gain Haste and enemy armies suffer Blind for three days.",
   },
+  hobgoblin: {
+    name: "Hobgoblins",
+    trait: "Rule by conquest",
+    passive:
+      "Win glory in battle, take estates and collect 15 gold per fortified estate daily.",
+    power: "War drums",
+    cost: "6 glory",
+    action:
+      "For three days, enemies start battles with Attack down for two turns.",
+  },
 } as const;
 export type House = keyof typeof houses;
 export const banners = Object.keys(houses) as House[];
@@ -86,6 +102,7 @@ export type Society = {
   science: number;
   studies: number[];
   charge: number;
+  tradition?: Tradition;
   powerDay?: number;
   until?: number;
 };
@@ -126,7 +143,34 @@ export function census(w: World, s: Side) {
           capacity - e.residents,
           1 + villages + (e.prosperity >= 75 ? 2 : 0) + (granaries ? 2 : 0),
         );
-  const science = 1 + buildingLevel(p, 4) + (e.prosperity >= 75 ? 1 : 0);
+  const science =
+    1 +
+    buildingLevel(p, 4) +
+    (e.prosperity >= 75 ? 1 : 0) +
+    traditionIncome(e, "science");
+  const forts =
+    e.house === "hobgoblin" ? lands.filter((v) => v.fortified).length : 0;
+  let gain = 0;
+  switch (e.house) {
+    case "human":
+      gain = Number(e.loyalty >= 60) + villages + buildingLevel(p, 1);
+      break;
+    case "elf":
+      gain = 1 + 2 * number("W") + buildingLevel(p, 7);
+      break;
+    case "dwarf":
+      gain = 1 + number("S") + number("O") + buildingLevel(p, 3);
+      break;
+    case "goblin":
+      gain = buildingLevel(p, 3);
+      break;
+    case "hobgoblin":
+      gain = forts;
+      break;
+    case "elemental":
+      gain = 2 + 2 * number("T");
+      break;
+  }
   const tax =
     e.tax === 0 ? -25 : e.tax === 2 ? Math.floor(e.residents * 0.42) : 0;
   const commerce =
@@ -136,18 +180,24 @@ export function census(w: World, s: Side) {
     tax +
     commerce +
     (e.house === "human" ? 20 * villages : 0) +
-    (studied(p, 2) ? 10 * lands.length : 0);
+    (studied(p, 2) ? 10 * lands.length : 0) +
+    forts * 15 +
+    traditionIncome(e, "gold");
   return {
     gold,
     capacity,
     growth,
     science,
     villages,
-    wood: e.house === "elf" ? number("W") * 2 : 0,
-    ore: e.house === "dwarf" ? number("O") * 2 : 0,
-    stone: e.house === "dwarf" ? number("S") * 2 : 0,
-    xp: studied(p, 3) ? 20 : 0,
-    mana: e.house === "elemental" ? 2 + number("T") * 2 : 0,
+    gain,
+    wood:
+      (e.house === "elf" ? number("W") * 2 : 0) + traditionIncome(e, "wood"),
+    ore:
+      (e.house === "dwarf" ? number("O") * 2 : 0) + traditionIncome(e, "ore"),
+    stone:
+      (e.house === "dwarf" ? number("S") * 2 : 0) + traditionIncome(e, "stone"),
+    xp: (studied(p, 3) ? 20 : 0) + traditionIncome(e, "xp"),
+    mana: e.house === "elemental" ? gain : 0,
   };
 }
 export function taxPolicy(w: World, s: Side, policy: number) {
@@ -164,7 +214,8 @@ export function civicDawn(w: World, s: Side) {
     e.prosperity + (e.loyalty < 25 ? -5 : [2, c.villages ? 1 : 0, -2][e.tax]),
   );
   e.science += c.science;
-  if (e.house === "elemental") e.charge = Math.min(30, e.charge + c.mana);
+  e.charge += c.gain;
+  if (e.house === "elemental") e.charge = Math.min(30, e.charge);
 }
 export function canStudy(w: World, s: Side, id: number) {
   const e = readSociety(w, s),
@@ -242,7 +293,11 @@ export function canInvoke(w: World, s: Side, to?: number) {
     e = readSociety(w, s);
   if (!open(w) || e.powerDay === w.day) return false;
   if (e.house === "human") return p.save.gold >= 120;
-  if (e.house === "elemental" || e.house === "undead")
+  if (
+    e.house === "elemental" ||
+    e.house === "undead" ||
+    e.house === "hobgoblin"
+  )
     return (
       e.charge >= (e.house === "undead" ? 4 : 6) &&
       !(e.until && e.until > w.day)
@@ -267,6 +322,7 @@ export function invoke(w: World, s: Side, to?: number) {
       break;
     case "undead":
     case "elemental":
+    case "hobgoblin":
       e.charge -= e.house === "undead" ? 4 : 6;
       e.until = w.day + 3;
       if (e.house === "undead") {
@@ -289,15 +345,26 @@ export function invoke(w: World, s: Side, to?: number) {
   }
   return true;
 }
-export function realmOrders(
-  w: World,
-  s: Side,
-  at: number,
-  friendly: boolean,
-): FieldOrder[] {
+export function armyOrders(w: World, s: Side, friendly: boolean): FieldOrder[] {
   const e = readSociety(w, s),
     orders: FieldOrder[] = [];
+  if (e.tradition?.path === "martial") {
+    const drill = traditions[e.house].martial;
+    orders.push({
+      friendly: drill.hostile ? !friendly : friendly,
+      effects: [drill.effect],
+      turns: e.tradition.rank,
+      label: drill.name,
+    });
+  }
   if (e.until && w.day < e.until) {
+    if (e.house === "hobgoblin")
+      orders.push({
+        friendly: !friendly,
+        effects: ["weak"],
+        turns: 2,
+        label: houses.hobgoblin.power,
+      });
     if (e.house === "undead")
       orders.push({
         friendly,
@@ -316,6 +383,15 @@ export function realmOrders(
         },
       );
   }
+  return orders;
+}
+export function realmOrders(
+  w: World,
+  s: Side,
+  at: number,
+  friendly: boolean,
+): FieldOrder[] {
+  const orders = armyOrders(w, s, friendly);
   if (w.map[at]?.owner === s && w.map[at].trap)
     orders.push({
       friendly: !friendly,
@@ -331,13 +407,85 @@ export function governEconomy(w: World, s: Side) {
   const policy =
     e.loyalty < 55 ? 0 : e.loyalty >= 70 && p.save.gold < 200 ? 2 : 1;
   taxPolicy(w, s, policy);
-  for (const id of [3, 0, 4, 1, 5, 2]) if (study(w, s, id)) break;
+  const preference =
+    e.tradition?.path ?? (p.wins >= 3 || w.veteran ? "martial" : "civic");
+  const alternate = preference === "martial" ? "civic" : "martial";
+  const advanced =
+    specialize(w, s, preference) ||
+    (!e.tradition && specialize(w, s, alternate));
+  // Save both currencies for a rank the city can support. Healing remains an emergency expense.
+  const plan = schoolPlan(w, s, e.tradition?.path ?? preference);
+  const fallback =
+    !e.tradition && !plan.canResearch ? schoolPlan(w, s, alternate) : undefined;
+  const reserve = plan.canResearch
+    ? plan
+    : fallback?.canResearch
+      ? fallback
+      : undefined;
+  const spendable = e.charge - (reserve?.cost ?? 0);
+  if (!advanced) {
+    const surplus = e.science - (reserve?.knowledge ?? 0);
+    for (const id of [3, 0, 4, 1, 5, 2])
+      if (disciplines[id][3] <= surplus && study(w, s, id)) break;
+  }
+  if (e.house === "hobgoblin" && spendable >= 6) invoke(w, s);
   for (const good of ["wood", "stone"] as const)
     if (p[good] < 5 && p.save.gold > 400) exchange(w, s, good, true);
   if (e.house === "goblin" && p.wood >= 7) invoke(w, s, destinations(w, s)[0]);
   if (e.house === "undead" && Object.values(p.hurt).some((day) => day > w.day))
     invoke(w, s);
-  if (e.house === "elemental" && e.charge > 9) invoke(w, s);
+  if (e.house === "elemental" && spendable > 9) invoke(w, s);
   if (e.house === "human" && p.save.gold >= 1000 && e.prosperity < 90)
     invoke(w, s);
+}
+
+export function schoolPlan(w: World, s: Side, path: Path) {
+  const lord = w.sides[s],
+    e = readSociety(w, s);
+  const spec = traditions[e.house][path],
+    prior = e.tradition;
+  const chosen = prior?.path === path;
+  const rank = chosen ? prior.rank : 0,
+    target = Math.min(rank + 1, 3);
+  const knowledge = [0, 5, 10, 16][target],
+    cost = [0, 6, 12, 18][target];
+  const needs = buildingLevel(lord, spec.plot) < target;
+  const reason =
+    prior && !chosen
+      ? "Other path chosen"
+      : rank >= 3
+        ? "Mastered"
+        : needs
+          ? "Requires " +
+            buildings[spec.plot][0] +
+            " " +
+            ["", "I", "II", "III"][target]
+          : e.science < knowledge || e.charge < cost
+            ? "Gather resources"
+            : undefined;
+  return {
+    spec,
+    rank,
+    chosen,
+    target,
+    knowledge,
+    cost,
+    reason,
+    canResearch: (!prior || chosen) && !needs && rank < 3,
+  };
+}
+export function specialize(w: World, s: Side, path: Path) {
+  if (
+    w.pending ||
+    w.winner !== undefined ||
+    (path !== "martial" && path !== "civic")
+  )
+    return false;
+  const plan = schoolPlan(w, s, path);
+  if (plan.reason) return false;
+  const e = society(w, s);
+  e.science -= plan.knowledge;
+  e.charge -= plan.cost;
+  e.tradition = { path, rank: plan.target };
+  return true;
 }

@@ -14,14 +14,15 @@ The landscape follows the chapter. The player's house determines the architectur
 | Emberfen | Tusked towers, braziers and a spiked palisade |
 | Nightfall | Violet lancets, bone sentinels and thorn spires |
 | Aether | Floating crystals, armillary rings and ice-blue finials |
+| Redmarch | Crimson battlements, drum platforms, lance crests and gold-tipped towers |
 
 ## Review
 
 Use port 5181 for development. The [atlas](http://localhost:5181/scripts/atlas-review.html) and [castle workshop](http://localhost:5181/scripts/capital-review.html) create temporary worlds. Neither opens a campaign save.
 
 1. In the atlas, choose a campaign and hide markers. Compare tiers I, II and III. Look for an empty courtyard, an academy scaffold, then the full city including Ramparts. Check that the gate meets the road at each zoom.
-2. In the castle workshop, switch between the eight styles, inspect a tower from behind, then select an unfinished district and preview it. Check previews and progress at a phone width as well.
-3. Run `node scripts/check-wards.mjs` to capture all 18 campaign map stages, eight 3D castles and eight illustrated views in `.cache/ward-*.jpg`. Run `node scripts/check-atlas.mjs` for the map overlay budget and pan measurements.
+2. In the castle workshop, switch between the nine styles, inspect a tower from behind, then select an unfinished district and preview it. Check previews and progress at a phone width as well.
+3. Run `node scripts/check-wards.mjs` to capture all 18 campaign map stages, nine 3D castles and nine illustrated views in `.cache/ward-*.jpg`. Run `node scripts/check-atlas.mjs` for the map overlay budget and pan measurements.
 4. The automated checks use a desktop browser. Test recognition with the labels hidden and check actual frame delivery and memory on a physical phone before signing off the visual target.
 
 ## Rebuild

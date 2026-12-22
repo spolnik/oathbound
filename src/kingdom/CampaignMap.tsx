@@ -26,7 +26,7 @@ import {
 import { chapters, names, numerals, scenery } from "../game";
 import { Face } from "../ui";
 import { campaign } from "./realms";
-import { houses, native, readSociety, type House } from "./economy";
+import { banners, houses, native, readSociety, type House } from "./economy";
 import { MapSeed } from "./Underkeep";
 import { Banners } from "./RealmCouncil";
 import { charterWar } from "./renown";
@@ -126,6 +126,7 @@ export function CampaignMap({
   const [custom, configure] = useState(false),
     [archive, show] = useState(false);
   const [house, setHouse] = useState<House>(native(id)),
+    [opponent, setOpponent] = useState<House>(),
     [count, setCount] = useState(2),
     [seed, setSeed] = useState(""),
     [grand, setGrand] = useState(false),
@@ -150,6 +151,7 @@ export function CampaignMap({
     setHouse(
       w && !(letter && w.mandate) ? readSociety(w, 0).house : native(id),
     );
+    setOpponent(w && !letter ? readSociety(w, 1).house : undefined);
     setSeed(w?.seed ?? "");
     setCount(w?.sides.length ?? 2);
     setRules(choices(book.records[id] && !letter ? w?.reign : undefined));
@@ -199,6 +201,7 @@ export function CampaignMap({
       w.epic,
       !!w.marches,
       w.reign,
+      readSociety(w, 1).house,
     );
     begin(w.renown ? charterWar(replay) : replay);
   };
@@ -385,8 +388,10 @@ export function CampaignMap({
                 rules={rules}
                 count={count}
                 apply={(r) => {
-                  if (!!r.rival !== !!rules.rival)
+                  if (!!r.rival !== !!rules.rival) {
                     setHouse(native(id, r.rival ? 1 : 0));
+                    setOpponent(undefined);
+                  }
                   if (r.rival) setGift(undefined);
                   setRules(r);
                   if (r.ally !== undefined) setCount((n) => Math.max(4, n));
@@ -394,6 +399,25 @@ export function CampaignMap({
               />
             )}
             <Banners house={house} set={setHouse} />
+            <label className="courtCount">
+              Rival faction
+              <select
+                aria-label="Rival faction"
+                value={opponent ?? ""}
+                onChange={(e) =>
+                  setOpponent(banners.find((key) => key === e.target.value))
+                }
+              >
+                <option value="">
+                  Local · {houses[native(id, rules.rival ? 0 : 1)].name}
+                </option>
+                {banners.map((key) => (
+                  <option key={key} value={key}>
+                    {houses[key].name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="courtCount">
               Map size
               <select
@@ -581,6 +605,7 @@ export function CampaignMap({
                   epic,
                   contest,
                   rules,
+                  opponent,
                 );
                 begin(
                   (grand || count === 2) && unified && !rules.rival

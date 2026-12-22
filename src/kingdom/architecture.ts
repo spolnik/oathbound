@@ -14,7 +14,7 @@ const ashlar = 0xffecd0,
   light = 0xffc15b;
 const roofs = [
   0x254677, 0x236058, 0x43628e, 0x137668, 0x923926, 0x782737, 0x563672,
-  0x1689a2,
+  0x1689a2, 0x861527,
 ];
 const stones = [
   ashlar,
@@ -25,6 +25,7 @@ const stones = [
   0x927678,
   0x827993,
   0xd1e4fd,
+  0x685e66,
 ];
 const towerProfiles: Record<number, number[]> = {
   1: [1.08, 0.76, 0.62, 0.62, 0.48, 0.27, 0.12, 0],
@@ -33,6 +34,7 @@ const towerProfiles: Record<number, number[]> = {
   4: [1.04, 1.08, 1.01, 0.92, 0.79, 0.63, 0.36, 0],
   5: [1.24, 0.75, 0.73, 0.45, 0.5, 0.27, 0.19, 0],
   6: [1, 0.61, 0.45, 0.33, 0.22, 0.13, 0.06, 0],
+  8: [1.32, 1.06, 0.79, 0.88, 0.58, 0.68, 0.28, 0],
   7: [0.89, 0.81, 0.97, 0.85, 0.62, 0.4, 0.21, 0],
 };
 export type Animation = (seconds: number) => void;
@@ -263,7 +265,14 @@ class Mason {
     // Copper cupolas, flared tiled eaves and crystal needles give the
     // towers the same profile at street level and on the travel map.
     const profile = towerProfiles[this.chapter];
-    const sides = this.chapter === 4 ? 8 : this.chapter === 7 ? 6 : 16;
+    const sides =
+      this.chapter === 8
+        ? 4
+        : this.chapter === 4
+          ? 8
+          : this.chapter === 7
+            ? 6
+            : 16;
     const ring = (j: number) => profile?.[j] ?? 1 - j / 7;
     for (let j = 0; j < 7; j++) {
       this.tiled = true;
@@ -737,7 +746,7 @@ export function buildPlot(
       f.orb(
         [
           0x368280, 0x23504b, 0x9fcee7, 0x51b688, 0xae6031, 0x5c2e32, 0x573964,
-          0x7ddee1,
+          0x7ddee1, 0x96402d,
         ][chapter],
         0,
         1.63,

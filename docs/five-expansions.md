@@ -165,6 +165,37 @@ On a long ride, the route shows total MP, today's spend, overnight stops and the
 - Give each civilization an economy, exclusive building choices, research, three stages of architecture, unique recruits and summons, military upgrades, ruler powers and a victory condition. Separate civilization choice from the geography of the six campaigns.
 - Every court can win. Let independent rulers recruit, negotiate, change alliances, field armies and pursue their own endings. Simulate all matchups and check readable threats, comeback routes and victory announcements.
 
+### Civilization specializations
+
+Choose **Kingdoms → Customize** to set your ruling faction and the main rival separately. Leave the rival on **Local** to keep the story pairing. The campaign still determines geography and starting companies. All six planned civilizations are playable alongside the existing Elementals. Each has a [capital style](regional-capitals.md).
+
+Open **Realm** to preview both paths. The first confirmed choice lasts for the campaign. Build the indicated district to the matching level before paying for each rank. The three ranks cost 5, 10 and 16 knowledge plus 6, 12 and 18 of the faction resource. Economic gains below are daily amounts per rank. Military effects last one turn per rank at battle start. The rival's choice appears below the two cards.
+
+| Faction | Resource sources | Economic path | Military path |
+| --- | --- | --- | --- |
+| Humans | Faith from loyalty of 60 or more, villages and the Hall of Vows | Pilgrim hostels grant 45 gold and 1 knowledge | Knights of the Reliquary raise resistance |
+| Elves | Spirits at dawn, from sawmills and the Watchtower | Living terraces grant 3 wood and 25 gold | Thorn archers raise accuracy |
+| Dwarves | Runes at dawn, from quarries, iron mines and the Blacksmith | Deep smelters grant 2 stone and 3 ore | Iron phalanx raises defense |
+| Goblins | Scrap from wins and the Blacksmith | Salvage exchange grants 35 gold and 2 ore | Powder sappers burn enemies |
+| Hobgoblins | Glory from victories, captures and fortified estates | Tribute office grants 40 gold and 20 training XP | Red lancers raise attack |
+| Undead | Souls from fallen enemies after a victory | Tomb scribes grant 1 knowledge and 30 training XP | Grave legion halves enemy healing |
+| Elementals | Mana at dawn and from gem towers, capped at 30 | Crystal lattice grants 1 knowledge and 2 ore | Frostbinders slow enemies |
+
+For a Redmarch opening, seize a guarded estate and fortify it. Victory grants 2 glory and the capture grants 3. At dawn the fort grants another 1 and 15 extra gold. Spend 6 glory on War drums to weaken enemies for the first two turns of fights over the next three days, or save it for research.
+
+The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Unique recruits, wonders, faction endings and independent court victories remain open.
+
+### Faction trials
+
+Run `node scripts/kingdoms-balance.mjs --factions` for one seeded Classic Normal war per ordered pair. Run it again with `--single-move` to limit the player script to one march per day. The two sides use the same economic planner and different movement strategies. Each pair plays on one of the six maps with a 90-day limit.
+
+| Player march limit | Player victories | Rival victories | Unresolved | Rulers with a path | Rank III |
+| --- | --- | --- | --- | --- | --- |
+| Three | 49 | 0 | 0 | 98 of 98 | 7 |
+| One | 47 | 0 | 2 | 98 of 98 | 16 |
+
+All factions reached research. The objective-seeking player dominated both samples. Investigate how the rival contests the roads to the gate and how early building priorities steer its choice of path. These scripted runs cannot predict human win rates.
+
 ## 34 · Companions and a cinematic dynasty
 
 - Introduce distinct convictions, loyalties, ambition, friendships, rivalries and romances. Give companions personal quests and reactions to decisions. Track defections, stolen gear, rebellions, optional permanent death and succession across saved campaigns.

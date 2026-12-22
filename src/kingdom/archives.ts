@@ -1,3 +1,4 @@
+import { banners } from "./economy";
 import { validBook, validRune } from "../runework";
 import { validAffixes } from "../affixes";
 import { validBuild } from "../builds";
@@ -212,8 +213,14 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     return damaged();
   for (const p of w.sides) {
     const s = p.save;
+    const t = p.society?.tradition;
     if (
       !valid(p.position) ||
+      (p.society && !banners.includes(p.society.house)) ||
+      (t !== undefined &&
+        (!t ||
+          !["civic", "martial"].includes(t.path) ||
+          ![1, 2, 3].includes(t.rank))) ||
       (p.defeatedOn !== undefined &&
         (!p.defeatedOn ||
           typeof p.defeatedOn !== "object" ||

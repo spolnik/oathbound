@@ -25,6 +25,7 @@ palettes = {
     "copperhall": (0x482B28,0x8E3922,0x5D5151,0xB0784D,0xEB9C44,0xDA4628,0xE8BB6A),
     "emberfen": (0x3B2326,0x7E2520,0x715351,0xFCD2A4,0xE67B31,0xEB421F,0xC16645),
     "nightfall": (0x24172A,0x473362,0x514761,0xB9B0BB,0xC5986A,0xBD79FA,0xECD3FF),
+    "redmarch": (0x241F2C,0xA01929,0x534F57,0xBDB5A1,0xF5AE42,0xFF692E,0xCF3540),
     "aether": (0x163D61,0x2674A5,0x72A9C3,0xDBF6FF,0xF6D581,0x8BFAFF,0xD5FAFF),
 }
 if city!="ironhold":
@@ -170,7 +171,16 @@ def shard(x,y,z,r,h):
 
 
 def crest(x,y,z,r):
-    if city=="briarwatch":
+    if city=="redmarch":
+        # The three lances on every district echo the crown of the great gate.
+        box(blue,x,y,z,r*1.35,r*1.35,.067,math.pi/4)
+        for i in (-1,0,1):
+            u=x+i*r*.38
+            peak=y+r*(1.12-.43*abs(i))
+            beam(brass,(u,y-r*.51,z+.05),(u,peak,z+.05),r*.078)
+            beam(lime,(u,peak,z+.05),(u,peak+r*.32,z+.05),r*.186,.001,n=4)
+        box(brass,x,y-.12*r,z+.071,1.3*r,.14*r,.026)
+    elif city=="briarwatch":
         arch(x,y,z,r,cut)
         bell(x,y+.67*r,z,.57*r)
     elif city in ("emberfen","frosthaven"):
@@ -232,6 +242,20 @@ def beacon(x,y,z,r,h,d):
             band(x+k*r*.49,top+.67*r,z,r*.187,r*(1.9-.45*abs(k)),steel)
             band(x+k*r*.49,top+r*(2.51-.45*abs(k)),z,r*.25,r*.16,brass)
         crest(x,top-.69*r,z+r*.96,.56*r)
+    elif city=="redmarch":
+        band(x,top-.24*h,z,r*.92,.28*h,slate)
+        for i in range(3):
+            band(x,top+i*r*.16,z,r*(1.04+i*.17),r*.145,brass if i==1 else cut)
+        for j in range(8):
+            a=tau*j/8
+            u,v=x+r*math.sin(a),z+r*math.cos(a)
+            beam(slate,(u,top+r*.39,v),(u,top+r*1.18,v),r*.36,r*.29,n=4)
+            beam(brass,(u,top+r*1.13,v),(u,top+r*1.76,v),r*.31,.001,n=4)
+        band(x,top+r*.41,z,r*.62,1.75*r,blue,.11*r)
+        beam(brass,(x,top+2*r,z),(x,top+3.46*r,z),.075*r)
+        for j in range(2):
+            box(blue,x+d*.56*r,top+(2.33+j*.58)*r,z,r*(.75+j*.49),r*.41,.04)
+        crest(x,top-.51*r,z+1.01*r,.5*r)
     elif city=="emberfen":
         band(x,top-h*.28,z,r*.91,h*.28,steel)
         band(x,top,z,r*1.4,r*1.7,wine,r*.15)
@@ -300,6 +324,17 @@ def outer_gate():
                 box(brass,post,1.29,.34,.67,.085,.69)
             box(steel,d*.78,1.93,0,.49,.59,.72)
             box(cedar,d*.78,2.24,0,.61,.094,.84)
+        elif city=="redmarch":
+            for j in range(6):
+                post=d*(1.6+j*.72)
+                box(cut,post,.68,.26,.68,1.35,.32)
+                box(slate,post,1.26,.28,.74,.15,.46)
+                box(brass,post,1.34,.3,.75,.046,.47)
+                box(blue,post,.92,.44,.42,.71,.046)
+                crest(post,.92,.48,.166)
+                beam(slate,(post,1.34,.23),(post,1.81,.23),.24,.19,n=4)
+                beam(brass,(post,1.81,.23),(post,2.2,.23),.16,.0,n=4)
+            beacon(x,1.27,0,.4,1.57,d)
         elif city=="emberfen":
             for j in range(9):
                 post=d*(1.52+j*.48)

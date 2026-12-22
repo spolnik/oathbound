@@ -10,6 +10,7 @@ const names = [
   "emberfen",
   "nightfall",
   "aether",
+  "redmarch",
 ];
 const browser = await chromium.launch({ channel: "msedge" });
 const errors = [];

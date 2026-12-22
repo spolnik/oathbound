@@ -9,9 +9,9 @@ try {
   const cities =
     process.argv.length > 2
       ? process.argv.slice(2).map(Number)
-      : [1, 2, 3, 4, 5, 6, 7];
+      : [1, 2, 3, 4, 5, 6, 7, 8];
   for (const city of cities) {
-    assert(Number.isInteger(city) && city >= 1 && city <= 7);
+    assert(Number.isInteger(city) && city >= 1 && city <= 8);
     const page = await browser.newPage();
     page.on("pageerror", (error) => console.error(error));
     await page.goto("http://localhost:5181/scripts/capital-bake.html");

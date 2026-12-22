@@ -213,6 +213,85 @@ export function skyline(
       }
       rotor.orb(gold, 0, 0, 0.03, 0.24, 0.24, 0.15);
       motion.push((t) => (pivot.rotation.z = t * 0.38 * d));
+    } else if (house === "hobgoblin") {
+      // Watch platforms with three spearheads and hanging war drums.
+      const crimson = 0x94172c;
+      f.plate(metal, 0, 1.31, 0, 0.61, 0.92, 2.62, 1, 0, 0, 8);
+      for (const h of [0.14, 1.89, 2.47, 2.65])
+        f.plate(
+          gold,
+          0,
+          h,
+          0,
+          h > 2 ? 0.86 : 0.93 - h * 0.095,
+          h > 2 ? 0.86 : 0.93 - h * 0.095,
+          0.085,
+          1,
+          0,
+          0,
+          8,
+        );
+      for (let j = 0; j < 8; j++) {
+        const a = (j * pi) / 4;
+        f.box(
+          crimson,
+          0.74 * Math.sin(a),
+          1.27,
+          0.74 * Math.cos(a),
+          0.38,
+          1.48,
+          0.08,
+          -0.12,
+          a,
+        );
+        f.box(
+          gold,
+          0.78 * Math.sin(a),
+          1.3,
+          0.78 * Math.cos(a),
+          0.205,
+          0.205,
+          0.045,
+          0,
+          a,
+          pi / 4,
+        );
+      }
+      for (const side of [-1, 1]) {
+        f.box(wood, side * 0.53, 3.54, 0, 0.095, 1.97, 0.103);
+        f.rod(
+          gold,
+          [side * 0.53, 4.52, 0],
+          [side * 0.53, 5.25, 0],
+          0.214,
+          0.007,
+        );
+      }
+      f.box(metal, 0, 4.13, 0, 1.63, 0.145, 0.21);
+      f.rod(gold, [0, 4.18, 0], [0, 5.66, 0], 0.18, 0.001);
+      pivot.position.set(0, 4, 0);
+      rotor.rod(crimson, [0, -0.56, -0.33], [0, -0.56, 0.32], 0.48);
+      for (const side of [-1, 1]) {
+        rotor.rod(
+          gold,
+          [0, -0.56, side * 0.265],
+          [0, -0.56, side * 0.34],
+          0.514,
+        );
+        rotor.rod(
+          bone,
+          [0, -0.56, side * 0.34],
+          [0, -0.56, side * 0.353],
+          0.445,
+        );
+        rotor.rod(
+          metal,
+          [0, -0.56, side * 0.355],
+          [0, -0.56, side * 0.366],
+          0.23,
+        );
+      }
+      motion.push((t) => (pivot.rotation.z = 0.105 * Math.sin(t * 1.6 + d)));
     } else if (house === "goblin") {
       for (const x of [-0.5, 0.5]) {
         f.rod(wood, [x, 0, 0], [x * 1.55, 3.55, 0], 0.22, 0.11);

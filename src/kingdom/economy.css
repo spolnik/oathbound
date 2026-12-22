@@ -258,3 +258,136 @@
     padding: 12px;
   }
 }
+
+.housePicker button:last-child:nth-child(3n + 1) {
+  grid-column: 1/-1;
+}
+.tradition {
+  border: 1px solid #b3946459;
+  border-radius: 8px;
+  background: linear-gradient(125deg, #191f26, #10161e 52%, #20212a);
+  overflow: hidden;
+}
+.tradition header,
+.tradition footer,
+.schoolConfirm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tradition header {
+  height: auto;
+  padding: 15px 20px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tradition header p {
+  max-width: 62ch;
+}
+.tradition header h2 {
+  margin: 4px 0 0;
+}
+.tradition em {
+  font:
+    500 13px Inter,
+    sans-serif;
+  color: #99d9b2;
+}
+.tradition footer {
+  padding: 10px 20px;
+  color: #d5c9b8;
+  font-size: 12px;
+}
+.schoolOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 1px;
+  background: #74604788;
+  border-block: 1px solid #74604788;
+}
+.schoolOptions article {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  background: #0b141f;
+  overflow: hidden;
+}
+.schoolOptions article > div {
+  padding: 17px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+  max-width: 74%;
+}
+.schoolOptions .workshopRoom {
+  position: absolute;
+  z-index: -1;
+  width: 72%;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  mask-image: linear-gradient(to right, transparent 4%, #0004 35%, #000 82%);
+}
+.schoolOptions article:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #060d17a1, transparent 72%),
+    linear-gradient(90deg, #0b141f 20%, #0b141fcc 49%, transparent 86%);
+}
+.schoolOptions h3 {
+  margin: 0;
+  color: #ffe4ad;
+  font:
+    600 19px Cinzel,
+    serif;
+  text-shadow: 0 2px 6px black;
+}
+.schoolOptions p {
+  text-shadow: 0 1px 5px #000;
+  color: #f8eadd;
+}
+.schoolOptions small {
+  letter-spacing: 1px;
+}
+.schoolOptions span {
+  margin-top: auto;
+}
+.schoolOptions button {
+  white-space: normal;
+  margin-top: 3px;
+}
+.schoolOptions button:disabled {
+  opacity: 1;
+  color: #c0c5cd;
+  background: #0d141db8;
+  border-color: #64605b;
+}
+.schoolConfirm {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.schoolOptions .schoolConfirm .primary {
+  background: linear-gradient(125deg, #ecc98a, #b5894d);
+  color: #251900;
+}
+@media (max-width: 600px) {
+  .schoolOptions article > div {
+    max-width: 91%;
+    padding: 14px;
+  }
+  .tradition header {
+    padding: 12px;
+    gap: 6px;
+  }
+  .schoolOptions .workshopRoom {
+    width: 93%;
+  }
+  .schoolOptions article:after {
+    background: linear-gradient(95deg, #07111df2 17%, #0b141f91 72%, #0b141f3d);
+  }
+}

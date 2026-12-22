@@ -2,6 +2,7 @@ import { campaignFor } from "./counterclaim";
 import { useState } from "react";
 import {
   Crown,
+  Swords,
   Leaf,
   Pickaxe,
   Skull,
@@ -21,6 +22,8 @@ import {
 import {
   banners,
   houses,
+  schoolPlan,
+  specialize,
   type House,
   census,
   readSociety,
@@ -37,6 +40,10 @@ import {
 } from "./economy";
 import { daily, type World } from "./world";
 import "./economy.css";
+import { Interior } from "./Workshop";
+import { traditions, type Path } from "./traditions";
+import { buildings, tiers } from "./town";
+import { effects } from "../status";
 
 const seals = {
   human: Crown,
@@ -45,6 +52,7 @@ const seals = {
   goblin: Flame,
   undead: Skull,
   elemental: Zap,
+  hobgoblin: Swords,
 };
 const scenes = {
   human: "keep",
@@ -53,6 +61,7 @@ const scenes = {
   goblin: "cinder",
   undead: "crypt",
   elemental: "ice",
+  hobgoblin: "eternal",
 };
 export function Banners({
   house,
@@ -167,11 +176,17 @@ export function RealmCouncil({ w, edit, power }: Props) {
           </div>
         ))}
       </div>
+      <Specialties w={w} edit={edit} gain={stats.gain} />
       <div className="civicPair">
         <section>
           <small>Faction power</small>
           <h2>{house.power}</h2>
           <p>{house.action}</p>
+          {e.house === "hobgoblin" && (
+            <strong>
+              {e.charge} glory · +{stats.gain} per day
+            </strong>
+          )}
           {e.house === "undead" && <strong>{e.charge} souls collected</strong>}
           {e.house === "elemental" && (
             <strong>
@@ -325,6 +340,127 @@ export function RealmCouncil({ w, edit, power }: Props) {
           </div>
         ))}
       </section>
+    </section>
+  );
+}
+
+function Specialties({
+  w,
+  edit,
+  gain,
+}: Pick<Props, "w" | "edit"> & { gain: number }) {
+  const e = readSociety(w, 0),
+    school = traditions[e.house],
+    foe = readSociety(w, 1);
+  const [confirm, choose] = useState<Path>();
+  return (
+    <section className="tradition">
+      <header>
+        <div>
+          <small>{houses[e.house].name} · Specialization</small>
+          <h2>
+            {e.charge} {school.resource} <em>+{gain} / day</em>
+          </h2>
+        </div>
+        <p>
+          {school.source} {!e.tradition && "Choose one path for this campaign."}
+        </p>
+      </header>
+      <div className="schoolOptions">
+        {(["civic", "martial"] as const).map((path) => {
+          const { spec, rank, chosen, target, knowledge, cost, reason } =
+            schoolPlan(w, 0, path);
+          if (e.tradition && !chosen) return null;
+          const benefit = (tier: number) =>
+            path === "civic"
+              ? Object.entries(school.civic.yields)
+                  .map(
+                    ([k, amount]) =>
+                      "+" +
+                      amount * tier +
+                      " " +
+                      (k === "xp"
+                        ? "training XP"
+                        : k === "science"
+                          ? "knowledge"
+                          : k),
+                  )
+                  .join(" · ") + " daily"
+              : (school.martial.hostile ? "Enemies" : "Your armies") +
+                " start with " +
+                effects[school.martial.effect][0] +
+                " for " +
+                tier +
+                (tier === 1 ? " turn" : " turns") +
+                ".";
+          return (
+            <article key={path} data-school={path}>
+              <Interior id={spec.plot} tier={target} />
+              <div>
+                <small>
+                  {path === "civic" ? "Economy" : "Military"} ·{" "}
+                  {buildings[spec.plot][0]}
+                </small>
+                <h3>
+                  {spec.name}
+                  {chosen && " " + tiers[rank]}
+                </h3>
+                <p>{benefit(rank || 1)}</p>
+                {chosen && rank < 3 && (
+                  <p>
+                    Tier {tiers[target]} · {benefit(target)}
+                  </p>
+                )}
+                {rank < 3 ? (
+                  <>
+                    <span>
+                      {knowledge} knowledge · {cost} {school.resource}
+                    </span>
+                    {confirm === path && !reason ? (
+                      <div className="schoolConfirm">
+                        <button
+                          className="primary"
+                          onClick={() => {
+                            edit((next) => specialize(next, 0, path));
+                            choose(undefined);
+                          }}
+                        >
+                          {chosen
+                            ? "Confirm upgrade"
+                            : "Commit to " + spec.name}
+                        </button>
+                        <button onClick={() => choose(undefined)}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button disabled={!!reason} onClick={() => choose(path)}>
+                        {reason ??
+                          (chosen
+                            ? "Upgrade to tier " + tiers[target]
+                            : "Choose " + spec.name)}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <span>
+                    <Check size={15} />
+                    Mastered
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <footer>
+        <Swords size={14} /> Rival · {houses[foe.house].name} ·{" "}
+        {foe.tradition
+          ? traditions[foe.house][foe.tradition.path].name +
+            " " +
+            tiers[foe.tradition.rank]
+          : "Undecided"}
+      </footer>
     </section>
   );
 }
