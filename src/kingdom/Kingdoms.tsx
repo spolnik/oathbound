@@ -234,7 +234,7 @@ import type { CityPlan } from "./cityPlan";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
 import { sets, gearName } from "../game";
-import { Turntable } from "../Hoard";
+import { InspectTreasure } from "../Hoard";
 import { boardFor, hallIndex } from "./land";
 
 import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
@@ -612,10 +612,9 @@ export function Realm({
   if (result) {
     const reward = result.reward;
     const loot = save.gear.find((g) => g.id === reward?.item);
-    const prize =
-      result.fight.vault && reward?.hoard
-        ? save.gear.find((g) => g.id === reward.hoard)
-        : undefined;
+    const hoard = save.gear.find((g) => g.id === reward?.hoard);
+    const jewel = save.gear.find((g) => g.id === reward?.jewel);
+    const prize = hoard ?? jewel;
     return (
       <div
         className="game warSession"
@@ -632,12 +631,20 @@ export function Realm({
             {result.fight.frames.at(-1)?.held && (
               <p>{result.fight.frames.at(-1)!.log}</p>
             )}
-            {prize?.treasure && (
+            {prize && (prize.treasure || prize.jewel) && (
               <section className="vaultDrop">
-                <small>Ashwing’s hoard</small>
+                <small>
+                  {result.fight.vault
+                    ? "Ashwing’s hoard"
+                    : prize.jewel
+                      ? "Jewellery"
+                      : "Dungeon relic"}
+                </small>
                 <h2>{gearName(prize)}</h2>
-                <Turntable
-                  piece={{ id: prize.treasure, name: gearName(prize) }}
+                <InspectTreasure
+                  id={prize.treasure ?? prize.jewel!}
+                  regalia={prize.regalia}
+                  discovery
                 />
               </section>
             )}
@@ -730,16 +737,13 @@ export function Realm({
                     Knights → Legacy
                   </p>
                 )}
-                {[
-                  loot,
-                  save.gear.find((g) => g.id === reward.hoard),
-                  save.gear.find((g) => g.id === reward.jewel),
-                ].map(
+                {[loot, hoard, jewel].map(
                   (item) =>
                     item && (
                       <Treasure
                         key={item.id}
                         g={item}
+                        featured={item.id === prize?.id}
                         save={save}
                         update={
                           pending || w.depths?.party || w.winner !== undefined

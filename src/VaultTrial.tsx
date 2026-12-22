@@ -1,6 +1,15 @@
 import { ceremonyCue } from "./music";
-import { useState, useEffect } from "react";
-import { Castle, ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import {
+  X,
+  Gem,
+  Castle,
+  ArrowLeft,
+  RotateCcw,
+  Flame,
+  Swords,
+  Zap,
+} from "lucide-react";
 import { illustration } from "./art";
 import { dungeons, halls } from "./modes";
 import {
@@ -12,10 +21,103 @@ import {
   huntTrial,
 } from "./trialParty";
 import { Battle } from "./Battle";
-import { Turntable } from "./Hoard";
-import { gearName, makeTreasure, signature, names } from "./game";
+import { InspectTreasure, Turntable } from "./Hoard";
+import {
+  rarity,
+  weaponNames,
+  type Gear,
+  treasurePool,
+  treasureNames,
+  type TreasureKey,
+  gearName,
+  makeTreasure,
+  signature,
+  names,
+} from "./game";
 import { Face } from "./ui";
 import "./vault.css";
+
+function TrialStats({ item }: { item: Gear }) {
+  return (
+    <>
+      <strong className="trialQuality">
+        {"★".repeat(item.tier)} · {rarity[item.rank]}{" "}
+        {item.weapon
+          ? weaponNames[item.weapon]
+          : item.slot === 7
+            ? "Ring"
+            : "Amulet"}
+      </strong>
+      <p>{signature(item)}</p>
+    </>
+  );
+}
+
+function TrialHoard({
+  hall,
+  target,
+  select,
+  close,
+}: {
+  hall: number;
+  target: TreasureKey;
+  select: (key: TreasureKey) => void;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [sample, preview] = useState(() => makeTreasure(target, 5, () => 0.5));
+  const id = sample.treasure!;
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      className="trialHoard"
+      aria-label="Trial treasures"
+      ref={ref}
+      onCancel={close}
+    >
+      <button className="closeHoard" aria-label="Close preview" onClick={close}>
+        <X size={20} />
+      </button>
+      <InspectTreasure id={id} discovery />
+      <div className="trialDetails">
+        <small>{hall < 0 ? "Ashwing’s vault" : halls[hall]} · Preview</small>
+        <h2>{gearName(sample)}</h2>
+        <TrialStats item={sample} />
+        <div
+          role="group"
+          aria-label="Available treasures"
+          className="trialPieces"
+        >
+          {treasurePool(hall).map((key) => (
+            <button
+              key={key}
+              aria-pressed={id === key}
+              aria-label={treasureNames[key]}
+              title={treasureNames[key]}
+              onClick={() => preview(makeTreasure(key, 5, () => 0.5))}
+            >
+              <img alt="" src={"/hoard/" + key + ".webp"} />
+            </button>
+          ))}
+        </div>
+        <button
+          className="primary"
+          onClick={() => {
+            select(id);
+            close();
+          }}
+        >
+          Target in trial
+        </button>
+        <footer>Win to reveal the actual roll. Trial gear stays here.</footer>
+      </div>
+    </dialog>
+  );
+}
 
 export function VaultTrial({ leave }: { leave: () => void }) {
   const [trial, choose] = useState(() => location.hash.slice(1));
@@ -31,8 +133,16 @@ export function VaultTrial({ leave }: { leave: () => void }) {
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
   const [ended, finish] = useState(false);
-  const [prize] = useState(() => makeTreasure("coalheart", 5));
+  const [targets, select] = useState<Record<number, TreasureKey>>({
+    [-1]: "coalheart",
+  });
+  const [preview, show] = useState(false);
+  const site = hunt ? hall : -1;
+  const target = targets[site] ?? treasurePool(site)[0];
+  const [prize, setPrize] = useState<Gear>();
+
   function start() {
+    setPrize(field ? undefined : makeTreasure(target, 5));
     play(
       ashes
         ? ashesTrial()
@@ -49,11 +159,11 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     finish(false);
   }
   useEffect(() => {
-    if (ended && fight?.won) {
+    if (field && ended && fight?.won) {
       ceremonyCue("crown", 3);
       return () => ceremonyCue("stop");
     }
-  }, [ended, fight]);
+  }, [ended, fight, field]);
   if (fight && !ended)
     return (
       <div className="game">
@@ -85,7 +195,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         </button>
       </div>
     );
-  const reward = !hunt && !field && ended && fight?.won;
+  const reward = !field && ended && fight?.won ? prize : undefined;
   return (
     <main
       data-ashes={ashes || undefined}
@@ -102,8 +212,16 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                 : "vaultGate"
       }
     >
+      {preview && (
+        <TrialHoard
+          hall={site}
+          target={target}
+          select={(key) => select({ ...targets, [site]: key })}
+          close={() => show(false)}
+        />
+      )}
       <div className="vaultInner">
-        {hunt && (
+        {hunt && !reward && (
           <div
             className="trialBossArt"
             key={hall}
@@ -121,7 +239,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         )}
         {reward && (
           <div className="vaultTreasure">
-            <Turntable piece={{ id: "coalheart", name: "Coalheart" }} />
+            <InspectTreasure id={reward.treasure!} discovery />
           </div>
         )}
         <section>
@@ -332,24 +450,33 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                   </button>
                 ))}
               </div>
-              <p>
-                Fight through two patrols of four. Injuries and cooldowns carry
-                into the throne room.
-              </p>
-              <p>
-                <b>
-                  {names[65 + hall]} ·{" "}
-                  {["Whiteout", "Soul tithe", "Crucible"][hall]}
-                </b>
-                <br />
-                {
-                  [
-                    "Leave the marked row before the ice falls. At half health the Queen freezes two rows and strips blessings.",
-                    "Escape the marked hexes around knights and graves. Cleanse your party before the Emperor drains the afflicted.",
-                    "Escape the burning cross or strike the Titan to vent his furnace. The first blast takes three hits to weaken.",
-                  ][hall]
-                }
-              </p>
+              {reward ? (
+                <>
+                  <h2>{gearName(reward)}</h2>
+                  <TrialStats item={reward} />
+                </>
+              ) : (
+                <>
+                  <p>
+                    Fight through two patrols of four. Injuries and cooldowns
+                    carry into the throne room.
+                  </p>
+                  <p>
+                    <b>
+                      {names[65 + hall]} ·{" "}
+                      {["Whiteout", "Soul tithe", "Crucible"][hall]}
+                    </b>
+                    <br />
+                    {
+                      [
+                        "Leave the marked row before the ice falls. At half health the Queen freezes two rows and strips blessings.",
+                        "Escape the marked hexes around knights and graves. Cleanse your party before the Emperor drains the afflicted.",
+                        "Escape the burning cross or strike the Titan to vent his furnace. The first blast takes three hits to weaken.",
+                      ][hall]
+                    }
+                  </p>
+                </>
+              )}
             </>
           ) : ford ? (
             <>
@@ -501,18 +628,18 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               </small>
               <h1>
                 {reward
-                  ? gearName(prize)
+                  ? gearName(reward)
                   : ended
                     ? "Into the ashes"
                     : "The breaking of the vault"}
               </h1>
               {reward ? (
                 <>
-                  <p>★★★★★ · Epic sword</p>
-                  <p>{signature(prize)}</p>
+                  <TrialStats item={reward} />
                   <p>
                     Hunt Ashwing in a Grand or Epic campaign to keep her
-                    treasures. Choose Coalheart as your target in the Forge.
+                    treasures. Choose {gearName(reward)} as your target in the
+                    Forge.
                   </p>
                 </>
               ) : (
@@ -555,6 +682,12 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                 : fight?.frames.filter((f) => f.log.includes("Evaded")).length +
                   " attacks evaded"}
             </p>
+          )}
+          {!field && (
+            <button className="previewHoard" onClick={() => show(true)}>
+              <Gem size={16} />
+              Preview hoard · {treasureNames[target]}
+            </button>
           )}
           <button className="primary" onClick={start}>
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}

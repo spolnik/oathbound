@@ -11,7 +11,7 @@ const sockets = {
   signet: [0, 0, 1.08, 0.61],
   reliquary: [0, 0, -0.045, 0.89],
 };
-const light = [
+export const heirloomLight = [
   0x86eeff, 0xffa335, 0x93d9aa, 0x86ccff, 0xff5e29, 0xd18dff, 0xff4930,
   0xc780ff, 0xeeeeff, 0xf2b962, 0x99deff, 0xf2fcff, 0x5cffff, 0xc9a3ff,
   0x82e0ff, 0x8bfaba, 0xb0f2c0, 0xffcc48, 0xffe491, 0x50ffa6, 0xffae55,
@@ -21,7 +21,7 @@ const light = [
 export function ascend(model: T.Object3D, index: number) {
   const kind = heirlooms[index][1],
     [x, y, z, r] = sockets[kind];
-  const color = new T.Color(light[index]);
+  const color = new T.Color(heirloomLight[index]);
   const crown = new T.Mesh(
     new T.TorusGeometry(1, 0.026, 6, 56),
     new T.MeshStandardMaterial({

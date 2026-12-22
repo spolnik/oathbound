@@ -33,7 +33,9 @@ export function Treasure({
   g,
   save,
   update,
+  featured = false,
 }: {
+  featured?: boolean;
   g: Gear;
   save: Save;
   update?: Update;
@@ -46,6 +48,7 @@ export function Treasure({
   const recipients = useRef<HTMLDialogElement>(null);
   const mark = g.inscription && describeMark(g.inscription);
   useEffect(() => {
+    if (featured) return;
     const timer = setTimeout(
       () =>
         ceremonyCue(
@@ -55,7 +58,7 @@ export function Treasure({
       g.treasure ? 540 : g.jewel ? 920 : 160,
     );
     return () => clearTimeout(timer);
-  }, [g.id, g.rank, g.treasure, g.jewel, g.ancient]);
+  }, [featured, g.id, g.rank, g.treasure, g.jewel, g.ancient]);
   const [choice, choose] = useState<number>();
   const [inspect, show] = useState(false);
   const seat = ringSeat(save, who, g, choice);
@@ -150,13 +153,19 @@ export function Treasure({
       {(g.treasure || g.jewel) && (
         <>
           <div className="lootActions">
-            <button onClick={() => show(!inspect)}>
-              {inspect ? "Close 3D" : "Inspect in 3D"}
-            </button>
+            {!featured && (
+              <button onClick={() => show(!inspect)}>
+                {inspect ? "Close 3D" : "Inspect in 3D"}
+              </button>
+            )}
             {update && <LockGear g={g} update={update} />}
           </div>
           {inspect && (
-            <InspectTreasure id={g.treasure ?? g.jewel!} regalia={g.regalia} />
+            <InspectTreasure
+              discovery
+              id={g.treasure ?? g.jewel!}
+              regalia={g.regalia}
+            />
           )}
           {update && g.owner === null && isRing(g.slot) && (
             <RingPicker save={save} who={who} value={seat} onChange={choose} />

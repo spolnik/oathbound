@@ -478,3 +478,28 @@
     width: min(94%, 56px);
   }
 }
+
+.relicScene:has(canvas[data-backend^="WebGPU"]),
+.relicScene:has(canvas[data-backend$="fallback"]) {
+  background: #06060d;
+}
+.relicScene:has(canvas[data-backend]:not([data-backend="WebGL 2"]))::before {
+  display: none;
+}
+.relicScene .relicTools button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border: 1px solid #b78a5147;
+  background: #161520;
+  color: #e4bc82;
+  padding: 0;
+  border-radius: 4px;
+  width: clamp(32px, 8.5vw, 42px);
+}
+.relicScene .relicTools button:hover,
+.relicScene .relicTools button:focus-visible {
+  background: #342116;
+  color: #ffde9a;
+  border-color: #e4b979;
+}

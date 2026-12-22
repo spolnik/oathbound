@@ -101,6 +101,8 @@ In Grand and Epic, tap the highlighted **Take** command or move onto the glowing
 
 ## 33 · Treasure and the forge
 
+Open **Preview hoard** in [Ashwing’s vault](http://localhost:5180/#ashwing) or [Hunts](http://localhost:5180/#hunts). [Eight trial treasures](treasures.md#a-closer-look-at-the-hoard) share the new inspection lighting with six jewellery designs and thirty campaign heirlooms.
+
 Play [Ashes of the First King](http://localhost:5180/#ashes) with a borrowed amulet. The [treasure guide](treasures.md#ashes-of-the-first-king) covers the chain, Guard, capture and campaign target.
 
 Try [prefixes and suffixes](treasures.md#prefixes-and-suffixes) in Knights → Gear → Forge. Preview a roll for free or transfer a modifier from a spare in Rework & dismantle.

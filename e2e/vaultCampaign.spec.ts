@@ -55,6 +55,9 @@ test("Grand dragon hunt · both gates, tactical wave and saved hoard", async ({
   await expect(
     page.locator(".vaultDrop canvas[data-model=signet]"),
   ).toBeVisible();
+  await expect(
+    page.locator(".vaultDrop canvas[data-model=signet]"),
+  ).toHaveAttribute("data-reveal", "ready", { timeout: 12000 });
   await page.screenshot({ path: ".cache/vault-real.jpg" });
   await page.getByRole("button", { name: "Return to map" }).click();
   await page.reload();

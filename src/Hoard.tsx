@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  Sparkles,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -117,20 +118,25 @@ const pieces = [
 ];
 
 export function SignetPreview() {
-  return <Turntable piece={pieces[1]} />;
+  return <Turntable classic piece={pieces[1]} />;
 }
 
-type Turn = (move: number | "zoom" | "reset") => void;
+type Turn = (move: number | "zoom" | "reset" | "replay") => void;
 export function Turntable({
   piece,
+  discovery = false,
+  classic = false,
   awakened = false,
 }: {
   awakened?: boolean;
   piece: { id: string; name: string };
+  discovery?: boolean;
+  classic?: boolean;
 }) {
   const index = heirloomIndex(piece.name);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [turn, setTurn] = useState<Turn>();
+  const [simple, setSimple] = useState(classic);
   const [failed, fail] = useState(false);
   const [zoom, setZoom] = useState(false);
   useEffect(() => {
@@ -144,17 +150,27 @@ export function Turntable({
         controller.abort();
       }
     };
-    node.addEventListener("webglcontextlost", fallback, { signal });
+    const retry = () => {
+      if (signal.aborted) return;
+      if (simple || node.dataset.graphics === "Performance") return fallback();
+      controller.abort();
+      setTurn(undefined);
+      setZoom(false);
+      setSimple(true);
+    };
+    node.addEventListener("webglcontextlost", retry, { signal });
     import("./arena/hoard")
       .then(({ inspect }) =>
-        signal.aborted ? undefined : inspect(node, piece.id, signal, awakened),
+        signal.aborted
+          ? undefined
+          : inspect(node, piece.id, signal, awakened, discovery, simple, retry),
       )
       .then((fn) => {
         if (!signal.aborted && fn) setTurn(() => fn);
       })
       .catch(fallback);
     return () => controller.abort();
-  }, [piece.id, awakened]);
+  }, [piece.id, awakened, discovery, simple]);
   return (
     <div className="relicScene">
       <div className="relicView">
@@ -167,6 +183,7 @@ export function Turntable({
             <img src={"/hoard/" + piece.id + ".webp"} alt={piece.name} />
           ))}
         <canvas
+          key={String(simple)}
           data-model={piece.id}
           ref={canvas}
           aria-label={piece.name + " in 3D"}
@@ -192,6 +209,16 @@ export function Turntable({
             {zoom ? <ZoomOut /> : <ZoomIn />}
           </button>
           <button
+            aria-label="Replay reveal"
+            title="Replay reveal"
+            onClick={() => {
+              turn("replay");
+              setZoom(false);
+            }}
+          >
+            <Sparkles />
+          </button>
+          <button
             aria-label="Reset view"
             onClick={() => {
               turn("reset");
@@ -211,15 +238,18 @@ export function Turntable({
 
 export function InspectHeirloom({
   index,
+  discovery = false,
   awakened = false,
 }: {
   index: number;
+  discovery?: boolean;
   awakened?: boolean;
 }) {
   return (
     <Turntable
       key={index + String(awakened)}
       awakened={awakened}
+      discovery={discovery}
       piece={{ id: modelFor(index), name: heirlooms[index][0] }}
     />
   );
@@ -227,18 +257,30 @@ export function InspectHeirloom({
 export function InspectTreasure({
   id,
   regalia,
+  discovery = false,
 }: {
+  discovery?: boolean;
   id: TreasureKey | Casting;
   regalia?: string;
 }) {
   const index = heirloomIndex(regalia);
   if (index >= 0 && heirlooms[index][1] === id)
-    return <InspectHeirloom index={index} />;
+    return <InspectHeirloom discovery={discovery} index={index} />;
   if (id in castings)
     return (
-      <Turntable key={id} piece={{ id, name: castings[id as Casting].name }} />
+      <Turntable
+        discovery={discovery}
+        key={id}
+        piece={{ id, name: castings[id as Casting].name }}
+      />
     );
-  return <Turntable key={id} piece={pieces.find((p) => p.id === id)!} />;
+  return (
+    <Turntable
+      discovery={discovery}
+      key={id}
+      piece={pieces.find((p) => p.id === id)!}
+    />
+  );
 }
 export function Hoard({
   save,

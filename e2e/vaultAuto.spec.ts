@@ -48,6 +48,11 @@ test("Play the trial through the vault and inspect the spoils", async ({
     timeout: 95000,
   });
   await expect(page.locator("canvas[data-model=coalheart]")).toBeVisible();
+  await expect(page.locator("canvas[data-model=coalheart]")).toHaveAttribute(
+    "data-reveal",
+    "ready",
+    { timeout: 12000 },
+  );
   await page.screenshot({ path: ".cache/vaultReward.jpg" });
   await page.getByRole("button", { name: "Fight again" }).click();
   await expect(

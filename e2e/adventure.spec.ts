@@ -656,7 +656,15 @@ for (const width of [390, 1366])
       "Ashes of the First King · next victory",
     );
     await page.screenshot({ path: ".cache/ashesForge" + width + ".jpg" });
-    await page.route("**/hoard/signet.glb", (route) => route.abort());
+    // The production worker has a verified copy from the first inspection.
+    // Evict just that model in this isolated browser to exercise the still view.
+    await page.evaluate(async () => {
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        await cache.delete("/hoard/signet.glb", { ignoreSearch: true });
+      }
+    });
+    await page.context().route("**/hoard/signet.glb", (route) => route.abort());
     await click("Cinder Signet");
     await expect(dialog.getByRole("status")).toContainText("3D unavailable");
     await expect(dialog.locator(".relicView img")).toBeVisible();

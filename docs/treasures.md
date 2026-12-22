@@ -4,6 +4,14 @@
 
 You see a forked sword guard in the loot before you read the name. The blade catches fire when it consumes a Burn. A ring you found days earlier suddenly makes sense on your swordsman. You can also keep that ring on your archer to feed the swordsman more often. Each piece should give you a reason to inspect another knight's kit.
 
+## A closer look at the hoard
+
+Open [Ashwing’s vault](http://localhost:5180/#ashwing) or [Hunts](http://localhost:5180/#hunts) and choose **Preview hoard**. Select a thumbnail to see its signature at a sample roll. Use **Target in trial** to choose which five-star piece you will inspect if you win. Each victory reveals a fresh roll. Your choices last until you leave the trials. The borrowed party, campaign inventory and campaign drop guarantees stay separate.
+
+Drag the item to turn it. The sparkle button replays the arrival, light and chime without changing the roll. Use the magnifier for a closer look. Reduced motion keeps the final pose and the manual controls.
+
+Campaign dragon and dungeon results highlight the actual named drop or, when there is no named drop, a bonus jewel. If both drop, inspect the jewel on its gear card. You can still equip and compare gear while models load.
+
 ## First playable collection · Ashwing's hoard
 
 Open Knights → Gear → Forge → Ashwing’s hoard to turn each piece, check its roll range or choose it as your next bonus. Clearing the target restores automatic selection. The game looks for the first missing item in order of Signet, Coalheart, Reliquary and Ashes of the First King. Once you own all four, it defaults to the Signet.

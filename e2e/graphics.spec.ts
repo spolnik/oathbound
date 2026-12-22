@@ -148,7 +148,8 @@ test("Adventure settings reach the gallery and summons on a narrow screen", asyn
 test("graphics stay selectable when the preview cannot load", async ({
   page,
 }) => {
-  await page.route("**/hoard/signet.glb", (route) => route.abort());
+  // The production artwork worker also requests the model on a cache miss.
+  await page.context().route("**/hoard/signet.glb", (route) => route.abort());
   await page.goto("/");
   await button(page, "Graphics").click();
   await expect(page.getByText("Still view · 3D unavailable")).toBeVisible();

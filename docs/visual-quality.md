@@ -4,6 +4,10 @@ Use [the roadmap](../ROADMAP.md#in-progress) for the five expansions and nine pl
 
 ## Rendering
 
+[Preview hoard](http://localhost:5180/#ashwing) tests the new renderer on a real reward. Balanced and Cinematic load it on demand for the treasure viewer. The metal uses surface grain and a moving band of light. Behind it are a procedural seal, layered mist and 182 or 364 instanced embers. A bloom pass softens bright reflections. The same shaders can use the Three.js WebGL 2 backend. Performance uses the classic renderer. A lost device retries on a fresh WebGL canvas and a failed model keeps the illustration. The sample in Graphics settings stays on the classic renderer.
+
+To repeat the browser checks, run `npx playwright test e2e/hoardReveal.spec.ts e2e/vaultAuto.spec.ts e2e/vaultCampaign.spec.ts`. Check the sparkle button, the final pose with reduced motion, a changed hunt target, a campaign drop after two patrols and the return to the same campaign. Check the real renderer in the viewer canvas's `data-backend` attribute.
+
 [Compare the Academy renderers](http://localhost:5181/scripts/academy.html) with the development server running. Select a city, branch and tier. Drag either model. Turn off Lantern light for the same materials, shadow settings and camera, or turn it on for the art comparison. Measure frame timing with the tab visible. The test pauses one side at a time, skips 20 animation frames and records 90 intervals. These intervals include browser scheduling and display limits. The separate first submission timer includes loading, renderer initialization and scene creation. It does not measure GPU completion.
 
 In one local Edge run with Thornwatch III the first submission took 68 ms for WebGL 2 and 265 ms for the enhanced WebGPU view. With the lighting pass off the times were 88 and 178 ms. Both held 16.7 ms median and 16.8 ms p95 animation intervals in both tests. Test a busy scene and physical phones before changing the default renderer.

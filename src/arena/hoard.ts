@@ -1,3 +1,4 @@
+import { treasureCue } from "../music";
 import { ascend } from "./awakened";
 import { heirlooms } from "../kingdom/heirlooms";
 import { castings, type Casting } from "../gems";
@@ -8,11 +9,41 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { hallWindows } from "./hallWindows";
 import { disposeScene } from "./forge";
 
+function classic(
+  canvas: HTMLCanvasElement,
+  scene: T.Scene,
+  camera: T.OrthographicCamera,
+) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const display = presentation(gl, "forge", graphics());
+  canvas.dataset.backend = "WebGL 2";
+  gl.toneMapping = T.ACESFilmicToneMapping;
+  gl.toneMappingExposure = 0.83;
+  if (gl.extensions.has("EXT_color_buffer_float")) {
+    scene.environment = hallWindows();
+    scene.environmentIntensity = 0.54;
+  }
+  return {
+    resize: display.resize,
+    render() {
+      gl.render(scene, camera);
+      display.finish();
+    },
+    dispose() {
+      display.dispose();
+      gl.dispose();
+      if (!gl.getContext().isContextLost()) gl.forceContextLoss();
+    },
+  };
+}
 export async function inspect(
   canvas: HTMLCanvasElement,
   key: string,
   signal: AbortSignal,
-  awakened = false,
+  awakened: boolean,
+  discovery: boolean,
+  simple: boolean,
+  onLoss: () => void,
 ) {
   const { scene: model } = await new GLTFLoader().loadAsync(
     "/hoard/" + key + ".glb",
@@ -23,6 +54,8 @@ export async function inspect(
   }
   canvas.dataset.awakened = String(awakened);
   const mode = graphics();
+  const enhanced = mode !== "Performance" && !simple;
+  canvas.dataset.graphics = mode;
   const heirloom = key.startsWith("heirloom-")
     ? heirlooms[Number(key.slice(9))]
     : undefined;
@@ -42,7 +75,7 @@ export async function inspect(
       return;
     const m = o.material;
     m.side = T.DoubleSide;
-    if (m.metalness < 0.7 || mode === "Performance") return;
+    if (enhanced || m.metalness < 0.7 || mode === "Performance") return;
     m.onBeforeCompile = (shader) => {
       shader.vertexShader =
         "varying vec3 casting;\n" +
@@ -87,31 +120,67 @@ export async function inspect(
   });
   const halo =
     awakened && heirloom ? ascend(model, Number(key.slice(9))) : undefined;
+  const sparks = halo?.children.find((child) => child instanceof T.Points);
   stand.add(model);
   scene.add(stand);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
   camera.position.z = 6;
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const observer = new ResizeObserver(draw);
+  let film;
+  try {
+    if (enhanced) {
+      const { relicLight } = await import("./relicLight");
+      if (!signal.aborted)
+        film = await relicLight(
+          canvas,
+          scene,
+          model,
+          camera,
+          key,
+          mode,
+          signal,
+          onLoss,
+        );
+    } else film = classic(canvas, scene, camera);
+  } catch (error) {
+    console.warn("Treasure lighting unavailable", error);
+    disposeScene(scene);
+    scene.environment?.dispose();
+    onLoss();
+    return;
+  }
+  if (!film || signal.aborted) {
+    film?.dispose();
+    disposeScene(scene);
+    scene.environment?.dispose();
+    return;
+  }
+  const display = film;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let frame = 0,
+    previous = 0,
+    time = 0,
+    phase = reduced ? 1 : 0,
+    visible = true;
+  let sound = discovery,
+    stop: (() => void) | undefined;
+  const observer = new ResizeObserver(() => paint());
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) start();
+  });
   signal.addEventListener(
     "abort",
     () => {
       observer.disconnect();
+      visibility.disconnect();
+      cancelAnimationFrame(frame);
+      stop?.();
       disposeScene(scene);
       scene.environment?.dispose();
       display.dispose();
-      gl.dispose();
-      if (!gl.getContext().isContextLost()) gl.forceContextLoss();
     },
     { once: true },
   );
-  const display = presentation(gl, "forge", mode);
-  gl.toneMapping = T.ACESFilmicToneMapping;
-  gl.toneMappingExposure = 0.83;
-  if (gl.extensions.has("EXT_color_buffer_float")) {
-    scene.environment = hallWindows();
-    scene.environmentIntensity = 0.54;
-  }
   scene.add(new T.HemisphereLight(0xffe6d9, 0x684d4b, 0.85));
   for (const [color, power, x, y, z] of [
     [0xffdcc4, 3.8, -3, 4, 3],
@@ -127,15 +196,17 @@ export async function inspect(
     tilt = 0,
     zoom = false;
   const size = new T.Vector2();
-  const angles: Record<string, [number, number]> = {
-    rimewall: [0.482, 0.06],
-    vesper: [1.02, -0.68],
-    sunderspark: [0.77, -0.61],
-    thornwake: [0.866, -0.57],
-  };
-  const [span, roll] =
-    angles[kind] ??
-    (sword ? [0.577, -0.71] : ring ? [1.32, -0.25] : [1.55, 0.06]);
+  const roll =
+    (
+      {
+        rimewall: 0.06,
+        vesper: -0.68,
+        sunderspark: -0.61,
+        thornwake: -0.57,
+      } as Record<string, number>
+    )[kind] ?? (sword ? -0.71 : ring ? -0.25 : 0.06);
+  let measuredYaw = NaN,
+    measuredTilt = NaN;
   const pitch = ring ? (heirloom ? -0.51 : 0.56) : 0.088;
   const heading = ring ? (heirloom ? -0.32 : -0.59) : -0.29;
   const facing = heirloom && kind === "thornwake" ? Math.PI : 0;
@@ -146,29 +217,44 @@ export async function inspect(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h || signal.aborted) return;
-    gl.getSize(size);
-    if (size.x !== w || size.y !== h) display.resize(w, h);
-    stand.rotation.set(pitch + tilt, heading + facing + yaw, roll, "ZXY");
-    let radius = span * Math.max(1, h / w);
-    if (heirloom) {
+    if (size.x !== w || size.y !== h) {
+      size.set(w, h);
+      display.resize(w, h);
+    }
+    const arrival = 1 - (1 - phase) ** 3;
+    if (yaw !== measuredYaw || tilt !== measuredTilt) {
+      measuredYaw = yaw;
+      measuredTilt = tilt;
+      stand.rotation.set(pitch + tilt, heading + facing + yaw, roll, "ZXY");
       // Allow for asymmetrical blades and wing tips in each inspection pose.
       stand.updateMatrixWorld(true);
       // Measure the metal, excluding moving sparks.
-      if (halo) model.remove(halo);
+      if (halo && sparks) halo.remove(sparks);
       box.setFromObject(stand, true);
-      if (halo) model.add(halo);
+      if (halo && sparks) halo.add(sparks);
       box.getCenter(center);
       box.getSize(ext);
-      radius = Math.max(ext.y, (ext.x * h) / w) * 0.554;
     }
-    const fit = radius * (zoom ? 0.62 : 1);
+    stand.rotation.set(
+      pitch + tilt + (1 - arrival) * 0.34,
+      heading + facing + yaw - (1 - arrival) * 1.57,
+      roll + (1 - arrival) * 0.17,
+      "ZXY",
+    );
+    const radius = Math.max(ext.y, (ext.x * h) / w) * 0.554;
+    const fit = radius * (zoom ? 0.62 : 1) * (1 + 0.37 * (1 - arrival));
     camera.top = center.y + fit;
     camera.bottom = center.y - fit;
     camera.right = center.x + (fit * w) / h;
     camera.left = center.x - (fit * w) / h;
     camera.updateProjectionMatrix();
-    gl.render(scene, camera);
-    display.finish();
+    display.render(time, phase);
+    const state = phase < 1 ? "arriving" : "ready";
+    if (canvas.dataset.reveal !== state) canvas.dataset.reveal = state;
+    if (sound && visible && !document.hidden && (phase >= 0.34 || reduced)) {
+      sound = false;
+      stop = treasureCue(kind);
+    }
   }
   let held: number | undefined,
     x = 0,
@@ -178,6 +264,7 @@ export async function inspect(
     (e) => {
       canvas.setPointerCapture(e.pointerId);
       held = e.pointerId;
+      phase = 1;
       x = e.clientX;
       y = e.clientY;
     },
@@ -198,30 +285,74 @@ export async function inspect(
       tilt = T.MathUtils.clamp(tilt + (e.clientY - y) * 0.012, -1.3, 1.1);
       x = e.clientX;
       y = e.clientY;
-      draw();
+      paint();
     },
     { signal },
   );
-  if (halo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const timer = setInterval(() => {
-      if (!document.hidden && canvas.isConnected && canvas.clientWidth) {
-        gl.render(scene, camera);
-        display.finish();
-      }
-    }, 50);
-    signal.addEventListener("abort", () => clearInterval(timer), {
-      once: true,
-    });
+  function paint() {
+    try {
+      draw();
+    } catch (error) {
+      console.warn("Treasure draw failed", error);
+      onLoss();
+    }
   }
+  function tick(now: number) {
+    frame = 0;
+    if (signal.aborted || !visible || document.hidden) return;
+    const dt = previous ? now - previous : 0;
+    if (!previous || dt >= (phase < 1 ? 15 : mode === "Cinematic" ? 24 : 40)) {
+      previous = now;
+      time += Math.min(0.075, dt / 1000);
+      phase = Math.min(1, phase + Math.min(0.075, dt / 1000) / 1.34);
+      paint();
+    }
+    start();
+  }
+  function start() {
+    if (
+      !frame &&
+      !signal.aborted &&
+      visible &&
+      !document.hidden &&
+      !reduced &&
+      (enhanced || halo || phase < 1)
+    )
+      frame = requestAnimationFrame(tick);
+  }
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      previous = 0;
+      if (!document.hidden) {
+        paint();
+        start();
+      }
+    },
+    { signal },
+  );
   observer.observe(canvas);
-  draw();
-  return (turn: number | "zoom" | "reset") => {
+  visibility.observe(canvas);
+  paint();
+  start();
+  return (turn: number | "zoom" | "reset" | "replay") => {
+    phase = 1;
+    if (turn === "replay") {
+      stop?.();
+      sound = true;
+      phase = reduced ? 1 : 0;
+      yaw = tilt = time = previous = 0;
+      zoom = false;
+      paint();
+      start();
+      return;
+    }
     if (turn === "zoom") zoom = !zoom;
     else if (turn === "reset") {
       zoom = false;
       yaw = 0;
       tilt = 0;
     } else yaw += turn;
-    draw();
+    paint();
   };
 }

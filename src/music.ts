@@ -6,6 +6,7 @@ import { motif } from "./motifs";
 import { battleMixer, cues, finishingBlow } from "./battleAudio";
 import type { Frame } from "./combat";
 
+import { ringRelic } from "./relicAudio";
 import { orchestralScore } from "./score";
 const key = "oathbound.sound";
 function readVolume() {
@@ -200,6 +201,13 @@ export function playBattleAudio(
     speed,
   );
 }
+let stopRelic: (() => void) | undefined;
+export function treasureCue(key: string) {
+  stopRelic?.();
+  stopRelic = undefined;
+  if (!volume || document.hidden || player?.ctx.state !== "running") return;
+  return (stopRelic = ringRelic(player.ctx, player.story.output, key));
+}
 export function ceremonyCue(
   event: "rise" | "open" | "step" | "crown" | "stop",
   rank = 0,
@@ -266,6 +274,8 @@ export function changeVolume(value?: number) {
 function sync() {
   if (document.hidden || !volume) {
     stopBattleAudio();
+    stopRelic?.();
+    stopRelic = undefined;
     player?.vows.stop();
     if (player) void player.ctx.suspend().catch(() => {});
   } else play();
