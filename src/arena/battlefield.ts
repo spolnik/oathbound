@@ -57,6 +57,7 @@ export function battlefield(
   fields: FieldMaps,
   pointAt: (slot: number, cast: boolean) => void,
   native?: import("./vaultGPU").VaultGPU,
+  compressed = false,
 ) {
   const scene = new T.Scene();
   const renderer =
@@ -179,7 +180,7 @@ export function battlefield(
     : 1;
   const elemental = fight.ids.some(hasFocus);
   const rigs = fight.ids.map((id, i) => {
-    const unit = knight(scene, id);
+    const unit = knight(scene, id, compressed);
     const heat = dress(unit.root, id, fight.gear[i]);
     display.receive(unit.root);
     if (id === 16) {

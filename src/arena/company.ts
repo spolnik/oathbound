@@ -1,4 +1,5 @@
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
+import { fitPaint, paintLoader, preparePaint } from "./knightPaint";
 import { readBoardDetail } from "./boardDetail";
 import { prepareWearables } from "./wearables";
 import { breathe, drakeRig } from "./drake";
@@ -26,6 +27,7 @@ import {
 } from "../game";
 
 const templates = new Map<number, T.Group>();
+const externalPaint = new WeakSet<T.Group>();
 const loading = new Map<number, Promise<void>>();
 const sheets = new Map<string, Promise<T.Texture>>();
 
@@ -58,6 +60,7 @@ async function load(id: number) {
   const [gltf, texture, portrait] = await Promise.all([
     new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
+      .register(paintLoader)
       .loadAsync("/knights/" + id + ".glb"),
     sheet(
       isSovereign(id)
@@ -87,6 +90,12 @@ async function load(id: number) {
         ),
   ]);
   const { scene, animations } = gltf;
+  if (
+    gltf.parser.json.images?.some(
+      (image: { extras?: { bc7?: string } }) => image.extras?.bc7,
+    )
+  )
+    externalPaint.add(scene);
   await readBoardDetail(gltf);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
@@ -293,11 +302,11 @@ async function load(id: number) {
 export async function prepareKnights(
   ids: number[],
   gear: import("../game").Gear[] = [],
+  compressed: boolean | Promise<boolean> = false,
 ) {
-  const fittings = prepareWearables(gear);
-  await Promise.all(
-    [...new Set(ids)].map((id) => {
-      if (id >= names.length || templates.has(id)) return;
+  const tasks = [...new Set(ids)].map(async (id) => {
+    if (id >= names.length) return;
+    if (!templates.has(id)) {
       if (!loading.has(id)) {
         loading.set(
           id,
@@ -309,10 +318,13 @@ export async function prepareKnights(
             .finally(() => loading.delete(id)),
         );
       }
-      return loading.get(id);
-    }),
-  );
-  await fittings;
+      await loading.get(id);
+    }
+    const template = templates.get(id);
+    if (template && externalPaint.has(template))
+      await preparePaint(template, await compressed);
+  });
+  await Promise.all([prepareWearables(gear), ...tasks]);
   return ids.every((id) => id >= names.length || templates.has(id));
 }
 
@@ -369,12 +381,13 @@ export function mantleMotion(root: T.Object3D, clips: T.AnimationClip[]) {
     mixer.update(0);
   };
 }
-export function recruit(parent: T.Object3D, id: number) {
+export function recruit(parent: T.Object3D, id: number, compressed = false) {
   const template = templates.get(id);
   if (!template) return;
   const model = template.animations.length
     ? copySkeleton(template)
     : template.clone();
+  if (externalPaint.has(template)) fitPaint(model, compressed);
   const root = model.getObjectByName("Root")!;
   const bone = (name: string) => root.getObjectByName(name)!;
   parent.add(root);

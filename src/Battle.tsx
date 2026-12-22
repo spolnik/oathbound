@@ -410,7 +410,25 @@ export function Battle({
     surface.addEventListener("webglcontextlost", fallback);
     import("./arena/battlefield")
       .then(async ({ battlefield, prepareKnights, battleMaps }) => {
-        const [maps, company] = await Promise.all([
+        if (disposed) return;
+        const device = native
+          ? import("./arena/vaultGPU").then(({ vaultGPU }) =>
+              disposed ? undefined : vaultGPU(surface, fallback),
+            )
+          : Promise.resolve(undefined);
+        const support = device.then(
+          (gpu) =>
+            !disposed &&
+            assets.includes(1) &&
+            (gpu
+              ? gpu.renderer.hasFeature("texture-compression-bc")
+              : !!surface
+                  .getContext("webgl2", { alpha: true, antialias: true })
+                  ?.getExtension("EXT_texture_compression_bptc")),
+        );
+        const [gpu, compressed, maps, company] = await Promise.all([
+          device,
+          support,
           battleMaps(fight, chapter)
             .then((m) => {
               loadedAsset();
@@ -424,6 +442,7 @@ export function Battle({
                 fight.gear.flatMap((items, i) =>
                   fight.ids[i] === id ? items : [],
                 ),
+                support,
               )
                 .then((complete) => {
                   if (complete) loadedAsset();
@@ -433,20 +452,14 @@ export function Battle({
             ),
           ),
         ]);
-        if (disposed) return;
-        if (!maps || company.includes(false)) {
-          missing(true);
+        if (disposed) {
+          gpu?.dispose();
           return;
         }
-        let gpu;
-        if (native) {
-          const { vaultGPU } = await import("./arena/vaultGPU");
-          if (disposed) return;
-          gpu = await vaultGPU(surface, fallback);
-          if (disposed) {
-            gpu.dispose();
-            return;
-          }
+        if (!maps || company.includes(false)) {
+          gpu?.dispose();
+          missing(true);
+          return;
         }
         try {
           scene.current = battlefield(
@@ -456,6 +469,7 @@ export function Battle({
             maps,
             pointAt,
             gpu,
+            compressed,
           );
         } catch (error) {
           gpu?.dispose();

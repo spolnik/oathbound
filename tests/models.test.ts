@@ -46,7 +46,13 @@ async function scene(path: string, board = false) {
         const image = parser.json.images[parser.json.textures[index].source];
         expect(image.mimeType).toBe("image/png");
         const data = new DataView(
-          await parser.getDependency("bufferView", image.bufferView),
+          image.uri
+            ? Uint8Array.from(
+                await readFile(
+                  new URL("../public/knights/" + image.uri, import.meta.url),
+                ),
+              ).buffer
+            : await parser.getDependency("bufferView", image.bufferView),
         );
         expect(data.getUint32(0)).toBe(0x89504e47);
         expect([data.getUint32(16), data.getUint32(20)]).toEqual(

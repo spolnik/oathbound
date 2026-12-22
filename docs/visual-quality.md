@@ -10,7 +10,7 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
-| 3 | KTX2 textures | No character KTX2 textures | Test one cloth texture and one face separately. Record decoded GPU memory, first load and visible changes in skin, trim and transparency. Keep local fallback textures for unsupported devices. |
+| 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
 | 4 | Skeletal animation | Aldric’s cloak has the only embedded skin | Rig Aldric’s body and preserve weapon, shield and interchangeable equipment anchors. Check planted feet, elbows, knees and grips. |
 | 5 | Authored clips | Five clips on Aldric, including three for the cloak | Build guard, stride, impact and recovery for Aldric. Use Rowan’s bow draw and release to test a second weapon style. Check timing against the simulated hit at 1× and 4×. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
@@ -66,7 +66,7 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
 | Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
-| KTX2 textures | No KTX2 exports yet. Preserve full source artwork. | Compare one brocade and one face with GPU-transcoded variants on desktop and phone. Check alpha, normal maps, error and memory. |
+| KTX2 textures | Two opaque sRGB maps use native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
 | Levels of detail | Terrain and five characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
@@ -288,8 +288,23 @@ The five vault GLBs have alternate triangle lists for the distant camera. The tw
 | Ashwing | 7,221,456 | 5,664,776 | 199,574 | 177,676 |
 | Total | 43,539,540 | 32,274,256 | 1,282,578 | 752,520 |
 
-Aldric already used Meshopt. Adding his overhead geometry cost 67,348 bytes. The party and dragon together use 25.9% fewer bytes. The original 531 embedded images across the roster are unchanged. No KTX2 textures are included yet.
+Aldric already used Meshopt. Adding his overhead geometry cost 67,348 bytes. The party and dragon together use 25.9% fewer bytes. These measurements precede Rowan’s texture comparison below. The five zoom cycles on WebGPU held at 44.12 MiB of tracked buffers after the first zoom from 37.35 MiB.
 
 One paired desktop Edge replay using `node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0 --detail` measured the whole scene including effects and shadows. Mean triangles submitted per frame fell from 2,791,955 to 1,724,473. Peak tracked WebGPU buffer allocations went from 41.6 to 37.5 MiB. These counts exclude textures. Both runs averaged 757 draws, 16.8 ms p95 frame interval and one 50.1 ms gap. Entry took 2.97 seconds before and 3.07 seconds afterward. The reduced geometry saved GPU work at this resolution without a measured frame rate or startup improvement.
 
 At 1366 × 840, zooming in and out twice changed the largest indexed draw between 166,410 and 451,800 indices in both renderers. In addition to manual zoom, switching depends on rendered pixels per world metre and the close-up camera. There is a gap between entry and exit thresholds so minor camera motion does not repeatedly change detail. Check peak memory after visiting both levels and test sustained play on phones.
+
+### Rowan’s battle textures
+
+Rowan’s face and brocade are external to her GLB. The model still references the original PNGs through standard image URIs. The optional KTX2 path in each image’s extras contains pre-encoded BC7 blocks. Both WebGPU and WebGL 2 can upload them directly on supported hardware. The runtime checks the active device or canvas. A missing or unreadable KTX2 falls back to the corresponding PNG independently. Gallery, Knights and summons keep the PNGs. The model download pack includes both formats so that switching renderer does not require another online session.
+
+| Map | Size | Levels | PNG file | KTX2 file | RGBA8 mip bytes | BC7 mip bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Complexion | 1024 × 1024 | 11 | 1,369,509 | 1,398,560 | 5,592,404 | 1,398,128 |
+| Brocade | 512 × 768 | 10 | 600,426 | 524,720 | 2,097,148 | 524,320 |
+
+The GLB alone is 5,720,012 bytes. Loading Rowan for combat on a BC7 device uses 7,643,292 bytes across three files, down from 7,689,968 bytes in the original single file. Downloading all formats in advance costs an additional 1,923,280 bytes compared with the PNG path. Count sidecars separately in `node scripts/roster-audit.mjs`.
+
+Desktop Edge uploaded sRGB BC7 with both renderers. The two mip chains total 1.83 MiB versus 7.33 MiB for sRGB RGBA8. These are payload estimates from the actual formats, dimensions and level counts. They exclude driver padding, other textures, staging buffers and geometry. Six fresh WebGPU browser sessions on the local server alternated the original embedded model and the new files. Time from Enter the vault to the first move had medians of 3.15 and 3.08 seconds respectively. The original ranged from 3.136 to 3.419 seconds and the compressed version from 3.046 to 3.121 seconds. Three runs per version cannot predict remote latency or physical phone behavior.
+
+The fallback Gallery sheets matched the five original files exactly. In an isolated viewer using the combat textures, every channel of every JPEG turntable sheet had an RMS difference below 0.86 on a 0–255 scale. Those averages include the background. Inspect the skin and stitching directly as well. See [the rebuild notes](model-review.md#rowans-compressed-textures).

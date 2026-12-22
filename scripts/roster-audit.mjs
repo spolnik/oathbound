@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 const root = "public/knights/";
 export function readGLB(data) {
   if (
@@ -19,6 +19,7 @@ export function rosterAudit() {
     const data = readFileSync(root + file),
       { doc: d } = readGLB(data);
     const used = d.extensionsUsed ?? [];
+    const maps = (d.images ?? []).filter((image) => image.extras?.bc7);
     rows.push({
       file,
       bytes: data.length,
@@ -26,7 +27,16 @@ export function rosterAudit() {
       clips: d.animations?.length ?? 0,
       meshopt: used.some((v) => v.includes("meshopt")),
       draco: used.includes("KHR_draco_mesh_compression"),
-      ktx: used.includes("KHR_texture_basisu"),
+      ktx: used.includes("KHR_texture_basisu") || maps.length > 0,
+      ktxMaps: maps.length,
+      ktxBytes: maps.reduce(
+        (n, image) => n + statSync(root + image.extras.bc7).size,
+        0,
+      ),
+      fallbackBytes: maps.reduce(
+        (n, image) => n + statSync(root + image.uri).size,
+        0,
+      ),
       images: d.images?.length ?? 0,
       LODs:
         used.includes("MSFT_lod") ||

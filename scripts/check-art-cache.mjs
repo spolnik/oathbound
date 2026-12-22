@@ -44,7 +44,12 @@ const server = createServer(async (req, res) => {
     res.write(data.subarray(0, 20000));
     return setTimeout(() => res.destroy(), 100);
   }
-  if (name === "/arts-of-war.png" && n === 1) data[0] ^= 1;
+  if (
+    (name === "/arts-of-war.png" ||
+      name.startsWith("/knights/ComplexionRowan.")) &&
+    n === 1
+  )
+    data[0] ^= 1;
   res.end(data);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -88,6 +93,15 @@ try {
   assert.equal(hits.get("/knights/0.glb"), 4);
   const models = () => [...hits].filter(([key]) => key.startsWith("/knights/"));
   const first = models();
+  const face = first.filter(([key]) =>
+    key.startsWith("/knights/ComplexionRowan."),
+  );
+  assert.equal(face.length, 1);
+  assert.equal(face[0][1], 2);
+  assert.equal(
+    first.filter(([key]) => key.startsWith("/knights/BrocadeRowan.")).length,
+    1,
+  );
   await siege();
   await expect(ready).toBeVisible({ timeout: 30000 });
   assert.deepEqual(models(), first);
@@ -99,7 +113,7 @@ try {
     peak,
     "and zero repeat model requests for",
     first.length,
-    "fighters.",
+    "model files.",
   );
 } finally {
   await browser.close();

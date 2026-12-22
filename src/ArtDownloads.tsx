@@ -68,7 +68,9 @@ export function ArtDownloads() {
       </p>
       {["Artwork", "3D models"].map((label, index) => {
         const pack = files.filter(
-          (item) => item.path.endsWith(".glb") === !!index,
+          (item) =>
+            (item.path.endsWith(".glb") ||
+              item.path.startsWith("/knights/")) === !!index,
         );
         if (!pack.length) return null;
         const total = pack.reduce((n, file) => n + file.size, 0);

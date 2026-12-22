@@ -2,6 +2,7 @@
 // anchors and animations. Only alternate triangle lists are needed on the board.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 import {
   MeshoptEncoder,
   MeshoptDecoder,
@@ -37,7 +38,7 @@ function unpack(view, bin) {
   return bytes;
 }
 
-function pack(doc, bin) {
+export function pack(doc, bin) {
   const chunks = [];
   let length = 0,
     virtual = 0;
@@ -223,4 +224,5 @@ function build(id) {
   mkdirSync(dest, { recursive: true });
   writeFileSync(dest + "/" + id + ".glb", encoded);
 }
-for (const id of [0, 1, 2, 3, 16]) build(id);
+if (import.meta.url === pathToFileURL(process.argv[1]).href)
+  for (const id of [0, 1, 2, 3, 16]) build(id);

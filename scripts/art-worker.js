@@ -77,9 +77,11 @@ async function load(path) {
   const cache = await caches.open(cacheName).catch(() => undefined);
   const cached = await cache?.match(key(path)).catch(() => undefined);
   if (cached) return { response: cached, stored: true };
-  const response = path.endsWith(".glb")
-    ? await limited(() => download(path))
-    : await download(path);
+  // External face and cloth maps share the model download budget.
+  const response =
+    path.endsWith(".glb") || path.startsWith("/knights/")
+      ? await limited(() => download(path))
+      : await download(path);
   // A full or disabled cache must never prevent play.
   let stored = false;
   if (cache) {

@@ -43,7 +43,7 @@ export default defineConfig({
       generateBundle() {
         const artwork = Object.fromEntries(
           readdirSync("public", { recursive: true, encoding: "utf8" })
-            .filter((name) => /\.(webp|png|glb)$/.test(name))
+            .filter((name) => /\.(webp|png|glb|ktx2)$/.test(name))
             .sort()
             .map((name) => {
               const data = readFileSync("public/" + name);

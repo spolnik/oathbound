@@ -20,8 +20,8 @@ const leather = 0x39211b,
 export type Knight = ReturnType<typeof knight>;
 
 // The local forward direction is +Z. All hinge offsets are in model units.
-export function knight(parent: T.Object3D, id: number) {
-  const detailed = recruit(parent, id);
+export function knight(parent: T.Object3D, id: number, compressed = false) {
+  const detailed = recruit(parent, id, compressed);
   if (detailed) return detailed;
   const role = roles[id],
     enemy = !isHero(id),

@@ -207,3 +207,9 @@ For the initial rollout, all 25 full-detail JPEGs matched the originals byte for
 - Ashwing kept the jaw, wing membrane and dorsal outline. The coiled tail and horn tips were intact.
 
 Use the close camera for facial review. No body proportions, character scores, grips or animations changed. See [battle measurements](visual-quality.md#ashwings-board-detail).
+
+### Rowan’s compressed textures
+
+ID 1 uses external ComplexionRowan and BrocadeRowan maps. Keep the two PNG files with the GLB and the two optional KTX2 files. Leave hair, eyes, alpha and normal maps unchanged. In a separate build environment install Pillow 12.3.0, ispc_texcomp 1.0.1 and texture2ddecoder 1.0.6. After the Blender export and `node scripts/board-models.mjs --write`, run `node scripts/rowan-textures.mjs --write`. Omit the flag for a staging export to `.cache/rowan`. Running the texture step again uses the saved PNGs. The encoder filters mipmaps in linear light and checks the decoded base level against the source. Initial RMS error was 0.59 for skin and 0.84 for the cloak on a 0–255 scale.
+
+Compare the freckles, brows, jawline and embroidery in the default Gallery and a BC7-enabled close-up. The initial comparison kept the freckles and fine gold pattern at the front and back. Check the original left and right profiles, intermediate rotations and overhead battle framing. Use `npx playwright test e2e/knightPaint.spec.ts` to check requests and GPU uploads. Exercise the model pack with `node scripts/check-art-cache.mjs` after a production build.
