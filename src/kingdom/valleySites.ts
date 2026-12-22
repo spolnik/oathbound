@@ -49,7 +49,24 @@ export type Building =
   | "crypt"
   | "forge"
   | "fort";
+export const memorials = [
+  "Crown of the Ford",
+  "Vigil Bell",
+  "Three Beacons",
+  "Evergreen Bough",
+  "Hammer of the Deep",
+  "Ember Chalice",
+] as const;
+export const dedications = [
+  "The smiths cast the crown from bent stirrups. Each point remembers a rider who held the ford.",
+  "The last bell fell silent under the dead. Its replacement rings once at dusk for every empty chair.",
+  "Three families kept fires on the ridge until the last cart crossed the ice. Their lights still mark the road.",
+  "When the roof fell, a sapling took root among the rafters. The carpenters left a place for its branches.",
+  "The last shift dug twelve people out of the cellar. The miners hung their foreman’s hammer above the gate.",
+  "Each household brought one coal to the square. By nightfall every hearth in town was burning again.",
+];
 export type Sight = {
+  town?: { hall: boolean; memorial: (typeof memorials)[number] };
   wonder?: { house: House; stage: number; fort: boolean };
   id: number;
   name: string;
@@ -422,6 +439,29 @@ export function valleySites(
           (wonderCut(w) ? " · Supply road cut" : " before day " + dawn),
       );
     }
+    // Derive this after resolving shared sites. A working venue or chapter
+    // landmark keeps its entrance, even when the village changes hands.
+    if (
+      kind === "V" &&
+      info.estate &&
+      info.estate.stage !== "intact" &&
+      !info.wonder
+    ) {
+      const hall =
+        !info.building ||
+        info.building === "fort" ||
+        info.building === "council";
+      const memorial = memorials[w.chapter];
+      info.town = { hall, memorial };
+      if (info.estate.stage === "restored") {
+        notes.push("Memorial · " + memorial);
+        info.chapter = true;
+      } else if (hall) {
+        notes.push(
+          info.estate.stage === "ruins" ? "Hall in ruins" : "Raising the hall",
+        );
+      }
+    }
     results.set(id, info);
   }
   return results;
@@ -429,12 +469,14 @@ export function valleySites(
 export const heightOf = (s: Sight) =>
   s.wonder
     ? 3.18
-    : s.building === "tower"
-      ? 3.49
-      : s.building === "oak"
-        ? 2.42
-        : s.building === "beacon" ||
-            s.building === "belfry" ||
-            s.building === "cathedral"
-          ? 2.21
-          : 1.55;
+    : s.town?.hall
+      ? 2.52
+      : s.building === "tower"
+        ? 3.49
+        : s.building === "oak"
+          ? 2.42
+          : s.building === "beacon" ||
+              s.building === "belfry" ||
+              s.building === "cathedral"
+            ? 2.21
+            : 1.55;

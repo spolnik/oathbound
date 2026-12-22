@@ -41,6 +41,12 @@ for (const width of [1366, 390])
       await expect(page.locator("canvas[data-valley=ready]")).toHaveCount(1, {
         timeout: 16000,
       });
+      await click(page, "Explore town memorials →");
+      await page.getByRole("button", { name: /Ember Chalice/ }).click();
+      await click(page, "Scaffolding");
+      await expect(page.getByText(/One dawn after/)).toBeVisible();
+      await click(page, "Wonders of the river →");
+      expect(await save(page)).toEqual(before);
       await page.getByRole("button", { name: /World Tree/ }).click();
       await page.locator("#construction").fill("4");
       await expect(page.locator(".wonderTour")).toContainText("Day 4 of 7");

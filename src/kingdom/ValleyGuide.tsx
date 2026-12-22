@@ -14,7 +14,7 @@ import {
 import { backdrop } from "./wardStyle";
 import type { World, navigation } from "./world";
 import { campaignFor } from "./counterclaim";
-import type { Sight } from "./valleySites";
+import { dedications, type Sight } from "./valleySites";
 
 export function ValleyGuide({
   w,
@@ -128,6 +128,9 @@ export function ValleyGuide({
                 <strong>{name}</strong>
                 {nav.areas.has(s.id) && <Shield size={12} />}
                 <small>{detail.join(" · ")}</small>
+                {active === 3 && s.town && s.estate?.stage === "restored" && (
+                  <small>{dedications[w.chapter]}</small>
+                )}
                 {s.sealed ? (
                   <small>
                     <LockKeyhole size={12} /> {s.sealed}

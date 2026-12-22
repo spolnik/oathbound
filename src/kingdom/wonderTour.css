@@ -162,3 +162,26 @@
     serif;
   color: #f8e6ca;
 }
+
+.wonderTour .townSwitch {
+  margin-bottom: 15px;
+  color: #efc27d;
+}
+.townStages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 12px 0;
+  border: 1px solid #bc915855;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.townStages button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 3px;
+  color: #eadcc5;
+}
+.townStages button[aria-pressed="true"] {
+  color: #291a0d;
+  background: linear-gradient(#f4d28e, #c99150);
+}

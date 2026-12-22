@@ -8,7 +8,9 @@ import { listen } from "../music";
 import { Story } from "./Story";
 import { banners, houses, type House } from "./economy";
 import { campaign, production } from "./realms";
-import { navigation, siegeWins, startWorld } from "./world";
+import { castleTown } from "./citadels";
+import { dedications, memorials } from "./valleySites";
+import { navigation, siegeWins, startWorld, type World } from "./world";
 import { wonderDawn, wonders, frontierEstate, raiseWonder } from "./wonders";
 import { valleyScene } from "./valleyScene";
 import { coordinate, valleyGround } from "./valleyGround";
@@ -36,8 +38,10 @@ function exhibit(house: House, chapter: number, stage: number) {
 export function WonderTour({
   leave,
   playWar,
+  visitTowns,
 }: {
   leave?: () => void;
+  visitTowns?: () => void;
   playWar?: (house: House, side: TrialBuilder) => void;
 }) {
   useEffect(() => {
@@ -57,37 +61,6 @@ export function WonderTour({
     wonderDawn(end);
     return end;
   }, [w]);
-  const canvas = useRef<HTMLCanvasElement>(null),
-    engine = useRef<ReturnType<typeof valleyScene> | undefined>(undefined);
-  const [error, warn] = useState(false);
-  useEffect(() => {
-    if (error) return;
-    const nav = navigation(w, 0),
-      v = valleyGround(w, nav);
-    const view = { ...coordinate(nav.board, at), zoom: 8.6, yaw: 0.21 };
-    let scene: ReturnType<typeof valleyScene>;
-    try {
-      scene = valleyScene(
-        canvas.current!,
-        w,
-        nav,
-        v,
-        view,
-        () => {},
-        () => {},
-        () => warn(true),
-      );
-    } catch {
-      warn(true);
-      return;
-    }
-    scene.focus(at, true);
-    engine.current = scene;
-    return () => {
-      engine.current = undefined;
-      scene.dispose();
-    };
-  }, [w, at, error]);
   return (
     <main className="wonderTour">
       <aside>
@@ -99,6 +72,11 @@ export function WonderTour({
           <small>Oathbound · Classic duels</small>
         )}
         <h1>Wonders of the river</h1>
+        {visitTowns && (
+          <button className="link townSwitch" onClick={visitTowns}>
+            Explore town memorials →
+          </button>
+        )}
         <div className="tourHouses">
           {banners.map((key) => (
             <button
@@ -170,53 +148,177 @@ export function WonderTour({
         </div>
         <p>This preview leaves your campaign saves untouched.</p>
       </aside>
-      <section>
-        <canvas ref={canvas} aria-label="Wonder preview" />
-        {error && (
-          <div className="tourFallback">
-            <strong>{wonders[house][0]}</strong>
-            <p>
-              3D preview unavailable.{" "}
-              {playWar ? "All trials work on the painted map." : ""}
-            </p>
-          </div>
-        )}
-        {!error && (
-          <div className="tourCamera">
-            <button
-              aria-label="Turn left"
-              onClick={() => engine.current?.rotate(-1)}
-            >
-              <RotateCcw />
-            </button>
-            <button
-              aria-label="Zoom in"
-              onClick={() => engine.current?.zoom(0.8)}
-            >
-              <Plus />
-            </button>
-            <button
-              aria-label="Center wonder"
-              onClick={() => engine.current?.focus(at, true)}
-            >
-              <Focus />
-            </button>
-            <button
-              aria-label="Zoom out"
-              onClick={() => engine.current?.zoom(1.25)}
-            >
-              <Minus />
-            </button>
-            <button
-              aria-label="Turn right"
-              onClick={() => engine.current?.rotate(1)}
-            >
-              <RotateCw />
-            </button>
-          </div>
-        )}
-      </section>
+      <ValleyExhibit w={w} at={at} name={wonders[house][0]} trial={!!playWar} />
       {play && <Story w={after} scene={3} close={() => show(false)} />}
+    </main>
+  );
+}
+
+function ValleyExhibit({
+  w,
+  at,
+  name,
+  town = false,
+  trial = false,
+}: {
+  w: World;
+  at: number;
+  name: string;
+  town?: boolean;
+  trial?: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    engine = useRef<ReturnType<typeof valleyScene> | undefined>(undefined);
+  const [error, warn] = useState(false);
+  useEffect(() => {
+    if (error) return;
+    const nav = navigation(w, 0),
+      v = valleyGround(w, nav);
+    const view = { ...coordinate(nav.board, at), zoom: 8.6, yaw: 0.21 };
+    let scene: ReturnType<typeof valleyScene>;
+    try {
+      scene = valleyScene(
+        canvas.current!,
+        w,
+        nav,
+        v,
+        view,
+        () => {},
+        () => {},
+        () => warn(true),
+      );
+    } catch {
+      warn(true);
+      return;
+    }
+    scene.focus(at, true);
+    engine.current = scene;
+    return () => {
+      engine.current = undefined;
+      scene.dispose();
+    };
+  }, [w, at, error]);
+  return (
+    <section>
+      <canvas
+        ref={canvas}
+        aria-label={town ? "Town preview" : "Wonder preview"}
+      />
+      {error && (
+        <div className="tourFallback">
+          <strong>{name}</strong>
+          <p>
+            3D preview unavailable.{" "}
+            {trial ? "All trials work on the painted map." : ""}
+          </p>
+        </div>
+      )}
+      {!error && (
+        <div className="tourCamera">
+          <button
+            aria-label="Turn left"
+            onClick={() => engine.current?.rotate(-1)}
+          >
+            <RotateCcw />
+          </button>
+          <button
+            aria-label="Zoom in"
+            onClick={() => engine.current?.zoom(0.8)}
+          >
+            <Plus />
+          </button>
+          <button
+            aria-label={town ? "Center town" : "Center wonder"}
+            onClick={() => engine.current?.focus(at, true)}
+          >
+            <Focus />
+          </button>
+          <button
+            aria-label="Zoom out"
+            onClick={() => engine.current?.zoom(1.25)}
+          >
+            <Minus />
+          </button>
+          <button
+            aria-label="Turn right"
+            onClick={() => engine.current?.rotate(1)}
+          >
+            <RotateCw />
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function MemorialTour({
+  leave,
+  back,
+}: {
+  leave: () => void;
+  back: () => void;
+}) {
+  const [chapter, travel] = useState(0),
+    [stage, show] = useState(2);
+  const { w, at } = useMemo(() => {
+    const w = startWorld(chapter);
+    const at = w.map.findIndex((_, i) => castleTown(chapter, i));
+    w.sides[0].seen = w.map.map((_, i) => i);
+    w.map[at].owner = 0;
+    w.map[at].repairsUntil = 3;
+    w.day = stage + 1;
+    return { w, at };
+  }, [chapter, stage]);
+  const name = memorials[chapter];
+  return (
+    <main className="wonderTour">
+      <aside>
+        <button className="link" onClick={leave}>
+          ← Main menu
+        </button>
+        <h1>Town memorials</h1>
+        <button className="link townSwitch" onClick={back}>
+          Wonders of the river →
+        </button>
+        <div className="tourHouses">
+          {memorials.map((title, i) => (
+            <button
+              key={title}
+              aria-pressed={i === chapter}
+              onClick={() => travel(i)}
+            >
+              {title}
+              <span>{campaign[i].homeland}</span>
+            </button>
+          ))}
+        </div>
+        <small>
+          {campaign[chapter].homeland} · {w.map[at].name}
+        </small>
+        <div className="townStages" role="group" aria-label="Reconstruction">
+          {["Ruins", "Scaffolding", "Restored"].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={i === stage}
+              onClick={() => show(i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite">
+          {stage === 2
+            ? dedications[chapter]
+            : stage === 1
+              ? "One dawn after the siege. The masons lift new blocks to the watchtower while the roofers lay the ridge beam."
+              : "The siege is over. The stair turret still stands. Builders clear the road for the first supply wagons."}
+        </p>
+        <p>
+          Find rebuilt towns in the 3D travel guide. This preview leaves your
+          campaign saves untouched.
+        </p>
+      </aside>
+      <ValleyExhibit w={w} at={at} name={name} town />
     </main>
   );
 }

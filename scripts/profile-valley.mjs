@@ -19,7 +19,24 @@ try {
       draws: 0,
       triangles: 0,
       frames: [],
+      bufferBytes: 0,
     });
+    // Cumulative bufferData requests for this page. Replacements count
+    // again. Textures and driver allocations are outside this metric.
+    const allocate = proto.bufferData;
+    proto.bufferData = function (...args) {
+      if (this.canvas.closest?.(".valleyWindow")) {
+        const [, source, , offset = 0, length] = args;
+        const stride = source?.BYTES_PER_ELEMENT ?? 1;
+        stats.bufferBytes +=
+          typeof source === "number"
+            ? source
+            : length
+              ? length * stride
+              : (source?.byteLength ?? 0) - offset * stride;
+      }
+      return allocate.apply(this, args);
+    };
     for (const name of [
       "drawArrays",
       "drawElements",
@@ -53,12 +70,38 @@ try {
     }
     requestAnimationFrame(tick);
   }, preset);
-  await page.goto("http://localhost:5181/#wonders");
-  await page.locator("canvas[data-valley=ready]").waitFor({ timeout: 30000 });
+  const town = process.argv.includes("--town");
+  await page.goto("http://localhost:5181/" + (town ? "" : "#wonders"));
+  if (!town)
+    await page.locator("canvas[data-valley=ready]").waitFor({ timeout: 30000 });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  if (town) {
+    // Playwright launches a fresh browser profile. Use the same town and
+    // calendar for all four samples so weather and neighbours stay fixed.
+    await page.getByRole("button", { name: "Kingdoms", exact: true }).waitFor();
+    await page.evaluate(async () => {
+      const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
+      const { emptyBook } = await import("/src/kingdom/world.ts");
+      const { writeKingdoms } = await import("/src/storage.ts");
+      const book = emptyBook(),
+        w = newCampaign(0, "grand", false, "Gatehouse");
+      w.sides[0].seen.push(15);
+      w.seenScenes = [0, 1, 2];
+      w.map[15].owner = 0;
+      w.day = 3;
+      book.games[0] = w;
+      book.last = 0;
+      await writeKingdoms(book);
+    });
+    await page.reload();
+    await page
+      .getByRole("button", { name: /^Continue ·/ })
+      .first()
+      .click();
+  }
   await page.evaluate(() => (window.start = performance.now()));
-  await click("Challenge the court");
+  await click(town ? "Explore in 3D" : "Challenge the court");
   const canvas = page.locator(".valleyWindow canvas[data-valley=ready]");
   await canvas.waitFor({ timeout: 30000 });
   console.log(
@@ -89,21 +132,58 @@ try {
       frames: frames.length,
       avgDraws: avg("draws"),
       avgTriangles: avg("triangles"),
+      bufferMiB: await page.evaluate(
+        () => +(window.valleyProfile.bufferBytes / 1048576).toFixed(2),
+      ),
       p95FrameMs: tail(intervals),
       p95DrawSpanMs: tail(frames.map((f) => f.span)),
     };
   }
-  const rows = [await sample("River")];
-  await page.getByRole("button", { name: /Prepare company/ }).click();
-  rows.push(await sample("Preparing company"));
-  await page.keyboard.press("Escape");
-  await canvas.press("-");
-  await canvas.press("-");
-  rows.push(await sample("Overview"));
-  await page.getByTitle("Pause map effects").click();
-  rows.push(await sample("Paused"));
-  await page.getByTitle("Play map effects").click();
-  rows.push(await sample("Resumed"));
+  const rows = [];
+  if (town) {
+    for (const [stage, ready] of [
+      ["intact", 0],
+      ["ruins", 5],
+      ["framing", 4],
+      ["restored", 3],
+    ]) {
+      if (ready) {
+        await page.evaluate(async (day) => {
+          const { readKingdoms, writeKingdoms } =
+            await import("/src/storage.ts");
+          const book = await readKingdoms();
+          book.games[0].map[15].repairsUntil = day;
+          await writeKingdoms(book);
+        }, ready);
+        await page.reload();
+        await page
+          .getByRole("button", { name: /^Continue ·/ })
+          .first()
+          .click();
+        await click("Explore in 3D");
+      }
+      await canvas.waitFor();
+      await page
+        .locator('[data-valley-pin="15"][data-estate="' + stage + '"]')
+        .waitFor({ state: "attached" });
+      await click("Travel guide");
+      await page.getByRole("button", { name: /^Estates/ }).click();
+      await page.locator('[data-place-id="15"]').click();
+      rows.push(await sample(stage));
+    }
+  } else {
+    rows.push(await sample("River"));
+    await page.getByRole("button", { name: /Prepare company/ }).click();
+    rows.push(await sample("Preparing company"));
+    await page.keyboard.press("Escape");
+    await canvas.press("-");
+    await canvas.press("-");
+    rows.push(await sample("Overview"));
+    await page.getByTitle("Pause map effects").click();
+    rows.push(await sample("Paused"));
+    await page.getByTitle("Play map effects").click();
+    rows.push(await sample("Resumed"));
+  }
   console.table(rows);
   if (errors.length) throw Error(errors.join("\n"));
 } finally {

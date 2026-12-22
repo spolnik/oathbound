@@ -222,7 +222,8 @@ export function valleyScene(
         new T.Vector3(
           x + r,
           y +
-            ((place.wonder || place.building) && kind !== "C"
+            ((place.wonder || place.building || place.town?.hall) &&
+            kind !== "C"
               ? heightOf(place)
               : r),
           z + 0.17,
@@ -744,9 +745,13 @@ export function valleyScene(
           ? 7.6
           : site?.wonder
             ? 8.6
-            : site?.building === "tower"
-              ? 8.5
-              : 6.4;
+            : site?.town?.hall ||
+                site?.building === "fort" ||
+                site?.building === "council"
+              ? 7.15
+              : site?.building === "tower"
+                ? 8.5
+                : 6.4;
         view.z -= castle
           ? 1.95
           : site?.wonder

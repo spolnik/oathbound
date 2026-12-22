@@ -38,6 +38,7 @@ it("preserves village objectives and permits deployment only after a siege", () 
     finishBattle(w, f);
     expect(daily(w, 0).gold - before.gold).toBeGreaterThanOrEqual(100);
     expect(strongholds(w, 0)).toContain(at);
+    expect(w.map[at].repairsUntil).toBe(w.day + 2);
     expect(threatened(w, at, 1)).toBe(true);
     expect(muster(w, 0, [8], undefined, at)).toBe(true);
     expect(p.companies?.[0].position).toBe(at);

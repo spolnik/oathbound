@@ -87,7 +87,9 @@ export function Menu({ initial }: { initial: Library }) {
       active = false;
     };
   }, [kingdoms, game]);
-  const [wonders, showWonders] = useState(() => location.hash === "#wonders");
+  const [wonders, showWonders] = useState(() =>
+    ["#wonders", "#memorials"].includes(location.hash),
+  );
   const [rowan, showRowan] = useState(() => location.hash === "#rowan");
   const [practice, trySummons] = useState(false);
   const [forge, tryForge] = useState(() =>
@@ -139,7 +141,7 @@ export function Menu({ initial }: { initial: Library }) {
       <Suspense fallback={<div className="realmError">Opening Ironhold…</div>}>
         <WonderTrial
           leave={() => {
-            if (location.hash === "#wonders")
+            if (["#wonders", "#memorials"].includes(location.hash))
               history.replaceState(
                 null,
                 "",

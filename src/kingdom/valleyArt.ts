@@ -909,7 +909,8 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
       else house(x - 0.26, z - 0.43, 0.31);
     }
     if (!placeInfo.wonder) estateYard(place, placeInfo, kind, x, y, z, roof);
-    const poleX = x + (kind === "C" ? 1.01 : 0.64);
+    const poleX =
+      x + (kind === "C" ? 1.01 : placeInfo.town?.hall ? 0.79 : 0.64);
     place("tower", poleX, y + 0.55, z + 0.44, 0.03, 1.24, 0.03, 0x6a4621);
     place("block", poleX + 0.19, y + 1.07, z + 0.44, 0.39, 0.2, 0.043, banner);
   }

@@ -188,11 +188,28 @@ A fight over a holding or a roaming boss raid can wreck its freight house. Watch
 
 On a long ride, the route shows total MP, today's spend, overnight stops and the arrival day. After the first leg you can inspect other places and choose **Resume route** to return to the itinerary. Give the next order after dawn. On delivery day the blue caravan parks beside your castle. Select the castle to check the source, gold and ore. The wagon leaves the next morning.
 
+### Town memorials
+
+Open [Town memorials](http://localhost:5180/#memorials) or choose **Wonders → Explore town memorials**. Pick a realm, switch between ruins, scaffolding and restoration, and turn or zoom the camera. This rehearsal runs in memory and leaves the campaign untouched.
+
+In a campaign, win a siege at a castle town or defend the road back to a village after a raid. Open **3D → Travel guide → Estates**. A damaged hall loses its roof and one turret. The next morning the crane goes up. On the second morning the builders raise the regional memorial. The guide records its dedication and the day the work finished. Inspecting the site costs no MP. Supply and ownership still control its yield. Another raid starts repairs again.
+
+| Realm | Memorial | Silhouette |
+| --- | --- | --- |
+| Ironhold | Crown of the Ford | Gold points over a red circlet and a pennant |
+| Briarwatch | Vigil Bell | A bronze bell beneath a steep purple roof |
+| Frosthaven | Three Beacons | Ice-blue signal fires and snow tiles |
+| Starfall | Evergreen Bough | A sapling beside a double green canopy |
+| Copperhall | Hammer of the Deep | A jewelled hammer and a copper battlement |
+| Emberfen | Ember Chalice | A brazier and two horns of fired clay |
+
+Villages with a quest building or arena keep the landmark and raise the memorial by the road. Active wonders occupy their entire plot. Scouts need current sight to report on foreign repairs.
+
 ### Remaining work
 
 - Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches.
 - Expand settlement activity and seasonal discoveries. Test longer routes under changing weather, shifting blockades and multiple simultaneous caravans.
-- Extend destruction beyond freight houses to larger settlements. Add regional memorials, banners and changing architecture. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
+- Extend reconstruction to capital walls and district buildings after repelled sieges. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 
 ## 32 · Six civilizations
 

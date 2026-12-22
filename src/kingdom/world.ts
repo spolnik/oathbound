@@ -2546,8 +2546,18 @@ function resolveBattle(
     delete w.sides[other(attacker)].destination;
   } else {
     p.position = at;
-    if (v) claim(w, victor, at, type === "neutral");
-    else {
+    if (v) {
+      // A defeated castle town has a broken gate even on the first siege.
+      // Keep field victories separate from clearing neutral quest sites.
+      if (
+        attackingWin &&
+        (type === "neutral" || type === "field") &&
+        v.owner !== victor &&
+        castleTown(w.chapter, at)
+      )
+        v.repairsUntil = w.day + 2;
+      claim(w, victor, at, type === "neutral");
+    } else {
       collect(w, victor, at);
       explore(w, victor);
     }
