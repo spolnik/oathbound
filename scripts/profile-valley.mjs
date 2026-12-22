@@ -107,7 +107,19 @@ try {
       .first()
       .click();
   }
-  await page.evaluate(() => (window.start = performance.now()));
+  // Continue can still be painting the atlas when Playwright starts waiting
+  // for the 3D control. Only the time after the delivered click measures
+  // the transition the player experiences from a responsive map.
+  await page.evaluate(() => {
+    window.start = performance.now();
+    document.addEventListener(
+      "click",
+      () => {
+        window.clicked = performance.now();
+      },
+      { capture: true, once: true },
+    );
+  });
   await click(town || epic ? "Explore in 3D" : "Challenge the court");
   const canvas = page.locator(".valleyWindow canvas[data-valley=ready]");
   await canvas.waitFor({ timeout: 30000 });
@@ -115,8 +127,13 @@ try {
     preset,
     width,
     height,
-    "click to ready ms",
-    await page.evaluate(() => Math.round(performance.now() - window.start)),
+    await page.evaluate(() => {
+      if (!window.clicked) throw Error("The entry click was never delivered");
+      return {
+        waitingForClickMs: Math.round(window.clicked - window.start),
+        clickToReadyMs: Math.round(performance.now() - window.clicked),
+      };
+    }),
   );
   async function sample(view) {
     await page.waitForTimeout(1400);

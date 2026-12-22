@@ -167,7 +167,7 @@ Run `node scripts/profile-valley.mjs Balanced 1366 840 --town` or `node scripts/
 | Performance | Scaffolding | 28 | 111,111 | 15.23 | 33.5 ms |
 | Performance | Restored | 23 | 110,259 | 15.12 | 33.5 ms |
 
-The first click through to the ready canvas took 3,502 ms on Balanced and 3,092 ms on Performance. Each row samples 2.5 seconds of the stationary valley after 1.4 seconds of settling. Buffer requests sum WebGL `bufferData` sizes since the page loaded, counting replacements again and excluding textures and driver allocations. Actual resident memory, physical phones and many simultaneous repairs still need measurement.
+The original town test counted from the request to click through to a ready canvas, including time waiting for the illustrated atlas. It measured 3,502 ms on Balanced and 3,092 ms on Performance. Each row samples 2.5 seconds of the stationary valley after 1.4 seconds of settling. Buffer requests sum WebGL `bufferData` sizes since the page loaded, counting replacements again and excluding textures and driver allocations. Actual resident memory, physical phones and many simultaneous repairs still need measurement.
 
 ### Epic map and council visits
 
@@ -181,4 +181,10 @@ Run `node scripts/profile-valley.mjs Balanced 1366 840 --epic` and `node scripts
 | Balanced, retained | 75 / 0 / 75 | 12.07 / 12.07 MiB | 33.5 ms |
 | Performance, narrow viewport, retained | 75 / 0 / 75 | 10.00 / 10.00 MiB | 33.5 ms |
 
-Each interval covers 2.5 seconds after 1.4 seconds of settling. The first entry took 3.84 seconds in the original Balanced run, 4.31 seconds in the retained run and 3.83 seconds in the narrow run. These single passes measure submissions and cumulative buffer requests. They leave first-entry variance, texture memory, energy use and physical phones unmeasured. The map uses WebGL. WebGPU combat has a separate frame budget.
+Each interval covers 2.5 seconds after 1.4 seconds of settling. The original timer included the browser waiting for the atlas to accept a click. It measured 3.84 seconds in the original Balanced run, 4.31 seconds in the retained run and 3.83 seconds in the narrow run. These single passes measure submissions and cumulative buffer requests. They leave first-entry variance, texture memory, energy use and physical phones unmeasured. The map uses WebGL. WebGPU combat has a separate frame budget.
+
+#### Separating atlas and valley entry
+
+The profiler now timestamps the delivered click. In fresh Edge profiles, Balanced spent 3,794 ms waiting for the click and 1,001 ms between the click and the ready 3D canvas. Performance at phone dimensions took 2,832 ms and 791 ms respectively. The first interval includes Playwright waiting for a usable control. These are local samples, not a measured improvement to loading speed.
+
+A CPU sample during the combined transition showed work in the atlas terrain painter and rider renderer initialization. With the illustrated map settled first, the 3D transition alone took 1,061 ms. Shader program checks dominated the first WebGL frame in that sample. Profile both intervals when changing either renderer.
