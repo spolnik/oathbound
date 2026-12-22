@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { banners } from "../src/kingdom/economy";
+import { supplyRoute } from "../src/kingdom/supply";
+import { riverTrial } from "../src/kingdom/riverTrial";
+import { newCampaign } from "../src/kingdom/grandKingdoms";
+import { courtObjective, courtSteps } from "../src/kingdom/frontier";
+import { key } from "../src/kingdom/pacts";
+import { charterWar } from "../src/kingdom/renown";
 import { randomFor } from "../src/kingdom/land";
 import { campaign, production, type Side } from "../src/kingdom/realms";
 import {
@@ -22,6 +28,11 @@ import {
   tribute,
   wonderDawn,
   wonderOf,
+  wonderPlan,
+  wonderCut,
+  wonderIntercepts,
+  worksRoad,
+  commissionWonder,
   wonderWar,
 } from "../src/kingdom/wonders";
 import {
@@ -63,10 +74,15 @@ test("Classic keeps the second day muster, then marches every day", () => {
     );
   }
 });
-test("A Classic wonder cannot replace a regional campaign or an independent court victory", () => {
+test("Duel and expanded maps offer wonders outside the frontier contest and reversed campaign", () => {
   expect(wonderWar(startWorld(2, false, false, undefined, "", 2, true))).toBe(
-    false,
+    true,
   );
+  expect(
+    wonderWar(
+      startWorld(2, false, false, undefined, "", 2, true, "downs", true),
+    ),
+  ).toBe(false);
   expect(wonderWar(startWorld(1, false, false, undefined, "", 4))).toBe(false);
   const { w, p, at } = setup();
   const inland = w.map.findIndex(
@@ -219,3 +235,240 @@ test("Each house has distinct geometry and its parts fit inside the site at ever
     }
   expect(forms.size).toBe(banners.length);
 });
+
+function expanded(
+  side: Side = 0,
+  chapter = 0,
+  epic?: "downs" | "crags" | "wilds",
+  renown = false,
+) {
+  const w = startWorld(
+    chapter,
+    false,
+    false,
+    "elf",
+    "Fairwater",
+    2,
+    true,
+    epic,
+  );
+  if (renown) charterWar(w);
+  const p = w.sides[side];
+  w.day = 97;
+  p.castleTier = 3;
+  p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.society!.charge = 16;
+  p.society!.tradition = { path: "civic", rank: 2 };
+  p.save.gold = 1600;
+  p.wins = siegeWins(w, side);
+  p.seen = w.map.map((_, i) => i);
+  w.map.forEach((v, i) => {
+    if (production[v.kind]) v.owner = side;
+    if (v.kind !== "C") v.next = 150;
+    if (v.kind === campaign[chapter].aim) p.seals.push(i);
+  });
+  if (w.bells) w.bells.rescued = w.bells.shrines.slice(0, 2);
+  if (w.winter) {
+    w.winter.cracks = [1, 1];
+    if (side) {
+      w.map[19].owner = 1;
+      w.winter.camps = { 19: 80 };
+    }
+  }
+  if (w.emerald) {
+    if (side) w.map[9].owner = 1;
+    else for (const road of w.emerald.roads) road.oath = "Cut";
+  }
+  if (w.karth) w.karth.cannon = true;
+  if (w.cinder) {
+    w.cinder.crown = 200;
+    w.cinder.voices = 200;
+    w.cinder.bonds = [{ fate: "Freed" }, { fate: "Slain" }];
+  }
+  return w;
+}
+
+for (const chapter of [0, 1, 2, 3, 4, 5])
+  test(
+    "Both crowns can defend a river wonder in expanded chapter " +
+      (chapter + 1),
+    () => {
+      for (const epic of [undefined, "downs", "crags", "wilds"] as const)
+        for (const side of [0, 1] as const) {
+          const w = expanded(side, chapter, epic);
+          const plan = wonderPlan(w, side);
+          expect(plan.siege, chapter + " " + epic + " " + side).toBe(true);
+          expect(
+            plan.plots.length,
+            chapter + " " + epic + " " + side,
+          ).toBeGreaterThan(0);
+          for (const i of plan.plots) {
+            expect(w.map[i].x).toBeGreaterThanOrEqual(6);
+            expect(w.map[i].x).toBeLessThanOrEqual(9);
+            expect(w.road?.seats ?? []).not.toContain(i);
+          }
+          if (side) commissionWonder(w, side);
+          else expect(raiseWonder(w, side, plan.plots[0])).toBe(true);
+          expect(w.wonder?.side).toBe(side);
+          w.day += side;
+          for (let d = 0; d < 7; d++) {
+            expect(w.winner).toBeUndefined();
+            w.day++;
+            wonderDawn(w);
+          }
+          expect(w.winner).toBe(side);
+        }
+    },
+    20000,
+  );
+
+test("Renown keeps an unreachable wonder off the board for either builder", () => {
+  for (const side of [0, 1] as const) {
+    const w = expanded(side, 0, undefined, true);
+    const p = w.sides[side];
+    w.renown![side].opened = [1, 8, 17, 28, 40];
+    const site = wonderPlan(w, side).estates[0];
+    expect(raiseWonder(w, side, site)).toBe(false);
+    expect(p.save.gold).toBe(1600);
+    w.renown![other(side)].opened = [1, 8, 17];
+    const [at] = wonderPlan(w, side).plots;
+    expect(raiseWonder(w, side, at)).toBe(true);
+  }
+});
+test("A cut road pauses the final dawn, survives archiving and resumes when the road reopens", async () => {
+  const w = expanded();
+  const at = wonderPlan(w, 0).plots[0];
+  const roads = w.map[at].links;
+  const previous = roads.map((id) => w.map[id].owner);
+  const block = () => roads.forEach((id) => (w.map[id].owner = 1));
+  const free = () => roads.forEach((id, i) => (w.map[id].owner = previous[i]));
+  block();
+  expect(raiseWonder(w, 0, at)).toBe(false);
+  free();
+  expect(worksRoad(w, at)?.path.length).toBeGreaterThan(0);
+  expect(raiseWonder(w, 0, at)).toBe(true);
+  block();
+  expect(wonderCut(w)).toBe(true);
+  expect(worksRoad(w, at)?.cut).toBe(true);
+  w.day += 7;
+  wonderDawn(w);
+  expect(w.winner).toBeUndefined();
+  expect(w.wonder?.dawn).toBe(w.day + 1);
+  const restored = (
+    await readBookmark(await encodeBookmark(snapshot(w, "Cut road")))
+  ).world;
+  expect(wonderCut(restored)).toBe(true);
+  for (const [i, id] of roads.entries()) restored.map[id].owner = previous[i];
+  restored.day++;
+  wonderDawn(restored);
+  expect(restored.winner).toBe(0);
+  expect(restored.wonder?.complete).toBe(true);
+});
+
+test("Only a visible chokepoint can be offered as a cut, and a detour removes it", () => {
+  for (const s of [0, 1] as const) {
+    const w = expanded(s);
+    const enemy = other(s),
+      scout = w.sides[enemy];
+    const lines = navigation(w, s).supply;
+    const at = wonderPlan(w, s).plots.find((id) => {
+      const road = supplyRoute(lines, id);
+      const prev = road.at(-2)!;
+      return production[w.map[prev].kind] && w.map[id].links.length > 1;
+    })!;
+    const stop = supplyRoute(lines, at).at(-2)!;
+    expect(raiseWonder(w, s, at)).toBe(true);
+    const links = w.map[at].links.filter((i) => i !== stop);
+    const owners = links.map((i) => w.map[i].owner);
+    links.forEach((id) => (w.map[id].owner = enemy));
+    expect(wonderIntercepts(w, enemy)).toEqual([]);
+    scout.seen.push(stop);
+    const b = navigation(w, s).board;
+    scout.position = b.ids[b.at(stop) + 1];
+    expect(wonderIntercepts(w, enemy)).toContain(stop);
+    expect(wonderIntercepts(w, s)).toEqual([]);
+    const previous = w.map[stop].owner;
+    w.map[stop].owner = enemy;
+    expect(wonderCut(w)).toBe(true);
+    links.forEach((id, i) => (w.map[id].owner = owners[i]));
+    expect(wonderCut(w)).toBe(false);
+    w.map[stop].owner = previous;
+    expect(wonderIntercepts(w, enemy)).not.toContain(stop);
+  }
+});
+
+test("Rival morning after the order never consumes a defender reply, even during a blockade", () => {
+  const w = expanded(1);
+  const at = wonderPlan(w, 1).plots[0];
+  expect(raiseWonder(w, 1, at)).toBe(true);
+  for (const id of w.map[at].links) w.map[id].owner = 0;
+  for (let d = 0; d < 3; d++) {
+    w.day++;
+    wonderDawn(w);
+    expect(w.wonder!.dawn - w.day).toBe(7);
+  }
+});
+test("A Grand assault on the final day cancels a player wonder at the site", () => {
+  const w = expanded();
+  const at = wonderPlan(w, 0).plots.find((i) => w.map[i].kind !== "T")!;
+  expect(raiseWonder(w, 0, at)).toBe(true);
+  const r = w.sides[1];
+  w.day = w.wonder!.dawn - 1;
+  const b = navigation(w, 1).board;
+  r.position = b.ids[b.at(at) + 1];
+  r.moves = 3;
+  r.seen = w.map.map((_, i) => i);
+  endDay(w);
+  expect(w.map[at].owner).toBe(1);
+  expect(w.wonder).toBeUndefined();
+  expect(w.winner).toBeUndefined();
+});
+
+test("Quick Start courts respect treaties, then destroy rival works by taking the estate", () => {
+  const w = newCampaign(0, "grand", false, "Fairwater");
+  expect(w.sides).toHaveLength(4);
+  expect(wonderWar(w)).toBe(true);
+  w.day = 36;
+  const p = w.sides[0];
+  p.castleTier = 3;
+  p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.society!.charge = 16;
+  p.society!.tradition = { path: "civic", rank: 2 };
+  p.save.gold = 1600;
+  p.seen = w.map.map((_, i) => i);
+  for (const r of w.renown!) r.opened = [1, 6, 15, 23, 32];
+  w.map.forEach((v) => {
+    if (production[v.kind] && v.owner === null) v.owner = 0;
+    if (v.kind !== "C") v.next = 80;
+  });
+  const at = wonderPlan(w, 0).plots.find(
+    (id) => w.map[id].x < 8 && w.map[id].links.some((j) => w.map[j].x < 8),
+  )!;
+  expect(raiseWonder(w, 0, at)).toBe(true);
+  const court = w.sides[2];
+  court.position = w.map[at].links.find((id) => w.map[id].x < 8)!;
+  for (const status of ["Truce", "Alliance", "Neutral", "War"] as const) {
+    w.council!.pacts[key(0, 2)] = { status, since: 35 };
+    expect(courtObjective(w, 2)).toBe(status === "War" ? at : undefined);
+  }
+  w.council!.queue = [2];
+  const turns = [...courtSteps(w, () => {})];
+  expect(turns[0].action).toContain("Grand Cathedral");
+  expect(w.map[at].owner).toBe(2);
+  expect(w.wonder).toBeUndefined();
+  expect(w.log[0]).toContain("is lost");
+});
+
+test("River trial · both sides have seven turns, a supplied estate and a crossable route", () => {
+  for (const house of banners)
+    for (const side of [0, 1] as const) {
+      const w = riverTrial(house, side);
+      expect(w.wonder!.dawn).toBe(43);
+      expect(wonderCut(w)).toBe(false);
+      expect(w.sides[side].society!.house).toBe(house);
+      const nav = navigation(w, other(side));
+      const trip = nav.plan(w.wonder!.at);
+      expect(w.sides[0].save.gear.every((g) => g.owner !== null)).toBe(true);
+      expect(trip?.days).toBeLessThan(7);
+    }
+}, 15000);

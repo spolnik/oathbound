@@ -407,12 +407,14 @@ const tabs = [
 ] as const;
 export function Realm({
   trial = false,
+  river,
   w,
   commit,
   back,
   openDynasty,
 }: {
   trial?: boolean;
+  river?: 0 | 1;
   openDynasty: () => void;
   w: World;
   commit: (world: World) => void;
@@ -520,7 +522,7 @@ export function Realm({
     }
   }
   const [plan, changePlan] = useState<CityPlan>();
-  const [valley, setValley] = useState(false);
+  const [valley, setValley] = useState(river !== undefined);
   const MapView = valley ? ValleyMap : Atlas;
   const renownPage = useRef<((i: number) => void) | null>(null);
   const [journey, ride] = useState<Journey & { contact?: number }>();
@@ -788,13 +790,15 @@ export function Realm({
                     : w.winner !== undefined && w.winner >= 2
                       ? nameOf(w, w.winner) + " has claimed the frontier."
                       : w.winner === 1
-                        ? w.marches?.winner === 1
-                          ? "Four frontier keeps have sworn to your rival."
-                          : w.road?.ending === "Surrender"
-                            ? "Your relief company has fallen. Ironhold surrenders."
-                            : w.road?.ending === "Coronation"
-                              ? "The council has crowned your rival."
-                              : "The rival army has claimed your capital."
+                        ? w.wonder?.complete
+                          ? "The rival completed the " + wonderOf(w, 1)[0] + "."
+                          : w.marches?.winner === 1
+                            ? "Four frontier keeps have sworn to your rival."
+                            : w.road?.ending === "Surrender"
+                              ? "Your relief company has fallen. Ironhold surrenders."
+                              : w.road?.ending === "Coronation"
+                                ? "The council has crowned your rival."
+                                : "The rival army has claimed your capital."
                         : pending?.type === "last"
                           ? "The gates have fallen. Your marching party returns to defend the keep."
                           : reward?.routed
@@ -879,9 +883,11 @@ export function Realm({
                   ? w.road?.terms === "unsigned"
                     ? "Negotiate peace"
                     : "End campaign"
-                  : w.depths?.party
-                    ? "Return underground"
-                    : "Return to map"}
+                  : river !== undefined && !w.wonder
+                    ? "Finish trial"
+                    : w.depths?.party
+                      ? "Return underground"
+                      : "Return to map"}
             </button>
             {!pending && !w.depths?.party && w.winner === undefined && loot && (
               <button
@@ -995,6 +1001,33 @@ export function Realm({
       }
     />
   );
+  if (river !== undefined && !w.wonder && w.winner === undefined)
+    return (
+      <main
+        className="warEnd"
+        style={{
+          backgroundImage:
+            "linear-gradient(#06091266,#060912ee),url(/" +
+            scenery[0] +
+            ".webp)",
+        }}
+      >
+        <Crown size={58} />
+        <small>Ironhold · Day {w.day}</small>
+        <h1>
+          {river === 1
+            ? "The rival’s works have fallen"
+            : "The works have fallen"}
+        </h1>
+        <p>
+          {w.log.find((line) => line.includes(" is lost.")) ??
+            "The estate changed hands before the last dawn."}
+        </p>
+        <button className="primary" onClick={back}>
+          Return to wonders
+        </button>
+      </main>
+    );
   if (w.winner === 0 && w.road?.terms === "unsigned")
     return <PeaceConference w={w} edit={edit} />;
   if (w.winner !== undefined)
@@ -1084,7 +1117,7 @@ export function Realm({
         {w.winner === 0 && (
           <div className="honours">{honours(w).join(" · ")}</div>
         )}
-        {w.winner === 0 && (
+        {w.winner === 0 && river === undefined && (
           <button className="secondary" onClick={openDynasty}>
             <BookOpen size={16} /> Open dynasty chronicle
           </button>
@@ -1093,7 +1126,7 @@ export function Realm({
         <RegionEnding w={w} />
         <MusterRoll w={w} />
         <button className="primary" onClick={back}>
-          Campaigns
+          {river === undefined ? "Campaigns" : "Return to wonders"}
         </button>
         <VersionNotice />
       </main>
@@ -1131,10 +1164,14 @@ export function Realm({
       {turn && <TurnBanner w={w} phase={turn.phase} />}
       <div aria-busy={!!turn} inert={party || !!council || !!journey || !!turn}>
         <header>
-          <button className="realmBack" onClick={back} aria-label="Campaigns">
+          <button
+            className="realmBack"
+            onClick={back}
+            aria-label={river === undefined ? "Campaigns" : "Exit trial"}
+          >
             <ArrowLeft size={17} />
             <img src="/crest.svg" alt="" />
-            Kingdoms
+            {river === undefined ? "Kingdoms" : "Exit trial"}
           </button>
           <nav>
             {tabs.map(([t, Symbol]) => (

@@ -240,14 +240,20 @@ Orders include allies from other houses. The starting company still comes from t
 
 ### Wonders of the river
 
-[Preview the seven wonders](http://localhost:5181/scripts/wonders.html) without opening a campaign. Choose a faction and a chapter, drag the day slider, rotate the valley and play the final scene. The preview uses the same construction geometry, narration and character dialogue as the game.
+Choose **Wonders** on the main menu or [open the practice map](http://localhost:5180/#wonders). Pick one of seven factions, drag the construction slider, rotate the valley and listen to the ending. **Defend** gives you the selected wonder. **Raid** gives it to Darius. Both use a borrowed army and a four-kingdom Ironhold map on day 36. They run in memory. Exit trial returns to the showcase and leaves campaigns untouched.
 
-In a **Classic** duel with two rulers, open **Realm → Wonder victory**. This option is available across all six chapters. Grand, Epic, the Royal Dominion, the reversed campaign and extra courts retain their existing endings.
+For a real campaign open **Realm → Wonder victory** in any of the six chapters. Both primary rulers can build in Classic duels, Wars of Renown, Grand including Quick Start, and Epic with **Campaign or river wonder**. The Epic four-keep contest, reversed campaign and smaller Classic maps with extra courts keep their existing objectives. The [development preview](http://localhost:5181/scripts/wonders.html) also lets you switch chapters.
 
-1. Complete a Stone citadel, choose either specialization and meet the chapter's siege requirements. Scout the central river and take a producing estate in one of the three middle columns. The site selector shows eligible holdings, or scouted candidates if you have none.
+1. Complete a Stone citadel, choose either specialization and meet the chapter's siege requirements. Scout the central river and take a producing estate. Classic uses the three middle columns. Grand and Epic use the riverbanks and adjacent columns in the original valley, excluding council seats and independent capitals. Reputation campaigns require both rulers to have opened the site's region. The selector lists eligible holdings and helps locate candidates.
 2. Select your site and spend 1,000 gold and 12 of your faction resource. Only one wonder can be under construction. The public announcement marks that estate for both armies. Other troops remain subject to normal sight rules.
 3. Defend it for seven opposing turns. Select the countdown to locate the works on either map. In **3D**, use **Inspect wonder** for a close view of the rising structures and their crews. The enemy can capture the site to destroy the project, even on the last day. Both rulers can still win by taking the opposing capital.
-4. At the final dawn the builder wins. The winning player earns the wonder's name in the campaign record. Replay the ending from the story shelf.
+4. On Grand and Epic maps, keep the freight road to the capital open. Each dawn without supplies delays construction by one day. The seven progress marks retain the work already done. In Realm, inspect the last known stops or locate a visible obstruction. When opposing a project, scout the roads. A suggested blockade site only appears in current sight when occupying it would sever **every** route. A second rival company can pursue the same tactic.
+5. Check the hostile courts named in Realm. They can march against the works, fight guards or capture the site outright. Alliances and truces still apply. These courts cannot commission their own wonder.
+6. At the final dawn the builder wins. The winning player earns the wonder's name in the campaign record. Replay the ending from the story shelf.
+
+The practice map starts with opened crossings and two late-game armies. The defenders have Seraph, upgraded weapons and signets to survive repeated assaults. Raiders start closer to the crossing. Select the countdown to locate the works. The trial uses normal combat and movement rules. Capturing the site ends this exercise. In a campaign, capture ends only the construction project.
+
+`npx vitest run tests/wonders.test.ts tests/riverTrial.test.ts` exercises both builders in six campaign chapters on Grand and three Epic layouts, the seven dawns, interception, treaties and scripted trial outcomes. The campaign checks use prepared late-war positions. They do not measure how frequently either crown can afford a wonder from a fresh start. `npx playwright test e2e/wonders.spec.ts e2e/riverTrial.spec.ts` covers the visual tour, orders, reload, supply indicators, campaign isolation and fallback to the painted map.
 
 The Humans build the Grand Cathedral, Elves the World Tree, Dwarves the Eternal Forge, Goblins the Mechanical Colossus, Hobgoblins the Crimson Citadel, Undead the Necropolis and Elementals the Storm Spire. Each has a separate 3D design, seal and voiced ending. All share the same construction rules.
 

@@ -2,7 +2,7 @@ import { RowanTrial } from "./kingdom/RowanTrial";
 import { ForgeTrial } from "./ForgeTrial";
 import { VaultTrial } from "./VaultTrial";
 import { DisplayOptions } from "./DisplayOptions";
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { VersionNotice } from "./VersionNotice";
 import { Kingdoms } from "./kingdom/Kingdoms";
 import { Sound } from "./Sound";
@@ -12,6 +12,7 @@ import {
   ChevronRight,
   BookOpen,
   Anvil,
+  Landmark,
   Images,
   Sparkles,
   Plus,
@@ -64,6 +65,7 @@ function Summary({ slot }: { slot: Slot }) {
   );
 }
 type Library = Awaited<ReturnType<typeof library>>;
+const WonderTrial = lazy(() => import("./kingdom/WonderTrial"));
 export function Menu({ initial }: { initial: Library }) {
   const [{ saves, current }, setLibrary] = useState(initial);
   const [game, play] = useState<Save>();
@@ -85,6 +87,7 @@ export function Menu({ initial }: { initial: Library }) {
       active = false;
     };
   }, [kingdoms, game]);
+  const [wonders, showWonders] = useState(() => location.hash === "#wonders");
   const [rowan, showRowan] = useState(() => location.hash === "#rowan");
   const [practice, trySummons] = useState(false);
   const [forge, tryForge] = useState(() =>
@@ -130,6 +133,22 @@ export function Menu({ initial }: { initial: Library }) {
           tryForge(false);
         }}
       />
+    );
+  if (wonders)
+    return (
+      <Suspense fallback={<div className="realmError">Opening Ironhold…</div>}>
+        <WonderTrial
+          leave={() => {
+            if (location.hash === "#wonders")
+              history.replaceState(
+                null,
+                "",
+                location.pathname + location.search,
+              );
+            showWonders(false);
+          }}
+        />
+      </Suspense>
     );
   if (rowan)
     return (
@@ -276,6 +295,9 @@ export function Menu({ initial }: { initial: Library }) {
               </button>
               <button onClick={() => tryForge(true)} disabled={busy}>
                 <Anvil size={15} /> Try forging
+              </button>
+              <button onClick={() => showWonders(true)} disabled={busy}>
+                <Landmark size={15} /> Wonders
               </button>
               <span>Adventure</span>
               {current && (

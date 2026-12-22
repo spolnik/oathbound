@@ -142,3 +142,36 @@
     width: 100%;
   }
 }
+
+.wonderRoute {
+  border-top: 1px solid #deb67652;
+  padding-top: 10px;
+  margin-top: 12px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.wonderRoute b {
+  color: #87dfc2;
+}
+.wonderRoute span {
+  color: #ddd1be;
+}
+.wonderRoute button {
+  padding: 7px;
+  min-height: 36px;
+  font-size: 12px;
+}
+.wonderRoute[data-cut="true"] b,
+.warOrders .wonderClock[data-cut="true"] b {
+  color: #ffb379;
+}
+.wonderPanel .wonderEnemies {
+  color: #ffba97;
+  font-size: 13px;
+}
+.wonderEnemies svg {
+  vertical-align: middle;
+}

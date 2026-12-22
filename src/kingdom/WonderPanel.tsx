@@ -1,3 +1,4 @@
+import { hostile, nameOf } from "./diplomacy";
 import { useState } from "react";
 import { Check, Crosshair, Crown, MapPin, Shield, Swords } from "lucide-react";
 import { houses, readSociety, type House } from "./economy";
@@ -10,6 +11,9 @@ import {
   raiseWonder,
   tribute,
   wonderOf,
+  wonderCut,
+  worksRoad,
+  wonderIntercepts,
   wonderPlan,
   wonderWar,
 } from "./wonders";
@@ -88,26 +92,38 @@ export function WonderClock({
         <span>
           <b>Raise the {wonderOf(w, 0)[0]}</b>
           <br />
-          Win by holding a river estate for seven turns
+          {w.grand
+            ? "Win after seven supplied dawns"
+            : "Win by holding a river estate for seven turns"}
         </span>
       </button>
     );
   }
+  const cut = wonderCut(w);
   const [name] = wonderOf(w, a.side),
     days = a.dawn - w.day;
   return (
     <button
       className="wonderClock"
       data-rival={!!a.side}
+      data-cut={cut}
       onClick={() => locate(a.at)}
     >
       {a.side ? <Swords size={19} /> : <Shield size={19} />}
       <span>
         <b>
-          {name} · {days}d left
+          {name} · {cut ? "Road cut" : days + "d left"}
         </b>
         <br />
-        {a.side ? "Capture" : "Defend"} {w.map[a.at].name} before day {a.dawn}
+        {cut
+          ? a.side
+            ? "Keep the road closed"
+            : "Restore supplies"
+          : a.side
+            ? "Capture"
+            : "Defend"}{" "}
+        · {w.map[a.at].name}{" "}
+        {cut ? "· " + days + "d of work left" : "before day " + a.dawn}
       </span>
       <Crosshair size={16} />
     </button>
@@ -126,21 +142,33 @@ export function WonderPanel({
     e = readSociety(w, s),
     house = e.house;
   const [name, legend] = wonderOf(w, s);
+  const enemies = w.sides.flatMap((lord, i) =>
+    lord.court && !lord.court.fallen && hostile(w, i, s) ? [nameOf(w, i)] : [],
+  );
   const plan = wonderPlan(w, 0),
     { plots } = plan;
   const known = plots.length
     ? plots
-    : w.map.flatMap((_, i) =>
-        frontierEstate(w, i) && w.sides[0].seen.includes(i) ? [i] : [],
-      );
+    : plan.open.length
+      ? plan.open
+      : plan.estates.length
+        ? plan.estates
+        : w.map.flatMap((_, i) =>
+            frontierEstate(w, i) && w.sides[0].seen.includes(i) ? [i] : [],
+          );
   const at =
     a?.at ??
     (chosen !== undefined && known.includes(chosen) ? chosen : known[0]);
+  const road = worksRoad(w, at);
+  const intercepts = wonderIntercepts(w, 0);
+  const cut = a ? wonderCut(w) : false;
   const needs = [
     [plan.tier, "Stone citadel"],
     [plan.rank, "Specialization"],
     [plan.siege, "Siege unlocked"],
-    [plots.length > 0, "River estate"],
+    [plan.estates.length > 0, "River estate"],
+    ...(w.renown ? [[plan.open.length > 0, "Both borders open"] as const] : []),
+    ...(w.grand ? [[!!plots.length, "Supply road"] as const] : []),
   ] as const;
   const price =
     tribute.gold.toLocaleString("en-US") +
@@ -166,15 +194,34 @@ export function WonderPanel({
         </small>
         <h2>{name}</h2>
         <p>{legend}</p>
+        {enemies.length > 0 && (
+          <p className="wonderEnemies">
+            <Swords size={14} /> Hostile courts can attack the works ·{" "}
+            {enemies.join(" · ")}
+          </p>
+        )}
         {a ? (
           <>
-            <p>
-              <strong>
-                {a.side ? "Your rival wins" : "You win"} on day {a.dawn}
-              </strong>{" "}
-              if {w.map[at].name} holds. Capturing the site destroys the
-              project.
-            </p>
+            {cut ? (
+              <p>
+                <strong>
+                  Construction stalled · {a.dawn - w.day} dawns left.
+                </strong>{" "}
+                {a.side
+                  ? "Keep the road cut to delay the rival or capture the site to destroy the works."
+                  : "Reopen the supply road before dawn to keep building. Progress is safe while you hold the site."}
+              </p>
+            ) : (
+              <p>
+                <strong>
+                  {a.side ? "Your rival wins" : "You win"} on day {a.dawn}
+                </strong>{" "}
+                if {w.map[at].name} holds{w.grand ? " and stays supplied" : ""}.
+                Capturing the site destroys the project.
+                {w.grand &&
+                  " Each dawn without supplies delays the work by one day."}
+              </p>
+            )}
             <div className="wonderDays">
               {Array.from({ length: duration }, (_, i) => (
                 <i key={i} data-built={i < duration - (a.dawn - w.day)} />
@@ -196,14 +243,20 @@ export function WonderPanel({
               ))}
             </div>
             <p>
-              Hold an estate along the central river for seven enemy turns to
-              win. Both armies see the site. Capture destroys all progress.
+              {w.grand
+                ? "Keep a river estate connected to your capital for seven dawns. A cut road pauses work."
+                : "Hold an estate along the central river for seven enemy turns to win."}{" "}
+              Both armies see the site. Capture destroys all progress.
             </p>
             {!plots.length && (
               <p>
-                {known.length
-                  ? "Capture one of these estates to build here."
-                  : "Scout the estates near a crossing to find a site."}
+                {plan.estates.length
+                  ? !plan.open.length
+                    ? "Both rulers must unlock the site's reputation region before construction can start."
+                    : "Restore the road to an estate that both rulers can reach."
+                  : known.length
+                    ? "Capture one of these estates to build here."
+                    : "Scout the estates near a crossing to find a site."}
               </p>
             )}
             <div className="wonderOrder">
@@ -260,6 +313,49 @@ export function WonderPanel({
               </p>
             )}
           </>
+        )}
+        {w.grand && a?.side === 1 && !cut && (
+          <div className="wonderRoute" data-cut="true">
+            <b>Cut the rival’s supply road</b>
+            <span>
+              {intercepts.length
+                ? "Hold one of these estates at dawn to halt construction."
+                : "No single estate in sight can stop supplies. Scout the river roads or capture the works."}
+            </span>
+            {intercepts.map((id) => (
+              <button key={id} onClick={() => locate(id)}>
+                <Crosshair size={13} />
+                {w.map[id].name}
+              </button>
+            ))}
+          </div>
+        )}
+        {road && (
+          <div className="wonderRoute" data-cut={road.cut}>
+            <b>{road.cut ? "Supply road cut" : "Supply road open"}</b>
+            {road.cut ? (
+              road.block ? (
+                <button onClick={() => locate(road.block!.at)}>
+                  <Crosshair size={14} />
+                  Find {road.block.reason.toLowerCase()}
+                </button>
+              ) : (
+                <span>Scout the road to find the obstruction.</span>
+              )
+            ) : (
+              road.path.length > 0 && (
+                <>
+                  <span>Inspect the last stops before the works</span>
+                  {road.path.slice(-3).map((id) => (
+                    <button key={id} onClick={() => locate(id)}>
+                      <MapPin size={13} />
+                      {w.map[id].name}
+                    </button>
+                  ))}
+                </>
+              )
+            )}
+          </div>
         )}
       </div>
     </section>

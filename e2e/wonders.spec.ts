@@ -1,13 +1,34 @@
 import { test, expect, type Page } from "@playwright/test";
 import { seedWorld } from "./seedKingdom";
 import { emptyBook, startWorld, siegeWins } from "../src/kingdom/world";
-import { frontierEstate, raiseWonder } from "../src/kingdom/wonders";
+import {
+  frontierEstate,
+  raiseWonder,
+  wonderPlan,
+} from "../src/kingdom/wonders";
+import { charterWar } from "../src/kingdom/renown";
 import { production } from "../src/kingdom/realms";
 
-function lateWar(side: 0 | 1 = 0) {
+function lateWar(side: 0 | 1 = 0, grand = false, courts = false) {
   const book = emptyBook(),
-    w = startWorld(0, false, false, "hobgoblin"),
+    w = startWorld(
+      0,
+      false,
+      false,
+      "hobgoblin",
+      grand ? "Fairwater" : "",
+      courts ? 4 : 2,
+      grand,
+    ),
     p = w.sides[side];
+  if (courts) {
+    charterWar(w);
+    for (const r of w.renown!) {
+      r.opened = [1, 6, 15, 23, 32];
+      r.announced = 5;
+    }
+    w.council!.pacts["0-2"] = { status: "War", since: 21 };
+  }
   p.castleTier = 3;
   p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   p.society!.charge = 16;
@@ -16,10 +37,16 @@ function lateWar(side: 0 | 1 = 0) {
   p.wins = siegeWins(w, side);
   p.seen = w.map.map((_, i) => i);
   w.map.forEach((v, i) => {
-    if (production[v.kind]) v.owner = side;
+    if (production[v.kind] && v.owner === null) v.owner = side;
     if (v.kind === "V") p.seals.push(i);
   });
-  const at = w.map.findIndex((_, i) => frontierEstate(w, i));
+  if (grand) {
+    w.day = 36;
+    for (const v of w.map) if (v.kind !== "C") v.next = 100;
+  }
+  const at = grand
+    ? wonderPlan(w, side).plots[0]
+    : w.map.findIndex((_, i) => frontierEstate(w, i));
   book.games[0] = w;
   return { book, w, at };
 }
@@ -305,3 +332,63 @@ test("Visiting the wonder preview from a saved map leaves the campaign unchanged
     "Raise the Crimson Citadel",
   );
 });
+
+for (const cut of [false, true])
+  test(
+    "Grand wonder · " +
+      (cut ? "blocked freight" : "supply road and victory bid"),
+    async ({ page }) => {
+      test.setTimeout(52000);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      const { w, book, at } = lateWar(0, true, !cut);
+      if (cut) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        expect(raiseWonder(w, 0, at)).toBe(true);
+        for (const id of w.map[at].links) w.map[id].owner = 1;
+      }
+      await seedWorld(page, book);
+      await click(page, "Kingdoms");
+      await click(page, "Resume · Day 36");
+      const panel = page.locator(".wonderPanel");
+      if (cut) {
+        await expect(page.locator(".wonderClock")).toContainText("Road cut");
+        await click(page, "Realm");
+        await expect(panel).toContainText("Construction stalled");
+        await expect(panel).toContainText("Supply road cut");
+      } else {
+        await click(page, /Raise the Crimson Citadel/);
+        await expect(panel).toContainText("Supply road open");
+        await expect(panel).toContainText("Hostile courts");
+        await click(page, /Raise ·/);
+        await click(page, /Confirm · 1,000/);
+        await expect(panel).toContainText("You win on day 43");
+        await expect(
+          panel.locator(".wonderRoute button").first(),
+        ).toBeVisible();
+      }
+      await panel.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(380);
+      await page.screenshot({
+        path: ".cache/river" + (cut ? "Cut" : "Works") + ".jpg",
+        quality: 94,
+      });
+      expect(
+        await page
+          .locator(".civic")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+      await panel
+        .getByRole("button", { name: "Defend " + w.map[at].name })
+        .click();
+      await expect(page.locator(".wonderMark")).toContainText(
+        cut ? "Road cut" : "7d",
+      );
+      await click(page, "Explore in 3D");
+      await expect(page.locator("[data-wonder=true]")).toContainText(
+        cut ? "Road cut" : "Wonder · 7d",
+        { timeout: 17000 },
+      );
+      expect(errors).toEqual([]);
+    },
+  );

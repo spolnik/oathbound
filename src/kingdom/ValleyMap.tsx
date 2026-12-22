@@ -1,3 +1,4 @@
+import { wonderCut } from "./wonders";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
@@ -308,7 +309,10 @@ export function ValleyMap(
                     <Castle size={13} />
                   ) : null}
                   {w.wonder?.at === id && (
-                    <strong>Wonder · {w.wonder.dawn - w.day}d</strong>
+                    <strong>
+                      Wonder ·{" "}
+                      {wonderCut(w) ? "Road cut" : w.wonder.dawn - w.day + "d"}
+                    </strong>
                   )}
                   <span>{site.kind === "C" ? locationName(w, id) : label}</span>
                 </button>

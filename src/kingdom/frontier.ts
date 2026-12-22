@@ -1,3 +1,4 @@
+import { contestWonder, wonderOf } from "./wonders";
 import type { World, Challenge, Spoils } from "./world";
 import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
@@ -105,6 +106,7 @@ function seize(w: World, side: number, id: number, notify: Announce) {
     );
   }
   v.owner = side;
+  contestWonder(w);
   delete v.trap;
   delete v.fortified;
   notify(nameOf(w, side) + " claimed " + v.name + ".");
@@ -219,7 +221,11 @@ function courtCanMarch(w: World, i: number) {
 export function courtObjective(w: World, i: number) {
   const c = w.marches,
     p = w.sides[i];
-  if (!c || !p.court || p.court.fallen) return;
+  if (!p.court || p.court.fallen) return;
+  const target = w.wonder;
+  if (target && !target.complete && hostile(w, i, target.side))
+    return roadToObjective(w, i, new Set([target.at]));
+  if (!c) return;
   const leader = frontierLeader(w);
   if (leader === i) return;
   const strength =
@@ -235,7 +241,11 @@ export function courtObjective(w: World, i: number) {
       );
     }),
   );
+  return roadToObjective(w, i, goals);
+}
+function roadToObjective(w: World, i: number, goals: Set<number>) {
   if (!goals.size) return;
+  const p = w.sides[i];
   const queue = [p.position],
     first = new Map([[p.position, p.position]]);
   for (const from of queue) {
@@ -304,7 +314,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
         );
         if (!crossing || !openPass(w, crossing[0])) return [];
         if (!w.clearedSites?.[crossing[0]]) {
-          if (!w.marches || objective !== j) return [];
+          if ((!w.marches && !w.wonder) || objective !== j) return [];
           bridge = crossing[0];
         }
       }
@@ -484,7 +494,9 @@ export function* courtSteps(w: World, notify: Announce) {
         : w.marches && keepCount(w, side) >= 4 && p.wins >= courtWins
           ? "Guarding four keeps"
           : courtObjective(w, side) !== undefined
-            ? "Marching for the frontier"
+            ? w.wonder
+              ? "Marching on the " + wonderOf(w, w.wonder.side)[0]
+              : "Marching for the frontier"
             : "Issuing orders",
     };
     borderTurn(w, side, notify);

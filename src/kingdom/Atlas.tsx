@@ -1,3 +1,4 @@
+import { wonderCut } from "./wonders";
 import { crises, activeCrisis, estateChange } from "./crises";
 import { lostBanner, banners } from "./lostBanners";
 import {
@@ -1309,7 +1310,8 @@ export function Atlas({
                 {winterLane && <WinterMark w={w} id={id} />}
                 {w.wonder?.at === id && (
                   <span className="wonderMark">
-                    <Crown size={16} /> {w.wonder.dawn - w.day}d
+                    <Crown size={16} />{" "}
+                    {wonderCut(w) ? "Road cut" : w.wonder.dawn - w.day + "d"}
                   </span>
                 )}
                 {v.fortified && (

@@ -7,6 +7,8 @@ import {
   contestWonder,
   wonderDawn,
   wonderOf,
+  worksObstacle,
+  wonderIntercepts,
   wonderWar,
   tribute as wonderTribute,
   type Wonder,
@@ -2725,7 +2727,11 @@ function* upkeep(w: World) {
       action: traffic,
       rail: true,
     };
-  if (w.winner !== undefined) return;
+  if (w.winner !== undefined) {
+    // A regional ending can resolve before this morning's construction.
+    delete w.wonder;
+    return;
+  }
   crisisDawn(w);
   storyDawn(w, (t) => note(w, t));
   refreshHall(w);
@@ -3174,6 +3180,11 @@ function expeditionGoal(w: World, nav: ReturnType<typeof navigation>) {
       return next.at;
   }
 }
+function wonderRelief(w: World, nav: ReturnType<typeof navigation>) {
+  const a = w.wonder;
+  if (!w.grand || a?.side !== 1 || nav.supply.linked.has(a.at)) return;
+  return worksObstacle(w, 1, a.at, nav.supply, new Set(nav.sites.keys()))?.at;
+}
 function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const p = w.sides[1];
   const pathsTo = paths(w, 1, nav);
@@ -3186,7 +3197,21 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     activeId(p) === 0 &&
     ready(w, 1) &&
     hostile(w, 1, 0);
-  const goal = w.wonder?.at ?? (pressing ? home[0] : undefined);
+  // A garrison on an isolated wonder cannot finish construction. Dispatch
+  // a relief company to the first visible break in its freight road.
+  // A second army can cut the freight road this turn while the main
+  // company marches on the works. Leave the direct capture first.
+  const raid =
+    activeId(p) !== 0 &&
+    w.wonder?.side === 0 &&
+    nav.plan(w.wonder.at)?.today.at(-1) !== w.wonder.at
+      ? wonderIntercepts(w, 1).find((id) => nav.plan(id)?.today.at(-1) === id)
+      : undefined;
+  const goal =
+    raid ??
+    wonderRelief(w, nav) ??
+    w.wonder?.at ??
+    (pressing ? home[0] : undefined);
   const route = goal !== undefined ? approach(w, nav, goal, 1) : undefined;
   const marchOn = route && route.kind !== "border" ? route.at : goal;
   if (marchOn !== undefined && !pathsTo.has(marchOn)) {
@@ -3280,8 +3305,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   if (expedition !== undefined && !pathsTo.has(expedition))
     pathsTo.set(expedition, nav.plan(expedition)!.steps);
   const priority = (at: number) => {
-    if (at === expedition) return 420;
     if (at === marchOn && w.wonder) return 900;
+    if (at === expedition) return 420;
     if (at === marchOn && at !== home[0]) return 146;
     if (at === strike && reclaim.length) return 950;
     if (at === strike && winsAtDawn(w, claimant)) return 950;
@@ -3462,7 +3487,11 @@ function moveRival(w: World, trace?: number[]) {
     }
     const nav = navigation(w, 1);
     if (turn === 0 && engageGuard(w, nav, p.position, trace)) return;
-    if (w.wonder?.side === 1 && p.position === w.wonder.at) {
+    if (
+      w.wonder?.side === 1 &&
+      p.position === w.wonder.at &&
+      (p.companies?.length || wonderRelief(w, nav) === undefined)
+    ) {
       sighting(w, "Guarding " + wonderOf(w, 1)[0]);
       break;
     }
@@ -3515,7 +3544,17 @@ function moveRival(w: World, trace?: number[]) {
       break;
     }
     const dest = path.at(-1);
+    const raiding =
+      w.grand &&
+      w.wonder?.side === 0 &&
+      activeId(p) !== 0 &&
+      dest !== undefined &&
+      wonderIntercepts(w, 1).includes(dest);
     if (dest === undefined || !march(w, 1, dest, trace)) break;
+    if (raiding && p.position === dest) {
+      sighting(w, "Cutting supplies to " + wonderOf(w, 0)[0]);
+      break;
+    }
     if (
       activeId(p) === 0 &&
       (breakout(w) ?? Infinity) <= w.day &&
@@ -3782,6 +3821,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (
     w.day % 2 === 0 &&
     w.day <= musterUntil &&
+    !w.wonder &&
     !(classicWar(w) && w.sides[0].wins > 0) &&
     !winsAtDawn(w, 0) &&
     !canRatify(w)

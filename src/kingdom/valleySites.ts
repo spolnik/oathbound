@@ -1,5 +1,5 @@
 import { readSociety, type House } from "./economy";
-import { duration, wonderOf } from "./wonders";
+import { duration, wonderOf, wonderCut } from "./wonders";
 import { names } from "../game";
 import { halls } from "../modes";
 import { hallIndex } from "./land";
@@ -419,8 +419,7 @@ export function valleySites(
         (side ? "Capture" : "Defend") +
           " this " +
           sites[site.kind].toLowerCase() +
-          " before day " +
-          dawn,
+          (wonderCut(w) ? " · Supply road cut" : " before day " + dawn),
       );
     }
     results.set(id, info);

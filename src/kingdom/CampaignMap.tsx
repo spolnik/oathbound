@@ -486,7 +486,7 @@ export function CampaignMap({
                     onChange={(e) => setContest(e.target.value === "keeps")}
                   >
                     <option value="keeps">Campaign or four keeps</option>
-                    <option value="story">Campaign only</option>
+                    <option value="story">Campaign or river wonder</option>
                   </select>
                 </label>
                 {contest && (
@@ -550,6 +550,13 @@ export function CampaignMap({
                 ))}
               </select>
             </label>
+            {(!epic || !contest) && !rules.rival && (grand || count === 2) && (
+              <p className="epicTip">
+                Wonder victory · Either crown can win by holding a river estate
+                for {grand ? "seven supplied dawns" : "seven turns"}. See Realm
+                for your faction’s wonder.
+              </p>
+            )}
             {(record || (unified && (grand || count === 2))) && (
               <label>
                 <input

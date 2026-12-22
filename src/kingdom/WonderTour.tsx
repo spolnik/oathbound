@@ -1,0 +1,219 @@
+// In-memory preview. Uses the real valley, construction rules and campaign theatre.
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./wonderTour.css";
+import type { Side } from "./realms";
+import { RotateCw, RotateCcw, Plus, Minus, Focus, Play } from "lucide-react";
+import { Sound } from "../Sound";
+import { listen } from "../music";
+import { Story } from "./Story";
+import { banners, houses, type House } from "./economy";
+import { campaign, production } from "./realms";
+import { navigation, siegeWins, startWorld } from "./world";
+import { wonderDawn, wonders, frontierEstate, raiseWonder } from "./wonders";
+import { valleyScene } from "./valleyScene";
+import { coordinate, valleyGround } from "./valleyGround";
+
+function exhibit(house: House, chapter: number, stage: number) {
+  const w = startWorld(chapter, false, false, house);
+  const p = w.sides[0];
+  p.castleTier = 3;
+  p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  p.save.gold = 1800;
+  p.society!.charge = 16;
+  p.society!.tradition = { path: "civic", rank: 2 };
+  p.seen = w.map.map((_, i) => i);
+  p.wins = siegeWins(w, 0);
+  w.map.forEach((v, i) => {
+    if (production[v.kind]) v.owner = 0;
+    if (v.kind === campaign[chapter].aim) p.seals.push(i);
+  });
+  const at = w.map.findIndex((_, i) => frontierEstate(w, i));
+  if (!raiseWonder(w, 0, at)) throw Error("No suitable estate");
+  w.day = stage;
+  return { w, at };
+}
+
+export function WonderTour({
+  leave,
+  playWar,
+}: {
+  leave?: () => void;
+  playWar?: (house: House, side: Side) => void;
+}) {
+  useEffect(() => {
+    if (!leave) return listen();
+  }, [leave]);
+  const [house, set] = useState<House>("hobgoblin"),
+    [stage, build] = useState(7),
+    [chapter, travel] = useState(0),
+    [play, show] = useState(false);
+  const { w, at } = useMemo(
+    () => exhibit(house, chapter, stage),
+    [house, chapter, stage],
+  );
+  const after = useMemo(() => {
+    const end = structuredClone(w);
+    end.day = end.wonder!.dawn;
+    wonderDawn(end);
+    return end;
+  }, [w]);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    engine = useRef<ReturnType<typeof valleyScene> | undefined>(undefined);
+  const [error, warn] = useState(false);
+  useEffect(() => {
+    if (error) return;
+    const nav = navigation(w, 0),
+      v = valleyGround(w, nav);
+    const view = { ...coordinate(nav.board, at), zoom: 8.6, yaw: 0.21 };
+    let scene: ReturnType<typeof valleyScene>;
+    try {
+      scene = valleyScene(
+        canvas.current!,
+        w,
+        nav,
+        v,
+        view,
+        () => {},
+        () => {},
+        () => warn(true),
+      );
+    } catch {
+      warn(true);
+      return;
+    }
+    scene.focus(at, true);
+    engine.current = scene;
+    return () => {
+      engine.current = undefined;
+      scene.dispose();
+    };
+  }, [w, at, error]);
+  return (
+    <main className="wonderTour">
+      <aside>
+        {leave ? (
+          <button className="link" onClick={leave}>
+            ← Main menu
+          </button>
+        ) : (
+          <small>Oathbound · Classic duels</small>
+        )}
+        <h1>Wonders of the river</h1>
+        <div className="tourHouses">
+          {banners.map((key) => (
+            <button
+              key={key}
+              aria-pressed={key === house}
+              onClick={() => set(key)}
+            >
+              {wonders[key][0]}
+              <span>{houses[key].name}</span>
+            </button>
+          ))}
+        </div>
+        <small>
+          {houses[house].name} · {w.map[at].name}
+        </small>
+        <p>{wonders[house][1]}</p>
+        {playWar && (
+          <div className="riverPractice">
+            <small>Ironhold · Seven dawns</small>
+            <p>
+              Defend this wonder and keep its road open, or lead the attack and
+              capture the estate before day 43.
+            </p>
+            <div>
+              <button className="primary" onClick={() => playWar(house, 0)}>
+                Defend
+              </button>
+              <button className="secondary" onClick={() => playWar(house, 1)}>
+                Raid
+              </button>
+            </div>
+          </div>
+        )}
+        <label htmlFor="construction">Construction · Day {stage} of 7</label>
+        <input
+          id="construction"
+          type="range"
+          min={1}
+          max={7}
+          step={1}
+          value={stage}
+          onChange={(event) => build(Number(event.target.value))}
+        />
+        {!playWar && (
+          <>
+            <label htmlFor="map">Campaign</label>
+            <select
+              id="map"
+              value={chapter}
+              onChange={(event) => travel(Number(event.target.value))}
+            >
+              {campaign.map((c, id) => (
+                <option key={id} value={id}>
+                  {c.homeland}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <div className="tourActions">
+          <button className="primary" onClick={() => show(true)}>
+            <Play size={16} />
+            Hear the ending
+          </button>
+          <Sound compact />
+        </div>
+        <p>This preview leaves your campaign saves untouched.</p>
+      </aside>
+      <section>
+        <canvas ref={canvas} aria-label="Wonder preview" />
+        {error && (
+          <div className="tourFallback">
+            <strong>{wonders[house][0]}</strong>
+            <p>
+              3D preview unavailable.{" "}
+              {playWar ? "Both trials work on the painted map." : ""}
+            </p>
+          </div>
+        )}
+        {!error && (
+          <div className="tourCamera">
+            <button
+              aria-label="Turn left"
+              onClick={() => engine.current?.rotate(-1)}
+            >
+              <RotateCcw />
+            </button>
+            <button
+              aria-label="Zoom in"
+              onClick={() => engine.current?.zoom(0.8)}
+            >
+              <Plus />
+            </button>
+            <button
+              aria-label="Center wonder"
+              onClick={() => engine.current?.focus(at, true)}
+            >
+              <Focus />
+            </button>
+            <button
+              aria-label="Zoom out"
+              onClick={() => engine.current?.zoom(1.25)}
+            >
+              <Minus />
+            </button>
+            <button
+              aria-label="Turn right"
+              onClick={() => engine.current?.rotate(1)}
+            >
+              <RotateCw />
+            </button>
+          </div>
+        )}
+      </section>
+      {play && <Story w={after} scene={3} close={() => show(false)} />}
+    </main>
+  );
+}

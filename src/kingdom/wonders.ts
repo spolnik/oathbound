@@ -1,7 +1,16 @@
 import { readSociety, society, type House } from "./economy";
 import { production, type Side } from "./realms";
 import { keepTier } from "./town";
-import { ready, note, type World } from "./world";
+import { barred } from "./renown";
+import { repairRoad, supplyLines, supplyRoute, type Supply } from "./supply";
+import {
+  ready,
+  note,
+  supplies,
+  observed,
+  threatened,
+  type World,
+} from "./world";
 
 export const wonders = {
   human: [
@@ -45,21 +54,104 @@ export type Wonder = { side: Side; at: number; dawn: number; complete?: true };
 export const duration = 7;
 export const tribute = { gold: 1000, charge: 12 };
 export const classicWar = (w: World) => !w.grand && !w.renown && !w.mandate;
-export const wonderWar = (w: World) => classicWar(w) && w.sides.length === 2;
+// Grand courts may contest the two crowns' projects. Frontier contests
+// and the reversed campaign retain their own victory clocks.
+export const wonderWar = (w: World) =>
+  (!!w.grand || w.sides.length === 2) && !w.mandate && !w.marches;
 export const wonderOf = (w: World, s: Side) => wonders[readSociety(w, s).house];
 
-// Classic's 9-column board has a river in the middle. Neither ruler may
-// shelter the construction site on the safe approaches to their own keep.
 export function frontierEstate(w: World, at: number) {
   const v = w.map[at];
-  return !!v && Math.abs((at % 9) - 4) <= 1 && !!production[v.kind];
+  if (!v || !production[v.kind]) return false;
+  // Expanded maps preserve the original IDs and append infill and outer
+  // provinces. Use the actual river banks, never the ID modulo nine.
+  if (!w.grand) return Math.abs((at % 9) - 4) <= 1;
+  return (
+    v.x >= 6 &&
+    v.x <= 9 &&
+    v.z >= 0 &&
+    v.z <= 8 &&
+    !w.road?.seats.includes(at) &&
+    !w.sides.some((p) => p.court?.seat === at)
+  );
 }
+
+export function wonderCut(w: World) {
+  const a = w.wonder;
+  return !!(
+    w.grand &&
+    a &&
+    !a.complete &&
+    !supplies(w, a.side).linked.has(a.at)
+  );
+}
+
+// The order and its progress are public. The builder can only pinpoint
+// an obstruction on a known road and in current sight.
+export function worksObstacle(
+  w: World,
+  side: Side,
+  at: number,
+  lines: Supply,
+  known: Set<number>,
+) {
+  const block = repairRoad(w, side, at, lines, known, (i) =>
+    threatened(w, i, side),
+  );
+  if (block && observed(w, side, block.at)) return block;
+}
+
+// Every single-site cut lies on the current freight path. Try each
+// scouted estate along it and check the whole network for alternate roads.
+// Both armies use this investigation and neither sees unscouted stops.
+export function wonderIntercepts(w: World, side: Side) {
+  const a = w.wonder;
+  if (!w.grand || !a || a.side === side || a.complete) return [];
+  const lines = supplies(w, a.side);
+  return supplyRoute(lines, a.at)
+    .slice(1, -1)
+    .reverse()
+    .filter((id) => {
+      if (
+        !production[w.map[id].kind] ||
+        !w.sides[side].seen.includes(id) ||
+        !observed(w, side, id) ||
+        barred(w, side, id)
+      )
+        return false;
+      return !supplyLines(
+        w,
+        a.side,
+        (i) => i === id || threatened(w, i, a.side),
+      ).linked.has(a.at);
+    });
+}
+
+export function worksRoad(w: World, at: number) {
+  if (!w.grand || w.map[at]?.owner !== 0) return;
+  const lines = supplies(w, 0),
+    known = new Set(w.sides[0].seen);
+  if (!lines.linked.has(at))
+    return {
+      cut: true,
+      block: worksObstacle(w, 0, at, lines, known),
+      path: [],
+    };
+  const path = supplyRoute(lines, at)
+    .slice(1, -1)
+    .filter((id) => known.has(id));
+  return { cut: false, path };
+}
+
 export function wonderPlan(w: World, side: Side) {
   const lord = w.sides[side],
     e = readSociety(w, side);
-  const plots = w.map.flatMap((v, i) =>
+  const estates = w.map.flatMap((v, i) =>
     v.owner === side && frontierEstate(w, i) ? [i] : [],
   );
+  const open = estates.filter((id) => !barred(w, 0, id) && !barred(w, 1, id));
+  const lines = w.grand && open.length ? supplies(w, side) : undefined;
+  const plots = open.filter((id) => !lines || lines.linked.has(id));
   const tier = keepTier(lord) === 3,
     rank = !!e.tradition,
     siege = ready(w, side);
@@ -75,7 +167,7 @@ export function wonderPlan(w: World, side: Side) {
     siege &&
     funded &&
     !!plots.length;
-  return { tier, rank, siege, funded, plots, available };
+  return { tier, rank, siege, funded, estates, open, plots, available };
 }
 export function raiseWonder(w: World, side: Side, at: number) {
   const plan = wonderPlan(w, side);
@@ -93,7 +185,8 @@ export function raiseWonder(w: World, side: Side, at: number) {
       w.map[at].name +
       ". Capture the estate before day " +
       dawn +
-      " to stop it.",
+      " to stop it." +
+      (w.grand ? " A cut supply road costs the builders a dawn." : ""),
   );
   return true;
 }
@@ -113,7 +206,23 @@ export function contestWonder(w: World) {
 export function wonderDawn(w: World) {
   contestWonder(w);
   const a = w.wonder;
-  if (!a || w.winner !== undefined || w.day < a.dawn) return;
+  if (!a || w.winner !== undefined) return;
+  // Rival orders come at dusk. The following morning opens the seven
+  // replies, so it must neither credit construction nor count a delay.
+  if (a.dawn - w.day < duration && wonderCut(w)) {
+    a.dawn++;
+    note(
+      w,
+      wonderOf(w, a.side)[0] +
+        " · No supplies reached " +
+        w.map[a.at].name +
+        ". Earliest victory on day " +
+        a.dawn +
+        ".",
+    );
+    return;
+  }
+  if (w.day < a.dawn) return;
   a.complete = true;
   w.winner = a.side;
   note(
@@ -126,7 +235,8 @@ export function commissionWonder(w: World, s: Side) {
   const { available, plots } = wonderPlan(w, s);
   if (!available) return;
   const score = (at: number) =>
-    (w.map[at].fortified ? 5 : 0) + (s ? 1 : -1) * (at % 9);
+    (w.map[at].fortified ? 5 : 0) +
+    (s ? 1 : -1) * (w.grand ? w.map[at].x : at % 9);
   raiseWonder(w, s, plots.sort((a, b) => score(b) - score(a))[0]);
 }
 export function validWonder(w: World) {
