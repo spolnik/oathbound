@@ -8,10 +8,10 @@ import {
   march,
   navigation,
 } from "../src/kingdom/world";
-import type { Side } from "../src/kingdom/realms";
+import type { TrialBuilder } from "../src/kingdom/riverTrial";
 
 // Use the same command sequence as the map. Stop for every tactical battle.
-function trial(builder: Side, seed: number) {
+function trial(builder: TrialBuilder, seed: number) {
   const roll = vi.spyOn(Math, "random").mockImplementation(randomFor(seed));
   try {
     const w = riverTrial("hobgoblin", builder);
@@ -55,4 +55,24 @@ test("Raid · the rival can outlast the first assault and finish construction", 
   const { w } = trial(1, 152);
   expect(w.winner).toBe(1);
   expect(w.wonder?.complete).toBe(true);
+});
+
+test("Challenge the court · capture the Golden Hart's works before either opponent wins", () => {
+  const { w, at } = trial(2, 131);
+  expect(w.map[at].owner).toBe(0);
+  expect(w.wonder).toBeUndefined();
+  expect(w.day).toBeLessThan(64);
+});
+
+test("Challenge the court · the Golden Hart can repel Darius and win if you wait", () => {
+  const roll = vi.spyOn(Math, "random").mockImplementation(randomFor(301));
+  try {
+    const w = riverTrial("hobgoblin", 2);
+    for (let i = 0; i < 7; i++) endDay(w);
+    expect(w.day).toBe(64);
+    expect(w.wonder?.complete).toBe(true);
+    expect(w.winner).toBe(2);
+  } finally {
+    roll.mockRestore();
+  }
 });

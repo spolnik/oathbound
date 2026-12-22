@@ -552,9 +552,11 @@ export function CampaignMap({
             </label>
             {(!epic || !contest) && !rules.rival && (grand || count === 2) && (
               <p className="epicTip">
-                Wonder victory · Either crown can win by holding a river estate
-                for {grand ? "seven supplied dawns" : "seven turns"}. See Realm
-                for your faction’s wonder.
+                Wonder victory ·{" "}
+                {grand && count > 2 ? "Any ruler" : "Either crown"} can win by
+                holding a river estate for{" "}
+                {grand ? "seven supplied dawns" : "seven turns"}. See Realm for
+                your faction’s wonder.
               </p>
             )}
             {(record || (unified && (grand || count === 2))) && (

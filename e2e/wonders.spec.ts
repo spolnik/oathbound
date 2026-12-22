@@ -3,6 +3,8 @@ import { seedWorld } from "./seedKingdom";
 import { emptyBook, startWorld, siegeWins } from "../src/kingdom/world";
 import {
   frontierEstate,
+  courtBid,
+  wonderOf,
   raiseWonder,
   wonderPlan,
 } from "../src/kingdom/wonders";
@@ -389,6 +391,58 @@ for (const cut of [false, true])
         cut ? "Road cut" : "Wonder · 7d",
         { timeout: 17000 },
       );
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [1366, 390])
+  test(
+    "Independent court announces and wins the river at " + width,
+    async ({ page }) => {
+      test.setTimeout(52000);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      const { book, w } = lateWar(0, true, true);
+      w.day = 57;
+      w.patrols = [];
+      const court = w.sides[2];
+      for (const v of w.map)
+        if (v.owner === 0 && production[v.kind]) v.owner = 2;
+      court.wins = 12;
+      court.save.gold = 3000;
+      expect(courtBid(w, 2)).toBe(true);
+      const at = w.wonder!.at;
+      court.position = at;
+      w.day = w.wonder!.dawn - 1;
+      w.sides[1].moves = 0;
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 818 });
+      await seedWorld(page, book);
+      await click(page, "Kingdoms");
+      await click(page, "Resume · Day " + w.day);
+      await expect(page.locator(".wonderClock")).toContainText("1d left");
+      await click(page, /Diplomacy · 4/);
+      const claim = page.locator(".courtClaim");
+      await expect(claim).toContainText(w.map[at].name);
+      await claim.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: ".cache/courtClaim" + width + ".jpg",
+        quality: 94,
+      });
+      await claim.click();
+      await expect(page.locator(".wonderMark")).toContainText("1d");
+      await click(page, "Realm");
+      await expect(page.locator(".wonderPanel")).toContainText(
+        court.court!.name,
+      );
+      await page.reload();
+      await click(page, "Kingdoms");
+      await click(page, "Resume · Day " + w.day);
+      await click(page, "End turn");
+      const end = page.locator(".warEnd");
+      await expect(end).toContainText("Kingdom lost", { timeout: 15000 });
+      await expect(end).toContainText(court.court!.name);
+      await expect(end).toContainText(wonderOf(w, 2)[0]);
+      await expect(end).not.toContainText("won the frontier");
       expect(errors).toEqual([]);
     },
   );

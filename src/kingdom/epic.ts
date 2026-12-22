@@ -237,6 +237,7 @@ export function validContest(w: World) {
     w.winner !== undefined &&
     w.winner !== 0 &&
     w.winner !== 1 &&
+    !(c === undefined && w.wonder?.complete && w.wonder.side === w.winner) &&
     (!c ||
       c.winner !== w.winner ||
       c.dawns !== 3 ||

@@ -405,3 +405,23 @@
   font-weight: 500;
   color: #e3c18d;
 }
+
+.embassies .courtClaim {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #bc654b;
+  background: linear-gradient(110deg, #642f28, #281e24);
+  text-align: left;
+  white-space: normal;
+  line-height: 1.4;
+  color: #ffe4cd;
+}
+.embassies .courtClaim b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffd692;
+  margin-bottom: 4px;
+}

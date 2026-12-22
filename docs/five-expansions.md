@@ -240,7 +240,7 @@ Orders include allies from other houses. The starting company still comes from t
 
 ### Wonders of the river
 
-Choose **Wonders** on the main menu or [open the practice map](http://localhost:5180/#wonders). Pick one of seven factions, drag the construction slider, rotate the valley and listen to the ending. **Defend** gives you the selected wonder. **Raid** gives it to Darius. Both use a borrowed army and a four-kingdom Ironhold map on day 36. They run in memory. Exit trial returns to the showcase and leaves campaigns untouched.
+Choose **Wonders** on the main menu or [open the practice map](http://localhost:5180/#wonders). Pick one of seven factions, drag the construction slider, rotate the valley and listen to the ending. **Defend** gives you the selected wonder. **Raid** gives it to Darius. Both start on day 36. **Challenge the court** starts on day 57. Race Darius to stop the Golden Hart before day 64. March on the fortified works or take its capital. All three use a borrowed army and a four-kingdom Ironhold map in memory. Exit trial returns to the showcase and leaves campaigns untouched.
 
 For a real campaign open **Realm → Wonder victory** in any of the six chapters. Both primary rulers can build in Classic duels, Wars of Renown, Grand including Quick Start, and Epic with **Campaign or river wonder**. The Epic four-keep contest, reversed campaign and smaller Classic maps with extra courts keep their existing objectives. The [development preview](http://localhost:5181/scripts/wonders.html) also lets you switch chapters.
 
@@ -248,12 +248,22 @@ For a real campaign open **Realm → Wonder victory** in any of the six chapters
 2. Select your site and spend 1,000 gold and 12 of your faction resource. Only one wonder can be under construction. The public announcement marks that estate for both armies. Other troops remain subject to normal sight rules.
 3. Defend it for seven opposing turns. Select the countdown to locate the works on either map. In **3D**, use **Inspect wonder** for a close view of the rising structures and their crews. The enemy can capture the site to destroy the project, even on the last day. Both rulers can still win by taking the opposing capital.
 4. On Grand and Epic maps, keep the freight road to the capital open. Each dawn without supplies delays construction by one day. The seven progress marks retain the work already done. In Realm, inspect the last known stops or locate a visible obstruction. When opposing a project, scout the roads. A suggested blockade site only appears in current sight when occupying it would sever **every** route. A second rival company can pursue the same tactic.
-5. Check the hostile courts named in Realm. They can march against the works, fight guards or capture the site outright. Alliances and truces still apply. These courts cannot commission their own wonder.
+5. Check the hostile courts named in Realm. They can march against the works, fight guards or capture the site outright. Alliances and truces still apply. On Grand and Epic story maps, check **Diplomacy** for each court's progress toward commissioning its own wonder.
 6. At the final dawn the builder wins. The winning player earns the wonder's name in the campaign record. Replay the ending from the story shelf.
+
+#### Independent court victories
+
+From day 57, a surviving court can spend 3,000 gold after 12 battle victories and six producing estates, including its capital. It needs a supplied river holding in a region open to both crowns. Courts pursue river holdings and try to reopen blocked roads. They prefer the shortest working freight route from their own capital. An alliance or truce with either crown prevents a bid. Starting a project declares war on both crowns, closes truce offers and gives both rulers seven full days to respond. Cut the road to stall construction. Take the estate or the court's capital to end it. The independent banner can win outright if the works survive.
+
+In twelve fresh Grand campaigns with tactical battles, a court started construction in Irongate VI and Fairwater V. Both projects fell. The west started projects in three games and the story rival in six. Two rival wonders survived. The rival won eleven wars overall and the scripted west won one. The western script won 75 field battles and lost 362 across the twelve runs, even though it opened the last region first in eleven. Inspect repeated field defeats and army strength before changing recruitment costs or the wonder deadline. The practice scenario separately checks both successful defense by the court and a player capture.
+
+To repeat, set `WAR_TACTICAL_ONLY=1` and run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` once with `WAR_MAP=Irongate` and once with `WAR_MAP=Fairwater`. The report lists each distinct builder seen at the end of a simulated day in `claimants` and records whether the victory came from a wonder.
+
+#### Practice and verification
 
 The practice map starts with opened crossings and two late-game armies. The defenders have Seraph, upgraded weapons and signets to survive repeated assaults. Raiders start closer to the crossing. Select the countdown to locate the works. The trial uses normal combat and movement rules. Capturing the site ends this exercise. In a campaign, capture ends only the construction project.
 
-`npx vitest run tests/wonders.test.ts tests/riverTrial.test.ts` exercises both builders in six campaign chapters on Grand and three Epic layouts, the seven dawns, interception, treaties and scripted trial outcomes. The campaign checks use prepared late-war positions. They do not measure how frequently either crown can afford a wonder from a fresh start. `npx playwright test e2e/wonders.spec.ts e2e/riverTrial.spec.ts` covers the visual tour, orders, reload, supply indicators, campaign isolation and fallback to the painted map.
+`npx vitest run tests/wonders.test.ts tests/courtWonders.test.ts tests/riverTrial.test.ts` exercises both primary builders and the independent courts in six campaign chapters on Grand and three Epic layouts, the seven dawns, interception, treaties and scripted trial outcomes. These focused tests use prepared late-war positions. `npx playwright test e2e/wonders.spec.ts e2e/riverTrial.spec.ts` covers the visual tour, orders, reload, supply indicators, campaign isolation and fallback to the painted map.
 
 The Humans build the Grand Cathedral, Elves the World Tree, Dwarves the Eternal Forge, Goblins the Mechanical Colossus, Hobgoblins the Crimson Citadel, Undead the Necropolis and Elementals the Storm Spire. Each has a separate 3D design, seal and voiced ending. All share the same construction rules.
 

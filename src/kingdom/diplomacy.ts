@@ -201,6 +201,24 @@ export function challengeBorder(
     return true;
   }
 }
+// A bid for the crown ends neutrality. Neither ruler can buy a
+// ceasefire during the race, and existing peace agreements bar a bid.
+export function canChallengeCrowns(w: World, i: number) {
+  return (
+    !!w.council &&
+    i >= 2 &&
+    [0, 1].every((s) => {
+      const status = pact(w, s, i).status;
+      return status === "Neutral" || status === "War";
+    })
+  );
+}
+export function challengeCrowns(w: World, i: number) {
+  if (!canChallengeCrowns(w, i)) return false;
+  for (const s of [0, 1]) sign(w, s, i, "War");
+  return true;
+}
+
 // A losing story rival may buy a ceasefire from another computer ruler.
 export function seekPeace(
   w: World,
@@ -208,7 +226,8 @@ export function seekPeace(
   loser: number,
   note: (text: string) => void,
 ) {
-  if (loser !== 1 || winner < 2 || !w.council) return;
+  if (loser !== 1 || winner < 2 || !w.council || w.wonder?.side === winner)
+    return;
   const pair = key(1, winner),
     previous = pact(w, 1, winner);
   if (previous.status !== "War") return;
@@ -246,6 +265,7 @@ export function allowed(w: World, i: number, status: Treaty) {
     w.pending ||
     w.winner !== undefined ||
     !w.sides[i] ||
+    (i >= 2 && w.wonder?.side === i) ||
     i === 0 ||
     w.sides[i].court?.fallen ||
     old.status === status ||
@@ -321,7 +341,7 @@ export function summit(w: World, note: (text: string) => void) {
     }
     if (treaty.status === "War" && treaty.since === w.day)
       note("Truce expired · " + nameOf(w, i) + " is at war with you.");
-    if (i === 1 || w.day % 7 !== 1) continue;
+    if (i === 1 || w.day % 7 !== 1 || w.wonder?.side === i) continue;
     const adjacent = (j: number) =>
       w.map.some(
         (v, k) =>

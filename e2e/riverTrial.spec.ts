@@ -70,6 +70,13 @@ for (const width of [1366, 390])
         "Cut the rival’s supply road",
       );
       await click(page, "Exit trial");
+      await click(page, "Challenge the court");
+      await expect(page.locator(".wonderClock")).toContainText("7d left");
+      await click(page, "Realm");
+      await expect(page.locator(".wonderPanel")).toContainText(
+        "The Golden Hart",
+      );
+      await click(page, "Exit trial");
       await page
         .locator(".wonderTour aside")
         .getByRole("button", { name: /Main menu/ })

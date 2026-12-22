@@ -4,16 +4,17 @@ import { found, type House } from "./economy";
 import { newCampaign } from "./grandKingdoms";
 import { boardFor } from "./land";
 import { production, type Side } from "./realms";
-import { raiseWonder, wonderPlan } from "./wonders";
+import { courtBid, courtCost, raiseWonder, wonderPlan } from "./wonders";
 
 // A late-game Ironhold position. Both companies use the same river crossing
 // with ordinary march, battle and construction rules. No archive is written.
-export function riverTrial(house: House, builder: Side) {
+export type TrialBuilder = Side | 2;
+export function riverTrial(house: House, builder: TrialBuilder) {
   // Defenders face repeated assaults and the rival's daily recruits.
-  const playerLevel = builder === 0 ? 20 : 14;
+  const playerLevel = builder === 1 ? 14 : 20;
   const rivalLevel = builder === 0 ? 10 : 12;
   const w = newCampaign(0, "grand", false, "Fairwater");
-  w.day = 36 - builder;
+  w.day = builder === 2 ? courtCost.day : 36 - builder;
   delete w.opening;
   w.log = [];
   const board = boardFor(w);
@@ -23,7 +24,8 @@ export function riverTrial(house: House, builder: Side) {
   w.clearedSites = Object.fromEntries(gates.map((id) => [id, 1]));
   for (const [i, v] of w.map.entries()) {
     if (production[v.kind] && v.owner === null) v.owner = v.x < 8 ? 0 : 1;
-    if (v.kind !== "C" && v.kind !== "D" && v.kind !== "F") v.next = 48;
+    if (v.kind !== "C" && v.kind !== "D" && v.kind !== "F")
+      v.next = builder === 2 ? w.day + 12 : 48;
     if (w.road!.seats.includes(i)) v.owner = null;
   }
   for (const s of [0, 1] as const) {
@@ -75,6 +77,27 @@ export function riverTrial(house: House, builder: Side) {
   }
   const bank = (s: Side) =>
     w.map.findIndex((v) => v.x === (s ? 10 : 7) && v.z === 2);
+  if (builder === 2) {
+    // The Golden Hart controls the north bank. The player can strike
+    // either the river works or the capital while Darius marches west.
+    const p = w.sides[builder];
+    p.society = found(house);
+    p.wins = courtCost.wins;
+    p.save.gold = courtCost.gold;
+    for (const id of p.save.team) p.save.xp[id] = xpAtLevel(p.save, 23);
+    for (const v of w.map) {
+      if (v.owner === 1 && production[v.kind] && v.z <= 3 && v.x <= 12)
+        v.owner = builder;
+    }
+    w.patrols = [];
+    w.sides[0].position = bank(0);
+    w.sides[1].position = 26;
+    if (!courtBid(w, builder))
+      throw Error("The court needs an open river road");
+    p.position = w.wonder!.at;
+    w.map[p.position].fortified = true;
+    return w;
+  }
   const plans = wonderPlan(w, builder);
   const cost = (id: number) =>
     Math.abs(w.map[id].z - 2) * 3 + Math.abs(w.map[id].x - (builder ? 8 : 7));

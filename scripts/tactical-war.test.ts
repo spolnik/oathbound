@@ -199,18 +199,24 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
       () => {
         const samples = Number(process.env.WAR_SAMPLES ?? 1);
         for (let sample = 0; sample < samples; sample++)
-          for (const on of [false, true]) {
+          for (const on of process.env.WAR_TACTICAL_ONLY === "1"
+            ? [true]
+            : [false, true]) {
             count = turns = rounds = blocked = charges = relief = boards = 0;
             tactical = on;
             const rng = vi
               .spyOn(Math, "random")
               .mockImplementation(randomFor(1320 + chapter + sample * 127));
             try {
-              const w = newCampaign(chapter, size, false, "Irongate");
+              const seed = process.env.WAR_MAP || "Irongate";
+              const w = newCampaign(chapter, size, false, seed);
+              const claimants = new Set<number>();
               const play = west(w);
               let scores;
-              for (let i = 0; i < 240 && w.winner === undefined; i++)
+              for (let i = 0; i < 240 && w.winner === undefined; i++) {
                 scores = play();
+                if (w.wonder) claimants.add(w.wonder.side);
+              }
               observe();
               const rulers = w.renown?.map((r) => ({
                 regions: r.opened,
@@ -223,6 +229,9 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
                 "War",
                 JSON.stringify({
                   size,
+                  seed,
+                  claimants: [...claimants],
+                  wonderVictory: !!w.wonder?.complete,
                   chapter,
                   tactical,
                   sample,

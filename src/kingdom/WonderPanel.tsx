@@ -190,7 +190,8 @@ export function WonderPanel({
       <Seal house={house} />
       <div>
         <small>
-          {a?.side ? "Rival wonder" : "Wonder victory"} · {houses[house].name}
+          {s >= 2 ? nameOf(w, s) : a?.side ? "Rival wonder" : "Wonder victory"}{" "}
+          · {houses[house].name}
         </small>
         <h2>{name}</h2>
         <p>{legend}</p>
@@ -214,10 +215,17 @@ export function WonderPanel({
             ) : (
               <p>
                 <strong>
-                  {a.side ? "Your rival wins" : "You win"} on day {a.dawn}
+                  {s >= 2
+                    ? nameOf(w, s) + " wins"
+                    : a.side
+                      ? "Your rival wins"
+                      : "You win"}{" "}
+                  on day {a.dawn}
                 </strong>{" "}
                 if {w.map[at].name} holds{w.grand ? " and stays supplied" : ""}.
                 Capturing the site destroys the project.
+                {s >= 2 &&
+                  " Taking the court’s capital also ends construction."}
                 {w.grand &&
                   " Each dawn without supplies delays the work by one day."}
               </p>

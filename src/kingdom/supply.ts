@@ -1,6 +1,6 @@
 import { openPass } from "./winter";
 import { districtFire } from "./blackwood";
-import { pact } from "./diplomacy";
+import { pact, seatOf } from "./diplomacy";
 import type { World } from "./world";
 import { home, production, type Side } from "./realms";
 import { boardFor } from "./land";
@@ -14,7 +14,7 @@ export type Supply = {
   isolated: number[];
   relays: Set<number>;
 };
-function network(w: World, s: Side, guarded: (id: number) => boolean) {
+function network(w: World, s: number, guarded: (id: number) => boolean) {
   const b = boardFor(w, true);
   const bridges = new Map(
     [...b.extras].flatMap(([id, v]) =>
@@ -64,7 +64,7 @@ function network(w: World, s: Side, guarded: (id: number) => boolean) {
 // then the shortest road. Only the first obstacle can be acted on now.
 export function repairRoad(
   w: World,
-  s: Side,
+  s: number,
   to: number,
   lines: Supply,
   known: Set<number>,
@@ -90,7 +90,12 @@ export function repairRoad(
     if (done.has(step.id)) continue;
     done.add(step.id);
     for (const id of roads.exits(step.id)) {
-      if (done.has(id) || !known.has(id) || id === home[1 - s]) continue;
+      if (
+        done.has(id) ||
+        !known.has(id) ||
+        (s < 2 ? id === home[1 - s] : w.map[id].kind === "C")
+      )
+        continue;
       const barrier = roads.barrier(step.id, id);
       if (barrier && !known.has(barrier.at)) continue;
       queue.push({
@@ -104,11 +109,11 @@ export function repairRoad(
 }
 export function supplyLines(
   w: World,
-  s: Side,
+  s: number,
   guarded: (id: number) => boolean,
 ): Supply {
   const parent = new Map<number, number>();
-  const linked = new Set([home[s]]),
+  const linked = new Set([seatOf(w, s)]),
     relays = new Set<number>();
   if (!w.grand) return { parent, linked, isolated: [], relays };
   const p = w.sides[s],

@@ -414,7 +414,7 @@ export function Realm({
   openDynasty,
 }: {
   trial?: boolean;
-  river?: 0 | 1;
+  river?: import("./riverTrial").TrialBuilder;
   openDynasty: () => void;
   w: World;
   commit: (world: World) => void;
@@ -788,7 +788,10 @@ export function Realm({
                   : result.replay
                     ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
                     : w.winner !== undefined && w.winner >= 2
-                      ? nameOf(w, w.winner) + " has claimed the frontier."
+                      ? nameOf(w, w.winner) +
+                        (w.wonder?.complete
+                          ? " completed the " + wonderOf(w, w.winner)[0] + "."
+                          : " has claimed the frontier.")
                       : w.winner === 1
                         ? w.wonder?.complete
                           ? "The rival completed the " + wonderOf(w, 1)[0] + "."
@@ -1015,9 +1018,11 @@ export function Realm({
         <Crown size={58} />
         <small>Ironhold · Day {w.day}</small>
         <h1>
-          {river === 1
-            ? "The rival’s works have fallen"
-            : "The works have fallen"}
+          {river === 2
+            ? "The Golden Hart’s works have fallen"
+            : river === 1
+              ? "The rival’s works have fallen"
+              : "The works have fallen"}
         </h1>
         <p>
           {w.log.find((line) => line.includes(" is lost.")) ??
@@ -1047,7 +1052,7 @@ export function Realm({
           {chapters[w.chapter]} · Day {w.day}
         </small>
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
-        {w.winner >= 2 ? (
+        {w.winner >= 2 && !w.wonder?.complete ? (
           <>
             <h2>{nameOf(w, w.winner)} won the frontier</h2>
             <p>
@@ -1061,8 +1066,12 @@ export function Realm({
             <h2>{wonderOf(w, w.wonder.side)[0]}</h2>
             <p>
               {wonderOf(w, w.wonder.side)[2]}{" "}
-              {w.winner === 0 ? "Your" : "The rival’s"} wonder at{" "}
-              {w.map[w.wonder.at].name} has won the kingdom.
+              {w.winner === 0
+                ? "Your"
+                : w.winner === 1
+                  ? "The rival’s"
+                  : nameOf(w, w.winner) + "’s"}{" "}
+              wonder at {w.map[w.wonder.at].name} has won the kingdom.
             </p>
           </>
         ) : (

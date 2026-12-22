@@ -121,8 +121,8 @@ export function found(house: House): Society {
     charge: house === "undead" ? 4 : house === "elemental" ? 6 : 0,
   };
 }
-export function readSociety(w: World, s: Side) {
-  return w.sides[s].society ?? found(native(w.chapter, s));
+export function readSociety(w: World, s: number) {
+  return w.sides[s].society ?? found(native(w.chapter, s === 0 ? 0 : 1));
 }
 export function society(w: World, s: Side) {
   return (w.sides[s].society ??= found(native(w.chapter, s)));

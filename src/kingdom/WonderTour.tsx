@@ -1,7 +1,7 @@
 // In-memory preview. Uses the real valley, construction rules and campaign theatre.
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./wonderTour.css";
-import type { Side } from "./realms";
+import type { TrialBuilder } from "./riverTrial";
 import { RotateCw, RotateCcw, Plus, Minus, Focus, Play } from "lucide-react";
 import { Sound } from "../Sound";
 import { listen } from "../music";
@@ -38,7 +38,7 @@ export function WonderTour({
   playWar,
 }: {
   leave?: () => void;
-  playWar?: (house: House, side: Side) => void;
+  playWar?: (house: House, side: TrialBuilder) => void;
 }) {
   useEffect(() => {
     if (!leave) return listen();
@@ -119,8 +119,8 @@ export function WonderTour({
           <div className="riverPractice">
             <small>Ironhold · Seven dawns</small>
             <p>
-              Defend this wonder and keep its road open, or lead the attack and
-              capture the estate before day 43.
+              Defend your wonder, raid Darius or race him to stop the Golden
+              Hart.
             </p>
             <div>
               <button className="primary" onClick={() => playWar(house, 0)}>
@@ -128,6 +128,9 @@ export function WonderTour({
               </button>
               <button className="secondary" onClick={() => playWar(house, 1)}>
                 Raid
+              </button>
+              <button className="secondary" onClick={() => playWar(house, 2)}>
+                Challenge the court
               </button>
             </div>
           </div>
@@ -174,7 +177,7 @@ export function WonderTour({
             <strong>{wonders[house][0]}</strong>
             <p>
               3D preview unavailable.{" "}
-              {playWar ? "Both trials work on the painted map." : ""}
+              {playWar ? "All trials work on the painted map." : ""}
             </p>
           </div>
         )}

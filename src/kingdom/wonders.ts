@@ -1,9 +1,16 @@
 import { readSociety, society, type House } from "./economy";
+import {
+  canChallengeCrowns,
+  challengeCrowns,
+  nameOf,
+  hostile,
+} from "./diplomacy";
 import { production, type Side } from "./realms";
 import { keepTier } from "./town";
 import { barred } from "./renown";
 import { repairRoad, supplyLines, supplyRoute, type Supply } from "./supply";
 import {
+  roadGuards,
   ready,
   note,
   supplies,
@@ -50,15 +57,21 @@ export const wonders = {
   ],
 } as const satisfies Record<House, readonly [string, string, string]>;
 
-export type Wonder = { side: Side; at: number; dawn: number; complete?: true };
+export type Wonder = {
+  side: number;
+  at: number;
+  dawn: number;
+  complete?: true;
+};
 export const duration = 7;
 export const tribute = { gold: 1000, charge: 12 };
 export const classicWar = (w: World) => !w.grand && !w.renown && !w.mandate;
-// Grand courts may contest the two crowns' projects. Frontier contests
+// Grand courts may also bid for the crown. Frontier contests
 // and the reversed campaign retain their own victory clocks.
 export const wonderWar = (w: World) =>
   (!!w.grand || w.sides.length === 2) && !w.mandate && !w.marches;
-export const wonderOf = (w: World, s: Side) => wonders[readSociety(w, s).house];
+export const wonderOf = (w: World, s: number) =>
+  wonders[readSociety(w, s).house];
 
 export function frontierEstate(w: World, at: number) {
   const v = w.map[at];
@@ -76,13 +89,90 @@ export function frontierEstate(w: World, at: number) {
   );
 }
 
+function blocked(w: World, s: number, at: number) {
+  return s === 0 || s === 1 ? threatened(w, at, s) : roadGuards(w, at, s);
+}
+function convoys(w: World, s: number) {
+  return supplyLines(w, s, (id) => blocked(w, s, id));
+}
+
+export const courtCost = { day: 57, gold: 3000, wins: 12, lands: 6 };
+export function courtPlan(w: World, side: number) {
+  const lord = w.sides[side];
+  if (
+    !w.grand ||
+    !wonderWar(w) ||
+    !lord?.court ||
+    lord.court.fallen ||
+    w.map[lord.court.seat]?.owner !== side ||
+    side < 2
+  )
+    return;
+  const lands = w.map.filter(
+    (v) => v.owner === side && production[v.kind],
+  ).length;
+  const enough =
+    lord.wins >= courtCost.wins &&
+    lands >= courtCost.lands &&
+    lord.save.gold >= courtCost.gold;
+  const free = canChallengeCrowns(w, side);
+  const ready =
+    enough &&
+    free &&
+    w.day >= courtCost.day &&
+    !w.wonder &&
+    !w.pending &&
+    w.winner === undefined;
+  const estates = w.map.flatMap((v, i) =>
+    v.owner === side &&
+    frontierEstate(w, i) &&
+    !barred(w, 0, i) &&
+    !barred(w, 1, i)
+      ? [i]
+      : [],
+  );
+  const lines = estates.length ? convoys(w, side) : undefined;
+  const plots = estates.filter((at) => lines?.linked.has(at));
+  return { lands, enough, free, ready, estates, plots, lines };
+}
+
+export function courtBid(w: World, side: number) {
+  if (w.day < courtCost.day || w.wonder) return false;
+  const plan = courtPlan(w, side);
+  if (!plan?.ready || !plan.plots.length) return false;
+  const distance = (at: number) => supplyRoute(plan.lines!, at).length;
+  const at = plan.plots.sort((a, b) => distance(a) - distance(b))[0];
+  if (!challengeCrowns(w, side)) return false;
+  w.sides[side].save.gold -= courtCost.gold;
+  note(
+    w,
+    nameOf(w, side) + " challenges both crowns. No truce until the works fall.",
+  );
+  startWorks(w, side, at);
+  return true;
+}
+
+// The court knows its own holdings and the roads between them. Use
+// the same least-obstruction route as the two main rulers.
+export function courtRelief(w: World, side: number, at: number) {
+  const lines = convoys(w, side);
+  if (lines.linked.has(at)) return;
+  const known = new Set(w.sides[side].seen);
+  for (const [id, v] of w.map.entries())
+    if (v.owner === side) {
+      known.add(id);
+      for (const j of v.links) known.add(j);
+    }
+  return repairRoad(w, side, at, lines, known, (i) => blocked(w, side, i))?.at;
+}
+
 export function wonderCut(w: World) {
   const a = w.wonder;
   return !!(
     w.grand &&
     a &&
     !a.complete &&
-    !supplies(w, a.side).linked.has(a.at)
+    !convoys(w, a.side).linked.has(a.at)
   );
 }
 
@@ -107,7 +197,7 @@ export function worksObstacle(
 export function wonderIntercepts(w: World, side: Side) {
   const a = w.wonder;
   if (!w.grand || !a || a.side === side || a.complete) return [];
-  const lines = supplies(w, a.side);
+  const lines = convoys(w, a.side);
   return supplyRoute(lines, a.at)
     .slice(1, -1)
     .reverse()
@@ -122,7 +212,7 @@ export function wonderIntercepts(w: World, side: Side) {
       return !supplyLines(
         w,
         a.side,
-        (i) => i === id || threatened(w, i, a.side),
+        (i) => i === id || blocked(w, a.side, i),
       ).linked.has(a.at);
     });
 }
@@ -174,8 +264,12 @@ export function raiseWonder(w: World, side: Side, at: number) {
   if (!plan.available || !plan.plots.includes(at)) return false;
   w.sides[side].save.gold -= tribute.gold;
   society(w, side).charge -= tribute.charge;
-  // A rival order arrives after the player's move. Give each defender seven turns.
-  const dawn = w.day + duration + side;
+  startWorks(w, side, at);
+  return true;
+}
+function startWorks(w: World, side: number, at: number) {
+  // The main rival orders before daybreak, independent courts after it.
+  const dawn = w.day + duration + (side === 1 ? 1 : 0);
   w.wonder = { side, at, dawn };
   for (const lord of w.sides) if (!lord.seen.includes(at)) lord.seen.push(at);
   note(
@@ -188,7 +282,6 @@ export function raiseWonder(w: World, side: Side, at: number) {
       " to stop it." +
       (w.grand ? " A cut supply road costs the builders a dawn." : ""),
   );
-  return true;
 }
 export function contestWonder(w: World) {
   const a = w.wonder;
@@ -245,7 +338,17 @@ export function validWonder(w: World) {
   return (
     !!a &&
     wonderWar(w) &&
-    (a.side === 0 || a.side === 1) &&
+    (a.side === 0 ||
+      a.side === 1 ||
+      (Number.isSafeInteger(a.side) &&
+        a.side >= 2 &&
+        !!w.grand &&
+        !!w.council &&
+        !!w.sides[a.side]?.court &&
+        !w.sides[a.side].court!.fallen &&
+        w.map[w.sides[a.side].court!.seat]?.owner === a.side &&
+        hostile(w, 0, a.side) &&
+        hostile(w, 1, a.side))) &&
     Number.isSafeInteger(a.at) &&
     frontierEstate(w, a.at) &&
     w.map[a.at].owner === a.side &&
@@ -255,6 +358,6 @@ export function validWonder(w: World) {
       ? w.winner === a.side && a.dawn === w.day
       : a.complete === undefined &&
         a.dawn > w.day &&
-        a.dawn <= w.day + duration + a.side)
+        a.dawn <= w.day + duration + (a.side === 1 ? 1 : 0))
   );
 }

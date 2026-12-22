@@ -1,4 +1,12 @@
-import { contestWonder, wonderOf } from "./wonders";
+import {
+  contestWonder,
+  wonderOf,
+  courtBid,
+  courtRelief,
+  courtPlan,
+  courtCost,
+  frontierEstate,
+} from "./wonders";
 import type { World, Challenge, Spoils } from "./world";
 import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
@@ -223,6 +231,34 @@ export function courtObjective(w: World, i: number) {
     p = w.sides[i];
   if (!p.court || p.court.fallen) return;
   const target = w.wonder;
+  if (target?.side === i && !target.complete) {
+    const stop = courtRelief(w, i, target.at);
+    const step =
+      stop === undefined ? undefined : roadToObjective(w, i, new Set([stop]));
+    return (
+      step ??
+      (p.position === target.at
+        ? target.at
+        : roadToObjective(w, i, new Set([target.at])))
+    );
+  }
+  if (!target && w.day >= courtCost.day) {
+    const plan = courtPlan(w, i);
+    if (plan?.ready) {
+      for (const at of plan.estates) {
+        const stop = courtRelief(w, i, at);
+        if (stop === undefined) continue;
+        const step = roadToObjective(w, i, new Set([stop]));
+        if (step !== undefined) return step;
+      }
+      const sites = new Set(
+        w.map.flatMap((v, k) =>
+          v.owner !== i && frontierEstate(w, k) ? [k] : [],
+        ),
+      );
+      return roadToObjective(w, i, sites);
+    }
+  }
   if (target && !target.complete && hostile(w, i, target.side))
     return roadToObjective(w, i, new Set([target.at]));
   if (!c) return;
@@ -271,7 +307,8 @@ function borderTurn(w: World, i: number, notify: Announce) {
   if (p.court?.fallen) return;
   const count = w.map.filter((v) => v.owner === i).length;
   p.save.gold += 45 + count * 30;
-  if (p.save.gold >= 420) {
+  const bid = courtBid(w, i);
+  if (!bid && p.save.gold >= 420) {
     p.save.gold -= 220;
     awardPartyXp(p.save, 40 + count * 10);
   }
@@ -292,6 +329,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
   const at = p.position;
   if (w.marches && keepCount(w, i) >= 4 && p.wins >= courtWins) return;
   const objective = courtObjective(w, i);
+  if (objective === at) return;
   // The additional houses march along the atlas roads. Crossings stay closed until cleared.
   const board = boardFor(w);
   const options = w.map[at].links
@@ -314,7 +352,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
         );
         if (!crossing || !openPass(w, crossing[0])) return [];
         if (!w.clearedSites?.[crossing[0]]) {
-          if ((!w.marches && !w.wonder) || objective !== j) return [];
+          if (objective !== j) return [];
           bridge = crossing[0];
         }
       }
@@ -489,15 +527,18 @@ export function* courtSteps(w: World, notify: Announce) {
     yield {
       side,
       captain: p.save.team[0],
-      action: !courtCanMarch(w, side)
-        ? "Mustering troops"
-        : w.marches && keepCount(w, side) >= 4 && p.wins >= courtWins
-          ? "Guarding four keeps"
-          : courtObjective(w, side) !== undefined
-            ? w.wonder
-              ? "Marching on the " + wonderOf(w, w.wonder.side)[0]
-              : "Marching for the frontier"
-            : "Issuing orders",
+      action:
+        w.wonder?.side === side
+          ? "Defending the " + wonderOf(w, side)[0]
+          : !courtCanMarch(w, side)
+            ? "Mustering troops"
+            : w.marches && keepCount(w, side) >= 4 && p.wins >= courtWins
+              ? "Guarding four keeps"
+              : courtObjective(w, side) !== undefined
+                ? w.wonder
+                  ? "Marching on the " + wonderOf(w, w.wonder.side)[0]
+                  : "Marching for the frontier"
+                : "Issuing orders",
     };
     borderTurn(w, side, notify);
   }

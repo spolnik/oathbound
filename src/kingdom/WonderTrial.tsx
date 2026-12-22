@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Realm } from "./Kingdoms";
 import { WonderTour } from "./WonderTour";
-import { riverTrial } from "./riverTrial";
+import { riverTrial, type TrialBuilder } from "./riverTrial";
 import type { World } from "./world";
-import type { Side } from "./realms";
 
 export default function WonderTrial({ leave }: { leave: () => void }) {
-  const [game, play] = useState<{ w: World; builder: Side }>();
+  const [game, play] = useState<{ w: World; builder: TrialBuilder }>();
   if (!game)
     return (
       <WonderTour

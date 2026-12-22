@@ -1260,8 +1260,15 @@ export function threatened(w: World, i: number, s: Side = 0) {
   if (w.council && alliedRoad(w, s, i)) return false;
   if (w.council && (flag(w, i) !== undefined || protectedSite(w, s, i)))
     return true;
-  if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
   if (villageWatch(w, s, i)) return true;
+  return roadGuards(w, i, s);
+}
+// Court convoys use the same physical obstacles. Their treaty checks
+// happen in the supply network, outside the two crowns' scouting rules.
+export function roadGuards(w: World, i: number, s: number) {
+  const v = siteAt(w, i);
+  if (!v) return false;
+  if (holdingPrisoners(w, i) || siteBoss(w, i) !== undefined) return true;
   if (w.bells?.risen.includes(i)) return s === 0;
   if (castleTown(w.chapter, i) || w.marches?.sites.includes(i))
     return v.owner !== s;
@@ -3203,7 +3210,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   // company marches on the works. Leave the direct capture first.
   const raid =
     activeId(p) !== 0 &&
-    w.wonder?.side === 0 &&
+    w.wonder &&
+    w.wonder.side !== 1 &&
     nav.plan(w.wonder.at)?.today.at(-1) !== w.wonder.at
       ? wonderIntercepts(w, 1).find((id) => nav.plan(id)?.today.at(-1) === id)
       : undefined;
@@ -3376,7 +3384,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       ([at, path]) =>
         path.length &&
         !(offensive && step !== undefined && at === home[0]) &&
-        (!avoidClash(w, 1, at) || (w.wonder?.side === 0 && at === marchOn)),
+        (!avoidClash(w, 1, at) ||
+          (w.wonder && w.wonder.side !== 1 && at === marchOn)),
     )
     .map(([at, path]) => {
       const v = siteAt(w, at);
@@ -3546,13 +3555,14 @@ function moveRival(w: World, trace?: number[]) {
     const dest = path.at(-1);
     const raiding =
       w.grand &&
-      w.wonder?.side === 0 &&
+      w.wonder &&
+      w.wonder.side !== 1 &&
       activeId(p) !== 0 &&
       dest !== undefined &&
       wonderIntercepts(w, 1).includes(dest);
     if (dest === undefined || !march(w, 1, dest, trace)) break;
     if (raiding && p.position === dest) {
-      sighting(w, "Cutting supplies to " + wonderOf(w, 0)[0]);
+      sighting(w, "Cutting supplies to " + wonderOf(w, w.wonder!.side)[0]);
       break;
     }
     if (

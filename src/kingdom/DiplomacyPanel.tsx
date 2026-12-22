@@ -1,5 +1,6 @@
 import { Crown, Handshake, Shield, Swords, MapPin } from "lucide-react";
 import { Face } from "../ui";
+import { courtCost, courtPlan, wonderOf, wonderCut } from "./wonders";
 import { houses } from "./economy";
 import {
   seatOf,
@@ -62,6 +63,7 @@ export function DiplomacyPanel({
             r = pact(w, 0, i),
             seat = seatOf(w, i),
             name = nameOf(w, i);
+          const bid = courtPlan(w, i);
           const keeps = w.marches?.sites
             .filter((id) => w.map[id].owner === i)
             .map((id) => w.map[id].name);
@@ -107,6 +109,46 @@ export function DiplomacyPanel({
                     {w.map[seat].name} ·{" "}
                     {w.map.filter((v) => v.owner === i).length} holdings
                   </button>
+                  {bid &&
+                    (w.wonder?.side === i ? (
+                      <button
+                        className="courtClaim"
+                        onClick={() => locate(w.wonder!.at)}
+                      >
+                        <b>
+                          <Swords size={15} /> {wonderOf(w, i)[0]} ·{" "}
+                          {wonderCut(w)
+                            ? "Road cut"
+                            : w.wonder.dawn - w.day + "d left"}
+                        </b>
+                        Take {w.map[w.wonder.at].name} or the capital. No truce
+                        while building.
+                      </button>
+                    ) : (
+                      !w.wonder && (
+                        <p className="keepTerms">
+                          <b>
+                            {wonderOf(w, i)[0]} ·{" "}
+                            {bid.ready && bid.plots.length
+                              ? "Ready to build"
+                              : "Claim to the throne"}
+                          </b>
+                          {p.wins}/{courtCost.wins} wins · {bid.lands}/
+                          {courtCost.lands} estates ·{" "}
+                          {p.save.gold >= courtCost.gold
+                            ? "Funded"
+                            : "Needs 3,000 gold"}
+                          <br />
+                          {!bid.free
+                            ? "A treaty with a crown prevents a bid."
+                            : !bid.plots.length
+                              ? "Needs a supplied river estate open to both crowns."
+                              : "River estate secured."}{" "}
+                          From day {courtCost.day}, a bid means war with both
+                          crowns for seven supplied dawns.
+                        </p>
+                      )
+                    ))}
                   {envoy(w, i) && (
                     <p style={{ color: "var(--gold)" }}>
                       {envoy(w, i)!.status === "Alliance"

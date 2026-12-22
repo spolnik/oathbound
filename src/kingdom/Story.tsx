@@ -205,10 +205,14 @@ const riverOaths: Record<House, string> = {
     "Open the east window. For once the wind will ask before it enters.",
 };
 export function endingScript(w: World, scene: number) {
-  if (w.wonder?.complete && scene === 3 + w.wonder.side) {
+  if (w.wonder?.complete && scene === (w.wonder.side === 0 ? 3 : 4)) {
     const s = w.wonder.side;
     const [title, , text] = wonderOf(w, s);
-    return [title, text, riverOaths[readSociety(w, s).house]];
+    return [
+      s >= 2 ? w.sides[s].court!.name + " · " + title : title,
+      text,
+      riverOaths[readSociety(w, s).house],
+    ];
   }
   if (w.marches?.winner === 0 && scene === 3)
     return [
