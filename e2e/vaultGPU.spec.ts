@@ -184,3 +184,79 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+for (const backend of ["WebGPU", "WebGL 2"])
+  test(
+    backend + " · overhead detail returns after zooming into the vault",
+    async ({ page }) => {
+      test.setTimeout(80000);
+      const errors = monitor(page);
+      await page.setViewportSize({
+        width: backend === "WebGPU" ? 1366 : 390,
+        height: 844,
+      });
+      // Read the largest indexed draw so the test catches a renderer
+      // retaining the previous geometry after the camera changes.
+      await page.addInitScript((gpu) => {
+        const counter = window as Window & { peakDraw?: number };
+        function record(count: number) {
+          counter.peakDraw = Math.max(counter.peakDraw ?? 0, count);
+        }
+        if (gpu) {
+          const proto = globalThis.GPURenderPassEncoder?.prototype;
+          if (!proto) return;
+          const draw = proto.drawIndexed;
+          proto.drawIndexed = function (count, ...rest) {
+            record(count);
+            draw.call(this, count, ...rest);
+          };
+        } else {
+          const proto = WebGL2RenderingContext.prototype;
+          const draw = proto.drawElements;
+          proto.drawElements = function (mode, count, type, offset) {
+            record(count);
+            draw.call(this, mode, count, type, offset);
+          };
+        }
+      }, backend === "WebGPU");
+      const peak = () =>
+        page.evaluate(async () => {
+          const counter = window as Window & { peakDraw?: number };
+          counter.peakDraw = 0;
+          for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+          return counter.peakDraw;
+        });
+      const canvas = page.locator(".arena canvas");
+      if (backend === "WebGPU") await start(page);
+      else {
+        await page.goto("/#ashwing");
+        await page.getByRole("checkbox", { name: /WebGPU lighting/ }).uncheck();
+        await page.getByRole("button", { name: "Enter the vault" }).click();
+      }
+      await expect(canvas).toHaveAttribute("data-backend", backend, {
+        timeout: 30000,
+      });
+      const zoom = async (dir: string, n: number) => {
+        const button = page.getByRole("button", {
+          name: "Zoom " + dir,
+          exact: true,
+        });
+        for (let i = 0; i < n; i++) await button.click();
+      };
+      await expect(canvas).toHaveAttribute("data-detail", "board");
+      const overhead = await peak();
+      expect(overhead).toBeGreaterThan(0);
+      await zoom("in", 3);
+      await expect(canvas).toHaveAttribute("data-detail", "full");
+      expect(await peak()).toBeGreaterThan(overhead);
+      await page.screenshot({ path: ".cache/boardZoom" + backend + ".jpg" });
+      await zoom("out", 3);
+      await expect(canvas).toHaveAttribute("data-detail", "board");
+      expect(await peak()).toBe(overhead);
+      await page.getByRole("button", { name: /Move to D3/ }).click();
+      await expect(
+        page.getByRole("button", { name: "Moved", exact: true }),
+      ).toBeVisible();
+      expect(errors).toEqual([]);
+    },
+  );

@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { boardDetail, readBoardDetail } from "../src/arena/boardDetail";
 import { furnace } from "../src/arena/furnace";
 import { mountBlade } from "../src/arena/coalheart";
 import { heroes, weaponFor } from "../src/game";
@@ -30,7 +31,7 @@ import {
   realmUnits,
 } from "../src/game";
 
-async function scene(path: string) {
+async function scene(path: string, board = false) {
   const bytes = await readFile(
     new URL("../public/" + path + ".glb", import.meta.url),
   );
@@ -65,10 +66,58 @@ async function scene(path: string) {
       },
     }));
   const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+  if (board) await readBoardDetail(gltf);
   gltf.scene.animations = gltf.animations;
   return gltf.scene;
 }
 
+test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
+  for (const id of [0, 1, 2, 3, 16]) {
+    const original = await scene("knights/" + id, true);
+    const a = copySkeleton(original),
+      b = copySkeleton(original);
+    const meshes = (root: Object3D) => {
+      const list: Mesh[] = [];
+      root.traverse((n) => {
+        if (n instanceof Mesh) list.push(n);
+      });
+      return list;
+    };
+    const full = meshes(original).map((m) => m.geometry);
+    const first = meshes(a),
+      second = meshes(b);
+    const control = boardDetail([a, b]);
+    expect(control.update(88, 0, 0)).toBe("board");
+    let saved = 0;
+    for (const [i, m] of first.entries()) {
+      const g = m.geometry;
+      expect(g).toBe(second[i].geometry);
+      if (full[i] === g) continue;
+      expect(g.attributes.position).toBe(full[i].attributes.position);
+      expect(g.attributes.uv).toBe(full[i].attributes.uv);
+      expect(g.attributes.skinIndex).toBeUndefined();
+      expect(Object.keys(full[i].morphAttributes)).toHaveLength(0);
+      expect(g.index!.array.every((v) => v < g.attributes.position.count)).toBe(
+        true,
+      );
+      saved += full[i].index!.count - g.index!.count;
+    }
+    expect(saved).toBeGreaterThan(30000);
+    expect(control.update(115, 0, 0)).toBe("board");
+    expect(control.update(130, 0, 0)).toBe("full");
+    expect(control.update(115, 0, 0)).toBe("full");
+    expect(control.update(70, 0, 0)).toBe("board");
+    expect(control.update(70, 3, 0)).toBe("full");
+    expect(control.update(70, 0, 0)).toBe("board");
+    expect(control.update(70, 0, 0.6)).toBe("full");
+    for (const [i, m] of first.entries()) expect(m.geometry).toBe(full[i]);
+    control.update(70, 0, 0);
+    for (const [i, m] of meshes(original).entries())
+      expect(m.geometry).toBe(full[i]);
+    control.dispose();
+    for (const [i, m] of second.entries()) expect(m.geometry).toBe(full[i]);
+  }
+});
 test("all combatants have finite rest poses at game scale", async () => {
   for (const id of names.keys()) {
     const model = await scene("knights/" + id);

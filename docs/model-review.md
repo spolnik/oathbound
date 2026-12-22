@@ -191,3 +191,19 @@ Reviewed both ring slots on the 43 recruits, in game ID order (0–11, 17, 19–
 ### Aldric · weighted mantle pilot
 
 ID 0 uses Blender 5.3 Meshopt export, four linked bones for BrocadeAldric and five NLA tracks. Run the existing humanoid generator with `-- 0` to rebuild only Aldric. The generator keeps Brocade directly under Mantle for the shoulder fitting and pin checks. Use `npm run turntable -- 0` for the portrait, body and intermediate angles, then `npx vitest run tests/models.test.ts` for equipment and pose checks. Watch the hem from behind while advancing and striking. The sockets and the rest of the body still use rigid articulated parts. See [visual quality](visual-quality.md#animation) for the remaining work.
+
+### Ashwing’s overhead models
+
+After a fresh Blender export of IDs 0–3 or 16, run `node scripts/board-models.mjs` to stage optimized files in `.cache/board-models`. Add `--write` to use the verified output in `public/knights`. Already packed models are skipped. To rebuild with different settings, start from the original Blender exports. The script checks every decoded buffer view against the input, allowing only cyclic corner rotations within a triangle. It skips weighted and morph-target geometry when building alternate indices.
+
+Run `npm run turntable -- 0 1 2 3 16` before and after the pack. Check the original full-detail turntables and rotate the battle camera between overhead and diagonal. At three zoom steps or in a finishing close-up the full detail must return. Run `npx playwright test e2e/vaultGPU.spec.ts -g "overhead detail"` to check actual draws in both renderers.
+
+For the initial rollout, all 25 full-detail JPEGs matched the originals byte for byte. Separate views with the overhead indices forced on showed the following at intermediate and cardinal angles.
+
+- Aldric retained the crest silhouette, helmet vents and shield. The weighted cloak was unchanged.
+- Rowan’s braid still followed her neck and the quiver cleared the back of her head.
+- Gareth kept his beard outline and both shoulders of the fur mantle. Individual locks lose some curvature under magnification.
+- Elara’s pale hair still framed the face. The lighter strands are more angular in profile when enlarged.
+- Ashwing kept the jaw, wing membrane and dorsal outline. The coiled tail and horn tips were intact.
+
+Use the close camera for facial review. No body proportions, character scores, grips or animations changed. See [battle measurements](visual-quality.md#ashwings-board-detail).

@@ -28,7 +28,11 @@ export function rosterAudit() {
       draco: used.includes("KHR_draco_mesh_compression"),
       ktx: used.includes("KHR_texture_basisu"),
       images: d.images?.length ?? 0,
-      LODs: used.includes("MSFT_lod"),
+      LODs:
+        used.includes("MSFT_lod") ||
+        d.meshes.some((m) =>
+          m.primitives.some((p) => Number.isInteger(p.extras?.boardIndex)),
+        ),
     });
   }
   return rows;

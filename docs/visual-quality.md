@@ -8,8 +8,8 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
-| 1 | Character levels of detail | No character LODs in the 68 files | Reduce hidden or tiny detail on the overhead board. Keep the full face, hairline, hands, weapons and equipment in close views. Compare triangle and draw counts while zooming and check for visible jumps. |
-| 2 | Meshopt | Aldric only | Start with Rowan, Gareth and Elara. Compare compressed bytes, time to the first order and repeat loads. Inspect faces, fingers and armor from all sides. |
+| 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
+| 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
 | 3 | KTX2 textures | No character KTX2 textures | Test one cloth texture and one face separately. Record decoded GPU memory, first load and visible changes in skin, trim and transparency. Keep local fallback textures for unsupported devices. |
 | 4 | Skeletal animation | Aldric’s cloak has the only embedded skin | Rig Aldric’s body and preserve weapon, shield and interchangeable equipment anchors. Check planted feet, elbows, knees and grips. |
 | 5 | Authored clips | Five clips on Aldric, including three for the cloak | Build guard, stride, impact and recovery for Aldric. Use Rowan’s bow draw and release to test a second weapon style. Check timing against the simulated hit at 1× and 4×. |
@@ -65,9 +65,9 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. Model tests and turntable use the compressed file. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
+| Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
 | KTX2 textures | No KTX2 exports yet. Preserve full source artwork. | Compare one brocade and one face with GPU-transcoded variants on desktop and phone. Check alpha, normal maps, error and memory. |
-| Levels of detail | Terrain has two detail levels. A lightweight knight exists for failed loading. | Add distance-based character models, preserve sockets and test visible transitions. |
+| Levels of detail | Terrain and five characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
 | Shared materials and geometry | Templates share meshes and sheets. Skinned duplicates have independent bones and retain shared geometry. | Measure draw calls, memory after repeated battles and isolation of equipped armor. |
@@ -274,3 +274,22 @@ In desktop Edge at 390 × 844 on Performance, both fights paused during the firs
 | WebGPU Ashwing | 16.8 ms | 83.3 ms | 1 |
 
 One full replay per fight after the change. Ashwing's longest remaining interval occurred in round six during Stonebridge Wall. Check the first presentation of each effect and time to first order on a real phone. To repeat the desktop test, substitute `Performance 390 844` for `Balanced 1366 840` in the commands above.
+
+### Ashwing’s board detail
+
+The five vault GLBs have alternate triangle lists for the distant camera. The two versions share vertex attributes, textures, equipment and poses. Each battle owns its geometry switches. The Gallery and summon ceremony continue using full detail. See the [rebuild and review notes](model-review.md#ashwings-overhead-models).
+
+| Character | Previous bytes | Packed bytes including both levels | Full triangles | Overhead triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Aldric | 3,068,132 | 3,135,480 | 172,646 | 120,019 |
+| Rowan | 10,816,460 | 7,689,968 | 288,774 | 130,148 |
+| Gareth | 10,993,272 | 7,987,296 | 299,532 | 183,946 |
+| Elara | 11,440,220 | 7,796,736 | 322,052 | 140,731 |
+| Ashwing | 7,221,456 | 5,664,776 | 199,574 | 177,676 |
+| Total | 43,539,540 | 32,274,256 | 1,282,578 | 752,520 |
+
+Aldric already used Meshopt. Adding his overhead geometry cost 67,348 bytes. The party and dragon together use 25.9% fewer bytes. The original 531 embedded images across the roster are unchanged. No KTX2 textures are included yet.
+
+One paired desktop Edge replay using `node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0 --detail` measured the whole scene including effects and shadows. Mean triangles submitted per frame fell from 2,791,955 to 1,724,473. Peak tracked WebGPU buffer allocations went from 41.6 to 37.5 MiB. These counts exclude textures. Both runs averaged 757 draws, 16.8 ms p95 frame interval and one 50.1 ms gap. Entry took 2.97 seconds before and 3.07 seconds afterward. The reduced geometry saved GPU work at this resolution without a measured frame rate or startup improvement.
+
+At 1366 × 840, zooming in and out twice changed the largest indexed draw between 166,410 and 451,800 indices in both renderers. In addition to manual zoom, switching depends on rendered pixels per world metre and the close-up camera. There is a gap between entry and exit thresholds so minor camera motion does not repeatedly change detail. Check peak memory after visiting both levels and test sustained play on phones.

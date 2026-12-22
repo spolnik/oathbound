@@ -13,6 +13,7 @@ import { causeway } from "./causeway";
 import { siegeScene } from "./siege";
 import { waveOf, present } from "../routes";
 import { span } from "./procession";
+import { boardDetail } from "./boardDetail";
 import { dress } from "./equipment";
 import * as T from "three";
 import { conditionAura } from "./conditions";
@@ -218,6 +219,7 @@ export function battlefield(
       condition: elemental ? conditionAura(scene, scalar) : undefined,
     };
   });
+  const detail = boardDetail(rigs.map((r) => r.unit.root));
   const beacon = glow(scene, map, 0xffcd6e, 2.8);
   const pulse = new T.PointLight(0xff9a55, 0, 6);
   scene.add(pulse);
@@ -733,6 +735,12 @@ export function battlefield(
     camera.translateY(panY * camera.top * panScale);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    const level = detail.update(
+      (canvas.width * camera.zoom) / (camera.right - camera.left),
+      lens.zoom,
+      close,
+    );
+    if (canvas.dataset.detail !== level) canvas.dataset.detail = level;
     if (frame.vault && deciding) vault?.project(camera);
     const resolved = after >= 0 ? frame : previous;
     // A fallen knight stays where the last fatal hit landed, even after a revive.
@@ -1281,6 +1289,7 @@ export function battlefield(
       magicEffects.dispose();
       puddles?.dispose();
       floor?.dispose();
+      detail.dispose();
       disposeScene(scene);
       scene.environment?.dispose();
       display.dispose();

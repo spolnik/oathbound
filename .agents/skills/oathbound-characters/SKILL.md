@@ -39,6 +39,8 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 & $blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py
 ```
 
+After regenerating any of IDs 0, 1, 2, 3 or 16, run `node scripts/board-models.mjs --write` before the turntable. This packs the exported full model and a board triangle list together. See [Ashwing’s overhead models](../../../docs/model-review.md#ashwings-overhead-models) for checks at both camera scales.
+
 The generators write public/knights/{id}.glb and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
 
 ## Verify the exported game assets

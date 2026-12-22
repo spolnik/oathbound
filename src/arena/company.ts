@@ -1,4 +1,5 @@
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
+import { readBoardDetail } from "./boardDetail";
 import { prepareWearables } from "./wearables";
 import { breathe, drakeRig } from "./drake";
 import { animateFoci } from "./elementalFocus";
@@ -54,7 +55,7 @@ async function load(id: number) {
   const unit = realmUnit(id);
   const mage = mages.includes(id);
   const portraitRig = !!unit;
-  const [{ scene, animations }, texture, portrait] = await Promise.all([
+  const [gltf, texture, portrait] = await Promise.all([
     new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
       .loadAsync("/knights/" + id + ".glb"),
@@ -85,6 +86,8 @@ async function load(id: number) {
                 : "/knights.webp",
         ),
   ]);
+  const { scene, animations } = gltf;
+  await readBoardDetail(gltf);
   scene.traverse((node) => {
     if (node.userData.rigJoint) node.name = node.userData.rigJoint;
     if (!(node instanceof T.Mesh)) return;
