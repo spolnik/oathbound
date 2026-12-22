@@ -425,6 +425,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 30 · [Short Adventures](docs/short-adventures.md). Scout all 30 encounters and save a deployment per ride. Two fortresses, Ashwing, Whiteout and Crucible share their opening hexes with the live battle. Verified wounds, escorts, blessings, reloads, siege orders and endings with 964 tests, a production build and ten browser scenarios including emulated phone layouts. Compared 11,520 seeded Auto rides across three formations (local commit `48e4c1f`).
 - [x] Phase 30 · [Kingdoms battle plans](docs/five-expansions.md#kingdoms-battle-plans). Preview enemy reach, siege damage and hunt rooms in every campaign size. Classic and Renown now play on hexes. Renown reserve captains can pursue legal expeditions. Passed 994 tests, the production build and 12 browser scenarios with phone layouts emulated. All [192 scripted campaigns](docs/tactical-balance.md#classic-kingdoms-and-wars-of-renown) ended and all 3,600 ladder encounters had boards (local commit `a682fb1`).
 - [x] Phase 31 · [Academy lighting recovery](docs/visual-quality.md#rendering). Under simulated device loss, Thornwatch reopened with the same lantern effects on WebGL 2. A second failure kept the selected district available in the illustrated plans. Passed 994 tests, the production build and 11 Academy and treasure browser scenarios on desktop Edge (local commit `f544db7`).
+- [x] Phase 30 · [Dragon fire](docs/five-expansions.md#dragon-fire). The red and black dragons light the battlefield with moving jets, smoke, oil, sparks and a pressure wave. The warning stays on the current strike while it lands. [Measured the first breath and inferno](docs/visual-quality.md#ashwings-breath) on WebGL 2. Verified 994 tests, the production build, seven rehearsal scenarios, the three dungeon hazards and six production vault checks including a campaign replay. Phone widths used desktop emulation (local commit `ab33bb7`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -451,7 +452,7 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 - [ ] Review all eleven visual systems in motion on desktop, phone, reduced motion and Performance. Compare the same camera and seed.
 - [ ] Extend the Blender pilot through all six animation checks, from skeletons to class-specific stances. Inspect each class, weapon and body type before wider rollout.
 - [ ] Measure the six asset improvements from cold download through repeat battles. Check skinning, compressed geometry, texture fidelity, memory and fallback behavior.
-- [ ] Compare the enhanced WebGPU lighting on a busy scene with WebGL 2. Measure startup separately from active frame times. Check recovery on physical devices and retain the Academy's warm light and mist in the next scene.
+- [ ] Compare the enhanced WebGPU lighting on a busy scene with WebGL 2. Measure startup separately from active frame times. Check overdraw and recovery on physical devices. Compare Ashwing's fire using node materials on the same board and preserve the matching combat forecast.
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
