@@ -131,3 +131,56 @@ test("Vault · no WebGPU adapter falls back before the first order", async ({
   });
   expect(errors).toEqual([]);
 });
+
+test(
+  "WebGPU renders the vault once per pose, including same-frame seeks and camera changes",
+  { tag: "@workshop" },
+  async ({ page }) => {
+    test.setTimeout(50000);
+    const errors = monitor(page);
+    await page.goto("/scripts/courtyard.html?vault&webgpu");
+    test.skip(
+      !(await page.evaluate(() => !!navigator.gpu)),
+      "WebGPU unavailable",
+    );
+    await expect(page.locator("canvas")).toHaveAttribute(
+      "data-backend",
+      "WebGPU",
+      { timeout: 30000 },
+    );
+    await expect(page.locator("#veil")).toHaveCount(0, { timeout: 30000 });
+    const passes = await page.evaluate(() => {
+      // A shadow pass and a lit battlefield contain hundreds of draws each.
+      // The bloom filter and final composite use small fullscreen passes.
+      const encoder = GPURenderPassEncoder.prototype;
+      const counts = new Map<GPURenderPassEncoder, number>();
+      for (const key of ["draw", "drawIndexed"] as const) {
+        const original = encoder[key];
+        encoder[key] = function (
+          this: GPURenderPassEncoder,
+          ...args: Parameters<typeof original>
+        ) {
+          counts.set(this, (counts.get(this) ?? 0) + 1);
+          return Reflect.apply(original, this, args);
+        };
+      }
+      const slider = document.querySelector("input")!;
+      function sample(command: string) {
+        counts.clear();
+        if (command.startsWith("#"))
+          document.querySelector<HTMLButtonElement>(command)!.click();
+        else {
+          slider.value = command;
+          slider.dispatchEvent(new Event("input"));
+        }
+        return [...counts.values()].filter((n) => n > 100);
+      }
+      return ["0", "550", "#angle", "#camera", "#zoom", "860"].map(sample);
+    });
+    for (const largePasses of passes) {
+      expect(largePasses.length).toBeGreaterThanOrEqual(1);
+      expect(largePasses.length).toBeLessThanOrEqual(2);
+    }
+    expect(errors).toEqual([]);
+  },
+);

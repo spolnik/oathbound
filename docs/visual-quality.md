@@ -109,6 +109,25 @@ Append `--detail` to profile submissions separately from the timing run. One Bal
 
 Use `e2e/vaultCampaign.spec.ts` to check a Grand replay with both backends and simulated device loss at the second gate while carrying three relics. Check the saved hunt count, single reward and worn gear after reload. The Hard Adventure case in `e2e/hard.spec.ts` follows a narrow Performance run through the obsidian lair. Keep physical phone tests, real device interruption and additional equipment combinations on the release checklist.
 
+### Single scene pass for dragon bloom
+
+The WebGPU battle used to evaluate the main scene node twice per pose. The composite read it directly and the bloom high-pass stage evaluated it again during a nested render. Bloom now samples the completed HDR texture. The primary scene still runs on each requested draw so that a camera change, resize or scrub can take effect in the same display frame.
+
+| Edge on Balanced at 1366 × 840 | Before | After |
+| --- | ---: | ---: |
+| Scene renders per pose | 2 | 1 |
+| Breath draw calls at impact | 1,139 | 749 |
+| Inferno draw calls at impact | 1,210 | 784 |
+| Mean draws per submitted frame, 4× Auto | 1,156 | 756 |
+| Mean triangles per submitted frame, 4× Auto | 4,209,639 | 2,788,581 |
+| Peak requested buffers, MiB | 41.7 | 41.6 |
+| Frame interval p95 | 16.8 ms | 16.8 ms |
+| Longest frame interval | 100.1 ms | 100.0 ms |
+
+The full fights lasted 36.3 and 36.5 seconds. Use `node scripts/profile-ashwing.mjs Balanced 1366 840 --detail` and the seeded attack rehearsal above to repeat. The reduction concerns submitted work. Desktop frame rate stayed at the display limit and occasional gaps remain. Across the twelve 1366 × 840 JPEG rehearsal captures the largest difference was 585 pixels, with a maximum per-channel difference of seven out of 255. This comparison includes the controls. No model detail, lights, shadow settings or effect quality were changed.
+
+Run `npx playwright test e2e/vaultGPU.spec.ts -g "once per pose"` against the development server. It submits several seeks, camera changes and zoom inside one browser callback and checks for one or two sizeable passes (the lit scene and its shadow map) on each request. The test excludes fullscreen postprocessing passes.
+
 ## 3D valley performance
 
 Run `node scripts/profile-valley.mjs Balanced 1366 840` on the development checkout with port 5181 running. It opens **Wonders → Challenge the court** in an isolated Edge profile. This exercises the fully scouted Grand map, including the sun shadow pass, moving water, freight, riders and building crews. Use `Performance 390 844` for a narrow desktop viewport. The map uses WebGL 2. Measure the separate WebGPU battle with `node scripts/profile-vault.mjs Balanced 1366 840 webgpu`.

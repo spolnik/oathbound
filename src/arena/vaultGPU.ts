@@ -449,8 +449,11 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
       const pipeline = new T.RenderPipeline(renderer);
       const main = pass(scene, camera);
       const source = main.getTextureNode("output");
+      // The composite evaluates source first. Read its HDR texture directly
+      // in bloom's nested high-pass render. Passing the scene node here
+      // would dispatch the entire battlefield a second time per pose.
       const halo = bloom(
-        source,
+        texture(main.getTexture("output")),
         mode === "Cinematic" ? 0.24 : 0.15,
         0.23,
         1.29,
