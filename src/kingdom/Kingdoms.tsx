@@ -498,6 +498,7 @@ export function Realm({
   }
   const [valley, setValley] = useState(false);
   const MapView = valley ? ValleyMap : Atlas;
+  const renownPage = useRef<((i: number) => void) | null>(null);
   const [journey, ride] = useState<Journey & { contact?: number }>();
   const [halt, setHalt] = useState<number>();
   const warning = useRef<HTMLDivElement>(null);
@@ -1132,6 +1133,8 @@ export function Realm({
               )}
               {tab === "Map" ? (
                 <MapView
+                  preview={select}
+                  readVenue={(index: number) => renownPage.current?.(index)}
                   switchMap={() => setValley((v) => !v)}
                   town={() => navigate("Castle")}
                   select={selectLocation}
@@ -1225,6 +1228,7 @@ export function Realm({
                 <>
                   <WarNews w={w} edit={edit} locate={locateCompany} />
                   <RenownPanel
+                    openPage={renownPage}
                     w={w}
                     edit={edit}
                     selected={selected}

@@ -18,6 +18,8 @@ args = parser.parse_args()
 out = ROOT / "public/story"
 out.mkdir(exist_ok=True)
 lines = json.loads((ROOT / ".cache/story-lines.json").read_text(encoding="utf-8"))
+cast = json.loads((ROOT / ".cache/story-cast.json").read_text(encoding="utf-8"))
+actors = json.loads((ROOT / "art/voices.json").read_text(encoding="utf-8"))
 options = rt.SessionOptions()
 options.intra_op_num_threads = 6
 session = rt.InferenceSession(str(args.models / "kokoro-v1.0.onnx"), options, providers=["CPUExecutionProvider"])
@@ -29,8 +31,16 @@ def record(text, file):
     # Nudge unfamiliar names towards their English pronunciation.
     for original, reading in {"Durgrim":"Dur-grim", "Lethwyn":"Lethwin", "Mardok":"Mar-dock", "Aurelion":"Aurélion", "Orruk":"Or-ruck"}.items():
         text = text.replace(original, reading)
-    raw, sr = tts.create(text.replace("’", "'"), voice, speed=.94, lang="en-gb")
-    wave = resample_poly(raw, 100, 95)
+    style, speed, lang, rate = voice, .94, "en-gb", 95
+    if file.name in cast:
+        primary, partner, share, pace, pitch = actors[cast[file.name]]["voice"].split()
+        blend = int(share) / 100
+        style = tts.get_voice_style(primary) * blend + tts.get_voice_style(partner) * (1 - blend)
+        rate = int(pitch)
+        speed = float(np.clip(int(pace) / 110 * (100 / rate) ** .64, .87, 1.18))
+        lang = "en-gb" if primary.startswith("b") else "en-us"
+    raw, sr = tts.create(text.replace("’", "'"), style, speed=speed, lang=lang)
+    wave = resample_poly(raw, 100, rate)
     wave = sosfilt(butter(2, 68, "highpass", fs=sr, output="sos"), wave)
     wave = np.tanh(wave * min(10, .145 / np.sqrt(np.mean(wave**2))))
     sound = np.flatnonzero(abs(wave) > .006)

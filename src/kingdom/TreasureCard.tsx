@@ -1,7 +1,8 @@
 import { RuneDetail, RuneChanges } from "../RuneBench";
 import { FinishDetail } from "../Finishing";
 import { AffixPanel } from "../AffixPanel";
-import { useState, useEffect } from "react";
+import { ChevronDown, X } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import {
   canEquip,
   equip,
@@ -24,7 +25,7 @@ import { RingPicker, LockGear, lostPair } from "../GearChoice";
 import { InspectTreasure } from "../Hoard";
 import { partyStats } from "../talents";
 import { ceremonyCue } from "../music";
-import { GearArt, type Update } from "../ui";
+import { Face, GearArt, type Update } from "../ui";
 import { describeMark } from "./treasure";
 import "./treasure.css";
 import { CutDetail } from "../Goldsmith";
@@ -40,7 +41,9 @@ export function Treasure({
   const choices = [...new Set([...save.team, ...save.roster])].filter((id) =>
     canEquip(g, id),
   );
-  const [who, pick] = useState(choices[0]);
+  const [selected, pick] = useState(choices[0]);
+  const who = choices.includes(selected) ? selected : choices[0];
+  const recipients = useRef<HTMLDialogElement>(null);
   const mark = g.inscription && describeMark(g.inscription);
   useEffect(() => {
     const timer = setTimeout(
@@ -166,23 +169,67 @@ export function Treasure({
           {choices.length === 0 ? (
             "Kept in your inventory · No compatible knight yet"
           ) : g.owner !== null ? (
-            "Equipped by " + names[g.owner]
+            <span className="recipient">
+              <Face id={g.owner} />
+              Equipped by {names[g.owner]}
+            </span>
           ) : (
             <>
-              <select
-                aria-label="Compare loot"
-                value={who}
-                onChange={(e) => {
-                  pick(+e.target.value);
-                  choose(undefined);
-                }}
+              <button
+                className="recipient"
+                aria-haspopup="dialog"
+                aria-label={"Compare loot · " + names[who]}
+                onClick={() => recipients.current?.showModal()}
               >
-                {choices.map((id) => (
-                  <option key={id} value={id}>
-                    {names[id]}
-                  </option>
-                ))}
-              </select>
+                <Face id={who} />
+                {names[who]} <ChevronDown size={14} />
+              </button>
+              <dialog
+                ref={recipients}
+                className="lootRoster"
+                aria-label="Compare loot"
+              >
+                <header>
+                  <h2>Choose a knight</h2>
+                  <button
+                    aria-label="Close knight list"
+                    onClick={() => recipients.current?.close()}
+                  >
+                    <X size={18} />
+                  </button>
+                </header>
+                <section>
+                  {choices.map((id) => {
+                    const worn = save.gear.find(
+                      (t) =>
+                        t.owner === id &&
+                        t.slot === ringSeat(save, id, g, undefined),
+                    );
+                    return (
+                      <button
+                        key={id}
+                        aria-pressed={id === who}
+                        aria-label={names[id]}
+                        onClick={() => {
+                          pick(id);
+                          choose(undefined);
+                          recipients.current?.close();
+                        }}
+                      >
+                        <Face id={id} save={save} />
+                        <span>
+                          {names[id]}
+                          <small>
+                            {worn
+                              ? gearName(worn) + " +" + worn.plus
+                              : "Empty slot"}
+                          </small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </section>
+              </dialog>
               <div>
                 {old && (
                   <span>

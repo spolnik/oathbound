@@ -183,6 +183,13 @@ export const scripts = [
     ],
   ],
 ];
+export function sceneSpeaker(w: World, scene: number) {
+  const c = campaignFor(w);
+  if (w.mandate)
+    return scene === 1 || scene === 4 ? c.enemy : campaign[w.chapter].enemy;
+  return scene === 1 || scene === 3 ? c.team[0] : c.enemy;
+}
+
 export function endingScript(w: World, scene: number) {
   if (w.marches?.winner === 0 && scene === 3)
     return [
@@ -385,13 +392,7 @@ export function Story({
   }, []);
   const chapter = w.chapter,
     c = campaignFor(w),
-    speaker = w.mandate
-      ? scene === 1 || scene === 4
-        ? c.enemy
-        : campaign[chapter].enemy
-      : scene === 1 || scene === 3
-        ? c.team[0]
-        : c.enemy;
+    speaker = sceneSpeaker(w, scene);
   const [title, narration, quote] =
     endingScript(w, scene) ?? scripts[chapter][scene];
   const alliance =
@@ -418,7 +419,19 @@ export function Story({
       onCancel={close}
     >
       <div className="storyFrame">
-        <Narrator passages={passages} />
+        <Narrator
+          key={"voice-" + line}
+          passages={passages}
+          speaker={
+            line === 1
+              ? speaker
+              : line === -1
+                ? memory?.sender
+                : line === 2
+                  ? ruler
+                  : undefined
+          }
+        />
         {w.cinder ? (
           <div aria-hidden className="storyVista groveVista">
             <AshArt

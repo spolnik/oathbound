@@ -1,4 +1,4 @@
-import clips from "./foleyClips.json";
+import clips from "./foleyClips.json" with { type: "json" };
 
 export type Foley = keyof typeof clips;
 export const sampleRate = 32000;

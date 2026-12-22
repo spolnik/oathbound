@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { names } from "../game";
 import { getVolume, storyAudio } from "../music";
 import { recording, spokenPassage } from "./reading";
 
@@ -122,13 +123,23 @@ function read(
   };
 }
 
-export function Narrator({ passages }: { passages: string[] }) {
+export function Narrator({
+  passages,
+  speaker,
+}: {
+  passages: string[];
+  speaker?: number;
+}) {
   const [on, setOn] = useState(enabled);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, retry] = useState(0);
   const progress = useRef<HTMLDivElement>(null);
   const player = useRef<ReturnType<typeof read>>(undefined);
-  const urls = passages.map((text) => recording(spokenPassage(text))).join(" ");
+  const urls = passages
+    .map((text, i) =>
+      recording(spokenPassage(text), i === 0 ? speaker : undefined),
+    )
+    .join(" ");
   const muted = !getVolume();
   useEffect(() => {
     if (!on || muted) return;
@@ -161,6 +172,7 @@ export function Narrator({ passages }: { passages: string[] }) {
   return (
     <div
       className="storyReader"
+      data-speaker={speaker ?? "narrator"}
       data-state={muted ? "silent" : on ? status : "muted"}
     >
       {muted ? (
@@ -196,7 +208,11 @@ export function Narrator({ passages }: { passages: string[] }) {
                   ? "Replay"
                   : status === "loading"
                     ? "Loading…"
-                    : "Narrator"}
+                    : speaker === undefined
+                      ? "Narrator"
+                      : passages.length > 1
+                        ? "Court"
+                        : names[speaker]}
             </button>
           )}
           <button
@@ -210,7 +226,7 @@ export function Narrator({ passages }: { passages: string[] }) {
             ) : (
               <>
                 <VolumeX size={16} />
-                Narrator off
+                Voices off
               </>
             )}
           </button>

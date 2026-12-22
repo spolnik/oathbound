@@ -23,7 +23,7 @@ The renderer checks the recordings against `art/orchestra.json` and stores them 
 
 ## Weapon sounds
 
-Each swing, impact, armor response and fall has three takes. The mixer plays swings at release, delays armor resonance slightly after contact and offsets simultaneous targets. Faster play shortens the fade without pitching the samples up. The original generated effects cover the first download and any missing audio. The skill book uses the same effects as combat.
+Each swing, impact, armor response and fall has three takes. A lethal weapon strike plays the initial contact, then a separate low impact with metal and gravel as the body lands. The animation clock triggers one landing for a group strike. The landing still plays if the sample bank is unavailable. In the [courtyard](http://localhost:5181/scripts/courtyard.html?land=keep&finale), press Play to repeat a decisive blow with audio. Try Action and Static at 1× and 4×. The mixer plays swings at release, delays armor resonance slightly after contact and offsets simultaneous targets. Faster play shortens the fade without pitching the samples up. The original generated effects cover the first download and any missing audio. The skill book uses the same effects as combat.
 
 The local MP3 contains 60 clips made from 54 CC0 source sounds, including Kenney’s [Impact Sounds](https://kenney.nl/assets/impact-sounds) and [RPG Audio](https://kenney.nl/assets/rpg-audio) and Ogrebane’s [Battle Sound Effects](https://opengameart.org/content/battle-sound-effects). The [audio archive](https://github.com/Mcamento8/open-game-sfx-index/blob/34bbe8b525b5ceff3804915ea745532af11f6055/ATTRIBUTION.md) provides the source files. The game has no runtime dependency on the archive.
 

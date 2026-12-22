@@ -172,11 +172,24 @@ export function playHoofbeat(surface: Ground, beat: number, rival: boolean) {
 export function playBattleAudio(
   ids: number[],
   frame: Frame,
-  phase: "release" | "impact",
+  phase: "release" | "impact" | "landing",
   speed: number,
 ) {
   if (!player || !volume || document.hidden || player.ctx.state !== "running")
     return;
+  if (phase === "landing") {
+    const slot = finishingBlow(frame);
+    if (slot !== undefined)
+      player.effects.play(
+        [{ sound: "landing", slot, level: 0.93 }],
+        undefined,
+        frame.actor,
+        true,
+        speed,
+        slot,
+      );
+    return;
+  }
   if (speed === 1 && phase === "release" && frame.skill?.cooldown)
     void player.voices.play(ids[frame.actor], frame.skill.effect ? 1 : 0);
   player.effects.play(
@@ -185,7 +198,6 @@ export function playBattleAudio(
     frame.actor,
     phase === "impact",
     speed,
-    phase === "impact" ? finishingBlow(frame) : undefined,
   );
 }
 export function ceremonyCue(

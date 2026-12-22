@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   Snowflake,
   Castle,
   Focus,
@@ -29,7 +30,15 @@ import { marchRisk, scoutReach } from "./exposure";
 import { names } from "../game";
 import "./valleyMap.css";
 
-export function ValleyMap(props: MapProps) {
+import { ValleyGuide } from "./ValleyGuide";
+import { heightOf } from "./valleySites";
+export function ValleyMap(
+  props: MapProps & {
+    preview: (id: number) => void;
+    readVenue: (index: number) => void;
+  },
+) {
+  const [guide, showGuide] = useState(false);
   const {
     w,
     selected,
@@ -132,10 +141,13 @@ export function ValleyMap(props: MapProps) {
   function focus(id: number, close = false) {
     if (journey) return;
     warn("");
-    select(id);
+    // A guide preview must not cancel an active multi-day itinerary.
+    if (close) props.preview(id);
+    else select(id);
     engine.current?.focus(id, close);
   }
   const onSite = nav.sites.get(selected);
+  const here = v.places.get(selected);
   const supply = v.caravans.find((c) => !c.side);
   const caravan = v.caravans.find((c) => c.position === selected);
   const icy = path?.steps.some((id, i) =>
@@ -153,7 +165,7 @@ export function ValleyMap(props: MapProps) {
       : v.chests.includes(selected)
         ? "Treasure chest"
         : onSite
-          ? sites[onSite.kind]
+          ? (here?.venueTitle ?? here?.title ?? sites[onSite.kind])
           : locationName(w, selected);
   return (
     <div
@@ -210,7 +222,8 @@ export function ValleyMap(props: MapProps) {
         ))}
         {v.sights.map((id) => {
           const site = nav.sites.get(id)!;
-          const label = sites[site.kind],
+          const info = v.places.get(id)!;
+          const label = info.venueTitle ?? info.title,
             guard = nav.areas.has(id);
           return (
             <button
@@ -218,8 +231,13 @@ export function ValleyMap(props: MapProps) {
               className="valleyPin"
               data-valley-pin={id}
               data-lift={
-                site.kind === "C" ? 2.52 : site.kind === "P" ? 1.7 : 1.55
+                site.kind === "C"
+                  ? 2.52
+                  : site.kind === "P"
+                    ? 1.7
+                    : heightOf(info)
               }
+              data-landmark={info.building}
               data-kind={site.kind}
               data-owner={site.owner ?? "neutral"}
               aria-pressed={selected === id}
@@ -231,7 +249,7 @@ export function ValleyMap(props: MapProps) {
               ) : site.kind === "C" ? (
                 <Castle size={13} />
               ) : null}
-              {site.kind === "C" ? locationName(w, id) : label}
+              <span>{site.kind === "C" ? locationName(w, id) : label}</span>
             </button>
           );
         })}
@@ -288,7 +306,26 @@ export function ValleyMap(props: MapProps) {
         {left(p)} / {allowance(p)} MP
         <i style={{ width: (left(p) * 100) / allowance(p) + "%" }} />
       </div>
+      {guide && !journey && (
+        <ValleyGuide
+          {...{ w, nav }}
+          places={v.places}
+          close={() => showGuide(false)}
+          locate={(id) => {
+            showGuide(false);
+            focus(id, true);
+          }}
+        />
+      )}
       <div className="surveyTools">
+        <button
+          aria-label="Travel guide"
+          title="Travel guide"
+          disabled={!!journey}
+          onClick={() => showGuide(true)}
+        >
+          <BookOpen />
+        </button>
         <button
           aria-label="Painted map"
           title="Painted map"
@@ -392,6 +429,27 @@ export function ValleyMap(props: MapProps) {
                     onClick={() => order(selected)}
                   >
                     {path.days ? "Ride on" : "Confirm"} <Flag size={13} />
+                  </button>
+                )}
+              </>
+            )}
+            {here && (
+              <>
+                {(here.notes.length > 0 || here.record || here.sealed) && (
+                  <span className="placeNotes">
+                    {[
+                      here.venueTitle && here.title,
+                      here.record,
+                      ...here.notes,
+                      here.sealed,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
+                {here.venue !== undefined && (
+                  <button onClick={() => props.readVenue(here.venue!)}>
+                    <BookOpen size={14} /> {here.venueTitle}
                   </button>
                 )}
               </>

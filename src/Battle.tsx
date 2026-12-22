@@ -34,7 +34,7 @@ import { SkillWheel, Casting } from "./SkillWheel";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
-import { release, impact } from "./battleAudio";
+import { release, impact, groundContact, finishingBlow } from "./battleAudio";
 import {
   battleScore,
   playBattleAudio,
@@ -265,7 +265,7 @@ export function Battle({
       /* The switch still works without browser storage. */
     }
   }
-  const lens = useRef({ diagonal, zoom, action });
+  const lens = useRef({ diagonal, zoom, action, speed });
   const zoomBy = (delta: number) =>
     setZoom((z) => Math.max(0, Math.min(5, z + delta)));
   function cycleSpeed() {
@@ -335,13 +335,14 @@ export function Battle({
     fight.advance(focused < 0 ? undefined : { focus: focused }),
   );
   useEffect(() => {
-    lens.current = { diagonal, zoom, action };
+    lens.current = { diagonal, zoom, action, speed };
     const c = clock.current;
     scene.current?.draw(c.step, c.p, c.t, lens.current);
   }, [
     diagonal,
     zoom,
     action,
+    speed,
     focused,
     moving,
     turn,
@@ -470,7 +471,19 @@ export function Battle({
                               frames[c.step - 1]?.vault?.sweep))
                         ? 3.15
                         : 1.55;
-      const progress = (elapsed * speed) / duration;
+      // Only dwell on the decisive strike. A manual turn can append more
+      // frames, so the latest action is not necessarily the last one.
+      const closeUp =
+        !classic &&
+        !reduced.current &&
+        action &&
+        speed === 1 &&
+        !fight.turn &&
+        c.step === frames.length - 1 &&
+        finishingBlow(frames[c.step]) !== undefined;
+      const progress =
+        (elapsed * speed) /
+        (closeUp && c.p >= impact ? Math.max(2.62, duration) : duration);
       // Preserve wind-up, contact and recovery samples on a slow GPU.
       c.p +=
         classic ||
@@ -494,6 +507,12 @@ export function Battle({
           playBattleAudio(ids, frames[c.step], "impact", speed);
         resolve(c.step);
       }
+      if (
+        previous < groundContact &&
+        c.p >= groundContact &&
+        !frames[c.step].advancing
+      )
+        playBattleAudio(ids, frames[c.step], "landing", speed);
       if (c.p >= 1) {
         if (c.step === frames.length - 1) {
           if (!fight.turn) {
@@ -527,6 +546,7 @@ export function Battle({
     ready,
     paused,
     speed,
+    action,
     frames,
     ids,
     finish,

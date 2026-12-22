@@ -20,6 +20,7 @@ import { crossing } from "./iceRoads";
 import { activeId, left, allowance } from "./armies";
 import { home } from "./realms";
 import { ride, steer } from "./canter";
+import { heightOf } from "./valleySites";
 import { terrain, landmarks } from "./valleyArt";
 import {
   clamp,
@@ -181,13 +182,19 @@ export function valleyScene(
   const footprints = v.sights.map((id) => {
     const { x, z } = pos(id),
       kind = nav.sites.get(id)!.kind;
-    const r = kind === "C" ? 2.36 : kind === "P" ? 0.42 : 0.74;
+    const place = v.places.get(id)!;
+    const r =
+      kind === "C" ? 2.36 : kind === "P" ? 0.42 : place.building ? 0.91 : 0.74;
     const y = v.deck(x, z);
     return {
       id,
       bounds: new T.Box3(
         new T.Vector3(x - r, y - 0.14, z - r * 2),
-        new T.Vector3(x + r, y + r, z + 0.17),
+        new T.Vector3(
+          x + r,
+          y + (place.building && kind !== "C" ? heightOf(place) : r),
+          z + 0.17,
+        ),
       ),
     };
   });
@@ -589,7 +596,7 @@ export function valleyScene(
       const half = pin.classList.contains("valleyChest")
         ? 13
         : Math.min(
-            87,
+            101,
             Math.ceil((pin.textContent?.length ?? 0) * (small ? 3.7 : 4.7)) +
               16,
           );
@@ -641,8 +648,10 @@ export function valleyScene(
       Object.assign(view, pos(id));
       if (!close && view.zoom < 12) view.zoom = 18;
       if (close) {
-        view.zoom = 7.6;
-        view.z -= 1.95;
+        const site = v.places.get(id);
+        const castle = nav.sites.get(id)?.kind === "C";
+        view.zoom = castle ? 7.6 : site?.building === "tower" ? 8.5 : 6.4;
+        view.z -= castle ? 1.95 : site?.building === "pass" ? 0.37 : 1.55;
         view.yaw = 0.21;
       }
     },

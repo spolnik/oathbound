@@ -1,3 +1,4 @@
+import { valleySites } from "./valleySites";
 import { banks, noise, type Land } from "./land";
 import { currentSight, type World, type navigation } from "./world";
 import { home, seedKey } from "./realms";
@@ -221,6 +222,7 @@ export function valleyGround(w: World, nav: Chart) {
     height,
     deck,
     sights,
+    places: valleySites(w, nav, sights),
     chests,
     enemies,
     known,

@@ -1,3 +1,4 @@
+import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { trade } from "../src/kingdom/warfare";
 import { iceRoads } from "../src/kingdom/iceRoads";
 import { charterWar } from "../tests/charterWar";
@@ -6068,4 +6069,58 @@ test("3D freight follows production routes independently of the weekly supply ca
   await expect(canvas).toHaveAttribute("data-carts", /[1-8]/);
   await page.waitForTimeout(850);
   await page.screenshot({ path: ".cache/valleyFreight.jpg", quality: 94 });
+});
+
+test("3D guide previews the tower and council without spending MP", async ({
+  page,
+}, info) => {
+  test.setTimeout(45000);
+  const book = emptyBook();
+  book.games[0] = newCampaign(0, "grand", false, "GoldRoad");
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await seedWorld(page, book);
+  const click = (name: string) =>
+    button(page, name).first().click({ timeout: 8000 });
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Explore in 3D");
+  await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+    "data-valley",
+    "ready",
+    { timeout: 13000 },
+  );
+  const meter = page.locator(".rideMeter");
+  const mp = await meter.innerText();
+  await click("Travel guide");
+  const guide = page.getByRole("dialog", { name: "Travel guide" });
+  await guide.getByRole("button", { name: /Adventures/ }).click();
+  await expect(
+    guide.getByRole("button", { name: "Show Crown Arena" }),
+  ).toContainText("Council seat");
+  await page.screenshot({ path: info.outputPath("guide.jpg") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(guide).toBeVisible();
+  expect(
+    await guide.evaluate((el) =>
+      Array.from(el.querySelectorAll("section button")).every(
+        (b) =>
+          b.scrollHeight <= b.clientHeight + 1 &&
+          b.scrollWidth <= b.clientWidth + 1,
+      ),
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath("guide-phone.jpg") });
+  await page.setViewportSize({ width: 1366, height: 818 });
+  await click("Show Spiral Tower");
+  const status = page.locator(".valleyMap .mapStatus");
+  await expect(status).toContainText("Spiral Tower");
+  await expect(meter).toHaveText(mp);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: info.outputPath("tower.jpg") });
+  await status.getByRole("button", { name: "Spiral Tower" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Wars of Renown" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
 });

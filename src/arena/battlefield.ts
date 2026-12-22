@@ -46,7 +46,8 @@ import {
 import { badges } from "../status";
 import type { LiveBattle } from "../combat";
 
-import { impact, release as launch } from "../battleAudio";
+import { collapse, fallProgress, landingDust } from "./lastStrike";
+import { impact, finishingBlow, release as launch } from "../battleAudio";
 export function battlefield(
   canvas: HTMLCanvasElement,
   fight: LiveBattle,
@@ -241,6 +242,7 @@ export function battlefield(
   );
   const slash = bladeTrail(scene);
   const contact = ricochet(scene);
+  const dust = landingDust(scene, map);
   const brand = groundImpacts(scene, fight, homes, map);
   const embers = Array.from({ length: fight.ids.includes(16) ? 72 : 0 }, () =>
     glow(scene, map, 0xff5414, 1.05),
@@ -506,7 +508,7 @@ export function battlefield(
     step: number,
     p: number,
     time: number,
-    lens: { diagonal: boolean; zoom: number; action: boolean },
+    lens: { diagonal: boolean; zoom: number; action: boolean; speed?: number },
   ) {
     deciding = p === 1 && !!fight.turn;
     redraw = () => draw(step, p, time, lens);
@@ -636,6 +638,23 @@ export function battlefield(
     // Status and passive frames update the HUD without replaying an attack.
     const follow = lens.action && actor >= 0 && !frame.tick && !panX && !panY;
     const focus = follow ? push : 0;
+    const fallen = scalar && p < 1 ? finishingBlow(frame) : undefined;
+    const finale =
+      fallen !== undefined &&
+      follow &&
+      (lens.speed ?? 1) === 1 &&
+      !fight.turn &&
+      step === fight.frames.length - 1 &&
+      !fly;
+    const close = finale
+      ? smooth((p - 0.13) / 0.43) * (1 - smooth((p - 0.895) / 0.105))
+      : 0;
+    if (close) canvas.dataset.killCamera = "action";
+    else delete canvas.dataset.killCamera;
+    if (fallen !== undefined && p >= impact)
+      canvas.dataset.finisher = String(fallen);
+    else delete canvas.dataset.finisher;
+    dust(fallen === undefined ? -1 : p, origin, homes[fallen ?? target]);
     // A broad overhead view and a lower view looking over the party.
     // Move toward impact when zoomed while keeping multi-target attacks centered.
     point
@@ -651,20 +670,29 @@ export function battlefield(
     const elevation =
       ((frame.vault ? (lens.diagonal ? 43 : 57) : lens.diagonal ? 30 : 48) *
         pi) /
-      180;
+        180 -
+      close * 0.27;
+    const orbit =
+      yaw + close * (0.16 + 0.2 * (p - impact)) * (actor < 4 ? 1 : -1);
     const distance = 20 * Math.cos(elevation);
     const shake = follow ? 0.022 * power : 0;
     const pass = fly && follow ? extension(p) : 0;
     // Lift the action lens as the extended tail crosses the far edge.
     // The static and manually panned views keep their chosen framing.
     const overhead = pass && !portrait ? Math.sin(pi * p) ** 6 : 0;
-    const height = (portrait ? 1.08 : 1.21) + pass * (0.78 + 1.84 * overhead);
+    const height =
+      (portrait ? 1.08 : 1.21) + pass * (0.78 + 1.84 * overhead) - close * 0.24;
     if (portrait) point.z -= assault ? 1.13 : 1.46 * gallop;
     else point.x += 1.46 * gallop;
+    if (close && fallen !== undefined) {
+      const victim = homes[fallen];
+      point.lerp(victim, close);
+      if (!ranged) point.addScaledVector(dir, -0.47 * close);
+    }
     camera.position.set(
-      point.x + distance * Math.sin(yaw) + shake * Math.sin(p * 103),
+      point.x + distance * Math.sin(orbit) + shake * Math.sin(p * 103),
       height + 20 * Math.sin(elevation),
-      point.z + distance * Math.cos(yaw),
+      point.z + distance * Math.cos(orbit),
     );
     camera.lookAt(point.x, height, point.z);
     camera.zoom =
@@ -680,6 +708,14 @@ export function battlefield(
         : Math.max(15.7, aspect * 8.6);
       camera.zoom *= (camera.right * 2) / size;
     }
+    camera.zoom *=
+      1 +
+      close *
+        (fallen !== undefined && fight.ids[fallen] === 16
+          ? 0.55
+          : portrait
+            ? 0.72
+            : 1.04);
     const panScale = 1 - 1 / (1 + lens.zoom * 0.14);
     camera.translateX(panX * camera.right * panScale);
     camera.translateY(panY * camera.top * panScale);
@@ -727,7 +763,9 @@ export function battlefield(
       const rising = healed && step > 0 && fight.frames[step - 1].hp[i] === 0;
       const down = dead
         ? hitNow
-          ? smooth(after * 1.15)
+          ? scalar && blow !== undefined
+            ? fallProgress(p)
+            : smooth(after * 1.15)
           : 1
         : rising && scalar
           ? 1 - smooth(p * 1.12)
@@ -914,6 +952,14 @@ export function battlefield(
           force,
           Math.sin(incoming) > 0 ? 1 : -1,
           down,
+        );
+      if (scalar && dead && hitNow && struck && blow !== undefined)
+        collapse(
+          unit,
+          fight.ids[i],
+          p,
+          Math.sin(incoming) > 0 ? 1 : -1,
+          !!ranged,
         );
       rigs[i].feet?.(
         frame.walk && i === frame.actor

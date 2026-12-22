@@ -17,7 +17,13 @@ import {
 import { dungeons, encounter, halls, limit } from "../src/modes";
 import { createBattle } from "../src/combat";
 import { approach } from "../src/routes";
-import { impact } from "../src/battleAudio";
+import {
+  impact,
+  groundContact,
+  release,
+  finishingBlow,
+} from "../src/battleAudio";
+import { listen, playBattleAudio } from "../src/music";
 const save = fresh();
 const query = new URLSearchParams(location.search);
 const mage = query.has("mage");
@@ -188,7 +194,16 @@ async function start() {
     prepareKnights(fight.ids, fight.gear.flat()),
   ]);
   const scene = battlefield(canvas, fight, Math.max(0, region), maps, () => {});
-  const lens = { diagonal: false, zoom: 0, action: dragon };
+  const finale = query.has("finale");
+  if (finale) {
+    const unlisten = listen();
+    window.addEventListener("pagehide", unlisten, { once: true });
+    const last = fight.frames.findLastIndex(
+      (f) => finishingBlow(f) !== undefined,
+    );
+    if (last > 0) step.value = String(last);
+  }
+  const lens = { diagonal: false, zoom: 0, action: dragon || finale, speed: 1 };
   let clock = 0,
     p = awake ? 0.425 : 0,
     speed = 1,
@@ -213,7 +228,7 @@ async function start() {
     button("angle").textContent = lens.diagonal ? "Overhead" : "Diagonal";
     draw();
   };
-  button("camera").textContent = dragon ? "Action" : "Static";
+  button("camera").textContent = lens.action ? "Action" : "Static";
   button("camera").onclick = () => {
     lens.action = !lens.action;
     button("camera").textContent = lens.action ? "Action" : "Static";
@@ -226,6 +241,7 @@ async function start() {
   button("contact").onclick = () => sample(impact);
   button("speed").onclick = () => {
     speed = speed === 4 ? 1 : speed * 2;
+    lens.speed = speed;
     button("speed").textContent = speed + "×";
   };
   step.onchange = () => sample(0);
@@ -237,10 +253,25 @@ async function start() {
     previous = now;
     if (playing) {
       clock += dt;
-      p += Math.min(0.16, (dt * speed) / 1.55);
+      const prev = p,
+        f = fight.frames[Number(step.value)];
+      p += Math.min(
+        0.16,
+        (dt * speed) /
+          (finale && lens.action && speed === 1 && p >= impact ? 2.62 : 1.55),
+      );
+      if (finale) {
+        if (prev < release && p >= release)
+          playBattleAudio(fight.ids, f, "release", speed);
+        if (prev < impact && p >= impact)
+          playBattleAudio(fight.ids, f, "impact", speed);
+        if (prev < groundContact && p >= groundContact)
+          playBattleAudio(fight.ids, f, "landing", speed);
+      }
       if (p >= 1) {
         p = 0;
-        step.selectedIndex = (step.selectedIndex + 1) % step.length;
+        if (!finale)
+          step.selectedIndex = (step.selectedIndex + 1) % step.length;
       }
       draw();
     }

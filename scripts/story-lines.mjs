@@ -10,36 +10,50 @@ const vite = await createServer({
 });
 try {
   const load = (name) => vite.ssrLoadModule("/src/kingdom/" + name);
-  const { scripts, endingScript } = await load("Story.tsx");
-  const { gifts } = await load("dynasty.ts");
+  const { scripts, endingScript, sceneSpeaker } = await load("Story.tsx");
+  const { campaign } = await load("realms.ts");
+  const { gifts, rivalGifts, siegeGifts } = await load("dynasty.ts");
   const { edicts } = await load("reign.ts");
   const { heraldry, otherCourt } = await load("diplomacy.ts");
   const { campaignFor } = await load("counterclaim.ts");
-  const { names } = await vite.ssrLoadModule("/src/game.ts");
+  const { names, heroes } = await vite.ssrLoadModule("/src/game.ts");
   const { recording, spokenPassage } = await load("reading.ts");
   const lines = new Map();
-  function add(text) {
+  const cast = {};
+  function add(text, actor) {
     assert(text && !text.includes("undefined"));
-    const key = recording(text).split("/").pop();
+    const key = recording(text, actor).split("/").pop();
+    if (actor !== undefined) {
+      assert(names[actor]);
+      cast[key] = actor;
+    }
     if (lines.has(key)) assert.equal(lines.get(key), text);
     lines.set(key, text);
   }
-  function scene([, text, quote]) {
+  function scene([, text, quote], w, i) {
+    add(quote, sceneSpeaker(w, i));
     add(spokenPassage(text));
     add(quote);
   }
   const { gateLines, arenaLines, tales } = await load("warStories.ts");
-  [...gateLines, ...arenaLines, ...tales.flat()].forEach(add);
+  [...gateLines, ...arenaLines, ...tales.flat()].forEach((text) => add(text));
   const { chronicles } = await load("chronicles.ts");
-  for (const story of chronicles.flat()) story.lines.forEach(add);
-  for (const chapter of scripts) for (const page of chapter) scene(page);
+  for (const story of chronicles.flat())
+    story.lines.forEach((text) => add(text));
+
   for (let chapter = 0; chapter < scripts.length; chapter++) {
     for (const rival of [true, false]) {
       const w = { chapter, reign: { rival }, mandate: rival ? {} : undefined };
-      if (rival) {
-        for (let i = 0; i < 5; i++) scene(endingScript(w, i));
-        scene(endingScript({ ...w, mandate: { peace: true } }, 3));
-      }
+      for (let i = 0; i < 5; i++)
+        scene(endingScript(w, i) ?? scripts[chapter][i], w, i);
+      if (rival)
+        scene(endingScript({ ...w, mandate: { peace: true } }, 3), w, 3);
+      for (const winner of [0, 1])
+        scene(
+          endingScript({ ...w, marches: { winner } }, 3 + winner),
+          w,
+          3 + winner,
+        );
       heraldry.forEach(([house], id) => {
         add(house + " rides with you.");
         add(
@@ -55,36 +69,43 @@ try {
     add(letter);
     add(reply);
   }
-  for (const edict of Object.values(edicts)) add(edict[3]);
-  for (const winner of [0, 1])
-    scene(endingScript({ marches: { winner } }, 3 + winner));
-  for (const ending of ["Coronation", "Surrender"])
-    for (const i of [3, 4]) scene(endingScript({ road: { ending } }, i));
+  for (const [id, edict] of Object.entries(edicts)) {
+    add(edict[3]);
+    add(edict[3], Number(id));
+  }
+  function ending(chapter, fields, i = 3) {
+    const w = { chapter, ...fields };
+    scene(endingScript(w, i), w, i);
+  }
+  for (const endingName of ["Coronation", "Surrender"])
+    for (const i of [3, 4]) ending(0, { road: { ending: endingName } }, i);
   for (const terms of ["wardens", "freeTowns"])
-    scene(endingScript({ road: { ending: "Surrender", terms } }, 3));
-  for (const ending of ["Silence", "Coalition"])
+    ending(0, { road: { ending: "Surrender", terms } });
+  for (const name of ["Silence", "Coalition"])
     for (const fire of ["shadow", "dawn"])
-      scene(
-        endingScript(
-          {
-            bells: { ending, shrines: [0], fires: [fire], rescued: [0] },
-            map: [{ name: "Redford" }],
-          },
-          3,
-        ),
-      );
-  for (const ending of ["Exodus", "Thaw"])
-    scene(endingScript({ winter: { ending } }, 3));
-  for (const ending of ["Concord", "Conquest"])
-    scene(endingScript({ emerald: { ending } }, 3));
-  for (const ending of ["Strike", "Breach"])
-    scene(endingScript({ karth: { ending } }, 3));
-  scene(endingScript({ karth: {} }, 2));
-  for (const ending of ["Chorus", "Siege"])
+      ending(1, {
+        bells: { ending: name, shrines: [0], fires: [fire], rescued: [0] },
+        map: [{ name: "Redford" }],
+      });
+  for (const name of ["Exodus", "Thaw"])
+    ending(2, { winter: { ending: name } });
+  for (const name of ["Concord", "Conquest"])
+    ending(3, { emerald: { ending: name } });
+  for (const name of ["Strike", "Breach"])
+    ending(4, { karth: { ending: name } });
+  ending(4, { karth: {} }, 2);
+  for (const name of ["Chorus", "Siege"])
     for (const fate of ["Slain", "Free"])
       for (const i of [1, 2, 3])
-        scene(endingScript({ cinder: { ending, bonds: [{ fate }] } }, i));
+        ending(5, { cinder: { ending: name, bonds: [{ fate }] } }, i);
+  for (const [key, [chapter, , letter]] of Object.entries(gifts)) {
+    const senders = [...rivalGifts, ...siegeGifts].includes(key)
+      ? [campaign[chapter].enemy]
+      : new Set([...campaign[chapter].team, ...heroes]);
+    for (const id of senders) add(letter, id);
+  }
   await mkdir(".cache", { recursive: true });
+  await writeFile(".cache/story-cast.json", JSON.stringify(cast, null, 2));
   await writeFile(
     ".cache/story-lines.json",
     JSON.stringify(Object.fromEntries(lines), null, 2),

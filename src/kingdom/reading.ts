@@ -1,5 +1,6 @@
 // The text is the recording key. Missing or edited lines cannot play a stale take.
-export function recording(text: string) {
+export function recording(text: string, speaker?: number) {
+  if (speaker !== undefined) text = `actor:${speaker}:${text}`;
   let key = 2166136261;
   for (const char of text.normalize("NFC"))
     key = Math.imul(key ^ char.codePointAt(0)!, 16777619);

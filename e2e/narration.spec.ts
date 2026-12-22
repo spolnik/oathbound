@@ -1,3 +1,4 @@
+import { campaign } from "../src/kingdom/realms";
 import { chapters } from "../src/game";
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
@@ -46,10 +47,14 @@ test("the chronicler reads only the visible page and releases the mixer on skip"
   await button(page, "Resume narration").click();
   await expect.poll(playing).toEqual([13]);
   await button(page, "Continue").click();
-  await expect.poll(playing).toEqual([6]);
+  await expect(page.locator(".storyReader")).toHaveAttribute(
+    "data-speaker",
+    "8",
+  );
+  await expect.poll(playing).toEqual([5]);
   await expect(button(page, "Replay narration")).toBeVisible({ timeout: 9500 });
   await button(page, "Replay narration").click();
-  await expect.poll(playing).toEqual([6]);
+  await expect.poll(playing).toEqual([5]);
   await button(page, "Skip story").click();
   await expect.poll(playing).toEqual([]);
 });
@@ -130,11 +135,19 @@ test(
         tracks.add(response.url());
     });
     await page.goto("/scripts/chronicle.html");
-    for (const chapter of chapters) {
+    for (const [i, chapter] of chapters.entries()) {
       await page.getByRole("button", { name: new RegExp(chapter) }).click();
       await expect(button(page, "Pause narration")).toBeVisible();
+      await expect(page.locator(".storyReader")).toHaveAttribute(
+        "data-speaker",
+        "narrator",
+      );
       await button(page, "Continue").click();
       await expect(button(page, "Pause narration")).toBeVisible();
+      await expect(page.locator(".storyReader")).toHaveAttribute(
+        "data-speaker",
+        String(campaign[i].enemy),
+      );
       await button(page, "Take command").click();
     }
     expect(tracks.size).toBe(12);

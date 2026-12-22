@@ -7,6 +7,8 @@ import { flamus, malrec, roles } from "./game";
 // Use the animation clock in both the 3D and portrait views.
 export const release = 0.23;
 export const impact = 0.53;
+// The floor contact is sampled from the same clock as the fall animation.
+export const groundContact = 0.891;
 type Weapon =
   | "axe"
   | "shield"
@@ -28,6 +30,7 @@ type Sample =
   | "shaft"
   | "spark"
   | "boom"
+  | "landing"
   | "chime";
 type Cue = { sound: Sample; slot: number; level: number };
 
@@ -271,6 +274,24 @@ export function synth(sound: Sample) {
     );
   }
   switch (sound) {
+    case "landing":
+      // A leather-bound weight hitting stone. Let a few small metal parts
+      // bounce separately above the low transient and the gravel wash.
+      layer(0, 0.29, 0.71, 104, 34, 0.006);
+      layer(0.018, 0.54, 0.32, 58, 43, 0.02);
+      air(0, 0.22, 0.52, 295, 75, 0.003);
+      air(0.024, 0.42, 0.18, 1710, 410, 0.015);
+      ring([367, 773, 1589, 2312], 0.32, 0.066, 0.029);
+      for (const [t, hz, level] of [
+        [0.11, 2100, 0.18],
+        [0.183, 1250, 0.12],
+        [0.239, 2450, 0.075],
+        [0.302, 1340, 0.046],
+      ]) {
+        air(t, 0.071, level, hz, 690);
+        ring([hz, 1.56 * hz], 0.145, level * 0.29, t);
+      }
+      break;
     case "axe":
       air(0, 0.36, 0.58, 160, 1190, 0.15);
       air(0.082, 0.28, 0.27, 670, 2440, 0.098);
@@ -578,7 +599,7 @@ export function battleMixer(
           0.92,
           fall.offset,
           fall.duration,
-          speed >= 4 ? 0.04 : 0.105,
+          0.013,
         );
     }
   }

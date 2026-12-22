@@ -5,7 +5,14 @@ import { heirloomIndex } from "./heirlooms";
 import { runeOrder } from "../contests";
 import { effects } from "../status";
 import { inscriptions } from "./treasure";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  type Ref,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Award,
@@ -764,15 +771,21 @@ function Venue({
   );
 }
 export function RenownPanel({
+  openPage,
   w,
   edit,
   selected,
   locate,
-}: Props & { selected: number; locate: (n: number) => void }) {
+}: Props & {
+  openPage?: Ref<(i: number) => void>;
+  selected: number;
+  locate: (n: number) => void;
+}) {
   const [page, show] = useState<number>(),
     r = w.renown![0],
     score = reputation(r),
     next = r.opened.length;
+  useImperativeHandle(openPage, () => show, []);
   const venue = landmarks(0).indexOf(selected);
   const dispatch = w.renown![1].reports[0];
   return (

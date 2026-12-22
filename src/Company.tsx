@@ -13,6 +13,7 @@ import { AffixPanel } from "./AffixPanel";
 import { setText, relic, protectedItem, sellGear } from "./forge";
 import { Mastery } from "./MasteryPanel";
 import { SkillBook } from "./SkillBook";
+import { portrait } from "./art";
 import { useState, useRef, useEffect } from "react";
 import {
   Check,
@@ -508,6 +509,11 @@ function EquipmentDetails({
           );
         }}
       >
+        {compatible && (
+          <span aria-hidden>
+            <Face id={knight} />
+          </span>
+        )}
         {compatible
           ? (wearing ? "Unequip" : g.owner === null ? "Equip" : "Transfer") +
             " · " +
@@ -873,7 +879,10 @@ export function Company({
                       >
                         <GearTile gear={g} slot={g.slot} />
                         {g.owner !== null && (
-                          <span className="wearer">{names[g.owner]}</span>
+                          <span className="wearer">
+                            <span aria-hidden style={portrait(g.owner)} />
+                            {names[g.owner]}
+                          </span>
                         )}
                       </button>
                     ))}

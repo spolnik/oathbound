@@ -250,6 +250,18 @@ for (const [i, title] of [
     await treasure.getByRole("button", { name: "Inspect in 3D" }).click();
     await expect(treasure.locator("canvas")).toBeVisible();
     await treasure.getByRole("button", { name: "Close 3D" }).click();
+    const choose = treasure.getByRole("button", { name: /^Compare loot/ });
+    await expect(choose.locator(".face")).toHaveAttribute(
+      "title",
+      ["Elara", "Rowan", "Gareth"][i],
+    );
+    await choose.click();
+    const roster = page.getByRole("dialog", { name: "Compare loot" });
+    await expect(roster.locator(".face").first()).toBeVisible();
+    await roster
+      .getByRole("button", { name: ["Elara", "Rowan", "Gareth"][i] })
+      .click();
+    await expect(roster).toBeHidden();
     await treasure.getByRole("button", { name: "Equip now" }).click();
     await expect(treasure).toContainText(["Elara", "Rowan", "Gareth"][i]);
     await button("Next depth").click();
@@ -686,6 +698,17 @@ for (const width of [390, 1366])
       await click(/^Inspect in 3D$/);
       await expect(loot.locator("canvas")).toBeVisible();
       await click(/^Close 3D$/);
+      const recipient = loot.getByRole("button", { name: /^Compare loot/ });
+      await recipient.click();
+      const picker = page.getByRole("dialog", { name: "Compare loot" });
+      await picker.screenshot({ path: info.outputPath("recipients.jpg") });
+      await picker.getByRole("button", { name: "Rowan" }).click();
+      await expect(recipient.locator(".face")).toHaveAttribute(
+        "title",
+        "Rowan",
+      );
+      await recipient.click();
+      await picker.getByRole("button", { name: "Aldric" }).click();
       await loot.getByRole("button", { name: /Ring II/ }).click();
       await loot.screenshot({ path: info.outputPath("hoard-loot.jpg") });
       await click(/^Equip now$/);

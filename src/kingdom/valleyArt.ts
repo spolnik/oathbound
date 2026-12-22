@@ -7,6 +7,7 @@ import {
   type ValleyGround,
   type Chart,
 } from "./valleyGround";
+import { landmark } from "./valleyBuildings";
 import { home } from "./realms";
 import { disposeScene } from "../arena/forge";
 
@@ -59,6 +60,36 @@ function pine() {
   return g;
 }
 
+// Neutral mortar, worn stone edges and overlapping slate. The instance
+// colour supplies the realm tint. Only the landmark batch needs these maps.
+function courses(roof: boolean) {
+  const n = 256,
+    data = new Uint8Array(n * n * 4),
+    rand = randomFor(84);
+  const cell = roof ? 16 : 32,
+    row = roof ? 16 : 12.8;
+  const wash = Array.from({ length: 400 }, () => rand() * 17);
+  for (let i = 0; i < n * n; i++) {
+    const y = Math.floor(i / n),
+      tier = Math.floor(y / row);
+    const x = ((i % n) + ((tier % 2) * cell) / 2) % n;
+    const h = y - tier * row,
+      u = x % cell,
+      tile = (tier * n) / cell + Math.floor(x / cell);
+    const seam = u < 1.6 || h < 1.5;
+    const shade = seam ? 151 : roof ? 194 + (36 * h) / row : h < 3 ? 246 : 224;
+    const value = shade + rand() * 22 - wash[tile];
+    data.set([value, value, value, 255], 4 * i);
+  }
+  const map = new T.DataTexture(data, n, n);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
 // Batch the many small, differently tinted details by silhouette.
 export function pieces(parent: T.Object3D) {
   const shapes = {
@@ -91,6 +122,8 @@ export function pieces(parent: T.Object3D) {
     roof: () => new T.ConeGeometry(0.74, 1, 4, 1, false, Math.PI / 4),
     spire: () => new T.ConeGeometry(0.5, 1, 8),
     tower: () => new T.CylinderGeometry(0.5, 0.53, 1, 10),
+    masonry: () => new T.CylinderGeometry(0.5, 0.53, 1, 16),
+    hall: () => new T.BoxGeometry(),
   };
   type Shape = keyof typeof shapes;
   const groups = new Map<Shape, { m: T.Matrix4; c: T.Color }[]>();
@@ -119,6 +152,12 @@ export function pieces(parent: T.Object3D) {
       const geo = shapes[kind]();
       const material = new T.MeshStandardMaterial({
         roughness: 0.93,
+        map:
+          kind === "masonry" || kind === "hall"
+            ? courses(false)
+            : kind === "roof" || kind === "spire"
+              ? courses(true)
+              : null,
         vertexColors: kind === "pine",
         flatShading: true,
         side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
@@ -725,6 +764,9 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
         );
       }
     };
+    const placeInfo = v.places.get(id)!;
+    const custom =
+      kind !== "C" && landmark(place, placeInfo, x, y, z, roof, banner);
     if (kind === "C") {
       for (const a of [-1, 1])
         for (const d of [-1, 1]) {
@@ -780,6 +822,8 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
           house(x + a * 0.62, z - 0.66, 0.48);
         }
       }
+    } else if (custom) {
+      // A venue can occupy a regional seat. The pennant still reflects the estate.
     } else if (kind === "T" || kind === "F" || kind === "H") {
       tower(x, z, kind === "T" ? 1.5 : 1.04, 0.6);
       for (const s of [-1, 1]) tower(x + 0.41 * s, z + 0.21, 0.58, 0.23);

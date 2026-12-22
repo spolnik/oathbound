@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { synth } from "../src/battleAudio";
+const landingFrames = synth("landing").length;
 
 test("sound starts on interaction, pauses when hidden and remembers volume", async ({
   page,
@@ -213,4 +215,55 @@ test("battle keeps sounding through a failed download, then plays alternate take
   expect(new Set(clips.map((c) => c.offset)).size).toBeGreaterThan(3);
   expect(clips.every((c) => c.pitch >= 0.9 && c.pitch <= 1.05)).toBe(true);
   expect(requests).toBe(2);
+});
+
+test("decisive strike plays one landing after contact and respects camera controls", async ({
+  page,
+}) => {
+  test.setTimeout(35000);
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const sounds: number[] = [];
+    Object.assign(window, { sounds });
+    AudioBufferSourceNode.prototype.start = function (
+      ...args: Parameters<typeof start>
+    ) {
+      if (this.buffer?.sampleRate === 32000 && !this.loop)
+        sounds.push(this.buffer.length);
+      return start.apply(this, args);
+    };
+  });
+  const canvas = page.locator("canvas").first();
+  await page.goto("/scripts/courtyard.html?land=keep&finale");
+  await expect(page.locator("#veil")).toHaveCount(0, { timeout: 16000 });
+  const seek = page.locator("input").first();
+  await seek.fill("580");
+  await expect(canvas).toHaveAttribute("data-finisher", /\d+/);
+  await expect(canvas).toHaveAttribute("data-kill-camera", "action");
+  await page.locator("#camera").click();
+  await expect(canvas).not.toHaveAttribute("data-kill-camera", "action");
+  await page.locator("#camera").click();
+  await page.locator("#speed").click();
+  await page.locator("#speed").click();
+  await seek.fill("590");
+  await expect(canvas).not.toHaveAttribute("data-kill-camera", "action");
+  await page.locator("#speed").click();
+  await seek.fill("0");
+  const count = () =>
+    page.evaluate(
+      (length) =>
+        (window as Window & { sounds: number[] }).sounds.filter(
+          (n) => n === length,
+        ).length,
+      landingFrames,
+    );
+  expect(await count()).toBe(0);
+  await page.locator("#play").click();
+  await expect.poll(count, { timeout: 8000 }).toBe(1);
+  await page.locator("#play").click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator("#veil")).toHaveCount(0, { timeout: 16000 });
+  await seek.fill("580");
+  await expect(canvas).not.toHaveAttribute("data-kill-camera", "action");
 });

@@ -140,3 +140,90 @@
     animation: none;
   }
 }
+
+.lootActions .recipient,
+.lootRoster button,
+.lootRoster header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lootActions button.recipient {
+  padding: 4px 8px 4px 4px;
+  margin-left: 0;
+}
+.lootActions .recipient .face,
+.equipmentDetails .primary .face {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.lootRoster {
+  color: var(--ink);
+  background: #101a27;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: min(580px, 94vw);
+  padding: 16px;
+  max-height: 80dvh;
+}
+.lootRoster[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lootRoster::backdrop {
+  background: #060911cb;
+}
+.lootRoster header {
+  justify-content: space-between;
+}
+.lootRoster h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 21px;
+}
+.lootRoster section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 7px;
+  overflow: auto;
+  padding: 3px;
+}
+.lootRoster section button {
+  margin: 0;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.4;
+  min-height: 62px;
+}
+.lootRoster .face {
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.lootRoster .face b {
+  margin: 0;
+}
+.lootRoster small {
+  display: block;
+  color: #cad2dc;
+  font-size: 12px;
+}
+.lootRoster section button:is([aria-pressed="true"], :hover) {
+  background: #493522;
+  border-color: var(--gold);
+}
+.lootActions .recipient .roleBadge,
+.lootRoster .roleBadge,
+.equipmentDetails .primary .roleBadge {
+  width: 16px;
+}
+.lootRoster .face b {
+  font-size: 10px;
+  padding: 1px 3px;
+}
+.lootRoster section small {
+  letter-spacing: normal;
+  text-transform: none;
+}

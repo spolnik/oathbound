@@ -731,3 +731,18 @@
 .gearTile .gearArt:has(+ .starCount) {
   margin-top: -2px;
 }
+.wearer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wearer > span {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  flex: none;
+}
+.equipmentDetails .primary .face {
+  vertical-align: middle;
+}

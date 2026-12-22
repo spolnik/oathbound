@@ -110,3 +110,142 @@
     left: 10px;
   }
 }
+
+.valleyWindow .valleyPin span {
+  max-width: 151px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.valleyWindow .valleyPin[data-landmark]:not([data-owner="1"]) {
+  border-color: #d6aa59;
+  color: #ffdfa3;
+}
+.mapStatus .placeNotes {
+  color: #ebc68c;
+  white-space: normal;
+  font-size: 12px;
+}
+.valleyMap .travelGuide {
+  background: #0d1620;
+  color: #eae0cb;
+  border: 1px solid #ad8b52;
+  border-radius: 8px;
+  box-shadow: 0 12px 70px #000b;
+  padding: 0;
+  width: min(680px, 94vw);
+  max-height: 85dvh;
+  text-align: left;
+}
+.travelGuide[open] {
+  display: flex;
+  flex-direction: column;
+}
+.travelGuide::backdrop {
+  background: #050a14b3;
+  backdrop-filter: blur(4px);
+}
+.travelGuide header,
+.travelGuide .guideFilters,
+.travelGuide section button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.travelGuide header {
+  justify-content: space-between;
+  padding: 18px 22px;
+  background-size: cover;
+  background-position: center;
+}
+.travelGuide h2 {
+  margin: 3px 0 0;
+  font-size: 26px;
+}
+.travelGuide header small {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.travelGuide button {
+  background: #0a121de6;
+  padding: 8px;
+  color: #edce95;
+  border: 1px solid #ac925155;
+  border-radius: 4px;
+}
+.travelGuide .guideFilters {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+}
+.travelGuide .guideFilters button {
+  font-size: 13px;
+  flex: auto;
+}
+.travelGuide section {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  overflow: auto;
+  gap: 6px;
+  padding: 2px 14px;
+}
+.travelGuide section button {
+  min-height: 69px;
+  text-align: left;
+  line-height: 1.4;
+  background: linear-gradient(115deg, #203042, #131d29);
+  padding: 10px;
+}
+.travelGuide section span {
+  flex: 1;
+}
+.travelGuide section strong {
+  font-size: 15px;
+  margin-right: 5px;
+}
+.travelGuide section small,
+.travelGuide footer {
+  display: block;
+  color: #cad2dc;
+  font-size: 12px;
+}
+.travelGuide section small + small {
+  color: #ecb58e;
+}
+.travelGuide footer {
+  padding: 13px 15px;
+}
+.travelGuide button[data-urgent] {
+  border-left: 3px solid #f59861;
+}
+.travelGuide button:is(:hover, [aria-pressed="true"]) {
+  background: #47321f;
+  border-color: #ffc871;
+}
+.travelGuide section small,
+.travelGuide .guideFilters small {
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+.travelGuide section {
+  grid-auto-rows: max-content;
+  flex: 0 1 auto;
+}
+.travelGuide section button {
+  height: auto;
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .travelGuide .guideFilters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .travelGuide header {
+    padding: 12px 15px;
+  }
+  .travelGuide h2 {
+    font-size: 21px;
+  }
+}

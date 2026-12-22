@@ -123,6 +123,14 @@ The castle button moves the camera to the home gates. **Enter castle** opens the
 
 The prototype uses the real campaign board, explored cells, guards, travel costs and sight rules. Its animated rider follows the ordered steps. The capital shows completed buildings, current scaffolding and residents. The river drops over rapids downstream of the crossings. Nearby terrain uses denser meshes, trees, grass and shoreline detail. Losing the graphics context returns you to the painted map. Both views use the same local save.
 
+### Travel guide
+
+Open the book in the 3D map toolbar to find known landmarks, hunts and adventures. Select a row to see the site up close and check your route. Previewing a destination preserves your movement and current itinerary. Confirm the ride separately. The bottom bar links to the adventure panel at shared gates, where the normal discovery and reputation rules still apply. The estate and quest can both use a gate, as at the council seat outside the Crown Arena.
+
+Ironhold has an abbey, river mill and grain stores. Blackwood has the buried bell and its sanctuaries. The Frozen Pass has signal towers and places of refuge. Look for the Council Oak and springs in Lethwyn, mine lifts in Karth and the Bell House in Emberfen. The Spiral Tower gains a golden band every ten floors.
+
+Both map views use the same mounted standard-bearers as the relief troops. The saddle, bridle, articulated legs and stirrups follow the travel clock. The blue and red households have distinct shields, colors and heraldry.
+
 ### Seasons and supply
 
 Select the season above the map to pause the weather, wagons and wildlife. The setting follows you between views. Light changes as your company spends movement. Look for deer at the forest edge and cream wagons on working supply roads in Grand campaigns.
