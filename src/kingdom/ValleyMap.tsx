@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  Snowflake,
   Castle,
   Focus,
   Compass,
@@ -13,6 +14,11 @@ import {
   Swords,
   Map,
 } from "lucide-react";
+import type { CargoSnapshot } from "./valleyTraffic";
+import { openPass, switchDay } from "./winter";
+import { Skies } from "./LivingMap";
+import { Wagon } from "./Wagon";
+import { iceFare, thawDay, crossing } from "./iceRoads";
 import { home, sites } from "./realms";
 import { left, allowance } from "./armies";
 import { navigation, locationName } from "./world";
@@ -44,6 +50,12 @@ export function ValleyMap(props: MapProps) {
   const path = useMemo(() => nav.plan(selected), [nav, selected]);
   const reach = useMemo(() => scoutReach(w, 0, nav), [w, nav]);
   const risk = marchRisk(w, nav, reach, path);
+  const lastCargo = useRef<CargoSnapshot | undefined>(undefined);
+  const [playing, play] = useState(
+    () =>
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      localStorage.getItem("oathbound-map-motion") !== "off",
+  );
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof valleyScene> | null>(null);
   const view = useRef<Vista>({
@@ -83,7 +95,9 @@ export function ValleyMap(props: MapProps) {
           () => latest.current.arrive(),
           pick,
           fallback,
+          lastCargo.current,
         );
+        lastCargo.current = { day: w.day, caravans: v.caravans };
         engine.current.route(
           latest.current.selected,
           nav.plan(latest.current.selected),
@@ -122,14 +136,29 @@ export function ValleyMap(props: MapProps) {
     engine.current?.focus(id, close);
   }
   const onSite = nav.sites.get(selected);
-  const name = v.chests.includes(selected)
-    ? "Treasure chest"
-    : onSite
-      ? sites[onSite.kind]
-      : locationName(w, selected);
+  const supply = v.caravans.find((c) => !c.side);
+  const caravan = v.caravans.find((c) => c.position === selected);
+  const icy = path?.steps.some((id, i) =>
+    crossing(nav.ice, path.steps[i - 1] ?? at, id),
+  );
+  const iceTip =
+    "Ice crossing · " + iceFare + " MP · Thaw day " + thawDay(w.day);
+  const banks = nav.ice.flatMap((c) => [c.west, c.east]);
+  const name = caravan
+    ? caravan.side
+      ? "Rival caravan"
+      : "Supply caravan · " + caravan.days + "d to home"
+    : icy
+      ? "Ice crossing · Thaw day " + thawDay(w.day)
+      : v.chests.includes(selected)
+        ? "Treasure chest"
+        : onSite
+          ? sites[onSite.kind]
+          : locationName(w, selected);
   return (
     <div
       className="atlas worldMap valleyMap"
+      data-paused={!playing || undefined}
       data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
     >
       <div className="valleyWindow">
@@ -148,6 +177,37 @@ export function ValleyMap(props: MapProps) {
             e.preventDefault();
           }}
         />
+        {v.caravans.map((c) => (
+          <button
+            key={c.side + "-" + c.source}
+            className="valleyPin"
+            data-owner={c.side}
+            data-valley-pin={c.position}
+            data-movable=""
+            data-lift=".71"
+            aria-label={c.side ? "Rival caravan" : "Supply caravan"}
+            title={
+              c.side ? "Intercept rival caravan" : "Escort your supply caravan"
+            }
+            onClick={() => pick(c.position)}
+          >
+            <Wagon size={16} />
+            {!c.side && c.days + "d"}
+          </button>
+        ))}
+        {banks.map((id) => (
+          <button
+            key={"ice" + id}
+            className="valleyPin valleyIce"
+            data-valley-pin={id}
+            data-lift=".55"
+            aria-label={"Ice landing " + id}
+            title={iceTip}
+            onClick={() => pick(id)}
+          >
+            <Snowflake size={14} />
+          </button>
+        ))}
         {v.sights.map((id) => {
           const site = nav.sites.get(id)!;
           const label = sites[site.kind],
@@ -214,6 +274,14 @@ export function ValleyMap(props: MapProps) {
           </button>
         ))}
       </div>
+      <Skies
+        sky={v.sky}
+        playing={playing}
+        toggle={() => {
+          localStorage.setItem("oathbound-map-motion", playing ? "off" : "on");
+          play(!playing);
+        }}
+      />
       {!ready && <span className="survey">Surveying the valley…</span>}
       <div className="rideMeter">
         <Flag size={15} />
@@ -249,6 +317,26 @@ export function ValleyMap(props: MapProps) {
         >
           <Compass />
         </button>
+        {supply && (
+          <button
+            aria-label="Find supply caravan"
+            title="Find supply caravan"
+            onClick={() => focus(supply.position)}
+          >
+            <Wagon />
+          </button>
+        )}
+        {!!banks.length && (
+          <button
+            aria-label="Find ice crossing"
+            title={iceTip}
+            onClick={() =>
+              focus(banks[(banks.indexOf(selected) + 1) % banks.length])
+            }
+          >
+            <Snowflake />
+          </button>
+        )}
         <button aria-label="Zoom in" onClick={() => engine.current?.zoom(0.74)}>
           <Plus />
         </button>
@@ -294,7 +382,9 @@ export function ValleyMap(props: MapProps) {
                     ? path.spent +
                       " MP" +
                       (path.days ? " · Day " + (w.day + path.days) : "")
-                    : "No open route"}
+                    : onSite?.kind === "P" && !openPass(w, selected)
+                      ? "Opens day " + switchDay(w, selected)
+                      : "No open route"}
                 </span>
                 {path && (
                   <button

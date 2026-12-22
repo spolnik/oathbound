@@ -12,6 +12,8 @@ import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
 import { WinterMark } from "./WinterWatch";
+import { Snowflake } from "lucide-react";
+import { crossing, iceFare, thawDay } from "./iceRoads";
 import { openPass } from "./winter";
 import { BellMark } from "./BellCouncil";
 import { WarTable } from "./WarTable";
@@ -737,7 +739,9 @@ export function Atlas({
       if (journey?.next.emerald)
         node.toggleAttribute(
           "data-canopy",
-          !below && length[segment] - length[segment - 1] > 2 * tw,
+          !below &&
+            !crossing(nav.ice, steps[segment - 1], steps[segment]) &&
+            length[segment] - length[segment - 1] > 2 * tw,
         );
       const beat = Math.floor(stride / Math.PI);
       if (t < 1 && beat !== lastBeat && !below) {
@@ -876,11 +880,18 @@ export function Atlas({
   }
   const route = path?.steps ?? [];
   const tunnelTravel = route.some((id, j) => isTunnel(route[j - 1] ?? p, id));
+  const iceTravel = route.some((id, j) =>
+    crossing(nav.ice, route[j - 1] ?? p, id),
+  );
+  const landings = nav.ice.flatMap((c) => [c.west, c.east]);
+  const iceTip =
+    "Ice crossing · " + iceFare + " MP · Thaw day " + thawDay(w.day);
   const livingTravel =
     w.emerald &&
     route.some(
       (id, j) =>
         !isTunnel(route[j - 1] ?? p, id) &&
+        !crossing(nav.ice, route[j - 1] ?? p, id) &&
         !b.exits[b.at(route[j - 1] ?? p)].some(
           (edge) => edge.cell === b.at(id),
         ),
@@ -969,6 +980,31 @@ export function Atlas({
           <canvas className="guardTerrain" ref={guardTint} aria-hidden="true" />
           <canvas className="mapDetail" ref={scenery} aria-hidden="true" />
           <div className="wind" />
+          {nav.ice.map(({ west, east }) => {
+            const a = position(b, west),
+              z = position(b, east);
+            return (
+              <div
+                key={west}
+                className="winterFord"
+                style={{ left: a.x, top: a.y, width: z.x - a.x }}
+              >
+                {[west, east].map((id) => (
+                  <button
+                    key={id}
+                    data-site={id}
+                    aria-label={"Ice landing " + id}
+                    title={iceTip}
+                    onClick={(e) => {
+                      if (!e.detail) pick(id);
+                    }}
+                  >
+                    <Snowflake size={20} />
+                  </button>
+                ))}
+              </div>
+            );
+          })}
           <RoadFreight w={w} nav={nav} />
           <div className="riverLight" aria-hidden="true">
             {w.chapter !== 5 &&
@@ -1413,6 +1449,7 @@ export function Atlas({
                       />
                     )}
                     {(below ||
+                      crossing(nav.ice, route[j - 1] ?? p, id) ||
                       (livingTravel &&
                         Math.hypot(x - a.x, y - a.y) > tw * 2)) && (
                       <g
@@ -1672,6 +1709,21 @@ export function Atlas({
         >
           <Compass />
         </button>
+        {landings.length > 0 && (
+          <button
+            aria-label="Find ice crossing"
+            title={iceTip}
+            onClick={() => {
+              const id =
+                landings[(landings.indexOf(selected) + 1) % landings.length];
+              select(id);
+              focus(id);
+              warn("");
+            }}
+          >
+            <Snowflake />
+          </button>
+        )}
         <button onClick={() => zoom(1.23)} aria-label="Zoom in">
           <Plus />
         </button>
@@ -1769,9 +1821,11 @@ export function Atlas({
             <span className="dayRoute">
               {tunnelTravel
                 ? "Underkeep · "
-                : livingTravel
-                  ? "Living road · "
-                  : ""}
+                : iceTravel
+                  ? "Ice crossing · Thaw day " + thawDay(w.day) + " · "
+                  : livingTravel
+                    ? "Living road · "
+                    : ""}
               {path.spent} today
             </span>
             {path.days > 0 && <span>Arrival · Day {w.day + path.days}</span>}

@@ -163,7 +163,9 @@ function hills(
 ) {
   const { b, seed } = v;
   const group = new T.Group();
-  const snow = b.chapter === 2,
+  const autumn = v.sky.season === "Autumn",
+    snow =
+      b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
     burnt = b.chapter === 5;
   const { place, finish } = pieces(group);
   const steps = detail ? 8 : 4;
@@ -172,7 +174,17 @@ function hills(
   const pos = geo.attributes.position,
     uv = geo.attributes.uv;
   const colours = new Float32Array(pos.count * 3);
-  const meadow = colour(snow ? 0xb7d2dc : burnt ? 0xa37340 : 0x87964e),
+  const meadow = colour(
+      snow
+        ? 0xb7d2dc
+        : burnt
+          ? 0xa37340
+          : autumn
+            ? 0xb79650
+            : v.sky.season === "Summer"
+              ? 0xb0a050
+              : 0x87964e,
+    ),
     leaf = colour(snow ? 0x71879a : burnt ? 0x564835 : 0x334629),
     crag = colour(snow ? 0xaec2ce : 0x888473),
     high = colour(0xe6e5d4),
@@ -224,7 +236,7 @@ function hills(
     geo,
     new T.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 1,
+      roughness: v.sky.weather === "Rain" ? 0.48 : 1,
       map: grain,
     }),
   );
@@ -242,7 +254,10 @@ function hills(
   };
   earth.receiveShadow = true;
   group.add(earth);
-  const wood = [0x1d4838, 0x235b46, 0x426e45, 0x536731, 0x274938, 0x456349];
+  const wood =
+    autumn && !snow
+      ? [0x9f4d24, 0xb57926, 0xd19331, 0x6a5421, 0x274938, 0x774524]
+      : [0x1d4838, 0x235b46, 0x426e45, 0x536731, 0x274938, 0x456349];
   for (let z = z0; z < z0 + range; z++)
     for (let x = x0; x < x0 + range; x++) {
       const k = v.cell(x, z);
@@ -574,6 +589,59 @@ export function terrain(scene: T.Scene, v: ValleyGround) {
 
 export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
   const { place, finish } = pieces(parent);
+  for (const ice of nav.ice) {
+    const l = coordinate(v.b, ice.west),
+      r = coordinate(v.b, ice.east);
+    // Interlock flat floes over a darker core. Small loose shards mark the edge.
+    const steps = (r.x - l.x) * 5;
+    for (let i = 0; i < steps; i++) {
+      const x = l.x + (i + 0.5) / 5;
+      const top = Math.max(0.083 + v.river(x, l.z), v.height(x, l.z) + 0.022);
+      place("block", x, top - 0.116, l.z, 0.212, 0.18, 0.68, 0x68adc6);
+      for (const d of [-1, 1]) {
+        const a = i * 13.9 + d * 2.7;
+        place(
+          "stone",
+          x + 0.05 * Math.sin(a),
+          top - 0.052,
+          l.z + d * (0.18 + 0.055 * Math.cos(a)),
+          0.52,
+          0.118,
+          0.63,
+          [0x9edce4, 0xbcebed, 0xabe0ed, 0x95cadd][(i + (d === 1 ? 2 : 0)) % 4],
+          a,
+        );
+        if (Math.sin(a) > 0.13)
+          place(
+            "stone",
+            x,
+            top - 0.03,
+            l.z + d * (0.54 + 0.15 * Math.sin(a)),
+            0.22 + 0.12 * Math.sin(a),
+            0.094,
+            0.12 + 0.12 * Math.cos(a),
+            0xd2f6ff,
+            a,
+          );
+      }
+    }
+    for (const end of [l, r])
+      for (const side of [-1, 1]) {
+        const z = end.z + 0.47 * side,
+          at = v.deck(end.x, end.z);
+        place("tower", end.x, at + 0.23, z, 0.045, 0.58, 0.045, 0x483e35);
+        place(
+          "block",
+          end.x + 0.105,
+          at + 0.43,
+          z,
+          0.21,
+          0.122,
+          0.035,
+          0x2785a7,
+        );
+      }
+  }
   for (const id of v.sights) {
     const { kind, owner } = nav.sites.get(id)!;
     const { x, z: gate } = coordinate(v.b, id),

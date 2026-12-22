@@ -1,3 +1,4 @@
+import { iceRoads, iceLinks } from "./iceRoads";
 import {
   patterns,
   learnPattern,
@@ -749,6 +750,9 @@ export function navigation(w: World, s: Side) {
   const supply = supplies(w, s);
   const supplied = provisioned(w, s, supply);
   const roads = borderRoads(w, s, board, winterRoads(w, board, allowed));
+  const ice = iceRoads(w, board, roads);
+  const links = iceLinks(board, ice);
+  const dayIce = links && { ...links, budget: left(p) };
   const lift = deepRoad(w, s, board),
     trade = tunnelLinks(w, board);
   const tunnels =
@@ -765,6 +769,7 @@ export function navigation(w: World, s: Side) {
     supplied,
     Infinity,
     tunnels,
+    dayIce,
   );
   const recovery = marchRecovery(w, p);
   const plan = (id: number) => {
@@ -792,6 +797,8 @@ export function navigation(w: World, s: Side) {
     supplied,
     tunnels,
     trappedBy,
+    ice,
+    dayIce,
   };
 }
 type Waypoint = { kind: "guard" | "advance" | "scout" | "border"; at: number };
@@ -895,6 +902,7 @@ function obstructionOnRoad(
     nav.supplied,
     Infinity,
     nav.tunnels,
+    nav.dayIce,
   ).course(to, left(p), allowance(p), marchRecovery(w, p));
   for (const id of direct?.steps ?? []) {
     const zone = b.region[b.at(id)];

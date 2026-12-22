@@ -93,3 +93,20 @@
     gap: 6px;
   }
 }
+
+.valleyWindow .valleyIce {
+  color: #cffbff;
+  border-color: #94deff;
+  background: #133048ef;
+  padding: 4px;
+}
+.valleyMap .surveyTools {
+  max-height: calc(100% - 88px);
+  overflow-y: auto;
+}
+@container (max-width:600px) {
+  .valleyMap .valleyRisk {
+    top: 89px;
+    left: 10px;
+  }
+}

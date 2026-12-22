@@ -119,14 +119,22 @@ Choose **Try forging** from the main menu or enter the [royal forge](http://loca
 
 Open [Kingdoms](http://localhost:5180/), start or resume a campaign and select **3D** on the map toolbar. Drag to pan, pinch or scroll to zoom, and use the curved arrows to turn the camera. Select a piece of ground, building or label to preview the route. Green arrows use today's movement and gold arrows continue on later days. Tap again or choose **Confirm** to ride.
 
-The castle button moves the camera to the home gates. **Enter castle** opens the normal building screen. **Map** returns to the valley. The folded map icon restores the painted view, which also has the war table, regional objectives, caravans and minimap. The 3D switch stays active while changing tabs in this campaign. Loading a save starts on the painted map.
+The castle button moves the camera to the home gates. **Enter castle** opens the normal building screen. **Map** returns to the valley. The folded map icon restores the painted view, which also has the war table, regional objectives and minimap. The 3D switch stays active while changing tabs in this campaign. Loading a save starts on the painted map.
 
 The prototype uses the real campaign board, explored cells, guards, travel costs and sight rules. Its animated rider follows the ordered steps. The capital shows completed buildings, current scaffolding and residents. The river drops over rapids downstream of the crossings. Nearby terrain uses denser meshes, trees, grass and shoreline detail. Losing the graphics context returns you to the painted map. Both views use the same local save.
+
+### Seasons and supply
+
+Select the season above the map to pause the weather, wagons and wildlife. The setting follows you between views. Light changes as your company spends movement. Look for deer at the forest edge and cream wagons on working supply roads in Grand campaigns.
+
+The wagon button finds your weekly supply caravan. Its badge counts days to delivery. Blue and red wagons are real caravans you can escort or intercept. The dashed trail previews up to six known steps. Rival caravans disappear when your scouts lose sight of them.
+
+Winter starts on day 22 and lasts seven days out of every 28. After clearing a nearby bridge and scouting the channel and both banks, select the snowflake to find an ice crossing. Select the opposite bank to preview the ride. Both armies pay 42 MP in one turn. Ice never lets a company camp on the water or bypass a closed pass or a reputation border. The first spring thaw is day 29.
 
 ### Remaining work
 
 - Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches. Let players manage buildings in place after zooming from the strategic view into town.
-- Populate roads and settlements with civilians, wildlife and merchant caravans. Add weather, seasons, daylight, shadows and fog. Let winter open crossings and reveal hidden routes.
+- Expand settlement activity and seasonal discoveries. Show interrupted shipments and recovery at the estate. Check long marches and the transition between daily caravan positions.
 - Persist razing, recovery, dragon scars, memorials, banners, architecture and trade activity. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 
 ## 32 · Six civilizations

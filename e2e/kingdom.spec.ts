@@ -1,3 +1,5 @@
+import { trade } from "../src/kingdom/warfare";
+import { iceRoads } from "../src/kingdom/iceRoads";
 import { charterWar } from "../tests/charterWar";
 import { test, expect, type Page } from "@playwright/test";
 import { muster as clanVoices, clans, belfry } from "../src/kingdom/cinder";
@@ -5962,4 +5964,108 @@ test("Ride to the bridge in 3D and recover on the painted map after graphics los
   });
   await expect(page.locator(".rideMeter")).toContainText(mp!.trim());
   expect(errors).toEqual([]);
+});
+
+test("3D winter rides between scouted banks, shares weather and fares with the painted map", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const w = startWorld(0),
+    book = emptyBook(),
+    b = navigation(w, 0).board;
+  w.day = 22;
+  w.patrols = [];
+  w.map.forEach((v) => {
+    if (v.kind !== "C") v.next = 30;
+  });
+  w.clearedSites = Object.fromEntries(
+    [...b.extras].map(([id, v]) => [id, v.kind === "P" ? 1 : 29]),
+  );
+  const { west, east } = iceRoads(
+    w,
+    b,
+    new Uint8Array(b.ids.length).fill(1),
+  )[0];
+  w.sides[0].seen = w.map.map((_, i) => i);
+  w.sides[0].position = west;
+  book.games[0] = w;
+  await page.setViewportSize({ width: 1366, height: 818 });
+  await seedWorld(page, book);
+  const click = (name: string) =>
+    button(page, name).first().click({ timeout: 8000 });
+  await click("Kingdoms");
+  await click("Resume · Day 22");
+  await click("Explore in 3D");
+  await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+    "data-valley",
+    "ready",
+    { timeout: 14000 },
+  );
+  await expect(button(page, "Map animation")).toContainText("Winter");
+  await click("Zoom in");
+  await click("Zoom in");
+  await page.waitForTimeout(800);
+  await click("Ice landing " + east);
+  await expect(page.locator(".mapStatus")).toContainText(
+    "Ice crossing · Thaw day 29 · 42 MP",
+  );
+  await page.screenshot({ path: ".cache/valleyWinter.jpg", quality: 94 });
+  await click("Confirm");
+  await expect(page.locator(".valleyMap .rideMeter")).toContainText(
+    "208 / 250",
+  );
+  if (
+    (await button(page, "Map animation").getAttribute("aria-pressed")) ===
+    "true"
+  )
+    await click("Map animation");
+  await click("Painted map");
+  await expect(button(page, "Map animation")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await click("Ice landing " + west);
+  await expect(page.locator(".dayRoute")).toContainText(
+    "Ice crossing · Thaw day 29 · 42 today",
+  );
+  await page.screenshot({ path: ".cache/paintWinter.jpg", quality: 94 });
+  expect(errors).toEqual([]);
+});
+test("3D freight follows production routes independently of the weekly supply caravan", async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  const w = startWorld(0, false, false, undefined, "Highroad", 2, true),
+    gold = w.opening!.payroll,
+    book = emptyBook();
+  w.map[gold].owner = 0;
+  w.map[19].owner = 0;
+  w.sides[0].seen.push(19);
+  trade(
+    w,
+    () => false,
+    () => {},
+  );
+  expect(w.convoys?.some((c) => !c.side)).toBe(true);
+  book.games[0] = w;
+  await page.setViewportSize({ width: 1366, height: 818 });
+  await seedWorld(page, book);
+  const click = (name: string) =>
+    button(page, name).first().click({ timeout: 8500 });
+  await click("Kingdoms");
+  await click("Resume · Day 1");
+  await click("Explore in 3D");
+  const canvas = page.locator(".valleyWindow canvas");
+  await expect(canvas).toHaveAttribute("data-valley", "ready", {
+    timeout: 14500,
+  });
+  await expect(canvas).toHaveAttribute("data-freight", "2");
+  await click("Find supply caravan");
+  await expect(page.locator(".mapStatus")).toContainText("Supply caravan");
+  await expect(button(page, "Supply caravan")).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-carts", /[1-8]/);
+  await page.waitForTimeout(850);
+  await page.screenshot({ path: ".cache/valleyFreight.jpg", quality: 94 });
 });

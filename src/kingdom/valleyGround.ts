@@ -1,7 +1,9 @@
 import { banks, noise, type Land } from "./land";
 import { currentSight, type World, type navigation } from "./world";
 import { home, seedKey } from "./realms";
-import { hidden } from "./warfare";
+import { hidden, convoyPace } from "./warfare";
+import { climate } from "./climate";
+import { shipments } from "./freight";
 import { armies } from "./armies";
 export type Chart = ReturnType<typeof navigation>;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -134,8 +136,49 @@ export function valleyGround(w: World, nav: Chart) {
   const enemies = armies(w.sides[1]).filter(
     (a) => !hidden(w.sides[1], a.id) && lit[b.at(a.position)],
   );
+  const caravans = (w.convoys ?? []).flatMap((c) => {
+    if (c.side && !lit[b.at(c.position)]) return [];
+    const preview = [c.position];
+    for (const id of c.road.slice(0, convoyPace)) {
+      const k = b.at(id);
+      if (!nav.allowed[k] || (c.side && !lit[k])) break;
+      preview.push(id);
+    }
+    return [
+      {
+        side: c.side,
+        position: c.position,
+        source: c.source,
+        preview,
+        days: Math.ceil(c.road.length / convoyPace),
+      },
+    ];
+  });
+  const traffic = shipments(w, nav);
+  const glades: number[] = [];
+  const occupied = new Set<number>([
+    ...sights,
+    ...chests,
+    ...caravans.map((c) => c.position),
+  ]);
+  for (let k = 0; k < ids.length; k++) {
+    if (
+      !lit[k] ||
+      !nav.allowed[k] ||
+      surface[k] !== "grass" ||
+      occupied.has(ids[k])
+    )
+      continue;
+    if (surface[k + 1] !== "wood" && surface[k - cols] !== "wood") continue;
+    if ((k * 127 + seed) % 13 < 4) glades.push(ids[k]);
+  }
   return {
     b,
+    sky: climate(w),
+    traffic,
+    caravans,
+    glades,
+    lit,
     river,
     hit,
     cell,

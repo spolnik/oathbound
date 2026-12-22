@@ -13,6 +13,9 @@ import { capitalKit } from "./capitalKit";
 import { capitalPlots, keepPlot } from "./capital";
 import { readSociety } from "./economy";
 import { styleOf, styles } from "./wardStyle";
+import { valleyTraffic, type CargoSnapshot } from "./valleyTraffic";
+import { crossing } from "./iceRoads";
+import { activeId, left, allowance } from "./armies";
 import { home } from "./realms";
 import { ride, steer } from "./canter";
 import { terrain, landmarks } from "./valleyArt";
@@ -37,6 +40,7 @@ export function valleyScene(
   arrive: () => void,
   pick: (id: number) => void,
   failed: () => void,
+  previousCargo?: CargoSnapshot,
 ) {
   const { b } = v;
   const level = graphics();
@@ -47,12 +51,31 @@ export function valleyScene(
   });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.08, 160);
-  const horizon = 0x172b3b;
+  const { weather } = v.sky;
+  const cold = weather === "Snow",
+    storm = weather === "Rain" || weather === "Ashfall",
+    red = weather === "Blood moon",
+    night = red || weather === "Eclipse" || weather === "Starfall";
+  const evening = clamp(1 - left(w.sides[0]) / allowance(w.sides[0]));
+  const horizon = red
+    ? 0x462429
+    : night
+      ? 0x12182f
+      : cold
+        ? 0x5c768e
+        : storm
+          ? 0x3e5362
+          : 0x172b3b;
   scene.background = new T.Color(horizon);
   const fog = new T.Fog(horizon, 16, 34);
   scene.fog = fog;
   const sky = new T.HemisphereLight(0xfff7e5, 0xa0b2ce, 1.58);
   const sun = new T.DirectionalLight(0xffdfa5, 2.38);
+  if (night || cold || storm) {
+    sky.color.set(night ? 0xa2b8ff : 0xd9edff);
+    sun.color.set(red ? 0xff8167 : night ? 0x8db0ff : 0xfff8ec);
+    sun.intensity = night ? 1.13 : storm ? 1.48 : 2;
+  } else sun.color.lerp(new T.Color(0xff9a62), evening * evening);
   sun.castShadow = level !== "Performance";
   renderer.shadowMap.enabled = sun.castShadow;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -74,6 +97,9 @@ export function valleyScene(
   const towns = new T.Group();
   scene.add(towns);
   landmarks(towns, v, nav);
+  const traffic = valleyTraffic(scene, w, v, previousCargo);
+  canvas.dataset.freight = String(v.traffic.length);
+  canvas.dataset.caravans = String(v.caravans.length);
   const pos = (id: number) => coordinate(b, id);
   let alive = true,
     kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
@@ -152,9 +178,7 @@ export function valleyScene(
   }
   camp(0, w.sides[0].position);
   camp(1, w.sides[1].position);
-  enemy.root.visible = v.enemies.some(
-    (a) => a.position === w.sides[1].position,
-  );
+  enemy.root.visible = v.enemies.some((a) => a.id === activeId(w.sides[1]));
   const circle = (r: number, tint: number) => {
     const m = new T.Mesh(
       new T.RingGeometry(r * 0.92, r, 64),
@@ -172,6 +196,10 @@ export function valleyScene(
     goal = circle(0.44, 0xffdc74);
   const trail = new T.Group();
   scene.add(trail);
+  const stride = (a: number, b: number) =>
+    crossing(nav.ice, a, b) ? Math.abs(pos(a).x - pos(b).x) : 1;
+  const surface = (x: number, z: number, ice: boolean) =>
+    ice ? Math.max(v.deck(x, z), v.river(x, z) + 0.108) : v.deck(x, z);
   function route(id: number, path?: Itinerary) {
     trail.clear();
     const dest = pos(id);
@@ -181,7 +209,11 @@ export function valleyScene(
     const dots = new T.InstancedMesh(
       new T.ConeGeometry(0.115, 0.26, 4),
       new T.MeshBasicMaterial({ depthTest: false }),
-      path.steps.length * 2,
+      path.steps.reduce(
+        (sum, id, i) =>
+          sum + 2 * stride(path.steps[i - 1] ?? w.sides[0].position, id),
+        0,
+      ),
     );
     const o = new T.Object3D();
     let prev = pos(w.sides[0].position),
@@ -191,10 +223,13 @@ export function valleyScene(
         dx = next.x - prev.x,
         dz = next.z - prev.z;
       const jump = Math.hypot(dx, dz) > 1.5;
-      for (const f of jump ? [1] : [0.5, 1]) {
+      const width = stride(path.steps[index - 1] ?? w.sides[0].position, at);
+      const n = width > 1 ? width * 2 : jump ? 1 : 2;
+      for (let j = 1; j <= n; j++) {
+        const f = j / n;
         const x = mix(prev.x, next.x, f),
           z = mix(prev.z, next.z, f);
-        o.position.set(x, v.deck(x, z) + 0.13, z);
+        o.position.set(x, surface(x, z, width > 1) + 0.13, z);
         o.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0, "YXZ");
         o.updateMatrix();
         dots.setMatrixAt(count, o.matrix);
@@ -232,7 +267,11 @@ export function valleyScene(
   let active: Journey | undefined,
     start = 0,
     lastBeat = -1;
+  let marks: number[] = [];
   function march(journey: Journey) {
+    marks = [0];
+    for (let i = 1; i < journey.steps.length; i++)
+      marks.push(marks[i - 1] + stride(journey.steps[i - 1], journey.steps[i]));
     active = journey;
     start = 0;
     lastBeat = -1;
@@ -244,7 +283,8 @@ export function valleyScene(
     if (!j) return;
     const { steps, side } = j;
     if (!start) start = now;
-    const duration = clamp(steps.length * (side ? 78 : 124), 420, 3200);
+    const length = marks.at(-1)!;
+    const duration = clamp((length + 1) * (side ? 78 : 124), 420, 3200);
     const t = reduced || steps.length < 2 ? 1 : clamp((now - start) / duration);
     if (t === 1) {
       active = undefined;
@@ -256,21 +296,24 @@ export function valleyScene(
       arrive();
       return;
     }
-    const { distance, walk, beat } = ride(t, (steps.length - 1) * 38, duration);
-    const d = distance / 38,
-      index = Math.min(steps.length - 2, Math.floor(d)),
-      f = d - index;
+    const { distance, walk, beat } = ride(t, length * 38, duration);
+    const d = distance / 38;
+    let index = 0;
+    while (index < steps.length - 2 && marks[index + 1] <= d) index++;
+    const width = marks[index + 1] - marks[index],
+      ice = width > 1,
+      f = (d - marks[index]) / width;
     const from = pos(steps[index]),
       to = pos(steps[index + 1]),
       dx = to.x - from.x,
       dz = to.z - from.z;
     const h = horses[side],
-      jump = Math.hypot(dx, dz) > 1.5;
+      jump = !ice && Math.hypot(dx, dz) > 1.5;
     const x = mix(from.x, to.x, f),
       z = mix(from.z, to.z, f);
     const turn = steer(h.root.rotation.y, Math.atan2(dx, dz), dt);
     h.root.rotation.y = turn.yaw;
-    h.root.position.set(x, v.deck(x, z), z);
+    h.root.position.set(x, surface(x, z, ice), z);
     h.root.visible = !jump && (!side || v.light(x, z) > 0.5);
     h.pose(now * 0.001, walk, beat, turn.lean * walk);
     if (!jump && h.root.visible) {
@@ -361,6 +404,20 @@ export function valleyScene(
         id = site.id;
       }
     }
+    // Clicking the floes orders a crossing from the near shore.
+    for (const { west, east } of nav.ice) {
+      const a = pos(west),
+        end = pos(east);
+      if (
+        Math.abs(point.z - a.z) > 0.63 ||
+        point.x <= a.x + 0.4 ||
+        point.x >= end.x - 0.4
+      )
+        continue;
+      const here = pos(w.sides[0].position);
+      id = here.x < (a.x + end.x) / 2 ? east : west;
+      break;
+    }
     if (id !== undefined) pick(id);
   }
   canvas.addEventListener("wheel", wheel, { passive: false });
@@ -369,7 +426,8 @@ export function valleyScene(
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("webglcontextlost", failed);
-  let previous = 0,
+  let clock = 0,
+    previous = 0,
     frame = 0,
     lastTile = "";
   function draw(now: number) {
@@ -384,7 +442,9 @@ export function valleyScene(
       return;
     const dt = clamp((now - previous) / 1000, 0, 0.1);
     previous = now;
-    const t = reduced ? 0 : now * 0.001;
+    const playing = !reduced && !canvas.closest("[data-paused]");
+    if (playing) clock += dt;
+    const t = clock;
     advance(now, dt);
     const ease = reduced ? 1 : 1 - Math.exp(-dt * 10);
     for (const key of ["x", "z", "zoom", "yaw"] as const)
@@ -400,7 +460,7 @@ export function valleyScene(
     camera.lookAt(x, floor, z);
     camera.updateMatrixWorld();
     fog.near = dist * 1.09;
-    fog.far = dist * 1.66 + 4;
+    fog.far = dist * (storm || cold ? 1.48 : 1.66) + 4;
     const boundary = [
       Math.round(x),
       Math.round(z),
@@ -411,10 +471,15 @@ export function valleyScene(
     if (boundary !== lastTile) {
       ground.view(x, z, dist * Math.max(1.13, camera.aspect * 0.59));
       lastTile = boundary;
-      sun.position.set(x - 14, 22, z - 9);
+      sun.position.set(x - 14, 22 - evening * 10, z - 9);
       sun.target.position.set(x, 0, z);
     }
     ground.flow(t);
+    const { loaded, herd } = traffic(t, cam, dist, playing);
+    if (canvas.dataset.carts !== String(loaded))
+      canvas.dataset.carts = String(loaded);
+    if (canvas.dataset.deer !== String(herd))
+      canvas.dataset.deer = String(herd);
     if (Math.hypot(x - castle.x, z - castle.z) < 18) {
       crowd.draw(t);
       for (const animate of motions) animate(t);
@@ -465,16 +530,24 @@ export function valleyScene(
             Math.ceil((pin.textContent?.length ?? 0) * (small ? 3.7 : 4.7)) +
               16,
           );
-      const vertical = clamp(((1 - clip.y) * height) / 2, 20, height - 20);
+      const mobile =
+        pin.dataset.movable !== undefined ||
+        pin.classList.contains("valleyIce");
+      const vertical = clamp(
+        ((1 - clip.y) * height) / 2 - (mobile ? (small ? 25 : 34) : 0),
+        20,
+        height - 20,
+      );
       const cx = clamp(
         ((clip.x + 1) * width) / 2,
         half + 5,
-        width - half - (vertical < 360 ? (small ? 54 : 69) : 6),
+        width - half - (vertical < 450 ? (small ? 54 : 69) : 6),
       );
       const overlaps = (cy: number) =>
         cy < 16 ||
         cy > height - 16 ||
-        (cy < 65 && cx - half < 155) ||
+        (cy < (small ? 97 : 65) && cx - half < 155) ||
+        (cy < 65 && Math.abs(cx - width / 2) < 110 + half) ||
         (cy > height - 69 && Math.abs(cx - width / 2) < width * 0.35 + half) ||
         used.some(
           (o) =>

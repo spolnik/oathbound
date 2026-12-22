@@ -55,6 +55,7 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
         undefined,
         mp,
         nav.tunnels,
+        nav.dayIce && { ...nav.dayIce, budget: mp },
       );
       // A captain's known opening at one crossing does not travel
       // with them. Use the actual stopping tile for interception odds.

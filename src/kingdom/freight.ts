@@ -31,7 +31,9 @@ export function shipments(w: World, nav: Chart) {
     if (
       from === undefined ||
       !used.has(from) ||
-      board.roads[index].some((k) => !allowed[k])
+      board.roads[index].some(
+        (k) => !allowed[k] || (board.surface[k] === "bridge" && !nav.roads[k]),
+      )
     )
       return [];
     const to = from === a ? b : a;
@@ -52,7 +54,14 @@ export function shipments(w: World, nav: Chart) {
     }
     const west = board.map[from].x > board.map[to].x;
     return [
-      { from, to, west, seconds: length / 29, path: "M" + points.join(" L") },
+      {
+        from,
+        to,
+        west,
+        index,
+        seconds: length / 29,
+        path: "M" + points.join(" L"),
+      },
     ];
   });
 }

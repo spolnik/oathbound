@@ -832,3 +832,40 @@
     bottom: 111px;
   }
 }
+
+.winterFord {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  transform: translateY(-50%);
+  height: 26px;
+  background: repeating-linear-gradient(
+    71deg,
+    #caeff6c4 0 16px,
+    #6baac4cc 17px 18px,
+    #dcffffc9 20px 34px
+  );
+  border-block: 2px solid #d5faffce;
+  box-shadow: 0 0 13px #86dfff;
+}
+.winterFord button {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  background: #122e43;
+  border: 2px solid #80e9ff;
+  color: #e4ffff;
+  border-radius: 50%;
+  padding: 5px;
+  display: grid;
+  place-items: center;
+}
+.winterFord button:last-child {
+  left: 100%;
+}
+.winterFord button:hover {
+  color: gold;
+  border-color: gold;
+}
