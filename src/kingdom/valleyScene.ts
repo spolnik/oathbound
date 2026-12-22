@@ -10,6 +10,7 @@ import { citySurvey } from "./citySurvey";
 import { keepId } from "./town";
 
 import { streets } from "./castleGround";
+import { estateCrews } from "./estateCrews";
 import { castleLife } from "./castleLife";
 
 import { capitalKit } from "./capitalKit";
@@ -119,6 +120,8 @@ export function valleyScene(
   const traffic = valleyTraffic(scene, w, v, previousCargo);
   canvas.dataset.freight = String(v.traffic.length);
   canvas.dataset.caravans = String(v.caravans.length);
+  if (v.delivery) canvas.dataset.unloading = String(v.delivery.source);
+  else delete canvas.dataset.unloading;
   const pos = (id: number) => coordinate(b, id);
   let alive = true;
   const city = new T.Group();
@@ -179,7 +182,15 @@ export function valleyScene(
       kind = nav.sites.get(id)!.kind;
     const place = v.places.get(id)!;
     const r =
-      kind === "C" ? 2.36 : kind === "P" ? 0.42 : place.building ? 0.91 : 0.74;
+      kind === "C"
+        ? 2.36
+        : kind === "P"
+          ? 0.42
+          : place.estate
+            ? 1.09
+            : place.building
+              ? 0.91
+              : 0.74;
     const y = v.deck(x, z);
     return {
       id,
@@ -198,6 +209,7 @@ export function valleyScene(
     enemy = mount(scene, true);
   const horses = [company, enemy];
   const hoofShade = haze();
+  const crews = estateCrews(towns, v, nav, hoofShade);
   for (const h of horses) {
     const contact = new T.Mesh(
       new T.PlaneGeometry(1.54, 2.4),
@@ -551,6 +563,7 @@ export function valleyScene(
       sun.target.position.set(x, 0, z);
     }
     ground.flow(t);
+    crews(t, cam);
     const { loaded, herd } = traffic(t, cam, dist, playing);
     if (canvas.dataset.carts !== String(loaded))
       canvas.dataset.carts = String(loaded);

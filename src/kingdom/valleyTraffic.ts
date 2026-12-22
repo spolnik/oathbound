@@ -231,27 +231,40 @@ export function valleyTraffic(
     model.root.rotation.y = a.rival ? -1.03 : 1.04;
     return model;
   });
-  const convoys = v.caravans.map((c) => {
-    const wagon = cart(scene, c.side ? 0xba3723 : 0x3886ba);
-    const track = convoyArrival(v, previous, w.day, c).map((id) =>
-      coordinate(b, id),
-    );
-    const hint = coordinate(b, c.preview[1] ?? c.position);
-    const colour = c.side ? 0xf98152 : 0x94ecff;
-    const line = new T.BufferGeometry().setFromPoints(
-      c.preview.map((id) => {
-        const { x, z } = coordinate(b, id);
-        return new T.Vector3(x, v.deck(x, z) + 0.082, z);
-      }),
-    );
-    const mark = new T.Line(
-      line,
-      new T.LineDashedMaterial({ color: colour, dashSize: 0.14, gapSize: 0.1 }),
-    );
-    mark.computeLineDistances();
-    scene.add(mark);
-    return { wagon, track, hint, c };
-  });
+  const convoys = (v.delivery ? [...v.caravans, v.delivery] : v.caravans).map(
+    (c) => {
+      const wagon = cart(scene, c.side ? 0xba3723 : 0x3886ba);
+      const track = convoyArrival(v, previous, w.day, c).map((id) =>
+        coordinate(b, id),
+      );
+      const hint = coordinate(b, c.preview[1] ?? c.position);
+      if (c === v.delivery) {
+        // Pull off the approach road to unload beside the gate, clear of the rider.
+        track.at(-1)!.x += 0.87;
+        hint.x += 0.98;
+        hint.z -= 0.74;
+        return { wagon, track, hint, c };
+      }
+      const colour = c.side ? 0xf98152 : 0x94ecff;
+      const line = new T.BufferGeometry().setFromPoints(
+        c.preview.map((id) => {
+          const { x, z } = coordinate(b, id);
+          return new T.Vector3(x, v.deck(x, z) + 0.082, z);
+        }),
+      );
+      const mark = new T.Line(
+        line,
+        new T.LineDashedMaterial({
+          color: colour,
+          dashSize: 0.14,
+          gapSize: 0.1,
+        }),
+      );
+      mark.computeLineDistances();
+      scene.add(mark);
+      return { wagon, track, hint, c };
+    },
+  );
   const clearings = v.glades.map((id) => coordinate(b, id));
   let born: number | undefined;
   function draw(t: number, center: Point, zoom: number, playing: boolean) {
@@ -301,6 +314,7 @@ export function valleyTraffic(
     }
     for (let i = herd; i < deer.length; i++) deer[i].root.visible = false;
     born ??= t;
+    if (!playing) born = t - convoyPace * 0.18;
     for (const { wagon, track, hint, c } of convoys) {
       const steps = track.length - 1;
       const n =

@@ -191,6 +191,17 @@ export function valleyGround(w: World, nav: Chart) {
       },
     ];
   });
+  // A delivered wagon is scenery, never a new intercept or an escort target.
+  const delivery =
+    w.delivery?.day === w.day && w.map[w.delivery.source]
+      ? {
+          side: 0 as const,
+          position: home[0],
+          source: w.delivery.source,
+          preview: [home[0]],
+          days: 0,
+        }
+      : undefined;
   const traffic = shipments(w, nav);
   const glades: number[] = [];
   const occupied = new Set<number>([
@@ -214,6 +225,7 @@ export function valleyGround(w: World, nav: Chart) {
     sky: climate(w),
     traffic,
     caravans,
+    delivery,
     glades,
     lit,
     river,
@@ -222,7 +234,7 @@ export function valleyGround(w: World, nav: Chart) {
     height,
     deck,
     sights,
-    places: valleySites(w, nav, sights),
+    places: valleySites(w, nav, sights, lit),
     chests,
     enemies,
     known,

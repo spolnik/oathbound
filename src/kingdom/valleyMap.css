@@ -249,3 +249,29 @@
     font-size: 21px;
   }
 }
+
+.valleyPin[data-estate="ruins"] svg:first-child {
+  color: #ff9158;
+}
+.valleyPin[data-estate="framing"] svg:first-child {
+  color: #ffd37e;
+}
+.valleyWindow .valleyPin[data-supply="cut"]:not([aria-pressed="true"]) {
+  border-style: dashed;
+  border-color: #ff9557;
+}
+@media (max-width: 540px) {
+  .travelGuide .guideFilters button:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
+
+.valleyWindow .marchCamp {
+  pointer-events: none;
+  color: #ffe4a3;
+  background: linear-gradient(#3d2c1a, #181107);
+  border-radius: 14px;
+  font:
+    600 12px Inter,
+    sans-serif;
+}

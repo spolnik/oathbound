@@ -145,11 +145,19 @@ The wagon button finds your weekly supply caravan. Its badge counts days to deli
 
 Winter starts on day 22 and lasts seven days out of every 28. After clearing a nearby bridge and scouting the channel and both banks, select the snowflake to find an ice crossing. Select the opposite bank to preview the ride. Both armies pay 42 MP in one turn. Ice never lets a company camp on the water or bypass a closed pass or a reputation border. The first spring thaw is day 29.
 
+### Estates on the road
+
+On the 3D map, open **Travel guide → Estates** to see your holdings. Select one to inspect it without moving. A broken chain and a red barrier mark a cut road. The guide shows what still reaches you each day. If scouts can see a separate obstruction on a known route, select **Find blockade** or the other suggested obstacle to inspect it. Clearing one obstacle may reveal another.
+
+A fight over a holding or a roaming boss raid can wreck its freight house. Watch for smoke over the rubble, then a timber frame the next morning. The builders finish on the second morning. Road access determines production throughout. Ashwing leaves scorched ground and a small gold memorial beside the restored building. A new fort adds a ring of stone to the yard.
+
+On a long ride, the route shows total MP, today's spend, overnight stops and the arrival day. After the first leg you can inspect other places and choose **Resume route** to return to the itinerary. Give the next order after dawn. On delivery day the blue caravan parks beside your castle. Select the castle to check the source, gold and ore. The wagon leaves the next morning.
+
 ### Remaining work
 
 - Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches.
-- Expand settlement activity and seasonal discoveries. Show interrupted shipments and recovery at the estate. Check long marches and the transition between daily caravan positions.
-- Persist razing, recovery, dragon scars, memorials, banners, architecture and trade activity. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
+- Expand settlement activity and seasonal discoveries. Test longer routes under changing weather, shifting blockades and multiple simultaneous caravans.
+- Extend destruction beyond freight houses to larger settlements. Add regional memorials, banners and changing architecture. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 
 ## 32 · Six civilizations
 

@@ -1,7 +1,8 @@
 import { names } from "../game";
 import { halls } from "../modes";
 import { hallIndex } from "./land";
-import { home, sites, campaign } from "./realms";
+import { localYield } from "./supply";
+import { home, sites, campaign, production } from "./realms";
 import type { World, navigation } from "./world";
 import { roadBadge, ferryFare, ferryStatus } from "./ironhold";
 import { stories, destination } from "./valleys";
@@ -16,6 +17,7 @@ import { progress, trialLimit } from "./trials";
 import { activeCrisis, crises } from "./crises";
 import { castleTown } from "./citadels";
 import { banners, lostBanner } from "./lostBanners";
+import { cargo } from "./warfare";
 import { siteBoss } from "./tales";
 
 export type Building =
@@ -57,6 +59,12 @@ export type Sight = {
   venue?: number;
   venueTitle?: string;
   record?: string;
+  estate?: {
+    stage: "ruins" | "framing" | "restored" | "intact";
+    supply: "cut" | "linked" | "local" | "foreign";
+    fortified: boolean;
+    scorchedOn?: number;
+  };
   urgent?: boolean;
   chapter?: boolean;
   hunt?: boolean;
@@ -66,7 +74,12 @@ type Chart = ReturnType<typeof navigation>;
 
 // Only annotate sites already known to this player. Keep venue, regional
 // quest and underlying estate together even when all three share a gate.
-export function valleySites(w: World, nav: Chart, visible: number[]) {
+export function valleySites(
+  w: World,
+  nav: Chart,
+  visible: number[],
+  lit?: Uint8Array,
+) {
   const p = w.sides[0],
     b = nav.board,
     r = w.renown?.[0],
@@ -274,6 +287,21 @@ export function valleySites(w: World, nav: Chart, visible: number[]) {
         info.hunt = true;
       });
     }
+    if (
+      id === home[0] &&
+      w.delivery?.day === w.day &&
+      w.map[w.delivery.source]
+    ) {
+      notes.unshift(
+        w.map[w.delivery.source].name +
+          " delivered " +
+          cargo.gold +
+          " gold and " +
+          cargo.ore +
+          " ore",
+      );
+      info.urgent = true;
+    }
     if (id === home[0] && p.work) {
       notes.unshift("Building · " + (p.work.ready - w.day) + "d left");
       info.chapter = true;
@@ -297,13 +325,49 @@ export function valleySites(w: World, nav: Chart, visible: number[]) {
       notes.push(banners[lost.banner][1]);
       info.chapter = true;
     }
-    if (nav.supply.isolated.includes(id) && site.owner === 0) {
-      notes.push("Supply cut");
-      info.urgent = true;
-    }
-    if ((site.repairsUntil ?? 0) > w.day) {
-      notes.push("Repairs · " + (site.repairsUntil! - w.day) + "d");
-      info.urgent = true;
+    const yieldText = production[kind];
+    if (yieldText && (site.owner === 0 || lit?.[b.at(id)])) {
+      const remaining = (site.repairsUntil ?? 0) - w.day;
+      const stage =
+        remaining > 1
+          ? "ruins"
+          : remaining === 1
+            ? "framing"
+            : site.repairsUntil
+              ? "restored"
+              : "intact";
+      const supply =
+        site.owner !== 0
+          ? "foreign"
+          : !w.grand
+            ? "local"
+            : nav.supply.isolated.includes(id)
+              ? "cut"
+              : "linked";
+      info.estate = {
+        stage,
+        supply,
+        fortified: !!site.fortified,
+        scorchedOn: site.scorchedOn,
+      };
+      if (supply === "cut") {
+        notes.push("Supply cut · " + localYield(kind) + "/day");
+        info.urgent = true;
+      } else if (supply !== "foreign")
+        notes.push(
+          (supply === "linked" ? "Supplied · " : "") + yieldText + "/day",
+        );
+      if (remaining > 0) {
+        notes.push(
+          (stage === "ruins" ? "Clearing rubble" : "Rebuilding") +
+            " · Ready day " +
+            site.repairsUntil,
+        );
+        info.urgent = true;
+      } else if (stage === "restored")
+        notes.push("Rebuilt day " + site.repairsUntil);
+      if (site.scorchedOn) notes.push("Ashwing struck day " + site.scorchedOn);
+      if (site.fortified) notes.push("Fortified");
     }
     const index = war.indexOf(id);
     if (r) {

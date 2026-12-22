@@ -458,6 +458,7 @@ export type World = {
   mandate?: Mandate;
   portents?: Portents;
   convoys?: Convoy[];
+  delivery?: { day: number; source: number }; // Player wagon unloading at home today.
   chapter: number;
   day: number;
   veteran: boolean;

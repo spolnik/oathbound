@@ -312,6 +312,8 @@ export function cargoAt(w: World, s: Side, i: number) {
 export function payCargo(w: World, c: Convoy, s: Side) {
   if (!w.convoys?.includes(c)) return;
   w.convoys = w.convoys.filter((x) => x !== c);
+  if (!s && !c.side && c.position === home[0] && c.road.length === 0)
+    w.delivery = { day: w.day, source: c.source };
   const p = w.sides[s];
   p.save.gold += cargo.gold;
   p.save.ore = (p.save.ore ?? 0) + cargo.ore;

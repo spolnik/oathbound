@@ -194,6 +194,7 @@ export function auguries(
       const loss = Math.min(75, p.save.gold);
       p.save.gold -= loss;
       site.repairsUntil = w.day + 2;
+      if (b.id === 16) site.scorchedOn = w.day;
       announce(
         names[b.id] + " raided " + site.name + " for " + loss + " gold.",
       );

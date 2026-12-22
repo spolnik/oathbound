@@ -161,6 +161,7 @@ export const campaign = [
 
 export type Place = {
   repairsUntil?: number; // First morning without the reconstruction crew.
+  scorchedOn?: number; // The last dragon raid leaves a scar after repairs.
   fortified?: boolean;
   trap?: boolean;
   kind: Kind;

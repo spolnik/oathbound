@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  Unlink,
+  Flame,
   Hammer,
+  Tent,
   ArrowLeft,
   LayoutGrid,
   Snowflake,
@@ -23,9 +26,10 @@ import { openPass, switchDay } from "./winter";
 import { Skies } from "./LivingMap";
 import { Wagon } from "./Wagon";
 import { iceFare, thawDay, crossing } from "./iceRoads";
+import { repairRoad } from "./supply";
 import { home, sites } from "./realms";
 import { left, allowance } from "./armies";
-import { navigation, locationName } from "./world";
+import { navigation, locationName, observed } from "./world";
 import { pickDestination, type MapProps } from "./Atlas";
 import { coordinate, valleyGround } from "./valleyGround";
 import type { valleyScene, Vista } from "./valleyScene";
@@ -164,6 +168,19 @@ export function ValleyMap(
   }
   const onSite = nav.sites.get(selected);
   const here = v.places.get(selected);
+  const obstruction = useMemo(() => {
+    if (here?.estate?.supply !== "cut") return;
+    const block = repairRoad(
+      w,
+      0,
+      selected,
+      nav.supply,
+      new Set(v.sights),
+      (id) => nav.areas.has(id),
+    );
+    if (block && block.at !== selected && observed(w, 0, block.at))
+      return block;
+  }, [here, w, selected, nav, v]);
   const supply = v.caravans.find((c) => !c.side);
   const caravan = v.caravans.find((c) => c.position === selected);
   const icy = path?.steps.some((id, i) =>
@@ -268,12 +285,22 @@ export function ValleyMap(
                         : heightOf(info)
                   }
                   data-landmark={info.building}
+                  data-estate={info.estate?.stage}
+                  data-supply={info.estate?.supply}
                   data-kind={site.kind}
                   data-owner={site.owner ?? "neutral"}
                   aria-pressed={selected === id}
                   aria-label={label + " · " + locationName(w, id)}
                   onClick={() => pick(id)}
                 >
+                  {info.estate?.stage === "ruins" ? (
+                    <Flame size={14} />
+                  ) : info.estate?.stage === "framing" ? (
+                    <Hammer size={14} />
+                  ) : info.estate?.supply === "cut" ? (
+                    <Unlink size={14} />
+                  ) : null}
+                  {id === home[0] && v.delivery && <Wagon size={15} />}
                   {guard ? (
                     <Shield size={12} />
                   ) : site.kind === "C" ? (
@@ -283,6 +310,18 @@ export function ValleyMap(
                 </button>
               );
             })}
+            {!journey &&
+              path?.ends.map((id, index) => (
+                <span
+                  className="valleyPin marchCamp"
+                  key={"camp" + id}
+                  data-valley-pin={id}
+                  data-lift=".84"
+                >
+                  <Tent size={14} />
+                  Night {w.day + index}
+                </span>
+              ))}
             {v.chests.map((id) => (
               <button
                 key={id}
@@ -482,9 +521,13 @@ export function ValleyMap(
                 <span>
                   {name} ·{" "}
                   {path
-                    ? path.spent +
-                      " MP" +
-                      (path.days ? " · Day " + (w.day + path.days) : "")
+                    ? path.days
+                      ? path.cost +
+                        " MP · " +
+                        path.spent +
+                        " today · Day " +
+                        (w.day + path.days)
+                      : path.spent + " MP"
                     : onSite?.kind === "P" && !openPass(w, selected)
                       ? "Opens day " + switchDay(w, selected)
                       : "No open route"}
@@ -494,7 +537,12 @@ export function ValleyMap(
                     disabled={!path.today.length}
                     onClick={() => order(selected)}
                   >
-                    {path.days ? "Ride on" : "Confirm"} <Flag size={13} />
+                    {!path.today.length
+                      ? "Wait for dawn"
+                      : path.days
+                        ? "Ride on"
+                        : "Confirm"}{" "}
+                    <Flag size={13} />
                   </button>
                 )}
               </>
@@ -513,12 +561,24 @@ export function ValleyMap(
                       .join(" · ")}
                   </span>
                 )}
+                {obstruction && (
+                  <button onClick={() => focus(obstruction.at, true)}>
+                    Find {obstruction.reason.toLowerCase()}{" "}
+                    <Compass size={14} />
+                  </button>
+                )}
                 {here.venue !== undefined && (
                   <button onClick={() => props.readVenue(here.venue!)}>
                     <BookOpen size={14} /> {here.venueTitle}
                   </button>
                 )}
               </>
+            )}
+            {p.destination !== undefined && selected !== p.destination && (
+              <button onClick={() => focus(p.destination!, true)}>
+                <Tent size={14} />
+                Resume route
+              </button>
             )}
             {selected === home[0] && (
               <>

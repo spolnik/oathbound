@@ -4,6 +4,8 @@ import {
   Castle,
   ChevronRight,
   Landmark,
+  Hammer,
+  Warehouse,
   LockKeyhole,
   Shield,
   Swords,
@@ -33,7 +35,13 @@ export function ValleyGuide({
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  const categories = ["Landmarks", "Adventures", "Hunts", "All sites"];
+  const categories = [
+    "Landmarks",
+    "Adventures",
+    "Hunts",
+    "Estates",
+    "All sites",
+  ];
   const [tab, set] = useState(0);
   const known = Array.from(places.values()).sort(
     (a, b) => Number(!!b.urgent) - Number(!!a.urgent) || a.id - b.id,
@@ -42,9 +50,10 @@ export function ValleyGuide({
     known.filter((s) => s.chapter || s.urgent),
     known.filter((s) => s.venue !== undefined),
     known.filter((s) => s.hunt),
+    known.filter((s) => s.estate && s.estate.supply !== "foreign"),
     known,
   ];
-  const active = lists[tab].length ? tab : 3;
+  const active = lists[tab].length ? tab : lists.length - 1;
   return (
     <dialog
       className="travelGuide"
@@ -86,15 +95,19 @@ export function ValleyGuide({
       </div>
       <section key={active}>
         {lists[active].map((s) => {
-          const name = s.venueTitle ?? s.title;
+          const name = active === 3 ? s.name : (s.venueTitle ?? s.title);
           const Icon =
-            s.venue === 0
-              ? Castle
-              : s.hunt || s.venue === 1
-                ? Swords
-                : s.venue !== undefined
-                  ? BookOpen
-                  : Landmark;
+            active === 3
+              ? s.estate?.stage === "ruins" || s.estate?.stage === "framing"
+                ? Hammer
+                : Warehouse
+              : s.venue === 0
+                ? Castle
+                : s.hunt || s.venue === 1
+                  ? Swords
+                  : s.venue !== undefined
+                    ? BookOpen
+                    : Landmark;
           const detail = [
             ...new Set(
               [s.title, s.name, s.record, ...s.notes].filter(
@@ -128,7 +141,11 @@ export function ValleyGuide({
           );
         })}
       </section>
-      <footer>Select a site to see its route and movement cost.</footer>
+      <footer>
+        {active === 3
+          ? "Road access controls deliveries. Repairs finish automatically."
+          : "Select a site to see its route and movement cost."}
+      </footer>
     </dialog>
   );
 }

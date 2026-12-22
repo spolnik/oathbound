@@ -7,6 +7,7 @@ import {
   type ValleyGround,
   type Chart,
 } from "./valleyGround";
+import { estateYard, extractionSite } from "./estateYard";
 import { landmark } from "./valleyBuildings";
 import { home } from "./realms";
 import { disposeScene } from "../arena/forge";
@@ -827,13 +828,9 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
     } else if (kind === "T" || kind === "F" || kind === "H") {
       tower(x, z, kind === "T" ? 1.5 : 1.04, 0.6);
       for (const s of [-1, 1]) tower(x + 0.41 * s, z + 0.21, 0.58, 0.23);
-    } else if (
-      kind === "D" ||
-      kind === "R" ||
-      kind === "S" ||
-      kind === "G" ||
-      kind === "O"
-    ) {
+    } else if (kind === "G" || kind === "O" || kind === "S") {
+      extractionSite(place, kind, x, y, z);
+    } else if (kind === "D" || kind === "R") {
       for (let i = 0; i < 10; i++) {
         const t = i * 0.61;
         const h =
@@ -868,7 +865,7 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
         place("block", x, y + 0.48, z + 0.7, 0.8, 0.099, 0.12, 0x976438);
       }
     } else if (kind !== "P") {
-      house(x - 0.24, z + 0.16, 0.44);
+      if (!placeInfo.estate) house(x - 0.24, z + 0.16, 0.44);
       house(x + 0.36, z - 0.21, 0.47);
       if (kind === "W")
         for (let j = 0; j < 4; j++)
@@ -886,6 +883,7 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
           );
       else house(x - 0.26, z - 0.43, 0.31);
     }
+    estateYard(place, placeInfo, kind, x, y, z, roof);
     const poleX = x + (kind === "C" ? 1.01 : 0.64);
     place("tower", poleX, y + 0.55, z + 0.44, 0.03, 1.24, 0.03, 0x6a4621);
     place("block", poleX + 0.19, y + 1.07, z + 0.44, 0.39, 0.2, 0.043, banner);
