@@ -402,6 +402,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 33 · [Tiered prefixes and suffixes](docs/treasures.md#prefixes-and-suffixes). New ordinary Rare and better gear rolls up to six modifiers. Preview rolls for free, compare actual stat changes, reroll or consume a spare to transfer an affix. Verified legacy items, upgrades, protected sale, loadouts, capture, archives, backups and phone and desktop layouts. Passed 843 tests, nine browser scenarios and the build (local commit `899da13`).
 - [x] Phase 33 · [The royal forge](docs/treasures.md#the-royal-forge). Find 11 Ancient bases, polish gear, fuse two Legendaries or preview and commit to a corruption rite. [Practice](http://localhost:5180/#forge) uses a borrowed set. Tested all outcomes, protection, capture, rival upgrades, restoration and gear hunts. Passed 851 tests, 11 browser scenarios and a production build. Checked the Iron helm from four angles and the Gale sword without the borrowed helm. Edge reached the 3D view from a fresh title screen in 2.00 s at 1366×818 and 1.14 s at an emulated 390×844 with touch. Both sampled 73 animation callbacks in 1.22 s with zero horizontal overflow. Physical phone performance remains unverified (local commit `aedbbe9`).
 - [x] Phase 33 · [Linked equipment runes](docs/treasures.md#linked-runes). Discover six recipes across chests, ruins and hunts. Both rulers can carve marks, equip pairs and capture them from defeated knights. Preview changes and [try the links against Ashwing](http://localhost:5180/#runes). Verified transfers, sealing, removal, backups, capture, rival spending and combat. Passed 860 tests, 12 desktop and mobile-layout browser scenarios and the production build (local commit `6abb496`).
+- [x] Phase 31 · [Ride through the valley](docs/five-expansions.md#ride-through-the-valley). Opt into **3D** on the Kingdoms map. Ride, inspect a crossing, rotate, zoom down to town and enter the Castle screen. Tested ground and sight across six realms on Classic, Grand and Epic. Inspected all six Classic capitals on Performance with reduced motion. Verified the mine capture, MP, end turn, open bridge and WebGL loss fallback in Edge. Passed 865 tests, nine browser scenarios and the production build. Grand loaded the 3D view and city kit in 0.62 s at 1366×818 and 0.54 s at 390×844 with touch emulation. Both showed 61 drawn frames over two seconds at the keep without horizontal overflow. Physical phone performance and unassisted player feedback remain open (local commit `9443185`).
 
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
@@ -411,7 +412,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
-- [ ] Phase 31 · Prototype one traversable 3D valley. Match the campaign’s pathfinding, terrain, fog and river crossings, and verify mounted travel and town approach.
+- [ ] Phase 31 · Bring moving trade, special sites, secondary armies, wildlife, weather and seasonal routes into the 3D view. Test visibility, long marches, worksite progress and live trade changes.
 
 ## Next
 
@@ -419,7 +420,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [ ] Phase 30 · Extend tactical battles to remaining modes. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers, hunting grounds and loot reveals.
-- [ ] Phase 31 · Build a continuous 3D world from terrain to towns with seasons, moving populations, destruction, trade and rebuilding.
+- [ ] Phase 31 · Extend the 3D world with in-place town management, seasonal change, destruction, trade and rebuilding.
 - [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
 - [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
 - [ ] Verify art, animation, audio, browser performance, saves and player experience across all five expansions.
