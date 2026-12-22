@@ -11,8 +11,8 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
 | 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | Aldric’s cloak has the only embedded skin | Rig Aldric’s body and preserve weapon, shield and interchangeable equipment anchors. Check planted feet, elbows, knees and grips. |
-| 5 | Authored clips | Five clips on Aldric, including three for the cloak | Build guard, stride, impact and recovery for Aldric. Use Rowan’s bow draw and release to test a second weapon style. Check timing against the simulated hit at 1× and 4×. |
+| 4 | Skeletal animation | [Aldric’s body and mantle](#aldrics-body-rig) use separate skins | Adapt the rig to Rowan’s shoulders, grip and bow. Verify elbow clearance during a full draw. |
+| 5 | Authored clips | Eight clips on Aldric, including three for the cloak | Use Rowan’s draw and release to test a second weapon style. Match arrow flight to the hit at 1× and 4×. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -52,11 +52,11 @@ In game, choose Castle → Academy district → a card → Inspect in 3D. Three.
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Blender armatures | Aldric’s brocade has a four-bone weighted skin with a pinned yoke. The body retains the original articulated sockets. | Introduce a deforming body rig while keeping grip, equipment and head pivots stable. |
-| Authored movement and attacks | Aldric has two additive Blender actions on the spine, weapon arm, elbow and shield arm. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
+| Blender armatures | Aldric has a 14-bone body and four-bone mantle. Armor and weapons attach to the same fifteen named pivots, including Root. | Check another body type and the bowstring under tension. |
+| Authored movement and attacks | Aldric has guard, march, strike, brace and recovery actions in Blender. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
 | Blending and transitions | Phase-sampled rotations and three blended mantle actions, independent per clone | Scrub attack interruption, freeze, revive, speed changes and duplicate summons. |
 | Inverse kinematics | Existing foot placement and weapon reach solvers | Measure heel drift, wrist slip and grip offsets for bows, axes, swords, shields and staffs. |
-| Secondary motion | Weighted cloth follows idle, running and striking. | Check hair tips, jewelry and loose accessories against armor and the ground. |
+| Secondary motion | Aldric’s weighted cloak and its gold border follow idle, running and striking. | Check hair tips, jewelry and loose accessories against armor and the ground. |
 | Class stances | Existing role-specific guard, ranged, caster and two-handed poses | Test class recognition at board distance with UI hidden and real equipment. |
 
 ## Asset delivery
@@ -308,3 +308,20 @@ The GLB alone is 5,720,012 bytes. Loading Rowan for combat on a BC7 device uses 
 Desktop Edge uploaded sRGB BC7 with both renderers. The two mip chains total 1.83 MiB versus 7.33 MiB for sRGB RGBA8. These are payload estimates from the actual formats, dimensions and level counts. They exclude driver padding, other textures, staging buffers and geometry. Six fresh WebGPU browser sessions on the local server alternated the original embedded model and the new files. Time from Enter the vault to the first move had medians of 3.15 and 3.08 seconds respectively. The original ranged from 3.136 to 3.419 seconds and the compressed version from 3.046 to 3.121 seconds. Three runs per version cannot predict remote latency or physical phone behavior.
 
 The fallback Gallery sheets matched the five original files exactly. In an isolated viewer using the combat textures, every channel of every JPEG turntable sheet had an RMS difference below 0.86 on a 0–255 scale. Those averages include the background. Inspect the skin and stitching directly as well. See [the rebuild notes](model-review.md#rowans-compressed-textures).
+
+## Aldric’s body rig
+
+Aldric is the first body rig. His 14 Blender body bones preserve all equipment pivots beneath Root. The tabard follows both thighs, the breeches bend into the knees, and chain sleeves span shoulders, elbows and wrists. Plate, blade, gauntlets and shield stay rigid. The existing four cape bones now drive both the brocade and its gold trim. These changes apply to ID 0 only.
+
+The five body actions cover guard, march, strike, brace and recovery. Guard blends out during a run or attack. The march samples the same distance as the boot solver, including on the way back. Strike and brace land their frame 13 keys when the battle clock reaches 53%. Recovery starts at contact. Procedural stance, equipment fitting, directional reaction and foot placement still run. The three cape actions have independent weights per knight.
+
+Use `node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0 --detail --speed=4` on the development origin. Repeat with `--speed=1`. The timer starts after choosing automatic orders and ends at the reward screen. These are local desktop browser submission intervals. They exclude GPU completion time and cannot predict phone performance.
+
+| Aldric | GLB bytes | Full triangles | Overhead triangles |
+| --- | ---: | ---: | ---: |
+| Cape pilot with board detail | 3,135,480 | 172,646 | 120,019 |
+| Guardian body rig | 3,151,348 | 173,158 | 127,599 |
+
+The 512 new triangles are mail. The overhead increase also includes the weighted cape border, which keeps its full indices at both distances to avoid cracks. At 4× the original and new runs both recorded a median of 16.7 ms and p95 of 16.8 ms, one interval above 50 ms and no new pipelines during Auto. Average submissions rose from 757 to 759 draws and from 1,724,474 to 1,739,740 triangles. Peak tracked buffers rose from 37.5 to 37.9 MiB. Texture memory is separate.
+
+At 1× the new rig completed 139.2 seconds of Auto with 8,343 sampled frames, 16.7 ms median, 16.8 ms p95 and no intervals above 50 ms. The two initial 4× recordings differed by 581 ms on time to first order. Six fresh Edge launches alternated only the GLB under the same runtime. Three first orders with the prior GLB took 3.377, 3.385 and 3.302 seconds. The new one took 3.313, 3.435 and 3.464 seconds. The median difference was 58 ms. This small overlapping sample cannot establish the cost across devices.

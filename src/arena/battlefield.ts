@@ -6,7 +6,13 @@ import { presentation } from "./finish";
 import { furnace } from "./furnace";
 import { extension, flyover, flightOffset } from "./drake";
 import { bladeTrail, groundImpacts, ricochet } from "./impact";
-import { footwork, receiveBlow, finalBlow, absorbed } from "./footwork";
+import {
+  footwork,
+  stridePhase,
+  receiveBlow,
+  finalBlow,
+  absorbed,
+} from "./footwork";
 import { nightLights, wetStone } from "./rain";
 import { onGround } from "../kingdom/tactics";
 import { causeway } from "./causeway";
@@ -873,6 +879,12 @@ export function battlefield(
       const swing = axe ? strike * 0.5 * (1 - power) + power : strike;
       const frozen = resolved.statuses[i].some((s) => s.kind === "freeze");
       const idle = scalar && !frozen ? time + i : undefined;
+      const metres =
+        frame.walk && i === frame.actor
+          ? smooth(p) * (frame.walk.length - 1) * 1.46
+          : crossing
+            ? distanceAlong
+            : movement * rush;
       pose(
         unit,
         idle ?? 0,
@@ -880,6 +892,9 @@ export function battlefield(
         active ? (ranged ? push : swing) : 0,
         recoil,
         down,
+        running && "marchClip" in unit && unit.marchClip
+          ? stridePhase(unit, fight.ids[i], metres)
+          : undefined,
       );
       if (active && scalar)
         perform(
@@ -939,6 +954,7 @@ export function battlefield(
           if (
             unit.role === "Guardian" &&
             unit.rest.id !== 5 &&
+            !unit.strikeClip &&
             !frame.skill?.taunt
           ) {
             const grip = unit.arms[0];
@@ -982,16 +998,7 @@ export function battlefield(
           Math.sin(incoming) > 0 ? 1 : -1,
           !!ranged,
         );
-      rigs[i].feet?.(
-        frame.walk && i === frame.actor
-          ? smooth(p) * (frame.walk.length - 1) * 1.46
-          : crossing
-            ? distanceAlong
-            : movement * rush,
-        running,
-        active ? p : 0,
-        down,
-      );
+      rigs[i].feet?.(metres, running, active ? p : 0, down);
       rigs[i].maul?.(time * scalar, active && scalar ? p : 0, down);
       const condition = rigs[i].condition;
       if (condition) {

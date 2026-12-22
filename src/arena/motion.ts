@@ -1,3 +1,4 @@
+import { impact } from "../battleAudio";
 import { flyover } from "./drake";
 import { wyvern, drake } from "../game";
 import { motif, type Motif } from "../motifs";
@@ -81,6 +82,13 @@ function arc(p: number, start: number, end: number) {
   if (p <= start || p >= end) return 0;
   return Math.sin((Math.PI * (p - start)) / (end - start)) ** 2;
 }
+// Align the midpoint key of an authored swing or block to the damage frame.
+export function contactPhase(p: number) {
+  return p < impact
+    ? (0.5 * p) / impact
+    : 0.5 + (0.5 * (p - impact)) / (1 - impact);
+}
+
 // Additive over a freshly sampled rig pose. Use normalized action time so
 // feet, grip, projectiles and the damage frame remain synchronized at 4x.
 export function perform(
@@ -91,7 +99,11 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
-  if ("strikeClip" in k) k.strikeClip?.(p, 0.6 + 0.4 * intensity);
+  if ("strikeClip" in k) {
+    const weight = 0.6 + 0.4 * intensity;
+    k.strikeClip?.(contactPhase(p), weight);
+    if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), weight);
+  }
   const m = motif(id, skill);
   if (m) gesture(k, id, p, m);
   const [style, bend, coil, lean, step, flair] = motions[id];

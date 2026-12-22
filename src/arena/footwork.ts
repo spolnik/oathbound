@@ -5,7 +5,7 @@ import type { Frame } from "../combat";
 import { shieldHP } from "../status";
 import type { Knight } from "./knight";
 import { smooth, clamp } from "./effects";
-import { motions } from "./motion";
+import { contactPhase, motions } from "./motion";
 
 // Walk in metres. During the support half of a cycle the boot moves back
 // exactly as far as the hips move forward. The bent knee then clears the
@@ -55,12 +55,21 @@ function sole(knee: Knight["legs"][number]["knee"]) {
 
 // In the attack pose, body yaw, grip and cloth remain character specific.
 // Work in the hip frame so a change of camera can never change a footfall.
+function strideLength(rig: Knight, id: number) {
+  return (rig.role === "Mage" ? 0.59 : 0.92) * proportions(id).body;
+}
+
+// The right foot starts at full reach, with the right arm swept back.
+export function stridePhase(rig: Knight, id: number, metres: number) {
+  return (metres / (2 * strideLength(rig, id) * rig.root.scale.x)) % 1;
+}
+
 export function footwork(rig: Knight, id: number) {
   if (!("rest" in rig) || drake(id)) return;
   const scale = proportions(id).body;
   const boots = rig.legs.map((leg) => sole(leg.knee));
   const point = new Vector3();
-  const step = (rig.role === "Mage" ? 0.59 : 0.92) * scale;
+  const step = strideLength(rig, id);
   return (metres: number, weight: number, progress: number, down: number) => {
     if (down >= 1) return;
     let floor = Infinity;
@@ -90,6 +99,7 @@ export function footwork(rig: Knight, id: number) {
           .add(knee.position)
           .applyQuaternion(thigh.quaternion)
           .add(thigh.position);
+        if (rig.marchClip && !down) point.applyQuaternion(rig.hips.quaternion);
         floor = Math.min(floor, point.y);
       }
     }
@@ -142,6 +152,8 @@ export function receiveBlow(
     smooth((p - impact) / 0.075) *
     (1 - smooth((p - 0.635) / 0.285)) *
     (1 - down);
+  if ("braceClip" in k && absorb)
+    k.braceClip?.(contactPhase(p), brace * Math.min(1, 0.5 + force));
   const pressure = brace * (absorb ? 0.16 : 0.054);
   k.body.rotation.x += pressure;
   k.head.rotation.x -= 0.4 * pressure;

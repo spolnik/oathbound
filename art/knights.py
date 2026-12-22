@@ -7258,7 +7258,11 @@ def export(path, objects):
             export_texcoords=True,
             export_yup=True,
             export_apply=False,
-            **({'export_animation_mode': 'NLA_TRACKS', 'export_meshopt_compression_enable': True} if path.stem == '0' else {}),
+            **({
+                "export_animation_mode": "NLA_TRACKS",
+                "export_optimize_animation_keep_anim_armature": False,
+                "export_meshopt_compression_enable": True,
+            } if path.stem == "0" else {}),
         )
         if "FINISHED" not in result or not staged.is_file():
             raise RuntimeError(f"GLB export failed for {path.name}")
@@ -7370,9 +7374,9 @@ if __name__ == "__main__":
             fit_rig(offset_stance)
         build_meshes()
         if idx == 0:
-            from mantle_rig import bind_cloth, knight_actions
+            from mantle_rig import bind_cloth, bind_body, knight_actions
             bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocadeAldric"])
-            knight_actions(bones)
+            knight_actions(bind_body(collection, bones, materials["Chainmail"]))
         export(OUT / f"{idx}.glb", collection.objects)
         if idx == 11:
             # Keep each shard's geometry in head coordinates but recenter the
@@ -7404,7 +7408,7 @@ if __name__ == "__main__":
             for obj in collection.objects:
                 if obj.type == "MESH" and obj.active_material == materials[key]:
                     obj.active_material = mat
-        bones["Root"][0].location.x = (idx - 9) * 1.32
+        bones["Root"][0].location.x = 0 if selected == {0} else (idx - 9) * 1.32
         print(
             title, sum(len(faces) * 2 for _, faces, _ in groups.values()), "triangles"
         )
@@ -7417,8 +7421,9 @@ if __name__ == "__main__":
             viewport.shading.type = "MATERIAL"
             viewport.region_3d.view_perspective = "ORTHO"
             viewport.region_3d.view_rotation = (sqrt(0.5), sqrt(0.5), 0, 0)
-            viewport.region_3d.view_distance = 16
+            viewport.region_3d.view_distance = 3 if selected == {0} else 16
             viewport.region_3d.view_location = (0, 0, 1.1)
-    if not selected:
+    if not selected or selected == {0}:
         bpy.ops.file.pack_all()
-        bpy.ops.wm.save_as_mainfile(filepath=str(WORK / "Company.blend"), compress=True)
+        scene_name = "Aldric.blend" if selected else "Company.blend"
+        bpy.ops.wm.save_as_mainfile(filepath=str(WORK / scene_name), compress=True)

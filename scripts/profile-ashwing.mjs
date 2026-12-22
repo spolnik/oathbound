@@ -1,4 +1,4 @@
-// Rehearse a complete 4× fight in an isolated profile. Mark display frames
+// Rehearse a complete fight in an isolated profile. Mark display frames
 // with WebGPU submissions and watch for pipeline creation during combat.
 // This measures browser cadence. GPU completion can happen later.
 import { measureBoard } from "./measure-board.mjs";
@@ -6,6 +6,9 @@ import { chromium } from "playwright";
 
 const [mode = "Balanced", width = "1366", height = "840"] =
   process.argv.slice(2);
+const speed =
+  process.argv.find((arg) => arg.startsWith("--speed="))?.slice(8) ?? "4";
+if (!["1", "2", "4"].includes(speed)) throw Error("Use --speed=1, 2 or 4");
 if (!["Performance", "Balanced", "Cinematic"].includes(mode))
   throw Error("Unknown preset");
 const browser = await chromium.launch({ channel: "msedge" });
@@ -20,9 +23,9 @@ try {
   });
   await measureBoard(p);
   await p.addInitScript(
-    ({ preset, detail }) => {
+    ({ preset, detail, speed }) => {
       localStorage.setItem("oathbound.graphics", preset);
-      localStorage.setItem("oathbound.battleSpeed", "4");
+      localStorage.setItem("oathbound.battleSpeed", speed);
       const queue = GPUQueue.prototype,
         send = queue.submit;
       const rec = (window.vaultStats = {
@@ -114,7 +117,7 @@ try {
       }
       requestAnimationFrame(tick);
     },
-    { preset: mode, detail: process.argv.includes("--detail") },
+    { preset: mode, speed, detail: process.argv.includes("--detail") },
   );
   await p.goto("http://localhost:5181/#ashwing");
   const button = (name) => p.getByRole("button", { name });
@@ -141,7 +144,9 @@ try {
     window.vaultStats.active = true;
     window.boardMetrics.active = true;
   });
-  await button("Fight again").waitFor({ timeout: 125000 });
+  await button("Fight again").waitFor({
+    timeout: speed === "1" ? 240000 : 125000,
+  });
   const { frames, pipelines, draws, triangles, indirect, peakBufferBytes } =
     await p.evaluate(() => {
       const { canvas, ...results } = window.vaultStats;
@@ -159,6 +164,7 @@ try {
   console.table([
     {
       mode,
+      speed,
       repaints,
       width,
       height,

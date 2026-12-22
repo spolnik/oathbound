@@ -190,7 +190,13 @@ Reviewed both ring slots on the 43 recruits, in game ID order (0–11, 17, 19–
 
 ### Aldric · weighted mantle pilot
 
-ID 0 uses Blender 5.3 Meshopt export, four linked bones for BrocadeAldric and five NLA tracks. Run the existing humanoid generator with `-- 0` to rebuild only Aldric. The generator keeps Brocade directly under Mantle for the shoulder fitting and pin checks. Use `npm run turntable -- 0` for the portrait, body and intermediate angles, then `npx vitest run tests/models.test.ts` for equipment and pose checks. Watch the hem from behind while advancing and striking. The sockets and the rest of the body still use rigid articulated parts. See [visual quality](visual-quality.md#animation) for the remaining work.
+The original ID 0 pilot used Blender 5.3 Meshopt export, four linked bones for BrocadeAldric and five NLA tracks. Run the existing humanoid generator with `-- 0` to rebuild only Aldric. The generator keeps Brocade directly under Mantle for the shoulder fitting and pin checks. Use `npm run turntable -- 0` for the portrait, body and intermediate angles, then `npx vitest run tests/models.test.ts` for equipment and pose checks. Watch the hem from behind while advancing and striking. The original pilot left the rest of the body rigid.
+
+### Aldric · guardian rig
+
+The updated source is `art/Aldric.blend`. The company scene remains a reference for the original group. Run Blender 5.3 with `--background --factory-startup --python-exit-code 1 --python art/knights.py -- 0`, then `node scripts/board-models.mjs --write`. Inspect the new `.cache/Aldric.blend` before copying it into art. Solo one NLA track on each armature to inspect a pose. The game samples these offsets over the base stance.
+
+Checked the body and helmet from all five turntable sheets. The crest, visor, nape and shoulder outline match the original silhouette. A second check from the front quarter, side and rear showed the rigid border separating at the hem. The gold border now uses the same weighted folds as the cape. The old additional wrist rotation sent the blade above the visor at impact. The new strike extends the point forward, then lowers it into recovery. Boots and gauntlets remain rigid and the closed visor still hides the face. See [motion and frame measurements](visual-quality.md#aldrics-body-rig).
 
 ### Ashwing’s overhead models
 

@@ -374,8 +374,10 @@ export function pose(
   swing = 0,
   recoil = 0,
   down = 0,
+  stridePhase?: number,
 ) {
-  if ("rest" in k) return animateRecruit(k, t, move, swing, recoil, down);
+  if ("rest" in k)
+    return animateRecruit(k, t, move, swing, recoil, down, stridePhase);
   const breath = Math.sin(t * 2.7) * 0.016;
   k.body.position.y = breath;
   k.body.rotation.set(

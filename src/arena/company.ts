@@ -381,6 +381,16 @@ export function mantleMotion(root: T.Object3D, clips: T.AnimationClip[]) {
     mixer.update(0);
   };
 }
+export function shieldMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  return {
+    marchClip: posture(root, clips, "ShieldMarch"),
+    strikeClip: posture(root, clips, "ShieldStrike"),
+    guardClip: posture(root, clips, "ShieldGuard"),
+    braceClip: posture(root, clips, "ShieldBrace"),
+    recoverClip: posture(root, clips, "ShieldRecover"),
+  };
+}
+
 export function recruit(parent: T.Object3D, id: number, compressed = false) {
   const template = templates.get(id);
   if (!template) return;
@@ -451,8 +461,7 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
     ...(template.animations.length
       ? {
           cloth: mantleMotion(root, template.animations),
-          marchClip: posture(root, template.animations, "ShieldMarch"),
-          strikeClip: posture(root, template.animations, "ShieldStrike"),
+          ...shieldMotion(root, template.animations),
         }
       : {}),
     ...(focus ? { focus } : {}),
@@ -472,6 +481,7 @@ export function animateRecruit(
   swing: number,
   recoil: number,
   down: number,
+  stridePhase?: number,
 ) {
   // Settle all secondary motion once the body reaches the stones.
   if (down === 1) t = 0;
@@ -588,7 +598,7 @@ export function animateRecruit(
     }
   });
   k.marchClip?.(
-    ((t * 21) / (2 * Math.PI) + 0.75) % 1,
+    stridePhase ?? ((t * 21) / (2 * Math.PI) + 0.75) % 1,
     move * (1 - down) * (1 - Math.abs(swing)),
   );
   if (axe) {

@@ -1,6 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, vi } from "vitest";
-import { Box3, Mesh, Texture, Raycaster, Vector3, type Object3D } from "three";
+import {
+  Bone,
+  Box3,
+  Mesh,
+  SkinnedMesh,
+  Texture,
+  Raycaster,
+  Vector3,
+  type Object3D,
+} from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { boardDetail, readBoardDetail } from "../src/arena/boardDetail";
@@ -9,16 +18,18 @@ import { mountBlade } from "../src/arena/coalheart";
 import { heroes, weaponFor } from "../src/game";
 import { drakeRig, flyover } from "../src/arena/drake";
 import { animateFoci } from "../src/arena/elementalFocus";
-import { footwork, receiveBlow } from "../src/arena/footwork";
+import { footwork, receiveBlow, stridePhase } from "../src/arena/footwork";
 import { landing } from "../src/arena/landing";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
-import { perform, motions } from "../src/arena/motion";
+import { impact } from "../src/battleAudio";
+import { perform, motions, contactPhase } from "../src/arena/motion";
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import {
   animateRecruit,
   twoHandedAxe,
   posture,
+  shieldMotion,
   mantleMotion,
 } from "../src/arena/company";
 import {
@@ -1980,6 +1991,97 @@ test("Ashes uses its own enamel mask, heartfire and chain on the wearer", async 
     expect(materials.has("Heartfire 2")).toBe(true);
     expect(materials.has("Honey gold")).toBe(true);
   }
+});
+
+test("Aldric's tailoring follows his body and cape bones independently per recruit", async () => {
+  const source = await scene("knights/0");
+  const model = copySkeleton(source);
+  const a = model.getObjectByName("HipsCloth") as SkinnedMesh;
+  expect(a).toBeInstanceOf(SkinnedMesh);
+  expect(a.skeleton.bones).toHaveLength(14);
+  for (const bone of a.skeleton.bones) {
+    expect(bone).toBeInstanceOf(Bone);
+    expect(bone.userData.rigJoint).toBe(bone.name);
+    expect(bone).toBe(model.getObjectByName(bone.name));
+    expect(bone).not.toBe(source.getObjectByName(bone.name));
+  }
+  for (const [name, anchor] of [
+    ["HipsCloth", "ThighL"],
+    ["HipsBrass", "ThighL"],
+    ["ThighRCloth", "KneeR"],
+    ["MailSleeves", "ElbowL"],
+    ["MantleBrocadeAldric", "BrocadeLink3"],
+    ["MantleBrass", "BrocadeLink3"],
+  ]) {
+    const panel = model.getObjectByName(name) as SkinnedMesh;
+    const joint = model.getObjectByName(anchor)!;
+    expect(panel).toBeInstanceOf(SkinnedMesh);
+    const rest = joint.quaternion.clone();
+    const sample = () => {
+      model.updateMatrixWorld(true);
+      const positions = panel.geometry.attributes.position;
+      return Array.from({ length: positions.count }, (_, i) =>
+        panel.getVertexPosition(i, new Vector3()),
+      );
+    };
+    const before = sample();
+    joint.rotateX(0.5);
+    const after = sample();
+    const shifts = after.map((v, i) => v.distanceTo(before[i]));
+    expect(Math.max(...shifts), name).toBeGreaterThan(0.001);
+    expect(Math.min(...shifts), name).toBeLessThan(0.0001);
+    joint.quaternion.copy(rest);
+  }
+});
+
+test("Aldric reaches the same grounded contact from a normal or accelerated swing", async () => {
+  const model = await scene("knights/0");
+  const { rig: base, bone } = motionRig(model, 0);
+  const rig = { ...base, ...shieldMotion(model, model.animations) };
+  const feet = footwork(rig, 0)!;
+  expect(model.animations).toHaveLength(8);
+  expect(contactPhase(impact)).toBeCloseTo(0.5);
+  for (const clip of [
+    rig.guardClip,
+    rig.braceClip,
+    rig.recoverClip,
+    rig.marchClip,
+    rig.strikeClip,
+  ])
+    expect(clip).toBeTypeOf("function");
+  const sample = (p: number, run: number, distance: number, block = false) => {
+    animateRecruit(
+      rig,
+      2,
+      run,
+      p === impact && !block ? 1 : 0,
+      0,
+      0,
+      stridePhase(rig, 0, distance),
+    );
+    if (!block) perform(rig, 0, p, 1);
+    if (!block && p === impact) rig.body.rotation.y -= 0.81;
+    battleStance(rig, 0, block ? 0 : p, run, 0, 2);
+    if (block) receiveBlow(rig, 0, p, true, 0.8, 1, 0);
+    feet(distance, run, p, 0);
+    model.updateMatrixWorld(true);
+    const box = new Box3();
+    for (const leg of rig.legs) box.expandByObject(leg.knee, true);
+    expect(Math.abs(box.min.y)).toBeLessThan(0.012);
+    const blade = bone("GripR");
+    return blade
+      .localToWorld(new Vector3(0, -1.15, 0))
+      .sub(blade.getWorldPosition(new Vector3()));
+  };
+  sample(0, 1, 0.29);
+  sample(0.25, 0, 0);
+  const strike = sample(impact, 0, 0);
+  expect(strike.z).toBeGreaterThan(0.86);
+  sample(0.76, 0, 0);
+  sample(impact, 0, 0, true);
+  sample(0, 0, 0);
+  // Skip the intervening poses as a fast replay can do.
+  expect(sample(impact, 0, 0).distanceTo(strike)).toBeLessThan(1e-6);
 });
 
 test("Aldric blends cloth and combat poses without moving a duplicate or its grips", async () => {

@@ -231,8 +231,11 @@ export function battleStance(
     thigh.rotation.z += lead * (k.role === "Mage" ? 0.11 : 0.16) * weight;
     knee.rotation.x += 2 * flex * weight;
   });
-  if (seconds !== undefined)
-    holdGuard(k, id, seconds, (1 - run) * (1 - down) * (1 - action) ** 2);
+  if (seconds !== undefined) {
+    const guard = (1 - run) * (1 - down) * (1 - action) ** 2;
+    holdGuard(k, id, seconds, guard);
+    if ("guardClip" in k) k.guardClip?.((seconds / 4.8) % 1, guard);
+  }
   if (!("rest" in k)) return;
   const [right, left] = k.arms;
   if (id === 67) {

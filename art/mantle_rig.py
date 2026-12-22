@@ -1,7 +1,7 @@
-"""Aldric’s pinned brocade. Rest coordinates are local to the existing Mantle pivot."""
+"""Aldric’s body and mantle. Preserve the authored equipment and cape pivots."""
 import bpy
 from math import radians
-from mathutils import Euler
+from mathutils import Euler, Vector
 
 
 def bind_cloth(collection, anchor, cloth):
@@ -9,7 +9,6 @@ def bind_cloth(collection, anchor, cloth):
     rig = bpy.data.objects.new("MantleRig", data)
     collection.objects.link(rig)
     rig.parent = anchor
-    cloth.parent = rig
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
@@ -27,17 +26,20 @@ def bind_cloth(collection, anchor, cloth):
         names.append(bone.name)
         previous = bone
     bpy.ops.object.mode_set(mode="OBJECT")
-    groups = [cloth.vertex_groups.new(name=n) for n in names]
-    for v in cloth.data.vertices:
-        # Keep the upper yoke rigid and fade each successive hinge into its neighbours.
-        along = min(3, max(0, (-v.co.z / length - .16) * 4))
-        a = min(2, int(along))
-        t = along - a
-        t *= t * (3 - 2 * t)
-        groups[a].add([v.index], 1 - t, "REPLACE")
-        if t:
-            groups[a + 1].add([v.index], t, "REPLACE")
-    cloth.modifiers.new(name="Brocade skin", type="ARMATURE").object = rig
+    # Bind the embroidered border and its backing to the same fold weights.
+    for panel in (cloth, collection.objects["MantleBrass"]):
+        panel.parent = rig
+        groups = [panel.vertex_groups.new(name=n) for n in names]
+        for v in panel.data.vertices:
+            # Keep the upper yoke rigid and fade each successive hinge into its neighbours.
+            along = min(3, max(0, (-v.co.z / length - .16) * 4))
+            a = min(2, int(along))
+            t = along - a
+            t *= t * (3 - 2 * t)
+            groups[a].add([v.index], 1 - t, "REPLACE")
+            if t:
+                groups[a + 1].add([v.index], t, "REPLACE")
+        panel.modifiers.new(name="Brocade skin", type="ARMATURE").object = rig
     # Authored follow-through in degrees. Each row moves the mid-fold, lower fold and hem.
     clips = {
         "MantleRest": [(2, 1, 0), (3, 3, 1), (2, 4, 4), (1, 1, 3), (2, 1, 0)],
@@ -70,49 +72,212 @@ def attach_cloth(path):
     end = 20 + struct.unpack_from("<I", raw, 12)[0]
     doc = json.loads(raw[20:end])
     nodes = doc["nodes"]
+    # Blender doesn't propagate custom bone properties to glTF nodes.
+    body = next(s for s in doc["skins"] if s["name"] == "BodyRig")
+    for index in body["joints"]:
+        node = nodes[index]
+        node.setdefault("extras", {})["rigJoint"] = node["name"]
+        for child in node.get("children", []):
+            item = nodes[child]
+            # Discard numerical noise from converting Blender's bone basis.
+            if "rotation" in item and max(map(abs, item["rotation"][:3])) < 1e-6:
+                del item["rotation"]
     anchor = next(n for n in nodes if n.get("extras", {}).get("rigJoint") == "Mantle")
     rig = next(nodes[i] for i in anchor["children"] if nodes[i]["name"] == "MantleRig")
-    cloth = next(i for i in rig["children"] if "skin" in nodes[i])
+    panels = [i for i in rig["children"] if "skin" in nodes[i]]
     # MantleRig has the identity transform. The mesh remains skinned to its bones.
     assert not set(rig).intersection(("matrix", "translation", "scale", "rotation"))
-    rig["children"].remove(cloth)
-    anchor["children"].append(cloth)
+    for panel in panels:
+        rig["children"].remove(panel)
+        anchor["children"].append(panel)
     header = json.dumps(doc, separators=(",", ":")).encode()
     header += b" " * (-len(header) % 4)
     size = 20 + len(header) + len(raw) - end
     path.write_bytes(raw[:8] + struct.pack("<II", size, len(header)) + b"JSON" + header + raw[end:])
 
 
-def knight_actions(bones):
-    """Additive shoulder, spine and elbow tracks. Keep the two weapon sockets rigid.
+def bind_body(collection, controls, mail):
+    """Turn the exact fitting pivots into bones, keeping rigid plate on sockets."""
+    from mathutils import Matrix
+
+    bpy.context.view_layer.update()
+    root = controls["Root"][0]
+    pivots = {name: obj.matrix_world.translation.copy()
+              for name, (obj, _) in controls.items() if obj != root and obj["rigJoint"] == name}
+    data = bpy.data.armatures.new("Guardian")
+    rig = bpy.data.objects.new("BodyRig", data)
+    collection.objects.link(rig)
+    rig.parent = root
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, pivot in pivots.items():
+        bone = data.edit_bones.new(name)
+        bone.head = pivot
+        # Blender +Z points up. With this roll the exported game axes are XYZ.
+        bone.tail = pivot + Vector((0, 0, .08))
+        parent = controls[name][0].parent
+        if parent != root:
+            bone.parent = data.edit_bones[parent["rigJoint"]]
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    def skin(obj, pivot):
+        obj.parent = rig
+        obj.data.transform(Matrix.Translation(pivots[pivot]))
+        groups = {}
+        for v in obj.data.vertices:
+            x, _, z = v.co
+            depth = pivots[pivot].z - z
+            if pivot == "Hips":
+                # Belt pinned, moving from a shared centre pleat to either leg.
+                amount = .78 * min(1, max(0, (depth - .02) / .4))
+                left = min(1, max(0, .5 + x / .27))
+                influences = {"Hips": 1 - amount, "ThighL": amount * left,
+                              "ThighR": amount * (1 - left)}
+            else:
+                knee = "Knee" + pivot[-1]
+                waist = .42 * min(1, max(0, (.11 - depth) / .16))
+                bend = .45 * min(1, max(0, (pivots[knee].z + .09 - z) / .11))
+                influences = {pivot: 1 - waist - bend, "Hips": waist, knee: bend}
+            for joint, weight in influences.items():
+                if weight > 0:
+                    if joint not in groups:
+                        groups[joint] = obj.vertex_groups.new(name=joint)
+                    groups[joint].add([v.index], weight, "REPLACE")
+        obj.modifiers.new(name="Tailoring", type="ARMATURE").object = rig
+
+    for name in pivots:
+        bone = data.bones[name]
+        bone["rigJoint"] = name
+        for obj in list(controls[name][0].children):
+            if obj.type == "EMPTY":
+                continue
+            if obj.name in ("HipsBrass", "HipsCloth", "ThighLCloth", "ThighRCloth"):
+                skin(obj, name)
+                continue
+            obj.parent = rig
+            obj.parent_type = "BONE"
+            obj.parent_bone = name
+            obj.matrix_basis = Matrix.Translation((0, -bone.length, 0)) @ (
+                bone.matrix_local.to_3x3().inverted().to_4x4())
+    for name in reversed(pivots):
+        bpy.data.objects.remove(controls[name][0], do_unlink=True)
+    sleeves(collection, rig, pivots, mail)
+    return rig
+
+
+def sleeves(collection, rig, pivots, material):
+    """Continuous mail under each rigid pauldron, elbow cup and gauntlet."""
+    from math import tau, cos, sin
+    vertices, faces, coords, weights = [], [], [], []
+    sides = 16
+    for side in "LR":
+        arm, elbow, hand = (part + side for part in ("Arm", "Elbow", "Grip"))
+        shoulder = pivots[arm]
+        inner = shoulder.lerp(pivots["Spine"], .32)
+        # Each ring interpolates between the surrounding rigid sections.
+        rows = [
+            (inner, .069, "Spine", arm, .05),
+            (inner.lerp(shoulder, .65), .075, "Spine", arm, .55),
+            (shoulder, .074, "Spine", arm, .85),
+            (shoulder.lerp(pivots[elbow], .35), .066, arm, elbow, 0),
+            (shoulder.lerp(pivots[elbow], .78), .064, arm, elbow, .08),
+            (pivots[elbow], .062, arm, elbow, .5),
+            (pivots[elbow].lerp(pivots[hand], .23), .059, arm, elbow, .95),
+            (pivots[elbow].lerp(pivots[hand], .8), .047, elbow, hand, .05),
+            (pivots[hand], .039, elbow, hand, .5),
+        ]
+        for j, (centre, radius, a, b, t) in enumerate(rows):
+            axis = (rows[min(len(rows)-1, j+1)][0] - rows[max(0, j-1)][0]).normalized()
+            u = axis.cross(Vector((1, 0, 0))).normalized()
+            v = axis.cross(u)
+            base = len(vertices)
+            for i in range(sides + 1):
+                angle = tau * i / sides
+                vertices.append(centre + radius * (u * cos(angle) + v * sin(angle)))
+                coords.append((i / sides, j / 8))
+                weights.append({a: 1-t, b: t})
+                if j and i:
+                    k = base + i
+                    faces.append((k-sides-2, k-sides-1, k, k-1))
+    mesh = bpy.data.meshes.new("Mail")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    mesh.uv_layers.new().data.foreach_set(
+        "uv", [x for loop in mesh.loops for x in coords[loop.vertex_index]])
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new("MailSleeves", mesh)
+    collection.objects.link(obj)
+    obj.parent = rig
+    for name in sorted(set().union(*weights)):
+        group = obj.vertex_groups.new(name=name)
+        for i, row in enumerate(weights):
+            if row.get(name):
+                group.add([i], row[name], "REPLACE")
+    obj.modifiers.new(name="Mail skin", type="ARMATURE").object = rig
+
+
+def knight_actions(rig):
+    """Additive body motion. Keep the two weapon sockets rigid.
     Angles use game axes. Contact is frame 13 of the 25-frame guard strike.
     """
     clips = {
+        "ShieldGuard": {
+            "Spine": [(0,0,0),(1,-2,0),(2,-3,1),(1,1,0),(0,0,0)],
+            "Head": [(0,0,0),(-1,3,0),(-1,4,0),(0,-2,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-4,-2,1),(-7,1,2),(-2,1,1),(0,0,0)],
+            "ElbowR": [(0,0,0),(-2,0,0),(1,0,0),(3,0,0),(0,0,0)],
+        },
+        "ShieldBrace": {
+            "Spine": [(0,0,0),(3,-3,0),(-4,-6,2),(-2,2,1),(0,0,0)],
+            "Head": [(0,0,0),(3,2,0),(6,3,-2),(0,-1,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-8,0,3),(6,-3,5),(-2,1,0),(0,0,0)],
+            "ElbowL": [(0,0,0),(-4,0,0),(-11,0,0),(-2,0,0),(0,0,0)],
+            "ThighR": [(0,0,0),(-2,0,0),(-6,0,0),(-3,0,0),(0,0,0)],
+            "KneeR": [(0,0,0),(4,0,0),(11,0,0),(6,0,0),(0,0,0)],
+        },
+        "ShieldRecover": {
+            "Spine": [(0,0,0),(3,5,0),(1,3,0),(-1,-2,0),(0,0,0)],
+            "ArmR": [(0,0,0),(6,8,-4),(-4,4,-3),(-3,-1,0),(0,0,0)],
+            "ElbowR": [(0,0,0),(-8,0,0),(-12,0,0),(-5,0,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-3,0,0),(-8,-3,1),(-3,0,1),(0,0,0)],
+        },
         "ShieldMarch": {
+            "Hips": [(0,3,-1),(0,0,0),(0,-3,1),(0,0,0),(0,3,-1)],
+            "ThighR": [(-4,0,-2),(0,0,-1),(4,0,1),(0,0,0),(-4,0,-2)],
+            "ThighL": [(4,0,-1),(0,0,0),(-4,0,2),(0,0,1),(4,0,-1)],
             "Spine": [(0,-4,2),(2,0,1),(0,4,-2),(2,0,-1),(0,-4,2)],
             "ArmR": [(11,1,-2),(-2,0,0),(-15,-4,2),(-2,0,0),(11,1,-2)],
             "ElbowR": [(-16,0,0),(-9,0,0),(-3,0,0),(-9,0,0),(-16,0,0)],
             "ArmL": [(-11,0,3),(-7,0,2),(3,0,0),(-7,0,2),(-11,0,3)],
         },
         "ShieldStrike": {
+            "Hips": [(0,0,0),(0,-5,0),(0,6,0),(0,3,0),(0,0,0)],
+            "ThighL": [(0,0,0),(-3,3,0),(-8,-4,0),(-4,-2,0),(0,0,0)],
+            "KneeL": [(0,0,0),(5,0,0),(13,0,0),(7,0,0),(0,0,0)],
+            "ThighR": [(0,0,0),(-6,4,0),(3,-4,0),(1,-2,0),(0,0,0)],
+            "KneeR": [(0,0,0),(10,0,0),(-4,0,0),(-2,0,0),(0,0,0)],
             "Spine": [(0,0,0),(-5,-11,-4),(6,6,3),(3,8,2),(0,0,0)],
-            "ArmR": [(0,0,0),(-8,-9,-11),(-4,7,2),(2,10,3),(0,0,0)],
-            "ElbowR": [(0,0,0),(-20,0,0),(6,0,0),(-5,0,0),(0,0,0)],
+            "ArmR": [(0,0,0),(-8,-9,-11),(29,7,2),(9,10,3),(0,0,0)],
+            "ElbowR": [(0,0,0),(-20,0,0),(14,0,0),(-5,0,0),(0,0,0)],
             "ArmL": [(0,0,0),(-13,2,6),(3,-6,9),(-4,0,3),(0,0,0)],
         },
     }
     for title, tracks in clips.items():
+        anim = rig.animation_data_create()
+        action = bpy.data.actions.new(title)
+        anim.action = action
         for name, keys in tracks.items():
-            obj = bones[name][0]
+            obj = rig.pose.bones[name]
             obj.rotation_mode = "QUATERNION"
-            anim = obj.animation_data_create()
-            action = bpy.data.actions.new(title + name)
-            anim.action = action
-            for j, (x, y, z) in enumerate(keys):
-                obj.rotation_quaternion = Euler(tuple(map(radians, (x, -z, y)))).to_quaternion()
+            for j, angles in enumerate(keys):
+                obj.rotation_quaternion = Euler(tuple(map(radians, angles))).to_quaternion()
                 obj.keyframe_insert(data_path="rotation_quaternion", frame=1 + j * 6)
-            track = anim.nla_tracks.new()
-            track.name = title
-            track.strips.new(title, 1, action)
-            anim.action = None
+        track = anim.nla_tracks.new()
+        track.name = title
+        track.strips.new(title, 1, action)
+        anim.action = None
+        for bone in rig.pose.bones:
+            bone.rotation_quaternion.identity()
     bpy.context.scene.frame_set(1)
