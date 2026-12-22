@@ -198,7 +198,10 @@ export function valleyScene(
         new T.Vector3(x - r, y - 0.14, z - r * 2),
         new T.Vector3(
           x + r,
-          y + (place.building && kind !== "C" ? heightOf(place) : r),
+          y +
+            ((place.wonder || place.building) && kind !== "C"
+              ? heightOf(place)
+              : r),
           z + 0.17,
         ),
       ),
@@ -678,8 +681,20 @@ export function valleyScene(
       if (close) {
         const site = v.places.get(id);
         const castle = nav.sites.get(id)?.kind === "C";
-        view.zoom = castle ? 7.6 : site?.building === "tower" ? 8.5 : 6.4;
-        view.z -= castle ? 1.95 : site?.building === "pass" ? 0.37 : 1.55;
+        view.zoom = castle
+          ? 7.6
+          : site?.wonder
+            ? 8.6
+            : site?.building === "tower"
+              ? 8.5
+              : 6.4;
+        view.z -= castle
+          ? 1.95
+          : site?.wonder
+            ? 2.64
+            : site?.building === "pass"
+              ? 0.37
+              : 1.55;
         view.yaw = 0.21;
       }
     },

@@ -1,3 +1,4 @@
+import { validWonder } from "./wonders";
 import { banners } from "./economy";
 import { validBook, validRune } from "../runework";
 import { validAffixes } from "../affixes";
@@ -100,7 +101,13 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
   )
     return damaged();
-  if (!validWar(w) || !validReign(w) || !validContest(w) || !validMandate(w))
+  if (
+    !validWonder(w) ||
+    !validWar(w) ||
+    !validReign(w) ||
+    !validContest(w) ||
+    !validMandate(w)
+  )
     return damaged();
   const plans = w.fieldPlans;
   if (

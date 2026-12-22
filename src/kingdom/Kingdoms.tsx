@@ -155,6 +155,8 @@ import {
 import { laborCost, hireBuilders } from "./world";
 import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
+import { WonderClock } from "./WonderPanel";
+import { wonderOf } from "./wonders";
 import { RealmCouncil } from "./RealmCouncil";
 import { houses, readSociety } from "./economy";
 import { recallToCastle, usePower } from "./world";
@@ -490,6 +492,11 @@ export function Realm({
     go(t);
     showItem("");
     gear(false);
+  }
+  function locateWonder(at: number) {
+    navigate("Map");
+    select(at);
+    center((n) => n + 1);
   }
   function selectLocation(id: number) {
     select(id);
@@ -958,49 +965,60 @@ export function Realm({
           {chapters[w.chapter]} · Day {w.day}
         </small>
         <h1>{w.winner === 0 ? "Kingdom won" : "Kingdom lost"}</h1>
-        <p>
-          {w.renown?.[w.winner].deepVictory
-            ? w.winner === 0
-              ? "The three clans have crowned you beneath the mountain."
-              : "The three clans have sworn to your rival beneath the mountain."
-            : w.winner === 0
-              ? (w.mandate?.peace
-                  ? "On the third dawn, the western seats signed the accord. "
-                  : w.marches?.winner === 0
-                    ? "Four frontier keeps swore fealty at the third dawn. "
-                    : w.cinder?.ending === "Chorus"
-                      ? "Both drakes flew free. The bells woke every child in Emberfen. "
-                      : w.cinder?.ending === "Ashes"
-                        ? "Your company broke Mardok’s crown at Basalt Citadel. "
-                        : w.karth?.ending === "Strike"
-                          ? "The three guilds fell silent. Durgrim freed the First Smith. "
-                          : w.karth?.ending === "Breach"
-                            ? "The guild cannon broke Durgrim’s Keep. "
-                            : w.emerald?.ending === "Concord"
-                              ? "The three houses made peace under the Council Oak. "
-                              : w.emerald?.ending === "Conquest"
-                                ? "Lethwyn Palace fell as the roots gave way. "
-                                : w.winter?.ending === "Exodus"
-                                  ? "Both valleys reached Frosthaven. "
-                                  : w.winter?.ending === "Thaw"
-                                    ? "Winter Throne fell in the thaw. "
-                                    : w.bells?.ending === "Silence"
-                                      ? "The bell is broken. Briar Hold opened its gates. "
-                                      : w.bells?.ending === "Coalition"
-                                        ? "The survivors took Briar Hold. "
-                                        : w.road?.ending
-                                          ? w.road.ending +
-                                            " secured your claim. "
-                                          : c.citadel + " has fallen. ") +
-                "Second Reign, Veteran difficulty and " +
-                names[c.bonus] +
-                " as a starting reserve are unlocked."
-              : w.marches?.winner === 1
-                ? "Your rival held four frontier keeps through three dawns."
-                : w.road?.ending
-                  ? "Darius won by " + w.road.ending.toLowerCase() + "."
-                  : names[c.enemy] + " has taken " + c.homeland + "."}
-        </p>
+        {w.wonder?.complete ? (
+          <>
+            <h2>{wonderOf(w, w.winner)[0]}</h2>
+            <p>
+              {wonderOf(w, w.winner)[2]}{" "}
+              {w.winner === 0 ? "Your" : "The rival’s"} wonder at{" "}
+              {w.map[w.wonder.at].name} has won the kingdom.
+            </p>
+          </>
+        ) : (
+          <p>
+            {w.renown?.[w.winner].deepVictory
+              ? w.winner === 0
+                ? "The three clans have crowned you beneath the mountain."
+                : "The three clans have sworn to your rival beneath the mountain."
+              : w.winner === 0
+                ? (w.mandate?.peace
+                    ? "On the third dawn, the western seats signed the accord. "
+                    : w.marches?.winner === 0
+                      ? "Four frontier keeps swore fealty at the third dawn. "
+                      : w.cinder?.ending === "Chorus"
+                        ? "Both drakes flew free. The bells woke every child in Emberfen. "
+                        : w.cinder?.ending === "Ashes"
+                          ? "Your company broke Mardok’s crown at Basalt Citadel. "
+                          : w.karth?.ending === "Strike"
+                            ? "The three guilds fell silent. Durgrim freed the First Smith. "
+                            : w.karth?.ending === "Breach"
+                              ? "The guild cannon broke Durgrim’s Keep. "
+                              : w.emerald?.ending === "Concord"
+                                ? "The three houses made peace under the Council Oak. "
+                                : w.emerald?.ending === "Conquest"
+                                  ? "Lethwyn Palace fell as the roots gave way. "
+                                  : w.winter?.ending === "Exodus"
+                                    ? "Both valleys reached Frosthaven. "
+                                    : w.winter?.ending === "Thaw"
+                                      ? "Winter Throne fell in the thaw. "
+                                      : w.bells?.ending === "Silence"
+                                        ? "The bell is broken. Briar Hold opened its gates. "
+                                        : w.bells?.ending === "Coalition"
+                                          ? "The survivors took Briar Hold. "
+                                          : w.road?.ending
+                                            ? w.road.ending +
+                                              " secured your claim. "
+                                            : c.citadel + " has fallen. ") +
+                  "Second Reign, Veteran difficulty and " +
+                  names[c.bonus] +
+                  " as a starting reserve are unlocked."
+                : w.marches?.winner === 1
+                  ? "Your rival held four frontier keeps through three dawns."
+                  : w.road?.ending
+                    ? "Darius won by " + w.road.ending.toLowerCase() + "."
+                    : names[c.enemy] + " has taken " + c.homeland + "."}
+          </p>
+        )}
         <strong>
           {p.wins} victories · {save.roster.length} recruits · {p.built.length}{" "}
           buildings
@@ -1185,6 +1203,7 @@ export function Realm({
                 />
               ) : tab === "Realm" ? (
                 <RealmCouncil
+                  locate={locateWonder}
                   w={w}
                   edit={edit}
                   power={(to) => {
@@ -1407,6 +1426,15 @@ export function Realm({
                       villages. Reclaim a village or buy grain in the war
                       council.
                     </p>
+                  )}
+                  {!journey && !turn && (
+                    <WonderClock
+                      w={w}
+                      locate={locateWonder}
+                      offer={
+                        tab === "Map" ? () => navigate("Realm") : undefined
+                      }
+                    />
                   )}
                   <Commands
                     w={w}

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/crest.svg" />
+    <title>Oathbound · Wonders of the river</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      #root .wonderTour {
+        height: 100dvh;
+        display: grid;
+        grid-template-columns: clamp(305px, 28vw, 418px) 1fr;
+        background: #0b0f17;
+        overflow: auto;
+      }
+      .wonderTour > section {
+        min-width: 0;
+        min-height: 0;
+        position: relative;
+      }
+      .wonderTour canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      .wonderTour > aside {
+        padding: clamp(15px, 2.4vw, 36px);
+        background: linear-gradient(160deg, #1f2632, #0e121b);
+        border-right: 1px solid #ba935946;
+        overflow: auto;
+      }
+      .wonderTour h1 {
+        font-size: clamp(26px, 2.4vw, 37px);
+        margin: 8px 0 17px;
+      }
+      .wonderTour p {
+        color: #d8d6d3;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .wonderTour .tourHouses {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 22px;
+      }
+      .wonderTour .tourHouses button,
+      .wonderTour select {
+        justify-content: start;
+        padding: 9px 10px;
+        font-size: 14px;
+        text-align: left;
+        background: #10151ea6;
+        border: 1px solid #876d4f70;
+        color: #f8e6ca;
+        border-radius: 4px;
+        width: 100%;
+      }
+      .wonderTour .tourHouses button[aria-pressed="true"] {
+        background: #533c21;
+        border-color: #f6cb81;
+        color: #ffe4ae;
+      }
+      .wonderTour .tourHouses button span {
+        font-size: 11px;
+        color: #deb479;
+        margin-left: auto;
+      }
+      .wonderTour label {
+        display: block;
+        color: #ffdea3;
+        font-size: 13px;
+        font-weight: 600;
+        margin: 12px 0 6px;
+      }
+      .wonderTour input {
+        width: 100%;
+        accent-color: #edc677;
+      }
+      .wonderTour .tourActions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .wonderTour .tourActions .primary {
+        font-size: 14px;
+        min-height: 44px;
+        flex: 1;
+      }
+      .tourCamera {
+        position: absolute;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        background: #101119d9;
+        border: 1px solid #b99250aa;
+        padding: 5px;
+        border-radius: 5px;
+      }
+      .tourCamera button {
+        padding: 8px;
+        color: #f6d79e;
+      }
+      .tourCamera button:hover {
+        background: #a679434d;
+      }
+      .tourCamera svg {
+        width: 19px;
+        height: 19px;
+      }
+      @media (max-width: 770px) {
+        #root .wonderTour {
+          grid-template-columns: 1fr;
+          grid-template-rows: 48dvh 1fr;
+        }
+        .wonderTour > aside {
+          grid-row: 2;
+        }
+        .wonderTour .tourHouses {
+          grid-template-columns: 1fr 1fr;
+        }
+        .wonderTour .tourHouses button span {
+          display: none;
+        }
+        .wonderTour .tourHouses button {
+          font-size: 12px;
+          min-height: 36px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./wonders.tsx"></script>
+  </body>
+</html>

@@ -1,3 +1,5 @@
+import { readSociety, type House } from "./economy";
+import { duration, wonderOf } from "./wonders";
 import { names } from "../game";
 import { halls } from "../modes";
 import { hallIndex } from "./land";
@@ -48,6 +50,7 @@ export type Building =
   | "forge"
   | "fort";
 export type Sight = {
+  wonder?: { house: House; stage: number; fort: boolean };
   id: number;
   name: string;
   title: string;
@@ -403,17 +406,36 @@ export function valleySites(
         if (index === 0) info.tower = Math.floor(n / 10);
       }
     }
+    if (w.wonder?.at === id) {
+      const { dawn, side } = w.wonder;
+      info.wonder = {
+        house: readSociety(w, side).house,
+        stage: Math.max(0, duration - (dawn - w.day)),
+        fort: !!site.fortified,
+      };
+      info.urgent = true;
+      info.title = wonderOf(w, side)[0];
+      notes.unshift(
+        (side ? "Capture" : "Defend") +
+          " this " +
+          sites[site.kind].toLowerCase() +
+          " before day " +
+          dawn,
+      );
+    }
     results.set(id, info);
   }
   return results;
 }
 export const heightOf = (s: Sight) =>
-  s.building === "tower"
-    ? 3.49
-    : s.building === "oak"
-      ? 2.42
-      : s.building === "beacon" ||
-          s.building === "belfry" ||
-          s.building === "cathedral"
-        ? 2.21
-        : 1.55;
+  s.wonder
+    ? 3.18
+    : s.building === "tower"
+      ? 3.49
+      : s.building === "oak"
+        ? 2.42
+        : s.building === "beacon" ||
+            s.building === "belfry" ||
+            s.building === "cathedral"
+          ? 2.21
+          : 1.55;

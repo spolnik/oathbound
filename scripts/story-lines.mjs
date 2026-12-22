@@ -77,6 +77,17 @@ try {
     const w = { chapter, ...fields };
     scene(endingScript(w, i), w, i);
   }
+  const { banners } = await load("economy.ts");
+  for (const [chapter] of campaign.entries())
+    for (const house of banners)
+      for (const side of [0, 1]) {
+        const seat = { society: { house } };
+        ending(
+          chapter,
+          { wonder: { side, complete: true }, sides: [seat, seat] },
+          3 + side,
+        );
+      }
   for (const endingName of ["Coronation", "Surrender"])
     for (const i of [3, 4]) ending(0, { road: { ending: endingName } }, i);
   for (const terms of ["wardens", "freeTowns"])

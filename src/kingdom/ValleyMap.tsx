@@ -277,6 +277,7 @@ export function ValleyMap(
                   key={id}
                   className="valleyPin"
                   data-valley-pin={id}
+                  data-wonder={w.wonder?.at === id || undefined}
                   data-lift={
                     site.kind === "C"
                       ? 2.52
@@ -306,6 +307,9 @@ export function ValleyMap(
                   ) : site.kind === "C" ? (
                     <Castle size={13} />
                   ) : null}
+                  {w.wonder?.at === id && (
+                    <strong>Wonder · {w.wonder.dawn - w.day}d</strong>
+                  )}
                   <span>{site.kind === "C" ? locationName(w, id) : label}</span>
                 </button>
               );
@@ -560,6 +564,12 @@ export function ValleyMap(
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                )}
+                {here.wonder && (
+                  <button onClick={() => focus(selected, true)}>
+                    <Focus size={14} />
+                    Inspect wonder
+                  </button>
                 )}
                 {obstruction && (
                   <button onClick={() => focus(obstruction.at, true)}>

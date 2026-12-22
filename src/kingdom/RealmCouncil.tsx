@@ -1,3 +1,4 @@
+import { WonderPanel } from "./WonderPanel";
 import { campaignFor } from "./counterclaim";
 import { useState } from "react";
 import {
@@ -96,11 +97,12 @@ export function Banners({
   );
 }
 type Props = {
+  locate: (at: number) => void;
   w: World;
   edit: (fn: (draft: World) => void) => void;
   power: (to?: number) => void;
 };
-export function RealmCouncil({ w, edit, power }: Props) {
+export function RealmCouncil({ w, edit, power, locate }: Props) {
   const p = w.sides[0],
     e = readSociety(w, 0),
     house = houses[e.house],
@@ -177,6 +179,7 @@ export function RealmCouncil({ w, edit, power }: Props) {
         ))}
       </div>
       <Specialties w={w} edit={edit} gain={stats.gain} />
+      <WonderPanel w={w} edit={edit} locate={locate} />
       <div className="civicPair">
         <section>
           <small>Faction power</small>

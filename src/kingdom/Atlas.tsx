@@ -1216,6 +1216,7 @@ export function Atlas({
                 data-important={
                   !!(
                     signature ||
+                    id === w.wonder?.at ||
                     here ||
                     hiddenBanner ||
                     winterLane ||
@@ -1306,6 +1307,11 @@ export function Atlas({
                 {w.bells && <BellMark w={w} id={id} />}
                 {green && <GreenMark w={w} id={id} />}
                 {winterLane && <WinterMark w={w} id={id} />}
+                {w.wonder?.at === id && (
+                  <span className="wonderMark">
+                    <Crown size={16} /> {w.wonder.dawn - w.day}d
+                  </span>
+                )}
                 {v.fortified && (
                   <span className="estateShield">
                     <Shield size={20} />

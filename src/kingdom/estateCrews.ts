@@ -13,10 +13,16 @@ export function estateCrews(
   haze: T.Texture,
 ) {
   const crews = Array.from(v.places.values()).flatMap((s) => {
-    const stage = s.estate?.stage;
+    const stage = s.wonder
+      ? s.wonder.stage < 6
+        ? "framing"
+        : undefined
+      : s.estate?.stage;
     if (stage !== "ruins" && stage !== "framing") return [];
     const { x, z } = coordinate(v.b, s.id),
-      { a, d, scale } = yardOffset(s, nav.sites.get(s.id)!.kind);
+      { a, d, scale } = s.wonder
+        ? { a: -0.72, d: 0.63, scale: 0.92 }
+        : yardOffset(s, nav.sites.get(s.id)!.kind);
     const yard = joint(parent, x + a, v.deck(x, z), z - 1.04 + d);
     yard.scale.setScalar(scale);
     const ember =

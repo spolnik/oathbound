@@ -1,3 +1,5 @@
+import { wonderOf } from "./wonders";
+import { readSociety, type House } from "./economy";
 import { campaignFor, rivalScene } from "./counterclaim";
 import { edicts } from "./reign";
 import { gifts, letterOrigin } from "./dynasty";
@@ -190,7 +192,23 @@ export function sceneSpeaker(w: World, scene: number) {
   return scene === 1 || scene === 3 ? c.team[0] : c.enemy;
 }
 
+const riverOaths: Record<House, string> = {
+  human:
+    "I heard my father’s bell among the others. They took it from our village when I was six.",
+  elf: "Here. Put your ear to the bark. You can hear the rain on the far bank.",
+  dwarf: "Leave the dent in the crown. That was my apprentice’s first blow.",
+  goblin: "Cut the engine. Let them hear the little birds nesting in its ribs.",
+  hobgoblin: "Take down the third lance. Let the children carry it home.",
+  undead: "I knew the last voice. I buried her with my own hands.",
+  elemental:
+    "Open the east window. For once the wind will ask before it enters.",
+};
 export function endingScript(w: World, scene: number) {
+  if (w.wonder?.complete && scene === 3 + w.wonder.side) {
+    const s = w.wonder.side;
+    const [title, , text] = wonderOf(w, s);
+    return [title, text, riverOaths[readSociety(w, s).house]];
+  }
   if (w.marches?.winner === 0 && scene === 3)
     return [
       "The third dawn",

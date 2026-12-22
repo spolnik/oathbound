@@ -183,7 +183,20 @@ Open **Realm** to preview both paths. The first confirmed choice lasts for the c
 
 For a Redmarch opening, seize a guarded estate and fortify it. Victory grants 2 glory and the capture grants 3. At dawn the fort grants another 1 and 15 extra gold. Spend 6 glory on War drums to weaken enemies for the first two turns of fights over the next three days, or save it for research.
 
-The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Unique recruits, wonders, faction endings and independent court victories remain open.
+The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Unique recruits and independent court victories remain open.
+
+### Wonders of the river
+
+[Preview the seven wonders](http://localhost:5181/scripts/wonders.html) without opening a campaign. Choose a faction and a chapter, drag the day slider, rotate the valley and play the final scene. The preview uses the same construction geometry, narration and character dialogue as the game.
+
+In a **Classic** duel with two rulers, open **Realm → Wonder victory**. This option is available across all six chapters. Grand, Epic, the Royal Dominion, the reversed campaign and extra courts retain their existing endings.
+
+1. Complete a Stone citadel, choose either specialization and meet the chapter's siege requirements. Scout the central river and take a producing estate in one of the three middle columns. The site selector shows eligible holdings, or scouted candidates if you have none.
+2. Select your site and spend 1,000 gold and 12 of your faction resource. Only one wonder can be under construction. The public announcement marks that estate for both armies. Other troops remain subject to normal sight rules.
+3. Defend it for seven opposing turns. Select the countdown to locate the works on either map. In **3D**, use **Inspect wonder** for a close view of the rising structures and their crews. The enemy can capture the site to destroy the project, even on the last day. Both rulers can still win by taking the opposing capital.
+4. At the final dawn the builder wins. The winning player earns the wonder's name in the campaign record. Replay the ending from the story shelf.
+
+The Humans build the Grand Cathedral, Elves the World Tree, Dwarves the Eternal Forge, Goblins the Mechanical Colossus, Hobgoblins the Crimson Citadel, Undead the Necropolis and Elementals the Storm Spire. Each has a separate 3D design, seal and voiced ending. All share the same construction rules.
 
 ### Faction trials
 
@@ -194,7 +207,22 @@ Run `node scripts/kingdoms-balance.mjs --factions` for one seeded Classic Normal
 | Three | 49 | 0 | 0 | 98 of 98 | 7 |
 | One | 47 | 0 | 2 | 98 of 98 | 16 |
 
-All factions reached research. The objective-seeking player dominated both samples. Investigate how the rival contests the roads to the gate and how early building priorities steer its choice of path. These scripted runs cannot predict human win rates.
+These baseline runs used the original Classic schedule. Normal rivals spent every even day mustering for 22 to 32 days. In the Human mirror match on Ironhold the rival had five victories when the player hit the required sixteen. Reducing the pause to day two produced five rival wins in 49 trials. Prioritizing nearby fights and clearing a path to the siege raised that to 18, with three wars still open.
+
+With wonders enabled, the three-march sample ended 28–21 for the player, with seven wonder victories. The one-march sample ended 34–15, with three wonder victories. Both used the same map and seed assignments as the baseline. Both scripts respond to a public wonder. Movement, combat and random draws diverge when decisions change.
+
+Use `node scripts/kingdoms-balance.mjs --factions --all-maps --wars` to play all 49 pairings on each map at the standard three-march limit. The detailed table includes each side's wins at day ten, first recorded siege eligibility, and final keep assaults. The following 294 wars include the original 49 pairings.
+
+| Classic Normal | Player wins | Rival wins | Won by wonder | Median day | Last day |
+| --- | --- | --- | --- | --- | --- |
+| Ironhold | 48 | 1 | 0 | 23 | 38 |
+| Briarwatch | 38 | 11 | 7 | 21 | 75 |
+| Frosthaven | 26 | 23 | 4 | 22 | 61 |
+| Starfall | 20 | 29 | 5 | 24 | 70 |
+| Copperhall | 44 | 5 | 13 | 25 | 61 |
+| Emberfen | 11 | 38 | 0 | 25 | 34 |
+
+All 294 wars ended. The rival won 107 and each of the seven factions won in both seats. The map has a strong influence on this script. Investigate the opening on Ironhold, the keep defenses on Copperhall and the dragon race in Emberfen before adjusting overall difficulty. These results cannot predict human win rates.
 
 ## 34 · Companions and a cinematic dynasty
 

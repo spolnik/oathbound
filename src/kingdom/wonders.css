@@ -1,0 +1,144 @@
+.wonderPanel {
+  display: grid;
+  grid-template-columns: clamp(72px, 10vw, 128px) minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 28px);
+  align-items: center;
+  background-size: cover;
+  background-position: center 38%;
+  padding: clamp(15px, 2vw, 30px);
+  border: 1px solid #bd985e82;
+  border-radius: 6px;
+  box-shadow: inset 0 0 34px #03040899;
+}
+.wonderSeal {
+  width: 100%;
+  color: #edc78d;
+  filter: drop-shadow(0 3px 6px #000);
+}
+.wonderPanel h2 {
+  color: #ffdc9c;
+  font-size: clamp(21px, 2.1vw, 36px);
+  margin: 4px 0;
+}
+.wonderPanel p {
+  margin: 4px 0 8px;
+  max-width: 62ch;
+}
+.wonderPanel strong {
+  color: #ffe6bb;
+}
+.wonderNeeds,
+.wonderOrder,
+.wonderDays {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0;
+}
+.wonderNeeds > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #edcf9f;
+}
+.wonderNeeds > span[data-met="true"] {
+  color: #87dfc2;
+}
+.wonderOrder {
+  gap: 7px;
+  margin-bottom: 0;
+}
+.wonderOrder select,
+.wonderOrder button {
+  max-width: 100%;
+  white-space: normal;
+  min-height: 40px;
+}
+.wonderOrder .secondary {
+  color: #ffd68b;
+  border: 1px solid #b68b53;
+  background: #483524de;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wonderDays i {
+  height: 5px;
+  flex: 1;
+  background: #ae966261;
+  border-radius: 4px;
+}
+.wonderDays i[data-built="true"] {
+  background: #e8c17c;
+  box-shadow: 0 0 8px #f1b9626e;
+}
+.warOrders .wonderClock {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  text-align: left;
+  align-items: center;
+  color: #f9e3b9;
+  background: linear-gradient(110deg, #40331e, #161622);
+  border: 1px solid #986d36;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 9px 12px;
+}
+.warOrders .wonderClock[data-rival="true"] {
+  background: linear-gradient(110deg, #59201b, #221926);
+  border-color: #e87958;
+}
+.wonderClock span {
+  flex: 1;
+}
+.wonderClock b {
+  font-size: 14px;
+}
+.mapPlace .wonderMark,
+.valleyPin[data-wonder="true"] strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    700 13px Inter,
+    sans-serif;
+  white-space: nowrap;
+  color: #ffe09e;
+}
+.mapPlace .wonderMark {
+  position: absolute;
+  z-index: 3;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 7px;
+  background: #231b13;
+  border: 1px solid #ffd586;
+  border-radius: 4px;
+  box-shadow: 0 0 14px #f6ad4d9e;
+}
+.valleyPin[data-wonder="true"] {
+  outline: 1px solid #ffc16f;
+}
+@media (max-width: 740px) {
+  .wonderPanel {
+    display: block;
+  }
+  .wonderSeal {
+    width: 62px;
+    float: right;
+    margin-left: 6px;
+  }
+  .wonderPanel .wonderOrder select {
+    max-width: 100%;
+    flex: 1;
+    min-width: 0;
+  }
+  .wonderOrder .secondary {
+    width: 100%;
+  }
+}

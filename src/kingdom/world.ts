@@ -1,3 +1,11 @@
+import {
+  classicWar,
+  commissionWonder,
+  contestWonder,
+  wonderDawn,
+  wonderOf,
+  type Wonder,
+} from "./wonders";
 import { iceRoads, iceLinks } from "./iceRoads";
 import {
   patterns,
@@ -424,6 +432,7 @@ export type Sighting = {
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
 export type World = {
+  wonder?: Wonder;
   crises?: Crisis[];
   duels?: Duel[];
   renown?: [RealmRecord, RealmRecord];
@@ -1782,6 +1791,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     if (cleared && v.owner !== null) v.repairsUntil = w.day + 2;
     delete v.trap;
     v.owner = s;
+    contestWonder(w);
     winterCamp(w, i);
     protection(w);
     reconcile(w, (t) => note(w, t));
@@ -2774,6 +2784,8 @@ function* upkeep(w: World) {
     (s, i) => threatened(w, i, s) || diverted(w, s, i),
     (text) => note(w, text),
   );
+  wonderDawn(w);
+  if (w.winner !== undefined) return;
   frontierDawn(w, (t) => note(w, t));
   mandateDawn(w, (t) => note(w, t));
   if (w.winner === undefined) successionDawn(w, (t) => note(w, t));
@@ -2819,6 +2831,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     const source = merchants(w, s)[0];
     if (source !== undefined) buyGrain(w, s, source);
   }
+  commissionWonder(w, s);
   governEconomy(w, s);
   aiContract(w, s);
   p.engine =
@@ -3103,6 +3116,16 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const reachRisk = scoutReach(w, 1, nav);
   const challenge = intercept(w, 1, nav);
   const advance = rivalAdvance(w, nav.board);
+  const classic = classicWar(w);
+  const pressing =
+    classic && activeId(p) === 0 && ready(w, 1) && hostile(w, 1, 0);
+  const goal = w.wonder?.at ?? (pressing ? home[0] : undefined);
+  const route = goal !== undefined ? approach(w, nav, goal, 1) : undefined;
+  const marchOn = route && route.kind !== "border" ? route.at : goal;
+  if (marchOn !== undefined && !pathsTo.has(marchOn)) {
+    const plan = nav.plan(marchOn);
+    if (plan) pathsTo.set(marchOn, plan.steps);
+  }
   // With three companies, send the third toward a public objective even
   // during a siege. The first two can fight together on the threatened road.
   const detached = activeId(p) === 2 ? w.road : undefined;
@@ -3190,6 +3213,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     pathsTo.set(expedition, nav.plan(expedition)!.steps);
   const priority = (at: number) => {
     if (at === expedition) return 420;
+    if (at === marchOn && w.wonder) return 900;
+    if (at === marchOn && at !== home[0]) return 146;
     if (at === strike && reclaim.length) return 950;
     if (at === strike && winsAtDawn(w, 0)) return 950;
     if (at === nav.trappedBy) return 500;
@@ -3258,7 +3283,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       ([at, path]) =>
         path.length &&
         !(offensive && step !== undefined && at === home[0]) &&
-        !avoidClash(w, 1, at),
+        (!avoidClash(w, 1, at) || (w.wonder?.side === 0 && at === marchOn)),
     )
     .map(([at, path]) => {
       const v = siteAt(w, at);
@@ -3288,6 +3313,13 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
           : 0;
       const backtracking =
         w.grand && !type && !goal && !unclaimed && !frontier && v.owner !== 0;
+      const skirmish =
+        classic && !pressing && type === "neutral" && danger <= level + 3;
+      const training = skirmish
+        ? nav.dist[nav.board.at(at)] <= left(p)
+          ? 32
+          : 12
+        : 0;
       const value =
         type === "gate"
           ? w.road && activeId(p) !== 0 && !cutRoads(w, 0).length
@@ -3305,6 +3337,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
               (unclaimed ? 14 : 0) +
               (v.owner === 0 ? 8 : 0) +
               (type ? 10 : 0) +
+              training +
               frontier * 2 +
               advance(at) +
               (type && v.kind === "P" && p.wins >= 8 ? 16 : 0) -
@@ -3333,6 +3366,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     .sort((a, b) => b.value - a.value);
   if (
     reachRisk.length &&
+    !w.wonder &&
     !challenge &&
     !relief &&
     !w.road?.ceremony &&
@@ -3355,7 +3389,12 @@ function moveRival(w: World, trace?: number[]) {
     }
     const nav = navigation(w, 1);
     if (turn === 0 && engageGuard(w, nav, p.position, trace)) return;
+    if (w.wonder?.side === 1 && p.position === w.wonder.at) {
+      sighting(w, "Guarding " + wonderOf(w, 1)[0]);
+      break;
+    }
     const tactic =
+      !w.wonder &&
       turn === 0 &&
       !(activeId(p) === 0 && cutRoads(w, 1).length) &&
       maneuverStep(w, nav);
@@ -3628,7 +3667,8 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     }
   }
   const p = w.sides[1];
-  // The eastern campaign is a replay challenge. Both crowns move every day.
+  // Normal Classic keeps one opening muster. Longer pauses let the other
+  // crown reach its siege quota before the rival could contest the crossings.
   const musterUntil =
     w.mandate || w.renown
       ? 0
@@ -3642,7 +3682,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
             ? 0
             : w.road || w.bells
               ? 4
-              : 32 - w.chapter * 2;
+              : 2;
   if (
     w.day % 2 === 0 &&
     w.day <= musterUntil &&
@@ -3678,35 +3718,37 @@ export function honours(w: World) {
   return [
     w.winner === 0 && w.renown?.[0].deepVictory && "Deep crown",
     w.winner === 0 &&
-      (w.mandate?.peace
-        ? "Keeper of the accord"
-        : w.marches?.winner === 0
-          ? "Warden of the marches"
-          : w.cinder?.ending === "Chorus"
-            ? "Keeper of the bells"
-            : w.cinder?.ending === "Ashes"
-              ? "Crown of ash"
-              : w.karth?.ending === "Strike"
-                ? "Voice of the forge"
-                : w.karth?.ending === "Breach"
-                  ? "Mountainbreaker"
-                  : w.emerald?.ending === "Concord"
-                    ? "Voice of the houses"
-                    : w.emerald?.ending === "Conquest"
-                      ? "Thornbreaker"
-                      : w.winter?.ending === "Exodus"
-                        ? "Keeper of the pass"
-                        : w.winter?.ending === "Thaw"
-                          ? "Winterbreaker"
-                          : w.bells?.ending === "Silence"
-                            ? "Bell breaker"
-                            : w.bells?.ending === "Coalition"
-                              ? "Voice of the living"
-                              : w.road?.ending === "Coronation"
-                                ? "Crowned by council"
-                                : w.road?.ending === "Surrender"
-                                  ? "Peacemaker"
-                                  : "Conqueror"),
+      (w.wonder?.complete
+        ? wonderOf(w, 0)[0]
+        : w.mandate?.peace
+          ? "Keeper of the accord"
+          : w.marches?.winner === 0
+            ? "Warden of the marches"
+            : w.cinder?.ending === "Chorus"
+              ? "Keeper of the bells"
+              : w.cinder?.ending === "Ashes"
+                ? "Crown of ash"
+                : w.karth?.ending === "Strike"
+                  ? "Voice of the forge"
+                  : w.karth?.ending === "Breach"
+                    ? "Mountainbreaker"
+                    : w.emerald?.ending === "Concord"
+                      ? "Voice of the houses"
+                      : w.emerald?.ending === "Conquest"
+                        ? "Thornbreaker"
+                        : w.winter?.ending === "Exodus"
+                          ? "Keeper of the pass"
+                          : w.winter?.ending === "Thaw"
+                            ? "Winterbreaker"
+                            : w.bells?.ending === "Silence"
+                              ? "Bell breaker"
+                              : w.bells?.ending === "Coalition"
+                                ? "Voice of the living"
+                                : w.road?.ending === "Coronation"
+                                  ? "Crowned by council"
+                                  : w.road?.ending === "Surrender"
+                                    ? "Peacemaker"
+                                    : "Conqueror"),
     w.winner === 0 && w.road?.terms === "wardens" && "Two seals",
     w.winner === 0 && w.road?.terms === "freeTowns" && "Free towns",
     w.winner === 0 && w.mandate && "Crown of " + campaignFor(w).homeland,

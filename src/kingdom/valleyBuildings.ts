@@ -1,3 +1,4 @@
+import { wonderArt } from "./wonderArt";
 import type { pieces } from "./valleyArt";
 import type { Sight } from "./valleySites";
 
@@ -115,6 +116,11 @@ export function landmark(
         wood,
       );
     }
+  }
+  if (s.wonder) {
+    const { house, stage, fort } = s.wonder;
+    wonderArt(part, house, stage, fort);
+    return true;
   }
   if (!kind) return false;
   if (kind === "pass") {

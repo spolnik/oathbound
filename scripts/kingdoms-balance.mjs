@@ -13,14 +13,15 @@ try {
   const { campaign } = await server.ssrLoadModule("/src/kingdom/realms.ts");
   const { negotiate } = await server.ssrLoadModule("/src/kingdom/diplomacy.ts");
   const { randomFor } = await server.ssrLoadModule("/src/kingdom/land.ts");
-  function fight(w) {
+  function fight(w, finals) {
     while (w.pending) {
+      if (w.pending.type === "last") finals[w.pending.attacker]++;
       const f = world.makeBattle(w, w.pending);
       while (f.turn) f.advance();
       world.finishBattle(w, f);
     }
   }
-  function advance(w) {
+  function advance(w, finals) {
     const p = w.sides[0];
     const routes = world.navigation(w, 0);
     let best = -Infinity,
@@ -48,10 +49,16 @@ try {
         target = at;
       }
     }
+    if (w.wonder) {
+      if (w.wonder.at === p.position) return false;
+      const at = w.wonder.at;
+      const step = world.approach(w, routes, at);
+      target = routes.plan(at) ? at : (step?.at ?? target);
+    }
     if (target === undefined) return false;
     const dest = routes.plan(target)?.today.at(-1);
     if (dest === undefined || !world.march(w, 0, dest)) return false;
-    fight(w);
+    fight(w, finals);
     return true;
   }
   const actions = process.argv.includes("--single-move") ? 1 : 3;
@@ -69,6 +76,9 @@ try {
       undefined,
       rivalHouse,
     );
+    const finals = [0, 0];
+    const ready = [0, 0];
+    let tenth;
     if (w.council) negotiate(w, 2, "Alliance");
     for (let day = 1; day <= 90 && w.winner === undefined; day++) {
       world.govern(w, 0);
@@ -79,11 +89,18 @@ try {
         move < actions && w.sides[0].moves && w.winner === undefined;
         move++
       )
-        if (!advance(w)) break;
+        if (!advance(w, finals)) break;
       if (w.winner === undefined) world.endDay(w);
-      fight(w);
+      fight(w, finals);
+      for (const s of [0, 1])
+        if (!ready[s] && world.ready(w, s)) ready[s] = day;
+      if (day === 10) tenth = w.sides.slice(0, 2).map((p) => p.wins);
     }
     return {
+      ready,
+      finals,
+      tenth,
+      wonder: !!w.wonder?.complete,
       day: w.day,
       won: w.winner,
       player: w.sides[0].castleTier ?? 1,
@@ -95,15 +112,19 @@ try {
   const rows = [];
   if (process.argv.includes("--factions")) {
     const { banners } = await server.ssrLoadModule("/src/kingdom/economy.ts");
+    const full = process.argv.includes("--all-maps");
     // Rotate maps across all ordered pairs. Both seats use the regular economic AI.
     for (const [i, house] of banners.entries()) {
       for (const [j, other] of banners.entries()) {
-        const chapter = (i + j) % campaign.length;
-        Math.random = randomFor(
-          8112 + chapter * 61 + Math.min(i, j) * 7 + Math.max(i, j),
-        );
-        const game = run(chapter, 2, 0, house, other);
-        rows.push({ house, other, chapter, ...game });
+        for (const chapter of full
+          ? campaign.keys()
+          : [(i + j) % campaign.length]) {
+          Math.random = randomFor(
+            8112 + chapter * 61 + Math.min(i, j) * 7 + Math.max(i, j),
+          );
+          const game = run(chapter, 2, 0, house, other);
+          rows.push({ house, other, chapter, ...game });
+        }
       }
       console.log(house, "complete");
     }
@@ -128,11 +149,65 @@ try {
           asSecond.filter((g) => g.ranks[1] === 3).length,
       };
     });
-    console.log(
-      "Classic Normal · one 90-day duel per ordered pairing · each faction occupies 14 seats",
-    );
+    console.log("Classic Normal · 90 days maximum · " + rows.length + " wars");
     console.log("Player marches per day:", actions);
     console.table(report);
+    console.log(
+      "Player victories",
+      rows.filter((g) => g.won === 0).length,
+      "rival victories",
+      rows.filter((g) => g.won === 1).length,
+      "unfinished",
+      rows.filter((g) => g.won === undefined).length,
+      "won by wonder",
+      rows.filter((g) => g.wonder).length,
+    );
+    console.table(
+      campaign.map(({ homeland }, chapter) => {
+        const sample = rows.filter((g) => g.chapter === chapter);
+        const days = sample
+          .filter((g) => g.won !== undefined)
+          .map((g) => g.day)
+          .sort((a, b) => a - b);
+        return {
+          homeland,
+          player: sample.filter((g) => g.won === 0).length,
+          rival: sample.filter((g) => g.won === 1).length,
+          unfinished: sample.length - days.length,
+          byWonder: sample.filter((g) => g.wonder).length,
+          earliest: days[0],
+          median: days[Math.floor(days.length / 2)],
+          latest: days.at(-1),
+        };
+      }),
+    );
+    if (process.argv.includes("--wars")) {
+      console.table(
+        rows.map(
+          ({
+            house,
+            other,
+            chapter,
+            day,
+            won,
+            tenth,
+            ready,
+            wonder,
+            finals,
+          }) => ({
+            house,
+            other,
+            chapter,
+            day,
+            won,
+            tenth: tenth?.join("/"),
+            ready: ready.join("/"),
+            wonder,
+            finals: finals.join("/"),
+          }),
+        ),
+      );
+    }
   } else {
     for (const crowns of [2, 8]) {
       for (const [chapter, c] of campaign.entries()) {
