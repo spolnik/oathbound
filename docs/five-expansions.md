@@ -88,6 +88,10 @@ Open [Cavalry](http://localhost:5180/#cavalry) or switch trials from the field d
 
 Watch the blue and red arrows and the arrival round beside each leader. Signal once per friendly company for free. Pick a column or tap an enemy to charge. Tap a friend for a healing run. Each rider company deals or restores 15–24% of each target’s maximum health, depending on company size. The captain’s support effect reaches the whole company for two turns on arrival. Move off a red path or Brace to protect everyone behind you. A frozen defender cannot intercept. Rocks and the siege wall block cavalry.
 
+### Tower and Arena runes
+
+In Grand and Epic, tap the highlighted **Take** command or move onto the glowing hex. Hold it at the end of round two for a two-turn company bonus. The objective changes flanks every three rounds. Unclaimed runes aid Tower guards and expire in the Arena. See the [five effects and campaign comparisons](tactical-balance.md).
+
 ## 30 · Tactical warfare
 
 - Deploy on 3D hex terrain in every realm. Support movement, height, sight lines, cover, facing, flanks, backstabs and destructible terrain. Give AI and player identical movement and reach rules.
@@ -120,5 +124,7 @@ Watch the blue and red arrows and the arrival round beside each leader. Signal o
 - Stage branching chapters at the castle, including 3D conversations, councils, coronations, funerals and celebrations. Voice dialogue and narration locally, with subtitles, skip, replay and choices that carry into later campaigns. Verify each branch, older saves and silent playback.
 
 ## Art and sound throughout
+
+[The Long Road and The Broken Gate](score.md) share an orchestral theme across exploration and combat.
 
 Compare Blender models with their paintings at all angles. Improve rigged movement, expressive faces, lighting, camera direction, spatial sound and impact timing at every milestone. Check effects in context with the HUD, preserve clear silhouettes and record performance on multiple graphics presets.

@@ -104,30 +104,58 @@ test("battle music starts and fades back to the menu after combat", async ({
   test.setTimeout(50000);
   await page.addInitScript(() => {
     localStorage.setItem("oathbound.battleSpeed", "4");
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (
-      this: AudioBufferSourceNode,
-      ...args: number[]
-    ) {
-      if (this.loop && this.buffer && this.buffer.duration > 50) {
-        document.body.dataset.march = "playing";
-        this.addEventListener(
-          "ended",
-          () => (document.body.dataset.march = "ended"),
-        );
-      }
-      return Reflect.apply(start, this, args);
+    const create = AudioContext.prototype.createMediaElementSource;
+    AudioContext.prototype.createMediaElementSource = function (element) {
+      const node = create.call(this, element);
+      const meter = this.createAnalyser();
+      node.connect(meter);
+      const tracks = ((
+        window as Window & {
+          tracks?: { element: HTMLMediaElement; meter: AnalyserNode }[];
+        }
+      ).tracks ??= []);
+      tracks.push({ element, meter });
+      return node;
     };
   });
+  const playing = (path: string) =>
+    page.evaluate((path) => {
+      for (const { element, meter } of (
+        window as Window & {
+          tracks?: { element: HTMLMediaElement; meter: AnalyserNode }[];
+        }
+      ).tracks ?? []) {
+        if (element.paused || !element.src.endsWith(path) || !element.loop)
+          continue;
+        const data = new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(data);
+        if (data.some((sample) => Math.abs(sample) > 0.001))
+          return element.currentTime;
+      }
+      return 0;
+    }, path);
+  let downloads = 0;
+  await page.route("**/the-long-road.mp3", (route) =>
+    ++downloads === 1 ? route.abort("failed") : route.continue(),
+  );
   await page.goto("/");
+  expect(downloads).toBe(0);
   await page.getByRole("button", { name: "New game" }).click();
-  const body = page.locator("body");
-  await expect(body).not.toHaveAttribute("data-march", "playing");
+  const road = "the-long-road.mp3",
+    gates = "the-broken-gate.mp3";
+  await expect
+    .poll(() => playing(road), { timeout: 10000 })
+    .toBeGreaterThan(0.1);
+  expect(downloads).toBeGreaterThanOrEqual(2);
+  const position = await playing(road);
+  expect(await playing(gates)).toBe(0);
   await page.getByText("Begin battle").click();
-  await expect(body).toHaveAttribute("data-march", "playing", {
-    timeout: 12000,
-  });
+  await expect
+    .poll(() => playing(gates), { timeout: 12000 })
+    .toBeGreaterThan(0);
+  await expect.poll(() => playing(road)).toBe(0);
   await page.getByText("Portraits", { exact: true }).click();
   await expect(page.locator(".result")).toBeVisible({ timeout: 30000 });
-  await expect(body).toHaveAttribute("data-march", "ended");
+  await expect.poll(() => playing(gates)).toBe(0);
+  await expect.poll(() => playing(road)).toBeGreaterThan(position);
 });

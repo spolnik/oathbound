@@ -59,7 +59,7 @@ Each chapter uses its own seeded terrain and surroundings. [The arenas](../src/a
 
 Use a skill icon in Gallery to preview its motion and sound. [Motifs](../src/motifs.ts) list each fighter's cooldown skills in book order. A phrase drives the gesture, color, seal geometry, direction and release and impact sounds. The battlefield adds travel and targeting. The solo preview centers the effect on the model. The attack and contact sounds for basic moves follow weapon and armor types.
 
-The original 32-bar battle march loops independently of combat speed. Rebuild public/iron-gates.mp3 with `python art/battle_score.py` using numpy, scipy and imageio-ffmpeg. The page fades the menu and nature mix down during a battle, then restores it at results. Voice playback remains limited to 1× in battle.
+The [orchestral score](score.md) follows the scene independently of combat speed. The Broken Gate plays during combat. The Long Road resumes alongside the nature ambience at results. Voice playback remains limited to 1× in battle.
 
 ## Elemental Tower floors
 
