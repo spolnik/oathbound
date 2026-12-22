@@ -5,7 +5,8 @@ import {
   courtRelief,
   courtPlan,
   courtCost,
-  frontierEstate,
+  courtEligibility,
+  riverApproaches,
 } from "./wonders";
 import type { World, Challenge, Spoils } from "./world";
 import { commandOrders } from "./counterclaim";
@@ -213,16 +214,17 @@ function simulate(f: LiveBattle) {
   while (f.turn) f.advance();
   return f.won;
 }
-// In the Epic keep race every court gets a daily road order. Wounds halve
-// march frequency. Other modes keep their slower diplomatic cadence.
+// Keep races and funded river expeditions get a daily road order.
+// Other courts march every second day. Wounds halve either cadence.
 function courtCanMarch(w: World, i: number) {
   const p = w.sides[i];
-  return (
-    w.day > 3 &&
-    (w.marches || w.day % 2 === i % 2) &&
-    !!p.moves &&
-    (!recoveryDay(p) || (w.day - i) % (w.marches ? 2 : 4) === 0)
-  );
+  if (w.day <= 3 || !p.moves) return false;
+  const interval = recoveryDay(p) ? 2 : 1;
+  const offset = w.day - i;
+  if (offset % interval) return false;
+  if (w.marches || offset % (2 * interval) === 0) return true;
+  if (w.wonder) return w.wonder.side === i;
+  return w.day >= courtCost.day && !!courtEligibility(w, i)?.ready;
 }
 // Search the public road network for a first step. Local orders still enforce
 // company interception, diplomacy, the winter calendar and actual battles.
@@ -246,17 +248,13 @@ export function courtObjective(w: World, i: number) {
     const plan = courtPlan(w, i);
     if (plan?.ready) {
       for (const at of plan.estates) {
-        const stop = courtRelief(w, i, at);
+        const stop = courtRelief(w, i, at, plan.lines);
         if (stop === undefined) continue;
         const step = roadToObjective(w, i, new Set([stop]));
         if (step !== undefined) return step;
       }
-      const sites = new Set(
-        w.map.flatMap((v, k) =>
-          v.owner !== i && frontierEstate(w, k) ? [k] : [],
-        ),
-      );
-      return roadToObjective(w, i, sites);
+      const { close, other } = riverApproaches(w, i, plan.lines);
+      return roadToObjective(w, i, close) ?? roadToObjective(w, i, other);
     }
   }
   if (target && !target.complete && hostile(w, i, target.side))
@@ -537,7 +535,9 @@ export function* courtSteps(w: World, notify: Announce) {
               : courtObjective(w, side) !== undefined
                 ? w.wonder
                   ? "Marching on the " + wonderOf(w, w.wonder.side)[0]
-                  : "Marching for the frontier"
+                  : w.marches
+                    ? "Marching for the frontier"
+                    : "Securing a river estate"
                 : "Issuing orders",
     };
     borderTurn(w, side, notify);

@@ -45,6 +45,7 @@ import { openPlan, type CityPlan, type PlanChange } from "./cityPlan";
 import { tierNames, keepTier } from "./town";
 export function ValleyMap(
   props: MapProps & {
+    shelved?: boolean;
     planning?: CityPlan;
     changePlan: PlanChange;
     preview: (id: number) => void;
@@ -204,6 +205,7 @@ export function ValleyMap(
   return (
     <div
       className="atlas worldMap valleyMap"
+      style={props.shelved ? { display: "none" } : undefined}
       data-planning={planning ? "true" : undefined}
       onKeyDown={(e) => {
         if (planning && e.key === "Escape") {

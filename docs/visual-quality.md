@@ -168,3 +168,17 @@ Run `node scripts/profile-valley.mjs Balanced 1366 840 --town` or `node scripts/
 | Performance | Restored | 23 | 110,259 | 15.12 | 33.5 ms |
 
 The first click through to the ready canvas took 3,502 ms on Balanced and 3,092 ms on Performance. Each row samples 2.5 seconds of the stationary valley after 1.4 seconds of settling. Buffer requests sum WebGL `bufferData` sizes since the page loaded, counting replacements again and excluding textures and driver allocations. Actual resident memory, physical phones and many simultaneous repairs still need measurement.
+
+### Epic map and council visits
+
+The valley keeps its current canvas, camera and GPU resources when reading Diplomacy or Realm. Hiding the map collapses its measured size and stops draws. Changing the world in council, including declaring war, discards the old scene. Returning then builds a fresh view. This trades retained resources during a read-only visit for a quicker return. Other destinations, including battles, still release the map.
+
+Run `node scripts/profile-valley.mjs Balanced 1366 840 --epic` and `node scripts/profile-valley.mjs Performance 390 844 --epic` against port 5181. The script reveals every site on an isolated Epic Irongate campaign. It checks for zero valley draws in Diplomacy, resumed drawing and no significant additional WebGL buffer requests on return. The browser test separately checks both councils, changing the world and reloading the campaign.
+
+| Desktop Edge sample | Frames before / in Diplomacy / after | Cumulative buffer requests before / after | p95 frame interval on return |
+| --- | --- | --- | --- |
+| Balanced, original | 75 / 0 / 76 | 12.07 / 24.13 MiB | 33.5 ms |
+| Balanced, retained | 75 / 0 / 75 | 12.07 / 12.07 MiB | 33.5 ms |
+| Performance, narrow viewport, retained | 75 / 0 / 75 | 10.00 / 10.00 MiB | 33.5 ms |
+
+Each interval covers 2.5 seconds after 1.4 seconds of settling. The first entry took 3.84 seconds in the original Balanced run, 4.31 seconds in the retained run and 3.83 seconds in the narrow run. These single passes measure submissions and cumulative buffer requests. They leave first-entry variance, texture memory, energy use and physical phones unmeasured. The map uses WebGL. WebGPU combat has a separate frame budget.

@@ -23,11 +23,15 @@ import {
   courtBid,
   courtCost,
   courtPlan,
+  riverApproaches,
+  wonderWar,
   wonderDawn,
   wonderCut,
   validWonder,
 } from "../src/kingdom/wonders";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
+import { mapCode, readCode } from "../src/kingdom/epic";
+import { injure } from "../src/kingdom/injuries";
 import { endingScript } from "../src/kingdom/Story";
 
 beforeEach(() => {
@@ -181,3 +185,63 @@ for (const capital of [false, true])
       expect(w.winner).toBeUndefined();
     },
   );
+
+test("Epic quick starts keep their chosen contest in every chapter, map code and archive", async () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const keeps = newCampaign(chapter, "epic", false, "Fairwater");
+    const river = newCampaign(chapter, "epic", false, "Fairwater", "story");
+    for (const w of [keeps, river]) {
+      expect(w.sides).toHaveLength(6);
+      expect(wonderWar(w)).toBe(w === river);
+      expect(readCode(mapCode(w)!)?.contest).toBe(w === keeps);
+      const restored = await readBookmark(
+        await encodeBookmark(snapshot(w, "Epic")),
+      );
+      expect(wonderWar(restored.world)).toBe(w === river);
+      expect(mapCode(restored.world)).toBe(mapCode(w));
+    }
+  }
+});
+test("A funded court can move off schedule, but respects treaties and wounds", () => {
+  const { w, p } = strongCourt();
+  // Side two would normally rest on odd days. Only preview its order.
+  p.moves = 2;
+  for (const id of courtPlan(w, 2)!.estates) w.map[id].owner = null;
+  const preview = () => {
+    w.council!.queue = [2];
+    return courtSteps(w, () => {}).next().value?.action;
+  };
+  expect(courtPlan(w, 2)!.ready).toBe(true);
+  expect(preview()).toBe("Securing a river estate");
+  p.save.gold--;
+  expect(preview()).toBe("Mustering troops");
+  p.save.gold++;
+  w.council!.pacts["1-2"] = { status: "Truce", since: 55 };
+  expect(preview()).toBe("Mustering troops");
+  delete w.council!.pacts["1-2"];
+  injure(p, p.save.team[0], w.day, true, false);
+  expect(preview()).toBe("Mustering troops");
+  w.day++;
+  expect(preview()).toBe("Securing a river estate");
+});
+test("Expeditions distinguish an estate on an existing supply road from a distant holding", () => {
+  const { w } = strongCourt();
+  const plan = courtPlan(w, 2)!;
+  const near = plan.plots[0],
+    far = plan.estates.find(
+      (id) => id !== near && !w.map[id].links.includes(near),
+    )!;
+  expect(far).toBeDefined();
+  w.map[near].owner = null;
+  w.map[far].owner = null;
+  const lines = { ...plan.lines!, linked: new Set([near]) };
+  const { close, other } = riverApproaches(w, 2, lines);
+  expect([...close]).toEqual([near]);
+  expect([...other]).toEqual([far]);
+  const neighbor = w.map[near].links.find(
+    (id) => w.map[id].x > 7 === w.map[near].x > 7,
+  )!;
+  expect(neighbor).toBeDefined();
+  lines.linked = new Set([neighbor]);
+  expect(riverApproaches(w, 2, lines).close.has(near)).toBe(true);
+});

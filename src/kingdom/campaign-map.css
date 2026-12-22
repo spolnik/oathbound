@@ -361,3 +361,33 @@
   gap: 8px;
   color: #edd09f;
 }
+
+.bannerOptions .epicChoice {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid #876839;
+  background: #101721;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.epicChoice button {
+  transition: none;
+  text-shadow: none;
+  min-height: 40px;
+  font: 600 13px Inter;
+  color: #e5dac9;
+  gap: 6px;
+  padding: 6px 3px;
+}
+.epicChoice button:hover {
+  background: #30281e;
+}
+.bannerOptions .epicChoice button[aria-pressed="true"] {
+  filter: none;
+  background: linear-gradient(#f4dba3, #cd994e);
+  color: #241a10;
+}
+.epicChoice button:focus-visible {
+  outline-offset: -3px;
+}

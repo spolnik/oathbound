@@ -131,4 +131,38 @@ With the adaptive script, all 18 Epic wars on Irongate ended within the original
 | Free | 3 | 2 | 1 | 27 | 49 | 87.5 |
 | Optional rune links | 3 | 3 | 0 | 41 | 51 | 94 |
 
-An independent court held the frontier for three dawns in Emerald Court and won on day 57 with the free strategy. The rival won three other wars through frontier control. None of the 18 runs recorded a wonder under construction at the end of a simulated day. The scripts can miss a project destroyed the same day. The next comparison needs to separate eligibility, supply, treaties and project survival. More field victories with paid links again failed to translate into more campaign wins than free preparation. Each policy changes subsequent battles and the opportunities to take objectives. These results cannot establish a human win rate or a causal effect of carving.
+An independent court held the frontier for three dawns in Emerald Court and won on day 57 with the free strategy. The rival won three other wars through frontier control. All 18 runs used **Campaign or four keeps**, which disables wonder construction. They measure frontier control only. More field victories with paid links again failed to translate into more campaign wins than free preparation. Each policy changes subsequent battles and the opportunities to take objectives. These results cannot establish a human win rate or a causal effect of carving.
+
+## Epic river expeditions
+
+Select **Kingdoms → Epic → River wonder**. The map code retains the existing `story` identifier. Use `WAR_EPIC=story` to simulate that contest. The default `keeps` setting gives both crowns and the courts a different victory condition.
+
+Each row covers all six chapters with three preparation strategies per chapter. The baseline uses the court rules from `9652602`. Both versions use the adaptive Blackwood script. A bid is counted at payment, even if it falls by nightfall. A single court may rebuild.
+
+| Map and orders | Tactical battles | Wars with a court project | Projects started | Interrupted | Court wins | West wins | Rival wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Irongate, previous | 19,978 | 5 | 5 | 2 | 2 | 7 | 9 |
+| Irongate, expedition | 21,068 | 9 | 22 | 19 | 2 | 6 | 10 |
+| Fairwater, previous | 21,339 | 4 | 6 | 5 | 0 | 11 | 7 |
+| Fairwater, expedition | 21,613 | 6 | 11 | 11 | 0 | 8 | 10 |
+
+On Irongate, 302 of 405 otherwise eligible court turns lacked a river holding open to both crowns. Another 98 had a holding without a working supply road. Preferring reachable estates alone gave the same totals. With daily orders for eligible courts and builders, 292 of 451 eligible turns lacked a holding and 137 had a cut road. Other houses still use their diplomatic schedule. All courts still face winter closures, guards, treaties, injury delays and the original costs.
+
+Across both maps independent courts entered the race in 15 of 36 wars, up from 9. They won twice in each sample, both times in the same Frozen Pass opening on Irongate. Both runs used seat four and site 30, from day 64 to day 71. After the change 30 of 33 projects were interrupted, none on the day of payment. One was still underway at another victory. Investigate repeated bids on exposed sites and the cost of protecting roads. These scripted runs share openings and diverge after different orders. They cannot establish human win rates.
+
+To repeat the current rules in PowerShell, run the following from the repository root in a fresh shell.
+
+```powershell
+$env:WAR_EPIC = "story"
+$env:WAR_TACTICAL_ONLY = "1"
+$env:WAR_SAMPLES = "1"
+foreach ($map in "Irongate", "Fairwater") {
+  $env:WAR_MAP = $map
+  foreach ($policy in "none", "free", "links") {
+    $env:WAR_PREPARE = $policy
+    npx vitest run scripts/tactical-war.test.ts -t "epic " --disableConsoleIntercept
+  }
+}
+```
+
+The test records `bids` after income and before training for each independent court from day 57. It counts occupied slots first and then treaties. Insufficient gold, wins and land may overlap on remaining turns. Every ready turn must correspond to a missing estate, a cut road or a paid bid. The instrumentation only runs in the simulation.

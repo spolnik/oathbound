@@ -1,4 +1,10 @@
-import { newCampaign, formats, type CampaignScale } from "./grandKingdoms";
+import {
+  newCampaign,
+  formats,
+  type CampaignScale,
+  type EpicVictory,
+} from "./grandKingdoms";
+import { courtCost } from "./wonders";
 import { DisplayOptions } from "../DisplayOptions";
 import { campaignFor, claims } from "./counterclaim";
 import { choices } from "./reign";
@@ -17,6 +23,8 @@ import {
   BookOpen,
   Compass,
   ChevronRight,
+  Castle,
+  Landmark,
   Crown,
   Flag,
   Settings2,
@@ -117,6 +125,7 @@ export function CampaignMap({
   initial?: number;
 }) {
   const [scale, resize] = useState<CampaignScale>("grand");
+  const [victory, setVictory] = useState<EpicVictory>("keeps");
   const [difficulty, setDifficulty] = useState(false);
   const [unified, combine] = useState(false);
   const [id, select] = useState(initial ?? book.last ?? 0);
@@ -187,7 +196,8 @@ export function CampaignMap({
     else open(remember(book, world, true), world.chapter);
   }
   const play = () => {
-    if (!w) return begin(newCampaign(id, scale, difficulty));
+    if (!w)
+      return begin(newCampaign(id, scale, difficulty, undefined, victory));
     if (w.winner === undefined || w.road?.terms === "unsigned")
       return open(remember(book, w), id);
     const replay = startWorld(
@@ -325,7 +335,37 @@ export function CampaignMap({
                     <option value="veteran">Veteran</option>
                   </select>
                 </label>
-                <span>{formats[scale][1]}</span>
+                {scale === "epic" ? (
+                  <>
+                    <div
+                      className="epicChoice"
+                      role="group"
+                      aria-label="Alternate victory"
+                    >
+                      <button
+                        aria-pressed={victory === "keeps"}
+                        onClick={() => setVictory("keeps")}
+                      >
+                        <Castle size={16} /> Frontier keeps
+                      </button>
+                      <button
+                        aria-pressed={victory === "story"}
+                        onClick={() => setVictory("story")}
+                      >
+                        <Landmark size={16} /> River wonder
+                      </button>
+                    </div>
+                    <span aria-live="polite">
+                      {formats[scale][1]}
+                      <br />
+                      {victory === "keeps"
+                        ? "Win the campaign or unlock Royal Dominion and hold four frontier keeps for three dawns."
+                        : `Win the campaign or supply a river wonder for seven dawns. Independent courts can race you from day ${courtCost.day}.`}
+                    </span>
+                  </>
+                ) : (
+                  <span>{formats[scale][1]}</span>
+                )}
               </div>
             )}
             {w?.reign && <p>Second Reign · {summaryOf(w.reign)}</p>}

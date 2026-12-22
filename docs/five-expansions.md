@@ -276,6 +276,10 @@ For a real campaign open **Realm → Wonder victory** in any of the six chapters
 
 #### Independent court victories
 
+Choose **Epic → Frontier keeps** or **Epic → River wonder** in the campaign menu. The first is the default. The two contests are mutually exclusive. Both allow the campaign ending. Existing saves, replays and map codes retain their contest.
+
+In Grand and Epic river campaigns a court that meets the financial, military and diplomatic conditions can now march daily to claim an eligible river estate or restore supply. The builder keeps this pace during construction. Wounds halve the pace. Diplomacy distinguishes a missing estate from a cut supply road. The [Epic trials](tactical-balance.md#epic-river-expeditions) show how often courts enter the race and how often the works survive.
+
 From day 57, a surviving court can spend 3,000 gold after 12 battle victories and six producing estates, including its capital. It needs a supplied river holding in a region open to both crowns. Courts pursue river holdings and try to reopen blocked roads. They prefer the shortest working freight route from their own capital. An alliance or truce with either crown prevents a bid. Starting a project declares war on both crowns, closes truce offers and gives both rulers seven full days to respond. Cut the road to stall construction. Take the estate or the court's capital to end it. The independent banner can win outright if the works survive.
 
 In twelve fresh Grand campaigns with tactical battles, a court started construction in Irongate VI and Fairwater V. Both projects fell. The west started projects in three games and the story rival in six. Two rival wonders survived. The rival won eleven wars overall and the scripted west won one. The western script won 75 field battles and lost 362 across the twelve runs, even though it opened the last region first in eleven. Inspect repeated field defeats and army strength before changing recruitment costs or the wonder deadline. The practice scenario separately checks both successful defense by the court and a player capture.

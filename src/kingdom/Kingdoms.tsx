@@ -501,7 +501,15 @@ export function Realm({
       fn(player.save);
       catchUp(player, previous, next, "summon");
     });
+  // Reading either council should preserve the current 3D camera and buffers.
+  // Any world edit invalidates the scene before another frame is shown.
+  const [parked, park] = useState<World>();
+  useEffect(() => {
+    if (parked && w !== parked) park(undefined);
+  }, [w, parked]);
   function navigate(t: string, court?: number) {
+    const reading = t === "Realm" || t === "Diplomacy";
+    park(reading && valley && (tab === "Map" || parked === w) ? w : undefined);
     openGate(false);
     changePlan(undefined);
     prioritize(court);
@@ -1267,8 +1275,9 @@ export function Realm({
                   </span>
                 </div>
               )}
-              {tab === "Map" ? (
+              {(tab === "Map" || (valley && parked === w)) && (
                 <MapView
+                  shelved={tab !== "Map"}
                   planning={planning}
                   changePlan={changePlan}
                   preview={select}
@@ -1301,7 +1310,8 @@ export function Realm({
                     } else if (journey) done(journey.next);
                   }}
                 />
-              ) : tab === "Castle" ? (
+              )}
+              {tab === "Map" ? null : tab === "Castle" ? (
                 <Town
                   inspectGate={inspectGate}
                   w={w}

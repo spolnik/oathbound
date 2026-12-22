@@ -71,29 +71,36 @@ try {
     requestAnimationFrame(tick);
   }, preset);
   const town = process.argv.includes("--town");
-  await page.goto("http://localhost:5181/" + (town ? "" : "#wonders"));
-  if (!town)
+  const epic = process.argv.includes("--epic");
+  if (town && epic) throw Error("Choose one valley scenario");
+  await page.goto("http://localhost:5181/" + (town || epic ? "" : "#wonders"));
+  if (!town && !epic)
     await page.locator("canvas[data-valley=ready]").waitFor({ timeout: 30000 });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  if (town) {
+  if (town || epic) {
     // Playwright launches a fresh browser profile. Use the same town and
     // calendar for all four samples so weather and neighbours stay fixed.
     await page.getByRole("button", { name: "Kingdoms", exact: true }).waitFor();
-    await page.evaluate(async () => {
+    await page.evaluate(async (epic) => {
       const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
       const { emptyBook } = await import("/src/kingdom/world.ts");
       const { writeKingdoms } = await import("/src/storage.ts");
       const book = emptyBook(),
-        w = newCampaign(0, "grand", false, "Gatehouse");
-      w.sides[0].seen.push(15);
+        w = epic
+          ? newCampaign(0, "epic", false, "Irongate", "story")
+          : newCampaign(0, "grand", false, "Gatehouse");
       w.seenScenes = [0, 1, 2];
-      w.map[15].owner = 0;
-      w.day = 3;
+      if (epic) w.sides[0].seen = w.map.map((_, i) => i);
+      else {
+        w.sides[0].seen.push(15);
+        w.map[15].owner = 0;
+        w.day = 3;
+      }
       book.games[0] = w;
       book.last = 0;
       await writeKingdoms(book);
-    });
+    }, epic);
     await page.reload();
     await page
       .getByRole("button", { name: /^Continue ·/ })
@@ -101,7 +108,7 @@ try {
       .click();
   }
   await page.evaluate(() => (window.start = performance.now()));
-  await click(town ? "Explore in 3D" : "Challenge the court");
+  await click(town || epic ? "Explore in 3D" : "Challenge the court");
   const canvas = page.locator(".valleyWindow canvas[data-valley=ready]");
   await canvas.waitFor({ timeout: 30000 });
   console.log(
@@ -140,7 +147,21 @@ try {
     };
   }
   const rows = [];
-  if (town) {
+  if (epic) {
+    rows.push(await sample("Epic river"));
+    await page.getByRole("button", { name: /Diplomacy · 6/ }).click();
+    await page.locator(".embassies .keepTerms").first().waitFor();
+    rows.push(await sample("Diplomacy"));
+    await click("Back to map");
+    await canvas.waitFor();
+    rows.push(await sample("Resumed"));
+    if (rows[2].bufferMiB > rows[0].bufferMiB + 0.1)
+      throw Error("Returning from Diplomacy reallocated valley buffers");
+    if (!rows[0].frames || rows[1].frames || !rows[2].frames)
+      throw Error(
+        "Valley should stop drawing in Diplomacy and resume on return",
+      );
+  } else if (town) {
     for (const [stage, ready] of [
       ["intact", 0],
       ["ruins", 5],

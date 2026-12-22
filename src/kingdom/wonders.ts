@@ -96,8 +96,12 @@ function convoys(w: World, s: number) {
   return supplyLines(w, s, (id) => blocked(w, s, id));
 }
 
+function openRiver(w: World, id: number) {
+  return frontierEstate(w, id) && !barred(w, 0, id) && !barred(w, 1, id);
+}
+
 export const courtCost = { day: 57, gold: 3000, wins: 12, lands: 6 };
-export function courtPlan(w: World, side: number) {
+export function courtEligibility(w: World, side: number) {
   const lord = w.sides[side];
   if (
     !w.grand ||
@@ -123,17 +127,18 @@ export function courtPlan(w: World, side: number) {
     !w.wonder &&
     !w.pending &&
     w.winner === undefined;
+  return { lands, enough, free, ready };
+}
+
+export function courtPlan(w: World, side: number) {
+  const bid = courtEligibility(w, side);
+  if (!bid) return;
   const estates = w.map.flatMap((v, i) =>
-    v.owner === side &&
-    frontierEstate(w, i) &&
-    !barred(w, 0, i) &&
-    !barred(w, 1, i)
-      ? [i]
-      : [],
+    v.owner === side && openRiver(w, i) ? [i] : [],
   );
   const lines = estates.length ? convoys(w, side) : undefined;
   const plots = estates.filter((at) => lines?.linked.has(at));
-  return { lands, enough, free, ready, estates, plots, lines };
+  return { ...bid, estates, plots, lines };
 }
 
 export function courtBid(w: World, side: number) {
@@ -154,8 +159,12 @@ export function courtBid(w: World, side: number) {
 
 // The court knows its own holdings and the roads between them. Use
 // the same least-obstruction route as the two main rulers.
-export function courtRelief(w: World, side: number, at: number) {
-  const lines = convoys(w, side);
+export function courtRelief(
+  w: World,
+  side: number,
+  at: number,
+  lines = convoys(w, side),
+) {
   if (lines.linked.has(at)) return;
   const known = new Set(w.sides[side].seen);
   for (const [id, v] of w.map.entries())
@@ -164,6 +173,26 @@ export function courtRelief(w: World, side: number, at: number) {
       for (const j of v.links) known.add(j);
     }
   return repairRoad(w, side, at, lines, known, (i) => blocked(w, side, i))?.at;
+}
+
+// A capture on this bank can extend an open convoy by one road. A
+// cross-river link may still need a watch cleared or a winter pass to open.
+// Do not use distant unit positions to select a future building site.
+export function riverApproaches(
+  w: World,
+  side: number,
+  lines = convoys(w, side),
+) {
+  const close = new Set<number>(),
+    other = new Set<number>();
+  for (const [at, v] of w.map.entries()) {
+    if (v.owner === side || !openRiver(w, at)) continue;
+    const reachable =
+      lines.linked.has(at) ||
+      v.links.some((id) => lines.linked.has(id) && w.map[id].x > 7 === v.x > 7);
+    (reachable ? close : other).add(at);
+  }
+  return { close, other };
 }
 
 export function wonderCut(w: World) {

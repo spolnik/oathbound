@@ -17,6 +17,7 @@ import {
   type World,
 } from "../src/kingdom/world";
 import { campaign, home } from "../src/kingdom/realms";
+import * as river from "../src/kingdom/wonders";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { landmarks, reputation, updateBorders } from "../src/kingdom/renown";
 import { selectArmy, armies } from "../src/kingdom/armies";
@@ -107,6 +108,58 @@ function prepareWest(w: World) {
         }
       }
   applyOutfit(save, freeOrders);
+}
+// Sample each court as it actually gets to decide, after income but before
+// training. A snapshot only at day's end misses projects lost that turn.
+function watchBids(w: World) {
+  const bid = river.courtBid;
+  const report = {
+    days: 0,
+    occupied: 0,
+    treaty: 0,
+    poor: 0,
+    land: 0,
+    wins: 0,
+    ready: 0,
+    noEstate: 0,
+    isolated: 0,
+    starts: [] as { side: number; at: number; day: number; lost?: number }[],
+  };
+  let live: (typeof report.starts)[number] | undefined;
+  function check() {
+    if (live && (w.wonder?.side !== live.side || w.wonder.at !== live.at)) {
+      live.lost = w.day;
+      live = undefined;
+    }
+  }
+  const spy = vi.spyOn(river, "courtBid").mockImplementation((world, side) => {
+    if (world !== w || w.day < river.courtCost.day || !river.wonderWar(w))
+      return bid(world, side);
+    check();
+    const plan = river.courtPlan(w, side);
+    if (!plan) return bid(world, side);
+    report.days++;
+    if (w.wonder) report.occupied++;
+    else if (!plan.free) report.treaty++;
+    else {
+      const p = w.sides[side];
+      if (p.save.gold < river.courtCost.gold) report.poor++;
+      if (p.wins < river.courtCost.wins) report.wins++;
+      if (plan.lands < river.courtCost.lands) report.land++;
+      if (plan.ready) {
+        report.ready++;
+        if (!plan.estates.length) report.noEstate++;
+        else if (!plan.plots.length) report.isolated++;
+      }
+    }
+    const started = bid(world, side);
+    if (started) {
+      live = { side, at: w.wonder!.at, day: w.day };
+      report.starts.push(live);
+    }
+    return started;
+  });
+  return { report, check, close: () => spy.mockRestore() };
 }
 function west(w: World) {
   const p = w.sides[0],
@@ -308,17 +361,29 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
             const rng = vi
               .spyOn(Math, "random")
               .mockImplementation(randomFor(1320 + chapter + sample * 127));
+            let bids: ReturnType<typeof watchBids> | undefined;
             try {
               const seed = process.env.WAR_MAP || "Irongate";
-              const w = newCampaign(chapter, size, false, seed);
+              const victory = process.env.WAR_EPIC ?? "keeps";
+              if (victory !== "story" && victory !== "keeps")
+                throw Error("Use WAR_EPIC=story or keeps");
+              const w = newCampaign(chapter, size, false, seed, victory);
+              if (size === "epic")
+                expect(river.wonderWar(w)).toBe(victory === "story");
+              if (w.grand && river.wonderWar(w)) bids = watchBids(w);
               const claimants = new Set<number>();
               const play = west(w);
               let scores;
               for (let i = 0; i < 240 && w.winner === undefined; i++) {
                 scores = play();
+                bids?.check();
                 if (w.wonder) claimants.add(w.wonder.side);
               }
               observe();
+              if (bids) {
+                const b = bids.report;
+                expect(b.ready).toBe(b.noEstate + b.isolated + b.starts.length);
+              }
               const rulers = w.renown?.map((r) => ({
                 regions: r.opened,
                 rep: reputation(r),
@@ -336,6 +401,12 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
                   bellEnding: w.bells?.ending,
                   lights: w.bells && Object.keys(w.bells.fires).length,
                   verses: w.bells && learned(w).size,
+                  victory: w.marches
+                    ? "keeps"
+                    : river.wonderWar(w)
+                      ? "wonder"
+                      : "campaign",
+                  bids: bids?.report,
                   frontierWinner: w.marches?.winner,
                   claimants: [...claimants],
                   wonderVictory: !!w.wonder?.complete,
@@ -359,6 +430,7 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
               expect(count).toBeGreaterThan(0);
               expect(boards).toEqual(tactical ? count : 0);
             } finally {
+              bids?.close();
               rng.mockRestore();
             }
           }

@@ -1,6 +1,12 @@
 import { Crown, Handshake, Shield, Swords, MapPin } from "lucide-react";
 import { Face } from "../ui";
-import { courtCost, courtPlan, wonderOf, wonderCut } from "./wonders";
+import {
+  wonderWar,
+  courtCost,
+  courtPlan,
+  wonderOf,
+  wonderCut,
+} from "./wonders";
 import { houses } from "./economy";
 import {
   seatOf,
@@ -39,7 +45,9 @@ export function DiplomacyPanel({
       <p>
         {w.mandate?.path === "accord"
           ? "Allied houses holding western seats count toward your accord."
-          : "Take " + nameOf(w, 1) + " to win the campaign."}{" "}
+          : wonderWar(w)
+            ? "Win the campaign or supply a river wonder for seven dawns."
+            : "Take " + nameOf(w, 1) + " to win the campaign."}{" "}
         The story rival can agree to a truce. Defeat any other house at its
         capital to dissolve its realm.
       </p>
@@ -141,9 +149,11 @@ export function DiplomacyPanel({
                           <br />
                           {!bid.free
                             ? "A treaty with a crown prevents a bid."
-                            : !bid.plots.length
-                              ? "Needs a supplied river estate open to both crowns."
-                              : "River estate secured."}{" "}
+                            : !bid.estates.length
+                              ? "Needs a river estate open to both crowns."
+                              : !bid.plots.length
+                                ? "River estate held. Supply road cut."
+                                : "River estate secured."}{" "}
                           From day {courtCost.day}, a bid means war with both
                           crowns for seven supplied dawns.
                         </p>
