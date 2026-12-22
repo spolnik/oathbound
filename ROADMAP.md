@@ -471,7 +471,7 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Review recovery and roaming dragons on additional seeds. Check the rival’s five wins in six Fairwater campaigns using other western openings. Check frame timing and battle entry on physical phones. Trace remaining long intervals in 4× Auto on both renderers.
+- [ ] Phase 30 · Review recovery and roaming dragons on additional seeds. Check the rival’s five wins in six Fairwater campaigns using other western openings. Check frame timing and battle entry on physical phones. After the [status badge change](docs/visual-quality.md#status-badges-on-narrow-screens), trace the remaining 83 ms gap in round six of Ashwing’s 4× Auto replay on the narrow layout.
 - [ ] Phase 31 · Test longer marches under changing weather and blockades. Check multiple simultaneous caravans and physical device performance.
 - [ ] Phase 32 · Investigate the 45–4 player advantage on Ironhold, 43–6 on Copperhall and 4–45 on Starfall. Check which conditions led to the day 57 independent frontier victory on Irongate IV. Extend the court bid study to new Epic seeds and openings. Compare openings, order spending and research choices. Replay the [Classic trials](docs/five-expansions.md#faction-trials) with other player strategies and map seeds. Check difficulty with players.
 

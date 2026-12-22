@@ -254,14 +254,16 @@
   border-radius: 4px;
   box-shadow: 0 1px 3px #000b;
 }
+/* These small badges first appear during a hit. Solid fills avoid a
+   first-use gradient raster stall on narrow battle layouts. */
 .effects .burn {
   border: 1px solid #ff9345;
-  background: linear-gradient(#8a270e, #39130c);
+  background: #642110;
   color: #ffe0a2;
 }
 .effects .taunt {
   border: 1px solid #86dfff;
-  background: linear-gradient(#15628c, #09243f);
+  background: #105177;
   color: #d5faff;
 }
 .unitHud {
@@ -633,17 +635,17 @@ button.autoBattle[aria-checked="true"] i {
 .effects .positive,
 .effects .negative:not(.burn) {
   color: #b6ffeb;
-  background: linear-gradient(#185848, #092923);
+  background: #104335;
   border: 1px solid #60dab6;
 }
 .effects .negative:not(.burn) {
   color: #ffd4c5;
-  background: linear-gradient(#942934, #441922);
+  background: #71212c;
   border-color: #ff8c78;
 }
 .effects .poison.negative {
   color: #dfff99;
-  background: linear-gradient(#486720, #1b310d);
+  background: #324a16;
   border-color: #b2e95b;
 }
 .effects {
@@ -826,7 +828,7 @@ button.autoBattle[aria-checked="true"] i {
   box-shadow: 1px 0 white;
 }
 .effects .control {
-  background: linear-gradient(#743cae, #35165e);
+  background: #512981;
   border: 1px solid #d5a4ff;
   color: #f5ddff;
 }

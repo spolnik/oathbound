@@ -245,3 +245,14 @@ With the development server running on port 5181, run the two commands sequentia
 node scripts/profile-cavalry.mjs Balanced 1366 840 --seed=0
 node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0
 ```
+
+#### Status badges on narrow screens
+
+In desktop Edge at 390 × 844 on Performance, both fights paused during the first round. Three seed 0 replays of each fight put the longest intervals at 116.7–116.9 ms during Stonebridge Wall and 100.0–100.1 ms during Shield Bash. The browser trace showed GPU raster work. Hiding only the SVGs or removing shadows left the long cavalry pause. Using solid backgrounds for the small status badges let us keep the icons, outlines, stack counts and descriptions.
+
+| 4× Auto, seed 0, after the badge change | p95 | Longest | Gaps over 50 ms |
+| --- | ---: | ---: | ---: |
+| WebGL 2 cavalry | 16.8 ms | 33.3 ms | 0 |
+| WebGPU Ashwing | 16.8 ms | 83.3 ms | 1 |
+
+One full replay per fight after the change. Ashwing's longest remaining interval occurred in round six during Stonebridge Wall. Check the first presentation of each effect and time to first order on a real phone. To repeat the desktop test, substitute `Performance 390 844` for `Balanced 1366 840` in the commands above.
