@@ -1,9 +1,11 @@
 import { reactions } from "./reactions";
+import { attackGuide } from "./reach";
 import { hexName } from "./vault";
 import { VaultBoard } from "./VaultBoard";
 import "./vault.css";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
+  LockKeyhole,
   Swords,
   Camera,
   Crosshair,
@@ -17,7 +19,7 @@ import {
 } from "lucide-react";
 import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
-import { code, scenery } from "./game";
+import { code, scenery, roles } from "./game";
 import type { Frame, LiveBattle } from "./combat";
 
 import { Effects, BattleEffects } from "./BattleEffects";
@@ -34,6 +36,7 @@ import {
   stopVoice,
 } from "./music";
 import "./battle.css";
+import "./reach.css";
 
 const actionKey = "oathbound.actionCamera";
 const speedKey = "oathbound.battleSpeed";
@@ -153,7 +156,14 @@ export function Battle({
   const reactionHint = preview?.length
     ? [...new Set(preview.map((e) => reactions[e.kind][0]))].join(" · ")
     : undefined;
-  const eligible = (i: number) => !moving && option?.targets.includes(i);
+  const [pinned, pin] = useState(-1);
+  const eligible = (i: number) => option?.targets.includes(i);
+  const inspectable = (i: number) =>
+    !!turn &&
+    !option?.skill.healing &&
+    i >= 4 &&
+    !!state.hp[i] &&
+    present(i, frame.wave);
   const [focus, setFocus] = useState(-1);
   function canFocus(i: number) {
     return auto && i >= 4 && !!state.hp[i] && present(i, frame.wave);
@@ -163,12 +173,21 @@ export function Battle({
       setFocus((current) => (current === target ? -1 : target));
       return;
     }
-    if (!turn || turn !== fight.turn || !eligible(target)) return;
+    if (!turn || turn !== fight.turn) return;
+    if (!eligible(target)) {
+      if (inspectable(target)) {
+        pin(target);
+        hoverUnit(-1);
+        if (turn.moves?.length) setMotion(true);
+      }
+      return;
+    }
     commitOrder({ skill: skillIndex, target });
   }
   function commitOrder(order: Parameters<LiveBattle["advance"]>[0]) {
     if (!turn || turn !== fight.turn) return;
     fight.advance(order);
+    pin(-1);
     setMotion(undefined);
     hoverUnit(-1);
     const c = clock.current;
@@ -178,7 +197,10 @@ export function Battle({
   }
   const pointAt = useEffectEvent((slot: number, cast: boolean) => {
     if (cast) issue(slot);
-    else hoverUnit(eligible(slot) || canFocus(slot) ? slot : -1);
+    else
+      hoverUnit(
+        eligible(slot) || canFocus(slot) || inspectable(slot) ? slot : -1,
+      );
   });
   const canvas = useRef<HTMLCanvasElement>(null);
   const [classic, switchView] = useState(false);
@@ -241,6 +263,37 @@ export function Battle({
   const clock = useRef({ step, p: step === fight.openingStep ? 1 : 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
+  const guides = ids.map((_, i) =>
+    turn && state.vault && inspectable(i)
+      ? attackGuide(state.vault, turn, roles[ids[turn.actor]], skillIndex, i)
+      : undefined,
+  );
+  const examining = inspectable(hover) ? hover : pinned;
+  const guide = guides[examining];
+  const rangeLabel = guides.find(Boolean)?.label;
+  const highlight = guides[pinned]?.tiles;
+  const taunter = turn?.taunting.find((i) => i >= 4 && eligible(i));
+  const blockedHint =
+    examining >= 4 && inspectable(examining) && !eligible(examining)
+      ? !guide
+        ? taunter !== undefined
+          ? "Taunt · Attack " + fighterName(ids, taunter)
+          : "Defeat the front line first"
+        : guide.reason === "Taunted" && taunter !== undefined
+          ? "Taunt · Attack " + fighterName(ids, taunter)
+          : guide.reason + " · " + guide.away + " away"
+      : undefined;
+  const nextStep = guide?.tiles.length
+    ? examining === pinned
+      ? "Move to a gold star, then attack"
+      : "Tap to show attack positions"
+    : !turn?.moves?.length
+      ? option?.targets.length
+        ? "Choose a lit target"
+        : "No move left · " +
+          (turn?.watch ? "Watch" : "Brace") +
+          " or use support"
+      : "Cannot reach this turn · Advance";
   const focused = canFocus(focus) ? focus : -1;
   useEffect(() => {
     if (focused === -1) setFocus(-1);
@@ -252,7 +305,17 @@ export function Battle({
     lens.current = { diagonal, zoom, action };
     const c = clock.current;
     scene.current?.draw(c.step, c.p, c.t, lens.current);
-  }, [diagonal, zoom, action, focused, moving, turn]);
+  }, [
+    diagonal,
+    zoom,
+    action,
+    focused,
+    moving,
+    turn,
+    pinned,
+    skillIndex,
+    examining,
+  ]);
   useEffect(() => {
     if (classic) return;
     let disposed = false;
@@ -379,6 +442,7 @@ export function Battle({
           if (!auto) {
             c.p = 1;
             selectSkill(0);
+            pin(-1);
             setMotion(undefined);
             hoverUnit(-1);
             wait(true);
@@ -415,11 +479,31 @@ export function Battle({
     (eligible(i) &&
       (option?.skill.group || option?.targets.length === 1 || i === hover));
   function targetButton(i: number) {
-    if (!eligible(i) && !canFocus(i)) return null;
+    if (!eligible(i) && !canFocus(i) && !inspectable(i)) return null;
     return (
       <button
         className="pickTarget"
-        aria-label={(auto ? "Focus " : "Target ") + fighterName(ids, i)}
+        aria-label={
+          (auto ? "Focus " : eligible(i) ? "Target " : "Inspect ") +
+          fighterName(ids, i)
+        }
+        aria-description={
+          guides[i]
+            ? guides[i].reason +
+              " · " +
+              guides[i].away +
+              " away · " +
+              guides[i].label
+            : undefined
+        }
+        data-range={
+          guides[i]?.ready
+            ? "ready"
+            : inspectable(i) && !eligible(i)
+              ? "blocked"
+              : undefined
+        }
+        data-pinned={pinned === i}
         aria-pressed={auto ? i === focused : undefined}
         title={
           auto
@@ -723,6 +807,11 @@ export function Battle({
         <VaultBoard
           turn={turn}
           board={state.vault}
+          highlight={highlight}
+          target={(i) => issue(i)}
+          units={ids.map(
+            (_, i) => !!state.hp[i] && (inspectable(i) || !!eligible(i)),
+          )}
           ids={ids}
           move={(walk) => commitOrder({ walk })}
           classic
@@ -738,13 +827,21 @@ export function Battle({
             ref={canvas}
             aria-label="3D battlefield"
             data-auto={auto}
-            data-focus={focused >= 0 ? focused : undefined}
+            data-focus={
+              focused >= 0
+                ? focused
+                : examining >= 4 && inspectable(examining)
+                  ? examining
+                  : undefined
+            }
             data-camera={diagonal ? "diagonal" : "overhead"}
             data-zoom={zoom}
           />
 
           {moving && turn && state.vault && (
             <VaultBoard
+              key={pinned + "-" + skillIndex}
+              highlight={highlight}
               turn={turn}
               board={state.vault}
               ids={ids}
@@ -768,7 +865,19 @@ export function Battle({
               hidden={!state.hp[i] || !present(i, frame.wave)}
             >
               {effects(i)}
-
+              {guides[i] && (
+                <span
+                  className="reachBadge"
+                  data-reachable={guides[i].ready}
+                  data-pinned={i === examining}
+                  onClick={() => issue(i)}
+                  onPointerEnter={() => hoverUnit(i)}
+                  onPointerLeave={() => hoverUnit(-1)}
+                >
+                  {guides[i].ready ? <Crosshair /> : <LockKeyhole />}
+                  {guides[i].away}
+                </span>
+              )}
               <HealthBar
                 shield={shieldHP(state.statuses[i])}
                 hp={state.hp[i]}
@@ -800,6 +909,7 @@ export function Battle({
           <div className="orderHeader">
             <small>Round {turn.round}</small>
             <h2 aria-live="polite">{fighterName(ids, turn.actor)}</h2>
+            {rangeLabel && <span className="rangeLabel">{rangeLabel}</span>}
           </div>
           <SkillWheel
             key={turn.actor + "-" + turn.round + "-" + step}
@@ -810,24 +920,51 @@ export function Battle({
             selected={skillIndex}
             select={(i) => {
               hoverUnit(-1);
+              pin(-1);
               setMotion(false);
               selectSkill(i);
             }}
-            march={() => setMotion(!moving)}
+            march={() => {
+              pin(-1);
+              selectSkill(0);
+              setMotion(!moving);
+            }}
             brace={() => commitOrder({ guard: true })}
           />
           <div className="aimGroup">
-            <strong>{moving ? "Choose footing" : option.skill.name}</strong>
+            <strong data-blocked={!!blockedHint}>
+              {blockedHint ??
+                (moving
+                  ? option.targets.length
+                    ? "Move or attack"
+                    : "Out of range"
+                  : option.skill.name)}
+            </strong>
             <div className="aimHint" aria-live="polite">
               <Crosshair size={17} />
-              {moving ? (
-                state.vault?.line?.water.length ? (
-                  "ϟ Charge  ·  ≋ Water"
+              {blockedHint ? (
+                guide ? (
+                  nextStep
                 ) : (
-                  "Tap a safe hex"
+                  fighterName(ids, examining)
                 )
-              ) : reactionHint ? (
+              ) : reactionHint && !moving ? (
                 <span className="reactionHint">{reactionHint}</span>
+              ) : guide?.ready ? (
+                "Attack " +
+                fighterName(ids, examining) +
+                " · " +
+                guide.away +
+                " away"
+              ) : moving ? (
+                option.targets.length ? (
+                  "Tap a lit enemy or a hex"
+                ) : turn.firing?.length ||
+                  guides.some((g) => g?.tiles.length) ? (
+                  "Move to a gold star to attack"
+                ) : (
+                  "No target in reach · Advance"
+                )
               ) : turn.moves &&
                 !option.targets.length &&
                 !option.skill.healing ? (
@@ -877,8 +1014,8 @@ export function Battle({
           <div className="holdHint">
             {moving
               ? turn.threats?.length
-                ? "✦ In reach  ·  ! Overwatch"
-                : "✦ In reach  ·  ↑ High ground  ·  ◇ Cover"
+                ? "✦ Attack from here  ·  ! Overwatch"
+                : "✦ Attack from here  ·  • Move only  ·  ! Danger"
               : "Hold a skill to inspect"}
           </div>
         </section>

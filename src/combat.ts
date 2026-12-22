@@ -1615,6 +1615,7 @@ export function createBattle(
                       routes,
                       exposed,
                       order && "focus" in order ? order.focus : undefined,
+                      hp,
                     )
                   : autoStep(chamber, actor, role, routes)
                 : -1;

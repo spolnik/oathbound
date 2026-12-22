@@ -349,9 +349,12 @@ export function battlefield(
         slot = -1;
       rigs.forEach(({ unit, shadow }, i) => {
         if (!living[i] || !unit.root.visible) return;
-        const hit = ray
-          .intersectObject(unit.root, true)
-          .find((h) => h.object !== shadow && h.object.visible);
+        const hit = ray.intersectObject(unit.root, true).find(({ object }) => {
+          if (object === shadow) return false;
+          for (let node: T.Object3D | null = object; node; node = node.parent)
+            if (!node.visible) return false;
+          return true;
+        });
         if (hit && hit.distance < nearest) {
           nearest = hit.distance;
           slot = i;
@@ -481,10 +484,8 @@ export function battlefield(
   ) {
     deciding = p === 1 && !!fight.turn;
     redraw = () => draw(step, p, time, lens);
-    if (!lens.zoom) {
-      panX = panY = 0;
-      drag = undefined;
-    }
+    // The animation loop must never cancel a press between down and up.
+    if (!lens.zoom) panX = panY = 0;
     const previous = fight.frames[Math.max(0, step - 1)];
     const frame = fight.frames[step],
       actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;

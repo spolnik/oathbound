@@ -1,5 +1,6 @@
 import type { setup } from "./kingdom/tactics";
 import {
+  attackRange,
   neighbors,
   hexes,
   blocked,
@@ -72,7 +73,7 @@ export function sight(board: Vault, from: number, to: number, role: string) {
   const d = distance(from, to);
   if (meleeRole(role)) return d === 1;
   return (
-    d <= (board.line!.heights.includes(from) ? 6 : 5) &&
+    d <= attackRange(board.line, from, role) &&
     !board.basalt.some((c) => intersects(from, to, c))
   );
 }
@@ -111,22 +112,43 @@ export function maneuver(
   paths: Map<number, number[]>,
   foes: number[],
   focus?: number,
+  hp?: number[],
 ) {
   // Multi-source flood from legal firing positions. Straight-line distance
   // can strand a melee unit behind the central ridge for the whole duel.
+  const reserved = new Set(board.positions);
   const approach = new Map<number, number>();
-  const occupied = new Set(board.positions);
-  occupied.delete(board.positions[actor]);
-  for (const cell of hexes) {
-    if (occupied.has(cell) || blocked(board, cell)) continue;
-    if (foes.some((i) => sight(board, cell, board.positions[i], role)))
-      approach.set(cell, 0);
-  }
-  for (const [at, n] of approach)
-    for (const step of neighbors[at]) {
-      if (!approach.has(step) && !occupied.has(step) && !blocked(board, step))
-        approach.set(step, n + 1);
+  const contact = (cell: number) =>
+    foes.some((i) => distance(cell, board.positions[i]) === 1);
+  // Match paths(): dead units reserve their own tile but allow passage
+  // unless enemy contact ends the walk. If allies seal the only pass,
+  // advance to their backs so the opening is usable when they vacate.
+  for (const queue of [false, true]) {
+    const occupied = new Set(
+      board.positions.filter((c, i) =>
+        hp && !hp[i] ? contact(c) : !queue || foes.includes(i),
+      ),
+    );
+    occupied.delete(board.positions[actor]);
+    approach.clear();
+    for (const cell of hexes) {
+      if (
+        (reserved.has(cell) &&
+          cell !== board.positions[actor] &&
+          (!queue || occupied.has(cell))) ||
+        blocked(board, cell)
+      )
+        continue;
+      if (foes.some((i) => sight(board, cell, board.positions[i], role)))
+        approach.set(cell, 0);
     }
+    for (const [at, n] of approach)
+      for (const step of neighbors[at]) {
+        if (!approach.has(step) && !occupied.has(step) && !blocked(board, step))
+          approach.set(step, n + 1);
+      }
+    if (approach.has(board.positions[actor])) break;
+  }
   const conduct = foes.filter((i) =>
     board.line!.water.includes(board.positions[i]),
   );

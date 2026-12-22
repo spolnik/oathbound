@@ -124,8 +124,16 @@ export function cover(v: Vault, cell: number) {
   if (v.line) return v.basalt.some((b) => distance(cell, b) === 1);
   return v.basalt.some((b) => distance(cell, b) === 1 && col(b) > col(cell));
 }
+export function attackRange(
+  line: BattleLine | undefined,
+  from: number,
+  role: string,
+) {
+  if (!line) return meleeRole(role) ? 2 : 7;
+  return meleeRole(role) ? 1 : line.heights.includes(from) ? 6 : 5;
+}
 export function reaches(cell: number, role: string) {
-  return distance(cell, roost) <= (meleeRole(role) ? 2 : 7);
+  return distance(cell, roost) <= attackRange(undefined, cell, role);
 }
 export function autoStep(
   v: Vault,

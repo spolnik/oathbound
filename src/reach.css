@@ -1,0 +1,96 @@
+.rangeLabel {
+  display: block;
+  color: #a4ecfa;
+  font: 600 13px/1.26 Inter;
+  white-space: nowrap;
+}
+.aimGroup strong[data-blocked="true"] {
+  color: #ffb18e;
+}
+.unitHud:has(.reachBadge):not([hidden]) {
+  display: flex;
+  align-items: center;
+  height: 12px;
+}
+.unitHud .reachBadge + .hpStrip {
+  flex: 1;
+  min-width: 0;
+}
+.unitHud .reachBadge {
+  order: 1;
+  margin-right: -5px;
+  margin-left: 1px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 14px;
+  background: #14161ef7;
+  color: #ddd6cf;
+  box-shadow: 0 2px 5px #000b;
+  border: 1px solid #938884;
+  font: 700 12px/1 Inter;
+  pointer-events: auto;
+  cursor: help;
+}
+.reachBadge svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.unitHud .reachBadge[data-reachable="true"] {
+  color: #2b1605;
+  background: linear-gradient(#fff4c2, #ffc052);
+  border-color: #fff1b1;
+  box-shadow:
+    0 0 0 1px #45230b,
+    0 0 10px #ffae2280;
+  cursor: crosshair;
+}
+.unitHud .reachBadge[data-pinned="true"] {
+  outline: 2px solid white;
+}
+.fighter .pickTarget[data-range="ready"] {
+  border: 1px solid #e8b260;
+  background: linear-gradient(90deg, transparent 50%, #e8b26013);
+}
+.fighter .pickTarget[data-range="blocked"] {
+  border: 1px solid #8c86854a;
+  cursor: help;
+}
+.fighter .pickTarget[data-pinned="true"] {
+  outline: 2px solid #ff985e;
+}
+.hexFallback
+  .hexTarget[data-reach="true"]:enabled:not([data-rival="true"]):not(
+    [data-active="true"]
+  ) {
+  background: #ffe5a0;
+  color: #ffe5a0;
+}
+.hexFallback
+  .hexTarget[data-reach="true"]:enabled:not([data-rival="true"]):not(
+    [data-active="true"]
+  ):not([data-danger="true"]):before {
+  background: #82541a;
+}
+@media (max-width: 850px) {
+  .rangeLabel {
+    font-size: 10px;
+  }
+  .unitHud .reachBadge {
+    font-size: 10px;
+    gap: 1px;
+    padding: 2px 3px;
+    margin-right: -3px;
+  }
+  .reachBadge svg {
+    width: 11px;
+    height: 11px;
+  }
+  .commandHUD:has(.rangeLabel) .orderHeader small {
+    display: none;
+  }
+}

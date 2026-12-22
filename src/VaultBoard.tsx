@@ -17,12 +17,18 @@ export function VaultBoard({
   ids,
   turn,
   move,
+  highlight,
+  target,
+  units,
   classic,
 }: {
   board: Vault;
   ids: number[];
   turn: Turn;
   move: (cell: number) => void;
+  highlight?: number[];
+  target?: (i: number) => void;
+  units?: boolean[];
   classic: boolean;
 }) {
   const role = roles[ids[turn.actor]];
@@ -37,7 +43,10 @@ export function VaultBoard({
         const to = turn.moves?.includes(cell);
         if (!classic && !to) return null;
         const red = turn.threats?.includes(cell) ?? board.danger.includes(cell);
-        const reach = turn.firing?.includes(cell) ?? reaches(cell, role),
+        const reach =
+            highlight?.includes(cell) ??
+            turn.firing?.includes(cell) ??
+            reaches(cell, role),
           oil = board.oil.includes(cell),
           high = (board.line?.heights ?? ridges).includes(cell),
           shelter = cover(board, cell);
@@ -71,6 +80,7 @@ export function VaultBoard({
           .filter(Boolean)
           .join(" · ");
         const unit = board.positions.indexOf(cell);
+        const canPick = !!units?.[unit];
         const icon =
           !board.line && cell === roost
             ? "♛"
@@ -117,10 +127,12 @@ export function VaultBoard({
             data-active={unit === turn.actor}
             data-rival={!!board.line && unit >= 4}
             data-watch={board.line?.watching[unit]}
-            disabled={!to}
+            disabled={!to && !canPick}
             title={label}
-            aria-label={(to ? "Move to " : "") + label}
-            onClick={() => move(cell)}
+            aria-label={
+              (to ? "Move to " : canPick ? "Select unit at " : "") + label
+            }
+            onClick={() => (canPick ? target?.(unit) : move(cell))}
           >
             <span>{icon}</span>
           </button>

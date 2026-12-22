@@ -23,6 +23,7 @@ function paint(
   ctx: CanvasRenderingContext2D,
   v: Vault,
   steps: Map<number, string>,
+  firing: Set<number>,
   portrait: boolean,
 ) {
   ctx.clearRect(0, 0, 1536, 768);
@@ -76,6 +77,13 @@ function paint(
               ? "#e7b958aa"
               : "#f0dfc465";
     ctx.stroke();
+    if (firing.has(c)) {
+      ctx.fillStyle = red ? "#971d1766" : "#b9790bb3";
+      ctx.fill();
+      ctx.strokeStyle = red ? "#ff674c" : "#ffe19b";
+      ctx.lineWidth = 0.066;
+      ctx.stroke();
+    }
     if (wet) {
       ctx.save();
       ctx.clip();
@@ -211,6 +219,33 @@ function paint(
       }
     }
     if (portrait) ctx.rotate(Math.PI / 2);
+    if (firing.has(c)) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.33, 0, Math.PI * 2);
+      ctx.fillStyle = red ? "#720e0c" : "#3f2508";
+      ctx.fill();
+      ctx.strokeStyle = "#ffdc84";
+      ctx.lineWidth = 0.024;
+      ctx.stroke();
+      ctx.font = "bold .5px Georgia";
+      ctx.fillStyle = "#ffebae";
+      ctx.fillText("✦", 0, 0.04);
+      ctx.restore();
+      if (red || storm || sun || cover(v, c) || v.oil.includes(c)) {
+        ctx.font = "bold .34px Georgia";
+        ctx.fillStyle = "#fff";
+        ctx.shadowColor = "#000";
+        ctx.shadowBlur = 6;
+        ctx.fillText(
+          red ? "!" : storm ? "ϟ" : sun ? "↑" : cover(v, c) ? "◇" : "◆",
+          0.4,
+          -0.31,
+        );
+      }
+      ctx.restore();
+      continue;
+    }
     if (step) {
       ctx.font = "bold .44px Georgia";
       ctx.fillStyle = red ? "#ffcab1" : "#efefb8";
@@ -390,10 +425,15 @@ export function fractureField(
       rotated !== portrait
     ) {
       const steps = new Map<number, string>();
+      const firing = new Set<number>();
       overlay
         ?.querySelectorAll<HTMLButtonElement>("[data-cell]")
-        .forEach((b) => steps.set(Number(b.dataset.cell), b.textContent ?? ""));
-      paint(ctx, visible, steps, portrait);
+        .forEach((b) => {
+          const cell = Number(b.dataset.cell);
+          steps.set(cell, b.textContent ?? "");
+          if (b.dataset.reach === "true") firing.add(cell);
+        });
+      paint(ctx, visible, steps, firing, portrait);
       texture.needsUpdate = true;
       last = visible.line?.facing ?? visible.danger;
       outline = overlay;

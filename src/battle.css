@@ -318,6 +318,11 @@
   background: linear-gradient(#92ff79, #24bf46 38%, #087530 92%);
   box-shadow: inset 0 -1px 0 #46e36b99;
 }
+.hostile .hpFill,
+.enemy .hpFill {
+  background: linear-gradient(#ffab82, #eb5141 38%, #a4222f 92%);
+  box-shadow: inset 0 -1px 0 #ff776688;
+}
 .hpTicks i {
   width: 1px;
   position: absolute;
