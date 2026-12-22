@@ -392,6 +392,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Hosted graphics · Keep verified artwork and models on device as they load. Graphics offers separate downloads for both sets. Interrupted battles and landscapes can retry without reloading saves. Verified 811 tests, 19 loading and graphics scenarios and a production build. Run `node scripts/check-art-cache.mjs` after building to exercise corruption, partial responses and a second siege with zero repeat model requests ([6fc9fdd](https://github.com/spolnik/oathbound/commit/6fc9fdd)).
 
+- [x] Phase 30 · [Ride of the Vanguard](docs/five-expansions.md#ride-of-the-vanguard). Nearby companies can charge or heal along a column. Brace to protect the knights behind you. Verified 816 tests, a production build and nine browser scenarios including portrait orders, desktop and narrow controls. In 200 Auto trials, the player won 173 with no round limits. All 600 arrivals were charges in this healthy starting party. Wounded parties selected relief in targeted tests ([166a236](https://github.com/spolnik/oathbound/commit/166a236)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -399,7 +401,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Cavalry charges and reinforcements. Show the charge lane, let defenders brace and preview when reserves enter. Verify manual and Auto decisions.
+- [ ] Phase 30 · Compare Grand and Epic campaign outcomes with and without tactical battles. Check recovery and reinforcement choices in prolonged wars, roaming dragon difficulty and when Auto chooses relief. Review Arena and Tower coverage.
 
 ## Next
 
