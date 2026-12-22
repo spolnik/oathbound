@@ -1,5 +1,7 @@
 import { test, expect } from "vitest";
-import { cues, synth } from "../src/battleAudio";
+import { cues, synth, finishingBlow } from "../src/battleAudio";
+import { bankLength, envelope, sampleRate } from "../src/foley";
+import clips from "../src/foleyClips.json";
 import { kit } from "../src/abilities";
 
 test("weapon and worn material both shape a hit, independent of side", () => {
@@ -109,4 +111,30 @@ test("all synthesized effects are audible, finite and fade to silence", () => {
     ).toBe(true);
     expect(Math.abs(data.at(-1)!), name).toBeLessThan(0.001);
   }
+});
+
+test("each physical sound has three independent cuts with silent padding between them", () => {
+  let end = 0;
+  for (const takes of Object.values(clips)) {
+    expect(takes).toHaveLength(3);
+    for (const [offset, length] of takes) {
+      expect(offset).toBe(end);
+      expect(length).toBeGreaterThan(sampleRate * 0.12);
+      end = offset + length + 2048;
+    }
+  }
+  expect(end / sampleRate).toBe(bankLength);
+  for (const hit of [true, false]) {
+    expect(envelope(4, hit).tail).toBeLessThan(envelope(2, hit).tail);
+    expect(envelope(2, hit).tail).toBeLessThan(envelope(1, hit).tail);
+  }
+});
+test("drain cannot strike its own caster and a multi-kill only triggers one fall", () => {
+  const f = { actor: 0, change: [7, -10, -20], hp: [37, 0, 0] };
+  expect(cues([0, 14, 13], f, "impact").map((c) => c.slot)).toEqual([
+    1, 1, 2, 2,
+  ]);
+  expect(finishingBlow(f)).toBe(1);
+  expect(finishingBlow({ ...f, tick: "poison" })).toBeUndefined();
+  expect(finishingBlow({ ...f, hp: [37, 1, 3] })).toBeUndefined();
 });

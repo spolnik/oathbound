@@ -1,3 +1,4 @@
+import { foleyBank, envelope } from "./foley";
 import { phrase } from "./skillAudio";
 import type { Motif } from "./motifs";
 import type { Frame } from "./combat";
@@ -79,6 +80,16 @@ function weapon(id: number, frame: EventFrame): Weapon {
   }
 }
 
+export function finishingBlow(
+  frame: Pick<Frame, "hp" | "change" | "actor" | "tick" | "burnTick">,
+) {
+  if (frame.actor < 0 || frame.tick || frame.burnTick) return;
+  const target = frame.change.findIndex(
+    (delta, i) => delta < 0 && frame.hp[i] === 0 && i !== frame.actor,
+  );
+  return target >= 0 ? target : undefined;
+}
+
 export function cues(
   ids: number[],
   frame: EventFrame,
@@ -146,7 +157,9 @@ export function cues(
     if (id === flamus) start.push({ sound: "fire", slot: actor, level: 0.36 });
     return start;
   }
-  const slots = change.flatMap((v, i) => (v ? [i] : []));
+  const slots = change.flatMap((v, i) =>
+    (kind === "heal" ? v > 0 : v < 0) ? [i] : [],
+  );
   const omen: Cue[] = frame.hazard
     ? [
         {
@@ -444,7 +457,63 @@ export function battleMixer(
   const samples = new Map<Sample, AudioBuffer>();
   const playing = new Set<AudioBufferSourceNode>();
   const accents = new Map<number, AudioBuffer>();
-  function play(events: Cue[], theme?: Motif, actor = 0, hit = false) {
+  const bank = foleyBank(ctx);
+  // Compress only the weapons bus. A full board detonation should leave
+  // enough headroom for the score, narration and the next attack.
+  const bus = ctx.createDynamicsCompressor();
+  bus.threshold.value = -12;
+  bus.knee.value = 6;
+  bus.ratio.value = 5;
+  bus.attack.value = 0.003;
+  bus.release.value = 0.13;
+  bus.connect(master);
+  const reflections = ctx.createGain();
+  reflections.gain.value = 0.42;
+  bus.connect(reflections).connect(room);
+  function play(
+    events: Cue[],
+    theme?: Motif,
+    actor = 0,
+    hit = false,
+    speed = 1,
+    defeated?: number,
+  ) {
+    void bank.warm();
+    const env = envelope(speed, hit);
+    const now = ctx.currentTime;
+    function emit(
+      buffer: AudioBuffer,
+      slot: number,
+      level: number,
+      pitch: number,
+      offset = 0,
+      duration = buffer.duration,
+      delay = 0,
+    ) {
+      const node = ctx.createBufferSource(),
+        gain = ctx.createGain(),
+        pan = ctx.createStereoPanner();
+      const start = now + delay;
+      const length = Math.min(duration / pitch, env.tail);
+      node.buffer = buffer;
+      node.playbackRate.value = pitch;
+      const volume = 0.41 * level * env.level;
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.setValueAtTime(volume, start + length * 0.56);
+      gain.gain.linearRampToValueAtTime(0, start + length);
+      // A subtle spread across each line avoids pinning a volley to one ear.
+      pan.pan.value = (slot < 4 ? -0.24 : 0.24) + ((slot % 4) - 1.5) * 0.064;
+      node.connect(gain).connect(pan).connect(bus);
+      playing.add(node);
+      node.onended = () => {
+        playing.delete(node);
+        node.disconnect();
+        gain.disconnect();
+        pan.disconnect();
+      };
+      node.start(start, offset);
+      node.stop(start + length);
+    }
     if (theme) {
       const key = 2 * theme.key + Number(hit);
       let clip = accents.get(key);
@@ -455,9 +524,33 @@ export function battleMixer(
         if (accents.size >= 40) accents.delete(accents.keys().next().value!);
         accents.set(key, clip);
       }
-      emit(clip, actor, hit ? 0.83 : 0.55, 1);
+      emit(clip, actor, hit ? 0.28 : 0.19, 1);
     }
+    const contacts = new Map<number, number>();
     for (const { sound, slot, level } of events) {
+      const recorded = bank.take(sound);
+      const gear = ["plate", "mail", "cloth", "scales", "leather"].includes(
+        sound,
+      );
+      const paired = gear && contacts.has(slot);
+      if (!contacts.has(slot)) contacts.set(slot, Math.min(5, contacts.size));
+      const delay =
+        (hit ? contacts.get(slot)! * (speed >= 4 ? 0.005 : 0.012) : 0) +
+        (paired ? 0.009 : 0);
+      if (recorded) {
+        const { buffer, offset, duration } = recorded;
+        const weight = paired ? 0.55 : hit ? 1 : 0.74;
+        emit(
+          buffer,
+          slot,
+          level * weight,
+          0.955 + Math.random() * 0.078,
+          offset,
+          duration,
+          delay,
+        );
+        continue;
+      }
       let buffer = samples.get(sound);
       if (!buffer) {
         const data = synth(sound);
@@ -465,32 +558,33 @@ export function battleMixer(
         buffer.getChannelData(0).set(data);
         samples.set(sound, buffer);
       }
-      emit(buffer, slot, level, 0.94 + Math.random() * 0.12);
+      emit(
+        buffer,
+        slot,
+        level,
+        0.94 + Math.random() * 0.12,
+        0,
+        buffer.duration,
+        delay,
+      );
     }
-  }
-  function emit(
-    buffer: AudioBuffer,
-    slot: number,
-    level: number,
-    speed: number,
-  ) {
-    const node = ctx.createBufferSource(),
-      gain = ctx.createGain(),
-      pan = ctx.createStereoPanner();
-    node.buffer = buffer;
-    node.playbackRate.value = speed;
-    gain.gain.value = 0.38 * level;
-    pan.pan.value = slot < 4 ? -0.26 : 0.26;
-    node.connect(gain).connect(pan);
-    pan.connect(master);
-    pan.connect(room);
-    playing.add(node);
-    node.onended = () => playing.delete(node);
-    node.start();
+    if (defeated !== undefined) {
+      const fall = bank.take("fall");
+      if (fall)
+        emit(
+          fall.buffer,
+          defeated,
+          0.65,
+          0.92,
+          fall.offset,
+          fall.duration,
+          speed >= 4 ? 0.04 : 0.105,
+        );
+    }
   }
   function stop() {
     for (const node of playing) node.stop();
     playing.clear();
   }
-  return { play, stop };
+  return { play, stop, warm: bank.warm };
 }

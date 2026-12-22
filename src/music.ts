@@ -3,7 +3,7 @@ import type { Ground } from "./kingdom/land";
 import { vowAudio } from "./vowAudio";
 import { kit } from "./abilities";
 import { motif } from "./motifs";
-import { battleMixer, cues } from "./battleAudio";
+import { battleMixer, cues, finishingBlow } from "./battleAudio";
 import type { Frame } from "./combat";
 
 import { orchestralScore } from "./score";
@@ -23,6 +23,7 @@ let fighting = false;
 export function battleScore(on: boolean) {
   fighting = on;
   player?.battle(on);
+  if (on && volume) void player?.effects.warm();
 }
 function soundscape(ctx: AudioContext) {
   const gain = ctx.createGain();
@@ -130,6 +131,8 @@ function soundscape(ctx: AudioContext) {
     }
   }
   const timer = window.setInterval(schedule, 420);
+  const effects = battleMixer(ctx, gain, space);
+  if (fighting) void effects.warm();
   return {
     ctx,
     battle: score.battle,
@@ -147,7 +150,7 @@ function soundscape(ctx: AudioContext) {
     vows: vowAudio(ctx, gain, space, air, underscore),
     voices: voiceMixer(ctx, gain),
     hoof: hoofMixer(ctx, gain),
-    effects: battleMixer(ctx, gain, space),
+    effects,
     volume(value: number) {
       gain.gain.setTargetAtTime(value / 100, ctx.currentTime, 0.075);
     },
@@ -181,6 +184,8 @@ export function playBattleAudio(
     motif(ids[frame.actor], frame.skill),
     frame.actor,
     phase === "impact",
+    speed,
+    phase === "impact" ? finishingBlow(frame) : undefined,
   );
 }
 export function ceremonyCue(
