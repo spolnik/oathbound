@@ -384,6 +384,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · [Gear hunts](docs/five-expansions.md#gear-hunts). Fight through both guard waves and the final chamber on hexes in Grand and Epic. Dodge Whiteout, Soul tithe and Crucible. Ashwing’s Vault inferno hits everyone every third breath. Verified the production build, 761 tests and eight browser scenarios including reward persistence. Auto won all 600 borrowed-party practice runs. All 519 infernos hit every survivor ([615f469](https://github.com/spolnik/oathbound/commit/615f469)).
 
+- [x] Phase 30 · [The causeway](docs/five-expansions.md#the-causeway) and [full-board attacks](docs/five-expansions.md#full-board-attacks). Climb ladders, breach the gate, or order an extra volley at Grand and Epic strongholds in all six realms. All 26 legendary and mythical opponents now telegraph named attacks that reach every living knight. Verified 807 tests, 16 browser scenarios and a production build. Both sides won with manual orders and Auto. Neither the 400 Auto trials nor the 400 crew-order checks reached the round limit ([c0c1580](https://github.com/spolnik/oathbound/commit/c0c1580)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -391,13 +393,13 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Extend hex tactics to the causeway. Let troops climb battlements or breach a working gate, use siege engines and protect archers. Verify both armies can win with manual orders and Auto.
+- [ ] Phase 30 · Bring roaming story dragons into tactical combat. Preserve their campaign triggers and consequences. Verify that every third breath reaches the entire party.
 
 ## Next
 
 ### [Five expansions · rollout order](docs/five-expansions.md)
 
-- [ ] Phase 30 · Extend tactical battles to remaining modes. Add cavalry charges, reinforcements and remaining boss encounters. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
+- [ ] Phase 30 · Extend tactical battles to remaining modes. Add cavalry charges and reinforcements. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item bases, affixes, equipped visuals, crafting, linked runes, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Build a continuous 3D world from terrain to towns with seasons, moving populations, destruction, trade and rebuilding.
 - [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
