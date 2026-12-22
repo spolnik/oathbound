@@ -399,6 +399,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] [The orchestral score](docs/score.md) · The Long Road and The Broken Gate follow exploration and battle. Verified an interrupted music download, both audio signals, the return to exploration, mute, narration and hidden tabs. All 826 unit tests and 21 browser checks passed, alongside the production build (local commit `8b70dd2`).
 
 - [x] Phase 33 · [Ashes of the First King](docs/treasures.md#ashes-of-the-first-king). Target Ashwing’s legendary amulet in the Forge. Burning kills chain and the fifth explosion at +16 summons a spectral guard. Checked manual and Auto in the [local trial](http://localhost:5180/#ashes), 3D and portrait combat, gear capture, backups, attribution, revivals and wave boundaries. Passed 836 tests, nine browser scenarios and the build (local commit `1322c64`).
+- [x] Phase 33 · [Tiered prefixes and suffixes](docs/treasures.md#prefixes-and-suffixes). New ordinary Rare and better gear rolls up to six modifiers. Preview rolls for free, compare actual stat changes, reroll or consume a spare to transfer an affix. Verified legacy items, upgrades, protected sale, loadouts, capture, archives, backups and phone and desktop layouts. Passed 843 tests, nine browser scenarios and the build (local commit `899da13`).
 
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
@@ -408,7 +409,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
-- [ ] Phase 33 · Build the first six-affix equipment drops with inspectable prefix and suffix tiers. Preserve old rolls, compare gear and verify that capture, sale and loadouts keep the correct item.
+- [ ] Phase 33 · Prototype ancient bases and corruption. Show possible outcomes and consequences before committing. Test lock handling and recovery of saved items.
 
 ## Next
 
