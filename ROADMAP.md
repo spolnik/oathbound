@@ -394,6 +394,10 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · [Ride of the Vanguard](docs/five-expansions.md#ride-of-the-vanguard). Nearby companies can charge or heal along a column. Brace to protect the knights behind you. Verified 816 tests, a production build and nine browser scenarios including portrait orders, desktop and narrow controls. In 200 Auto trials, the player won 173 with no round limits. All 600 arrivals were charges in this healthy starting party. Wounded parties selected relief in targeted tests ([166a236](https://github.com/spolnik/oathbound/commit/166a236)).
 
+- [x] Phase 30 · [Tower and Arena runes](docs/tactical-balance.md) in Grand and Epic. Tested all 2,400 ladder encounters and 24 wars with and without tactical combat. Fixed an Epic neutral blockade and field duel saves on open ground (local commit `eeceb95`).
+
+- [x] [The orchestral score](docs/score.md) · The Long Road and The Broken Gate follow exploration and battle. Verified an interrupted music download, both audio signals, the return to exploration, mute, narration and hidden tabs. All 826 unit tests and 21 browser checks passed, alongside the production build (local commit `8b70dd2`).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -401,7 +405,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Compare Grand and Epic campaign outcomes with and without tactical battles. Check recovery and reinforcement choices in prolonged wars, roaming dragon difficulty and when Auto chooses relief. Review Arena and Tower coverage.
+- [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
+- [ ] Phase 33 · Start with Ashes of the First King. Verify burn attribution, chain reactions and the awakened knight on the fifth explosion.
 
 ## Next
 
