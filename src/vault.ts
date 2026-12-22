@@ -29,6 +29,7 @@ export type BattleLine = {
   objective?: number;
 };
 export type Vault = {
+  omen?: import("./hunt").Omen;
   line?: BattleLine;
   positions: number[];
   basalt: number[];
@@ -37,6 +38,7 @@ export type Vault = {
   blaze: number[];
   danger: number[];
   sweep: boolean;
+  inferno?: boolean;
   strike: number;
 };
 export const meleeRole = (role: string) =>
@@ -67,7 +69,12 @@ function aimBreath(v: Vault, hp: number[], hot: boolean) {
     return;
   }
   const focus = active[v.strike % active.length];
-  v.sweep = hot || v.strike % 3 === 2;
+  v.inferno = v.strike % 3 === 2;
+  v.sweep = hot || v.inferno;
+  if (v.inferno) {
+    v.danger = hexes.slice();
+    return;
+  }
   const across = v.strike % 2 === 0;
   const line = hexes.filter(
     (c) =>
@@ -103,7 +110,8 @@ export function paths(v: Vault, actor: number, hp: number[]) {
       v.line &&
       at !== start &&
       v.positions.some(
-        (c, i) => hp[i] && actor < 4 !== i < 4 && distance(c, at) === 1,
+        (c, i) =>
+          c >= 0 && hp[i] && actor < 4 !== i < 4 && distance(c, at) === 1,
       )
     )
       continue;
@@ -146,7 +154,7 @@ export function autoStep(
     (reaches(cell, role) ? 0 : distance(cell, roost) * 16) +
     n * 2 -
     (meleeRole(role) ? 0 : Number(ridges.includes(cell)) * 8) -
-    Number(cover(v, cell)) * 3;
+    Number(cover(v, cell)) * (v.inferno ? 38 : 3);
   let best = cost(v.positions[actor], 0),
     dest = -1;
   for (const [cell, path] of options) {
@@ -160,7 +168,9 @@ export function autoStep(
 }
 export function rupture(v: Vault, hp: number[], hot: boolean) {
   const hit = v.danger.slice();
-  const collapsing = v.basalt.filter((x) => hit.includes(x));
+  // Radiant heat reaches every tile. Only a direct blast breaks stone,
+  // keeping cover useful in later cycles.
+  const collapsing = v.inferno ? [] : v.basalt.filter((x) => hit.includes(x));
   const oil = v.oil.filter((x) => hit.includes(x));
   v.oil = v.oil.filter((x) => !oil.includes(x));
   // Shattered cover opens a passage. The slab next to it gives way.

@@ -219,6 +219,65 @@ function paint(
       }
     }
     if (portrait) ctx.rotate(Math.PI / 2);
+    if (v.inferno && cover(v, c)) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.61, 0, Math.PI * 2);
+      ctx.strokeStyle = "#92f5ff";
+      ctx.lineWidth = 0.07;
+      ctx.stroke();
+      if (!step) {
+        ctx.fillStyle = "#a6faff";
+        ctx.font = "bold .54px Georgia";
+        ctx.fillText("◇", 0, 0.04);
+        ctx.restore();
+        continue;
+      }
+    }
+    if (v.omen && v.danger.includes(c)) {
+      const tint =
+        v.omen === "Whiteout"
+          ? "#a8f3ff"
+          : v.omen === "Soul tithe"
+            ? "#afff9e"
+            : "#ffba51";
+      ctx.save();
+      ctx.beginPath();
+      for (let j = 0; j < 6; j++)
+        ctx.lineTo(
+          0.79 * Math.sin((j * Math.PI) / 3),
+          -0.79 * Math.cos((j * Math.PI) / 3),
+        );
+      ctx.closePath();
+      ctx.fillStyle = "#a10924b5";
+      ctx.fill();
+      ctx.strokeStyle = "#ff7356";
+      ctx.lineWidth = 0.064;
+      ctx.stroke();
+      ctx.clip();
+      ctx.beginPath();
+      for (let j = -5; j <= 5; j++) {
+        ctx.moveTo(-1, -1 + j * 0.29);
+        ctx.lineTo(1, 1 + j * 0.29);
+      }
+      ctx.lineWidth = 0.045;
+      ctx.strokeStyle = tint + "4a";
+      ctx.stroke();
+      ctx.font = "bold .7px Georgia";
+      ctx.fillStyle = tint;
+      ctx.shadowColor = "black";
+      ctx.shadowBlur = 6;
+      if (!step)
+        ctx.fillText(
+          v.omen === "Whiteout" ? "❄" : v.omen === "Soul tithe" ? "☠" : "♨",
+          0,
+          0.04,
+        );
+      ctx.restore();
+      if (!step) {
+        ctx.restore();
+        continue;
+      }
+    }
     if (firing.has(c)) {
       ctx.save();
       ctx.beginPath();
@@ -238,7 +297,17 @@ function paint(
         ctx.shadowColor = "#000";
         ctx.shadowBlur = 6;
         ctx.fillText(
-          red ? "!" : storm ? "ϟ" : sun ? "↑" : cover(v, c) ? "◇" : "◆",
+          v.inferno && cover(v, c)
+            ? "◇"
+            : red
+              ? "!"
+              : storm
+                ? "ϟ"
+                : sun
+                  ? "↑"
+                  : cover(v, c)
+                    ? "◇"
+                    : "◆",
           0.4,
           -0.31,
         );
@@ -352,6 +421,33 @@ export function fractureField(
     root.add(m);
     return m;
   });
+  // A soft wavefront with a ragged leading edge follows the breath.
+  const wave = new T.RingGeometry(0.65, 1, 128, 8);
+  const position = wave.attributes.position;
+  const colors = [];
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      angle = Math.atan2(y, x);
+    const scale =
+      1 + 0.025 * Math.cos(23 * angle) + 0.014 * Math.cos(41 * angle);
+    position.setXY(i, x * scale, y * scale);
+    const intensity = Math.exp(-((Math.hypot(x, y) - 0.91) ** 2) * 290);
+    colors.push(intensity, intensity ** 2, intensity ** 3);
+  }
+  wave.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  const shockwave = new T.Mesh(
+    wave,
+    new T.MeshBasicMaterial({
+      color: 0xff8a30,
+      vertexColors: true,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  shockwave.rotation.x = -Math.PI * 0.5;
+  root.add(shockwave);
   const flames = Array.from({ length: 84 }, (_, i) =>
     glow(root, map, i % 3 ? 0xff3d06 : 0xffb028, 1),
   );
@@ -401,6 +497,10 @@ export function fractureField(
     for (let i = 0; i < v.positions.length; i++) {
       if (v.positions[i] < 0) continue;
       const dest = place(homes[i], v.positions[i], portrait);
+      if (frame.advancing && prev.vault && p < 1 && scalar && i < 4) {
+        const src = place(start, prev.vault.positions[i], portrait);
+        dest.lerp(src, frame.hp[i] ? 1 - smooth(p) : 1);
+      }
       if (frame.walk && frame.actor === i && p < 1 && scalar) {
         const f = smooth(p) * (frame.walk.length - 1),
           k = Math.min(frame.walk.length - 2, Math.floor(f));
@@ -415,7 +515,9 @@ export function fractureField(
     else if (canvas.dataset.reaction) delete canvas.dataset.reaction;
     const hit = frame.fracture;
     const visible =
-      ((hit && after < 0.52) || (frame.reactions && after < 0)) && prev.vault
+      ((hit && after < 0.52) ||
+        ((frame.reactions || frame.hazard) && after < 0)) &&
+      prev.vault
         ? prev.vault
         : v;
     const overlay = canvas.parentElement?.querySelector(".hexMount") ?? null;
@@ -456,7 +558,19 @@ export function fractureField(
       stone.position.y = (1 - after) * (0.75 + (i % 4) * 2.1 * after);
       stone.rotation.set(a, p * 7, a + after * 6);
     });
-    const targets = hit?.hit ?? [];
+    const inferno = !!hit && prev.vault?.inferno;
+    shockwave.visible = !!(inferno && scalar && after > -0.35 && after < 0.83);
+    if (shockwave.visible) {
+      place(shockwave.position, roost, false).setY(0.16);
+      const progress = (after + 0.35) / 1.18;
+      shockwave.scale.setScalar(14 * progress);
+      shockwave.material.opacity = 0.86 * (1 - progress ** 3);
+    }
+    const hazard = frame.hazard;
+    const targets = hazard?.cells ?? hit?.hit ?? [];
+    if ((hazard || inferno) && after >= 0 && after < 1)
+      canvas.dataset.hazard = hazard?.kind ?? "Vault inferno";
+    else if (canvas.dataset.hazard) delete canvas.dataset.hazard;
     flames.forEach((s, i) => {
       const burst = !!(targets.length && after > -0.18 && after < 1);
       const active = burst ? targets : v.blaze;
@@ -469,7 +583,31 @@ export function fractureField(
       s.position.z += 0.44 * Math.sin(i * 7.7);
       s.position.y = 0.11 + f * (0.65 + (i % 4) * 0.36);
       s.material.opacity = Math.sin(Math.PI * f) ** 0.55;
-      s.scale.setScalar((burst ? 2.45 : 1.04) * (1 - f * 0.85));
+      const ice = hazard?.kind === "Whiteout",
+        souls = hazard?.kind === "Soul tithe";
+      s.material.color.setHex(
+        ice
+          ? i % 2
+            ? 0x59dfff
+            : 0xe6fcff
+          : souls
+            ? i % 2
+              ? 0x3bf592
+              : 0xb5ff91
+            : i % 3
+              ? 0xff3d06
+              : 0xffb028,
+      );
+      if (ice || souls) {
+        s.material.opacity *= ice ? 0.55 : 0.35;
+        const h = ice ? 1 - f : f;
+        s.position.y = 0.07 + h * (1.9 + (i % 5) * 0.49);
+        s.position.x += ice ? h * 0.75 : 0.4 * Math.sin(f * 7 + i);
+        s.scale.set(ice ? 0.51 : 0.85, ice ? 2.45 : 1.55, 1);
+      } else
+        s.scale.setScalar(
+          (burst ? (hazard?.vented ? 1.12 : 2.45) : 1.04) * (1 - f * 0.85),
+        );
     });
   }
   return { draw, project };

@@ -14,6 +14,8 @@ Select **Ashwing’s vault** from the main menu or use the [local trial](http://
 
 When **Move** glows, tap an outlined hex. You can move up to three spaces before taking one action. A star means the dragon is in attack range. An arrow marks high ground, worth 25% more strike damage. Hollow diamonds represent basalt cover, reducing damage from the dragon by 45%. A solid diamond marks oil. Red hexes show the next attack including oil splash. A shattered pillar can open a route while the slab beside it falls. Brace gives a shield worth 24% of maximum health and ends the turn.
 
+Every third attack is **Vault inferno**. The forecast covers the entire floor. A cyan diamond shows cover, which reduces damage without preventing the hit. The heat ignites remaining oil, inflicts Burn and leaves pillars standing. After the inferno the next attack returns to a narrower pattern.
+
 Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, holding the casting icon pauses playback until release.
 
 ### Duel at the ridge
@@ -21,6 +23,8 @@ Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, ho
 Open [Field duel](http://localhost:5180/#skirmish) or switch trials in Ashwing's vault. Both companies use level 10 knights with 75% health and 128% attack to keep the practice fight short. The duel uses no campaign resources. In Grand and Epic campaigns, an encounter between the two field armies uses their actual equipment, level, formation and bonuses.
 
 Both companies can move three hexes before acting. Reaching an enemy's side ends movement. Melee needs adjacency. Ranged attacks reach five hexes or six from high ground, with rocks blocking line of sight. A star means at least one enemy will be in range. Hold a skill after moving to see who is in reach. Healing works across the field.
+
+Allies have green bars. Enemies have red bars. A gold crosshair beside a bar means you can hit the enemy now. The number gives the distance in hexes. Tap a locked enemy to see the obstacle and highlight gold stars for that enemy alone. Moving leaves you one action. A direct tap on a reachable enemy attacks even when Move is active.
 
 - A chevron points along each unit's facing. Attacking from the side adds 20% damage. Attacking from behind adds 40%.
 - Cover beside a rock reduces ranged damage by 30%. A Guardian or escort directly between shooter and adjacent ally reduces the shot by 35%.
@@ -40,9 +44,21 @@ Open [Stormford](http://localhost:5180/#ford). The borrowed company has a chance
 
 Matching splashes from the same cast count once per victim at their highest power. Different reactions can combine. Shields, interception and immortality still apply. The victim can resist a fresh Burn even when standing on oil that ignites. Ashwing's oil remains part of her locked forecast.
 
-Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Siege battles, roaming dragons, the guard waves in gear hunts and the three equipment bosses still use their earlier formations. Classic and Wars of Renown keep their existing rules.
+Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Sieges and roaming story dragons retain their own formations. Classic and Wars of Renown keep their existing rules.
 
 Run `node scripts/field-balance.mjs 240` to compare identical seeds, levels, terrain and ungeared companies with and without hex rules. Across 240 paired midwar duels, the average length fell from 39.9 rounds to 15.9. The original formation reached the round limit 233 times. None of the 1,200 tactical encounters timed out. The practice ford was won by Auto on all 240 seeds. It teaches reactions and is easier than a geared rival. These are isolated encounters. A campaign pacing check still needs longer runs with recruits and gear.
+
+### Gear hunts
+
+Choose [Hunts](http://localhost:5180/#hunts) to try a borrowed party. In Grand and Epic campaigns, clearing a lair or equipment dungeon in person unlocks remote replays for one attack point. Two groups of four guard the boss. Movement, facing and overwatch reset at the next room. Wounds, cooldowns and statuses carry across rooms. Only the final victory pays out gear.
+
+| Hall | Boss attack | Response |
+| --- | --- | --- |
+| Frozen Cathedral | Whiteout freezes a row, widening at half health | Leave the marked rows. The second phase strips blessings on impact. |
+| Necropolis | Soul tithe drains afflicted knights near graves and marked targets | Move outside the sigils and cleanse debuffs. |
+| Ancient Forge | Crucible burns a cross through the party | Dodge or hit the Titan three times before the first pulse. Later pulses use the vent gauge. |
+
+Each boss commits to the red area before the party acts. Shock delays release. A phase change cannot move the declared footprint. The next warning uses the new phase.
 
 ## 30 · Tactical warfare
 

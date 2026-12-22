@@ -320,3 +320,126 @@
     background-position: 66% top;
   }
 }
+
+.huntGate {
+  --room: url("/ice.webp");
+  --accent: #a9eaff;
+  background:
+    linear-gradient(90deg, #091019fb 14%, #101722d9 47%, #080d1626 95%),
+    linear-gradient(0deg, #090a10, transparent 58%),
+    var(--room) center/cover;
+}
+.huntGate[data-hall="Necropolis"] {
+  --room: url("/crypt.webp");
+  --accent: #b4edbc;
+}
+.huntGate[data-hall="Forge"] {
+  --room: url("/forge.webp");
+  --accent: #ffab67;
+}
+.huntGate .vaultInner {
+  justify-content: center;
+  gap: 4vw;
+}
+.huntGate .vaultInner section {
+  order: -1;
+}
+.trialBossArt {
+  position: relative;
+  height: auto;
+  align-self: center;
+  pointer-events: none;
+  width: min(39vw, 43vh, 490px);
+  aspect-ratio: 1/2;
+  mask-image: radial-gradient(ellipse 52% 54%, #000 60%, transparent);
+  filter: drop-shadow(0 0 24px #121722);
+}
+.huntChoice {
+  display: flex;
+  gap: 12px;
+}
+.huntChoice button {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  color: #e4d7bf;
+  font: 600 13px Cinzel;
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #e8dee52b;
+  padding: 10px 0;
+}
+.huntChoice button .face {
+  width: clamp(48px, 5vw, 70px);
+}
+.huntChoice button[aria-pressed="true"],
+.huntGate p b,
+.huntGate small {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.huntChoice button[aria-pressed="true"] .face {
+  box-shadow: 0 0 17px color-mix(in srgb, var(--accent), transparent 66%);
+}
+@media (max-width: 850px) {
+  .huntGate {
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .huntGate .vaultInner {
+    padding-top: min(170px, 19vh);
+  }
+  .trialBossArt {
+    position: absolute;
+    right: auto;
+    top: -35px;
+    width: 280px;
+    mask-image: radial-gradient(
+      ellipse 52% 34% at 50% 20%,
+      black 45%,
+      transparent
+    );
+  }
+  .huntGate .vaultInner section {
+    position: relative;
+  }
+  .huntGate .vaultInner h1 {
+    font-size: clamp(26px, 7vw, 34px);
+    margin: 10px 0;
+  }
+  .huntGate p {
+    font-size: 13px;
+    margin: 12px 0;
+  }
+}
+@media (max-width: 550px) {
+  .trialTabs button svg {
+    display: none;
+  }
+  .trialTabs {
+    gap: 2px;
+    margin-bottom: 15px;
+  }
+  .huntChoice button {
+    font-size: 11px;
+  }
+  .huntChoice {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 650px) and (min-height: 611px) {
+  .inVault.theater .enemy .fighter b {
+    max-width: 100%;
+    font-size: clamp(9px, 2.4vw, 11px);
+    text-wrap: balance;
+    line-height: 1.13;
+    white-space: normal;
+    text-align: center;
+  }
+  .inVault.theater .enemy .fighter b:after {
+    font-size: 9px;
+  }
+}

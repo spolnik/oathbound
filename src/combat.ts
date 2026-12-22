@@ -36,6 +36,7 @@ import {
   type Tactics,
   type Goal,
 } from "./kingdom/tactics";
+import { declare, huntRoom, omenFor, type Formation, type Omen } from "./hunt";
 import { approach, present } from "./routes";
 import {
   applyEffect,
@@ -109,6 +110,7 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  hazard?: { kind: Omen; cells: number[]; vented: boolean };
   reactions?: Reaction[];
   vault?: Vault;
   walk?: number[];
@@ -151,6 +153,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  hunt?: boolean;
   skirmish?: boolean;
   vault?: boolean;
   venue?: number;
@@ -328,20 +331,23 @@ export function createBattle(
   const boss = ids.findIndex(
     (id, i) => i >= 4 && (id === 16 || isSovereign(id)),
   );
-  // Multi-room hunts keep their guard formations until the vault doors open.
+  // A hunt keeps one set of combat slots through all three rooms.
+  const hunt = !!(field?.hunt && deployment && route);
   const floor =
     field?.vault && ids[boss] === 16 && boss === ids.length - 1
       ? newVault(ids.length)
       : undefined;
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
-  if (floor) units[boss].speed = 1;
-  const line =
-    field?.skirmish &&
-    !field.siege &&
-    !ids.includes(16) &&
-    deployment &&
-    ids.length <= 10 &&
-    !route
+  if (floor || (hunt && boss >= 0)) units[boss].speed = 1;
+  let entered = 1;
+  let line: Formation | undefined = hunt
+    ? huntRoom(mode, 1, deployment!)
+    : field?.skirmish &&
+        !field.siege &&
+        !ids.includes(16) &&
+        deployment &&
+        ids.length <= 10 &&
+        !route
       ? skirmish(deployment)
       : undefined;
   const canHit = (i: number, j: number, cell = line?.positions[i]) =>
@@ -358,7 +364,15 @@ export function createBattle(
   // The damage frame is captured immediately before the phase change notice.
   const bossPhase = () =>
     phase === 2 || hp[boss] * 2 <= units[boss].hp ? 2 : 1;
-  const charge = () => (bossPhase() === 1 ? vent : hotVent);
+  let announcedCharge: number | undefined;
+  const charge = () => announcedCharge ?? (bossPhase() === 1 ? vent : hotVent);
+  const announce = () => {
+    if (!hunt || !line || wave !== 3 || !hp[boss] || line.omen) return;
+    const kind = omenFor(ids[boss]);
+    if (!kind) return;
+    if (kind === "Crucible") announcedCharge = line.strike ? charge() : 3;
+    declare(line, kind, hp, bossPhase() === 2);
+  };
   const forecast = () => {
     if (boss < 0 || !present(boss, wave) || !hp[boss]) return;
     const chamber = vault();
@@ -368,9 +382,28 @@ export function createBattle(
           "Phase " +
           bossPhase() +
           " · " +
-          (chamber.sweep ? "Wing sweep" : "Furnace breath") +
-          " · Avoid red hexes",
+          (chamber.inferno
+            ? "Vault inferno · No safe hex · Brace or take cover"
+            : (chamber.sweep ? "Wing sweep" : "Furnace breath") +
+              " · Avoid red hexes"),
       };
+    if (line?.omen) {
+      const forge = line.omen === "Crucible";
+      return {
+        warning:
+          "Phase " +
+          bossPhase() +
+          " · " +
+          line.omen +
+          " · " +
+          (forge && hits >= charge()
+            ? "Vented"
+            : forge
+              ? "Dodge or vent " + hits + "/" + charge()
+              : "Dodge marked hexes"),
+        furnace: forge ? { hits, needed: charge(), imminent: true } : undefined,
+      };
+    }
     const warning = (
       {
         16: "Ignition · cleanse Burn",
@@ -601,6 +634,10 @@ export function createBattle(
     extra: Partial<Frame> = {},
   ) {
     const ground = line ?? vault();
+    if (line?.omen && !hp[boss]) {
+      delete line.omen;
+      line.danger = [];
+    }
     frames.push({
       ...(ground
         ? {
@@ -760,7 +797,8 @@ export function createBattle(
     }
     if (line) {
       // Prevent late duels between surviving healers from lasting indefinitely.
-      if (round > 8) bonus *= 1 + (round - 8) * 0.16;
+      const localRound = round - entered + 1;
+      if (localRound > 8) bonus *= 1 + (localRound - 8) * 0.16;
       if (line.line.heights.includes(line.positions[source])) {
         bonus *= 1.25;
         notices.add("High ground");
@@ -1034,6 +1072,7 @@ export function createBattle(
         line.positions[actor],
         line.positions[affected[0]],
       );
+    let hazard: Frame["hazard"];
     if (pulse) {
       const vented = hits >= charge();
       const power =
@@ -1056,7 +1095,26 @@ export function createBattle(
         ...(id === 16 ? { burn: 1 } : {}),
         ...(id === 65 ? { effect: "freeze" as Effect, duration: 1 } : {}),
       };
-      affected = reachable(actor, living(actor >= 4));
+      if (line?.omen) {
+        hazard = {
+          kind: line.omen,
+          cells: line.danger,
+          vented: id === 67 && vented,
+        };
+        const positions = line.positions;
+        affected = living(true).filter((i) =>
+          hazard!.cells.includes(positions[i]),
+        );
+        if (!affected.length) notices.add("Evaded");
+        if (affected.length)
+          line.line.facing[actor] = bearing(
+            positions[actor],
+            positions[affected[0]],
+          );
+        line.danger = [];
+        delete line.omen;
+        announcedCharge = undefined;
+      } else affected = reachable(actor, living(actor >= 4));
       hits = 0;
     }
     const attack = actor === boss ? vault() : undefined;
@@ -1065,8 +1123,12 @@ export function createBattle(
         attack.danger.includes(attack.positions[i]),
       );
       skill = {
-        name: attack.sweep ? "Wing sweep" : "Furnace breath",
-        power: attack.sweep ? 148 : 122,
+        name: attack.inferno
+          ? "Vault inferno"
+          : attack.sweep
+            ? "Wing sweep"
+            : "Furnace breath",
+        power: attack.inferno ? 104 : attack.sweep ? 148 : 122,
         burn: 1,
         group: true,
         cooldown: 1,
@@ -1088,7 +1150,7 @@ export function createBattle(
     let volleyTargets: number[] | undefined;
     if (!skill.healing) {
       strikes[actor]++;
-      if (strikes[actor] % 3 === 0 && invoke(actor, 1)) {
+      if (affected.length && strikes[actor] % 3 === 0 && invoke(actor, 1)) {
         const foes = reachable(actor, living(!allies));
         const order = [affected[0], ...foes.filter((i) => i !== affected[0])];
         volleyTargets = Array.from(
@@ -1121,8 +1183,10 @@ export function createBattle(
         statuses[origin] = statuses[origin].filter(
           (s) => s.kind !== (kind === "ice" ? "freeze" : "poison"),
         );
-      if (kind === "oil" && line)
-        line.oil = line.oil.filter((c) => c !== line.positions[origin]);
+      if (kind === "oil" && line) {
+        const at = line.positions[origin];
+        line.oil = line.oil.filter((c) => c !== at);
+      }
     }
     for (const i of affected) {
       if (skill.healing) {
@@ -1308,12 +1372,14 @@ export function createBattle(
       notices.add(passives[id].name);
     }
     if (tithe) change[actor] = heal(actor, actor, tithe);
+    if (actor === boss && actions % 3 === 2) announce();
     const fracture = attack
       ? rupture(attack, hp, bossPhase() === 2)
       : undefined;
     if (fracture?.collapsing.length) notices.add("Pillar shattered");
     if (fracture?.oil.length) notices.add("Oil ignited");
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
+      ...(hazard ? { hazard } : {}),
       ...(events.length ? { reactions: events } : {}),
       ...(fracture ? { fracture } : {}),
       skill,
@@ -1450,7 +1516,7 @@ export function createBattle(
       taunts.fill(-1);
       // The late battle opens the field even when fallen units and pillars
       // together have cut off every adjacent approach to the last defenders.
-      if (line && round === 9 && line.basalt.length) {
+      if (line && round - entered === 8 && line.basalt.length) {
         const collapsing = line.basalt;
         line.basalt = [];
         record(
@@ -1509,6 +1575,13 @@ export function createBattle(
           }
           continue;
         }
+        // Shock delays a declared area attack without retargeting it.
+        if (actor === boss && line?.omen && !has(actor, "shock")) {
+          resolve(actor, books[actor][0], []);
+          if (!living(true).length) return false;
+          if (!living(false).length) return true;
+          continue;
+        }
         const exposed = living(!allied);
         const chamber = line ?? (allied ? vault() : undefined);
         const role = roles[ids[actor]];
@@ -1565,15 +1638,15 @@ export function createBattle(
           statuses[i].some((s) => harmful.has(s.kind));
         const routes = chamber ? paths(chamber, actor, hp) : undefined;
         const watch = !!line && !meleeRole(role) && !has(actor, "shock");
-        const watches = (cell: number) =>
-          !line
+        const watches = (cell: number, formation = line) =>
+          !formation
             ? []
             : living(!allied).filter(
                 (j) =>
-                  line.line.watching[j] &&
+                  formation.line.watching[j] &&
                   !has(j, "shock") &&
                   !has(j, "freeze") &&
-                  sight(line, line.positions[j], cell, roles[ids[j]]),
+                  sight(formation, formation.positions[j], cell, roles[ids[j]]),
               );
         const decision = (): Turn => ({
           ...(line && routes
@@ -1798,6 +1871,14 @@ export function createBattle(
       // Preserve wounds, status durations, cooldowns and once-per-battle triggers.
       wave++;
       round++;
+      entered = round;
+      if (hunt) {
+        line = huntRoom(mode, wave, deployment!);
+        if (wave === 3 && line && boss >= 0) {
+          actions = 2;
+          announce();
+        }
+      }
       taunts.fill(-1);
       extraTurn = -1;
       for (const i of living(false)) trigger(i, "opening");

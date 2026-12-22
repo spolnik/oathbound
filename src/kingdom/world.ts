@@ -1629,6 +1629,12 @@ export function makeBattle(
     mode,
     challenge.drake !== undefined ? null : undefined,
     {
+      hunt: !!(
+        w.grand &&
+        w.renown &&
+        mode !== "Campaign" &&
+        challenge.drake === undefined
+      ),
       skirmish: !!(
         w.grand &&
         w.renown &&

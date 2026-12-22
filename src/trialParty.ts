@@ -1,5 +1,21 @@
 import { fresh, xpAtLevel, makeTreasure } from "./game";
 import { createBattle } from "./combat";
+import { dungeon, type Dungeon } from "./modes";
+export function huntTrial(mode: Dungeon, random = Math.random) {
+  const party = fresh();
+  for (const id of party.team) party.xp[id] = xpAtLevel(party, 14);
+  return createBattle(party, 0, random, mode, undefined, {
+    foes: mode === "Necropolis" ? [66, 14, 12] : [65 + dungeon(mode)],
+    lv: 8,
+    boss: true,
+    hunt: true,
+    tactics: { terrain: "Caverns", slots: [1, 0, 2, 4] },
+    bonus: (_, friendly) => ({
+      health: friendly ? 1.12 : 1,
+      attack: friendly ? 1.17 : 1,
+    }),
+  });
+}
 
 export function fordTrial(random = Math.random) {
   const party = fresh(),

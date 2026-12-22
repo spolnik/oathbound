@@ -95,6 +95,7 @@ export function screened(
   if (distance(a, b) <= 1) return false;
   return board.positions.some(
     (c, i) =>
+      c >= 0 &&
       i !== target &&
       i < 4 === target < 4 &&
       distance(c, b) === 1 &&
@@ -171,6 +172,7 @@ export function maneuver(
     }
     return (
       best -
+      (actor < 4 && board.danger.includes(c) ? 180 : 0) -
       steps * 3 +
       (board.line!.heights.includes(c) ? 12 : 0) +
       (cover(board, c) ? 4 : 0)

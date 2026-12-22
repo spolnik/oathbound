@@ -138,13 +138,20 @@ test("a Grand hunt keeps its guards, enters the vault only for the boss and awar
   lord.firstClears = [at];
   expect(replaySite(w, at)).toBe(true);
   const f = makeBattle(w, w.pending!, randomFor(33));
-  expect(f.frames[0].vault).toBeUndefined();
-  expect(() => f.advance({ guard: true })).toThrow();
+  expect(f.frames[0].vault?.line).toBeDefined();
+  expect(f.turn?.moves?.length).toBeGreaterThan(0);
   while (f.turn) f.advance();
   expect(
-    f.frames.filter((frame) => frame.wave !== 3).every((frame) => !frame.vault),
+    f.frames
+      .filter((frame) => frame.wave !== 3)
+      .every((frame) => !!frame.vault?.line),
   ).toBe(true);
-  expect(f.frames.some((frame) => frame.wave === 3 && frame.vault)).toBe(true);
+  expect(
+    f.frames.some(
+      (frame) =>
+        frame.wave === 3 && !frame.vault?.line && frame.vault?.danger.length,
+    ),
+  ).toBe(true);
   expect(f.won).toBe(true);
   const reward = settle(w, f);
   expect(s.gear.find((g) => g.id === reward?.hoard)?.treasure).toBe("signet");

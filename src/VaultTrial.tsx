@@ -1,7 +1,9 @@
 import { ceremonyCue } from "./music";
 import { useState, useEffect } from "react";
 import { ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
-import { vaultTrial, fieldTrial, fordTrial } from "./trialParty";
+import { illustration } from "./art";
+import { dungeons, halls } from "./modes";
+import { vaultTrial, fieldTrial, fordTrial, huntTrial } from "./trialParty";
 import { Battle } from "./Battle";
 import { Turntable } from "./Hoard";
 import { gearName, makeTreasure, signature, names } from "./game";
@@ -10,6 +12,8 @@ import "./vault.css";
 
 export function VaultTrial({ leave }: { leave: () => void }) {
   const [trial, choose] = useState(() => location.hash.slice(1));
+  const [hall, setHall] = useState(0);
+  const hunt = trial === "hunts";
   const ford = trial === "ford",
     field = ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
@@ -17,7 +21,15 @@ export function VaultTrial({ leave }: { leave: () => void }) {
   const [ended, finish] = useState(false);
   const [prize] = useState(() => makeTreasure("coalheart", 5));
   function start() {
-    play(ford ? fordTrial() : field ? fieldTrial() : vaultTrial());
+    play(
+      hunt
+        ? huntTrial(dungeons[hall])
+        : ford
+          ? fordTrial()
+          : field
+            ? fieldTrial()
+            : vaultTrial(),
+    );
     finish(false);
   }
   useEffect(() => {
@@ -30,11 +42,17 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     return (
       <div className="game">
         <Battle
-          mode={field ? "Campaign" : "Dragon"}
+          mode={hunt ? dungeons[hall] : field ? "Campaign" : "Dragon"}
           title={
-            ford ? "Stormford" : field ? "Duel at the ridge" : "Ashwing’s vault"
+            hunt
+              ? halls[hall]
+              : ford
+                ? "Stormford"
+                : field
+                  ? "Duel at the ridge"
+                  : "Ashwing’s vault"
           }
-          chapter={ford ? 2 : field ? 0 : 5}
+          chapter={hunt ? 6 + hall : ford ? 2 : field ? 0 : 5}
           stage={0}
           fight={fight}
           control={{ auto, toggleAuto: () => toggle(!auto) }}
@@ -45,18 +63,30 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         </button>
       </div>
     );
-  const reward = !field && ended && fight?.won;
+  const reward = !hunt && !field && ended && fight?.won;
   return (
     <main
+      data-hall={hunt ? dungeons[hall] : undefined}
       className={
-        ford
-          ? "vaultGate fordGate"
-          : field
-            ? "vaultGate ridgeGate"
-            : "vaultGate"
+        hunt
+          ? "vaultGate huntGate"
+          : ford
+            ? "vaultGate fordGate"
+            : field
+              ? "vaultGate ridgeGate"
+              : "vaultGate"
       }
     >
       <div className="vaultInner">
+        {hunt && (
+          <div
+            className="trialBossArt"
+            key={hall}
+            style={illustration(65 + hall)}
+            role="img"
+            aria-label={names[65 + hall]}
+          />
+        )}
         {reward && (
           <div className="vaultTreasure">
             <Turntable piece={{ id: "coalheart", name: "Coalheart" }} />
@@ -65,7 +95,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         <section>
           <nav className="trialTabs" aria-label="Trials">
             <button
-              aria-pressed={!field}
+              aria-pressed={!field && !hunt}
               onClick={() => {
                 choose("ashwing");
                 finish(false);
@@ -97,8 +127,68 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               <Zap size={16} />
               Stormford
             </button>
+            <button
+              aria-pressed={hunt}
+              onClick={() => {
+                choose("hunts");
+                finish(false);
+                play(undefined);
+              }}
+            >
+              <Swords size={16} />
+              Hunts
+            </button>
           </nav>
-          {ford ? (
+          {hunt ? (
+            <>
+              <small>Three rooms · Tactical hunt</small>
+              <h1>
+                {ended
+                  ? fight?.won
+                    ? "The halls are yours"
+                    : "The company fell"
+                  : halls[hall]}
+              </h1>
+              <div
+                className="huntChoice"
+                role="group"
+                aria-label="Select dungeon"
+              >
+                {dungeons.map((d, i) => (
+                  <button
+                    key={d}
+                    aria-pressed={i === hall}
+                    onClick={() => {
+                      setHall(i);
+                      finish(false);
+                      play(undefined);
+                    }}
+                  >
+                    <Face id={65 + i} />
+                    {d}
+                  </button>
+                ))}
+              </div>
+              <p>
+                Fight through two patrols of four. Injuries and cooldowns carry
+                into the throne room.
+              </p>
+              <p>
+                <b>
+                  {names[65 + hall]} ·{" "}
+                  {["Whiteout", "Soul tithe", "Crucible"][hall]}
+                </b>
+                <br />
+                {
+                  [
+                    "Leave the marked row before the ice falls. At half health the Queen freezes two rows and strips blessings.",
+                    "Escape the marked hexes around knights and graves. Cleanse your party before the Emperor drains the afflicted.",
+                    "Escape the burning cross or strike the Titan to vent his furnace. The first blast takes three hits to weaken.",
+                  ][hall]
+                }
+              </p>
+            </>
+          ) : ford ? (
             <>
               <small>Tactical trial · River crossing</small>
               <h1>
@@ -219,8 +309,9 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                       Move up to three hexes, then tap a skill and its target.
                     </li>
                     <li>
-                      Red marks the next breath. Seek blue hexes with a star to
-                      fight from safety.
+                      Gold stars put Ashwing in reach. Dodge red hexes. Every
+                      third breath hits the entire vault. Brace or take cover
+                      behind basalt.
                     </li>
                     <li>
                       High ground grants 25% more damage. Brace to shield a
@@ -244,11 +335,13 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}
             {ended
               ? "Fight again"
-              : ford
-                ? "Cross the ford"
-                : field
-                  ? "Start duel"
-                  : "Enter the vault"}
+              : hunt
+                ? "Enter the hunt"
+                : ford
+                  ? "Cross the ford"
+                  : field
+                    ? "Start duel"
+                    : "Enter the vault"}
           </button>
           <button className="link" onClick={leave}>
             <ArrowLeft size={15} /> Main menu

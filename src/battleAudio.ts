@@ -47,6 +47,7 @@ type EventFrame = Pick<
   | "tick"
   | "change"
   | "walk"
+  | "hazard"
   | "fracture"
   | "reactions"
 >;
@@ -110,7 +111,21 @@ export function cues(
     return start;
   }
   const slots = change.flatMap((v, i) => (v ? [i] : []));
-  if (!slots.length) return [];
+  const omen: Cue[] = frame.hazard
+    ? [
+        {
+          slot: actor,
+          sound:
+            frame.hazard.kind === "Whiteout"
+              ? "chime"
+              : frame.hazard.kind === "Soul tithe"
+                ? "curse"
+                : "boom",
+          level: frame.hazard.vented ? 0.35 : 0.63,
+        },
+      ]
+    : [];
+  if (!slots.length) return omen;
   if (kind === "heal" || kind === "burn")
     return [
       { sound: kind === "heal" ? "chime" : "burn", slot: slots[0], level: 0.7 },
@@ -134,7 +149,7 @@ export function cues(
     hex: 0.46,
     fire: 0.46,
   }[kind];
-  const hits: Cue[] = [];
+  const hits: Cue[] = omen;
   for (const slot of slots) {
     const level = (frame.skill?.cooldown ? 1 : 0.82) / slots.length ** 0.65;
     hits.push({ sound: contact[kind], slot, level: level * 0.78 });

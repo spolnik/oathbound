@@ -1,6 +1,6 @@
 import { reactions } from "./reactions";
 import { attackGuide } from "./reach";
-import { hexName } from "./vault";
+import { cover, hexName } from "./vault";
 import { VaultBoard } from "./VaultBoard";
 import "./vault.css";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
@@ -140,15 +140,14 @@ export function Battle({
   const [hover, hoverUnit] = useState(-1);
   const turn = waiting && !auto ? fight.turn : undefined;
   const [motion, setMotion] = useState<boolean>();
+  const board = turn && frames.at(-1)?.vault;
   const moving =
     !!turn?.moves?.length &&
     (motion ??
       (!turn.options[0].targets.length ||
-        !!frames
-          .at(-1)
-          ?.vault?.danger.includes(
-            frames.at(-1)!.vault!.positions[turn.actor],
-          )));
+        (!!board &&
+          !board.inferno &&
+          board.danger.includes(board.positions[turn.actor]))));
   const option = turn?.options[skillIndex];
   const preview = option?.reactions?.filter(
     (e) => option.skill.group || hover < 0 || hover === e.origin,
@@ -698,10 +697,10 @@ export function Battle({
           data-wave={frame.wave}
         >
           <span>Wave {frame.wave} / 3</span>
-          {frame.advancing
+          {frame.advancing && !turn
             ? frame.log
             : (state.warning ?? fight.route.areas[frame.wave - 1])}
-          {!frame.advancing && state.furnace && (
+          {(!frame.advancing || turn) && state.furnace && (
             <VentGauge furnace={state.furnace} />
           )}
         </div>
@@ -826,6 +825,9 @@ export function Battle({
           <canvas
             ref={canvas}
             aria-label="3D battlefield"
+            data-omen={
+              state.vault?.inferno ? "Vault inferno" : state.vault?.omen
+            }
             data-auto={auto}
             data-focus={
               focused >= 0
@@ -1012,11 +1014,15 @@ export function Battle({
             </div>
           </div>
           <div className="holdHint">
-            {moving
-              ? turn.threats?.length
-                ? "✦ Attack from here  ·  ! Overwatch"
-                : "✦ Attack from here  ·  • Move only  ·  ! Danger"
-              : "Hold a skill to inspect"}
+            {board?.inferno
+              ? cover(board, board.positions[turn.actor])
+                ? "In cover · 45% less damage"
+                : "All hexes burn · Brace for 24% Shield"
+              : moving
+                ? turn.threats?.length
+                  ? "✦ Attack from here  ·  ! Overwatch"
+                  : "✦ Attack from here  ·  • Move only  ·  ! Danger"
+                : "Hold a skill to inspect"}
           </div>
         </section>
       ) : (

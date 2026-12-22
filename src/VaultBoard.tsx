@@ -42,7 +42,8 @@ export function VaultBoard({
         const [x, z] = hexPoint(cell);
         const to = turn.moves?.includes(cell);
         if (!classic && !to) return null;
-        const red = turn.threats?.includes(cell) ?? board.danger.includes(cell);
+        const forecast = board.danger.includes(cell);
+        const red = turn.threats?.includes(cell) || forecast;
         const reach =
             highlight?.includes(cell) ??
             turn.firing?.includes(cell) ??
@@ -53,19 +54,29 @@ export function VaultBoard({
         const wet = board.line?.water.includes(cell),
           storm = board.line?.storm.includes(cell);
         const danger = red
-          ? board.line
-            ? "Overwatch"
-            : "Breath zone"
+          ? [
+              forecast
+                ? board.inferno
+                  ? "Vault inferno"
+                  : (board.omen ?? "Breath zone")
+                : "",
+              turn.threats?.includes(cell) ? "Overwatch" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : "Safe";
-        const bonus = high
-          ? "High ground · +25% damage"
-          : shelter
-            ? board.line
-              ? "Cover · 30% less ranged damage"
-              : "Cover · 45% less damage"
-            : oil
-              ? "Oil · ignites on contact"
-              : "";
+        const bonus =
+          shelter && board.inferno
+            ? "Cover · 45% less damage"
+            : high
+              ? "High ground · +25% damage"
+              : shelter
+                ? board.line
+                  ? "Cover · 30% less ranged damage"
+                  : "Cover · 45% less damage"
+                : oil
+                  ? "Oil · ignites on contact"
+                  : "";
         const label = [
           hexName(cell),
           danger,
