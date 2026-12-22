@@ -1,9 +1,15 @@
 import { ceremonyCue } from "./music";
 import { useState, useEffect } from "react";
-import { ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
+import { Castle, ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
 import { illustration } from "./art";
 import { dungeons, halls } from "./modes";
-import { vaultTrial, fieldTrial, fordTrial, huntTrial } from "./trialParty";
+import {
+  siegeTrial,
+  vaultTrial,
+  fieldTrial,
+  fordTrial,
+  huntTrial,
+} from "./trialParty";
 import { Battle } from "./Battle";
 import { Turntable } from "./Hoard";
 import { gearName, makeTreasure, signature, names } from "./game";
@@ -13,22 +19,27 @@ import "./vault.css";
 export function VaultTrial({ leave }: { leave: () => void }) {
   const [trial, choose] = useState(() => location.hash.slice(1));
   const [hall, setHall] = useState(0);
+  const [attack, setAttack] = useState(true),
+    [engine, setEngine] = useState<"Ram" | "Catapult">("Ram");
+  const siege = trial === "siege";
   const hunt = trial === "hunts";
   const ford = trial === "ford",
-    field = ford || trial === "skirmish";
+    field = siege || ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
   const [ended, finish] = useState(false);
   const [prize] = useState(() => makeTreasure("coalheart", 5));
   function start() {
     play(
-      hunt
-        ? huntTrial(dungeons[hall])
-        : ford
-          ? fordTrial()
-          : field
-            ? fieldTrial()
-            : vaultTrial(),
+      siege
+        ? siegeTrial(attack, engine)
+        : hunt
+          ? huntTrial(dungeons[hall])
+          : ford
+            ? fordTrial()
+            : field
+              ? fieldTrial()
+              : vaultTrial(),
     );
     finish(false);
   }
@@ -44,13 +55,15 @@ export function VaultTrial({ leave }: { leave: () => void }) {
         <Battle
           mode={hunt ? dungeons[hall] : field ? "Campaign" : "Dragon"}
           title={
-            hunt
-              ? halls[hall]
-              : ford
-                ? "Stormford"
-                : field
-                  ? "Duel at the ridge"
-                  : "Ashwing’s vault"
+            siege
+              ? "The Causeway"
+              : hunt
+                ? halls[hall]
+                : ford
+                  ? "Stormford"
+                  : field
+                    ? "Duel at the ridge"
+                    : "Ashwing’s vault"
           }
           chapter={hunt ? 6 + hall : ford ? 2 : field ? 0 : 5}
           stage={0}
@@ -68,13 +81,15 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     <main
       data-hall={hunt ? dungeons[hall] : undefined}
       className={
-        hunt
-          ? "vaultGate huntGate"
-          : ford
-            ? "vaultGate fordGate"
-            : field
-              ? "vaultGate ridgeGate"
-              : "vaultGate"
+        siege
+          ? "vaultGate siegeGate"
+          : hunt
+            ? "vaultGate huntGate"
+            : ford
+              ? "vaultGate fordGate"
+              : field
+                ? "vaultGate ridgeGate"
+                : "vaultGate"
       }
     >
       <div className="vaultInner">
@@ -106,7 +121,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               Ashwing
             </button>
             <button
-              aria-pressed={field && !ford}
+              aria-pressed={field && !ford && !siege}
               onClick={() => {
                 choose("skirmish");
                 finish(false);
@@ -138,8 +153,91 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               <Swords size={16} />
               Hunts
             </button>
+            <button
+              aria-pressed={siege}
+              onClick={() => {
+                choose("siege");
+                finish(false);
+                play(undefined);
+              }}
+            >
+              <Castle size={16} />
+              Siege
+            </button>
           </nav>
-          {hunt ? (
+          {siege ? (
+            <>
+              <small>Tactical trial · Siege</small>
+              <h1>
+                {ended
+                  ? fight?.won
+                    ? "The causeway is yours"
+                    : "Fallen banners"
+                  : "The causeway"}
+              </h1>
+              <p>
+                Malrec commands the rival company. Watch for Black covenant. It
+                hits your whole party, even on the walls.
+              </p>
+              <div
+                className="siegeTrialChoices"
+                role="group"
+                aria-label="Choose your side"
+              >
+                {[true, false].map((flag) => (
+                  <button
+                    key={String(flag)}
+                    aria-pressed={attack === flag}
+                    onClick={() => {
+                      setAttack(flag);
+                      finish(false);
+                      play(undefined);
+                    }}
+                  >
+                    {flag ? "Storm the keep" : "Hold the walls"}
+                  </button>
+                ))}
+              </div>
+              <div
+                className="siegeTrialChoices"
+                role="group"
+                aria-label="Attacking engine"
+              >
+                {(["Ram", "Catapult"] as const).map((tool) => (
+                  <button
+                    key={tool}
+                    aria-pressed={engine === tool}
+                    onClick={() => {
+                      setEngine(tool);
+                      finish(false);
+                      play(undefined);
+                    }}
+                  >
+                    {tool}
+                  </button>
+                ))}
+              </div>
+              <ul>
+                <li>
+                  Climb A5 or E5 to reach the wall. Climbing ends movement. Fire
+                  from the battlements for 25% more damage and 30% protection
+                  from ranged hits.
+                </li>
+                <li>
+                  {engine === "Ram"
+                    ? "The ram deals 100 gate damage."
+                    : "The catapult deals 47 gate damage and hits every defender for 9% of max HP."}{" "}
+                  The gate at C5 opens when broken.
+                </li>
+                <li>
+                  {attack
+                    ? "Order an extra engine strike to silence the towers sooner."
+                    : "Call a volley before the attackers break through."}{" "}
+                  One order per round costs a knight’s action.
+                </li>
+              </ul>
+            </>
+          ) : hunt ? (
             <>
               <small>Three rooms · Tactical hunt</small>
               <h1>
@@ -335,13 +433,15 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}
             {ended
               ? "Fight again"
-              : hunt
-                ? "Enter the hunt"
-                : ford
-                  ? "Cross the ford"
-                  : field
-                    ? "Start duel"
-                    : "Enter the vault"}
+              : siege
+                ? "Begin siege"
+                : hunt
+                  ? "Enter the hunt"
+                  : ford
+                    ? "Cross the ford"
+                    : field
+                      ? "Start duel"
+                      : "Enter the vault"}
           </button>
           <button className="link" onClick={leave}>
             <ArrowLeft size={15} /> Main menu

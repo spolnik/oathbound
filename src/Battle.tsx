@@ -5,6 +5,8 @@ import { VaultBoard } from "./VaultBoard";
 import "./vault.css";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
+  Castle,
+  TriangleAlert,
   LockKeyhole,
   Swords,
   Camera,
@@ -292,7 +294,9 @@ export function Battle({
         : "No move left · " +
           (turn?.watch ? "Watch" : "Brace") +
           " or use support"
-      : "Cannot reach this turn · Advance";
+      : guide?.reason === "Wall blocks attack"
+        ? "Climb a flank or breach C5"
+        : "Cannot reach this turn · Advance";
   const focused = canFocus(focus) ? focus : -1;
   useEffect(() => {
     if (focused === -1) setFocus(-1);
@@ -540,6 +544,7 @@ export function Battle({
           const position =
             hex !== undefined && hex >= 0 ? hexName(hex) : undefined;
           const watching = state.vault?.line?.watching[i];
+          const charged = state.threats?.find((t) => t.actor === i);
           const markedGoal =
             (!state.vault || !!state.vault.line) &&
             state.goal?.status === "Open" &&
@@ -552,6 +557,7 @@ export function Battle({
           return (
             <div
               key={i}
+              data-charging={charged?.skill.name}
               data-position={slot}
               data-trigger={
                 !moving ? preview?.find((e) => e.origin === i)?.kind : undefined
@@ -570,6 +576,13 @@ export function Battle({
               }
             >
               {targetButton(i)}
+              {charged && (
+                <TriangleAlert
+                  className="chargeBadge"
+                  size={18}
+                  aria-label={charged.skill.name + " · full board"}
+                />
+              )}
               {i === focused && (
                 <Crosshair
                   className="focusBadge"
@@ -675,6 +688,19 @@ export function Battle({
             {state.siege.engine}
             {state.siege.covered && " · Covered"}
           </span>
+          {turn?.crew && (
+            <button
+              className="crewOrder"
+              onClick={() => commitOrder({ crew: true })}
+              title="Spend this knight’s action to order an extra shot. Once per round."
+            >
+              <Castle size={16} />
+              {turn.crew}{" "}
+              {turn.crew === "Volley"
+                ? state.siege.tower + "%"
+                : "−" + state.siege.force}
+            </button>
+          )}
           <progress
             aria-label="Gate strength"
             max={state.siege.max}
@@ -802,6 +828,26 @@ export function Battle({
         />
       )}
       {line(4)}
+      {state.threats?.length && (
+        <div className="fullBoardWarning" role="status">
+          <TriangleAlert size={16} /> <b>Full board</b>
+          <span>
+            {state.threats
+              .map(
+                (t) =>
+                  fighterName(ids, t.actor) +
+                  " · " +
+                  t.skill.name +
+                  " · " +
+                  (t.due <= (turn?.round ?? state.round)
+                    ? "Imminent"
+                    : "R" + t.due),
+              )
+              .join(" / ")}
+          </span>
+          <em>Shield or disable</em>
+        </div>
+      )}
       {classic && turn && state.vault && (
         <VaultBoard
           turn={turn}
@@ -1014,15 +1060,19 @@ export function Battle({
             </div>
           </div>
           <div className="holdHint">
-            {board?.inferno
-              ? cover(board, board.positions[turn.actor])
-                ? "In cover · 45% less damage"
-                : "All hexes burn · Brace for 24% Shield"
-              : moving
-                ? turn.threats?.length
-                  ? "✦ Attack from here  ·  ! Overwatch"
-                  : "✦ Attack from here  ·  • Move only  ·  ! Danger"
-                : "Hold a skill to inspect"}
+            {board?.wall
+              ? board.wall.closed
+                ? "Climb A5 or E5 · Crew order costs an action"
+                : "C5 open · Battlements grant cover"
+              : board?.inferno
+                ? cover(board, board.positions[turn.actor])
+                  ? "In cover · 45% less damage"
+                  : "All hexes burn · Brace for 24% Shield"
+                : moving
+                  ? turn.threats?.length
+                    ? "✦ Attack from here  ·  ! Overwatch"
+                    : "✦ Attack from here  ·  • Move only  ·  ! Danger"
+                  : "Hold a skill to inspect"}
           </div>
         </section>
       ) : (

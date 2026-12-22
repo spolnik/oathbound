@@ -97,7 +97,11 @@ test("Skills tabs show a knight, both legendary skills and enemy moves", async (
   await click(/^Legendary/);
   await click(/^Seraph Legendary/);
   await click(/^Skills$/);
-  await expect(page.locator(".skillEntry")).toHaveCount(4);
+  await expect(page.locator(".skillEntry:not(.enemyArt)")).toHaveCount(4);
+  await expect(page.locator(".enemyArt")).toContainText("Judgment of dawn");
+  await expect(page.locator(".enemyArt")).toContainText(
+    "As an enemy · Full board",
+  );
   await expect(page.locator(".skillBook")).toContainText("Dawn chorus");
   await page.screenshot({ path: info.outputPath("book.png") });
   await click(/^Enemies/);

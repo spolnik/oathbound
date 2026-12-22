@@ -1639,7 +1639,10 @@ export function makeBattle(
         w.grand &&
         w.renown &&
         mode === "Campaign" &&
-        (type === "field" || type === "neutral" || type === "last")
+        (type === "field" ||
+          type === "neutral" ||
+          type === "last" ||
+          type === "gate")
       ),
       vault: !!(
         w.grand &&

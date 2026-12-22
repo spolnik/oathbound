@@ -1,5 +1,9 @@
 import type { setup } from "./kingdom/tactics";
 import {
+  adjacent,
+  edgeOpen,
+  gateHex,
+  ramparts,
   attackRange,
   neighbors,
   hexes,
@@ -54,6 +58,29 @@ export function skirmish({ slots, goal, terrain }: ReturnType<typeof setup>) {
   } satisfies Vault;
 }
 
+export function assaultBoard(
+  plan: ReturnType<typeof setup>,
+  attackFromLeft: boolean,
+  roles: string[],
+) {
+  const board: Vault & { line: NonNullable<Vault["line"]> } = skirmish({
+    ...plan,
+    terrain: "Battlements",
+  });
+  board.wall = { attackFromLeft, closed: true };
+  board.basalt = [];
+  board.line.heights = ramparts;
+  // Forward ranged guards occupy the two raised firing platforms. Keep
+  // slots stable so targeting, damage and garrison loot use the same ids.
+  const posts = [13, 31];
+  for (const [i, role] of roles.entries()) {
+    if (i < 4 === attackFromLeft || meleeRole(role)) continue;
+    const post = posts.shift();
+    if (post !== undefined) board.positions[i] = post;
+  }
+  return board;
+}
+
 export function bearing(a: number, b: number) {
   const [x, z] = hexPoint(a),
     [u, v] = hexPoint(b);
@@ -71,7 +98,15 @@ function intersects(a: number, b: number, c: number) {
 }
 export function sight(board: Vault, from: number, to: number, role: string) {
   const d = distance(from, to);
-  if (meleeRole(role)) return d === 1;
+  if (meleeRole(role)) return adjacent(board, from, to);
+  if (
+    board.wall &&
+    !ramparts.includes(from) &&
+    !ramparts.includes(to) &&
+    ((board.wall.closed && intersects(from, to, gateHex)) ||
+      ramparts.some((c) => intersects(from, to, c)))
+  )
+    return false;
   return (
     d <= attackRange(board.line, from, role) &&
     !board.basalt.some((c) => intersects(from, to, c))
@@ -98,7 +133,7 @@ export function screened(
       c >= 0 &&
       i !== target &&
       i < 4 === target < 4 &&
-      distance(c, b) === 1 &&
+      adjacent(board, c, b) &&
       guard(i) &&
       intersects(a, b, c),
   );
@@ -120,7 +155,7 @@ export function maneuver(
   const reserved = new Set(board.positions);
   const approach = new Map<number, number>();
   const contact = (cell: number) =>
-    foes.some((i) => distance(cell, board.positions[i]) === 1);
+    foes.some((i) => adjacent(board, cell, board.positions[i]));
   // Match paths(): dead units reserve their own tile but allow passage
   // unless enemy contact ends the walk. If allies seal the only pass,
   // advance to their backs so the opening is usable when they vacate.
@@ -145,7 +180,12 @@ export function maneuver(
     }
     for (const [at, n] of approach)
       for (const step of neighbors[at]) {
-        if (!approach.has(step) && !occupied.has(step) && !blocked(board, step))
+        if (
+          !approach.has(step) &&
+          !occupied.has(step) &&
+          !blocked(board, step) &&
+          edgeOpen(board, step, at)
+        )
           approach.set(step, n + 1);
       }
     if (approach.has(board.positions[actor])) break;

@@ -1,3 +1,4 @@
+import { onslaught } from "./onslaught";
 import { combatKit } from "./builds";
 import type { Save } from "./game";
 import {
@@ -52,6 +53,8 @@ export function SkillBook({
   preview?: (index: number) => void;
 }) {
   const list = combatKit(save, id);
+  const hostile = !save ? onslaught(id) : undefined;
+  const described = hostile ? [...list, hostile] : list;
   return (
     <section className="skillBook" aria-label="Combat skills">
       {list.map((skill, i) => (
@@ -82,20 +85,36 @@ export function SkillBook({
           </div>
         </div>
       ))}
+      {hostile && (
+        <div className="skillEntry enemyArt">
+          <span>
+            <SkillIcon skill={hostile} />
+          </span>
+          <div>
+            <small>
+              As an enemy · Full board · Every {hostile.cooldown} rounds
+            </small>
+            <h3>{hostile.name}</h3>
+            <p>{describe(hostile)} Shock or Freeze delays the cast.</p>
+          </div>
+        </div>
+      )}
       <Passive id={id} />
-      {list.some((s) => s.burn) && (
+      {described.some((s) => s.burn) && (
         <p>
           Each Burn stack deals 3% of max HP at the start of the target’s turn.
           One stack then expires.
         </p>
       )}
-      {list.some((s) => s.poison) && (
+      {described.some((s) => s.poison) && (
         <p>
           Each Poison stack deals 4% max HP at the start of two turns. Up to
           five stacks.
         </p>
       )}
-      {list.some((s) => s.burn || s.poison || (s.effect && !s.healing)) && (
+      {described.some(
+        (s) => s.burn || s.poison || (s.effect && !s.healing),
+      ) && (
         <p>
           Each point of Accuracy over the target’s Resistance adds 1% to the
           base 90% debuff chance. Range 20–100%.

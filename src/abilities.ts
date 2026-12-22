@@ -2,6 +2,7 @@ import { realmUnits } from "./game";
 import { signatures } from "./signatures";
 import { effects, isDot, type Effect } from "./status";
 export type Skill = {
+  fullBoard?: number; // Color of a full-board attack, independent of sight and distance.
   augments?: string;
   trait?: string;
   stone?: number;
@@ -169,6 +170,8 @@ export function describe(s: Skill) {
   let text = s.healing
     ? `Heals ${who} for ${s.power}% of ATK.`
     : `Hits ${who} for ${s.power}% of ATK.`;
+  if (s.fullBoard)
+    text += " Reaches every living target regardless of position.";
   if (s.ignite)
     text += " Immediately triggers Burn on each target and consumes one stack.";
   if (s.taunt)

@@ -1,3 +1,4 @@
+import { onslaught } from "./onslaught";
 import {
   autoStep,
   meleeRole,
@@ -11,6 +12,7 @@ import {
   type Vault,
 } from "./vault";
 import {
+  assaultBoard,
   bearing,
   flank,
   maneuver,
@@ -76,6 +78,7 @@ export type LiveBattle = ReturnType<typeof createBattle>;
 type Choice =
   | { walk: number }
   | { guard: true }
+  | { crew: true }
   | { skill: number; target: number }
   | { focus: number };
 type Option = {
@@ -87,6 +90,7 @@ type Option = {
   targets: number[];
 };
 export type Turn = {
+  crew?: "Ram" | "Catapult" | "Volley";
   watch?: boolean;
   threats?: number[];
   firing?: number[];
@@ -110,6 +114,7 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  threats?: { actor: number; due: number; skill: Skill }[];
   hazard?: { kind: Omen; cells: number[]; vented: boolean };
   reactions?: Reaction[];
   vault?: Vault;
@@ -343,12 +348,17 @@ export function createBattle(
   let line: Formation | undefined = hunt
     ? huntRoom(mode, 1, deployment!)
     : field?.skirmish &&
-        !field.siege &&
         !ids.includes(16) &&
         deployment &&
         ids.length <= 10 &&
         !route
-      ? skirmish(deployment)
+      ? field.siege
+        ? assaultBoard(
+            deployment,
+            field.siege.friendly,
+            ids.map((id) => roles[id]),
+          )
+        : skirmish(deployment)
       : undefined;
   const canHit = (i: number, j: number, cell = line?.positions[i]) =>
     !line || sight(line, cell!, line.positions[j], roles[ids[i]]);
@@ -626,6 +636,18 @@ export function createBattle(
   const taunts = [-1, -1];
   const activeTaunts = () => taunts.filter((i) => hp[i] > 0);
   let round = 1;
+  const ultimates = ids.map((id, i) => (i >= 4 ? onslaught(id) : undefined));
+  const due = ids.map(() => Infinity);
+  function armEnemies() {
+    let stagger = 0;
+    for (const i of living(false))
+      if (ultimates[i]) {
+        // Leave the third boss action free for its declared arena hazard.
+        const offset = stagger++ % 3;
+        due[i] = round + 2 + Math.max(i === boss ? 1 : 0, offset);
+      }
+  }
+  armEnemies();
   function record(
     actor: number,
     log: string,
@@ -638,7 +660,13 @@ export function createBattle(
       delete line.omen;
       line.danger = [];
     }
+    const threats = ultimates.flatMap((skill, i) =>
+      skill && hp[i] && present(i, wave) && due[i] <= round + 1
+        ? [{ actor: i, skill, due: due[i] }]
+        : [],
+    );
     frames.push({
+      ...(threats.length ? { threats } : {}),
       ...(ground
         ? {
             vault: {
@@ -1065,7 +1093,11 @@ export function createBattle(
   }
   function resolve(actor: number, skill: Skill, affected: number[]) {
     crits.clear();
-    const pulse = actor === boss && !has(actor, "shock") && ++actions % 3 === 0;
+    const pulse =
+      actor === boss &&
+      !skill.fullBoard &&
+      !has(actor, "shock") &&
+      ++actions % 3 === 0;
     const id = ids[actor];
     if (line && !skill.healing && affected.length)
       line.line.facing[actor] = bearing(
@@ -1150,7 +1182,12 @@ export function createBattle(
     let volleyTargets: number[] | undefined;
     if (!skill.healing) {
       strikes[actor]++;
-      if (affected.length && strikes[actor] % 3 === 0 && invoke(actor, 1)) {
+      if (
+        !skill.fullBoard &&
+        affected.length &&
+        strikes[actor] % 3 === 0 &&
+        invoke(actor, 1)
+      ) {
         const foes = reachable(actor, living(!allies));
         const order = [affected[0], ...foes.filter((i) => i !== affected[0])];
         volleyTargets = Array.from(
@@ -1372,7 +1409,11 @@ export function createBattle(
       notices.add(passives[id].name);
     }
     if (tithe) change[actor] = heal(actor, actor, tithe);
-    if (actor === boss && actions % 3 === 2) announce();
+    if (actor === boss && actions % 3 === 2) {
+      announce();
+      // A late second action can push the hazard into the charged round.
+      due[actor] = Math.max(due[actor], round + 2);
+    }
     const fracture = attack
       ? rupture(attack, hp, bossPhase() === 2)
       : undefined;
@@ -1437,32 +1478,48 @@ export function createBattle(
 
   // Siege crews credit damage to the company commanding them. Once the
   // gate company falls, its captain retains credit for the wall reserves.
-  function bombard(s: Siege) {
+  const lastOrder = [0, 0];
+  function bombard(s: Siege, officer?: number) {
+    // The automatic crews fire each round. Each side can also trade a
+    // knight's action for a single extra shot while the gate is standing.
+    const manual = officer !== undefined;
+    const engine = !manual || officer < 4 === s.friendly;
+    if (manual) lastOrder[Number(engine)] = round;
     const attackers = living(s.friendly),
       defenders = living(!s.friendly);
     if (!s.gate || !attackers.length) return;
-    const change = hp.map(() => 0);
-    s.gate = Math.max(0, s.gate - s.force);
-    const targets = s.engine === "Catapult" ? defenders : [];
-    for (const i of targets)
-      change[i] = -hurt(attackers[0], i, units[i].hp * 0.09, false);
-    record(
-      attackers[0],
-      s.engine +
-        (s.gate ? " · Gate " + s.gate + "/" + s.max : " · Gate breached"),
-      change,
-      targets,
-      { tick: "passive", volley: "engine" },
-    );
-    aftermath();
+    if (engine) {
+      const change = hp.map(() => 0);
+      s.gate = Math.max(0, s.gate - s.force);
+      if (line?.wall && !s.gate) line.wall = { ...line.wall, closed: false };
+      const targets = s.engine === "Catapult" ? defenders : [];
+      for (const i of targets)
+        change[i] = -hurt(
+          officer ?? attackers[0],
+          i,
+          units[i].hp * 0.09,
+          false,
+        );
+      record(
+        officer ?? attackers[0],
+        (manual ? names[ids[officer]] + " · " : "") +
+          s.engine +
+          (s.gate ? " · Gate " + s.gate + "/" + s.max : " · Gate breached"),
+        change,
+        targets,
+        { tick: "passive", volley: "engine" },
+      );
+      aftermath();
+      if (manual) return;
+    }
     const guard = living(!s.friendly)[0];
     const count = guard === undefined ? (s.reserves ?? 0) : (s.archers ?? 1);
     if (!s.gate || !s.tower || !count) return;
-    const captain = guard ?? (s.friendly ? 4 : 0);
-    const line = living(s.friendly);
+    const captain = officer ?? guard ?? (s.friendly ? 4 : 0);
+    const column = living(s.friendly);
     const targetsHit = Array.from(
-      { length: Math.min(count, line.length) },
-      (_, j) => line[(round - 1 + j) % line.length],
+      { length: Math.min(count, column.length) },
+      (_, j) => column[(round - 1 + j) % column.length],
     );
     if (!targetsHit.length) return;
     const bolt = hp.map(() => 0);
@@ -1472,7 +1529,11 @@ export function createBattle(
     }
     record(
       captain,
-      (guard === undefined ? "Village archers · " : "Watchtower · ") +
+      (manual
+        ? names[ids[officer]] + " · Volley · "
+        : guard === undefined
+          ? "Village archers · "
+          : "Watchtower · ") +
         (targetsHit.length > 1
           ? targetsHit.length + " archers"
           : names[ids[targetsHit[0]]]),
@@ -1527,7 +1588,7 @@ export function createBattle(
           { tick: "passive", fracture: { collapsing, hit: [], oil: [] } },
         );
       }
-      if (siege?.gate) {
+      if (siege?.gate && !line?.wall) {
         bombard(siege);
         if (!living(false).length || !living(true).length)
           return !!living(true).length;
@@ -1578,6 +1639,22 @@ export function createBattle(
         // Shock delays a declared area attack without retargeting it.
         if (actor === boss && line?.omen && !has(actor, "shock")) {
           resolve(actor, books[actor][0], []);
+          if (!living(true).length) return false;
+          if (!living(false).length) return true;
+          continue;
+        }
+        // The entire party is exposed on this action. Boss patterns already
+        // declared take priority, and disabling the caster delays the charge.
+        const ultimate = ultimates[actor];
+        if (
+          ultimate &&
+          round >= due[actor] &&
+          !has(actor, "shock") &&
+          (actor !== boss || actions % 3 !== 2)
+        ) {
+          due[actor] = round + ultimate.cooldown;
+          resolve(actor, ultimate, living(true));
+          checkGoal();
           if (!living(true).length) return false;
           if (!living(false).length) return true;
           continue;
@@ -1648,7 +1725,20 @@ export function createBattle(
                   !has(j, "freeze") &&
                   sight(formation, formation.positions[j], cell, roles[ids[j]]),
               );
+        const attacking = allied === siege?.friendly;
+        const crew =
+          siege?.gate &&
+          line?.wall &&
+          !has(actor, "shock") &&
+          lastOrder[Number(attacking)] !== round
+            ? attacking
+              ? siege.engine
+              : siege.tower
+                ? "Volley"
+                : undefined
+            : undefined;
         const decision = (): Turn => ({
+          ...(crew ? { crew } : {}),
           ...(line && routes
             ? {
                 watch,
@@ -1730,6 +1820,22 @@ export function createBattle(
             if (manual) order = yield { ...decision(), moves: [] };
           }
           if (
+            crew &&
+            siege &&
+            ((order && "crew" in order) ||
+              ((!order || "focus" in order) &&
+                (!options[0].targets.length ||
+                  (attacking &&
+                    siege.gate <= siege.force &&
+                    (!order || !options[0].targets.includes(order.focus))))))
+          ) {
+            expire(actor, new Set(statuses[actor]));
+            bombard(siege, actor);
+            if (!living(false).length || !living(true).length)
+              return !!living(true).length;
+            continue;
+          }
+          if (
             (order && "guard" in order) ||
             !options.some((o) => !o.remaining && o.targets.length)
           ) {
@@ -1769,7 +1875,9 @@ export function createBattle(
         );
         const best =
           detonate ??
-          (mages.includes(ids[actor]) && useful ? signature : undefined) ??
+          ((mages.includes(ids[actor]) || ids[actor] === 67) && useful
+            ? signature
+            : undefined) ??
           urgent ??
           available
             .filter((o) => o.reactions?.length)
@@ -1824,6 +1932,13 @@ export function createBattle(
         checkGoal();
         if (!living(!allied).length) return allied;
         if (!living(allied).length) return !allied;
+      }
+      // In a tactical assault the company can force the breach before
+      // the crews exchange fire at the end of the round.
+      if (siege?.gate && line?.wall) {
+        bombard(siege);
+        if (!living(false).length || !living(true).length)
+          return !!living(true).length;
       }
       if (round === 2) checkGoal(true);
     }
@@ -1881,6 +1996,7 @@ export function createBattle(
       }
       taunts.fill(-1);
       extraTurn = -1;
+      armEnemies();
       for (const i of living(false)) trigger(i, "opening");
       record(
         -1,
@@ -1944,6 +2060,12 @@ export function createBattle(
         !pending.value.moves?.includes(choice.walk)
       )
         throw Error("Unreachable hex");
+      if (
+        choice &&
+        "crew" in choice &&
+        (!pending.value.crew || choice.crew !== true)
+      )
+        throw Error("No crew available");
       if (choice && "guard" in choice && !pending.value.moves)
         throw Error("Cannot brace here");
       if (choice && "skill" in choice) {

@@ -1,5 +1,7 @@
 import * as T from "three";
 import {
+  ladders,
+  hexName,
   hexPoint,
   hexes,
   roost,
@@ -12,6 +14,7 @@ import type { Frame } from "../combat";
 import { glow, smooth } from "./effects";
 import { reactionEffects } from "./reactions";
 import { Forge } from "./forge";
+import { makeRamparts, wallHeight, deckY } from "./ramparts";
 
 export function place(v: T.Vector3, c: number, portrait: boolean) {
   const [x, z] = hexPoint(c);
@@ -219,6 +222,20 @@ function paint(
       }
     }
     if (portrait) ctx.rotate(Math.PI / 2);
+    if (v.wall && ladders.includes(c)) {
+      ctx.save();
+      ctx.strokeStyle = "#fede8d";
+      ctx.shadowColor = "#150d06";
+      ctx.shadowBlur = 6;
+      ctx.lineWidth = 0.055;
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = "bold .28px Georgia";
+      ctx.fillStyle = "#fff6d8";
+      ctx.fillText(hexName(c), 0, 0.46);
+      ctx.restore();
+    }
     if (v.inferno && cover(v, c)) {
       ctx.beginPath();
       ctx.arc(0, 0, 0.61, 0, Math.PI * 2);
@@ -353,6 +370,7 @@ export function fractureField(
   scene: T.Scene,
   map: T.Texture,
   canvas: HTMLCanvasElement,
+  siege?: { texture: T.Texture; side: number },
 ) {
   const root = new T.Group();
   scene.add(root);
@@ -375,6 +393,9 @@ export function fractureField(
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = 0.024;
   root.add(ground);
+  const gate = siege
+    ? makeRamparts(root, ground.material, siege.texture, siege.side)
+    : undefined;
   const pillars = [4, 13, 21, 22, 31, 40].map((c) => {
     const f = new Forge();
     for (let j = 0; j < 7; j++) {
@@ -478,6 +499,27 @@ export function fractureField(
         (1 - start.y) * h,
       ].join(",") +
       ")";
+    if (gate) {
+      // Invert the projected ground basis for a vertical offset. This
+      // keeps the HTML tap target on its deck through pan, zoom and rotation.
+      const ax = point.x - start.x,
+        ay = point.y - start.y,
+        bx = end.x - start.x,
+        by = end.y - start.y;
+      const up = point
+        .set(0, wallHeight + 0.04, 0)
+        .project(camera)
+        .sub(start);
+      const scale = 100 / (ax * by - bx * ay);
+      overlay.style.setProperty(
+        "--lift-x",
+        scale * (up.x * by - up.y * bx) + "px",
+      );
+      overlay.style.setProperty(
+        "--lift-z",
+        scale * (up.y * ax - up.x * ay) + "px",
+      );
+    }
     overlay.classList.toggle("turned", root.rotation.y > 0);
   }
   function draw(
@@ -494,9 +536,23 @@ export function fractureField(
     root.visible = !!v && !(p < 1 && frame.advancing);
     if (!v) return;
     root.rotation.y = portrait ? Math.PI / 2 : 0;
+    if (gate && v.wall) {
+      gate.position.y = v.wall.closed
+        ? 0
+        : -1.85 *
+          (prev.vault?.wall?.closed && scalar
+            ? smooth(Math.max(0, after) * 2)
+            : 1);
+      gate.rotation.z =
+        frame.volley === "engine" && scalar && after > 0
+          ? 0.11 * Math.sin(16 * after) * (1 - after)
+          : 0;
+      canvas.dataset.gate = v.wall.closed ? "closed" : "open";
+    }
     for (let i = 0; i < v.positions.length; i++) {
       if (v.positions[i] < 0) continue;
       const dest = place(homes[i], v.positions[i], portrait);
+      if (v.wall) dest.y = deckY(v.positions[i]);
       if (frame.advancing && prev.vault && p < 1 && scalar && i < 4) {
         const src = place(start, prev.vault.positions[i], portrait);
         dest.lerp(src, frame.hp[i] ? 1 - smooth(p) : 1);
@@ -507,6 +563,14 @@ export function fractureField(
         dest
           .copy(place(start, frame.walk[k], portrait))
           .lerp(place(end, frame.walk[k + 1], portrait), f - k);
+        if (v.wall) {
+          const a = deckY(frame.walk[k]),
+            b = deckY(frame.walk[k + 1]);
+          dest.y =
+            a +
+            (b - a) * smooth(f - k) +
+            (a !== b ? 0.19 * Math.sin(Math.PI * (f - k)) : 0);
+        }
       }
     }
     react(frame, after, scalar);

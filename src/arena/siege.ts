@@ -1,4 +1,5 @@
 import * as T from "three";
+import { hexPoint, gateHex } from "../vault";
 import { gateDepth } from "./causeway";
 import { stonework } from "./court";
 import { Forge, joint, pi } from "./forge";
@@ -169,9 +170,11 @@ export function siegeScene(scene: T.Scene, s: Siege, wall: T.Texture) {
       b = Math.max(0, (p - impact) / (1 - impact));
     const engine = frame.volley === "engine",
       tower = frame.volley === "tower";
-    const x = 0,
-      z = gateDepth(portrait);
-    gate.position.set(x, 0, z);
+    const siege = !!frame.vault?.wall;
+    const gx = hexPoint(gateHex)[0];
+    const x = siege && !portrait ? gx : 0,
+      z = siege ? (portrait ? -gx : 0) : gateDepth(portrait);
+    gate.position.set(0, 0, gateDepth(portrait));
     const broken = !a.gate;
     doors.position.y = broken ? -2 * (engine ? Math.min(1, b * 2.6) : 1) : 0;
     doors.rotation.z =
@@ -182,6 +185,18 @@ export function siegeScene(scene: T.Scene, s: Siege, wall: T.Texture) {
       z + (ram ? 1.86 : 1.04),
     );
     cart.rotation.y = ram ? pi / 2 : side === 1 ? 0 : pi;
+    if (siege) {
+      const offset =
+        ram && engine ? 7.42 - (7.42 - 2.22) * Math.sin(pi * p) ** 2 : 7.42;
+      cart.scale.setScalar(0.78);
+      cart.position.set(
+        portrait ? 0 : -side * offset,
+        0,
+        portrait ? side * offset : 0,
+      );
+      cart.rotation.y = (portrait ? pi / 2 : 0) + (side === 1 ? 0 : pi);
+      cart.visible = !broken || engine;
+    }
     lever.position.set(
       engine && ram ? Math.pow(t, 3) * (1 - b) * (portrait ? 0.85 : 1.26) : 0,
       ram ? 0.92 : 1.18,
@@ -202,20 +217,26 @@ export function siegeScene(scene: T.Scene, s: Siege, wall: T.Texture) {
       bolt.visible = tower && !!target && t < 1;
       sparks.visible = tower && !!target && b > 0 && b < 0.44;
       if (!tower || !target) return;
-      const startX = x + (j === 0 ? -side : side) * (j === 2 ? 2.54 : 1.13);
+      const [tx, tz] = hexPoint([13, 31, 4, 40][j]);
+      const startX = siege
+        ? portrait
+          ? tz
+          : tx
+        : x + (j === 0 ? -side : side) * (j === 2 ? 2.54 : 1.13);
+      const startZ = siege ? (portrait ? -tx : tz) : z;
       const u = Math.max(0, (t - 0.055 * j) / (1 - 0.055 * j));
       const arc = 3.7 + j * 0.48;
       bolt.position.set(
         T.MathUtils.lerp(startX, target.x, u),
-        2.65 - 1.6 * u + arc * u * (1 - u),
-        T.MathUtils.lerp(z, target.z, u),
+        2.65 - (1.6 - target.y) * u + arc * u * (1 - u),
+        T.MathUtils.lerp(startZ, target.z, u),
       );
       bolt.lookAt(
         bolt.position.x + target.x - startX,
-        bolt.position.y - 1.6 + arc * (1 - 2 * u),
-        bolt.position.z + target.z - z,
+        bolt.position.y - 1.6 + target.y + arc * (1 - 2 * u),
+        bolt.position.z + target.z - startZ,
       );
-      sparks.position.set(target.x, 1.05, target.z + 0.12);
+      sparks.position.set(target.x, 1.05 + target.y, target.z + 0.12);
       sparks.scale.setScalar(Math.sin(Math.min(b / 0.44, 1) * pi) * 1.25);
     });
     glow.position.set(x, 1, z + 0.8);

@@ -443,3 +443,52 @@
     font-size: 9px;
   }
 }
+
+.siegeGate {
+  background:
+    linear-gradient(90deg, #080f18fa 1%, #111319e8 31%, #15121625 83%),
+    linear-gradient(0deg, #080910, transparent 47%),
+    url("/keep.webp") center 35% / cover;
+}
+.siegeTrialChoices {
+  display: flex;
+  gap: 7px;
+  margin: 9px 0;
+}
+.siegeTrialChoices button {
+  flex: 1;
+  background: #0d141ec9;
+  color: #eedbc1;
+  padding: 9px 5px;
+  border: 1px solid #d5b88251;
+  font: 600 14px Cinzel;
+}
+.siegeTrialChoices button[aria-pressed="true"] {
+  border-color: #f6cb83;
+  color: #ffe1a3;
+  background: linear-gradient(90deg, #5737129c, #8b5b25a3);
+}
+.vaultGate .trialTabs {
+  gap: 8px;
+  justify-content: space-between;
+}
+.vaultGate .trialTabs button {
+  font-size: 13px;
+  white-space: nowrap;
+  gap: 4px;
+}
+@media (max-width: 850px) {
+  .siegeGate {
+    padding-top: 7vh;
+  }
+  .vaultGate .trialTabs {
+    gap: 4px;
+  }
+  .vaultGate .trialTabs button {
+    font-size: clamp(10px, 2.7vw, 12px);
+    padding-inline: 1px;
+  }
+  .siegeTrialChoices button {
+    font-size: 12px;
+  }
+}

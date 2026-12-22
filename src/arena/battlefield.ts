@@ -23,6 +23,7 @@ import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
+import { fullBoardCast } from "./onslaught";
 import { targetRing } from "./targetRing";
 import { wounds } from "./wounds";
 export { battleMaps } from "./field";
@@ -92,7 +93,14 @@ export function battlefield(
   const map = haze();
   const vault =
     fight.vault || fight.skirmish
-      ? fractureField(scene, map, canvas)
+      ? fractureField(
+          scene,
+          map,
+          canvas,
+          assault && fight.skirmish
+            ? { texture: maps[1], side: assault.friendly ? 1 : -1 }
+            : undefined,
+        )
       : undefined;
   const zone = fight.mode === "Dragon" ? 6 : chapter;
   canvas.dataset.arena =
@@ -232,6 +240,7 @@ export function battlefield(
     muzzleOffset = new V();
   let passYaw = 0;
   const showTarget = targetRing(scene);
+  const onslaught = fullBoardCast(scene, map, homes);
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
   const hud = Array.from(
@@ -374,7 +383,7 @@ export function battlefield(
       for (const h of [0.24, 1, 1.8]) {
         projected
           .copy(unit.root.position)
-          .setY(h * unit.root.scale.y)
+          .setY(unit.root.position.y + h * unit.root.scale.y)
           .project(camera);
         const d = Math.hypot(
           x - ((1 + projected.x) * fieldWidth) / 2,
@@ -550,6 +559,7 @@ export function battlefield(
             ? 0x91ff30
             : undefined;
     const ranged =
+      !!frame.skill?.fullBoard ||
       frame.tick ||
       heal ||
       dragon ||
@@ -834,7 +844,7 @@ export function battlefield(
         after < 1
       );
       if (aura.visible) {
-        aura.position.copy(pos).setY(0.06 + after * 1.52);
+        aura.position.copy(pos).setY(pos.y + 0.06 + after * 1.52);
         aura.material.color.setHex(magic ?? 0xffb450);
         aura.scale.setScalar(0.54 + Math.sin(pi * after) * 0.63);
         aura.material.opacity = 1 - after;
@@ -907,7 +917,7 @@ export function battlefield(
       }
       circle.visible = !airborne && (!dead || (after < 0 && hitNow));
       if (active) {
-        beacon.position.copy(pos).setY(0.12);
+        beacon.position.copy(pos).setY(pos.y + 0.12);
         beacon.material.opacity = 0.42 + 0.17 * Math.sin(time * 6);
       }
       beacon.visible = actor >= 0 && !tick;
@@ -1021,21 +1031,19 @@ export function battlefield(
         ? smooth((p - 0.1) / 0.2) * (1 - smooth((p - 0.48) / 0.34))
         : 0;
     pulse.intensity = power * (frame.tick ? 2 : 11) + radiance * 5;
-    pulse.position.copy(multi ? aim : dest).setY(1.62);
+    pulse.position.copy(multi ? aim : dest);
+    pulse.position.y += 1.62;
     if (radiance > 0 && ranged) {
       const travel = smooth((p - launch) / (impact - launch));
-      pulse.position
-        .lerp(origin, 1 - travel)
-        .setY(1.02 + Math.sin(pi * travel) * 0.95);
+      pulse.position.copy(dest).lerp(origin, 1 - travel);
+      pulse.position.y += 1.02 + Math.sin(pi * travel) * 0.95;
     }
     shot.visible = bolt.visible =
       !frame.tick && actor >= 0 && ranged && p > launch && p < impact;
     if (shot.visible) {
       const flight = clamp((p - launch) / (impact - launch));
-      shot.position
-        .copy(origin)
-        .lerp(dest, flight)
-        .setY(1.32 + Math.sin(flight * pi) * 0.43);
+      shot.position.copy(origin).lerp(dest, flight);
+      shot.position.y += 1.32 + Math.sin(flight * pi) * 0.43;
       shot.material.color.setHex(magic ?? (heal ? 0x56ffae : 0xffcd6c));
       bolt.material.color.setHex(magic ?? 0xffeb9a);
       bolt.position.copy(shot.position);
@@ -1048,10 +1056,8 @@ export function battlefield(
       if (a.visible && to !== undefined) {
         const f = clamp((p - launch) / (impact - launch));
         const arc = Math.sin(pi * f);
-        a.position
-          .copy(origin)
-          .lerp(homes[to], f)
-          .setY(1.24 + (0.4 + 0.18 * i) * arc);
+        a.position.copy(origin).lerp(homes[to], f);
+        a.position.y += 1.24 + (0.4 + 0.18 * i) * arc;
         a.position.z += arc * (i - 2) * 0.34;
         a.quaternion.setFromUnitVectors(
           up,
@@ -1134,7 +1140,10 @@ export function battlefield(
       if (cone?.length) {
         const c = cone[Math.floor((((i % 4) + 0.5) * cone.length) / 4)];
         placeCell(point, c, portrait).setY(0.16);
-      } else point.copy(homes[victim]).setY(1.03);
+      } else {
+        point.copy(homes[victim]);
+        point.y += 1.03;
+      }
       ember.position.lerp(point, flight);
       ember.position.y += Math.sin(i * 157 + time * 9) * spread;
       ember.position.x += Math.cos(i * 13) * spread;
@@ -1177,6 +1186,10 @@ export function battlefield(
       rigs[frame.actor]?.unit.root.position ?? origin,
       homes,
     );
+    onslaught(frame, p, scalar);
+    if (frame.skill?.fullBoard && p < 1)
+      canvas.dataset.fullBoard = frame.skill.name;
+    else if (canvas.dataset.fullBoard) delete canvas.dataset.fullBoard;
     const selected = Number(canvas.dataset.focus ?? -1);
     showTarget(
       selected >= 4 && resolved.hp[selected]

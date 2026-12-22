@@ -86,3 +86,39 @@ export function vaultTrial(random = Math.random) {
     bonus: (_, friendly) => ({ health: friendly ? 1 : 1.55, attack: 1 }),
   });
 }
+
+export function siegeTrial(
+  friendly: boolean,
+  engine: "Ram" | "Catapult",
+  random = Math.random,
+) {
+  const party = fresh(),
+    rival = fresh();
+  rival.team = [5, 4, 7, 18];
+  for (const p of [party, rival])
+    for (const id of p.team) p.xp[id] = xpAtLevel(p, 12);
+  return createBattle(party, 0, random, "Campaign", null, {
+    rival,
+    foes: rival.team,
+    boss: false,
+    lv: 12,
+    skirmish: true,
+    defending: !friendly,
+    tactics: {
+      terrain: "Battlements",
+      slots: [1, 0, 2, 4],
+      opponent: [1, 0, 2, 4],
+    },
+    siege: {
+      friendly,
+      engine,
+      force: engine === "Ram" ? 100 : 47,
+      gate: 275,
+      max: 275,
+      tower: 10,
+      archers: 2,
+      reserves: 1,
+    },
+    bonus: () => ({ health: 0.85, attack: 1.24 }),
+  });
+}

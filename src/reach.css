@@ -94,3 +94,93 @@
     display: none;
   }
 }
+
+.fullBoardWarning {
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  flex: none;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px;
+  text-shadow: 0 1px 3px #090604;
+  color: #ffe9d0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #661c16d9,
+    #240c14c7,
+    transparent
+  );
+  font: 500 13px/1.3 Inter;
+}
+.fullBoardWarning b,
+.fullBoardWarning svg {
+  color: #ffbf69;
+  flex: none;
+}
+.fullBoardWarning em {
+  color: #ffc7a6;
+  font-style: normal;
+}
+.chargeBadge {
+  position: absolute;
+  z-index: 3;
+  top: -4px;
+  right: 0;
+  color: #ffb652;
+  filter: drop-shadow(0 1px 4px #640d0d);
+  pointer-events: none;
+  fill: #641812;
+}
+.arena .fighter[data-charging] .face {
+  box-shadow:
+    0 0 0 1px #ffae67,
+    0 0 15px #e4451e;
+}
+.arena .siegeHud .crewOrder {
+  pointer-events: auto;
+  padding: 5px 12px;
+  background: linear-gradient(#ffdaa2, #dca14b);
+  border: 1px solid #fff0bd;
+  color: #291603;
+  font: 700 13px Inter;
+  gap: 6px;
+  white-space: nowrap;
+}
+.arena .siegeHud .crewOrder:hover {
+  filter: brightness(1.15);
+}
+.arena .hexMount .hexTarget[data-wall] {
+  transform: translate(calc(-50% + var(--lift-x)), calc(-50% + var(--lift-z)));
+}
+.hexFallback .hexTarget[data-wall="ladder"] {
+  outline: 2px solid #e8ba6e;
+}
+@media (max-width: 760px) {
+  .fullBoardWarning {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .fullBoardWarning em {
+    display: none;
+  }
+  .arena .siegeHud {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .arena .siegeHud .crewOrder {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .arena .siegeHud progress {
+    width: 44px;
+  }
+  .chargeBadge {
+    right: 1px;
+    top: 2px;
+    width: 14px;
+  }
+}

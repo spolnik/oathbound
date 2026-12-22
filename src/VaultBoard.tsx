@@ -1,5 +1,8 @@
 import type { Turn } from "./combat";
 import {
+  gateHex,
+  ladders,
+  ramparts,
   hexName,
   hexPoint,
   hexes,
@@ -79,6 +82,17 @@ export function VaultBoard({
                   : "";
         const label = [
           hexName(cell),
+          board.wall
+            ? cell === gateHex
+              ? board.wall.closed
+                ? "Gate closed"
+                : "Gate breached"
+              : ladders.includes(cell)
+                ? "Ladder · Climb ends movement"
+                : ramparts.includes(cell)
+                  ? "Battlements · Cover"
+                  : ""
+            : "",
           danger,
           storm
             ? "Storm rune · Charge attacks with lightning"
@@ -131,6 +145,13 @@ export function VaultBoard({
             type="button"
             className="hexTarget"
             data-cell={cell}
+            data-wall={
+              board.wall && ramparts.includes(cell)
+                ? ladders.includes(cell)
+                  ? "ladder"
+                  : "battlements"
+                : undefined
+            }
             data-storm={storm}
             data-wet={wet}
             data-danger={red}

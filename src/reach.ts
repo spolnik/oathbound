@@ -34,7 +34,9 @@ export function attackGuide(
     : away > limit
       ? "Out of range"
       : !canHit(origin, target)
-        ? "Rock blocks shot"
+        ? board.wall
+          ? "Wall blocks attack"
+          : "Rock blocks shot"
         : "Taunted";
   const tiles = turn.moves?.filter(allowed) ?? [];
   return { label, away, limit, ready, reason, tiles, taunter };

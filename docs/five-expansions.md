@@ -44,7 +44,7 @@ Open [Stormford](http://localhost:5180/#ford). The borrowed company has a chance
 
 Matching splashes from the same cast count once per victim at their highest power. Different reactions can combine. Shields, interception and immortality still apply. The victim can resist a fresh Burn even when standing on oil that ignites. Ashwing's oil remains part of her locked forecast.
 
-Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Sieges and roaming story dragons retain their own formations. Classic and Wars of Renown keep their existing rules.
+Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Fortified towns and capital gates use the causeway. Roaming story dragons retain their own formations. Classic and Wars of Renown keep their existing deployment rules.
 
 Run `node scripts/field-balance.mjs 240` to compare identical seeds, levels, terrain and ungeared companies with and without hex rules. Across 240 paired midwar duels, the average length fell from 39.9 rounds to 15.9. The original formation reached the round limit 233 times. None of the 1,200 tactical encounters timed out. The practice ford was won by Auto on all 240 seeds. It teaches reactions and is easier than a geared rival. These are isolated encounters. A campaign pacing check still needs longer runs with recruits and gear.
 
@@ -59,6 +59,22 @@ Choose [Hunts](http://localhost:5180/#hunts) to try a borrowed party. In Grand a
 | Ancient Forge | Crucible burns a cross through the party | Dodge or hit the Titan three times before the first pulse. Later pulses use the vent gauge. |
 
 Each boss commits to the red area before the party acts. Shock delays release. A phase change cannot move the declared footprint. The next warning uses the new phase.
+
+### The causeway
+
+In [Siege](http://localhost:5180/#siege), choose **Storm the keep** or **Hold the walls**. Try both siege engines with a borrowed company. The same rules apply at fortified towns and capital gates in all six Grand and Epic campaigns.
+
+- Climb at A5 or E5. A climb ends movement and leaves an action to attack. Archers on the wall gain one hex of range, 25% more damage and protection from ranged hits.
+- The gate blocks the middle path at C5 until breached. The ram breaks the gate quickly. The catapult also wounds defenders on every impact.
+- Each side can spend one knight’s action per round on an extra engine strike or a tower volley. Crews also fire automatically at round end while the gate stands. Breach the gate to stop the towers.
+
+In 100 Auto trials per setup, attackers won 80 with the ram and 96 with the catapult. Playing defense, the borrowed company won 36 against the ram and 55 against the catapult. All 400 battles resolved before the round limit. A second check used 200 attacking and 200 defending trials with a manual crew order before Auto. Malrec warned and cast Black covenant in all 400.
+
+### Full-board attacks
+
+Every legendary or mythical opponent has an additional attack, including recruitable heroes when fought as enemies. Open **Gallery → Skills** to see its name, damage, effect and cooldown. This move stays separate from the playable knight’s skills.
+
+Watch the warning below the enemy portraits. The first charge normally fires in round three. Several opponents stagger their charges. Legendary attackers have a four-round cooldown and mythical attackers have three. A declared dungeon hazard resolves first. **Shock** and **Freeze** delay the attack. Defeat the caster to cancel it. A shield helps absorb damage, and no hex is safe. Ashwing retains her own Vault inferno cycle.
 
 ## 30 · Tactical warfare
 

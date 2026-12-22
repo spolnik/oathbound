@@ -28,7 +28,12 @@ export type BattleLine = {
   water: number[];
   objective?: number;
 };
+export const gateHex = 22;
+export const ramparts = [4, 13, 31, 40];
+export const ladders = [4, 40];
+export type Wall = { attackFromLeft: boolean; closed: boolean };
 export type Vault = {
+  wall?: Wall;
   omen?: import("./hunt").Omen;
   line?: BattleLine;
   positions: number[];
@@ -90,8 +95,28 @@ function aimBreath(v: Vault, hp: number[], hot: boolean) {
     ...new Set([...line, ...oil.flatMap((x) => neighbors[x])]),
   ].filter((x) => distance(x, roost) > 1);
 }
+// The gate and stairwells are traversable from inside. On the outside,
+// only the two ladder landings connect street level to the wall walk.
+export function edgeOpen(v: Vault, from: number, to: number) {
+  const wall = v.wall;
+  if (!wall) return true;
+  if (wall.closed && (from === gateHex || to === gateHex)) return false;
+  const on = ramparts.includes(from);
+  if (on === ramparts.includes(to)) return true;
+  const deck = on ? from : to,
+    street = on ? to : from;
+  return (
+    ladders.includes(deck) ||
+    street === gateHex ||
+    (wall.attackFromLeft ? col(street) > 4 : col(street) < 4)
+  );
+}
+export function adjacent(v: Vault, from: number, to: number) {
+  return distance(from, to) === 1 && edgeOpen(v, from, to);
+}
 export function blocked(v: Vault, c: number) {
   return (
+    (v.wall?.closed && c === gateHex) ||
     v.basalt.includes(c) ||
     v.broken.includes(c) ||
     (!v.line && distance(c, roost) < 2)
@@ -105,19 +130,26 @@ export function paths(v: Vault, actor: number, hp: number[]) {
   const occupied = new Set(v.positions.filter((_, i) => !v.line || hp[i]));
   for (const [at, path] of routes) {
     if (path.length > 3) continue;
+    if (
+      v.wall &&
+      path.length > 1 &&
+      ramparts.includes(at) &&
+      !ramparts.includes(path[path.length - 2])
+    )
+      continue;
     // A unit can disengage, but cannot run through a defended line.
     if (
       v.line &&
       at !== start &&
       v.positions.some(
-        (c, i) =>
-          c >= 0 && hp[i] && actor < 4 !== i < 4 && distance(c, at) === 1,
+        (c, i) => c >= 0 && hp[i] && actor < 4 !== i < 4 && adjacent(v, c, at),
       )
     )
       continue;
     for (const to of neighbors[at]) {
       if (
         !routes.has(to) &&
+        edgeOpen(v, at, to) &&
         !occupied.has(to) &&
         !blocked(v, to) &&
         !v.blaze.includes(to)
@@ -129,6 +161,7 @@ export function paths(v: Vault, actor: number, hp: number[]) {
   return routes;
 }
 export function cover(v: Vault, cell: number) {
+  if (v.wall) return ramparts.includes(cell);
   if (v.line) return v.basalt.some((b) => distance(cell, b) === 1);
   return v.basalt.some((b) => distance(cell, b) === 1 && col(b) > col(cell));
 }
