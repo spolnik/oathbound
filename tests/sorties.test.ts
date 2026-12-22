@@ -4,6 +4,7 @@ import { emptyBook, startWorld, type Chronicle } from "../src/kingdom/world";
 import {
   embark,
   party,
+  previewSortie,
   canRest,
   makeCamp,
   options,
@@ -129,4 +130,77 @@ it("defeat closes the road and awards nothing", () => {
   expect(
     storeSortie(storeSortie(emptyBook(), q), loss).adventures?.names,
   ).toMatchObject({ victories: 0, seals: 0, endings: [] });
+});
+
+it.each(adventures)(
+  "scouts every road in $title without consuming the ride or altering the opening",
+  (t) => {
+    for (const captain of t.captains)
+      for (const iron of [false, true]) {
+        const run = embark(t, captain, iron, 777);
+        const slots = [5, 3, 1, 2];
+        for (const route of [[], [1], [1, 0]] as Path[][]) {
+          const ride: Sortie = {
+            ...run,
+            route,
+            slots,
+            engine: "Catapult",
+            hp: [1, 0.65, 0.25, 1],
+          };
+          for (const branch of options(ride).keys()) {
+            const before = structuredClone(ride);
+            const plan = previewSortie(ride, branch as Path);
+            const pending = challenge(ride, branch as Path);
+            const fight = sortieBattle(JSON.parse(JSON.stringify(pending)));
+            const first = fight.frames[0];
+            expect(ride).toEqual(before);
+            expect(fight.ids).toEqual(plan.ids);
+            expect(first.vault).toMatchObject({
+              positions: plan.board.positions,
+              danger: plan.board.danger,
+              basalt: plan.board.basalt,
+              oil: plan.board.oil,
+            });
+            expect(first.vault?.wall).toEqual(plan.board.wall);
+            expect(first.vault?.line?.objective).toEqual(
+              plan.board.line?.objective,
+            );
+            expect(first.vault?.omen).toEqual(plan.omen);
+            expect(first.hp[2]).toBeCloseTo(fight.units[2].hp * 0.25, 0);
+            if (plan.ids[4] === 16) {
+              expect(first.vault?.line).toBeUndefined();
+              expect(first.vault?.danger.length).toBeGreaterThan(0);
+            } else {
+              expect(first.vault?.line).toBeDefined();
+              expect(first.slots?.slice(0, 4)).toEqual(slots);
+            }
+            if (route.length === 2 && t.last.ground === "Battlements") {
+              expect(first.siege).toMatchObject({
+                engine: "Catapult",
+                force: 47,
+                gate: iron ? 160 : 120,
+              });
+            } else expect(first.siege).toBeUndefined();
+          }
+        }
+      }
+  },
+);
+it("restores preset-only rides, ignores invalid custom deployments and keeps changes local to a ride", () => {
+  const old: Sortie = {
+    ...embark(mill, 10),
+    formation: "Flanks",
+    route: [0, 1],
+  };
+  const fallback = previewSortie(old, 0);
+  expect(fallback.field.siege?.engine).toBe("Ram");
+  expect(previewSortie({ ...old, slots: [0, 0, 2, 3] }, 0).formation).toEqual(
+    fallback.formation,
+  );
+  const a = previewSortie(old, 0, [4, 3, 5, 0], "Catapult");
+  expect(a.field.siege?.engine).toBe("Catapult");
+  expect(a.board.positions).not.toEqual(fallback.board.positions);
+  expect(previewSortie(old, 0).board.positions).toEqual(
+    fallback.board.positions,
+  );
 });

@@ -22,7 +22,9 @@ import { VersionNotice } from "../VersionNotice";
 import type { LiveBattle } from "../combat";
 import { effects } from "../status";
 import type { Chronicle } from "./world";
-import { cells, deploy, layouts, onGround, terrains } from "./tactics";
+import { deploy, layouts } from "./tactics";
+import { hexName } from "../vault";
+import { BattlePlan } from "../WarTable";
 import { adventures, type Tale } from "./adventures";
 import {
   borrowedLevel,
@@ -33,7 +35,7 @@ import {
   gifts,
   makeCamp,
   options,
-  party,
+  previewSortie,
   seals,
   settleSortie,
   sortieBattle,
@@ -463,27 +465,38 @@ function Journey({ run, save }: { run: Sortie; save: (next: Sortie) => void }) {
     stage = stageOf(run),
     stop = options(run)[branch],
     road = t.roads[stage]?.[branch];
-  const team = party(run),
-    slots = deploy(team, layouts[run.formation]);
+  const plan = previewSortie(run, branch);
+  const { team, formation, board, goal } = plan;
+  const objective = !board.line
+    ? "Evade Ashwing’s breath"
+    : goal.type === "Break"
+      ? "Defeat " + names[plan.ids[goal.target]] + " by round 2"
+      : "Hold " + hexName(board.line.objective!) + " at end of round 2";
   return (
     <div className="taleJourney">
       <section className="taleBoard">
         <RoadMap run={run} branch={branch} choose={choose} />
         <div className="taleRanks">
-          <div className="taleRow">
-            <small>Formation</small>
-            <div>
-              {(Object.keys(layouts) as Formation[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => save({ ...run, formation: f })}
-                  aria-pressed={run.formation === f}
-                >
-                  {f}
-                </button>
-              ))}
+          {board.line && (
+            <div className="taleRow">
+              <small>Formation</small>
+              <div>
+                {(Object.keys(layouts) as Formation[]).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() =>
+                      save({ ...run, formation: f, slots: undefined })
+                    }
+                    aria-pressed={deploy(team, layouts[f]).every(
+                      (cell, i) => cell === formation[i],
+                    )}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <div className="taleUnits">
             {team.map((id, i) => (
               <div key={id}>
@@ -496,25 +509,16 @@ function Journey({ run, save }: { run: Sortie; save: (next: Sortie) => void }) {
                     value={run.hp[i]}
                     aria-label={names[id] + " health"}
                   />
-                  <em
-                    className={
-                      onGround(stop.ground, slots[i]) ? "advantage" : ""
-                    }
-                  >
-                    {cells[slots[i]]}
-                    {onGround(stop.ground, slots[i]) ? " ✦" : ""}
+                  <em>
+                    {hexName(board.positions[i])} ·{" "}
+                    {Math.round(run.hp[i] * 100)}% HP
                   </em>
                 </div>
               </div>
             ))}
           </div>
           <div className="taleRow">
-            <em>
-              ✦ {stop.ground} ·{" "}
-              {terrains[stop.ground].attack
-                ? "+12% damage"
-                : "15% less damage taken"}
-            </em>
+            <em>{objective}</em>
             <button
               className="link"
               disabled={!canRest(run)}
@@ -580,6 +584,19 @@ function Journey({ run, save }: { run: Sortie; save: (next: Sortie) => void }) {
               : "Escort fallen"}{" "}
             · {run.rested ? "Camp used" : "Win without camping"}
           </p>
+          <BattlePlan
+            plan={plan}
+            mode="Campaign"
+            stage={stage}
+            heading={t.title}
+            escort={run.protected ? t.ward : undefined}
+            preview={(slots, engine) =>
+              previewSortie(run, branch, slots, engine)
+            }
+            apply={(slots, engine) =>
+              save({ ...run, slots: [...slots], engine })
+            }
+          />
           <button
             className="primary"
             onClick={() => save(challenge(run, branch))}

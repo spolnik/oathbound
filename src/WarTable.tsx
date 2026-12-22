@@ -1,6 +1,6 @@
 import { type CSSProperties, useState, useRef, useEffect } from "react";
 import { ChevronRight, Hexagon, X } from "lucide-react";
-import { planBattle, previewBattle } from "./adventureTactics";
+import { planBattle, previewBattle, type Engine } from "./adventureTactics";
 import { portrait } from "./art";
 import { type Save, names, roles } from "./game";
 import { type Mode, depthRules } from "./modes";
@@ -20,17 +20,48 @@ const face = (id: number) => (
     aria-hidden="true"
   />
 );
-export function WarTable(props: Props) {
+export function WarTable({ save, update, mode, stage }: Props) {
+  return (
+    <BattlePlan
+      mode={mode}
+      stage={stage}
+      plan={planBattle(save, mode, stage)}
+      preview={(slots, engine, wave) =>
+        previewBattle(save, mode, stage, slots, engine, wave)
+      }
+      apply={(slots, engine, team) =>
+        update((s) => {
+          s.adventurePlan = { team: [...team], slots: [...slots], engine };
+        })
+      }
+    />
+  );
+}
+type TableProps = {
+  mode: Mode;
+  stage: number;
+  heading?: string;
+  escort?: number;
+  preview: (
+    slots?: number[],
+    engine?: Engine,
+    wave?: number,
+  ) => ReturnType<typeof previewBattle>;
+  apply: (slots: number[], engine: Engine, team: number[]) => void;
+};
+export function BattlePlan({
+  plan,
+  ...props
+}: TableProps & { plan: ReturnType<typeof planBattle> }) {
   const [open, show] = useState(false);
-  const { save, mode, stage } = props;
-  const { field, terrain, road } = planBattle(save, mode, stage);
+  const { field, terrain, road, omen } = plan;
   const name = field.siege
     ? field.siege.engine + " · Siege"
     : field.rune
       ? field.rune.name + " rune"
       : field.vault && !road
         ? "Ashwing’s vault"
-        : terrain;
+        : (omen ?? terrain);
   return (
     <>
       <button
@@ -48,12 +79,14 @@ export function WarTable(props: Props) {
 }
 
 function Planning({
-  save,
-  update,
+  preview,
+  apply,
+  heading,
+  escort,
   mode,
   stage,
   close,
-}: Props & { close: () => void }) {
+}: TableProps & { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -61,7 +94,7 @@ function Planning({
     return () => el.close();
   }, []);
   const [slots, place] = useState<number[]>();
-  const [engine, choose] = useState<"Ram" | "Catapult">();
+  const [engine, choose] = useState<Engine>();
   const [wave, visit] = useState(1);
   const [pick, select] = useState<number>();
   const {
@@ -77,7 +110,7 @@ function Planning({
     terrain,
     road,
     omen,
-  } = previewBattle(save, mode, stage, slots, engine, wave);
+  } = preview(slots, engine, wave);
   const { rune, siege } = field;
   const fixed = !board.line;
   const target = board.line?.objective;
@@ -156,7 +189,7 @@ function Planning({
       <div className="strategyHead">
         <div>
           <small>
-            {mode} · {road ? road.areas[wave - 1] + " · " : ""}
+            {heading ?? mode} · {road ? road.areas[wave - 1] + " · " : ""}
             {fixed ? "Vault" : terrain}
           </small>
           <h2>{title}</h2>
@@ -192,7 +225,12 @@ function Planning({
             hexName(cell),
             i >= 0 ? names[id] : seat ? "Open" : "",
             info?.[1],
-            ally && health?.[i] === 0 ? "Fallen" : "",
+            ally && health
+              ? health[i] === 0
+                ? "Fallen"
+                : Math.round(100 * health[i]) + "% HP"
+              : "",
+            ally && id === escort ? "Escort" : "",
           ]
             .filter(Boolean)
             .join(" · ");
@@ -210,7 +248,9 @@ function Planning({
             >
               {i >= 0 ? face(id) : (info?.[2] ?? (seat ? "+" : ""))}
               {i >= 0 && info && <strong>{info[2]}</strong>}
-              {(seat || marks[cell] === "goal") && <em>{hexName(cell)}</em>}
+              {(seat || marks[cell] === "goal" || (ally && health)) && (
+                <em>{hexName(cell)}</em>
+              )}
             </span>
           );
           return seat ? (
@@ -245,9 +285,29 @@ function Planning({
             </span>
           ))}
       </div>
+      {health && (
+        <div className="planCompany" aria-label="Company health">
+          {team.map((id, i) => (
+            <span
+              key={id}
+              data-selected={pick === i}
+              data-hurt={health[i] < 0.5}
+            >
+              <b>{hexName(board.positions[i])}</b> {names[id]}{" "}
+              <strong>{Math.round(100 * health[i])}%</strong>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="planBrief">
         <section>
-          <small>{fixed ? "Dragon chamber" : "Deployment"}</small>
+          <small>
+            {escort !== undefined
+              ? "Protect " + names[escort] + " for a seal"
+              : fixed
+                ? "Dragon chamber"
+                : "Deployment"}
+          </small>
           <p aria-live="polite">
             {fixed
               ? "Positions are fixed at the roost. Move before attacking."
@@ -281,7 +341,12 @@ function Planning({
         <section>
           <small>
             {siege
-              ? "Gate · " + siege.max + " HP"
+              ? "Gate · " +
+                siege.max +
+                " HP" +
+                (target !== undefined
+                  ? " · Hold " + hexName(target) + " at end of R2"
+                  : "")
               : rune
                 ? rune.name + " rune"
                 : road && wave > 1
@@ -311,18 +376,15 @@ function Planning({
       <button
         className="applyPlan"
         onClick={() => {
-          if (!fixed || road)
-            update((s) => {
-              s.adventurePlan = {
-                team: [...team],
-                slots: [...formation],
-                engine: chosen,
-              };
-            });
+          if (!fixed || road) apply(formation, chosen, team);
           close();
         }}
       >
-        {fixed && !road ? "Back to expedition" : "Save battle plan"}
+        {fixed && !road
+          ? heading
+            ? "Back to journey"
+            : "Back to expedition"
+          : "Save battle plan"}
       </button>
     </dialog>
   );

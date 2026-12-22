@@ -417,7 +417,11 @@ export function createBattle(
   const hunt = !!(field?.hunt && deployment && route);
   const floor =
     field?.vault && ids[boss] === 16 && boss === ids.length - 1
-      ? newVault(ids.length, field.drake?.black, run?.health)
+      ? newVault(
+          ids.length,
+          field.drake?.black,
+          run?.health ?? field.initialHealth,
+        )
       : undefined;
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
   const directOmen = !!(

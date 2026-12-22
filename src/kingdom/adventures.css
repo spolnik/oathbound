@@ -413,9 +413,6 @@
 .taleUnits meter::-webkit-meter-optimum-value {
   background: #75d99b;
 }
-.taleUnits .advantage {
-  color: #a7e9ae;
-}
 .taleUnits > div > div {
   flex: 1;
 }

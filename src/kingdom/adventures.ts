@@ -156,7 +156,7 @@ export const adventures: Tale[] = [
         "The Dread King swings the bell by hand. Imani opens her coat and begins to read. Give her time to finish.",
       ground: "Battlements",
       foes: [15, 14, 12, 18],
-      level: 18,
+      level: 16,
     },
     endings: [
       "At sunrise there are forty copies of the parish book. In every margin the dead have added their own small corrections.",
@@ -165,7 +165,7 @@ export const adventures: Tale[] = [
   },
   {
     key: "ember",
-    ironPower: 1.04,
+    ironPower: 1.1,
     chapter: 2,
     title: "One Red Lantern",
     captains: [37, 38],
@@ -222,10 +222,10 @@ export const adventures: Tale[] = [
     last: {
       name: "Whitewater",
       story:
-        "The Ice Queen walks out onto the river. With every third action she summons a whiteout. Keep Seraph standing.",
+        "The Ice Queen walks out onto the river. The ice beneath her feet cracks across the river. Leave the marked rows before the whiteout. Keep Seraph standing.",
       ground: "River crossing",
       foes: [65],
-      level: 23,
+      level: 28,
     },
     endings: [
       "Lanterns answer all along the bank. By the time the last sled reaches Frosthaven, a hundred little fires have taken the place of one.",
@@ -259,7 +259,7 @@ export const adventures: Tale[] = [
             "Release the exiled scouts from the king’s nets. Their whistles call every bow in the wood.",
           ground: "Forest edge",
           foes: [20, 19, 24, 22],
-          level: 11,
+          level: 10,
           boon: "focus",
           gift: "Fox scouts",
         },
@@ -271,7 +271,7 @@ export const adventures: Tale[] = [
             "Defend the families planting in plain sight. The meadow riders will charge when you give the word.",
           ground: "High ground",
           foes: [49, 19, 24, 22],
-          level: 12,
+          level: 10,
           boon: "haste",
           gift: "Meadow riders",
         },
@@ -281,7 +281,7 @@ export const adventures: Tale[] = [
             "Hide the seed in a crack beneath the palace. The old roots can still turn a sword.",
           ground: "Caverns",
           foes: [62, 50, 20],
-          level: 15,
+          level: 11,
           boon: "counter",
           gift: "Living roots",
         },
@@ -293,7 +293,7 @@ export const adventures: Tale[] = [
         "Aurelion draws a perfect circle in the moss. He has never let a single root grow outside it. Cross the line.",
       ground: "Forest edge",
       foes: [51, 49, 50, 22],
-      level: 14,
+      level: 11,
     },
     endings: [
       "The new trees grow in the shape of the tents that sheltered them. Nobody can agree where one family’s orchard ends and the next begins.",
@@ -302,6 +302,7 @@ export const adventures: Tale[] = [
   },
   {
     key: "shift",
+    ironPower: 1.08,
     chapter: 4,
     title: "The Night Shift",
     captains: [35, 37],
@@ -361,7 +362,7 @@ export const adventures: Tale[] = [
         "A giant rises from the melt. Strike often to vent the Magma Titan before the forge erupts.",
       ground: "Caverns",
       foes: [67],
-      level: 19,
+      level: 26,
     },
     endings: [
       "A second mountain of spoil rises under the stars. A miner pushes his head through the dust and asks whether the night shift is finally over.",
@@ -429,7 +430,7 @@ export const adventures: Tale[] = [
         "Ashwing cannot hear Grib over the roar of the flames. Survive her ignition and force her to land.",
       ground: "High ground",
       foes: [16],
-      level: 12,
+      level: 26,
     },
     endings: [
       "Grib sets the buyer’s seal before the mother. She presses it into the ground. A week later, the buyer wakes to find the same mark burned into his door.",

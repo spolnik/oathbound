@@ -1,4 +1,4 @@
-.game button.inspectPlan {
+:is(.game, .shortTales) button.inspectPlan {
   width: 100%;
   min-height: 36px;
   display: flex;
@@ -15,12 +15,12 @@
     sans-serif;
   margin: 4px 0 9px;
 }
-.game .inspectPlan b {
+:is(.game, .shortTales) .inspectPlan b {
   margin-left: auto;
   color: #b9c9cd;
   font-size: 12px;
 }
-.game button.inspectPlan:hover {
+:is(.game, .shortTales) button.inspectPlan:hover {
   border-color: #edc980;
 }
 dialog.adventureTable {
@@ -340,5 +340,74 @@ dialog.adventureTable {
       linear-gradient(0deg, #17466888, #0e181ecf 50%, #571e2088),
       var(--scene, url(/wood.webp)) center/cover;
     inset: -1% -35%;
+  }
+}
+
+.adventureTable .planCompany {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.adventureTable .planCompany span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border-radius: 4px;
+  font:
+    500 12px Inter,
+    sans-serif;
+  background: #080f18b0;
+}
+.adventureTable .planCompany b {
+  color: #a1dbff;
+}
+.adventureTable .planCompany strong {
+  color: #8edab5;
+  margin-left: auto;
+}
+.adventureTable .planCompany [data-hurt="true"] strong {
+  color: #ffa082;
+}
+.adventureTable .planCompany [data-selected="true"] {
+  box-shadow: inset 0 0 0 1px #eec773;
+}
+@media (max-width: 680px) {
+  .adventureTable .planCompany {
+    grid-template-columns: 1fr 1fr;
+  }
+  .adventureTable .planCompany span {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 610px) and (orientation: portrait) {
+  .adventureTable:has(.planCompany) .planSurface {
+    width: min(92%, clamp(170px, 20.5dvh, 230px));
+    margin: 6px auto;
+  }
+  .adventureTable .planCompany {
+    margin-top: 7px;
+    gap: 3px;
+  }
+  .adventureTable .planCompany span {
+    padding: 4px 6px;
+  }
+  .adventureTable .planCompany + .planBrief {
+    margin-top: 7px;
+    padding-top: 7px;
+    gap: 7px;
+  }
+  .adventureTable .planCompany + .planBrief p {
+    margin: 4px 0;
+    font-size: 12px;
+  }
+  .adventureTable .planCompany + .planBrief .planChoices {
+    margin-top: 5px;
+  }
+  .adventureTable .planCompany ~ .applyPlan {
+    margin-top: 6px;
   }
 }

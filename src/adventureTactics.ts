@@ -22,7 +22,19 @@ const routes: Terrain[][] = [
   [pass, cave, ford, cave, wall],
   [ford, cave, pass, wall, wall],
 ];
-type Engine = Siege["engine"];
+export type Engine = Siege["engine"];
+export function siegePlan(engine: Engine, gate: number, tower: number): Siege {
+  return {
+    friendly: true,
+    engine,
+    gate,
+    max: gate,
+    force: engine === "Ram" ? 100 : 47,
+    archers: 2,
+    tower,
+    reserves: 1,
+  };
+}
 export function planBattle(
   save: Save,
   mode: Mode,
@@ -66,16 +78,7 @@ export function planBattle(
   const gate = 120 + chapter * 20 + 35 * (save.difficulty ?? 0);
   const siege: Siege | undefined =
     mode === "Campaign" && boss
-      ? {
-          friendly: true,
-          engine: chosen,
-          gate,
-          max: gate,
-          force: chosen === "Ram" ? 100 : 47,
-          archers: 2,
-          tower: 6 + chapter,
-          reserves: 1,
-        }
+      ? siegePlan(chosen, gate, 6 + chapter)
       : undefined;
   const field: Field = {
     adventureDepth: stage,
@@ -101,10 +104,23 @@ export function previewBattle(
   wave = 1,
 ) {
   const plan = planBattle(save, mode, stage, slots, engine);
+  return previewField(
+    plan,
+    mode,
+    wave,
+    mode === "Expedition" ? save.run?.health : undefined,
+  );
+}
+
+export function previewField(
+  plan: ReturnType<typeof planBattle>,
+  mode: Mode,
+  wave = 1,
+  health = plan.field.initialHealth,
+) {
   const { road, team, field, omen } = plan;
   const ids = [...team, ...(road?.guards ?? []), ...field.foes];
   const deployment = setup(field.tactics!, ids);
-  const health = mode === "Expedition" ? save.run?.health : undefined;
   const board: Vault =
     field.vault && (!road || wave === 3)
       ? newVault(ids.length, undefined, health)

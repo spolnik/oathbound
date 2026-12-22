@@ -1,6 +1,8 @@
-import { createBattle, type LiveBattle } from "../combat";
+import { previewField, siegePlan, type Engine } from "../adventureTactics";
+import { omenFor } from "../hunt";
+import { createBattle, type LiveBattle, type Field } from "../combat";
 import { fresh, xpAtLevel } from "../game";
-import { deploy, layouts } from "./tactics";
+import { deploy, layouts, valid } from "./tactics";
 import { randomFor } from "./land";
 import { adventures, type Tale, type Stop } from "./adventures";
 import type { Chronicle } from "./world";
@@ -17,6 +19,8 @@ export type Sortie = {
   rested: boolean;
   protected: boolean;
   formation: Formation;
+  slots?: number[];
+  engine?: Engine;
   pending?: Path;
   result?: "won" | "lost";
 };
@@ -86,25 +90,33 @@ export function enemyLevel(run: Sortie, stop: Stop) {
   return stop.level + (run.iron ? 2 : 0);
 }
 export const borrowedLevel = 12;
-export function sortieBattle(run: Sortie) {
-  const branch = run.pending;
-  if (branch === undefined || !options(run)[branch])
-    throw Error("Choose an open road first.");
+function sortiePlan(
+  run: Sortie,
+  branch: Path,
+  slots = run.slots,
+  engine = run.engine,
+) {
   const stop = options(run)[branch];
-  const save = fresh();
-  save.team = party(run);
-  save.roster = [...save.team];
-  save.xp.fill(xpAtLevel(save, borrowedLevel));
+  if (!stop) throw Error("Choose an open road first.");
+  const team = party(run);
+  const formation = valid(slots) ? slots : deploy(team, layouts[run.formation]);
+  const chosen: Engine = engine === "Catapult" ? "Catapult" : "Ram";
   const boss = stageOf(run) === 2;
-  const random = randomFor(run.seed + 1013 * stageOf(run) + branch * 7919);
-  return createBattle(save, 0, random, "Campaign", null, {
+  const terrain = stop.ground;
+  const omen = omenFor(stop.foes[0]);
+  const vault = stop.foes[0] === 16;
+  const field: Field = {
     foes: stop.foes,
     lv: enemyLevel(run, stop),
     boss,
-    tactics: {
-      terrain: stop.ground,
-      slots: deploy(save.team, layouts[run.formation]),
-    },
+    tactics: { terrain, slots: formation },
+    vault,
+    skirmish: !vault,
+    hunt: !!omen,
+    siege:
+      boss && terrain === "Battlements"
+        ? siegePlan(chosen, run.iron ? 160 : 120, 6)
+        : undefined,
     initialHealth: run.hp.slice(),
     orders: gifts(run).map((r) => ({
       label: r.gift,
@@ -117,7 +129,38 @@ export function sortieBattle(run: Sortie) {
         !friendly && boss && run.iron ? (taleOf(run).ironPower ?? 1) : 1;
       return { health: scale, attack: scale };
     },
-  });
+  };
+  return {
+    team,
+    title: stop.name,
+    road: undefined,
+    formation,
+    chosen,
+    field,
+    terrain,
+    omen,
+  };
+}
+
+export function previewSortie(
+  run: Sortie,
+  branch: Path,
+  slots?: number[],
+  engine?: Engine,
+) {
+  return previewField(sortiePlan(run, branch, slots, engine), "Campaign");
+}
+
+export function sortieBattle(run: Sortie) {
+  const branch = run.pending;
+  if (branch === undefined) throw Error("Choose an open road first.");
+  const { team, field } = sortiePlan(run, branch);
+  const save = fresh();
+  save.team = team;
+  save.roster = [...team];
+  save.xp.fill(xpAtLevel(save, borrowedLevel));
+  const random = randomFor(run.seed + 1013 * stageOf(run) + branch * 7919);
+  return createBattle(save, 0, random, "Campaign", null, field);
 }
 export function settleSortie(run: Sortie, fight: LiveBattle): Sortie {
   if (run.pending === undefined || fight.turn || run.result) return run;

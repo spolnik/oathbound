@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { seedWorld } from "./seedKingdom";
 import { playOut } from "./battle";
 import { adventures } from "../src/kingdom/adventures";
 import { embark, storeSortie } from "../src/kingdom/sorties";
@@ -14,25 +15,8 @@ test("a borrowed company can reload a committed road, camp, finish a story and r
 }) => {
   test.setTimeout(120000);
   const t = adventures[0];
-  await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Kingdoms", exact: true }),
-  ).toBeVisible();
-  await page.evaluate(
-    async (data) => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open("oathbound");
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const tx = db.transaction("game", "readwrite");
-      tx.objectStore("game").put({ data, revision: 1 }, "kingdoms-v2");
-      await new Promise<void>((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-      });
-      db.close();
-    },
+  await seedWorld(
+    page,
     storeSortie(emptyBook(), embark(t, t.captains[0], false, 313716)),
   );
   await open(page);
@@ -98,4 +82,101 @@ test("small screens can browse every realm and resume a second captain without o
     "aria-pressed",
     "true",
   );
+});
+
+for (const width of [1366, 390])
+  test(
+    "Plan a wounded company's siege and resume its custom deployment at " +
+      width,
+    async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const t = adventures[0];
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 818 });
+      await seedWorld(
+        page,
+        storeSortie(emptyBook(), {
+          ...embark(t, t.captains[0]),
+          route: [0, 1],
+          hp: [1, 0.65, 0.25, 1],
+        }),
+      );
+      await open(page);
+      await click(page, /Continue · Battle 3/);
+      const plan = page.getByRole("dialog", { name: "Battle plan" });
+      await expect(page.locator(".taleUnits")).toContainText("25% HP");
+      await page.screenshot({
+        path: ".cache/ride-" + width + ".jpg",
+        fullPage: true,
+      });
+      await click(page, /Battle plan · Ram/);
+      await expect(plan).toContainText("The hungry gate");
+      await expect(plan).toContainText("Protect Elara for a seal");
+      await expect(plan.locator(".planCompany")).toContainText("25%");
+      await plan.getByRole("button", { name: /Catapult/ }).click();
+      const chosen = plan.getByRole("button", { name: /A2 · Open/ });
+      await plan.getByRole("button", { name: /A3 ·/ }).click();
+      await chosen.click();
+      const seat = plan.getByRole("button", { name: /A2 ·/ });
+      const label = await seat.getAttribute("aria-label");
+      expect(label).not.toContain("Open");
+      expect(
+        await plan.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+      await expect(plan.locator(".applyPlan")).toBeInViewport({ ratio: 1 });
+      await expect(
+        plan.locator(".planChoices button[aria-pressed=true]"),
+      ).toHaveCount(1);
+      await page.screenshot({
+        path: ".cache/ride-plan-" + width + ".jpg",
+        animations: "disabled",
+      });
+      await click(page, "Save battle plan");
+      await expect(page.locator(".inspectPlan")).toContainText("Catapult");
+      await page.reload();
+      await open(page);
+      await click(page, /Continue · Battle 3/);
+      await click(page, /Battle plan · Catapult/);
+      await expect(seat).toHaveAttribute("aria-label", label!);
+      await plan.getByText("Flanks").click();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".taleUnits > div").first()).toContainText(
+        "A2",
+      );
+      await expect(page.locator(".taleUnits > div").nth(2)).toContainText("E3");
+      await click(page, "Begin battle");
+      await expect(page.locator(".arena.inVault")).toBeVisible();
+      await expect(page.locator(".battleLoading")).toHaveCount(0, {
+        timeout: 16000,
+      });
+      expect(errors).toEqual([]);
+    },
+  );
+
+test("Inspect the breath at Ashwing’s nest without changing the saved ride", async ({
+  page,
+}) => {
+  const t = adventures[5];
+  await seedWorld(
+    page,
+    storeSortie(emptyBook(), {
+      ...embark(t, t.captains[1], true),
+      route: [1, 0],
+      hp: [0.6, 0.95, 0.25, 1],
+    }),
+  );
+  await open(page);
+  await click(page, /Continue · Battle 3/);
+  await click(page, /Battle plan · Ashwing/);
+  const plan = page.locator(".adventureTable");
+  await expect(plan).toContainText("Ashwing’s nest");
+  await expect(plan.locator(".planSurface button")).toHaveCount(0);
+  await expect(
+    plan.locator(".planHex[data-kind=danger]").first(),
+  ).toBeVisible();
+  await page.screenshot({ path: ".cache/ride-breath.jpg" });
+  await click(page, "Back to journey");
+  await expect(page.locator(".taleUnits")).toContainText("25% HP");
+  await click(page, "Begin battle");
+  await expect(page.locator(".arena.inVault")).toBeVisible();
 });

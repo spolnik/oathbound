@@ -101,7 +101,7 @@ Open [Oathbound](http://localhost:5180/), choose **New game** or **Continue** un
 - Use **Wave 1**, **Wave 2** and **Boss** to scout a dungeon or dragon hunt. Wounds and cooldowns carry over. The boss preview assumes all four knights arrive alive. The actual warning locks when the room opens. Ashwing has fixed starting positions at the roost.
 - Expedition follows the team that set out, even after changing the home party. Fallen knights, spent revivals and blessings carry across crossings. Guardian fights start directly in the boss room.
 
-Run `node scripts/adventure-balance.mjs 100` for the [paired Adventure tests](tactical-balance.md#adventure). Classic Kingdoms, Wars of Renown and Short Adventures still use their original formations.
+Run `node scripts/adventure-balance.mjs 100` for the [paired Adventure tests](tactical-balance.md#adventure). [Short Adventures](short-adventures.md) now use the same hex planner across all 30 encounters, with a separate formation per ride. Classic Kingdoms and Wars of Renown still use their original formations.
 
 ## 30 · Tactical warfare
 
