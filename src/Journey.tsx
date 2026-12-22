@@ -128,6 +128,7 @@ function Route({
     </div>
   );
 }
+import { WarTable } from "./WarTable";
 export function Journey(
   props: Travel & { lane: number; select: (lane: number) => void },
 ) {
@@ -275,6 +276,12 @@ export function Journey(
                   : (node.kind === "Boss" ? 50 : 25) + " crowns and a blessing"}
               </p>
             </div>
+            <WarTable
+              save={save}
+              mode="Expedition"
+              stage={lane}
+              update={update}
+            />
             <AutoBattle {...control} />
             <button className="primary big" onClick={() => battle(lane)}>
               <Swords /> Begin battle

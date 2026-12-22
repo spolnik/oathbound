@@ -6,11 +6,13 @@ const server = await createServer({
   appType: "custom",
 });
 try {
-  const { simulate } = await server.ssrLoadModule("/src/combat.ts");
+  const { simulate } = await server.ssrLoadModule("/src/adventureTactics.ts");
   const { fresh, difficulties, maxLevel, xpPerLevel } =
     await server.ssrLoadModule("/src/game.ts");
   const { encounter, limit } = await server.ssrLoadModule("/src/modes.ts");
-  const trials = 300;
+  const trials = Number(process.argv[2] ?? 300);
+  if (!Number.isInteger(trials) || trials < 1)
+    throw Error("Choose a positive whole number of trials.");
   console.log(
     "Starter party win rates · " +
       trials +

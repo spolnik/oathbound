@@ -892,7 +892,7 @@ export function Battle({
             <b data-ally={false}>{rune.tower ? "Guards" : "Open"}</b>
           )}
         </div>
-      ) : state.vault?.line && state.goal ? (
+      ) : state.vault?.line && state.goal && !state.vault.omen ? (
         <div className="prophecy" role="status">
           {fight.deployment?.terrain} ·{" "}
           {state.goal.status !== "Open"

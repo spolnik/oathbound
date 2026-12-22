@@ -49,7 +49,11 @@ export type Vault = {
 };
 export const meleeRole = (role: string) =>
   role === "Guardian" || role === "Reaver";
-export function newVault(count: number, blackDrake?: boolean): Vault {
+export function newVault(
+  count: number,
+  blackDrake?: boolean,
+  startingHealth = [1, 1, 1, 1],
+): Vault {
   // The Cinder Throne drakes fight out in the field. Sarra shelters
   // behind two pillars. Orruk leaves a wider trail of burning pitch.
   const roaming = blackDrake !== undefined;
@@ -70,7 +74,7 @@ export function newVault(count: number, blackDrake?: boolean): Vault {
     strike: 0,
     sweep: false,
   };
-  aimBreath(v, [1, 1, 1, 1], false);
+  aimBreath(v, startingHealth, false);
   return v;
 }
 // Lock in the whole danger area at declaration, including splashes.

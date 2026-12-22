@@ -21,7 +21,7 @@ try {
   } = await vite.ssrLoadModule("/src/game.ts");
   const { randomFor } = await vite.ssrLoadModule("/src/kingdom/land.ts");
   const { craft, recipes, powers } = await vite.ssrLoadModule("/src/forge.ts");
-  const { simulate } = await vite.ssrLoadModule("/src/combat.ts");
+  const { simulate } = await vite.ssrLoadModule("/src/adventureTactics.ts");
   const { dungeons, victory, encounter } =
     await vite.ssrLoadModule("/src/modes.ts");
   const samples = Number(process.argv[2] ?? 100),

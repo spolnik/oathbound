@@ -10,7 +10,7 @@ Check legal paths, obstructions, damage, status interaction, cooldowns, boss pha
 
 ### Play the first encounter
 
-Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In Grand and Epic campaigns, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming dragons in Grand and Epic start directly on the tactical board. Adventure retains its own rules.
+Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In Grand and Epic campaigns, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming dragons in Grand and Epic start directly on the tactical board. Adventure uses the same hex controls with its own progress and rewards.
 
 When **Move** glows, tap an outlined hex. You can move up to three spaces before taking one action. A star means the dragon is in attack range. An arrow marks high ground, worth 25% more strike damage. Hollow diamonds represent basalt cover, reducing damage from the dragon by 45%. A solid diamond marks oil. Red hexes show the next attack including oil splash. A shattered pillar can open a route while the slab beside it falls. Brace gives a shield worth 24% of maximum health and ends the turn.
 
@@ -91,6 +91,17 @@ Watch the blue and red arrows and the arrival round beside each leader. Signal o
 ### Tower and Arena runes
 
 In Grand and Epic, tap the highlighted **Take** command or move onto the glowing hex. Hold it at the end of round two for a two-turn company bonus. The objective changes flanks every three rounds. Unclaimed runes aid Tower guards and expire in the Arena. See the [five effects and campaign comparisons](tactical-balance.md).
+
+### Adventure battle plans
+
+Open [Oathbound](http://localhost:5180/), choose **New game** or **Continue** under Adventure and select **Battle plan** above Begin battle. The preview uses the same tile placement as combat. On a portrait phone the blue side is at the bottom. Choose a knight, then an empty blue hex or a second knight to swap. **Save battle plan** keeps the formation for those four knights, including after party reordering. Changing a member restores automatic deployment for the new team. Closing the plan discards edits.
+
+- Each of the six campaign chapters ends with a siege on every difficulty. Choose the ram for 100 gate damage or the catapult for 47 gate damage and a hit on each defender. The last saved engine carries forward.
+- Tower floors rotate through five rune types. Hold the marked hex at the end of round two or the guards gain the effect. All six Hard defenders start on separate hexes.
+- Use **Wave 1**, **Wave 2** and **Boss** to scout a dungeon or dragon hunt. Wounds and cooldowns carry over. The boss preview assumes all four knights arrive alive. The actual warning locks when the room opens. Ashwing has fixed starting positions at the roost.
+- Expedition follows the team that set out, even after changing the home party. Fallen knights, spent revivals and blessings carry across crossings. Guardian fights start directly in the boss room.
+
+Run `node scripts/adventure-balance.mjs 100` for the [paired Adventure tests](tactical-balance.md#adventure). Classic Kingdoms, Wars of Renown and Short Adventures still use their original formations.
 
 ## 30 · Tactical warfare
 

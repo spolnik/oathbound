@@ -40,3 +40,25 @@ All 14,487 tactical encounters had a board. The western party won 1,175 of 1,250
 The Epic Blackwood run had previously stayed open beyond day 240. After two weeks with the last region open, a siege-ready rival cut off from the capital and every remaining keep can challenge a neutral court on the route. This preserves existing alliances, recent agreements and active truces. The same run ended on day 118. Field duels now also survive settlement and saving on ordinary roads and extra exploration sites.
 
 These are regression checks on a single map seed. Test other seeds, alternate victory paths, late-gear difficulty and actual time to complete a campaign with players before drawing balance conclusions.
+
+## Adventure
+
+Run `node scripts/adventure-balance.mjs 100` to compare the original rules and the tactical board on 100 identical random seeds per row. The script runs 25 scenarios, 5,000 battles in total. Each uses the starter company on Auto with full starting health. The six campaign sieges use the default ram. No run in this sample finished with survivors on both sides of the active wave.
+
+| Encounter | Knight level | Gear | Original wins | Tactical wins | Average rounds, original → tactical |
+| --- | ---: | --- | ---: | ---: | --- |
+| Outrider Camp | 1 | None | 100 | 100 | 4.00 → 4.12 |
+| Highcastle | 5 | None | 100 | 100 | 6.86 → 7.46 |
+| Winter Throne | 15 | None | 100 | 100 | 8.89 → 10.63 |
+| Lethwyn Palace | 20 | None | 100 | 96 | 10.14 → 11.55 |
+| Basalt Citadel | 30 | None | 100 | 98 | 10.41 → 10.82 |
+| Dragon hunt 5 | 17 | None | 100 | 100 | 13.05 → 17.07 |
+| Hard Tower 10 | 30 | 4★ | 0 | 0 | 6.86 → 6.57 |
+| Hard Tower 10 | 30 | 5★ | 29 | 37 | 10.80 → 9.79 |
+| Hard Tower 10 | 30 | 6★ | 100 | 98 | 7.28 → 7.17 |
+| Hard Tower 50 | 30 | 6★ | 89 | 88 | 10.79 → 13.05 |
+| Hard Tower 100 | 30 | 6★ | 86 | 80 | 16.16 → 15.40 |
+
+Each gear profile uses seven pieces with HP, ATK and Speed set bonuses. Four-star and five-star pieces are +12. Six-star pieces are +16. The four-star profile has no substats, five-star pieces have four at +3 and six-star pieces have four at +6. These synthetic kits test several differences together. They cannot isolate star count or tell us how often players will obtain them.
+
+Normal campaign openings remain forgiving. Check whether the extra four rounds on the fifth hunt feel repetitive and how readily players recognize the jump at the first Hard mage. Long runs with recruitment, real gear and manual play are still needed.

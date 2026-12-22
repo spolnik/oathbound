@@ -58,7 +58,8 @@ import { Gallery } from "./Gallery";
 import { Company } from "./Company";
 import { Summon } from "./Collection";
 import { useAutoBattle } from "./AutoBattle";
-import { createBattle, type LiveBattle, type Fight } from "./combat";
+import { adventureBattle } from "./adventureTactics";
+import { type LiveBattle, type Fight } from "./combat";
 import { Battle } from "./Battle";
 
 const pages = [
@@ -199,7 +200,7 @@ export function App({
     edit,
     battle: (lane: number) => {
       select(lane);
-      start(createBattle(save, lane, Math.random, mode));
+      start(adventureBattle(save, lane, Math.random, mode));
     },
   };
   const gains = bounty(stage, !!result?.first, d);
@@ -284,9 +285,11 @@ export function App({
           <Journey {...travel} lane={stage} select={select} />
         ) : page === "Dragon" && fight ? null : page === mode ? (
           <Campaign
-            {...{ save, stage, select, mode, difficulty, control }}
+            {...{ save, stage, select, mode, difficulty, control, update }}
             backToDungeons={() => navigate("Dungeons")}
-            battle={() => start(createBattle(save, stage, Math.random, mode))}
+            battle={() =>
+              start(adventureBattle(save, stage, Math.random, mode))
+            }
             edit={edit}
           />
         ) : page === "Knights" ? (
@@ -459,7 +462,7 @@ export function App({
                 className="link"
                 onClick={() => {
                   end(undefined);
-                  start(createBattle(save, stage, Math.random, mode));
+                  start(adventureBattle(save, stage, Math.random, mode));
                 }}
               >
                 Fight again

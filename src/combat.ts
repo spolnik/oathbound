@@ -187,6 +187,8 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  // Only Adventure uses its stage index to scale late dungeon hazards.
+  adventureDepth?: number;
   rune?: Rune;
   drake?: { name: string; black: boolean };
   hunt?: boolean;
@@ -203,8 +205,32 @@ export type Field = {
   boss: boolean;
   rival?: Save;
   defending?: boolean;
-  bonus: (id: number, friendly: boolean) => { health: number; attack: number };
+  bonus?: (id: number, friendly: boolean) => { health: number; attack: number };
 };
+// The war table and the live battle use the same placement rules. The
+// preview must never roll a skill, start a turn or consume a random draw.
+export function openingLine(
+  ids: number[],
+  deployment: ReturnType<typeof setup>,
+  field: Field,
+  mode: Mode,
+  approach: boolean,
+): Formation | undefined {
+  if (approach) return field.hunt ? huntRoom(mode, 1, deployment) : undefined;
+  if (!field.skirmish || ids.includes(16) || ids.length > 10) return;
+  const board: Formation = field.siege
+    ? assaultBoard(
+        deployment,
+        field.siege.friendly,
+        ids.map((id) => roles[id]),
+      )
+    : skirmish(deployment);
+  if (field.rune) {
+    board.line.rune = { ...field.rune };
+    delete board.line.objective;
+  }
+  return board;
+}
 export function createBattle(
   save: Save,
   stage: number,
@@ -309,9 +335,10 @@ export function createBattle(
     };
   });
 
-  if (field)
+  const bonusFor = field?.bonus;
+  if (bonusFor)
     units.forEach((unit, i) => {
-      const { health, attack } = field.bonus(ids[i], i < 4);
+      const { health, attack } = bonusFor(ids[i], i < 4);
       unit.hp = Math.round(unit.hp * health);
       unit.atk = Math.round(unit.atk * attack);
     });
@@ -390,30 +417,21 @@ export function createBattle(
   const hunt = !!(field?.hunt && deployment && route);
   const floor =
     field?.vault && ids[boss] === 16 && boss === ids.length - 1
-      ? newVault(ids.length, field.drake?.black)
+      ? newVault(ids.length, field.drake?.black, run?.health)
       : undefined;
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
-  if (floor || (hunt && boss >= 0)) units[boss].speed = 1;
+  const directOmen = !!(
+    field?.hunt &&
+    !route &&
+    boss >= 0 &&
+    omenFor(ids[boss])
+  );
+  if (floor || directOmen || (hunt && boss >= 0)) units[boss].speed = 1;
   let entered = 1;
-  let line: Formation | undefined = hunt
-    ? huntRoom(mode, 1, deployment!)
-    : field?.skirmish &&
-        !ids.includes(16) &&
-        deployment &&
-        ids.length <= 10 &&
-        !route
-      ? field.siege
-        ? assaultBoard(
-            deployment,
-            field.siege.friendly,
-            ids.map((id) => roles[id]),
-          )
-        : skirmish(deployment)
+  let line =
+    field && deployment
+      ? openingLine(ids, deployment, field, mode, !!route)
       : undefined;
-  if (line && field?.rune) {
-    line.line.rune = field.rune;
-    delete line.line.objective;
-  }
   const canHit = (i: number, j: number, cell = line?.positions[i]) =>
     !line || sight(line, cell!, line.positions[j], roles[ids[i]]);
   function reachable(i: number, foes: number[]) {
@@ -424,14 +442,23 @@ export function createBattle(
   let phase = 1,
     actions = 0,
     hits = 0;
-  const { frostbite, vent, hotVent } = depthRules(mode, field ? 0 : stage);
+  const { frostbite, vent, hotVent } = depthRules(
+    mode,
+    field ? (field.adventureDepth ?? 0) : stage,
+  );
   // The damage frame is captured immediately before the phase change notice.
   const bossPhase = () =>
     phase === 2 || hp[boss] * 2 <= units[boss].hp ? 2 : 1;
   let announcedCharge: number | undefined;
   const charge = () => announcedCharge ?? (bossPhase() === 1 ? vent : hotVent);
   const announce = () => {
-    if (!hunt || !line || wave !== 3 || !hp[boss] || line.omen) return;
+    if (
+      (!directOmen && (!hunt || wave !== 3)) ||
+      !line ||
+      !hp[boss] ||
+      line.omen
+    )
+      return;
     const kind = omenFor(ids[boss]);
     if (!kind) return;
     if (kind === "Crucible") announcedCharge = line.strike ? charge() : 3;
@@ -902,6 +929,10 @@ export function createBattle(
       if (hp[i] && resonate(i, "frost")) protect(i, i, 18, 3);
     }
   });
+  if (directOmen) {
+    actions = 2;
+    announce();
+  }
   record(-1, "The lines advance", [], []);
   for (const order of field?.orders ?? []) {
     if (order.riders && line && !hunt) continue;

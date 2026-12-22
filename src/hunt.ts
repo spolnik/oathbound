@@ -14,7 +14,7 @@ import { present } from "./routes";
 export type Formation = Vault & { line: BattleLine };
 export type Omen = "Whiteout" | "Soul tithe" | "Crucible";
 
-const grounds: Partial<Record<Mode, Terrain[]>> = {
+export const grounds: Partial<Record<Mode, Terrain[]>> = {
   Cathedral: ["High ground", "River crossing", "High ground"],
   Necropolis: ["Forest edge", "Caverns", "Battlements"],
   Forge: ["Battlements", "Caverns", "Caverns"],

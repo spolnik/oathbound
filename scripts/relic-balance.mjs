@@ -20,7 +20,7 @@ try {
     relicTier,
   } = await server.ssrLoadModule("/src/game.ts");
   const { randomFor } = await server.ssrLoadModule("/src/kingdom/land.ts");
-  const { simulate } = await server.ssrLoadModule("/src/combat.ts");
+  const { simulate } = await server.ssrLoadModule("/src/adventureTactics.ts");
   const { encounter, dungeons, victory } =
     await server.ssrLoadModule("/src/modes.ts");
   for (const hard of [false, true]) {

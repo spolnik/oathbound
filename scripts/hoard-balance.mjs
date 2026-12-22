@@ -10,7 +10,7 @@ try {
   const { fresh, awardHoard, makeTreasure, equip, xpPerLevel, flamus } =
     await server.ssrLoadModule("/src/game.ts");
   const { randomFor } = await server.ssrLoadModule("/src/kingdom/land.ts");
-  const { simulate } = await server.ssrLoadModule("/src/combat.ts");
+  const { simulate } = await server.ssrLoadModule("/src/adventureTactics.ts");
   const { encounter } = await server.ssrLoadModule("/src/modes.ts");
   for (const hard of [false, true]) {
     const rolls = randomFor(309);

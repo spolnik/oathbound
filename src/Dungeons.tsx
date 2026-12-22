@@ -26,6 +26,7 @@ import {
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { passives, aura } from "./talents";
 
+import { WarTable } from "./WarTable";
 export type Travel = {
   save: Save;
   update: Update;
@@ -124,11 +125,11 @@ export function Dungeons({
           {halls[h]} · Depth {stage + 1}
         </small>
         <h2>{names[id]}</h2>
-        {mode === "Forge" && vent > 8 ? (
+        {mode === "Forge" ? (
           <p className="depthDanger heat">
-            <b>Crucible · </b>Land {vent} direct hits before every third action
-            to vent the furnace. At half health it takes {hotVent}. Counters and
-            follow-up strikes count.
+            <b>Crucible · </b>Dodge the cross or land three direct hits to vent
+            the first pulse. Later pulses take {vent} hits, rising to {hotVent}{" "}
+            below half health. Counters and follow-up strikes count.
           </p>
         ) : (
           <p>{passives[id].text}</p>
@@ -176,6 +177,7 @@ export function Dungeons({
           <p>Goldsmith · {jewelProgress(save)}</p>
         </div>
         <March {...props} />
+        <WarTable save={save} mode={mode} stage={stage} update={props.update} />
         <button className="primary big" onClick={() => battle(stage)}>
           <Swords /> Begin battle
         </button>

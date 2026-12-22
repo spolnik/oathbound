@@ -50,7 +50,10 @@ const points = [
   [84, 30],
 ];
 import { AutoBattle, type BattleControl } from "./AutoBattle";
+import { WarTable } from "./WarTable";
+import type { Update } from "./ui";
 export function Campaign({
+  update,
   control,
   save,
   stage,
@@ -61,6 +64,7 @@ export function Campaign({
   battle,
   edit,
 }: {
+  update: Update;
   save: Save;
   control: BattleControl;
   stage: number;
@@ -301,8 +305,9 @@ export function Campaign({
             ))}
             {mode === "Dragon" && (
               <p>
-                Furnace breath adds two Burns. Cleanse before Ignition every
-                third action. Ashwing gains 15% attack below half HP.
+                Avoid the red hexes and cleanse Burn. Every third breath hits
+                the whole vault. Brace or take cover. Below half health, Ashwing
+                sweeps a wider path.
               </p>
             )}
           </div>
@@ -407,6 +412,7 @@ export function Campaign({
             ))}
           </div>
         </div>
+        <WarTable {...{ save, stage, mode, update }} />
         <button className="primary big" disabled={locked} onClick={battle}>
           {locked ? (
             <>

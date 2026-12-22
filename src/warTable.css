@@ -1,0 +1,344 @@
+.game button.inspectPlan {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: flex-start;
+  padding: 7px 10px;
+  border: 1px solid #b5945d70;
+  border-radius: 4px;
+  background: linear-gradient(110deg, #3b3024a1, #151d24);
+  color: #f3d9a1;
+  font:
+    600 13px Inter,
+    sans-serif;
+  margin: 4px 0 9px;
+}
+.game .inspectPlan b {
+  margin-left: auto;
+  color: #b9c9cd;
+  font-size: 12px;
+}
+.game button.inspectPlan:hover {
+  border-color: #edc980;
+}
+dialog.adventureTable {
+  margin: auto;
+  padding: clamp(14px, 2.4vw, 27px);
+  width: min(94vw, 764px);
+  max-width: 94vw;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #b18f58;
+  border-radius: 9px;
+  color: #eddfca;
+  text-align: left;
+  background: radial-gradient(ellipse at 32% 4%, #233447, #10161e 68%);
+  box-shadow: 0 12px 110px #000b;
+}
+.adventureTable::backdrop {
+  background: #02060ad9;
+  backdrop-filter: blur(5px);
+}
+.adventureTable .strategyHead,
+.adventureTable .planChoices,
+.adventureTable .terrainKey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.adventureTable .strategyHead {
+  flex-wrap: nowrap;
+}
+.adventureTable .strategyHead h2 {
+  color: #f7ddb1;
+  font:
+    600 clamp(19px, 2.3vw, 27px)/1.15 Cinzel,
+    serif;
+  margin: 6px 0 0;
+}
+.adventureTable :is(.strategyHead, .planBrief) small {
+  display: block;
+  color: #deb879;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font:
+    600 11px/1.35 Inter,
+    sans-serif;
+}
+.adventureTable .strategyHead button,
+.adventureTable .planChoices button {
+  display: grid;
+  place-items: center;
+  font:
+    500 13px Inter,
+    sans-serif;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #9a7f565c;
+  color: #e6c591;
+  background: #090f17b0;
+}
+.adventureTable .planSurface {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 72dvh);
+  margin: 18px auto 13px;
+  aspect-ratio: 9.5/4.55;
+  container-type: inline-size;
+}
+.adventureTable .planSurface::before {
+  content: "";
+  position: absolute;
+  inset: -4% -2%;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, #17466888, #0e181ecf 50%, #571e2088),
+    var(--scene, url(/wood.webp)) center/cover;
+  mask-image: radial-gradient(ellipse, #000 38%, transparent 76%);
+  z-index: -1;
+}
+.adventureTable .planSurface > :is(button, span) {
+  position: absolute;
+  display: block;
+  left: var(--across);
+  top: var(--down);
+  width: 10.45%;
+  aspect-ratio: 0.87;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+}
+.adventureTable .planSurface > button {
+  cursor: pointer;
+  z-index: 1;
+}
+.adventureTable .planHex,
+.adventureTable .planHex::before {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  display: grid;
+  place-items: center;
+}
+.adventureTable .planHex {
+  --tile: #50616a;
+  color: var(--tile);
+  background: var(--tile);
+  font:
+    600 clamp(12px, 4cqw, 25px)/1 Inter,
+    sans-serif;
+  isolation: isolate;
+}
+.adventureTable .planHex::before {
+  content: "";
+  inset: 1px;
+  z-index: -1;
+  background: linear-gradient(140deg, #141c22e0, #0a0f16cc);
+}
+.adventureTable .planHex i {
+  width: 89%;
+  max-width: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #e6d9bb8f;
+}
+.adventureTable .planHex em {
+  position: absolute;
+  bottom: 9%;
+  background: #030b13d9;
+  color: #ffefbf;
+  font:
+    600 clamp(8px, 2cqw, 12px)/1.2 Inter,
+    sans-serif;
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+.adventureTable [data-kind="pool"] {
+  --tile: #3e9fd5;
+  color: #79cfff;
+}
+.adventureTable [data-kind="height"] {
+  --tile: #d8aa61;
+  color: #f9cc87;
+}
+.adventureTable [data-kind="oil"] {
+  --tile: #cc7634;
+  color: #ffae68;
+}
+.adventureTable [data-kind="storm"] {
+  --tile: #8ceeef;
+  color: #a8ffff;
+}
+.adventureTable [data-kind="rock"] {
+  --tile: #9da4ae;
+  color: #b8c5c6;
+}
+.adventureTable [data-kind="danger"] {
+  --tile: #e23722;
+  color: #f98772;
+}
+.adventureTable [data-kind="goal"] {
+  --tile: #fff28f;
+  color: #fff4ab;
+}
+.adventureTable [data-kind="wall"],
+.adventureTable [data-kind="gate"],
+.adventureTable [data-kind="ladder"] {
+  --tile: #b69377;
+  color: #d9b17d;
+}
+.adventureTable .planHex[data-side="enemy"] {
+  --tile: #ec755e;
+}
+.adventureTable .planHex[data-side="enemy"]::before {
+  inset: 2px;
+}
+.adventureTable button .planHex {
+  --tile: #6dccff;
+}
+.adventureTable button .planHex::before {
+  inset: 2px;
+}
+.adventureTable .planHex[data-fallen="true"] i {
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+.adventureTable
+  .planSurface
+  > button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  filter: drop-shadow(0 0 6px #ffc167a8);
+  z-index: 2;
+}
+.adventureTable
+  .planSurface
+  > button:is(:hover, :focus-visible, [aria-pressed="true"])
+  .planHex {
+  --tile: #ffdf88;
+}
+.adventureTable .planSurface > button[aria-pressed="true"] .planHex::before {
+  inset: 5px;
+}
+.adventureTable .terrainKey {
+  justify-content: center;
+  gap: 4px 15px;
+  color: #d5c9b8;
+  font-size: 12px;
+}
+.adventureTable .planBrief {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  border-top: 1px solid #aa865c52;
+  margin-top: 12px;
+  padding-top: 13px;
+}
+.adventureTable .planBrief section p {
+  color: #ccd3d9;
+  font:
+    400 13px/1.45 Inter,
+    sans-serif;
+  margin: 6px 0;
+}
+.adventureTable .planChoices {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+.adventureTable .planChoices button[aria-pressed="true"],
+.adventureTable .planChoices button:hover {
+  border-color: #e9ba7e;
+  background: #49341c;
+}
+.adventureTable .applyPlan {
+  color: #24150c;
+  background: linear-gradient(#f4d293, #ca9758);
+  font:
+    600 16px Cinzel,
+    serif;
+  width: 100%;
+  border: 1px solid #ffdc8d;
+  padding: 10px;
+  margin-top: 15px;
+  border-radius: 4px;
+}
+@media (max-width: 610px) {
+  .adventureTable .planBrief {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .adventureTable .planSurface {
+    margin: 18px auto;
+  }
+  .adventureTable .planChoices button {
+    font-size: 12px;
+  }
+}
+
+.adventureTable .planWaves {
+  justify-content: center;
+}
+.adventureTable .planHex strong {
+  position: absolute;
+  right: 5%;
+  top: 22%;
+  font:
+    bold clamp(11px, 2.4cqw, 17px)/1 Inter,
+    sans-serif;
+  color: #ffdf89;
+  background: #121419e0;
+  border-radius: 50%;
+  padding: 2px;
+}
+.adventureTable .planHex[data-kind="danger"] strong {
+  background: #b7190d;
+  color: white;
+}
+.adventureTable .planHex[data-kind="danger"]::before {
+  background: #62150e;
+}
+.adventureTable .planHex[data-kind="goal"]::before {
+  background: #675223;
+}
+.adventureTable [data-kind="goal"] strong {
+  color: #fffab0;
+}
+@media (max-width: 610px) and (orientation: portrait) {
+  .adventureTable .planSurface {
+    aspect-ratio: 4.55/9.5;
+    width: min(92%, 23dvh);
+    margin: 10px auto;
+  }
+  .adventureTable .planSurface > :is(button, span) {
+    left: var(--down);
+    top: calc(100% - var(--across));
+    width: 25%;
+    aspect-ratio: 1.15;
+  }
+  .adventureTable .planHex,
+  .adventureTable .planHex::before {
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+  .adventureTable .planHex i {
+    width: 72%;
+  }
+  .adventureTable .planHex em {
+    bottom: 0;
+  }
+  .adventureTable .planHex strong {
+    top: 12%;
+    right: 12%;
+  }
+  .adventureTable .planSurface::before {
+    background:
+      linear-gradient(0deg, #17466888, #0e181ecf 50%, #571e2088),
+      var(--scene, url(/wood.webp)) center/cover;
+    inset: -1% -35%;
+  }
+}

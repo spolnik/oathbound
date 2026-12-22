@@ -688,6 +688,11 @@ export function oath(s: Save, id: number) {
 export type Save = {
   // Still owned for recruitment and saved builds, away from field command.
   away?: number[];
+  adventurePlan?: {
+    team: number[];
+    slots: number[];
+    engine: "Ram" | "Catapult";
+  };
   runeBook?: import("./runework").Pattern[];
   builds?: import("./builds").Builds;
   oaths?: OathId[];
