@@ -418,6 +418,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 32 · [Academy districts](docs/five-expansions.md#academy-districts) and [Epic four keeps](docs/epic-worlds.md). Choose among 14 designs across seven houses. Six independent courts can earn a frontier ending. All 294 Classic wars resolved, with 139 rival wins. In 18 isolated Epic trials the courts won three. In 18 home-defense trials the primary rival won all 18. Map balance remains open (local commit `9b0f546`).
 - [x] Phase 31 · [Valley lighting and the WebGPU pilot](docs/visual-quality.md). Inspect the Academy with bloom, drifting mist and sparks on WebGPU or its WebGL 2 fallback. Valley travel adds changing sunlight, wind, waterfall spray, fireflies and mist on the existing renderer. [Compare scenes locally](http://localhost:5181/scripts/academy.html) (local commit `9b0f546`).
 - [x] Phase 30 · [Aldric pilot](docs/model-review.md#aldric--weighted-mantle-pilot). A weighted four-bone cloak and five Blender actions with Meshopt reduced his GLB from 5,440,004 to 3,068,132 bytes. Checked the turntable, grip and armor fits, duplicate pose isolation and Ashwing through the reward reveal. The combined milestone passed 931 automated tests, 17 development and five production browser scenarios, interrupted cache recovery and the production build. Phone layouts used emulation (local commit `9b0f546`).
+- [x] Phase 33 · [Treasure reveals](docs/treasures.md#a-closer-look-at-the-hoard). Choose one of eight trial targets in [Ashwing’s vault](http://localhost:5180/#ashwing) and [Hunts](http://localhost:5180/#hunts). Inspect campaign drops with a sweep of light, a replayable chime and WebGL recovery. Checked 44 WebGPU models, including six jewels and thirty awakened heirlooms. Passed 931 automated tests, the production build and 16 production browser scenarios including missing art, selected rewards, Forge controls and campaign persistence. Phone layouts used desktop emulation (local commit `346fc68`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -457,7 +458,7 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 ### [Five expansions · rollout order](docs/five-expansions.md)
 
 - [ ] Phase 30 · Extend tactical battles to remaining modes. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
-- [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers, hunting grounds and loot reveals.
+- [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers and hunting grounds. Test reveal pacing with players and tune performance on physical phones.
 - [ ] Phase 31 · Extend destruction and rebuilding to larger settlements. Add regional memorials and evolving architecture.
 - [ ] Phase 32 · Add exclusive units beyond the current orders of allied knights. Extend wonder objectives beyond Classic duels. Tune independent courts in contested Epic games, including the cost of breaking through local defenses.
 - [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
