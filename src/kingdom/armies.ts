@@ -42,8 +42,10 @@ export const companyAt = (p: Lord, position: number) =>
   p.position === position
     ? current(p)
     : p.companies?.find((a) => a.position === position);
-export const deployedElsewhere = (p: Lord) =>
-  p.companies?.flatMap((a) => a.team) ?? [];
+export const deployedElsewhere = (p: Lord) => [
+  ...(p.companies?.flatMap((a) => a.team) ?? []),
+  ...(p.save.away ?? []),
+];
 export const assigned = (p: Lord) => [
   ...p.save.team,
   ...deployedElsewhere(p),

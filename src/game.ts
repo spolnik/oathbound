@@ -686,6 +686,8 @@ export function oath(s: Save, id: number) {
   return s.oaths?.includes(id as OathId) ? oathForms[id as OathId] : undefined;
 }
 export type Save = {
+  // Still owned for recruitment and saved builds, away from field command.
+  away?: number[];
   runeBook?: import("./runework").Pattern[];
   builds?: import("./builds").Builds;
   oaths?: OathId[];
@@ -972,7 +974,13 @@ export function equip(
   id: number | null,
   seat?: number,
 ) {
-  if (id !== null && (!save.roster.includes(id) || !canEquip(item, id))) return;
+  if (
+    id !== null &&
+    (save.away?.includes(id) ||
+      !save.roster.includes(id) ||
+      !canEquip(item, id))
+  )
+    return;
   const holder = item.owner ?? id;
   if (item.slot === weaponSlot && holder !== null)
     item.weapon ??= weaponFor(holder);

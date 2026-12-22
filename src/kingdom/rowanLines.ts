@@ -30,6 +30,24 @@ export const rowanLines = {
     "Three battles beside her. Three times she carried my wounded. You can put my name under hers.",
     "Elara lays her bell on the table and crosses the yard.",
   ],
+  march: [
+    1,
+    "The green company",
+    "Open the gate. We’ll take the abbey road to the mill. If you mean to help, bring timber and leave your seal at home.",
+    "Green thread runs from wrist to wrist. The watch stands aside and the archers ride out.",
+  ],
+  return: [
+    1,
+    "The last cart",
+    "We waited two nights by the mill. Now there’s a whole village at your gate. Will you hear them?",
+    "Rowan lays a wheel from a broken cart across the threshold. No one steps over it.",
+  ],
+  accord: [
+    1,
+    "Under one roof",
+    "You carried the first beam yourself. I didn’t expect that. Mind your head when you come in.",
+    "Before nightfall the last family moves indoors. A strip of green cloth hangs from every rafter.",
+  ],
   saved: [
     1,
     "A door in the oak",
@@ -58,6 +76,11 @@ export const rowanLines = {
 export type RowanScene = keyof typeof rowanLines;
 
 export const oakLetters = {
+  accord: [
+    "A beam from the mill",
+    "The children asked me to send you this beam for the chapel. They’ve carved their names along the side that faces the sky.",
+    "When the new roof goes up, the bell keeper climbs the ladder and reads the names aloud.",
+  ],
   saved: [
     "The longbow school",
     "One of my pupils will meet you at the chapel. She has never missed the bell rope at a hundred paces.",

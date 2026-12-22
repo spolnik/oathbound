@@ -278,7 +278,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   }
   if (
     !validOak(w) ||
-    w.oak?.cache?.some(
+    (w.oak?.cache ?? w.oak?.road?.convoy?.gear)?.some(
       (g) =>
         !validRune(g) ||
         !validAffixes(g) ||

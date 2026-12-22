@@ -170,3 +170,160 @@ it("unresolved petitions never change Ironhold's other dynasty letters", () => {
   expect(carryStory(next, w, next.sides[0].save.team[0])).toBe(true);
   expect(next.dynasty).not.toHaveProperty("oak");
 });
+
+import {
+  beamCost,
+  canRebuild,
+  companyStop,
+  returnDay,
+} from "../src/kingdom/rowan";
+import { muster, reserves } from "../src/kingdom/armies";
+import { postGuards } from "../src/kingdom/world";
+import { roadBadge } from "../src/kingdom/ironhold";
+function riders(epic = false) {
+  const w = start(epic),
+    p = w.sides[0],
+    s = p.save;
+  for (let n = 0; n < 3; n++) shareVictory(p, [1, 3]);
+  const bow = makeTreasure("thornwake", 5),
+    ring = makeTreasure("signet", 5);
+  ring.locked = true;
+  s.gear.push(bow, ring);
+  equip(s, bow, 1);
+  equip(s, ring, 3);
+  decideOak(w, "writ");
+  return w;
+}
+for (const epic of [false, true])
+  it(
+    "Real days on the abbey road with reloads and the mill accord. Epic = " +
+      epic,
+    async () => {
+      let w = riders(epic);
+      const old = structuredClone(w.sides[0].save);
+      expect(decideOak(w, "march")).toBe(true);
+      expect(decideOak(w, "march")).toBe(false);
+      expect(decideOak(w, "peace")).toBe(false);
+      expect(decideOak(w, "accord")).toBe(false);
+      expect(returnDay(w)).toBe(6);
+      w = await restore(w);
+      const s = w.sides[0].save;
+      expect(s.away).toEqual([1, 3]);
+      expect(s.team).toEqual(old.team.filter((id) => ![1, 3].includes(id)));
+      expect(s.roster).toEqual(old.roster);
+      expect(reserves(w.sides[0])).not.toContain(3);
+      expect(postGuards(w, [1])).toBe(false);
+      expect(muster(w, 0, [0, 3], 0)).toBe(false);
+      const spare = makeTreasure("signet", 3);
+      s.gear.push(spare);
+      equip(s, spare, 3);
+      expect(spare.owner).toBe(null);
+      expect(gateForces(w).company.gear).toHaveLength(2);
+      endDay(w);
+      expect(w.day).toBe(3);
+      expect(companyStop(w)).toBe(w.opening!.abbey);
+      expect(roadBadge(w, w.opening!.abbey)).toBe("Rowan");
+      const xp = s.xp[1];
+      expect(xp - old.xp[1]).toBe(w.oak!.road!.won ? 120 : 0);
+      oakDawn(w);
+      expect(s.xp[1]).toBe(xp);
+      w = await restore(w);
+      endDay(w);
+      w = await restore(w);
+      const p = w.sides[0],
+        mill = w.opening!.mill;
+      expect(companyStop(w)).toBe(mill);
+      p.position = mill;
+      w.map[mill].owner = null;
+      p.wood = 30;
+      expect(canRebuild(w)).toBe(false);
+      w.map[mill].owner = 0;
+      p.wood = beamCost(w) - 1;
+      expect(decideOak(w, "accord")).toBe(false);
+      p.wood++;
+      expect(decideOak(w, "accord")).toBe(true);
+      expect(p.wood).toBe(0);
+      expect(decideOak(w, "accord")).toBe(false);
+      const next = await restore(w);
+      expect(next.sides[0].save.team).toEqual(old.team);
+      expect(next.sides[0].save.gear).toHaveLength(old.gear.length + 1);
+      expect(next.sides[0].save.gear).toEqual(expect.arrayContaining(old.gear));
+      expect(next.sides[0].save.away).toBeUndefined();
+      expect(next.oak?.road?.convoy).toBeUndefined();
+    },
+  );
+it("Missing the meeting returns the riders to the blockade once, preserving replacement troops", async () => {
+  let w = riders();
+  decideOak(w, "march");
+  const p = w.sides[0];
+  p.save.roster.push(4, 5);
+  expect(muster(w, 0, [0, 2, 4, 5], 0)).toBe(true);
+  for (let i = 0; i < 4; i++) {
+    endDay(w);
+    w = await restore(w);
+  }
+  expect(w.oak?.state).toBe("return");
+  expect(w.sides[0].save.team).toEqual([0, 2, 4, 5]);
+  expect(reserves(w.sides[0])).toEqual(expect.arrayContaining([1, 3]));
+  expect(decideOak(w, "march")).toBe(false);
+  endDay(w);
+  expect(w.day).toBe(6);
+  expect(decideOak(w, "battle")).toBe(true);
+  const f = gateFight(w, () => 0.42);
+  while (f.turn) f.advance();
+  expect(finishGate(w, f)).toBe(true);
+  w = await restore(w);
+  expect(w.sides[0].save.gear.length + (w.oak?.cache?.length ?? 0)).toBe(2);
+});
+it("Rebel seats, equipment and time cannot be forged across a save", async () => {
+  const w = riders(true);
+  decideOak(w, "march");
+  for (const change of [
+    (x: World) => x.sides[0].save.team.push(1),
+    (x: World) => x.sides[0].save.gear.push(x.oak!.road!.convoy!.gear[0]),
+    (x: World) => (x.oak!.road!.convoy!.gear[0].owner = 2),
+    (x: World) => (x.oak!.road!.won = true),
+    (x: World) => (x.sides[0].save.away = [3]),
+    (x: World) => (x.oak!.road!.convoy!.posts[0].slot = 99),
+  ]) {
+    const copy = structuredClone(w);
+    change(copy);
+    await expect(restore(copy)).rejects.toThrow();
+  }
+});
+it("A lone captain cannot abandon a whole command. A garrison slot can be restored", async () => {
+  const w = riders();
+  const p = w.sides[0];
+  p.save.team = [1];
+  expect(decideOak(w, "march")).toBe(false);
+  p.save.team = [0, 1, 2];
+  p.garrison = [3];
+  expect(decideOak(w, "march")).toBe(true);
+  expect(p.garrison).toEqual([]);
+  for (let i = 0; i < 4; i++) {
+    w.day++;
+    oakDawn(w);
+  }
+  expect((await restore(w)).sides[0].garrison).toEqual([3]);
+});
+
+it("The same route starts after a broken seal and can end on the final night", async () => {
+  let w = start();
+  decideOak(w, "pledge");
+  w.day = oakDue(w) + 1;
+  oakDawn(w);
+  expect(decideOak(w, "march")).toBe(true);
+  for (let n = 0; n < 3; n++) {
+    w.day++;
+    oakDawn(w);
+    w = await restore(w);
+  }
+  const p = w.sides[0];
+  p.position = w.opening!.mill;
+  p.wood = 12;
+  w.map[p.position].owner = 0;
+  expect(decideOak(w, "accord")).toBe(true);
+  expect((await restore(w)).oak?.state).toBe("accord");
+  delete w.oak!.road;
+  await expect(restore(w)).rejects.toThrow();
+});

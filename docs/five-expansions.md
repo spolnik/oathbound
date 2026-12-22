@@ -276,14 +276,22 @@ In a Grand or Epic Ironhold campaign, open **Rowan · The three notches** on the
 - **Pay reparations.** Spend 280 gold to end the standoff. Gain four loyalty and keep all equipment in place.
 - **Fight.** The two companies use their own gear. Militia fill spare positions. The losing side suffers the normal rout injuries. Winning costs ten loyalty and returns rebel gear to inventory. Losing costs five loyalty and one daily wood while holding the mill. Locked pieces return to inventory. Bring Rowan to the marked mill under your banner to recover the other pieces.
 
-The rebellion is a single encounter. The knights rejoin the roster after the settlement. Replay the scenes from the map without repeating the consequences. When you win Ironhold, choose that dynasty letter in Blackwood’s campaign setup. Rowan encloses a message specific to the outcome and the chapel sends a reply on victory. Independent campaigns retain their own stories.
+### The green company
+
+Choose **Grant safe passage** at the gate to keep playing while the defectors travel. Each field command needs at least one loyal knight to stay behind. The riders take their equipped pieces with them. Open the council and select a marked 3D treasure or jewel to examine its model and effects.
+
+- On the first dawn, the riders defend their cart against raiders on the abbey road. Their levels and gear count in the battle. Victory earns each rider up to 120 XP and saves four wood.
+- On the next two days, hold the marked mill and station any company there. Select **Rebuild now** in the mill panel. Raise the roofs for six wood after a victory or ten after a loss. Gain eight loyalty and a new letter for Blackwood.
+- On the fourth dawn, any unsettled company returns and bars the west gate. Settle in gold or fight. Safe passage is available once.
+
+Returning knights reclaim their old positions if there is room. Otherwise they join the reserves. Saving and loading preserves the campaign day, the abbey result and the gear on each rider. Replay the scenes from the map without repeating the consequences. When you win Ironhold, choose that dynasty letter in Blackwood’s campaign setup. Rowan encloses a message specific to the outcome and the chapel sends a reply on victory. Independent campaigns retain their own stories.
 
 The dialogue uses local voice recordings and the existing 3D characters with their helmets off. The painted portrait remains available during loading and with reduced motion. You can mute, pause or replay the lines or make a decision immediately.
 
 ### Remaining companion work
 
 - Introduce distinct convictions, loyalties, ambition, friendships, rivalries and romances. Give companions personal quests and reactions to decisions. Track defections, stolen gear, rebellions, optional permanent death and succession across saved campaigns.
-- Extend Rowan’s one-encounter uprising into campaigns where defectors keep travelling independently. Track their changing allegiance, victories and equipment. Give other companions their own convictions, routes and lasting consequences.
+- Extend the four-day route into longer campaigns with changing allegiances and destinations. Give other companions their own convictions, routes and lasting consequences.
 - Stage branching chapters at the castle, including 3D conversations, councils, coronations, funerals and celebrations. Voice dialogue and narration locally, with subtitles, skip, replay and choices that carry into later campaigns. Verify each branch, older saves and silent playback.
 
 ## Art and sound throughout

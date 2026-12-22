@@ -126,7 +126,7 @@ import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { MusterRoll, RecruitOrders } from "./MusterRoll";
 import { RowanCourt, OakNotice } from "./RowanCourt";
-import { oakAvailable, blockade } from "./rowan";
+import { oakAvailable, blockade, companyStop } from "./rowan";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
 import {
@@ -419,7 +419,12 @@ export function Realm({
 }) {
   const c = campaignFor(w),
     p = w.sides[0],
-    save = p.save;
+    save = p.save.away
+      ? {
+          ...p.save,
+          roster: p.save.roster.filter((id) => !p.save.away!.includes(id)),
+        }
+      : p.save;
   const [oak, petition] = useState(trial);
   const [tab, go] = useState<string>("Map");
   const [embassy, prioritize] = useState<number>();
@@ -946,13 +951,20 @@ export function Realm({
       <Underkeep w={w} apply={done} />
     );
   const hasOak = oakAvailable(w) && w.winner === undefined;
+  const meeting =
+    selected === w.opening?.mill &&
+    selected === companyStop(w) &&
+    p.position === selected;
   if (
     hasOak &&
     !journey &&
     !turn &&
     (oak ||
       blockade(w) ||
-      (w.oak && w.oak.state !== "pledge" && !w.oak.acknowledged))
+      (w.oak &&
+        w.oak.state !== "pledge" &&
+        w.oak.state !== "march" &&
+        !w.oak.acknowledged))
   ) {
     return (
       <RowanCourt
@@ -961,9 +973,9 @@ export function Realm({
         trial={trial}
         exit={trial ? back : undefined}
         close={() => petition(false)}
-        locate={() => {
+        locate={(at) => {
           petition(false);
-          locateWonder(w.opening!.mill);
+          locateWonder(at ?? w.opening!.mill);
         }}
       />
     );
@@ -1169,7 +1181,13 @@ export function Realm({
             kingdom
             garrison={p.garrison}
             otherCompany={deployedElsewhere(p)}
-            {...{ save, update, knight, choose, inventory }}
+            {...{
+              save,
+              update,
+              knight: save.roster.includes(knight) ? knight : save.team[0],
+              choose,
+              inventory,
+            }}
             initial={item}
             open={gear}
             play={() => {
@@ -1182,7 +1200,7 @@ export function Realm({
           <Summon
             order={(arrive) => <OrderHall w={w} edit={edit} arrive={arrive} />}
             assign={assign}
-            save={save}
+            save={p.save}
             update={update}
             inspect={(id) => {
               choose(id);
@@ -1313,7 +1331,7 @@ export function Realm({
                 />
               ) : (
                 <>
-                  {hasOak && tab === "Map" && !journey && !turn && (
+                  {hasOak && !meeting && tab === "Map" && !journey && !turn && (
                     <OakNotice
                       trial={trial}
                       w={w}
@@ -1510,6 +1528,11 @@ export function Realm({
                         </div>
                       )}
                       <Destination
+                        meetRowan={
+                          hasOak && meeting && !turn && !journey
+                            ? () => petition(true)
+                            : undefined
+                        }
                         changeCaptain={() => showCouncil("counter")}
                         consult={(id) => navigate("Diplomacy", id)}
                         {...{ w, selected, edit }}
@@ -1925,6 +1948,7 @@ function Scouting({
   );
 }
 function Destination({
+  meetRowan,
   changeCaptain,
   consult,
   lead,
@@ -1940,6 +1964,7 @@ function Destination({
   edit: Edit;
   locate: (i: number) => void;
   apply: (next: World) => void;
+  meetRowan?: () => void;
   changeCaptain: () => void;
   consult: (id: number) => void;
   marchTo: (i: number) => void;
@@ -2237,6 +2262,7 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {meetRowan && <OakNotice w={w} open={meetRowan} trial={false} />}
       {change && (
         <p>
           {change.name} · {change.gold > 0 ? "+" : ""}

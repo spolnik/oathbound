@@ -1367,18 +1367,25 @@ export function Atlas({
                     </span>
                   )
                 )}
-                {tag && !nav.supply.isolated.includes(id) && (
-                  <span className="roadBadge">
-                    {tag === "Seal" || tag === "Cache" ? (
-                      <BookOpen size={13} />
-                    ) : tag === "Ferry" || tag === "Mill" ? (
-                      <Anchor size={13} />
-                    ) : (
-                      <Coins size={13} />
-                    )}
-                    {tag}
-                  </span>
-                )}
+                {tag &&
+                  (tag === "Rowan" || !nav.supply.isolated.includes(id)) && (
+                    <span
+                      className={
+                        tag === "Rowan" ? "roadBadge greenCompany" : "roadBadge"
+                      }
+                    >
+                      {tag === "Rowan" ? (
+                        <Face id={1} />
+                      ) : tag === "Seal" || tag === "Cache" ? (
+                        <BookOpen size={13} />
+                      ) : tag === "Ferry" || tag === "Mill" ? (
+                        <Anchor size={13} />
+                      ) : (
+                        <Coins size={13} />
+                      )}
+                      {tag}
+                    </span>
+                  )}
                 {w.hall?.rescueAt === id &&
                   !w.hall.freed &&
                   w.hall.rescued === undefined && (

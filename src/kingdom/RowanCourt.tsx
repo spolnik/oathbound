@@ -10,7 +10,15 @@ import {
 import { portrait } from "../art";
 import { Battle } from "../Battle";
 import { useAutoBattle } from "../AutoBattle";
-import { gearName, names, type Gear } from "../game";
+import { InspectTreasure } from "../Hoard";
+import {
+  gearName,
+  names,
+  mainValue,
+  stats,
+  signature,
+  type Gear,
+} from "../game";
 import { Face, GearArt } from "../ui";
 import { Narrator } from "./Narrator";
 import { rowanLines, type RowanScene } from "./rowanLines";
@@ -23,6 +31,12 @@ import {
   gateFight,
   gateForces,
   oakDue,
+  beamCost,
+  canDepart,
+  canRebuild,
+  companyStop,
+  meetCompany,
+  returnDay,
   standsWithRowan,
   type OakChoice,
 } from "./rowan";
@@ -38,7 +52,8 @@ export function OakNotice({
   open: () => void;
   trial: boolean;
 }) {
-  const o = w.oak;
+  const o = w.oak,
+    stop = companyStop(w);
   return (
     <button className="oakNotice" onClick={open}>
       <Face id={1} />
@@ -53,13 +68,17 @@ export function OakNotice({
               : "The three notches"}
         <small>
           {trial ? "Rehearsal · Unsaved · " : ""}
-          {o?.state === "pledge"
-            ? w.map[w.opening!.mill].name + " · By day " + oakDue(w)
-            : o?.cache?.length
-              ? "Take Rowan to the mill"
-              : o
-                ? "Replay council"
-                : "Companion petition"}
+          {stop !== undefined
+            ? (canRebuild(w) ? "Rebuild now" : w.map[stop].name) +
+              " · Returns day " +
+              returnDay(w)
+            : o?.state === "pledge"
+              ? w.map[w.opening!.mill].name + " · By day " + oakDue(w)
+              : o?.cache?.length
+                ? "Take Rowan to the mill"
+                : o
+                  ? "Replay council"
+                  : "Companion petition"}
         </small>
       </span>
       <ArrowRight size={16} />
@@ -131,15 +150,66 @@ function WestGate({ w, apply }: { w: World; apply: (next: World) => void }) {
 }
 
 function Carried({ gear }: { gear: Gear[] }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [item, inspect] = useState<Gear>();
+  const model = item?.treasure ?? item?.jewel;
   return gear.length ? (
     <div className="oakGear">
-      {gear.map((g) => (
-        <span key={g.id} title={gearName(g)}>
-          <GearArt g={g} />
-          {gearName(g)}
-          {g.locked ? " · Locked" : ""}
-        </span>
-      ))}
+      {gear.map((g) => {
+        const label = gearName(g) + (g.locked ? " · Locked" : "");
+        const art = (
+          <>
+            <GearArt g={g} />
+            {label}
+          </>
+        );
+        return g.treasure || g.jewel ? (
+          <button
+            className="oakInspect"
+            key={g.id}
+            aria-label={"Inspect " + gearName(g) + " in 3D"}
+            onClick={() => {
+              inspect(g);
+              box.current!.showModal();
+            }}
+          >
+            {art} <small>3D</small>
+          </button>
+        ) : (
+          <span key={g.id} title={label}>
+            {art}
+          </span>
+        );
+      })}
+      <dialog
+        className="oakRelic"
+        ref={box}
+        aria-label="Company equipment"
+        onClose={() => inspect(undefined)}
+      >
+        {item && model && (
+          <>
+            <header>
+              <span>
+                {item.owner === null ? "At the mill" : names[item.owner]} ·{" "}
+                {gearName(item)}
+              </span>
+              <button onClick={() => box.current!.close()}>Close</button>
+            </header>
+            <InspectTreasure id={model} regalia={item.regalia} discovery />
+            <p>
+              +{mainValue(item)}% {stats[item.main]}
+              {item.locked ? " · Locked" : ""}
+              {item.treasure && (
+                <>
+                  <br />
+                  {signature(item)}
+                </>
+              )}
+            </p>
+          </>
+        )}
+      </dialog>
     </div>
   ) : null;
 }
@@ -155,7 +225,7 @@ export function RowanCourt({
   w: World;
   apply: (next: World) => void;
   close: () => void;
-  locate: () => void;
+  locate: (at?: number) => void;
   trial?: boolean;
   exit?: () => void;
 }) {
@@ -174,13 +244,20 @@ export function RowanCourt({
   const mill = w.map[w.opening!.mill];
   const here = atMill(w);
   const handOver = () => (here ? act("deliver") : leave(true));
-  const ending = o && !stand && o.state !== "pledge";
+  const ending = o && !stand && o.state !== "pledge" && o.state !== "march";
+  const stop = companyStop(w),
+    road = o?.road;
+  const riders = away.map((i) => names[i]).join(" and ");
   const pages: RowanScene[] = ["petition"];
   if (o) {
     if (!o.signed) pages.push("pledge");
     if (o.signed || !["pledge", "saved"].includes(current)) {
       pages.push(o.signed ? "writ" : "broken");
       if (o.companion) pages.push("friend");
+    }
+    if (road) {
+      pages.push("march");
+      if (current !== "march" && current !== "accord") pages.push("return");
     }
     if (ending) pages.push(current);
   }
@@ -198,6 +275,8 @@ export function RowanCourt({
     else close();
   }
   const terms = {
+    accord:
+      "The village has a roof. +8 loyalty. The riders return with their gear.",
     saved:
       "The oak stands. +12 loyalty. Holding the mill yields 1 extra wood per day.",
     peace:
@@ -210,7 +289,11 @@ export function RowanCourt({
   return (
     <main className="oakCourt" data-stand={stand || undefined}>
       <div className="oakFrame">
-        <Speaker key={id + ":" + current} id={id} gear={s.gear} />
+        <Speaker
+          key={id + ":" + current}
+          id={id}
+          gear={road?.convoy?.gear ?? s.gear}
+        />
         <section className="oakCopy">
           <div className="oakTop">
             <span>
@@ -270,6 +353,70 @@ export function RowanCourt({
                 </span>
               </button>
             </div>
+          ) : road && stop !== undefined ? (
+            <div className="oakActions">
+              <div className="oakRoute" aria-label="Company route">
+                {[
+                  "West gate",
+                  w.map[w.opening!.abbey].name,
+                  mill.name,
+                  "Return",
+                ].map((name, i) => (
+                  <span
+                    key={i}
+                    aria-current={
+                      i === Math.min(w.day - road.departed, 2)
+                        ? "step"
+                        : undefined
+                    }
+                  >
+                    <small>
+                      Day {road.departed + [0, 1, 2, 4][i]}
+                      {i === 2 ? "–" + (road.departed + 3) : ""}
+                    </small>
+                    {name}
+                  </span>
+                ))}
+              </div>
+              <strong>
+                {riders} ·{" "}
+                {road.won === undefined
+                  ? "Riding to the abbey"
+                  : road.won
+                    ? "Raiders defeated · 120 XP each"
+                    : "Timber cart lost to raiders"}
+              </strong>
+              <Carried gear={company.gear} />
+              <button onClick={() => locate(stop)}>
+                <b>
+                  <MapPin size={16} /> Find {riders}
+                </b>
+                <span>
+                  Now at {w.map[stop].name}. The company returns to the gate on
+                  day {returnDay(w)}.
+                </span>
+              </button>
+              {canRebuild(w) ? (
+                <button onClick={() => act("accord")}>
+                  <b>Raise the roofs · {beamCost(w)} wood</b>
+                  <span>
+                    +8 loyalty. The company rejoins you with all equipment.
+                  </span>
+                </button>
+              ) : (
+                <button onClick={() => leave(true)}>
+                  <b>Show {mill.name}</b>
+                  <span>
+                    {meetCompany(w)
+                      ? "Your company is here."
+                      : "Hold the mill and station a company here."}{" "}
+                    Bring {road.won === undefined ? "6–10" : beamCost(w)} wood
+                    on day {road.departed + 2} or {road.departed + 3}. You have{" "}
+                    {p.wood} wood. Rebuild for +8 loyalty.
+                  </span>
+                </button>
+              )}
+            </div>
           ) : stand ? (
             <div className="oakActions">
               <div className="oakParties">
@@ -289,6 +436,23 @@ export function RowanCourt({
                   {s.gold} gold available. Everyone returns armed. +4 loyalty.
                 </span>
               </button>
+              {!road && (
+                <button disabled={!canDepart(w)} onClick={() => act("march")}>
+                  <b>Grant safe passage</b>
+                  <span>
+                    {canDepart(w)
+                      ? riders +
+                        " leave with their gear for four days. Hold " +
+                        mill.name +
+                        " and bring 6–10 wood on day " +
+                        (w.day + 2) +
+                        " or " +
+                        (w.day + 3) +
+                        " for peace and 8 loyalty. Otherwise face them here again."
+                      : "A field command would have no riders left."}
+                  </span>
+                </button>
+              )}
               <button onClick={() => act("battle")}>
                 <b>
                   <Swords size={16} />

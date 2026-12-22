@@ -198,7 +198,7 @@ test("Every local recording decodes and contains sound", async ({ page }) => {
       recording(text),
     ]),
   ];
-  expect(new Set(urls).size).toBe(26);
+  expect(new Set(urls).size).toBe(34);
   expect(
     await page.evaluate(async (urls) => {
       const ctx = new OfflineAudioContext(1, 44100, 44100);
@@ -259,4 +259,136 @@ test("A Blackwood victory delivers the answer to Rowan", async ({ page }) => {
   await expect(story).toContainText(oakLetters.peace[2]);
   await story.getByText("Close scene").click();
   await expect(story).toHaveCount(0);
+});
+
+test("Safe passage shows the company on the map and raises the roofs at Oakfell", async ({
+  page,
+}) => {
+  test.setTimeout(95000);
+  const errors = errorsOn(page);
+  await page.goto("/#rowan");
+  await page.getByText("Sign the timber writ").click();
+  await page.getByText("Grant safe passage").click();
+  await expect(page.locator(".oakGear")).toContainText("Thornwake");
+  await expect(page.locator(".oakGear")).toContainText("Vesper");
+  await expect(page.locator(".oakStage canvas")).toHaveAttribute(
+    "data-model",
+    "blender",
+    { timeout: 15000 },
+  );
+  await expect(page.locator(".oakStage canvas")).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: ".cache/rowan-road.jpg", fullPage: true });
+  await page.getByText(/Show Oakfell/).click();
+  await expect(page.locator(".sceneLoading.survey")).toHaveCount(0, {
+    timeout: 15000,
+  });
+  await page.locator(".destination .royalAction").click();
+  await expect(page.locator(".endTurn")).toBeEnabled({ timeout: 15000 });
+  await page.locator(".endTurn").click();
+  await expect(page.locator(".greenCompany")).toContainText("Rowan", {
+    timeout: 16000,
+  });
+  await expect(page.locator(".oakNotice")).toContainText("Returns day 6");
+  await page.locator(".oakNotice").click();
+  await expect(page.locator(".oakRoute [aria-current]")).toContainText("Day 3");
+  await expect(page.locator(".oakActions")).toContainText(
+    /Raiders defeated|Timber cart lost/,
+  );
+  await page.getByText(/Show Oakfell/).click();
+  await page.locator(".endTurn").click();
+  await expect(page.locator(".destination .oakNotice")).toContainText(
+    "Rebuild now",
+    { timeout: 18000 },
+  );
+  await expect(page.locator(".greenCompany")).toBeVisible();
+  await page.screenshot({ path: ".cache/rowan-travel.jpg" });
+  await page.locator(".oakNotice").click();
+  await page.getByText(/Raise the roofs/).click();
+  await page.getByText("Return to map").click();
+  await expect(page.locator(".oakNotice")).toContainText("Under one roof");
+  expect(errors).toEqual([]);
+});
+
+test("Examine the riders' weapons without changing their orders", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors = errorsOn(page);
+  await page.goto("/#rowan");
+  await page.getByText("Sign the timber writ").click();
+  await page.getByText("Grant safe passage").click();
+  const modal = page.getByRole("dialog", { name: "Company equipment" });
+  for (const name of ["Thornwake", "Vesper"]) {
+    if (name === "Vesper")
+      await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByRole("button", { name: "Inspect " + name + " in 3D" })
+      .click();
+    const view = modal.locator("canvas");
+    await expect(view).toHaveAttribute(
+      "data-backend",
+      /WebGPU|WebGL 2 fallback/,
+      { timeout: 16000 },
+    );
+    await expect(view).toHaveAttribute("data-reveal", "ready", {
+      timeout: 15000,
+    });
+    await expect(modal).toContainText(name);
+    await modal.getByLabel("Rotate right").click();
+    await expect
+      .poll(() => modal.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
+    await page.screenshot({ path: ".cache/rowan-" + name + ".jpg" });
+    console.log(name, await view.getAttribute("data-backend"));
+    if (name === "Vesper") await page.keyboard.press("Escape");
+    else await modal.getByText("Close").click();
+    await expect(modal).toHaveCount(0);
+    await expect(page.locator(".oakRoute [aria-current]")).toContainText(
+      "Day 2",
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
+test("A saved defection keeps Rowan out of Knights until the west gate reopens", async ({
+  page,
+}) => {
+  test.setTimeout(110000);
+  const errors = errorsOn(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const w = newCampaign(0, "grand", false, "Ember");
+  w.day = 2;
+  w.sides[0].save.gold = 800;
+  await resume(page, w);
+  await page.locator(".oakNotice").click();
+  await page.getByText("Sign the timber writ").click();
+  await page.getByText("Grant safe passage").click();
+  await page.getByText(/Show Oakfell/).click();
+  await expect(page.locator(".oakNotice")).toContainText("Returns day 6");
+  await resume(page);
+  const knights = page.getByRole("button", { name: "Knights", exact: true });
+  await knights.click();
+  await expect(page.locator(".rosterList")).toContainText("Elara");
+  await expect(page.locator(".rosterList")).not.toContainText("Rowan");
+  await resume(page);
+  for (let day = 2; day < 6; day++) {
+    await page.locator(".endTurn").click();
+    if (day < 5) {
+      await expect(page.locator(".oakNotice")).toContainText("Returns day 6", {
+        timeout: 20000,
+      });
+      await page.locator(".oakNotice").click();
+      await expect(page.locator(".oakTop")).toContainText("Day " + (day + 1));
+      await page.getByText("Back to map").click();
+    }
+  }
+  await expect(page.locator(".oakCopy h1")).toHaveText("The last cart", {
+    timeout: 20000,
+  });
+  await expect(page.getByText("Grant safe passage")).toHaveCount(0);
+  await page.getByText(/Pay reparations/).click();
+  await page.getByText("Return to map").click();
+  await knights.click();
+  await expect(page.locator(".rosterList")).toContainText("Rowan");
+  expect(errors).toEqual([]);
 });
