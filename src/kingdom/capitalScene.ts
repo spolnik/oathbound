@@ -22,10 +22,11 @@ export function capitalLighting(scene: T.Scene, chapter: number) {
   );
   scene.fog = new T.Fog(scene.background, 34, 52);
   const sun = new T.DirectionalLight(
-    chapter === 0 ? 0xffce98 : palette[5],
-    2.72,
+    chapter === 0 ? 0xffdfac : palette[5],
+    3.58,
   );
-  sun.position.set(-9, 10, 6);
+  sun.position.set(-12, 10, 4.5);
+  sun.shadow.radius = 2.3;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
@@ -39,9 +40,9 @@ export function capitalLighting(scene: T.Scene, chapter: number) {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.012;
   sun.shadow.bias = -0.00015;
-  const rim = new T.DirectionalLight(0xffb261, 1.7);
-  rim.position.set(6, 5, -7);
-  scene.add(sun, rim, new T.HemisphereLight(0xc3ddff, 0x806398, 1.42));
+  const rim = new T.DirectionalLight(chapter === 2 ? 0xaacbff : 0xffae57, 1.38);
+  rim.position.set(6, 2.6, -7);
+  scene.add(sun, rim, new T.HemisphereLight(0xc1dbff, 0xa57e74, 1.36));
   for (const z of [-0.12, 2.4, 4.76]) {
     const torch = new T.PointLight(0xff842b, z < 0 ? 8 : 4, 3.8, 1.65);
     torch.position.set(0, 1.12, z);
@@ -74,6 +75,8 @@ export function capitalScene(
     alpha: false,
   });
   const display = presentation(renderer, "castle");
+  renderer.toneMapping = T.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.09;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -85,8 +88,10 @@ export function capitalScene(
   const chapter = w.chapter;
   const sun = capitalLighting(scene, chapter);
   display.shadows(sun);
-  if (display.mode === "Cinematic")
+  if (display.mode !== "Performance") {
     skyLight(scene, renderer, false, chapter === 5);
+    scene.environmentIntensity = 0.17;
+  }
   const flames = scene.children.filter(
     (item): item is T.PointLight => item instanceof T.PointLight,
   );

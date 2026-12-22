@@ -19,6 +19,14 @@ for (const scale of ["classic", "grand", "epic"] as const)
           const { x, z } = coordinate(b, id);
           if (view.hit(x, z) !== (nav.allowed[k] ? id : undefined)) invalid++;
           if (!Number.isFinite(view.deck(x, z))) invalid++;
+          const shade = view.shelter(x, z);
+          if (
+            !Number.isFinite(shade) ||
+            shade < 0 ||
+            shade > 0.69 ||
+            (!view.known(k) && shade !== 0)
+          )
+            invalid++;
           if (!nav.allowed[k] && id !== home[1] && view.light(x, z) !== 0)
             invalid++;
         });

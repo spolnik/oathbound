@@ -79,13 +79,20 @@ export function battlefield(
       ? fieldLight(scene, terrain.name)
       : lights(scene, fight.mode === "Dragon" ? (fight.hard ? 4 : 5) : chapter);
   display.shadows(sun);
-  if (display.mode === "Cinematic")
+  if (display.mode !== "Performance")
     skyLight(
       scene,
       renderer,
       night || !!assault || region >= 6,
       chapter === 5 || fight.mode === "Dragon",
     );
+  // A low fill separates polished mail from stone in shadow.
+  if (display.mode === "Balanced") scene.environmentIntensity *= 0.75;
+  if (!night && terrain?.name === "keep") {
+    const lantern = new T.DirectionalLight(0xffba70, 1.44);
+    lantern.position.set(2.8, 1.1, 5.5);
+    scene.add(lantern);
+  }
   if (!night && !terrain)
     scene.fog = new T.Fog(
       [0xb8a293, 0x709a98, 0xafacbc, 0x729a89, 0x929fbe, 0xbf7051][chapter],
@@ -167,6 +174,7 @@ export function battlefield(
   const rigs = fight.ids.map((id, i) => {
     const unit = knight(scene, id);
     const heat = dress(unit.root, id, fight.gear[i]);
+    display.receive(unit.root);
     if (id === 16) {
       unit.root.scale.setScalar(1.65);
       if (fight.hard) obsidian(unit.root);
@@ -178,7 +186,7 @@ export function battlefield(
     const circle = ring(unit.root, 0.66, 0.036, i < 4 ? 0x55e6f4 : 0xff6353);
     circle.position.y = 0.024;
     const shadow = new T.Mesh(
-      new T.PlaneGeometry(2.2, 1.52),
+      new T.PlaneGeometry(2.43, 1.81),
       new T.MeshBasicMaterial({
         transparent: true,
         map,

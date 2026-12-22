@@ -45,10 +45,10 @@ function pine() {
         y + 0.03,
         Math.cos(b) * s,
       );
-      const l = 0.44 + j * 0.096 + r() * 0.22;
+      const l = 0.29 + j * 0.156 + r() * 0.24;
       for (let q = 0; q < 6; q++) {
         const tone = l * (q % 3 === 0 ? 1.18 : 0.82);
-        c.push(tone, tone, tone);
+        c.push(tone * (0.84 + j * 0.054), tone, tone * (1.12 - j * 0.05));
       }
     }
   }
@@ -160,6 +160,7 @@ function hills(
   z0: number,
   detail: boolean,
   grain: T.Texture,
+  daylight: { value: number },
 ) {
   const { b, seed } = v;
   const group = new T.Group();
@@ -227,6 +228,10 @@ function hills(
           wobble * 0.1 +
           Math.sin(2.4 * x + z) * 0.065,
       );
+      const shelter = v.shelter(x, z);
+      c.r *= 1 - shelter;
+      c.g *= 1 - shelter * 0.9;
+      c.b *= 1 - shelter * 0.58;
       c.lerp(dark, 1 - smooth(a));
       c.toArray(colours, k * 3);
     }
@@ -241,14 +246,19 @@ function hills(
     }),
   );
   earth.material.onBeforeCompile = (shader) => {
+    shader.uniforms.daylight = daylight;
+    shader.fragmentShader = "uniform float daylight;\n" + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
        vec2 q=vMapUv;
        vec3 t=texture2D(map,q).rgb;
        float tufts=texture2D(map,q*.28).r;
-       float cloud=sin(q.x*1.77+cos(q.y*2.3))*cos(q.y*2.73-q.x*.52);
-       diffuseColor.rgb*=t*(.68+tufts*.43+cloud*.085);
+       vec2 wind=q*.71+daylight*vec2(.015,-.009);
+       float cloud=sin(wind.x+cos(wind.y*1.71))*cos(wind.y*1.44-wind.x*.52);
+       float shade=smoothstep(.03,.94,cloud+.21*sin(wind.y*3.+wind.x*1.45));
+       vec3 sky=mix(vec3(1.055,1.02,1.),vec3(.55,.65,.82),shade);
+       diffuseColor.rgb*=t*(.53+tufts*.65)*sky;
      `,
     );
   };
@@ -531,6 +541,7 @@ function hills(
 }
 export function terrain(scene: T.Scene, v: ValleyGround) {
   const grain = grainTexture();
+  const daylight = { value: 0 };
   const tiles = new Map<string, ReturnType<typeof hills>>();
   const { b } = v;
   const known = new Set<number>();
@@ -563,7 +574,7 @@ export function terrain(scene: T.Scene, v: ValleyGround) {
       const key = at + ":" + near;
       keys.add(key);
       if (!tiles.has(key)) {
-        const tile = hills(v, x0, z0, near, grain);
+        const tile = hills(v, x0, z0, near, grain, daylight);
         tiles.set(key, tile);
         scene.add(tile.group);
         tile.group.children.forEach((t) => {
@@ -577,6 +588,7 @@ export function terrain(scene: T.Scene, v: ValleyGround) {
   return {
     view,
     flow(t: number) {
+      daylight.value = t;
       water.forEach((m) => (m.uniforms.time.value = t));
     },
     targets: () => [...tiles.values()].map((t) => t.earth),

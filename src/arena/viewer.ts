@@ -27,7 +27,7 @@ import { obsidian } from "./company";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
-import { disposeScene, lights } from "./forge";
+import { disposeScene, lightRig } from "./forge";
 
 import { hallWindows } from "./hallWindows";
 
@@ -50,12 +50,13 @@ export function viewer(
   const display = presentation(renderer, "gallery");
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.toneMappingExposure = 0.78;
-  const key = lights(scene);
+  renderer.toneMappingExposure = 0.84;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const { key, fill, rim } = lightRig(scene);
   display.shadows(key);
   if (renderer.extensions.has("EXT_color_buffer_float")) {
     scene.environment = hallWindows();
-    scene.environmentIntensity = 0.26;
+    scene.environmentIntensity = 0.32;
     for (const light of scene.children) {
       if (light instanceof T.HemisphereLight) light.intensity = 0.58;
       else if (light instanceof T.DirectionalLight) light.intensity *= 0.85;
@@ -63,15 +64,20 @@ export function viewer(
   }
   // Place the key over the viewer's left shoulder. A narrow, cool
   // back light picks out loose strands, weapon edges and the far shoulder.
-  key.position.set(-3.2, 4.4, 3.9);
+  key.position.set(-3.8, 3.24, 4.15);
+  fill.position.set(3.1, 1, 3.8);
+  fill.color.set(0xa6c9ff);
+  fill.intensity = 0.93;
+  rim.position.set(2.4, 2.1, -3.9);
+  rim.intensity = 3.12;
   key.target.position.y = 1.16;
   scene.add(key.target);
-  key.intensity = 2.85;
+  key.intensity = 3.15;
   key.shadow.normalBias = 0.002;
   key.shadow.bias = -0.000075;
-  key.shadow.radius = 2;
+  key.shadow.radius = display.mode === "Cinematic" ? 4 : 2.6;
   key.shadow.camera.far = 12;
-  const edge = new T.DirectionalLight(0xb9dbff, 2.25);
+  const edge = new T.DirectionalLight(0xadcfff, 2.65);
   edge.position.set(-2, 1, -3.2);
   scene.add(edge);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
@@ -94,7 +100,7 @@ export function viewer(
     }
   }
   if (isHero(id)) {
-    const soft = new T.DirectionalLight(0xfff0de, 0.55);
+    const soft = new T.DirectionalLight(0xffebd8, 0.29);
     soft.position.set(1, 0.5, 4);
     scene.add(soft);
   }
@@ -105,6 +111,7 @@ export function viewer(
       ? previewEquipment(model.root, id, gear)
       : undefined;
   if (!switchGear) dress(model.root, id, gear);
+  display.receive(model.root);
   const helmet = gear.some((g) => g.slot === 0);
   const slots = gear.map((g) => g.slot).join(",");
   canvas.dataset.gear = slots;

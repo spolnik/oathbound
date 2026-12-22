@@ -26,6 +26,11 @@ for (const width of [1366, 390])
         quality: 94,
       });
     };
+    const mode = width === 1366 ? "Cinematic" : "Balanced";
+    await page.addInitScript(
+      (mode) => localStorage.setItem("oathbound.graphics", mode),
+      mode,
+    );
     await page.goto("/");
     await click("Kingdoms");
     await page.locator(".paintedRealms button").first().click();
@@ -40,6 +45,11 @@ for (const width of [1366, 390])
     await expect(canvas).toHaveAttribute("data-city", "ironhold", {
       timeout: 10000,
     });
+    await expect(canvas).toHaveAttribute("data-graphics", mode);
+    await expect(canvas).toHaveAttribute(
+      "data-shadows",
+      mode === "Cinematic" ? "3072" : "1536",
+    );
     await shot("Start");
     await click("Find home castle");
     await shot("City");
@@ -133,6 +143,7 @@ test("Visit all six 3D capitals in Classic on Performance with reduced motion", 
     await expect(canvas).toHaveAttribute("data-city", city, { timeout: 16000 });
     await click("Find home castle");
     await page.waitForTimeout(500);
+    await expect(canvas).toHaveAttribute("data-shadows", "0");
     await page.screenshot({ path: ".cache/valley-" + city + ".jpg" });
     await click("Painted map");
     await expect(page.locator(".country[data-terrain=ready]")).toBeVisible({

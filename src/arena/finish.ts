@@ -137,6 +137,20 @@ export function presentation(
       light.shadow.mapSize.set(n, n);
       canvas.dataset.shadows = String(n);
     },
+    // The imported rigs cast onto the floor. Also shade their opaque
+    // surfaces from each other (visor onto skin, bracer onto tunic).
+    receive(root: T.Object3D) {
+      if (mode === "Performance") return;
+      root.traverse((node) => {
+        if (
+          node instanceof T.Mesh &&
+          node.castShadow &&
+          node.material instanceof T.MeshStandardMaterial &&
+          !node.material.transparent
+        )
+          node.receiveShadow = true;
+      });
+    },
     resize(w: number, h: number) {
       if (!w || !h) return;
       gl.setDrawingBufferSize(

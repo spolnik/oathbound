@@ -89,6 +89,42 @@ export function valleyGround(w: World, nav: Chart) {
           heights[q] = 0.24;
       }
   }
+  // Bake terrain occlusion at cell resolution. Only surveyed neighbours
+  // can block the skylight, even at the edge of a newly explored tile.
+  const shade = new Float32Array(ids.length);
+  const neighbours = [
+    -cols,
+    -1,
+    1,
+    cols,
+    -cols - 1,
+    -cols + 1,
+    cols - 1,
+    cols + 1,
+  ];
+  for (let k = 0; k < ids.length; k++) {
+    if (!known(k)) continue;
+    const wood = surface[k] === "wood";
+    let shelter = wood ? 0.43 : 0;
+    for (const delta of neighbours) {
+      const q = k + delta;
+      if (
+        q < 0 ||
+        q >= ids.length ||
+        !known(q) ||
+        Math.abs((q % cols) - (k % cols)) > 1
+      )
+        continue;
+      shelter +=
+        0.088 *
+        clamp(heights[q] - heights[k] + (surface[q] === "wood" ? 0.77 : 0));
+    }
+    shade[k] = Math.min(0.68, shelter);
+  }
+  for (const id of nav.sites.keys()) {
+    const k = b.at(id);
+    if (known(k)) shade[k] = Math.max(0.34, shade[k]);
+  }
   function hit(x: number, z: number) {
     const k = cell(x, z);
     if (k >= 0 && nav.allowed[k]) return ids[k];
@@ -190,6 +226,7 @@ export function valleyGround(w: World, nav: Chart) {
     known,
     seed,
     track: road,
+    shelter: (x: number, z: number) => sample(shade, x, z),
     light: (x: number, z: number) => sample(light, x, z),
   };
 }

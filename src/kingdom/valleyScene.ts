@@ -1,5 +1,7 @@
 import * as T from "three";
 import { disposeScene } from "../arena/forge";
+import { haze } from "../arena/effects";
+import { presentation } from "../arena/finish";
 import { mount } from "../arena/mount";
 import { graphics, resolution, shadowSize } from "../graphics";
 import { playHoofbeat } from "../music";
@@ -49,6 +51,9 @@ export function valleyScene(
     antialias: level !== "Performance",
     powerPreference: "high-performance",
   });
+  const display = presentation(renderer, "castle", level);
+  renderer.toneMapping = T.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.07;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.08, 160);
   const { weather } = v.sky;
@@ -69,19 +74,30 @@ export function valleyScene(
   scene.background = new T.Color(horizon);
   const fog = new T.Fog(horizon, 16, 34);
   scene.fog = fog;
-  const sky = new T.HemisphereLight(0xfff7e5, 0xa0b2ce, 1.58);
-  const sun = new T.DirectionalLight(0xffdfa5, 2.38);
+  const sky = new T.HemisphereLight(0xc8ddff, 0xac9297, 1.36);
+  const sun = new T.DirectionalLight(0xffe6bf, 3.32);
   if (night || cold || storm) {
     sky.color.set(night ? 0xa2b8ff : 0xd9edff);
     sun.color.set(red ? 0xff8167 : night ? 0x8db0ff : 0xfff8ec);
     sun.intensity = night ? 1.13 : storm ? 1.48 : 2;
   } else sun.color.lerp(new T.Color(0xff9a62), evening * evening);
+  const bounce = new T.DirectionalLight(
+    night ? 0x96a6ff : 0xffe6c1,
+    night ? 0.35 : 0.68,
+  );
+  bounce.position.set(6, 2, 5);
+  scene.add(bounce);
   sun.castShadow = level !== "Performance";
   renderer.shadowMap.enabled = sun.castShadow;
   renderer.shadowMap.type = T.PCFShadowMap;
-  const size = shadowSize(level, 1536);
+  const size = Math.min(
+    renderer.capabilities.maxTextureSize,
+    shadowSize(level, 1536),
+  );
+  canvas.dataset.shadows = String(sun.castShadow ? size : 0);
   sun.shadow.mapSize.set(size, size);
-  sun.shadow.normalBias = 0.018;
+  sun.shadow.radius = level === "Cinematic" ? 3.8 : 2.1;
+  sun.shadow.normalBias = 0.011;
   sun.shadow.bias = -0.00032;
   Object.assign(sun.shadow.camera, {
     left: -14,
@@ -112,6 +128,15 @@ export function valleyScene(
   );
   city.scale.setScalar(0.344);
   scene.add(city);
+  // One warm pool for the torch-lit gate, in the same units as the keep.
+  const gateFire =
+    level === "Performance"
+      ? undefined
+      : new T.PointLight(0xff842b, 0.78, 1.38, 1.65);
+  if (gateFire) {
+    gateFire.position.set(0, 1.1, 0.18);
+    city.add(gateFire);
+  }
   const house = readSociety(w, 0).house,
     design = styleOf(w.chapter, house),
     style = styles[design].name;
@@ -170,6 +195,22 @@ export function valleyScene(
   const company = mount(scene, false),
     enemy = mount(scene, true);
   const horses = [company, enemy];
+  const hoofShade = haze();
+  for (const h of horses) {
+    const contact = new T.Mesh(
+      new T.PlaneGeometry(1.54, 2.4),
+      new T.MeshBasicMaterial({
+        map: hoofShade,
+        transparent: true,
+        color: 0x100e13,
+        opacity: 0.88,
+        depthWrite: false,
+      }),
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = 0.045;
+    h.root.add(contact);
+  }
   function camp(i: number, id: number) {
     const { x, z } = pos(id);
     const node = horses[i].root;
@@ -471,7 +512,25 @@ export function valleyScene(
     if (boundary !== lastTile) {
       ground.view(x, z, dist * Math.max(1.13, camera.aspect * 0.59));
       lastTile = boundary;
-      sun.position.set(x - 14, 22 - evening * 10, z - 9);
+      // Keep the shadow texel size stable while panning and tighten
+      // the frustum when approaching the gates.
+      const extent = clamp(
+        Math.round(dist) * Math.max(0.7, camera.aspect * 0.47),
+        6,
+        32,
+      );
+      const shadow = sun.shadow.camera;
+      if (shadow.right !== extent) {
+        Object.assign(shadow, {
+          left: -extent,
+          right: extent,
+          bottom: -extent,
+          top: extent,
+          far: 100,
+        });
+        shadow.updateProjectionMatrix();
+      }
+      sun.position.set(x - 26, 29 - evening * 15, z - 16);
       sun.target.position.set(x, 0, z);
     }
     ground.flow(t);
@@ -481,6 +540,10 @@ export function valleyScene(
     if (canvas.dataset.deer !== String(herd))
       canvas.dataset.deer = String(herd);
     if (Math.hypot(x - castle.x, z - castle.z) < 18) {
+      if (gateFire)
+        gateFire.intensity =
+          (night ? 1.06 : 0.78) *
+          (1 + 0.063 * Math.sin(t * 7) + 0.031 * Math.sin(t * 13));
       crowd.draw(t);
       for (const animate of motions) animate(t);
     }
@@ -569,6 +632,7 @@ export function valleyScene(
       if (pin.style.transform !== transform) pin.style.transform = transform;
     }
     renderer.render(scene, camera);
+    display.finish();
     if (canvas.dataset.valley !== "ready") canvas.dataset.valley = "ready";
   }
   frame = requestAnimationFrame(draw);
@@ -606,6 +670,7 @@ export function valleyScene(
       kit?.dispose();
       ground.dispose();
       disposeScene(scene);
+      display.dispose();
       renderer.dispose();
     },
   };

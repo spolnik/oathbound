@@ -104,20 +104,20 @@ export function fieldLight(scene: T.Scene, name: string) {
   scene.background = new T.Color(fog);
   scene.fog = new T.Fog(fog, 23, 34);
   key.color.set(sun);
-  key.position.set(-6, 8, 2);
-  key.intensity = 3.45;
+  key.position.set(-7, 7, 3.8);
+  key.intensity = 4.12;
   key.shadow.radius = 2;
   ambient.color.set(sky);
   ambient.groundColor.set(0x958299);
-  ambient.intensity = 1.48;
+  ambient.intensity = 1.18;
   rim.color.set(edge);
   // A grazing side light outlines the fighters without pointing directly
   // into the diagonal camera after specular reflection off the floor.
-  rim.position.set(-5.4, 1.9, -4.7);
-  rim.intensity = 7.3;
+  rim.position.set(-4.3, 1.3, -5.7);
+  rim.intensity = 6.05;
   fill.color.set(sky);
   fill.position.set(3.2, 2.7, 5);
-  fill.intensity = 3.15;
+  fill.intensity = 2.2;
   return key;
 }
 
