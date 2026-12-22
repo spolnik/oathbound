@@ -1,0 +1,257 @@
+.orderInvite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  margin: 6px auto 0;
+  color: #ffdea4;
+  background: linear-gradient(110deg, #352719e0, #161e2aed);
+  border: 1px solid #e6bb7566;
+  border-radius: 4px;
+  box-shadow: 0 3px 18px #0008;
+  font-size: 14px;
+}
+.orderInvite span {
+  padding-left: 9px;
+  border-left: 1px solid #edcd9355;
+  font-size: 13px;
+  color: #e0d4c2;
+}
+.orderInvite[data-ready="true"] span {
+  color: #8fefc0;
+}
+.orderInvite:hover,
+.orderBook button:hover:enabled {
+  border-color: #ffe6ad;
+  filter: brightness(1.13);
+}
+.orderBook {
+  width: min(650px, 95vw);
+  max-width: 95vw;
+  max-height: 94dvh;
+  padding: 0;
+  margin: auto;
+  background: #0b121e;
+  color: #f9edda;
+  border: 1px solid #ba9156;
+  border-radius: 8px;
+  text-align: left;
+  text-shadow: none;
+  box-shadow: 0 14px 90px #000e;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.orderBook::backdrop {
+  background: #01050bd4;
+  backdrop-filter: blur(6px);
+}
+.orderCrest {
+  padding: 21px 48px 19px 25px;
+  background-size: cover;
+  background-position: center 42%;
+  text-shadow: 1px 2px 6px #000;
+}
+.orderCrest div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #efc888;
+}
+.orderCrest button {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  padding: 8px;
+  color: #ffe4b2;
+  background: #090e18ac;
+  border-radius: 50%;
+}
+.orderBook h2 {
+  color: #ffe7bd;
+  font-size: 30px;
+  line-height: 1.07;
+  margin: 7px 0 4px;
+}
+.orderBook i {
+  font:
+    italic 16px Georgia,
+    serif;
+}
+.orderTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #080d14;
+  border-block: 1px solid #bf976450;
+}
+.orderTabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #c5cad1;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+.orderTabs button[aria-pressed="true"] {
+  color: #ffe2ae;
+  background: linear-gradient(0deg, #92652d59, transparent);
+  border-color: #f1bf6d;
+}
+.orderBook section {
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 24% 31%, #344459, transparent 58%),
+    linear-gradient(135deg, #182032, #0a111c);
+}
+.orderArt {
+  height: 310px;
+  max-width: 100%;
+  aspect-ratio: 0.59;
+  justify-self: center;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 13% 87%, transparent),
+    linear-gradient(0deg, transparent, #000 9% 95%, transparent);
+  mask-composite: intersect;
+}
+.orderDetails {
+  padding: 20px 24px 20px 0;
+}
+.orderFaces {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+.orderFaces button {
+  display: grid;
+  place-items: end;
+  aspect-ratio: 1;
+  width: min(61px, 27%);
+  box-shadow: 0 3px 11px #0006;
+  border: 1px solid #74695e;
+  border-radius: 4px;
+}
+.orderFaces svg {
+  color: #89ffc5;
+  background: #0d1924;
+}
+.orderFaces button[aria-pressed="true"] {
+  outline: 2px solid #f4c27e;
+  outline-offset: 2px;
+}
+.orderBook strong,
+.orderBook h3 {
+  color: #efc287;
+}
+.orderBook h3 {
+  font-size: 17px;
+  margin: 15px 0 4px;
+}
+.orderBook p {
+  margin: 0;
+  color: #dfe3e9;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.orderBook footer {
+  border-top: 1px solid #ba915655;
+  padding: 15px 24px;
+  background: #0a101a;
+  text-align: center;
+}
+.orderBook footer div {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.orderBook footer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 9px;
+  min-height: 46px;
+  flex: 1;
+  background: #1a2535;
+  border: 1px solid #907244;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.orderBook footer button:first-child {
+  background: linear-gradient(135deg, #ffe6ac, #c89654);
+  color: #20150e;
+}
+.orderBook footer button span {
+  margin-left: 4px;
+  padding-left: 9px;
+  border-left: 1px solid currentColor;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.86;
+}
+.orderBook footer p {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #bac2ce;
+}
+.orderBook footer p + p {
+  color: #edcd98;
+  margin-top: 3px;
+}
+@media (max-width: 550px) {
+  .orderCrest {
+    padding: 15px 36px 14px 14px;
+  }
+  .orderBook h2 {
+    font-size: 24px;
+  }
+  .orderBook i {
+    font-size: 14px;
+  }
+  .orderTabs button {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .orderBook section {
+    grid-template-columns: 39% 1fr;
+  }
+  .orderArt {
+    height: auto;
+    width: 100%;
+  }
+  .orderDetails {
+    padding: 17px 10px 17px 4px;
+  }
+  .orderFaces {
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .orderBook h3 {
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .orderBook p,
+  .orderBook strong {
+    font-size: 13px;
+  }
+  .orderBook footer {
+    padding: 12px;
+  }
+  .orderBook footer button {
+    font-size: 13px;
+  }
+  .orderBook footer button span {
+    width: 100%;
+    margin-left: 0;
+    padding: 0;
+    border: 0;
+  }
+  .orderBook footer p {
+    font-size: 12px;
+  }
+}

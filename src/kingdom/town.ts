@@ -97,7 +97,11 @@ export function buildingPlan(id: number, target: number) {
 export function buildingBenefit(id: number, target: number) {
   return [
     "+" + yields.gold * target + " gold each day",
-    "+" + yields.gems * target + " gems every week",
+    "+" +
+      yields.gems * target +
+      " gems every week · " +
+      ["", "Rare", "Epic", "Legendary"][target] +
+      " faction recruit in Summon",
     "+" + yields.xp * target + " training XP each day",
     "+" + yields.ore * target + " ore each day",
     "+" + attackPercent[target] + "% army attack",

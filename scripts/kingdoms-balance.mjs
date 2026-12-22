@@ -106,6 +106,9 @@ try {
       player: w.sides[0].castleTier ?? 1,
       rival: w.sides[1].castleTier ?? 1,
       paths: w.sides.slice(0, 2).map((p) => p.society.tradition?.path),
+      recruits: w.sides
+        .slice(0, 2)
+        .map((p) => Object.keys(p.society.calls ?? {})),
       ranks: w.sides.slice(0, 2).map((p) => p.society.tradition?.rank ?? 0),
     };
   }
@@ -144,6 +147,13 @@ try {
         civic: paths.filter((x) => x === "civic").length,
         martial: paths.filter((x) => x === "martial").length,
         undecided: paths.filter((x) => !x).length,
+        orders: [1, 2, 3]
+          .map(
+            (t) =>
+              asFirst.filter((g) => g.recruits[0].includes(String(t))).length +
+              asSecond.filter((g) => g.recruits[1].includes(String(t))).length,
+          )
+          .join("/"),
         topTier:
           asFirst.filter((g) => g.ranks[0] === 3).length +
           asSecond.filter((g) => g.ranks[1] === 3).length,

@@ -8,6 +8,7 @@ export const origins = {
   rescue: "Prison wagon",
   oath: "Legendary oath",
   summon: "Summon",
+  order: "Faction order",
   parley: "Rival captain",
   inheritance: "Ironhold treaty",
   blackwood: "Survivors’ oath",

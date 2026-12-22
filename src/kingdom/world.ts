@@ -4,6 +4,8 @@ import {
   contestWonder,
   wonderDawn,
   wonderOf,
+  wonderWar,
+  tribute as wonderTribute,
   type Wonder,
 } from "./wonders";
 import { iceRoads, iceLinks } from "./iceRoads";
@@ -394,6 +396,7 @@ import {
   type Maneuver,
 } from "./strategy";
 import { inscribe } from "./treasure";
+import { councilCall } from "./orders";
 import {
   welcomeRecruit,
   refreshHall,
@@ -2832,7 +2835,16 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     if (source !== undefined) buyGrain(w, s, source);
   }
   commissionWonder(w, s);
-  governEconomy(w, s);
+  const surplus = governEconomy(w, s);
+  const saving =
+    wonderWar(w) && !w.wonder && keepTier(p) === 3 && !!p.society?.tradition;
+  const called = councilCall(
+    w,
+    s,
+    saving
+      ? Math.min(surplus, p.society!.charge - wonderTribute.charge)
+      : surplus,
+  );
   aiContract(w, s);
   p.engine =
     hasBranch(w.sides[other(s)], "Bastion") ||
@@ -2873,7 +2885,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     summon(save, 1);
     catchUp(p, before, w, "summon");
   }
-  if (draw || hired) {
+  if (draw || hired || called !== undefined) {
     // Keep a balanced party. A stronger recruit can replace a wounded or inexperienced peer.
     const score = (id: number) =>
       knightLevel(save, id) + ranks[id] * 1.4 - (wounded(w, s, id) ? 4 : 0);

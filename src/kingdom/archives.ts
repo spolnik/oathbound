@@ -1,3 +1,4 @@
+import { validCalls } from "./orders";
 import { validWonder } from "./wonders";
 import { banners } from "./economy";
 import { validBook, validRune } from "../runework";
@@ -224,6 +225,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     if (
       !valid(p.position) ||
       (p.society && !banners.includes(p.society.house)) ||
+      !validCalls(p.society) ||
       (t !== undefined &&
         (!t ||
           !["civic", "martial"].includes(t.path) ||

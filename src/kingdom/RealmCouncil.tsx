@@ -2,13 +2,7 @@ import { WonderPanel } from "./WonderPanel";
 import { campaignFor } from "./counterclaim";
 import { useState } from "react";
 import {
-  Crown,
   Swords,
-  Leaf,
-  Pickaxe,
-  Skull,
-  Flame,
-  Zap,
   Users,
   Coins,
   Heart,
@@ -46,24 +40,7 @@ import { traditions, type Path } from "./traditions";
 import { buildings, tiers } from "./town";
 import { effects } from "../status";
 
-const seals = {
-  human: Crown,
-  elf: Leaf,
-  dwarf: Pickaxe,
-  goblin: Flame,
-  undead: Skull,
-  elemental: Zap,
-  hobgoblin: Swords,
-};
-const scenes = {
-  human: "keep",
-  elf: "lethwyn",
-  dwarf: "karth",
-  goblin: "cinder",
-  undead: "crypt",
-  elemental: "ice",
-  hobgoblin: "eternal",
-};
+import { scenes, seals } from "./banners";
 export function Banners({
   house,
   set,

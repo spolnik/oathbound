@@ -183,7 +183,31 @@ Open **Realm** to preview both paths. The first confirmed choice lasts for the c
 
 For a Redmarch opening, seize a guarded estate and fortify it. Victory grants 2 glory and the capture grants 3. At dawn the fort grants another 1 and 15 extra gold. Spend 6 glory on War drums to weaken enemies for the first two turns of fights over the next three days, or save it for research.
 
-The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Unique recruits and independent court victories remain open.
+The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Faction orders draw from existing heroes. New exclusive characters and independent court victories remain open.
+
+### Faction orders
+
+Open **Kingdoms → Summon → Faction order**. Preview the knights and their passives at all three Hall of Vows tiers, including tiers you have yet to build. Each tier lets you recruit once per campaign. Select a knight or pay less for an equal chance at any of the unowned candidates in that tier. If only one remains, you get that knight for the lower price. If everyone has joined you, the order charges nothing and cannot be used.
+
+| Hall of Vows | Recruit | Random cost | Chosen cost |
+| --- | --- | --- | --- |
+| I | Rare | 4 | 6 |
+| II | Epic | 8 | 12 |
+| III | Legendary | 12 | 18 |
+
+Costs use your faction resource, also needed for research and wonders. Regular summons keep their gems and guarantee counters. New recruits start at 85% of the active party's median XP. In Grand and Epic you can deploy straight from the ceremony. Your main rival uses the same prices and restrictions.
+
+| Faction | Order | Legendary candidates |
+| --- | --- | --- |
+| Humans | The Gilded Mantle | Edric or Seraph |
+| Elves | The Silver Bough | Vaelis or Caladren |
+| Dwarves | The Anvil Guard | Brynja or Thorek |
+| Goblins | The Fuse Guild | Veska or Brynja |
+| Hobgoblins | The Red Lances | Rhaz or Caladren |
+| Undead | The Last Vigil | Seraph or Rhaz |
+| Elementals | The Storm Choir | Thorek or Vaelis |
+
+Orders include allies from other houses. The starting company still comes from the chosen campaign. Enemy-only units cannot be recruited.
 
 ### Wonders of the river
 
@@ -223,6 +247,19 @@ Use `node scripts/kingdoms-balance.mjs --factions --all-maps --wars` to play all
 | Emberfen | 11 | 38 | 0 | 25 | 34 |
 
 All 294 wars ended. The rival won 107 and each of the seven factions won in both seats. The map has a strong influence on this script. Investigate the opening on Ironhold, the keep defenses on Copperhall and the dragon race in Emberfen before adjusting overall difficulty. These results cannot predict human win rates.
+
+### Faction order trials
+
+With faction orders enabled the same 294 pairings produced 197 player wins, 97 rival wins and 21 wonder victories. All wars ended within 90 days. The two sides together called 364 Rare, 88 Epic and 24 Legendary knights. The `orders` column in the script counts these calls in tier order across both seats. These are separate runs with changed spending decisions and random draws.
+
+| Classic Normal | Player wins | Rival wins | Won by wonder | Median day | Last day |
+| --- | --- | --- | --- | --- | --- |
+| Ironhold | 49 | 0 | 0 | 23 | 45 |
+| Briarwatch | 37 | 12 | 7 | 24 | 79 |
+| Frosthaven | 28 | 21 | 3 | 22 | 59 |
+| Starfall | 22 | 27 | 5 | 23 | 64 |
+| Copperhall | 45 | 4 | 6 | 24 | 62 |
+| Emberfen | 16 | 33 | 0 | 26 | 52 |
 
 ## 34 · Companions and a cinematic dynasty
 

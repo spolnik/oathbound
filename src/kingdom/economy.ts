@@ -103,6 +103,7 @@ export type Society = {
   studies: number[];
   charge: number;
   tradition?: Tradition;
+  calls?: Partial<Record<1 | 2 | 3, number>>;
   powerDay?: number;
   until?: number;
 };
@@ -437,6 +438,7 @@ export function governEconomy(w: World, s: Side) {
   if (e.house === "elemental" && spendable > 9) invoke(w, s);
   if (e.house === "human" && p.save.gold >= 1000 && e.prosperity < 90)
     invoke(w, s);
+  return e.charge - (reserve?.cost ?? 0);
 }
 
 export function schoolPlan(w: World, s: Side, path: Path) {

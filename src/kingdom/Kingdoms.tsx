@@ -157,6 +157,7 @@ import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
 import { WonderClock } from "./WonderPanel";
 import { wonderOf } from "./wonders";
+import { OrderHall } from "./OrderHall";
 import { RealmCouncil } from "./RealmCouncil";
 import { houses, readSociety } from "./economy";
 import { recallToCastle, usePower } from "./world";
@@ -1135,6 +1136,7 @@ export function Realm({
           />
         ) : tab === "Summon" ? (
           <Summon
+            order={(arrive) => <OrderHall w={w} edit={edit} arrive={arrive} />}
             assign={assign}
             save={save}
             update={update}

@@ -83,7 +83,9 @@ export function Summon({
   update,
   inspect,
   assign,
+  order,
 }: {
+  order?: (arrive: (id: number) => void) => React.ReactNode;
   assign?: (id: number) => (() => void) | undefined;
   save: Save;
   practice?: boolean;
@@ -110,18 +112,19 @@ export function Summon({
     0,
   );
   const left = mythicalGuarantee - (save.mythical ?? 0);
+  function present(pulls: Pull[]) {
+    if (!pulls.length) return;
+    reveal(pulls);
+    select(0);
+    if (
+      status !== "fallback" &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      run(pulls.map((d) => d.id));
+  }
   function recruit(n: number) {
     if (sequence || save.shards < n * 100) return;
-    update((s) => {
-      const pulls = summon(s, n);
-      reveal(pulls);
-      select(0);
-      if (
-        status !== "fallback" &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      )
-        run(pulls.map((d) => d.id));
-    });
+    update((s) => present(summon(s, n)));
   }
   return (
     <main
@@ -174,6 +177,9 @@ export function Summon({
               : "Hall of Vows"}
           </h1>
         )}
+        {!showing &&
+          !sequence &&
+          order?.((id) => present([{ id, duplicate: false }]))}
         {practice && !sequence && (
           <p className="practiceNote">
             Free summons · Nothing carries into your campaigns.
