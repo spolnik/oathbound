@@ -1,0 +1,324 @@
+import * as T from "three";
+import {
+  hexPoint,
+  hexes,
+  roost,
+  distance,
+  ridges,
+  cover,
+  type Vault,
+} from "../vault";
+import type { Frame } from "../combat";
+import { glow, smooth } from "./effects";
+import { Forge } from "./forge";
+
+export function place(v: T.Vector3, c: number, portrait: boolean) {
+  const [x, z] = hexPoint(c);
+  return v.set(portrait ? z : x, 0, portrait ? -x : z);
+}
+
+// One decal for all runes. Redraw only when a new dragon forecast is issued.
+function paint(
+  ctx: CanvasRenderingContext2D,
+  v: Vault,
+  steps: Map<number, string>,
+  portrait: boolean,
+) {
+  ctx.clearRect(0, 0, 1536, 768);
+  ctx.save();
+  ctx.translate(768, 384);
+  ctx.scale(96, 96);
+  for (const c of hexes) {
+    if (distance(c, roost) < 2) continue;
+    const [x, z] = hexPoint(c),
+      red = v.danger.includes(c),
+      hot = v.blaze.includes(c),
+      sun = ridges.includes(c),
+      pit = v.broken.includes(c);
+    ctx.save();
+    ctx.translate(x, z);
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++)
+      ctx.lineTo(
+        0.814 * Math.sin((i * Math.PI) / 3),
+        -0.814 * Math.cos((i * Math.PI) / 3),
+      );
+    ctx.closePath();
+    const step = steps.get(c);
+    ctx.fillStyle =
+      step && !red
+        ? "#0c89ae66"
+        : pit
+          ? "#120a09"
+          : red
+            ? "#d82a1257"
+            : sun
+              ? "#dca03636"
+              : "#050a1630";
+    ctx.fill();
+    ctx.lineWidth = step ? 0.041 : red ? 0.037 : 0.018;
+    ctx.strokeStyle =
+      step && !red
+        ? "#72dce5"
+        : pit
+          ? "#ff620e"
+          : red
+            ? "#ff6847dc"
+            : sun
+              ? "#e7b958aa"
+              : "#f0dfc465";
+    ctx.stroke();
+    if (pit || hot || v.oil.includes(c)) {
+      ctx.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const a = (i * Math.PI) / 24,
+          r =
+            0.44 +
+            0.08 * Math.cos(a * 3 + c) +
+            0.075 * Math.cos(a * 7) +
+            0.07 * Math.sin(a * 19 + c);
+        ctx.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+      ctx.closePath();
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.62);
+      g.addColorStop(0, pit || hot ? "#ffce67" : "#110c18");
+      g.addColorStop(0.63, pit || hot ? "#ef3707" : "#493737");
+      g.addColorStop(1, "#0e0606");
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = "#ff9126";
+      ctx.lineWidth = 0.024;
+      ctx.stroke();
+      if (pit || hot) {
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = "#1d0f0b";
+        for (let i = 0; i < 27; i++) {
+          const a = i * 2.39 + c;
+          ctx.beginPath();
+          ctx.ellipse(
+            Math.cos(a) * i * 0.021,
+            Math.sin(a) * i * 0.021,
+            0.035 + i * 0.006,
+            0.065,
+            a,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = red ? "#ffc4a5" : sun ? "#ffdb85" : "#b3edff";
+    ctx.font = "bold .4px Georgia";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (portrait) ctx.rotate(Math.PI / 2);
+    if (step) {
+      ctx.font = "bold .44px Georgia";
+      ctx.fillStyle = red ? "#ffcab1" : "#efefb8";
+      ctx.shadowColor = "black";
+      ctx.shadowBlur = 6;
+    }
+    if (!pit)
+      ctx.fillText(
+        step
+          ? step
+          : red
+            ? "!"
+            : sun
+              ? "⌃"
+              : cover(v, c)
+                ? "◇"
+                : v.oil.includes(c)
+                  ? "◆"
+                  : "",
+        0,
+        0.05,
+      );
+    ctx.restore();
+  }
+  ctx.restore();
+}
+export function fractureField(
+  scene: T.Scene,
+  map: T.Texture,
+  canvas: HTMLCanvasElement,
+) {
+  const root = new T.Group();
+  scene.add(root);
+  const parchment = document.createElement("canvas");
+  parchment.width = 1536;
+  parchment.height = 768;
+  const ctx = parchment.getContext("2d")!;
+  const texture = new T.CanvasTexture(parchment);
+  texture.colorSpace = T.SRGBColorSpace;
+  const ground = new T.Mesh(
+    new T.PlaneGeometry(16, 8),
+    new T.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = 0.024;
+  root.add(ground);
+  const pillars = [4, 21, 40].map((c) => {
+    const f = new Forge();
+    for (let j = 0; j < 7; j++) {
+      const a = j * 1.047;
+      const h = j === 6 ? 1.64 : 0.61 + 0.53 * Math.sin(a + 1.6) ** 2,
+        r = j === 6 ? 0 : 0.39;
+      const x = r * Math.cos(a),
+        z = r * Math.sin(a);
+      f.add(
+        new T.CylinderGeometry(0.166, 0.255, h, 6),
+        j % 2 ? 0x423841 : 0x544845,
+        x,
+        h / 2,
+        z,
+      );
+      f.add(
+        new T.CylinderGeometry(0.174, 0.187, 0.055, 6),
+        0xf3b65e,
+        x,
+        h - 0.14,
+        z,
+      );
+    }
+    const stone = f.mesh(
+      root,
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        metalness: 0.27,
+        roughness: 0.65,
+      }),
+    );
+    place(stone.position, c, false);
+    stone.castShadow = true;
+    return { c, stone };
+  });
+  const chips = Array.from({ length: 24 }, (_, i) => {
+    const m = new T.Mesh(
+      new T.DodecahedronGeometry(0.048 + (i % 5) * 0.032),
+      new T.MeshStandardMaterial({
+        color: i % 4 ? 0x33262a : 0xfe7712,
+        emissive: i % 4 ? 0x000000 : 0xda4100,
+      }),
+    );
+    root.add(m);
+    return m;
+  });
+  const flames = Array.from({ length: 84 }, (_, i) =>
+    glow(root, map, i % 3 ? 0xff3d06 : 0xffb028, 1),
+  );
+  const point = new T.Vector3(),
+    start = new T.Vector3(),
+    end = new T.Vector3();
+  let last: number[] | undefined,
+    outline: Element | null = null,
+    rotated = false;
+  function project(camera: T.Camera) {
+    const overlay =
+      canvas.parentElement?.querySelector<HTMLElement>(".hexMount");
+    if (!overlay) return;
+    const w = canvas.clientWidth / 2,
+      h = canvas.clientHeight / 2;
+    start.set(0, 0.04, 0).project(camera);
+    point.set(1, 0.04, 0).applyQuaternion(root.quaternion).project(camera);
+    end.set(0, 0.04, 1).applyQuaternion(root.quaternion).project(camera);
+    // One CSS unit on the plane represents 1/100 of a world metre.
+    overlay.style.transform =
+      "matrix(" +
+      [
+        ((point.x - start.x) * w) / 100,
+        ((start.y - point.y) * h) / 100,
+        ((end.x - start.x) * w) / 100,
+        ((start.y - end.y) * h) / 100,
+        (start.x + 1) * w,
+        (1 - start.y) * h,
+      ].join(",") +
+      ")";
+    overlay.classList.toggle("turned", root.rotation.y > 0);
+  }
+  function draw(
+    frame: Frame,
+    prev: Frame,
+    portrait: boolean,
+    p: number,
+    after: number,
+    t: number,
+    scalar: number,
+    homes: T.Vector3[],
+  ) {
+    const v = frame.vault;
+    root.visible = !!v && !(p < 1 && frame.advancing);
+    if (!v) return;
+    root.rotation.y = portrait ? Math.PI / 2 : 0;
+    for (let i = 0; i < v.positions.length; i++) {
+      if (v.positions[i] < 0) continue;
+      const dest = place(homes[i], v.positions[i], portrait);
+      if (frame.walk && frame.actor === i && p < 1 && scalar) {
+        const f = smooth(p) * (frame.walk.length - 1),
+          k = Math.min(frame.walk.length - 2, Math.floor(f));
+        dest
+          .copy(place(start, frame.walk[k], portrait))
+          .lerp(place(end, frame.walk[k + 1], portrait), f - k);
+      }
+    }
+    const hit = frame.fracture;
+    const visible = hit && after < 0.52 && prev.vault ? prev.vault : v;
+    const overlay = canvas.parentElement?.querySelector(".hexMount") ?? null;
+    if (
+      last !== visible.danger ||
+      overlay !== outline ||
+      rotated !== portrait
+    ) {
+      const steps = new Map<number, string>();
+      overlay
+        ?.querySelectorAll<HTMLButtonElement>("[data-cell]")
+        .forEach((b) => steps.set(Number(b.dataset.cell), b.textContent ?? ""));
+      paint(ctx, visible, steps, portrait);
+      texture.needsUpdate = true;
+      last = visible.danger;
+      outline = overlay;
+      rotated = portrait;
+    }
+    for (const { stone, c } of pillars) {
+      const falls = hit?.collapsing.includes(c);
+      stone.visible = v.basalt.includes(c) || !!(falls && after < 0.55);
+      stone.scale.y = falls ? 1 - smooth(after * 1.9) : 1;
+    }
+    chips.forEach((stone, i) => {
+      const origins = hit?.collapsing;
+      stone.visible = !!(scalar && origins?.length && after > 0 && after < 1);
+      if (!stone.visible || !origins) return;
+      const a = i * 13.727,
+        r = after * (0.42 + 0.32 * (i % 6));
+      place(stone.position, origins[i % origins.length], false);
+      stone.position.x += Math.cos(a) * r;
+      stone.position.z += Math.sin(a) * r;
+      stone.position.y = (1 - after) * (0.75 + (i % 4) * 2.1 * after);
+      stone.rotation.set(a, p * 7, a + after * 6);
+    });
+    const targets = hit?.hit ?? [];
+    flames.forEach((s, i) => {
+      const burst = !!(targets.length && after > -0.18 && after < 1);
+      const active = burst ? targets : v.blaze;
+      s.visible = !!active.length && !!scalar;
+      if (!s.visible) return;
+      const c = active[i % active.length],
+        f = burst ? (after + 0.18) / 1.18 : (t * 1.4 + i * 0.372) % 1;
+      place(s.position, c, false);
+      s.position.x += 0.39 * Math.cos(i * 13 + t * 3);
+      s.position.z += 0.44 * Math.sin(i * 7.7);
+      s.position.y = 0.11 + f * (0.65 + (i % 4) * 0.36);
+      s.material.opacity = Math.sin(Math.PI * f) ** 0.55;
+      s.scale.setScalar((burst ? 2.45 : 1.04) * (1 - f * 0.85));
+    });
+  }
+  return { draw, project };
+}

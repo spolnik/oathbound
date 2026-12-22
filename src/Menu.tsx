@@ -1,3 +1,4 @@
+import { VaultTrial } from "./VaultTrial";
 import { DisplayOptions } from "./DisplayOptions";
 import { useState, useEffect, useRef } from "react";
 import { VersionNotice } from "./VersionNotice";
@@ -82,6 +83,7 @@ export function Menu({ initial }: { initial: Library }) {
     };
   }, [kingdoms, game]);
   const [practice, trySummons] = useState(false);
+  const [trial, showTrial] = useState(() => location.hash === "#ashwing");
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -103,6 +105,16 @@ export function Menu({ initial }: { initial: Library }) {
     setLibrary(await library());
     play(undefined);
   }
+  if (trial)
+    return (
+      <VaultTrial
+        leave={() => {
+          if (location.hash === "#ashwing")
+            history.replaceState(null, "", location.pathname + location.search);
+          showTrial(false);
+        }}
+      />
+    );
   if (kingdoms)
     return (
       <Kingdoms quick={kingdoms === "quick"} leave={() => rule(undefined)} />
@@ -200,6 +212,16 @@ export function Menu({ initial }: { initial: Library }) {
                 {world ? "Campaigns" : "Choose another realm"}
               </button>
             </div>
+            <button
+              className="trialBanner"
+              onClick={() => showTrial(true)}
+              disabled={busy}
+            >
+              <span>
+                Ashwing’s vault<small>Tactical trial</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
             <div className="titleExtras">
               <button onClick={() => browse(true)}>
                 <Images size={15} /> Gallery

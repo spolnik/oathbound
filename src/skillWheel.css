@@ -1,0 +1,509 @@
+.veil.theater {
+  padding: 0;
+  background: #090c12;
+  justify-content: flex-start;
+  backdrop-filter: none;
+}
+.veil.theater.manual {
+  --command-space: 112px;
+}
+.theater.manual .field {
+  min-height: 310px;
+}
+.theater.manual :is(.commandHUD, .log) {
+  margin-top: calc(-1 * var(--command-space));
+  height: var(--command-space);
+  flex: none;
+  position: relative;
+  z-index: 3;
+  border: 0;
+  background: linear-gradient(
+    0deg,
+    #090c12 2%,
+    #090c12bb 40%,
+    transparent 100%
+  );
+}
+.theater.manual .log {
+  text-shadow: 0 2px 6px #000;
+  pointer-events: none;
+}
+.commandHUD {
+  width: 100%;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: clamp(12px, 2.1vw, 38px);
+  align-items: center;
+  padding: 5px 8px 21px;
+  --diameter: 76px;
+  text-shadow: 0 2px 4px #000;
+}
+.commandHUD .orderHeader {
+  justify-self: end;
+  text-align: right;
+}
+.orderHeader small,
+.skillRead small {
+  font: 600 10px Inter;
+  color: #dfb06a;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.orderHeader h2 {
+  color: #fff0d3;
+  font: 600 23px/1.26 Cinzel;
+}
+.aimGroup strong {
+  color: #ffe2ae;
+  font: 600 16px Cinzel;
+}
+.aimHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #eae0cc;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.26;
+}
+.aimHint svg {
+  color: #e0bb81;
+  flex: none;
+}
+.holdHint {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #e4cfab;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.orderSkills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(9px, 1vw, 16px);
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.orderSkills:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #9d754a 21%,
+    #473624,
+    #ae7a43 79%,
+    transparent
+  );
+  height: 1px;
+  width: min(760px, 85vw);
+  box-shadow: 0 1px 5px #000;
+  pointer-events: none;
+}
+.orderSkills button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: var(--diameter);
+  height: var(--diameter);
+  padding: 4px;
+  border: 1px solid #342316;
+  border-radius: 50%;
+  color: #ffe3b0;
+  background: conic-gradient(
+    #f9de96,
+    #755232 16%,
+    #c9a362 28%,
+    #4a2d18 49%,
+    #dfb069 66%,
+    #7f5a37 78%,
+    #fce5b1
+  );
+  box-shadow:
+    0 4px 7px #000d,
+    0 0 0 2px #100e0cd9,
+    0 0 0 3px #8e653976;
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+.orderSkills button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+}
+.orderSkills button > * {
+  pointer-events: none;
+}
+.orderSkills button[aria-pressed="true"] {
+  transform: translateY(-4px);
+  border-color: #fff1b1;
+  box-shadow:
+    0 0 0 2px #4e321e,
+    0 0 0 3px #ffcf75,
+    0 0 24px #f7992abc;
+}
+.orderSkills button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  bottom: -7px;
+  transform: rotate(45deg);
+  background: #fff3ba;
+  box-shadow:
+    0 0 6px #ff9815,
+    0 0 0 2px #835120;
+}
+@media (hover: hover) {
+  .orderSkills button:hover {
+    box-shadow:
+      0 0 0 2px #fff2ca,
+      0 0 21px #f7a94c99;
+    filter: brightness(1.16);
+  }
+}
+.orderSkills button:active {
+  transform: scale(0.94);
+}
+.skillPaint {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid #25180f;
+  border-radius: 50%;
+  background: #160e0a url("/arts-of-war.png") no-repeat;
+  background-size: 600% 600%;
+  box-shadow:
+    inset 0 0 9px 3px #08080ba3,
+    0 0 0 1px #fde2ab88;
+}
+.skillLabel {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.orderSkills button[aria-disabled="true"] {
+  background: linear-gradient(#797676, #292928);
+}
+.orderSkills button[aria-disabled="true"] .skillPaint {
+  filter: grayscale(0.74) brightness(0.42);
+}
+.dialWait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff4db;
+  font: 700 26px Cinzel;
+  text-shadow: 0 2px 4px #000;
+}
+.orderSkills .dialWait svg {
+  color: #e4caa2;
+}
+.dialGem {
+  position: absolute;
+  right: 1px;
+  bottom: 9px;
+  height: 12px;
+  width: 12px;
+  transform: rotate(45deg);
+  border: 1px solid #ffdc92;
+  background: #95e5f7;
+  box-shadow:
+    0 0 6px #000,
+    inset 0 0 4px #0009;
+}
+.dialGem:is([data-gem="0"], [data-gem="3"]) {
+  background: #ff714a;
+}
+.dialGem[data-gem="2"] {
+  background: #45dc99;
+}
+.dialGem[data-gem="5"] {
+  background: #cf82fc;
+}
+.dialGem[data-gem="6"] {
+  background: #ffce5e;
+}
+.orderSkills .minorCommand {
+  width: calc(var(--diameter) * 0.74);
+  height: calc(var(--diameter) * 0.74);
+  padding: 0;
+  box-shadow:
+    0 0 0 2px #090909,
+    0 0 0 3px #996b3d;
+  background: radial-gradient(ellipse at 42% 20%, #48535a, #11161e 70%);
+  border: 1px solid #e0b583;
+}
+.minorCommand.stepCommand[aria-pressed="true"] {
+  background: radial-gradient(ellipse at 42% 20%, #298c94, #0c2531 70%);
+  box-shadow:
+    0 0 0 2px #173a40,
+    0 0 0 3px #a0fbff,
+    0 0 22px #51dceb88;
+}
+.minorCommand.stepCommand[aria-pressed="true"]:after {
+  background: #c9ffff;
+  box-shadow: 0 0 7px #37ceff;
+}
+.minorCommand svg {
+  width: 41%;
+  height: 41%;
+  transform: translateY(-17%);
+}
+.minorCommand em {
+  position: absolute;
+  bottom: 10%;
+  font: 600 10px Inter;
+  color: #ffe4b9;
+}
+.arena .log {
+  position: relative;
+  z-index: 3;
+}
+.theater:not(.manual) .castLine {
+  min-height: 48px;
+}
+.castLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.castLine .castMedal {
+  display: grid;
+  place-items: center;
+  grid-template-columns: 1fr;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 1px solid #d59d57;
+  border-radius: 50%;
+  background: #211608;
+  box-shadow: 0 2px 6px #000b;
+  padding: 1px;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.castMedal .skillPaint {
+  pointer-events: none;
+}
+.castLine .castMedal:hover {
+  box-shadow:
+    0 0 0 1px #ffdb91,
+    0 0 17px #eaa54280;
+}
+.castLine .skillRead {
+  z-index: 8;
+  text-shadow: none;
+}
+@media (max-width: 850px), (max-height: 610px) {
+  .castLine .castMedal {
+    width: 37px;
+    height: 37px;
+  }
+}
+.skillRead {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 94vw);
+  padding: 18px 21px 14px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, #3d3125aa, transparent 70%), #0a0e15f7;
+  border: 1px solid #c59858;
+  box-shadow:
+    0 0 0 3px #100d0b,
+    0 0 0 4px #b6884880,
+    0 13px 65px 16px #020508cc;
+  text-align: left;
+  border-radius: 4px;
+  animation: openSkill 0.14s ease-out;
+}
+.skillRead:after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: #12131a;
+  left: calc(50% - 5px);
+  bottom: -7px;
+  border: solid #c59858;
+  border-width: 0 1px 1px 0;
+}
+.skillRead > div {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.skillRead .skillPaint {
+  width: 57px;
+  flex-shrink: 0;
+}
+.skillRead h3 {
+  font: 600 21px Cinzel;
+  color: #ffe6ad;
+}
+.skillRead p {
+  margin-block: 10px;
+  color: #e5e3db;
+  font: 400 14px/1.5 Inter;
+}
+.skillRead footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-top: 1px solid #805c37a6;
+  padding-top: 10px;
+  color: #ead1ac;
+  font-size: 12px;
+}
+.skillRead strong {
+  margin-left: auto;
+  color: #ffdc91;
+}
+@keyframes openSkill {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (max-width: 950px) {
+  .commandHUD {
+    --diameter: 65px;
+    gap: 12px;
+  }
+  .orderHeader h2 {
+    font-size: 18px;
+  }
+  .aimHint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .veil.theater.manual {
+    --command-space: 126px;
+  }
+  .arena .commandHUD {
+    --diameter: clamp(48px, 14vw, 64px);
+    padding: 0 5px 22px;
+    gap: 6px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 33px 1fr;
+  }
+  .commandHUD .orderSkills {
+    grid-row: 2;
+    grid-column: 1/-1;
+    gap: clamp(7px, 2.4vw, 16px);
+  }
+  .commandHUD .orderSkills:before {
+    width: 98vw;
+  }
+  .orderHeader h2 {
+    font-size: 15px;
+  }
+  .orderHeader small {
+    font-size: 9px;
+  }
+  .commandHUD .orderHeader {
+    text-align: left;
+    padding-left: 9px;
+  }
+  .commandHUD .aimGroup {
+    justify-self: end;
+    text-align: right;
+    padding-right: 9px;
+  }
+  .aimGroup strong {
+    font-size: 13px;
+  }
+  .aimHint {
+    font-size: 11px;
+    justify-content: end;
+  }
+  .aimHint svg {
+    display: none;
+  }
+  .holdHint {
+    font-size: 10px;
+  }
+  .orderSkills button {
+    padding: 2px;
+  }
+  .orderSkills .minorCommand {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .minorCommand em {
+    font-size: 8px;
+  }
+  .commandHUD .skillRead {
+    padding: 12px 15px;
+  }
+}
+@media (max-height: 610px) {
+  .veil.theater.manual {
+    --command-space: 78px;
+  }
+  .theater.manual .field {
+    min-height: 204px;
+  }
+  .arena .commandHUD {
+    --diameter: 50px;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr;
+    padding: 0 6px 12px;
+  }
+  .commandHUD .orderSkills {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .commandHUD .aimGroup {
+    justify-self: start;
+    text-align: left;
+  }
+  .holdHint {
+    font-size: 9px;
+    bottom: 0;
+  }
+  .skillRead {
+    bottom: 95%;
+    padding: 10px 12px;
+  }
+  .skillRead .skillPaint {
+    width: 35px;
+  }
+  .skillRead p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  .skillRead h3 {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skillRead {
+    animation: none;
+  }
+  .orderSkills button {
+    transition: none;
+  }
+}

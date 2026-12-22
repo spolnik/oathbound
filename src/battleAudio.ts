@@ -41,7 +41,7 @@ function surface(id: number): Surface {
 }
 type EventFrame = Pick<
   Frame,
-  "actor" | "skill" | "burnTick" | "tick" | "change"
+  "actor" | "skill" | "burnTick" | "tick" | "change" | "walk" | "fracture"
 >;
 function weapon(id: number, frame: EventFrame): Weapon {
   if (frame.tick === "freeze") return "magic";
@@ -75,6 +75,22 @@ export function cues(
 ): Cue[] {
   const { actor, change } = frame;
   if (actor < 0) return [];
+  if (frame.walk)
+    return [
+      {
+        sound: phase === "release" ? "leather" : "mail",
+        slot: actor,
+        level: 0.24,
+      },
+    ];
+  if (frame.fracture && phase === "impact" && !change.some(Boolean))
+    return [
+      {
+        sound: "boom",
+        slot: actor,
+        level: frame.fracture.collapsing.length ? 0.83 : 0.44,
+      },
+    ];
   const id = ids[actor];
   const kind = weapon(id, frame);
   if (phase === "release") {

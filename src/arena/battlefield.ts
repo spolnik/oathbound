@@ -18,6 +18,7 @@ import { conditionAura } from "./conditions";
 import { battleStance } from "./stance";
 import { obsidian, twoHandedAxe } from "./company";
 export { prepareKnights } from "./company";
+import { fractureField, place as placeCell } from "./vault";
 import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
@@ -89,6 +90,7 @@ export function battlefield(
     );
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
+  const vault = fight.vault ? fractureField(scene, map, canvas) : undefined;
   const zone = fight.mode === "Dragon" ? 6 : chapter;
   canvas.dataset.arena =
     region >= 6
@@ -253,7 +255,14 @@ export function battlefield(
       h = canvas.clientHeight;
     if (!w || !h) return;
     display.resize(w, h);
-    aspect = w / h;
+    // Continue the scene under the floating controls, keeping units and tile picking above them.
+    const inset = Math.min(
+      h * 0.35,
+      parseFloat(
+        getComputedStyle(canvas).getPropertyValue("--command-space"),
+      ) || 0,
+    );
+    aspect = w / (h - inset);
     portrait = aspect < (w <= 500 ? 1.25 : 1.12);
     fieldWidth = w;
     fieldHeight = h;
@@ -272,7 +281,7 @@ export function battlefield(
     camera.left = -width / 2;
     camera.right = width / 2;
     camera.top = width / aspect / 2;
-    camera.bottom = -camera.top;
+    camera.bottom = camera.top - (width * h) / w;
     homes.forEach((v, i) => {
       // The final chamber uses the boss formation, regardless of earlier guards.
       const offset = fight.route && i >= 12 ? 8 : 0;
@@ -476,7 +485,18 @@ export function battlefield(
     const previous = fight.frames[Math.max(0, step - 1)];
     const frame = fight.frames[step],
       actor = p === 1 ? (fight.turn?.actor ?? -1) : frame.actor;
-    if (fight.deployment && frame.slots) {
+    if (vault)
+      vault.draw(
+        frame,
+        previous,
+        portrait,
+        p,
+        (p - impact) / (1 - impact),
+        time,
+        scalar,
+        homes,
+      );
+    if (fight.deployment && frame.slots && !frame.vault) {
       const slots = deciding ? fight.deployment.slots : frame.slots;
       ranks(slots);
       marks.forEach((ring, i) => {
@@ -496,13 +516,20 @@ export function battlefield(
         ring.material.color.setHex(objective ? 0xff9437 : 0xffdd80);
       });
     }
+    if (frame.vault) for (const mark of marks) mark.visible = false;
     const tick = p < 1 && frame.tick;
     const role = tick ? undefined : rigs[actor]?.unit.role;
     const heal = frame.skill?.healing === true || frame.tick === "regen";
     const hit = frame.change.findIndex((v) => (heal ? v > 0 : v < 0));
     const target = hit === -1 ? (frame.affected[0] ?? Math.max(0, actor)) : hit;
     const dragon = role === "Dragon";
-    const fly = !!(scalar && dragon && frame.skill?.effect && p < 1 && p > 0);
+    const fly = !!(
+      scalar &&
+      dragon &&
+      (frame.skill?.effect || (frame.fracture && previous.vault?.sweep)) &&
+      p < 1 &&
+      p > 0
+    );
     if (fly) canvas.dataset.flight = "true";
     else if (canvas.dataset.flight) delete canvas.dataset.flight;
     const magic =
@@ -526,6 +553,15 @@ export function battlefield(
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
     dir.subVectors(dest, origin).normalize();
+    if (frame.fracture?.hit.length && actor === frame.actor) {
+      const arc = frame.fracture.hit;
+      dir
+        .subVectors(
+          placeCell(point, arc[Math.floor(arc.length / 2)], portrait),
+          origin,
+        )
+        .normalize();
+    }
     aim
       .copy(dest)
       .addScaledVector(dir, fight.ids[target] === 16 ? -2.6 : -1.46);
@@ -575,7 +611,10 @@ export function battlefield(
       : portrait
         ? 0
         : -0.11;
-    const elevation = ((lens.diagonal ? 30 : 48) * pi) / 180;
+    const elevation =
+      ((frame.vault ? (lens.diagonal ? 43 : 57) : lens.diagonal ? 30 : 48) *
+        pi) /
+      180;
     const distance = 20 * Math.cos(elevation);
     const shake = follow ? 0.022 * power : 0;
     const pass = fly && follow ? extension(p) : 0;
@@ -598,11 +637,18 @@ export function battlefield(
         0.08 * gallop -
         (portrait ? 0.42 : 0.345 + 0.048 * overhead) * pass) *
       (lens.diagonal ? (portrait ? 0.87 : 0.91) : 1);
+    if (frame.vault) {
+      const size = portrait
+        ? Math.max(9.1, 14.4 * aspect)
+        : Math.max(15.7, aspect * 8.6);
+      camera.zoom *= (camera.right * 2) / size;
+    }
     const panScale = 1 - 1 / (1 + lens.zoom * 0.14);
     camera.translateX(panX * camera.right * panScale);
     camera.translateY(panY * camera.top * panScale);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (frame.vault && deciding) vault?.project(camera);
     const resolved = after >= 0 ? frame : previous;
     // A fallen knight stays where the last fatal hit landed, even after a revive.
     for (let i = 0; i < rigs.length; i++) {
@@ -700,13 +746,29 @@ export function battlefield(
           : 0) +
         Math.atan2(Math.sin(incoming), Math.cos(incoming)) *
           Math.max(facingBlow, brace * (unit.role === "Guardian" ? 0.8 : 0.46));
+      if (scalar && frame.walk && frame.actor === i && p < 1) {
+        const path = frame.walk,
+          idx = Math.min(
+            path.length - 2,
+            Math.floor(smooth(p) * (path.length - 1)),
+          );
+        const here = placeCell(point, path[idx], portrait),
+          next = placeCell(earlier, path[idx + 1], portrait);
+        const dir = Math.atan2(next.x - here.x, next.z - here.z) - facing;
+        unit.root.rotation.y +=
+          Math.atan2(Math.sin(dir), Math.cos(dir)) *
+          smooth(Math.min(p, 1 - p) * 9);
+      }
       const crossing = i < 4 && !dead && traveling;
-      const running = crossing
-        ? Math.min(1, gallop * 2.7)
-        : scalar && movement > 0 && movement < 1
-          ? smooth(Math.min(movement, 1 - movement) * 4) *
-            Math.min(1, rush / 0.85)
-          : 0;
+      const running =
+        frame.walk && frame.actor === i && scalar
+          ? Math.min(1, Math.sin(p * pi) * 3)
+          : crossing
+            ? Math.min(1, gallop * 2.7)
+            : scalar && movement > 0 && movement < 1
+              ? smooth(Math.min(movement, 1 - movement) * 4) *
+                Math.min(1, rush / 0.85)
+              : 0;
       // Two-handed axes rotate about a shared haft in the rig. Blend
       // wind-up into contact there, without a second wrist rotation.
       const axe = "rest" in unit && twoHandedAxe(unit.rest.id);
@@ -815,7 +877,11 @@ export function battlefield(
           down,
         );
       rigs[i].feet?.(
-        crossing ? distanceAlong : movement * rush,
+        frame.walk && i === frame.actor
+          ? smooth(p) * (frame.walk.length - 1) * 1.46
+          : crossing
+            ? distanceAlong
+            : movement * rush,
         running,
         active ? p : 0,
         down,
@@ -1039,7 +1105,7 @@ export function battlefield(
         dragon &&
         age > (fly ? 0.36 : 0.22) &&
         age < 0.62 &&
-        frame.change[victim] < 0;
+        (!!frame.fracture || frame.change[victim] < 0);
       if (!ember.visible) continue;
       const spread = 0.04 + flight * 0.28;
       // A volley leaves the muzzle once. Reconstruct the earlier position
@@ -1052,14 +1118,19 @@ export function battlefield(
           .add(earlier)
           .add(origin);
       } else ember.position.copy(mouth);
-      ember.position.lerp(point.copy(homes[victim]).setY(1.03), flight);
+      const cone = frame.fracture?.hit;
+      if (cone?.length) {
+        const c = cone[Math.floor((((i % 4) + 0.5) * cone.length) / 4)];
+        placeCell(point, c, portrait).setY(0.16);
+      } else point.copy(homes[victim]).setY(1.03);
+      ember.position.lerp(point, flight);
       ember.position.y += Math.sin(i * 157 + time * 9) * spread;
       ember.position.x += Math.cos(i * 13) * spread;
       ember.scale.setScalar(
         0.82 + 1.17 * flight + 0.15 * Math.sin(i + time * 15),
       );
       ember.material.opacity =
-        (multi ? 0.85 : 0.3) *
+        (multi || frame.fracture ? 0.85 : 0.3) *
         smooth((age - (fly ? 0.36 : 0.22)) / 0.04) *
         smooth((0.62 - age) / 0.12);
       ember.material.color.setHex(i % 3 === 0 ? 0xffc539 : 0xff3608);

@@ -1,0 +1,153 @@
+// The combat model owns the hexes. Renderers only read immutable snapshots.
+// Odd rows are shifted half a hex toward Ashwing.
+export const hexes = Array.from({ length: 45 }, (_, i) => i);
+export const row = (cell: number) => Math.floor(cell / 9);
+export const col = (cell: number) => cell % 9;
+export const hexName = (cell: number) => "ABCDE"[row(cell)] + (1 + col(cell));
+export function hexPoint(cell: number) {
+  return [
+    (col(cell) + (row(cell) % 2) * 0.5 - 4.25) * 1.46,
+    (row(cell) - 2) * 1.46 * Math.sqrt(0.75),
+  ] as const;
+}
+export function distance(a: number, b: number) {
+  const dy = row(a) - row(b);
+  const dx = col(a) - col(b) - Math.floor(row(a) / 2) + Math.floor(row(b) / 2);
+  return Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy));
+}
+const neighbors = hexes.map((c) => hexes.filter((n) => distance(c, n) === 1));
+export const roost = 25;
+export const ridges = [2, 38, 11, 29];
+export type Vault = {
+  positions: number[];
+  basalt: number[];
+  oil: number[];
+  broken: number[];
+  blaze: number[];
+  danger: number[];
+  sweep: boolean;
+  strike: number;
+};
+export const meleeRole = (role: string) =>
+  role === "Guardian" || role === "Reaver";
+export function newVault(count: number): Vault {
+  const v: Vault = {
+    positions: Array.from(
+      { length: count },
+      (_, i) => [12, 9, 30, 27][i] ?? (i === count - 1 ? roost : -1),
+    ),
+    basalt: [4, 21, 40],
+    oil: [14, 32, 19],
+    broken: [],
+    blaze: [],
+    danger: [],
+    strike: 0,
+    sweep: false,
+  };
+  aimBreath(v, [1, 1, 1, 1], false);
+  return v;
+}
+// Lock in the whole danger area at declaration, including splashes.
+// A mid-turn phase change cannot invalidate a safe tile.
+function aimBreath(v: Vault, hp: number[], hot: boolean) {
+  const active = v.positions.slice(0, 4).filter((_, i) => hp[i]);
+  if (!active.length) {
+    v.danger = [];
+    return;
+  }
+  const focus = active[v.strike % active.length];
+  v.sweep = hot || v.strike % 3 === 2;
+  const across = v.strike % 2 === 0;
+  const line = hexes.filter(
+    (c) =>
+      distance(c, roost) > 1 &&
+      (across
+        ? row(c) === row(focus) ||
+          (v.sweep &&
+            row(c) === (row(focus) < 2 ? row(focus) + 1 : row(focus) - 1))
+        : Math.abs(col(c) - col(focus)) <= (v.sweep ? 2 : 1)),
+  );
+  const oil = v.oil.filter((x) => line.includes(x));
+  v.danger = [
+    ...new Set([...line, ...oil.flatMap((x) => neighbors[x])]),
+  ].filter((x) => distance(x, roost) > 1);
+}
+export function blocked(v: Vault, c: number) {
+  return v.basalt.includes(c) || v.broken.includes(c) || distance(c, roost) < 2;
+}
+export function paths(v: Vault, actor: number, hp: number[]) {
+  if (!hp[actor]) return new Map<number, number[]>();
+  const start = v.positions[actor];
+  const routes = new Map<number, number[]>([[start, [start]]]);
+  // Preserve fallen knights' cells so a revival never stacks two rigs.
+  const occupied = new Set(v.positions);
+  for (const [at, path] of routes) {
+    if (path.length > 3) continue;
+    for (const to of neighbors[at]) {
+      if (
+        !routes.has(to) &&
+        !occupied.has(to) &&
+        !blocked(v, to) &&
+        !v.blaze.includes(to)
+      )
+        routes.set(to, [...path, to]);
+    }
+  }
+  routes.delete(start);
+  return routes;
+}
+export function cover(v: Vault, cell: number) {
+  return v.basalt.some((b) => distance(cell, b) === 1 && col(b) > col(cell));
+}
+export function reaches(cell: number, role: string) {
+  return distance(cell, roost) <= (meleeRole(role) ? 2 : 7);
+}
+export function autoStep(
+  v: Vault,
+  actor: number,
+  role: string,
+  options: Map<number, number[]>,
+) {
+  const cost = (cell: number, n: number) =>
+    Number(v.danger.includes(cell)) * 140 +
+    (reaches(cell, role) ? 0 : distance(cell, roost) * 16) +
+    n * 2 -
+    (meleeRole(role) ? 0 : Number(ridges.includes(cell)) * 8) -
+    Number(cover(v, cell)) * 3;
+  let best = cost(v.positions[actor], 0),
+    dest = -1;
+  for (const [cell, path] of options) {
+    const score = cost(cell, path.length - 1);
+    if (score < best) {
+      best = score;
+      dest = cell;
+    }
+  }
+  return dest;
+}
+export function rupture(v: Vault, hp: number[], hot: boolean) {
+  const hit = v.danger.slice();
+  const collapsing = v.basalt.filter((x) => hit.includes(x));
+  const oil = v.oil.filter((x) => hit.includes(x));
+  v.oil = v.oil.filter((x) => !oil.includes(x));
+  // Shattered cover opens a passage. The slab next to it gives way.
+  const fallen: number[] = [];
+  for (const pillar of collapsing) {
+    const slab = neighbors[pillar].find(
+      (n) =>
+        hit.includes(n) &&
+        !blocked(v, n) &&
+        !v.positions.includes(n) &&
+        !v.oil.includes(n) &&
+        !oil.includes(n) &&
+        !fallen.includes(n),
+    );
+    if (slab !== undefined) fallen.push(slab);
+  }
+  v.basalt = v.basalt.filter((x) => !collapsing.includes(x));
+  v.broken = [...v.broken, ...fallen];
+  v.blaze = oil;
+  v.strike++;
+  aimBreath(v, hp, hot);
+  return { hit, collapsing, oil };
+}

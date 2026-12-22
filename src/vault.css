@@ -1,0 +1,260 @@
+.titleMenu .trialBanner {
+  width: min(358px, 100%);
+  border: 1px solid #a8613c;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  border-radius: 5px;
+  color: #ffdea4;
+  font: 600 17px Cinzel;
+  background:
+    linear-gradient(90deg, #241412 28%, #2c121223 78%, #160d0a99),
+    url("/ashwing-gallery.png") center 16% / cover;
+  padding: 8px 14px;
+  min-height: 54px;
+  text-shadow: 0 2px 6px black;
+}
+.trialBanner small {
+  display: block;
+  color: #ffb284;
+  font: 600 10px Inter;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.trialBanner:hover {
+  box-shadow: 0 0 18px #ea641638;
+  border-color: #ffc268;
+}
+.vaultGate {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  color: #f8eaca;
+  background:
+    linear-gradient(90deg, #090b10 1%, #0d0e13ea 27%, #100e1144 70%),
+    linear-gradient(0deg, #0c0a10, #1c090000 48%),
+    url("/ashwing-gallery.png") right 16% / cover;
+  padding: clamp(20px, 5vw, 110px);
+}
+.vaultInner {
+  display: flex;
+  align-items: center;
+  gap: 6vw;
+}
+.vaultInner section {
+  width: min(475px, 100%);
+}
+.vaultInner small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #f6af65;
+  text-transform: uppercase;
+  font: bold 11px Inter;
+  letter-spacing: 0.22em;
+}
+.vaultInner h1 {
+  font: 600 clamp(36px, 4.2vw, 78px)/1.08 Cinzel;
+  margin: 21px 0;
+  color: #ffdfaa;
+  text-wrap: balance;
+}
+.vaultGate p,
+.vaultGate ul {
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.55;
+  margin: 18px 0;
+  color: #e3dcd2;
+}
+.vaultGate ul {
+  padding-left: 20px;
+  list-style-type: "✦  ";
+}
+.vaultGate li {
+  margin: 8px 0;
+  padding-left: 4px;
+}
+.vaultGate li::marker {
+  color: #eda955;
+}
+.vaultGate footer {
+  font-size: 12px;
+  color: #b8aca3;
+  margin-top: 18px;
+  line-height: 1.5;
+}
+.vaultParty {
+  display: flex;
+  gap: 16px;
+  margin-block: 21px;
+}
+.vaultParty > span {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  font: 600 13px Cinzel;
+}
+.vaultParty .face {
+  width: clamp(50px, 5vw, 76px);
+}
+.vaultInner section > button {
+  padding: 10px 16px;
+  gap: 9px;
+}
+.vaultTreasure {
+  width: min(38vw, 460px);
+  animation: vaultOpen 1s ease-out;
+  border: 1px solid #c1904c;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 90px #ff5b152d;
+}
+.vaultDrop {
+  width: 100%;
+  text-align: center;
+  animation: vaultOpen 1s ease-out;
+}
+.vaultDrop h2 {
+  color: #ffdc91;
+  margin-block: 6px;
+}
+.vaultDrop .relicScene {
+  min-height: 222px;
+  border: 1px solid #705134;
+  border-radius: 4px;
+}
+@keyframes vaultOpen {
+  from {
+    filter: brightness(6);
+    transform: scale(0.82);
+  }
+}
+.game .vaultLeave {
+  position: fixed;
+  left: 8px;
+  top: 3px;
+  z-index: 701;
+  border: 1px solid #ae724c;
+  font-size: 12px;
+  padding: 3px 8px;
+  background: #1f1314;
+  color: #ffd3a0;
+  border-radius: 4px;
+}
+.hexMount {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.hexMount .hexTarget:not(:hover):not(:focus-visible) {
+  opacity: 0;
+}
+.hexMount .hexTarget:is(:hover, :focus-visible) {
+  opacity: 0.6;
+}
+.inVault.veil.theater {
+  padding: 0;
+}
+.hexMount:not([style]) {
+  visibility: hidden;
+}
+.hexFallback {
+  height: min(32vh, 300px);
+  width: min(90%, 560px);
+  position: relative;
+  flex-shrink: 0;
+  margin-inline: auto;
+}
+.hexTarget {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 139px;
+  height: 161px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: #5bd0ffe8;
+  color: #c1f3ff;
+  font-size: 49px;
+  pointer-events: auto;
+}
+.hexTarget:before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  clip-path: inherit;
+  background: #092339d6;
+}
+.hexTarget[data-reach="true"] {
+  background: #89ffe2;
+  color: #fff4ab;
+}
+.hexTarget[data-danger="true"] {
+  background: #f9513d;
+  color: #ffccc2;
+}
+.hexTarget[data-danger="true"]:before {
+  background: #591a16cc;
+}
+.hexTarget:hover:not(:disabled):before,
+.hexTarget:focus-visible:before {
+  background: #077c82b3;
+  inset: 10px;
+}
+.hexTarget span {
+  position: relative;
+}
+.turned .hexTarget span {
+  transform: rotate(90deg);
+}
+.hexFallback .hexTarget {
+  width: 10%;
+  height: 28%;
+  font-size: 16px;
+}
+.hexFallback .hexTarget:before {
+  inset: 1px;
+}
+.hexFallback .hexTarget[data-active="true"] {
+  opacity: 1;
+  color: #ffdf5b;
+}
+.inVault .prophecy {
+  background: linear-gradient(90deg, #1b1116, #54241d, #1b1116);
+  color: #ffd2af;
+}
+@media (max-width: 850px) {
+  .vaultGate {
+    background-position: 66% top;
+    padding-top: clamp(170px, 28vh, 285px);
+    background-size: auto, auto, cover;
+  }
+  .vaultInner {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .vaultInner section {
+    background: #090b10ab;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .vaultTreasure {
+    width: min(475px, 100%);
+  }
+  .inVault .field {
+    min-height: 200px;
+  }
+  .inVault .prophecy {
+    padding-left: 74px;
+    font-size: 11px;
+    min-height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vaultDrop,
+  .vaultTreasure {
+    animation: none;
+  }
+}

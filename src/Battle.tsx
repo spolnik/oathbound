@@ -1,3 +1,5 @@
+import { VaultBoard } from "./VaultBoard";
+import "./vault.css";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
   Swords,
@@ -15,10 +17,10 @@ import { present } from "./routes";
 import { fighterName, sideTotal } from "./Report";
 import { code, scenery } from "./game";
 import type { Frame, LiveBattle } from "./combat";
-import { describe } from "./abilities";
+
 import { Effects, BattleEffects } from "./BattleEffects";
 import { effects as labels, shieldHP } from "./status";
-import { SkillIcon } from "./SkillBook";
+import { SkillWheel, Casting } from "./SkillWheel";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
 import type { battlefield } from "./arena/battlefield";
@@ -132,8 +134,18 @@ export function Battle({
   const [skillIndex, selectSkill] = useState(0);
   const [hover, hoverUnit] = useState(-1);
   const turn = waiting && !auto ? fight.turn : undefined;
+  const [motion, setMotion] = useState<boolean>();
+  const moving =
+    !!turn?.moves?.length &&
+    (motion ??
+      (!turn.options[0].targets.length ||
+        !!frames
+          .at(-1)
+          ?.vault?.danger.includes(
+            frames.at(-1)!.vault!.positions[turn.actor],
+          )));
   const option = turn?.options[skillIndex];
-  const eligible = (i: number) => option?.targets.includes(i);
+  const eligible = (i: number) => !moving && option?.targets.includes(i);
   const [focus, setFocus] = useState(-1);
   function canFocus(i: number) {
     return auto && i >= 4 && !!state.hp[i] && present(i, frame.wave);
@@ -144,7 +156,12 @@ export function Battle({
       return;
     }
     if (!turn || turn !== fight.turn || !eligible(target)) return;
-    fight.advance({ skill: skillIndex, target });
+    commitOrder({ skill: skillIndex, target });
+  }
+  function commitOrder(order: Parameters<LiveBattle["advance"]>[0]) {
+    if (!turn || turn !== fight.turn) return;
+    fight.advance(order);
+    setMotion(undefined);
     hoverUnit(-1);
     const c = clock.current;
     c.p = 0;
@@ -163,7 +180,8 @@ export function Battle({
   const assets = [...new Set(ids)];
   const [halted, pause] = useState(false);
   const [inspecting, inspect] = useState(false);
-  const paused = halted || inspecting;
+  const [readingSkill, readSkill] = useState(false);
+  const paused = halted || inspecting || readingSkill;
   const reduced = useRef(
     matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -226,7 +244,7 @@ export function Battle({
     lens.current = { diagonal, zoom, action };
     const c = clock.current;
     scene.current?.draw(c.step, c.p, c.t, lens.current);
-  }, [diagonal, zoom, action, focused]);
+  }, [diagonal, zoom, action, focused, moving, turn]);
   useEffect(() => {
     if (classic) return;
     let disposed = false;
@@ -307,23 +325,27 @@ export function Battle({
       last = Math.max(last, now);
       c.t += elapsed;
       const previous = c.p;
-      const duration = frames[c.step].advancing
-        ? classic || reduced.current
-          ? 0.65
-          : 2.55
-        : frames[c.step].tick
-          ? fight.route
-            ? 0.42
-            : 0.76
-          : classic
-            ? 0.77
-            : (frames[c.step].wave ?? 3) < 3
-              ? 1.08
-              : !reduced.current &&
-                  ids[frames[c.step].actor] === 16 &&
-                  frames[c.step].skill?.effect
-                ? 3.15
-                : 1.55;
+      const duration = frames[c.step].walk
+        ? 0.74
+        : frames[c.step].advancing
+          ? classic || reduced.current
+            ? 0.65
+            : 2.55
+          : frames[c.step].tick
+            ? fight.route
+              ? 0.42
+              : 0.76
+            : classic
+              ? 0.77
+              : (frames[c.step].wave ?? 3) < 3
+                ? 1.08
+                : !reduced.current &&
+                    ids[frames[c.step].actor] === 16 &&
+                    (frames[c.step].skill?.effect ||
+                      (frames[c.step].fracture &&
+                        frames[c.step - 1]?.vault?.sweep))
+                  ? 3.15
+                  : 1.55;
       const progress = (elapsed * speed) / duration;
       // Preserve wind-up, contact and recovery samples on a slow GPU.
       c.p +=
@@ -349,6 +371,7 @@ export function Battle({
           if (!auto) {
             c.p = 1;
             selectSkill(0);
+            setMotion(undefined);
             hoverUnit(-1);
             wait(true);
             scene.current?.draw(c.step, c.p, c.t, lens.current);
@@ -489,6 +512,7 @@ export function Battle({
       className={
         "veil arena " +
         (ids.length === 10 ? "sixFoes " : "") +
+        (frame.vault ? "inVault " : "") +
         (auto ? "" : "manual ") +
         (classic ? "classic" : "theater")
       }
@@ -647,7 +671,7 @@ export function Battle({
           )}
         </button>
       </div>
-      {fight.deployment && (
+      {fight.deployment && !frame.vault && (
         <BattlePlan
           fight={fight}
           state={state}
@@ -656,6 +680,15 @@ export function Battle({
         />
       )}
       {line(4)}
+      {classic && turn && state.vault && (
+        <VaultBoard
+          turn={turn}
+          board={state.vault}
+          ids={ids}
+          move={(walk) => commitOrder({ walk })}
+          classic
+        />
+      )}
       {!classic && (
         <div
           className={
@@ -671,6 +704,15 @@ export function Battle({
             data-zoom={zoom}
           />
 
+          {moving && turn && state.vault && (
+            <VaultBoard
+              turn={turn}
+              board={state.vault}
+              ids={ids}
+              move={(walk) => commitOrder({ walk })}
+              classic={false}
+            />
+          )}
           {ids.map((id, i) => (
             <span
               key={i}
@@ -715,68 +757,64 @@ export function Battle({
         </div>
       )}
       {turn && option ? (
-        <section className="orders" aria-label="Battle commands">
+        <section className="orders commandHUD" aria-label="Battle commands">
           <div className="orderHeader">
             <small>Round {turn.round}</small>
             <h2 aria-live="polite">{fighterName(ids, turn.actor)}</h2>
           </div>
-          <div className="orderSkills">
-            {turn.options.map(({ skill, remaining, targets, shocked }, i) => (
-              <button
-                key={i}
-                title={describe(skill)}
-                aria-pressed={skillIndex === i}
-                disabled={!!remaining || !targets.length}
-                onClick={() => {
-                  hoverUnit(-1);
-                  selectSkill(i);
-                }}
-              >
-                <SkillIcon skill={skill} />
-                <span>
-                  {skill.name}
-                  <em>
-                    {shocked
-                      ? "Shock · Locked"
-                      : remaining
-                        ? `Ready in ${remaining} ${remaining === 1 ? "turn" : "turns"}`
-                        : !targets.length
-                          ? "No wounded allies"
-                          : i === 0
-                            ? "Basic attack"
-                            : `Ready · ${skill.cooldown}-turn cooldown`}
-                  </em>
-                </span>
-              </button>
-            ))}
+          <SkillWheel
+            key={turn.actor + "-" + turn.round + "-" + step}
+            turn={turn}
+            id={ids[turn.actor]}
+            moving={moving}
+            selected={skillIndex}
+            select={(i) => {
+              hoverUnit(-1);
+              setMotion(false);
+              selectSkill(i);
+            }}
+            march={() => setMotion(!moving)}
+            brace={() => commitOrder({ guard: true })}
+          />
+          <div className="aimGroup">
+            <strong>{moving ? "Choose footing" : option.skill.name}</strong>
+            <div className="aimHint" aria-live="polite">
+              <Crosshair size={17} />
+              {moving
+                ? "Tap a safe hex"
+                : turn.moves && !option.targets.length && !option.skill.healing
+                  ? turn.moves.length
+                    ? "Move within range"
+                    : "Brace to end turn"
+                  : option.skill.effect && option.skill.healing
+                    ? option.skill.group
+                      ? "Tap any ally to bless all"
+                      : "Tap an ally to bless"
+                    : option.skill.group
+                      ? option.skill.healing
+                        ? "Tap a wounded ally to heal all"
+                        : option.screened
+                          ? "Tap a foe to strike the front line"
+                          : "Tap a foe to hit all"
+                      : eligible(hover)
+                        ? (option.skill.healing ? "Heal " : "Attack ") +
+                          fighterName(ids, hover)
+                        : option.skill.healing
+                          ? "Tap a wounded ally"
+                          : turn.taunting.includes(option.targets[0])
+                            ? "Taunt · Tap " +
+                              fighterName(ids, option.targets[0])
+                            : option.screened
+                              ? "Melee · Target the front line"
+                              : classic
+                                ? "Tap an enemy portrait"
+                                : "Tap an enemy"}
+            </div>
           </div>
-          <div className="orderDetail">
-            <p>{describe(option.skill)}</p>
-          </div>
-          <div className="aimHint" aria-live="polite">
-            <Crosshair size={17} />
-            {option.skill.effect && option.skill.healing
-              ? option.skill.group
-                ? "Tap any ally to bless all"
-                : "Tap an ally to bless"
-              : option.skill.group
-                ? option.skill.healing
-                  ? "Tap a wounded ally to heal all"
-                  : option.screened
-                    ? "Tap a foe to strike the front line"
-                    : "Tap a foe to hit all"
-                : eligible(hover)
-                  ? (option.skill.healing ? "Heal " : "Attack ") +
-                    fighterName(ids, hover)
-                  : option.skill.healing
-                    ? "Tap a wounded ally"
-                    : turn.taunting.includes(option.targets[0])
-                      ? "Taunt · Tap " + fighterName(ids, option.targets[0])
-                      : option.screened
-                        ? "Melee · Target the front line"
-                        : classic
-                          ? "Tap an enemy portrait"
-                          : "Tap an enemy"}
+          <div className="holdHint">
+            {moving
+              ? "✦ In reach  ·  ↑ High ground  ·  ◇ Cover"
+              : "Hold a skill to inspect"}
           </div>
         </section>
       ) : (
@@ -788,7 +826,16 @@ export function Battle({
               " · Resisted by " +
                 frame.resisted.map((i) => fighterName(ids, i)).join(", ")}
           </small>
-          <h2>{frame.log}</h2>
+          <div className="castLine">
+            {frame.skill && frame.actor >= 0 && (
+              <Casting
+                id={ids[frame.actor]}
+                skill={frame.skill}
+                onHold={readSkill}
+              />
+            )}
+            <h2>{frame.log}</h2>
+          </div>
           <div className="liveTotals">
             <span>
               Your party{" "}

@@ -1621,6 +1621,12 @@ export function makeBattle(
     mode,
     challenge.drake !== undefined ? null : undefined,
     {
+      vault: !!(
+        w.grand &&
+        w.renown &&
+        mode === "Dragon" &&
+        challenge.drake === undefined
+      ),
       initialHealth: startingHealth(),
       tactics: prepare(w, ally, at, save.team, below),
       siege: below ? undefined : siegePlan(w, challenge, ally),

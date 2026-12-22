@@ -1,3 +1,14 @@
+import {
+  autoStep,
+  cover,
+  hexName,
+  newVault,
+  paths,
+  reaches,
+  ridges,
+  rupture,
+  type Vault,
+} from "./vault";
 import { awakenedId } from "./awakening";
 import { heirlooms } from "./kingdom/heirlooms";
 import { combatKit } from "./builds";
@@ -46,7 +57,11 @@ export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
 export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
 export type LiveBattle = ReturnType<typeof createBattle>;
-type Choice = { skill: number; target: number } | { focus: number };
+type Choice =
+  | { walk: number }
+  | { guard: true }
+  | { skill: number; target: number }
+  | { focus: number };
 type Option = {
   shocked?: boolean;
   screened?: boolean;
@@ -55,6 +70,7 @@ type Option = {
   targets: number[];
 };
 export type Turn = {
+  moves?: number[];
   actor: number;
   round: number;
   options: Option[];
@@ -74,6 +90,9 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  vault?: Vault;
+  walk?: number[];
+  fracture?: ReturnType<typeof rupture>;
   swarm?: boolean;
   volleyTargets?: number[];
   rebirth?: boolean;
@@ -112,6 +131,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  vault?: boolean;
   venue?: number;
   // Health at the breach, indexed by battlefield slot (both companies can attack).
   initialHealth?: number[];
@@ -287,6 +307,13 @@ export function createBattle(
   const boss = ids.findIndex(
     (id, i) => i >= 4 && (id === 16 || isSovereign(id)),
   );
+  // Multi-room hunts keep their guard formations until the vault doors open.
+  const floor =
+    field?.vault && ids[boss] === 16 && boss === ids.length - 1
+      ? newVault(ids.length)
+      : undefined;
+  const vault = () => (floor && present(boss, wave) ? floor : undefined);
+  if (floor) units[boss].speed = 1;
   let phase = 1,
     actions = 0,
     hits = 0;
@@ -297,6 +324,16 @@ export function createBattle(
   const charge = () => (bossPhase() === 1 ? vent : hotVent);
   const forecast = () => {
     if (boss < 0 || !present(boss, wave) || !hp[boss]) return;
+    const chamber = vault();
+    if (chamber)
+      return {
+        warning:
+          "Phase " +
+          bossPhase() +
+          " · " +
+          (chamber.sweep ? "Wing sweep" : "Furnace breath") +
+          " · Avoid red hexes",
+      };
     const warning = (
       {
         16: "Ignition · cleanse Burn",
@@ -526,7 +563,11 @@ export function createBattle(
     affected: number[],
     extra: Partial<Frame> = {},
   ) {
+    const ground = vault();
     frames.push({
+      ...(ground
+        ? { vault: { ...ground, positions: ground.positions.slice() } }
+        : {}),
       ...(deployment
         ? { slots: deployment.slots.slice(), goal: { ...deployment.goal } }
         : {}),
@@ -654,6 +695,17 @@ export function createBattle(
     if (crit && primary) crits.add(i);
     const { damage, pairs } = perks[source];
     let bonus = 1 + damage;
+    const ground = vault();
+    if (ground) {
+      if (source === boss && cover(ground, ground.positions[i])) {
+        bonus *= 0.55;
+        notices.add("Basalt cover");
+      }
+      if (source < 4 && ridges.includes(ground.positions[source])) {
+        bonus *= 1.25;
+        notices.add("High ground");
+      }
+    }
     const shielded = has(i, "shield");
     if (hp[i] * 2 < units[i].hp && invoke(source, 9)) bonus *= 1.4;
     if (has(source, "shield") && invoke(source, 16)) bonus *= 1.3;
@@ -918,6 +970,20 @@ export function createBattle(
       affected = inReach(id, living(actor >= 4), deployment?.slots);
       hits = 0;
     }
+    const attack = actor === boss ? vault() : undefined;
+    if (attack) {
+      affected = living(true).filter((i) =>
+        attack.danger.includes(attack.positions[i]),
+      );
+      skill = {
+        name: attack.sweep ? "Wing sweep" : "Furnace breath",
+        power: attack.sweep ? 148 : 122,
+        burn: 1,
+        group: true,
+        cooldown: 1,
+      };
+      if (!affected.length) notices.add("Evaded");
+    }
     let tithe = 0,
       killed = false;
     const change = hp.map(() => 0);
@@ -963,6 +1029,10 @@ export function createBattle(
         );
       } else {
         let power = skill.power;
+        if (attack?.oil.includes(attack.positions[i])) {
+          power += 66;
+          notices.add("Oil ignited");
+        }
         if (pulse) {
           if (id === 16) {
             power += statuses[i].filter((s) => s.kind === "burn").length * 22;
@@ -1121,7 +1191,13 @@ export function createBattle(
       notices.add(passives[id].name);
     }
     if (tithe) change[actor] = heal(actor, actor, tithe);
+    const fracture = attack
+      ? rupture(attack, hp, bossPhase() === 2)
+      : undefined;
+    if (fracture?.collapsing.length) notices.add("Pillar shattered");
+    if (fracture?.oil.length) notices.add("Oil ignited");
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
+      ...(fracture ? { fracture } : {}),
       skill,
       ...(spentBurn ? { spentBurn } : {}),
       ...(volleyTargets ? { volleyTargets } : {}),
@@ -1142,6 +1218,8 @@ export function createBattle(
         has(defender, "freeze") ||
         has(defender, "shock") ||
         !has(defender, "counter") ||
+        (attack &&
+          !reaches(attack.positions[defender], roles[ids[defender]])) ||
         !inReach(ids[defender], living(allies), deployment?.slots).includes(
           actor,
         )
@@ -1296,34 +1374,93 @@ export function createBattle(
           continue;
         }
         const exposed = living(!allied);
-        const targets = inReach(ids[actor], exposed, deployment?.slots);
-        const shocked = has(actor, "shock");
+        const chamber = allied ? vault() : undefined;
+        const role = roles[ids[actor]];
+        const optionsAt = () => {
+          const targets = chamber
+            ? reaches(chamber.positions[actor], role)
+              ? exposed
+              : []
+            : inReach(ids[actor], exposed, deployment?.slots);
+          const shocked = has(actor, "shock");
+          const friends = living(allied);
+          const taunt = taunts[Number(!allied)];
+          const afflicted = (i: number) =>
+            statuses[i].some((s) => harmful.has(s.kind));
+          return books[actor].map((skill, k) => ({
+            skill,
+            shocked: shocked && k > 0,
+            screened: !skill.healing && targets.length < exposed.length,
+            remaining: Math.max(
+              shocked && k > 0 ? 1 : 0,
+              readyAt[actor][k] - round,
+            ),
+            targets: skill.healing
+              ? friends.filter(
+                  (i) =>
+                    skill.effect ||
+                    lost(i) > 0 ||
+                    (skill.cleanse && afflicted(i)),
+                )
+              : !skill.group && targets.includes(taunt)
+                ? [taunt]
+                : targets,
+          }));
+        };
+        let options = optionsAt();
         const friends = living(allied);
-        const taunt = taunts[Number(!allied)];
         const afflicted = (i: number) =>
           statuses[i].some((s) => harmful.has(s.kind));
-        const options = books[actor].map((skill, k) => ({
-          skill,
-          shocked: shocked && k > 0,
-          screened: !skill.healing && targets.length < exposed.length,
-          remaining: Math.max(
-            shocked && k > 0 ? 1 : 0,
-            readyAt[actor][k] - round,
-          ),
-          targets: skill.healing
-            ? friends.filter(
-                (i) =>
-                  skill.effect ||
-                  lost(i) > 0 ||
-                  (skill.cleanse && afflicted(i)),
-              )
-            : !skill.group && targets.includes(taunt)
-              ? [taunt]
-              : targets,
-        }));
-        const order = allied
-          ? yield { actor, round, options, taunting: activeTaunts() }
+        const routes = chamber ? paths(chamber, actor, hp) : undefined;
+        const decision = (): Turn => ({
+          actor,
+          round,
+          options,
+          taunting: activeTaunts(),
+        });
+        let order = allied
+          ? yield {
+              ...decision(),
+              ...(routes ? { moves: [...routes.keys()] } : {}),
+            }
           : undefined;
+        if (chamber && routes) {
+          const manual = order && "walk" in order;
+          const cell =
+            order && "walk" in order
+              ? order.walk
+              : !order || "focus" in order
+                ? autoStep(chamber, actor, role, routes)
+                : -1;
+          const path = routes.get(cell);
+          if (path) {
+            chamber.positions[actor] = cell;
+            record(
+              actor,
+              names[ids[actor]] + " · Move to " + hexName(cell),
+              hp.map(() => 0),
+              [],
+              { walk: path, tick: "passive" },
+            );
+            options = optionsAt();
+            if (manual) order = yield { ...decision(), moves: [] };
+          }
+          if (
+            (order && "guard" in order) ||
+            !options.some((o) => !o.remaining && o.targets.length)
+          ) {
+            expire(actor, new Set(statuses[actor]));
+            protect(actor, actor, 24, 1);
+            record(
+              actor,
+              names[ids[actor]] + " · Brace · 24% Shield",
+              hp.map(() => 0),
+              [actor],
+              { tick: "passive" },
+            );
+            continue;
+          }
+        }
         const available = options.filter(
           (o) => !o.remaining && o.targets.length,
         );
@@ -1464,6 +1601,7 @@ export function createBattle(
   return {
     frames,
     openingStep,
+    vault: !!floor,
     route,
     gear,
     spent,
@@ -1497,6 +1635,14 @@ export function createBattle(
     },
     advance(choice?: Choice) {
       if (pending.done) throw new Error("Battle has ended");
+      if (
+        choice &&
+        "walk" in choice &&
+        !pending.value.moves?.includes(choice.walk)
+      )
+        throw Error("Unreachable hex");
+      if (choice && "guard" in choice && !pending.value.moves)
+        throw Error("Cannot brace here");
       if (choice && "skill" in choice) {
         const option = pending.value.options[choice.skill];
         if (

@@ -225,7 +225,8 @@ import { CastleView } from "./CastleView";
 import { WorkshopBook } from "./Workshop";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
-import { sets } from "../game";
+import { sets, gearName } from "../game";
+import { Turntable } from "../Hoard";
 import { boardFor, hallIndex } from "./land";
 
 import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
@@ -585,6 +586,10 @@ export function Realm({
   if (result) {
     const reward = result.reward;
     const loot = save.gear.find((g) => g.id === reward?.item);
+    const prize =
+      result.fight.vault && reward?.hoard
+        ? save.gear.find((g) => g.id === reward.hoard)
+        : undefined;
     return (
       <div
         className="game warSession"
@@ -600,6 +605,15 @@ export function Realm({
             <h1>{result.fight.won ? "Victory" : "Defeat"}</h1>
             {result.fight.frames.at(-1)?.held && (
               <p>{result.fight.frames.at(-1)!.log}</p>
+            )}
+            {prize?.treasure && (
+              <section className="vaultDrop">
+                <small>Ashwing’s hoard</small>
+                <h2>{gearName(prize)}</h2>
+                <Turntable
+                  piece={{ id: prize.treasure, name: gearName(prize) }}
+                />
+              </section>
             )}
             <Report fight={result.fight} />
             {pending?.breach && (

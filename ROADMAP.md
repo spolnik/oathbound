@@ -373,10 +373,24 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+### [Five expansions · Ashwing first](docs/five-expansions.md)
+
+- [ ] Phase 30 · Replace battle command boxes with [painted skill medals](docs/battle-icons.md), cooldowns and a hold-to-inspect overlay for pointer, touch and keyboard.
+- [ ] Phase 30 · Ashwing’s vault. Play a 3D hex battle with movement, terrain destruction, elemental reactions, telegraphed dragon phases and a treasure reveal. Verify the title trial and campaign rewards.
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
 ## Next
+
+### [Five expansions · rollout order](docs/five-expansions.md)
+
+- [ ] Phase 30 · Extend tactical battles to all modes. Add height, sight, facing, formations, charges, overwatch, reinforcements, elemental combos, interactive sieges and boss encounters.
+- [ ] Phase 33 · Expand item bases, affixes, equipped visuals, crafting, linked runes, unique powers, hunting grounds and loot reveals.
+- [ ] Phase 31 · Build a continuous 3D world from terrain to towns with seasons, moving populations, destruction, trade and rebuilding.
+- [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
+- [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
+- [ ] Verify art, animation, audio, browser performance, saves and player experience across all five expansions.
 
 ### Kingdoms · single-player campaign overhaul
 
