@@ -158,3 +158,70 @@
     margin-top: 1px;
   }
 }
+
+.artDownloads {
+  border-top: 1px solid #b7975c55;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.artDownloads > strong {
+  color: var(--gold);
+}
+.artDownloads p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0 8px;
+  color: #cec6bb;
+}
+.artDownloads p[role="alert"] {
+  color: #ffb393;
+}
+.artDownloads > div,
+.artDownloads > div > span,
+.artDownloads button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.artDownloads > div {
+  gap: 16px;
+  min-height: 44px;
+}
+.artDownloads > div > span {
+  color: #91dabb;
+}
+.artDownloads label {
+  flex: 1;
+}
+.artDownloads small {
+  color: #c4bdad;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+.artDownloads progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--gold);
+  margin-top: 4px;
+}
+.artDownloads button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.artDownloads p[role="alert"] {
+  position: static;
+  background: none;
+  padding: 0;
+}
+.artDownloads + .displayFooter {
+  margin-top: 12px;
+}
+@media (max-width: 620px) {
+  .displayOptions:has(.artDownloads) .displaySample .relicScene {
+    min-height: 120px;
+    height: 16dvh;
+  }
+}

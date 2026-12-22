@@ -13,9 +13,11 @@ export function LoadingBadge({ children }: { children: React.ReactNode }) {
 export function SceneLoading({
   chapter,
   castle = false,
+  retry,
 }: {
   chapter: number;
   castle?: boolean;
+  retry?: () => void;
 }) {
   return (
     <div
@@ -29,10 +31,21 @@ export function SceneLoading({
         <img src="/crest.svg" alt="" />
       </div>
       <strong>{chapters[chapter]}</strong>
-      <div className="watchLine" aria-hidden="true" />
-      <span>
-        {castle ? "Opening the castle gates…" : "Surveying the realm…"}
-      </span>
+      {retry ? (
+        <>
+          <span>Couldn’t load the landscape</span>
+          <button className="primary" onClick={retry}>
+            Retry map
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="watchLine" aria-hidden="true" />
+          <span>
+            {castle ? "Opening the castle gates…" : "Surveying the realm…"}
+          </span>
+        </>
+      )}
     </div>
   );
 }

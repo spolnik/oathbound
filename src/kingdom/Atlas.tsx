@@ -381,6 +381,8 @@ export function Atlas({
     w.winter?.lanes.map((l) => l.village) ?? [];
   const [west, north, east] = w.bells?.shrines ?? [];
   const [table, openTable] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [loaded, show] = useState(false),
     [overview, toggle] = useState(true);
   const [hover, inspect] = useState<number>();
@@ -503,6 +505,7 @@ export function Atlas({
   }, [playing, weather]);
   useEffect(() => {
     let alive = true;
+    setFailed(false);
     Promise.all([
       loadArt(),
       b.chapter === 0 ||
@@ -579,8 +582,8 @@ export function Atlas({
       })
       .catch(() => {
         if (alive) {
-          show(true);
-          warn("Landscape unavailable. Reload to restore the artwork.");
+          show(false);
+          setFailed(true);
         }
       });
     return () => {
@@ -589,6 +592,7 @@ export function Atlas({
       detail.current = null;
     };
   }, [
+    attempt,
     b,
     city,
     ash,
@@ -1636,7 +1640,12 @@ export function Atlas({
           play(!playing);
         }}
       />
-      {!loaded && <SceneLoading chapter={w.chapter} />}
+      {!loaded && (
+        <SceneLoading
+          chapter={w.chapter}
+          retry={failed ? () => retry((n) => n + 1) : undefined}
+        />
+      )}
       <div className="surveyTools">
         <button
           onClick={() => {

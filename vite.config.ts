@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // Identify this exact build, including releases that only change public art.
@@ -40,6 +41,30 @@ export default defineConfig({
         },
       },
       generateBundle() {
+        const artwork = Object.fromEntries(
+          readdirSync("public", { recursive: true, encoding: "utf8" })
+            .filter((name) => /\.(webp|png|glb)$/.test(name))
+            .sort()
+            .map((name) => {
+              const data = readFileSync("public/" + name);
+              return [
+                "/" + name.replaceAll("\\", "/"),
+                [
+                  data.byteLength,
+                  createHash("sha256").update(data).digest("hex"),
+                ],
+              ];
+            }),
+        );
+        this.emitFile({
+          type: "asset",
+          fileName: "art-worker.js",
+          source:
+            "const artwork = " +
+            JSON.stringify(artwork) +
+            ";\n" +
+            readFileSync("scripts/art-worker.js", "utf8"),
+        });
         this.emitFile({
           type: "asset",
           fileName: "version.json",

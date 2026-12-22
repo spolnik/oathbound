@@ -208,6 +208,8 @@ export function Battle({
   const [classic, switchView] = useState(false);
   const [unavailable, fail] = useState(false);
   const [ready, setReady] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [incomplete, missing] = useState(false);
   const [loaded, setLoaded] = useState(0);
   const assets = [...new Set(ids)];
   const [halted, pause] = useState(false);
@@ -324,6 +326,7 @@ export function Battle({
     if (classic) return;
     let disposed = false;
     setReady(false);
+    missing(false);
     setLoaded(0);
     function loadedAsset() {
       if (!disposed) setLoaded((n) => n + 1);
@@ -344,11 +347,13 @@ export function Battle({
     surface.addEventListener("webglcontextlost", fallback);
     import("./arena/battlefield")
       .then(async ({ battlefield, prepareKnights, battleMaps }) => {
-        const [maps] = await Promise.all([
-          battleMaps(fight, chapter).then((m) => {
-            loadedAsset();
-            return m;
-          }),
+        const [maps, company] = await Promise.all([
+          battleMaps(fight, chapter)
+            .then((m) => {
+              loadedAsset();
+              return m;
+            })
+            .catch(() => undefined),
           Promise.all(
             [...new Set(fight.ids)].map((id) =>
               prepareKnights(
@@ -356,11 +361,20 @@ export function Battle({
                 fight.gear.flatMap((items, i) =>
                   fight.ids[i] === id ? items : [],
                 ),
-              ).then(loadedAsset),
+              )
+                .then((complete) => {
+                  if (complete) loadedAsset();
+                  return complete;
+                })
+                .catch(() => false),
             ),
           ),
         ]);
         if (disposed) return;
+        if (!maps || company.includes(false)) {
+          missing(true);
+          return;
+        }
         scene.current = battlefield(surface, fight, chapter, maps, pointAt);
         const c = clock.current;
         scene.current.draw(c.step, c.p, c.t, lens.current);
@@ -374,7 +388,7 @@ export function Battle({
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [classic, fight, chapter]);
+  }, [classic, fight, chapter, attempt]);
   useEffect(() => {
     if ((!classic && !ready) || paused) return;
     const choosing = waiting && !auto;
@@ -680,7 +694,18 @@ export function Battle({
             value={loaded}
             max={assets.length + 2}
           />
-          <span>Preparing battlefield…</span>
+          {incomplete ? (
+            <>
+              <span role="status">
+                Some battlefield art didn’t load. The fight is paused.
+              </span>
+              <button className="primary" onClick={() => retry((n) => n + 1)}>
+                Retry downloads
+              </button>
+            </>
+          ) : (
+            <span>Preparing battlefield…</span>
+          )}
           <button className="link" onClick={() => switchView(true)}>
             Use portraits
           </button>

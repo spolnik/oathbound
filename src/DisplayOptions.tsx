@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { Check, Monitor, X } from "lucide-react";
 import { chooseGraphics, graphics, presets, type Preset } from "./graphics";
 import { SignetPreview } from "./Hoard";
+import { ArtDownloads } from "./ArtDownloads";
+import { hosted } from "./artCache";
 import "./display-options.css";
 
 const notes = {
@@ -80,6 +82,7 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
                   ))}
                 </div>
               </div>
+              {hosted && <ArtDownloads />}
               <div className="displayFooter">
                 <p role="status">
                   {saved

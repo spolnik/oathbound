@@ -305,6 +305,7 @@ export async function prepareKnights(
     }),
   );
   await fittings;
+  return ids.every((id) => id >= names.length || templates.has(id));
 }
 
 export function recruit(parent: T.Object3D, id: number) {

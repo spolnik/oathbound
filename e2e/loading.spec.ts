@@ -241,3 +241,15 @@ test("a slow chapter surface arrives over a playable map without resetting the c
   await expect(relief).toBeVisible();
   await expect(page.locator(".overland")).toHaveAttribute("style", camera!);
 });
+
+test("retry interrupted map art without reloading the campaign", async ({
+  page,
+}) => {
+  await page.route("**/atlas/ground.webp", (r) => r.abort(), { times: 1 });
+  await visitRealm(page);
+  await page.getByRole("button", { name: "Retry map" }).click();
+  await expect(page.locator(".survey")).toHaveCount(0, { timeout: 15000 });
+  await expect(
+    page.getByRole("button", { name: "Castle", exact: true }),
+  ).toBeVisible();
+});
