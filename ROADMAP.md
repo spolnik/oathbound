@@ -415,16 +415,42 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 32 · [Civilization specializations](docs/five-expansions.md#civilization-specializations). Choose the ruler and rival separately. Build Redmarch and choose between economic and military research in all seven factions. Checked 294 campaign and faction setups, nine 3D and illustrated castles, save recovery and combat effects. Passed 902 tests, 11 browser scenarios and the production build. Phone checks used emulation (local commit `1cafb6c`).
 - [x] Phase 32 · [Wonders of the river](docs/five-expansions.md#wonders-of-the-river). Both rulers can build and contest seven faction wonders in Classic duels. Replaced the long muster with daily marches after day two and prioritized reachable battles. All 294 [faction trials](docs/five-expansions.md#faction-trials) ended, with 107 rival victories and 29 wonder endings. Verified 910 tests, 31 browser scenarios, 91 new local recordings and the production build. [Preview construction and endings](http://localhost:5181/scripts/wonders.html) without changing your campaign (local commit `1c1c712`).
 - [x] Phase 32 · [Faction orders](docs/five-expansions.md#faction-orders). Each Hall of Vows tier offers one unowned Rare, Epic or Legendary recruit. Choose by portrait and passive or pay less for a random knight. Both rulers use the same seven orders and existing playable roster. Verified 915 tests, 22 browser scenarios with desktop and emulated phone layouts, the production build and [294 simulated wars](docs/five-expansions.md#faction-order-trials) with 97 rival victories and 21 wonder endings (local commit `450e396`).
+- [x] Phase 32 · [Academy districts](docs/five-expansions.md#academy-districts) and [Epic four keeps](docs/epic-worlds.md). Choose among 14 designs across seven houses. Six independent courts can earn a frontier ending. All 294 Classic wars resolved, with 139 rival wins. In 18 isolated Epic trials the courts won three. In 18 home-defense trials the primary rival won all 18. Map balance remains open (local commit `9b0f546`).
+- [x] Phase 31 · [Valley lighting and the WebGPU pilot](docs/visual-quality.md). Inspect the Academy with bloom, drifting mist and sparks on WebGPU or its WebGL 2 fallback. Valley travel adds changing sunlight, wind, waterfall spray, fireflies and mist on the existing renderer. [Compare scenes locally](http://localhost:5181/scripts/academy.html) (local commit `9b0f546`).
+- [x] Phase 30 · [Aldric pilot](docs/model-review.md#aldric--weighted-mantle-pilot). A weighted four-bone cloak and five Blender actions with Meshopt reduced his GLB from 5,440,004 to 3,068,132 bytes. Checked the turntable, grip and armor fits, duplicate pose isolation and Ashwing through the reward reveal. The combined milestone passed 931 automated tests, 17 development and five production browser scenarios, interrupted cache recovery and the production build. Phone layouts used emulation (local commit `9b0f546`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
 ## In progress
 
+### Quality playtests
+
+These are the player’s starting scores. The goal is 10 in each category. Record observed decisions and blockers from unassisted play before rescoring. Simulation outcomes alone cannot establish enjoyment or human win rates.
+
+| Category | Start | Next playtest |
+| --- | ---: | --- |
+| World exploration | 8 | On each campaign, follow two competing opening routes. Record the discoveries and what the other route costs. |
+| Strategic depth | 8 | On a shared seed, compare a siege, an economic win and denying a frontier oath. Verify the player can recognize and counter each threat. |
+| Tactical combat | 7 | In the vault and a siege, have a new player identify legal targets, predict the next hit, use cover and explain a destroyed tile without coaching. |
+| Faction diversity | 6 | Play all seven houses on one seed. Compare first recruits, specialization, district, battles and the route to victory. Flag identical openings. |
+| Character progression | 9 | Build the same captain for two roles. Verify each changes a decision in combat and survives save and reload. |
+| Equipment and crafting | 9 | Hunt a named piece, compare a drop, craft and equip it. Check the visible fit and explain the tradeoff with the old build. |
+| Kingdom management | 9 | Reach the third keep tier on desktop and phone. Follow construction, district income and supply disruption without opening the manual. |
+| Strategic AI | 5 | Run each chapter separately with several seeds and play styles. Review idle days, stalled courts, missed defenses, treaty violations and paths to victory. |
+| Replayability | 7 | Replay a chapter with the same seed and a different ruler, then a different seed. Compare routes, alliances, endings and repeated chores. |
+
+### [Visual quality and loading](docs/visual-quality.md)
+
+- [ ] Review all eleven visual systems in motion on desktop, phone, reduced motion and Performance. Compare the same camera and seed.
+- [ ] Extend the Blender pilot through all six animation checks, from skeletons to class-specific stances. Inspect each class, weapon and body type before wider rollout.
+- [ ] Measure the six asset improvements from cold download through repeat battles. Check skinning, compressed geometry, texture fidelity, memory and fallback behavior.
+- [ ] Compare the optional WebGPU effects with the same scene on WebGL 2. Measure startup separately from active frame times and verify device loss recovery.
+
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
 - [ ] Phase 31 · Test longer marches under changing weather and blockades. Check multiple simultaneous caravans and physical device performance.
-- [ ] Phase 32 · Investigate why the player script wins 49 of 49 on Ironhold and 45 on Copperhall, while the rival wins 33 on Emberfen. Compare openings, order spending and research choices. Replay the [Classic trials](docs/five-expansions.md#faction-trials) with other player strategies and map seeds. Check difficulty with players.
+- [ ] Phase 32 · Investigate the 45–4 player advantage on Ironhold, 43–6 on Copperhall and 4–45 on Starfall. Check why independent courts win only in isolation in the current Epic trials. Compare openings, order spending and research choices. Replay the [Classic trials](docs/five-expansions.md#faction-trials) with other player strategies and map seeds. Check difficulty with players.
 
 ## Next
 
@@ -433,7 +459,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Phase 30 · Extend tactical battles to remaining modes. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Extend destruction and rebuilding to larger settlements. Add regional memorials and evolving architecture.
-- [ ] Phase 32 · Add exclusive units and districts beyond the current orders of allied knights. Expand wonder objectives beyond Classic duels and give each independent court a path to victory.
+- [ ] Phase 32 · Add exclusive units beyond the current orders of allied knights. Extend wonder objectives beyond Classic duels. Tune independent courts in contested Epic games, including the cost of breaking through local defenses.
 - [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
 - [ ] Verify art, animation, audio, browser performance, saves and player experience across all five expansions.
 
