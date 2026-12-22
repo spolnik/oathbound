@@ -29,9 +29,22 @@ function DistrictInspection({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("Lighting the district…");
+  const [forceWebGL, setForceWebGL] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
     const canvas = ref.current!;
+    function lost() {
+      if (ctrl.signal.aborted) return;
+      ctrl.abort();
+      if (forceWebGL || canvas.dataset.backend === "WebGL 2 fallback") {
+        setStatus("3D unavailable · Return to the illustrated plans");
+        return;
+      }
+      // A canvas previously bound to WebGPU cannot acquire a WebGL context.
+      setStatus("Relighting the district…");
+      setForceWebGL(true);
+    }
+    canvas.addEventListener("webglcontextlost", lost, { signal: ctrl.signal });
     import("./academyViewer")
       .then(({ inspectAcademy }) => {
         if (!ctrl.signal.aborted)
@@ -43,21 +56,23 @@ function DistrictInspection({
             ctrl.signal,
             false,
             true,
+            { forceWebGL, lost },
           );
       })
       .then((backend) => {
         if (backend && !ctrl.signal.aborted)
           setStatus(backend + " · Drag to rotate");
       })
-      .catch(() => {
-        if (!ctrl.signal.aborted)
-          setStatus("3D unavailable · Return to the illustrated plans");
-      });
+      .catch(lost);
     return () => ctrl.abort();
-  }, [city, tier, path]);
+  }, [city, tier, path, forceWebGL]);
   return (
     <div className="districtInspection">
-      <canvas ref={ref} aria-label="Rotating district model" />
+      <canvas
+        key={forceWebGL ? "fallback" : "auto"}
+        ref={ref}
+        aria-label="Rotating district model"
+      />
       <small role="status">{status}</small>
       <button onClick={close}>Back to plans</button>
     </div>

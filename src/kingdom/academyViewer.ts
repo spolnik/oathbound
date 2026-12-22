@@ -12,6 +12,7 @@ export async function inspectAcademy(
   signal: AbortSignal,
   classic = false,
   lit = false,
+  recovery?: { forceWebGL: boolean; lost: () => void },
 ) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 60),
@@ -51,8 +52,15 @@ export async function inspectAcademy(
         dispose();
         return;
       }
-      const gpu = new WebGPURenderer(settings);
+      const gpu = new WebGPURenderer({
+        ...settings,
+        forceWebGL: recovery?.forceWebGL ?? false,
+      });
       renderer = gpu;
+      if (recovery)
+        gpu.onDeviceLost = () => {
+          if (!stopped && !signal.aborted) recovery.lost();
+        };
       await gpu.init();
     }
     if (signal.aborted) {
@@ -166,8 +174,11 @@ export async function inspectAcademy(
       if (!canvas.dataset.backend) canvas.dataset.backend = backend;
     }
     signal.addEventListener("abort", dispose, { once: true });
-    if (reduced)
-      canvas.addEventListener("pointermove", () => draw(start), { signal });
+    if (reduced) {
+      const redraw = () => draw(start);
+      canvas.addEventListener("pointermove", redraw, { signal });
+      document.addEventListener("visibilitychange", redraw, { signal });
+    }
     draw(start);
     return backend;
   } catch (error) {

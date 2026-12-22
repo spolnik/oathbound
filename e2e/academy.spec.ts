@@ -147,3 +147,74 @@ for (const fallback of [false, true])
       expect(errors).toEqual([]);
     },
   );
+
+test("Keep Thornwatch selected through graphics device loss", async ({
+  page,
+}) => {
+  test.setTimeout(55000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Simulate an unexpected device loss. Three ignores an intentional destroy().
+  await page.addInitScript(() => {
+    const proto = (window as Window & { GPUDevice?: { prototype: object } })
+      .GPUDevice?.prototype;
+    if (!proto) return;
+    const lost = Object.getOwnPropertyDescriptor(proto, "lost")?.get;
+    if (!lost) return;
+    Object.defineProperty(proto, "lost", {
+      configurable: true,
+      get() {
+        const interrupted = new Promise((resolve) => {
+          window.addEventListener(
+            "interrupt-preview",
+            () =>
+              resolve({
+                reason: "unknown",
+                message: "Lost during inspection",
+              }),
+            { once: true },
+          );
+        });
+        return Promise.race([lost.call(this), interrupted]);
+      },
+    });
+  });
+  const { book } = realm("elf");
+  await seedWorld(page, book);
+  for (const name of ["Kingdoms", "Resume · Day 1", "Castle"])
+    await page.getByRole("button", { name, exact: true }).first().click();
+  await page.locator(".districtInvite[data-compact=false]").click();
+  await page.getByRole("button", { name: /Warfare.*Thornwatch/ }).click();
+  await page.locator(".inspectAcademy").click();
+  const view = page.locator(".districtInspection canvas");
+  await expect(view).toHaveAttribute(
+    "data-backend",
+    /WebGPU|WebGL 2 fallback/,
+    { timeout: 15000 },
+  );
+  if ((await view.getAttribute("data-backend")) === "WebGPU") {
+    await page.screenshot({
+      path: ".cache/academy-before-device-loss.jpg",
+      quality: 95,
+    });
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("interrupt-preview")),
+    );
+    await expect(view).toHaveAttribute("data-backend", "WebGL 2 fallback", {
+      timeout: 15000,
+    });
+  }
+  await expect(page.locator(".districtInspection")).toContainText(
+    "Drag to rotate",
+  );
+  await page.screenshot({ path: ".cache/academy-recovered.jpg", quality: 95 });
+  await view.dispatchEvent("webglcontextlost");
+  await expect(page.locator(".districtInspection")).toContainText(
+    "3D unavailable",
+  );
+  await page.getByRole("button", { name: "Back to plans" }).click();
+  await expect(
+    page.getByRole("button", { name: "Build Thornwatch" }),
+  ).toBeEnabled();
+  expect(errors).toEqual([]);
+});
