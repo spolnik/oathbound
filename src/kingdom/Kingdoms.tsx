@@ -122,6 +122,7 @@ import {
   CrownPanel,
   PeaceConference,
 } from "./CrownPanel";
+import { CompareOutfits, PrepareCompany } from "./OutfitPanel";
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
@@ -1677,6 +1678,9 @@ export function Realm({
                       ))}
                     </div>
                     <Readiness w={w} side={0} team={save.team} />
+                    {!pending && !journey && !turn && !w.depths?.party && (
+                      <PrepareCompany save={save} update={update} />
+                    )}
                     {save.team.some((id) => wounded(w, 0, id)) && (
                       <p className="risk">
                         {penalty ||
@@ -1939,6 +1943,11 @@ function Scouting({
           ))}
         </tbody>
       </table>
+      <CompareOutfits
+        ours={w.sides[0].save}
+        rival={w.sides[1].save}
+        defenders={companyAt(w.sides[1], at)!.team}
+      />
       {rematch?.field && (
         <aside className="lastClash" aria-label="Previous clash">
           <b>
@@ -1983,7 +1992,7 @@ function Scouting({
               ? report.ours.hurt
                 ? "Rest the wounded or send a fresh company."
                 : report.ours.gear < report.theirs.gear
-                  ? "Fit spare gear in Knights before attacking."
+                  ? "Use Prepare company to fill empty slots before attacking."
                   : "Bring a second company within seven tiles for support."
               : "Skills, formation and nearby allies can turn the fight."}{" "}
         The winner takes all equipped gear.

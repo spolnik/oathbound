@@ -119,6 +119,12 @@ Choose a guarded site on the map, a trial or an unlocked gear hunt. Open **Battl
 
 Classic and Wars of Renown now share these rules with Grand and Epic. The smaller Renown rival sends healthy reserve companies on expeditions and advances on the capital once the road opens. See the [paired campaign runs](tactical-balance.md#classic-kingdoms-and-wars-of-renown) for pacing and chapter imbalances.
 
+### Prepare company
+
+On the map, open **Prepare company** below the active knights. Tap an item to inspect its rolls. Uncheck any knight or category you want to handle yourself. Free orders use spare equipment, unchosen specializations and available skill gems. They preserve worn gear and existing choices. Unbound weapons need a manual choice. Optional carving shows the two items and the exact gold and ore cost before you commit. To try it outside your campaign, choose **Challenge the court** in the [Wonders trial](http://localhost:5180/#wonders).
+
+Scout a visible rival company to compare paths, socketed gems and active rune links alongside the strength estimate. The estimate omits those effects, so review them before attacking. See [the matched campaign runs](tactical-balance.md#preparing-the-western-company) for how preparation changed the scripted western army's results.
+
 ## 30 · Tactical warfare
 
 - Deploy on 3D hex terrain in every realm. Support movement, height, sight lines, cover, facing, flanks, backstabs and destructible terrain. Give AI and player identical movement and reach rules.

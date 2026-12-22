@@ -180,7 +180,6 @@ test("Paused valley sleeps, redraws for zoom and resumes live animation", async 
   const count = () =>
     page.evaluate(() => (window as Window & { draws?: number }).draws ?? 0);
   await expect.poll(count).toBeGreaterThan(0);
-  await page.getByTitle("Pause map effects").click();
   async function settled() {
     await page.waitForTimeout(1800);
     const still = await count();
@@ -188,7 +187,16 @@ test("Paused valley sleeps, redraws for zoom and resumes live animation", async 
     expect(await count()).toBe(still);
     return still;
   }
+  const prepare = page.getByRole("button", { name: /Prepare company/ });
+  await prepare.click();
+  const behind = await settled();
+  await page.keyboard.press("Escape");
+  await expect.poll(count).toBeGreaterThan(behind);
+  await page.getByTitle("Pause map effects").click();
   const paused = await settled();
+  await prepare.click();
+  await page.keyboard.press("Escape");
+  expect(await settled()).toBe(paused);
   await map.press("+");
   await expect.poll(count).toBeGreaterThan(paused);
   const zoomed = await settled();

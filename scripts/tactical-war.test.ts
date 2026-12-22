@@ -22,6 +22,12 @@ import { landmarks, reputation, updateBorders } from "../src/kingdom/renown";
 import { selectArmy, armies } from "../src/kingdom/armies";
 import { construct, deepClaim } from "../src/kingdom/deepCourt";
 import { enterTrial } from "../src/kingdom/trials";
+import {
+  outfit,
+  freeOrders,
+  applyOutfit,
+  runeOffer,
+} from "../src/kingdom/outfit";
 import { knightLevel } from "../src/game";
 import { randomFor } from "../src/kingdom/land";
 import type { LiveBattle } from "../src/combat";
@@ -71,6 +77,28 @@ vi.mock("../src/combat", async (importOriginal) => {
   };
 });
 
+// Optional western strategy. Use the same free choices and rune quotes
+// shown in Prepare company. Budget for at most one paid link per day.
+function prepareWest(w: World) {
+  const save = w.sides[0].save,
+    orders = process.env.WAR_PREPARE;
+  if (orders !== "free" && orders !== "links") return;
+  const { next } = outfit(save);
+  if (orders === "links")
+    for (const id of next.team)
+      for (const pattern of next.runeBook ?? []) {
+        const offer = runeOffer(next, id, pattern);
+        if (
+          offer &&
+          next.gold - offer.gold >= 750 &&
+          (next.ore ?? 0) - offer.ore >= 12
+        ) {
+          applyOutfit(save, { ...freeOrders, rune: { id, pattern } });
+          return;
+        }
+      }
+  applyOutfit(save, freeOrders);
+}
 function west(w: World) {
   const p = w.sides[0],
     venues = landmarks(0);
@@ -176,6 +204,7 @@ function west(w: World) {
   return () => {
     selectArmy(w, 0, 0);
     govern(w, 0);
+    prepareWest(w);
     updateBorders(w, 0);
     for (let i = 0; i < 4; i++) construct(w, 0, i);
     if (deepClaim(w, 0)) return scores;
@@ -230,6 +259,7 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
                 JSON.stringify({
                   size,
                   seed,
+                  preparation: process.env.WAR_PREPARE ?? "none",
                   claimants: [...claimants],
                   wonderVictory: !!w.wonder?.complete,
                   chapter,

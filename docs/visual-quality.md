@@ -105,3 +105,9 @@ One paired local run. Each sample covers 2.5 seconds after 1.4 seconds of settli
 On the Performance preset at 390 × 844 in desktop Edge, the river view averaged 386,782 triangles with a 33.4 ms p95 interval. Pausing drew zero frames and resuming drew 75 over 2.5 seconds. A separate Balanced WebGPU vault check at 1366 × 840 returned 16.7 ms median and 16.8 ms p95 for both attacks, with 1,139 draws on the first breath hit and 1,210 on the inferno. Setup through first submission took 1,068 ms. The valley changes leave the vault renderer untouched.
 
 Check `tests/valleyVisibility.test.ts` for offscreen shadows and returning to a district. Run `npx playwright test e2e/valley3d.spec.ts` for pause, zoom, resume, travel, reduced motion and capital visits. Keep the existing lighting, shadows and camera framing when comparing a change. Check movement, memory and thermal throttling on a physical phone before increasing the default quality.
+
+### Map rendering behind dialogs
+
+The valley keeps its last frame when a native dialog opens outside the canvas. A march still finishes, and the renderer can refresh a resized canvas or load a late texture. Closing the dialog preserves manual pause and reduced motion.
+
+The profiler now opens **Prepare company** before zooming out. In a separate Balanced pass at 1366 × 840 the map went from 75 frames averaging 757,737 triangles each behind that dialog to zero draws over the same 2.5 seconds. The river stayed at 75 frames with a 33.5 ms p95 interval and the same 758,010 triangles per frame. The narrow Performance desktop pass at 390 × 844 also submitted zero frames behind the dialog and 75 after resuming. These checks cover only valley WebGL submissions. The browser continues to composite the interface.

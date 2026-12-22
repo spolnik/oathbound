@@ -1,0 +1,296 @@
+.warParty .outfitOpen {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: 8px;
+  gap: 7px;
+  min-height: 34px;
+  background: linear-gradient(90deg, #6e532444, #14202c);
+  color: #f3d9ac;
+  border: 1px solid #bf98554a;
+  font-size: 13px;
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+.outfitOpen span {
+  margin-left: auto;
+  color: #d0c4af;
+  font-size: 12px;
+}
+.warParty .outfitOpen:hover {
+  border-color: var(--gold);
+}
+.outfitPanel {
+  color: #f9eedb;
+  background: linear-gradient(155deg, #232c37, #0f1621 55%);
+  width: min(820px, 96vw);
+  max-height: 92dvh;
+  border: 1px solid #98763f;
+  box-shadow: 0 12px 84px #000b;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.outfitPanel[open] {
+  display: flex;
+  flex-direction: column;
+}
+.outfitPanel::backdrop {
+  background: #030911ce;
+  backdrop-filter: blur(4px);
+}
+.outfitPanel header,
+.outfitPanel footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 22px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.outfitPanel header {
+  background:
+    linear-gradient(90deg, #181e27, #151d27b0),
+    url(/book.webp) center 39% / cover;
+  border-bottom: 1px solid var(--border);
+}
+.outfitPanel header button {
+  padding: 10px;
+  color: var(--gold);
+}
+.outfitPanel small {
+  color: #deb97d;
+  font:
+    700 10px/1.35 Inter,
+    sans-serif;
+  letter-spacing: 1.55px;
+  text-transform: uppercase;
+}
+.outfitPanel h2,
+.outfitPanel h3 {
+  margin: 2px 0;
+  font:
+    600 24px/1.2 Cinzel,
+    serif;
+}
+.outfitPanel h3 {
+  font-size: 20px;
+}
+.outfitPanel p {
+  color: #c6c7c9;
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+  margin: 12px 0;
+}
+.outfitBody {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px;
+}
+.outfitFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.outfitFilters button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #546173;
+  border-radius: 4px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.outfitFilters i {
+  display: flex;
+  width: 14px;
+  height: 14px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  align-items: center;
+}
+.outfitFilters [aria-pressed="true"] {
+  color: #ffdc9c;
+  border-color: #967340;
+  background: #89602938;
+}
+.outfitMembers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(293px, 100%), 1fr));
+  gap: 10px;
+}
+.outfitMembers article {
+  background: linear-gradient(145deg, #293445a6, #0d131e);
+  border: 1px solid #69748255;
+  border-radius: 5px;
+  padding: 13px;
+}
+.outfitHero {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.outfitHero .face {
+  width: 62px;
+  height: 66px;
+  flex: none;
+}
+.outfitStats,
+.outfitGear {
+  display: flex;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  color: #94e6be;
+  font:
+    600 12px/1.4 Inter,
+    sans-serif;
+}
+.outfitGear {
+  margin-top: 10px;
+  gap: 4px;
+}
+.outfitGear .item {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  background: #0a101a;
+  border-radius: 3px;
+}
+.outfitGear .gearArt {
+  width: 100%;
+  height: 100%;
+}
+.outfitEffect {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font:
+    13px/1.45 Inter,
+    sans-serif;
+  color: #c5c8cd;
+  margin-top: 10px;
+}
+.outfitEffect svg {
+  flex: none;
+  color: #dfb978;
+  margin-top: 2px;
+}
+.outfitEffect b {
+  display: block;
+  color: #ecd1a3;
+  font-size: 13px;
+}
+.outfitRune {
+  padding: 12px 0 0;
+}
+.outfitRune label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #edce9c;
+}
+.outfitRune select {
+  flex: 1;
+  min-width: min(100%, 290px);
+  max-width: 100%;
+  font-size: 13px;
+}
+.outfitPanel footer {
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  background: #0c141f;
+}
+.outfitPanel footer small {
+  display: block;
+  margin-top: 5px;
+  letter-spacing: 0.5px;
+}
+.outfitPanel footer button {
+  font-size: 14px;
+  min-height: 43px;
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .outfitPanel header,
+  .outfitPanel footer {
+    padding: 12px;
+  }
+  .outfitPanel h2 {
+    font-size: 19px;
+  }
+  .outfitPanel footer button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .outfitBody {
+    padding: 0 12px;
+  }
+  .outfitFilters button {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+  .outfitMembers article {
+    padding: 10px;
+  }
+}
+
+.outfitMembers article {
+  position: relative;
+}
+.outfitMembers article[data-included="false"] {
+  background: #090f198c;
+}
+.outfitMembers article[data-included="false"] .outfitHero {
+  opacity: 0.64;
+}
+.outfitHero {
+  padding-right: 26px;
+}
+.outfitPanel .outfitInclude {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #736146;
+  color: #f8d08c;
+  border-radius: 4px;
+}
+.outfitPanel .outfitInclude[aria-pressed="true"] {
+  background: #54422f;
+  border-color: #bc955e;
+}
+.outfitDetail {
+  margin: 8px 0;
+  padding: 8px;
+  background: #0d131e;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #d6dbe4;
+}
+.outfitDetail b {
+  display: block;
+  color: #ffdea8;
+}
+.outfitGear button[aria-expanded="true"] {
+  outline: 1px solid #ffdea8;
+}
+
+.outfitCompare {
+  border-top: 1px solid #fff2;
+  margin-top: 8px;
+  padding: 4px 0 8px;
+}
+.outfitCompare span {
+  display: block;
+  color: #ccbea9;
+  font-size: 12px;
+  line-height: 1.45;
+}

@@ -94,6 +94,9 @@ try {
     };
   }
   const rows = [await sample("River")];
+  await page.getByRole("button", { name: /Prepare company/ }).click();
+  rows.push(await sample("Preparing company"));
+  await page.keyboard.press("Escape");
   await canvas.press("-");
   await canvas.press("-");
   rows.push(await sample("Overview"));

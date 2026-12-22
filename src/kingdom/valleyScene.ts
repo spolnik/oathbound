@@ -524,6 +524,8 @@ export function valleyScene(
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("webglcontextlost", failed);
+  // A live collection avoids a document-wide selector on every frame.
+  const dialogs = document.getElementsByTagName("dialog");
   let clock = 0,
     previous = 0,
     frame = 0,
@@ -540,6 +542,11 @@ export function valleyScene(
       return;
     const dt = clamp((now - previous) / 1000, 0, 0.1);
     previous = now;
+    // Leave the last frame behind modal panels. Still finish marches and
+    // refresh an invalidated canvas (resize, first paint or new textures).
+    if (!active && !dirty)
+      for (const dialog of dialogs)
+        if (dialog.open && !dialog.contains(canvas)) return;
     const playing = !reduced && !canvas.closest("[data-paused]");
     if (playing) clock += dt;
     const t = clock;

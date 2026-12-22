@@ -90,3 +90,21 @@ For the first three tactical seeds of each Renown chapter, changing rival priori
 The separate ladder check covered 1,200 encounters per map size across Renown, Grand and Epic. All 3,600 had boards and none reached a hold. Renown won 312 of 540 ordinary Tower fights, 26 of 60 mage encounters and 208 of 600 Arena bouts with the script's test companies.
 
 A separate regression pass with `npx vitest run scripts/tactical-war.test.ts -t "grand|epic"` used the default single pair per chapter. All 24 wars ended. The western script won one tactical war out of six on each map size. All 14,843 tactical battles had boards and none ended in a hold. These small samples check compatibility. More player strategies and house combinations are needed to judge the rival advantage.
+
+## Preparing the western company
+
+The western script already bought and equipped gear. In six Grand wars on Irongate it fought 225 field battles, averaging 28.5 items worn against 39.4. It entered fights with no paths or socketed gems, against an average of 2.1 specialized opponents and 3.7 gems. The winning side captures equipment, so some of the gear gap can be a consequence of earlier losses.
+
+**Prepare company** gives the player a preview before any change. The same planner can run once each day on the scripted west's main company after its usual purchases. Free preparation fills empty slots, paths and sockets. The links strategy also pays for up to one available link per day, keeping at least 750 gold and 12 ore. The rival and combat rules stay the same.
+
+| Western preparation | West wins | Rival wins | West field victories | West field defeats | Median end day |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Existing script | 1 | 11 | 75 | 362 | 95.5 |
+| Free | 5 | 7 | 168 | 273 | 93.5 |
+| Free plus optional carving | 4 | 8 | 295 | 261 | 93.5 |
+
+Each row covers the same six chapters on Irongate and Fairwater. Early results change the later fights and their frequency. The carving strategy won more field battles but one fewer war than free preparation. This small scripted sample cannot predict player win rates or establish that a specific purchase helps.
+
+Reproduce with `WAR_TACTICAL_ONLY=1`, `WAR_SAMPLES=1`, each of `WAR_MAP=Irongate` and `WAR_MAP=Fairwater`, and each of `WAR_PREPARE=none`, `free` and `links`. Run `npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept` for each combination.
+
+Shorter chapters still need review. In Classic II the west went from zero wins in ten to two in ten with free preparation. In Renown VI it went from zero in four to four in four, with field records of 5–199 and 110–11 respectively. Track recovery after the first lost company across more seeds before changing either chapter's difficulty.
