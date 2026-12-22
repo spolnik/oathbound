@@ -407,6 +407,9 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Sound · [Weapon sounds](docs/score.md#weapon-sounds) mix 60 layered cuts of swings, impacts, armor and falls, with separate fades at 1×, 2× and 4×. Verified recovery after a failed download, pause, music transitions, 871 tests, four browser scenarios and the production build (local commit `3ce8f31`).
 - [x] Lighting · Compared the 3D valley, castle, gate, battlefield, Rowan and Isolde. Added terrain shade, moving cloud shadows, warmer gates, reflections and self-shadowing on armor. Verified 871 tests, 16 browser scenarios and the production build. Grand loaded in 0.79 s at desktop size and 0.62 s with touch emulation, with 61 and 60 drawn frames respectively in two seconds. Physical phone performance remains untested (local commit `303aa45`).
 
+- [x] Phase 31 · [Travel guide and regional landmarks](docs/five-expansions.md#travel-guide) across six campaigns. Inspect the Tower, Arena, hunt sites and chapter objectives before committing to travel. Rebuilt both mounted standards and the cavalry escort. Grand opened in 0.91 s at desktop size and 0.58 s with touch emulation, with 61 and 60 draws in two seconds. Physical phone performance is unverified (local commit `60820c0`).
+- [x] Phase 34 · [Character dialogue](docs/combat.md#campaign-narration) uses 48 local voices. All 980 new takes decoded in Edge. Tested both pages in each of the six prologues, pause, replay, skip, mute, retry and slow downloads (local commit `60820c0`).
+- [x] Combat and gear · Directional falls, timed landing audio, decisive 1× Action camera shots and portrait-based loot comparisons. Checked static cameras, reduced motion, speed changes, multi-kills and ring assignments on desktop and phone layouts. Passed 879 unit tests and the production build (local commit `60820c0`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -415,7 +418,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
-- [ ] Phase 31 · Bring regional special sites to the 3D map. Test long marches, worksite progress and caravan arrivals across days.
+- [ ] Phase 31 · Test long marches, worksite progress and caravan arrivals across days. Move building management into the 3D capital.
 
 ## Next
 
