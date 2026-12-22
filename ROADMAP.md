@@ -382,6 +382,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · Attack directly on a 3D model, including during Move. Read ally and enemy health by color, check distances and tap a locked enemy for the reason and gold attack positions. Auto stages melee behind blocked passes. Verified 754 tests, 15 desktop and phone scenarios and the production build ([36e01a9](https://github.com/spolnik/oathbound/commit/36e01a9)).
 
+- [x] Phase 30 · [Gear hunts](docs/five-expansions.md#gear-hunts). Fight through both guard waves and the final chamber on hexes in Grand and Epic. Dodge Whiteout, Soul tithe and Crucible. Ashwing’s Vault inferno hits everyone every third breath. Verified the production build, 761 tests and eight browser scenarios including reward persistence. Auto won all 600 borrowed-party practice runs. All 519 infernos hit every survivor ([615f469](https://github.com/spolnik/oathbound/commit/615f469)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -389,13 +391,13 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Extend tactical movement through both guard waves and boss chambers in Grand and Epic gear hunts. Carry wounds, abilities and cooldowns across rooms. Give each equipment boss a distinct terrain hazard and telegraph.
+- [ ] Phase 30 · Extend hex tactics to the causeway. Let troops climb battlements or breach a working gate, use siege engines and protect archers. Verify both armies can win with manual orders and Auto.
 
 ## Next
 
 ### [Five expansions · rollout order](docs/five-expansions.md)
 
-- [ ] Phase 30 · Extend tactical battles to remaining modes. Add cavalry charges, reinforcements, interactive sieges and remaining boss encounters. Compare outcomes in full campaigns.
+- [ ] Phase 30 · Extend tactical battles to remaining modes. Add cavalry charges, reinforcements and remaining boss encounters. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item bases, affixes, equipped visuals, crafting, linked runes, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Build a continuous 3D world from terrain to towns with seasons, moving populations, destruction, trade and rebuilding.
 - [ ] Phase 32 · Create six civilizations with exclusive economies, research, armies, castles and victory goals. Enable victory for every AI court.
