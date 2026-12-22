@@ -499,7 +499,7 @@ export function battlefield(
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
   canvas.addEventListener("pointerleave", leave);
-  native?.prepare(scene, camera, display.mode);
+  native?.prepare(scene, camera, display.mode, floor?.chambers);
   const observer = new ResizeObserver(() => {
     resize();
     redraw?.();

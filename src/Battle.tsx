@@ -33,6 +33,7 @@ import { effects as labels, shieldHP } from "./status";
 import { SkillWheel, Casting } from "./SkillWheel";
 import { AutoBattle, type BattleControl } from "./AutoBattle";
 import { Face } from "./ui";
+import { dragonLighting } from "./graphics";
 import type { battlefield } from "./arena/battlefield";
 import { release, impact, groundContact, finishingBlow } from "./battleAudio";
 import {
@@ -136,7 +137,7 @@ export function Battle({
   title,
   chapter,
   control,
-  vaultGPU = false,
+  vaultGPU,
 }: Props) {
   const { frames, ids } = fight;
   const nameAt = (i: number) => fighterName(ids, i, fight.labels);
@@ -233,7 +234,17 @@ export function Battle({
   const [classic, switchView] = useState(false);
   const [unavailable, fail] = useState(false);
   const [retryGL, setRetryGL] = useState(false);
-  const native = vaultGPU && !retryGL;
+  // Keep the backend fixed while issuing orders, including if another tab
+  // changes preferences. The practice vault has its own explicit switch.
+  const [useDragonGPU] = useState(
+    () =>
+      vaultGPU ??
+      (fight.mode === "Dragon" &&
+        !!fight.vault &&
+        !!navigator.gpu &&
+        dragonLighting()),
+  );
+  const native = useDragonGPU && !retryGL;
   const [ready, setReady] = useState(false);
   const [attempt, retry] = useState(0);
   const [incomplete, missing] = useState(false);

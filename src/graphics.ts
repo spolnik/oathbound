@@ -65,3 +65,26 @@ export function shadowSize(mode: Preset, original: number) {
       ? Math.min(3072, original * 2)
       : original;
 }
+
+// Dragon lighting is independent of texture resolution. Opt in on this
+// device only. A blocked storage backend still allows a session preference.
+const dragonKey = "oathbound.dragonLighting";
+let temporaryDragon: boolean | undefined;
+export function dragonLighting() {
+  if (temporaryDragon !== undefined) return temporaryDragon;
+  try {
+    return localStorage.getItem(dragonKey) === "webgpu";
+  } catch {
+    return false;
+  }
+}
+export function chooseDragonLighting(enabled: boolean) {
+  try {
+    localStorage.setItem(dragonKey, enabled ? "webgpu" : "webgl");
+    temporaryDragon = undefined;
+    return true;
+  } catch {
+    temporaryDragon = enabled;
+    return false;
+  }
+}

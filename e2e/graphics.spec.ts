@@ -166,3 +166,44 @@ test("graphics stay selectable when the preview cannot load", async ({
   await button(page, "Done").click();
   await expect(button(page, "Begin the King’s Road")).toBeVisible();
 });
+
+test("The dragon lighting preference persists separately and reports when WebGPU is missing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const field = page.getByRole("checkbox", {
+    name: /WebGPU lighting for dragon battles/,
+  });
+  await button(page, "Graphics").click();
+  await expect(field).not.toBeChecked();
+  const supported = await page.evaluate(() => !!navigator.gpu);
+  if (supported) {
+    await field.check();
+    await button(page, "Performance").click();
+    await page.screenshot({ path: ".cache/dragon-setting.jpg", quality: 94 });
+    await button(page, "Done").click();
+    await page.reload();
+    await button(page, "Graphics").click();
+    await expect(field).toBeChecked();
+    await expect(button(page, "Performance")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await field.uncheck();
+    await button(page, "Done").click();
+    await page.reload();
+    await button(page, "Graphics").click();
+    await expect(field).not.toBeChecked();
+  }
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "gpu", { value: undefined }),
+  );
+  await page.reload();
+  await button(page, "Graphics").click();
+  await expect(field).toBeDisabled();
+  await expect(
+    page.getByText("This browser currently uses WebGL 2."),
+  ).toBeVisible();
+  await button(page, "Done").click();
+});

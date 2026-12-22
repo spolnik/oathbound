@@ -21,6 +21,7 @@ import {
   huntTrial,
 } from "./trialParty";
 import { Battle } from "./Battle";
+import { dragonLighting } from "./graphics";
 import { InspectTreasure, Turntable } from "./Hoard";
 import {
   rarity,
@@ -132,7 +133,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     field = ashes || mounted || siege || ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
-  const [native, setNative] = useState(false);
+  const [native, setNative] = useState(dragonLighting);
   const vaultLighting = !hunt && !field && !!navigator.gpu;
   const [ended, finish] = useState(false);
   const [targets, select] = useState<Record<number, TreasureKey>>({

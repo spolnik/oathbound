@@ -20,7 +20,7 @@ Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, ho
 
 ### Dragon fire
 
-To try [native WebGPU lighting](visual-quality.md#native-webgpu-trial), open [Ashwing’s vault](http://localhost:5180/#ashwing), check **WebGPU lighting** and choose **Enter the vault**. The box appears in browsers that expose WebGPU. The borrowed party and fight rules stay the same. Campaigns still use WebGL 2.
+To try [native WebGPU lighting](visual-quality.md#native-webgpu-trial), open [Ashwing’s vault](http://localhost:5180/#ashwing), check **WebGPU lighting** and choose **Enter the vault**. The box appears in browsers that expose WebGPU. The borrowed party and fight rules stay the same. For real hunts, open **Graphics → WebGPU lighting for dragon battles** before entering a lair. This device setting applies to Kingdoms and Adventure. The trial starts with the same preference and lets you change it just for practice. WebGL 2 stays the default. See [dragon lighting and performance](visual-quality.md#dragon-lighting-in-kingdoms-and-adventure) for timing, recovery and hardware limitations.
 
 In [Ashwing’s vault](http://localhost:5180/#ashwing), watch the jaw brighten before the first strike. The lance of fire leaves the moving jaw and reaches the marked ground at impact. A lower flame stays on burning oil. Follow the red hexes and the forecast when planning movement. The direction of the flame is visual and does not change who takes damage.
 

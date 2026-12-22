@@ -488,6 +488,7 @@ export function fractureField(
         emissive: i % 4 ? 0x000000 : 0xda4100,
       }),
     );
+    if (!i) m.name = "basalt-chip";
     root.add(m);
     return m;
   });

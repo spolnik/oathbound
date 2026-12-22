@@ -1,7 +1,14 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Monitor, X } from "lucide-react";
-import { chooseGraphics, graphics, presets, type Preset } from "./graphics";
+import {
+  chooseDragonLighting,
+  dragonLighting,
+  chooseGraphics,
+  graphics,
+  presets,
+  type Preset,
+} from "./graphics";
 import { SignetPreview } from "./Hoard";
 import { ArtDownloads } from "./ArtDownloads";
 import { hosted } from "./artCache";
@@ -17,6 +24,8 @@ const notes = {
 export function DisplayOptions({ compact = false }: { compact?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, set] = useState<Preset>();
+  const [dragon, setDragon] = useState(false);
+  const [dragonSaved, saveDragon] = useState(true);
   const [saved, persist] = useState(true);
   return (
     <>
@@ -26,6 +35,7 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
         title="Graphics"
         onClick={() => {
           set(graphics());
+          setDragon(dragonLighting());
           ref.current!.showModal();
         }}
       >
@@ -82,10 +92,28 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
                   ))}
                 </div>
               </div>
+              <label className="dragonLighting">
+                <input
+                  type="checkbox"
+                  checked={dragon && !!navigator.gpu}
+                  disabled={!navigator.gpu}
+                  onChange={(event) => {
+                    const enabled = event.currentTarget.checked;
+                    setDragon(enabled);
+                    saveDragon(chooseDragonLighting(enabled));
+                  }}
+                />
+                <span>
+                  <strong>WebGPU lighting for dragon battles</strong>
+                  {navigator.gpu
+                    ? "Glowing fire, reflective armor and drifting embers in Kingdoms and Adventure. Falls back to WebGL 2 if needed."
+                    : "This browser currently uses WebGL 2."}
+                </span>
+              </label>
               {hosted && <ArtDownloads />}
               <div className="displayFooter">
                 <p role="status">
-                  {saved
+                  {saved && dragonSaved
                     ? "Saved in this browser."
                     : "Storage unavailable. Applies for this session."}{" "}
                   Changes apply when you open a scene.

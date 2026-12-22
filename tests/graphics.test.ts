@@ -3,6 +3,8 @@ import {
   budget,
   graphics,
   chooseGraphics,
+  chooseDragonLighting,
+  dragonLighting,
   presets,
   resolution,
   shadowSize,
@@ -68,4 +70,30 @@ test("burnishing applies to metallic plate, leaving skin and leather alone", () 
   m.name = "Spaulder";
   burnish(m);
   expect(m.onBeforeCompile).not.toBe(original);
+});
+
+test("Enhanced dragon lighting is opt-in and separate from quality, including session-only changes", () => {
+  const values = new Map([
+    ["oathbound.graphics", "Cinematic"],
+    ["oathbound.dragonLighting", "old"],
+  ]);
+  const storage = {
+    getItem: (key: string) => values.get(key),
+    setItem: (key: string, v: string) => values.set(key, v),
+  };
+  vi.stubGlobal("localStorage", storage);
+  expect(dragonLighting()).toBe(false);
+  expect(chooseDragonLighting(true)).toBe(true);
+  expect(dragonLighting()).toBe(true);
+  expect(graphics()).toBe("Cinematic");
+  vi.stubGlobal("localStorage", {
+    setItem() {
+      throw Error("blocked");
+    },
+  });
+  expect(chooseDragonLighting(false)).toBe(false);
+  vi.stubGlobal("localStorage", storage);
+  expect(dragonLighting()).toBe(false);
+  expect(chooseDragonLighting(false)).toBe(true);
+  expect(values.get("oathbound.dragonLighting")).toBe("webgl");
 });

@@ -1,6 +1,9 @@
 import * as T from "three/webgpu";
 import {
   attribute,
+  bumpMap,
+  positionView,
+  positionWorld,
   cameraProjectionMatrix,
   modelViewMatrix,
   screenSize,
@@ -45,6 +48,23 @@ function effect(source: T.ShaderMaterial) {
   );
   const q = uv();
   switch (source.name) {
+    case "royal-veil": {
+      const phase = uniform(0).onRenderUpdate(() => u.phase.value);
+      const alpha = uniform(0).onRenderUpdate(() => u.alpha.value);
+      const edge = normalView.dot(positionView.normalize()).abs().oneMinus();
+      const band = positionWorld.y.sub(phase.mul(3)).abs().mul(-5).exp();
+      const fire = edge.pow(2).add(band.mul(0.45));
+      node.depthWrite = true;
+      node.colorNode = mix(
+        vec3(0.12, 0.026, 0.008),
+        vec3(1, 0.64, 0.15),
+        fire.mul(1.6).min(1),
+      );
+      node.opacityNode = alpha
+        .mul(positionWorld.y.mul(1.35).clamp(0, 1))
+        .mul(fire.mul(0.32).add(0.68));
+      break;
+    }
     case "aegis":
       node.colorNode = vec3(0.11, 0.76, 1);
       node.opacityNode = normalView.z
@@ -128,7 +148,11 @@ function effect(source: T.ShaderMaterial) {
   return node;
 }
 
-function embers(seconds: ReturnType<typeof clock>, cinematic: boolean) {
+function embers(
+  seconds: ReturnType<typeof clock>,
+  cinematic: boolean,
+  dark: boolean,
+) {
   const m = new T.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
@@ -149,7 +173,9 @@ function embers(seconds: ReturnType<typeof clock>, cinematic: boolean) {
     .add(age.mul(6).add(h.mul(8)).sin().mul(0.53));
   const size = h.mul(0.038).add(0.029);
   m.positionNode = positionLocal.mul(size).add(vec3(x, age.mul(6), z));
-  m.colorNode = mix(vec3(2, 0.13, 0.01), vec3(5, 1.4, 0.15), b);
+  m.colorNode = dark
+    ? mix(vec3(0.42, 0.12, 2), vec3(2.4, 0.82, 4.2), b)
+    : mix(vec3(2, 0.13, 0.01), vec3(5, 1.4, 0.15), b);
   m.opacityNode = age
     .mul(Math.PI)
     .sin()
@@ -168,11 +194,33 @@ function embers(seconds: ReturnType<typeof clock>, cinematic: boolean) {
   return dust;
 }
 const clock = () => uniform(0);
-function surface(m: T.MeshStandardMaterial, time: ReturnType<typeof clock>) {
+type Chambers = ReturnType<typeof import("./field").fieldFloor>["chambers"];
+function surface(
+  m: T.MeshStandardMaterial,
+  time: ReturnType<typeof clock>,
+  route?: Chambers,
+) {
   const layer = new T.MeshStandardNodeMaterial();
   T.MeshStandardMaterial.prototype.copy.call(layer, m);
   if (m.name === "battle-floor") {
-    const base = materialColor.rgb;
+    const dark = m.map?.name === "obsidian";
+    let base = materialColor.rgb;
+    if (route && m.map) {
+      // The ground follows the formation. Sample the three chambers in
+      // the same scrolling UV space on both sides of each threshold.
+      const axis = uniform(route.axis);
+      const at = uv().mul(uniform(m.map.repeat)).add(uniform(m.map.offset));
+      const distance = at.dot(axis);
+      const path = texture(route.approach, at).rgb;
+      const gate = texture(route.gate, at.sub(axis)).rgb;
+      let road = mix(path, gate, smoothstep(0.949, 1.051, distance));
+      if (dark) road = mix(road, road.bgr, vec3(0.55, 0.28, 1));
+      base = mix(road, base, smoothstep(1.949, 2.051, distance));
+      layer.normalNode = bumpMap(
+        base.dot(vec3(0.24, 0.62, 0.14)),
+        float(m.bumpScale),
+      );
+    }
     const edge = positionGeometry.xy.mul(vec2(0.9, 1.3)).length();
     const vein = smoothstep(0.04, 0.27, base.r.sub(base.b)).mul(
       smoothstep(0.055, 0.32, base.g),
@@ -183,10 +231,20 @@ function surface(m: T.MeshStandardMaterial, time: ReturnType<typeof clock>) {
       .sin()
       .mul(0.42)
       .add(1.54);
-    layer.emissiveNode = vec3(1, 0.14, 0.012)
-      .mul(lava)
-      .mul(pulse)
-      .add(vec3(0.18, 0.097, 0.022).mul(vein));
+    if (dark) {
+      const seam = smoothstep(0.029, 0.31, base.b.sub(base.r.max(base.g)));
+      const glow = time
+        .mul(1.9)
+        .add(positionGeometry.y)
+        .sin()
+        .mul(0.63)
+        .add(1.1);
+      layer.emissiveNode = vec3(0.55, 0.12, 1).mul(seam).mul(glow);
+    } else
+      layer.emissiveNode = vec3(1, 0.14, 0.012)
+        .mul(lava)
+        .mul(pulse)
+        .add(vec3(0.18, 0.097, 0.022).mul(vein));
     layer.roughnessNode = materialRoughness
       .sub(vein.mul(0.13))
       .clamp(0.47, 0.95);
@@ -194,6 +252,10 @@ function surface(m: T.MeshStandardMaterial, time: ReturnType<typeof clock>) {
     layer.colorNode = base
       .mul(smoothstep(3.2, 8.35, edge).mul(-0.34).add(0.63))
       .mul(smoothstep(7, 15, edge).mul(-0.85).add(1));
+  } else if (m.userData.obsidian && m.map) {
+    // Match the WebGL scale relief without reintroducing red pigment.
+    const relief = texture(m.map).rgb.dot(vec3(0.69, 0.24, 0.07));
+    layer.colorNode = uniform(m.color).mul(relief.mul(1.9).add(0.16));
   } else if (m.name === "cliff" && m.map) {
     const face = normalGeometry.abs().pow(4);
     const blend = face.div(face.x.add(face.y).add(face.z).max(0.001));
@@ -265,6 +327,7 @@ function sparkQuads(points: T.Points, m: T.PointsMaterial) {
   points.parent!.add(mesh);
   points.removeFromParent();
   return {
+    mesh,
     update() {
       mesh.visible = points.visible && points.geometry.drawRange.count > 0;
       if (!mesh.visible) return;
@@ -316,15 +379,32 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
   }
   return {
     renderer,
-    prepare(scene: T.Scene, camera: T.Camera, mode: Preset) {
+    prepare(scene: T.Scene, camera: T.Camera, mode: Preset, route?: Chambers) {
+      // Submit rare effect layouts once during first paint, in the real
+      // lighting and bloom pass. These probes are beyond the far plane and
+      // share the effect buffers, so they cannot appear or advance combat.
+      const probes = new T.Group();
+      probes.position.y = -1000;
+      function prime(mesh: T.Mesh) {
+        const sample = new T.Mesh(mesh.geometry, mesh.material);
+        sample.frustumCulled = false;
+        probes.add(sample);
+      }
       const layers = new Map<
         T.MeshStandardMaterial,
         T.MeshStandardNodeMaterial
       >();
+      const effects = new Map<T.ShaderMaterial, ReturnType<typeof effect>>();
+      let dark = false;
       let stream: T.Points | undefined;
       const sprites: T.Points<T.BufferGeometry, T.PointsMaterial>[] = [];
       scene.traverse((obj) => {
         if (!(obj instanceof T.Mesh || obj instanceof T.Points)) return;
+        if (
+          obj instanceof T.Mesh &&
+          (obj.name === "blade-trail" || obj.name === "basalt-chip")
+        )
+          prime(obj);
         const m = obj.material;
         if (obj instanceof T.Points && m instanceof T.PointsMaterial)
           sprites.push(obj as T.Points<T.BufferGeometry, T.PointsMaterial>);
@@ -333,15 +413,22 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
             stream = obj;
             return;
           }
-          obj.material = effect(m);
+          if (!effects.has(m)) effects.set(m, effect(m));
+          obj.material = effects.get(m)!;
+          if (m.name === "dragon-jet" && obj instanceof T.Mesh) {
+            obj.geometry.instanceCount = 1;
+            prime(obj);
+          }
           originals.add(m);
         } else if (
           m instanceof T.MeshStandardMaterial &&
           (m.name === "battle-floor" ||
             m.name === "cliff" ||
+            m.userData.obsidian ||
             /^(Plate|Cuirass|Honed|Gorget|Spaulder|Harness)/.test(m.name))
         ) {
-          if (!layers.has(m)) layers.set(m, surface(m, time));
+          if (m.userData.obsidian) dark = true;
+          if (!layers.has(m)) layers.set(m, surface(m, time, route));
           obj.material = layers.get(m)!;
           originals.add(m);
         }
@@ -352,8 +439,13 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
         stream.removeFromParent();
         stream.geometry.dispose();
         if (!Array.isArray(stream.material)) stream.material.dispose();
-        scene.add(embers(time, mode === "Cinematic"));
+        scene.add(embers(time, mode === "Cinematic", dark));
       }
+      for (const { mesh } of sparks) {
+        mesh.geometry.instanceCount = 1;
+        prime(mesh);
+      }
+      scene.add(probes);
       const pipeline = new T.RenderPipeline(renderer);
       const main = pass(scene, camera);
       const source = main.getTextureNode("output");
@@ -367,7 +459,11 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
       main.updateBeforeType = T.NodeUpdateType.RENDER;
       halo.updateBeforeType = T.NodeUpdateType.RENDER;
       pipeline.outputNode = vec4(source.rgb.add(halo.rgb), 1);
-      draw = () => pipeline.render();
+      draw = () => {
+        pipeline.render();
+        probes.removeFromParent();
+        draw = () => pipeline.render();
+      };
       release = () => {
         pipeline.dispose();
         halo.dispose();

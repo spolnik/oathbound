@@ -18,6 +18,7 @@ export function pyre(
   root.visible = false;
   const guard = awakened ? knight(root, 0) : undefined;
   const veil = new T.ShaderMaterial({
+    name: "royal-veil",
     transparent: true,
     depthWrite: true,
     uniforms: { phase: { value: 0 }, alpha: { value: 0 } },

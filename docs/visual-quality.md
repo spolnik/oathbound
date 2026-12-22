@@ -14,7 +14,7 @@ In one local Edge run with Thornwatch III the first submission took 68 ms for We
 
 In game, choose Castle → Academy district → a card → Inspect in 3D. Three.js loads the new renderer on demand. The inspection uses node materials, layered procedural mist, a warm gate, faction-colored roof light, 225 instanced motes and bloom. In browsers without WebGPU the same nodes run on the WebGL 2 backend. The illustrated cards remain available. If the WebGPU device is lost in the district viewer, the same inspection opens on a new WebGL 2 canvas with the lantern effects. A second loss leaves Back to plans available with the district still selected. Rotation restarts at the opening angle. Run `npx playwright test e2e/academy.spec.ts -g "device loss"` in WebGPU-capable Edge. The test simulates an unexpected loss through the device's loss promise and then a WebGL context loss. On WebGL-only browsers it checks the latter. This exercise cannot reproduce an actual driver failure.
 
-[Ashwing’s trial](#native-webgpu-trial) now offers native WebGPU. Other battles, the capital and the valley still use WebGL. Port each custom material and postprocessing effect separately. Compare the same camera and geometry with effects disabled first. See the [Three.js migration guide](https://threejs.org/manual/pages/webgpurenderer).
+[Ashwing’s trial](#native-webgpu-trial) and [campaign dragon fights](#dragon-lighting-in-kingdoms-and-adventure) offer native WebGPU. Other battles, the capital and the valley still use WebGL. Port each custom material and postprocessing effect separately. Compare the same camera and geometry with effects disabled first. See the [Three.js migration guide](https://threejs.org/manual/pages/webgpurenderer).
 
 | Requested visual | Current evidence | Next review |
 | --- | --- | --- |
@@ -87,6 +87,27 @@ Open [Ashwing’s vault](http://localhost:5180/#ashwing) and select **WebGPU lig
 One paired desktop run after preloading the assets. The timer includes renderer setup and the first submission. GPU completion, screen presentation and initial asset downloads fall outside that timer. The frame intervals include browser scheduling. Draw counts include shadows and postprocessing and have different costs on each backend. Both renderers also recorded 16.7 ms median intervals in a 390 × 844 desktop viewport on Performance. Physical phones, overdraw and sustained GPU load remain open.
 
 Run `npx playwright test e2e/vaultGPU.spec.ts` in WebGPU-capable Edge. The scenarios cover a manual move, an attack, Auto through the inferno and reward, a rematch, adapter failure and a simulated device loss with reduced motion. Recovery mounts a fresh WebGL 2 canvas and retains the spent move. Simulating the device loss promise cannot establish how a real driver crash behaves.
+
+## Dragon lighting in Kingdoms and Adventure
+
+Open **Graphics** and enable **WebGPU lighting for dragon battles**. The browser remembers this setting separately from the quality preset. Existing profiles start on WebGL 2. A missing adapter or lost WebGPU device switches the current battle to WebGL 2. Your party, turn, AP and drops remain under the same combat and save systems.
+
+The lair shares the vault’s lighting and fire. The floor blends the trail, Wyrm gate and lair using the formation’s actual travel distance and switches axis in portrait mode. Black Ashwing keeps the scale relief of the original WebGL material and has violet embers and glowing obsidian seams. The awakened amulet’s spectral guard uses a shared node material across the apparition.
+
+During the initial scene draw, the renderer also submits offscreen samples of the blade, rock, jet and spark effects to prepare their pipelines. Those samples share geometry with the real effects and leave the scene immediately. In desktop Edge traces, the first 12 seconds of Auto had four new render pipeline requests before this change and zero after. The isolated first submission on Balanced at 1366 × 840 changed from 1,026 to 1,050 ms in one comparison. Breath and Inferno still used 1,139 and 1,210 draw calls at impact.
+
+Run `node scripts/profile-ashwing.mjs Balanced 1366 840` on port 5181 for a full local WebGPU fight. The script starts at 4×, moves Rowan, uses Piercing Shot and records display frames with command submissions during Auto until the battle canvas leaves. The entry time includes the click, asset loading and waiting for the first move. For the narrow desktop viewport run `node scripts/profile-ashwing.mjs Performance 390 844`.
+
+| Desktop Edge | Click to first move | Auto time | Median interval | p95 | Longest gap | Gaps over 50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Balanced 1366 × 840 | 3,829 ms | 37.1 s | 16.7 ms | 16.8 ms | 100.1 ms | 1 |
+| Performance 390 × 844 | 2,614 ms | 36.9 s | 16.7 ms | 16.8 ms | 100.1 ms | 2 |
+
+Both samples reported zero new render pipelines during Auto. Scheduling gaps remain even without new pipeline requests. Fight length varies with combat rolls. Browser intervals do not establish GPU execution time or sustained phone performance.
+
+Append `--detail` to profile submissions separately from the timing run. One Balanced desktop run averaged 1,156 direct draws and 4,209,639 triangles per sampled frame, including shadow and postprocessing passes. There were no indirect draws. Requested WebGPU buffer sizes minus explicit destroys peaked at 41.7 MiB during entry and combat. This estimate excludes textures and driver allocations and can count buffers released without an explicit destroy. It cannot establish total memory use. Count the largest passes separately before changing geometry quality.
+
+Use `e2e/vaultCampaign.spec.ts` to check a Grand replay with both backends and simulated device loss at the second gate while carrying three relics. Check the saved hunt count, single reward and worn gear after reload. The Hard Adventure case in `e2e/hard.spec.ts` follows a narrow Performance run through the obsidian lair. Keep physical phone tests, real device interruption and additional equipment combinations on the release checklist.
 
 ## 3D valley performance
 

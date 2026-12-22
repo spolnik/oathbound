@@ -298,6 +298,8 @@ export function fieldFloor(
   };
   return {
     ice,
+    chambers:
+      approach && gate ? { approach, gate, axis: axis.value } : undefined,
     dispose() {
       ice?.dispose();
       approach?.dispose();

@@ -597,6 +597,7 @@ export function obsidian(root: T.Object3D) {
     if (!material) {
       material = original.clone();
       variants.set(original, material);
+      material.userData.obsidian = true;
       const horn = material.name === "WyrmHorn";
       const wing = material.name === "WyrmWing";
       material.color.set(horn ? 0xb8b3ab : wing ? 0x504460 : 0x3c4861);

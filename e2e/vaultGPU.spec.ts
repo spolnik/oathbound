@@ -1,3 +1,4 @@
+import { simulateVaultLoss } from "./interruptVault";
 import { test, expect, type Page } from "@playwright/test";
 
 function monitor(page: Page) {
@@ -90,32 +91,7 @@ test("Native vault · interrupted device keeps the knight and spent move", async
   const errors = monitor(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    const proto = (window as Window & { GPUDevice?: { prototype: object } })
-      .GPUDevice?.prototype;
-    if (!proto) return;
-    const lost = Object.getOwnPropertyDescriptor(proto, "lost")?.get;
-    if (!lost) return;
-    Object.defineProperty(proto, "lost", {
-      configurable: true,
-      get() {
-        return Promise.race([
-          lost.call(this),
-          new Promise((resolve) =>
-            window.addEventListener(
-              "interrupt-vault",
-              () =>
-                resolve({
-                  reason: "unknown",
-                  message: "Interrupted during a turn",
-                }),
-              { once: true },
-            ),
-          ),
-        ]);
-      },
-    });
-  });
+  await simulateVaultLoss(page);
   const canvas = await start(page);
   await page.getByRole("button", { name: /Move to D3/ }).click();
   const moved = page.getByRole("button", { name: "Moved", exact: true });

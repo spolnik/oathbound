@@ -1,72 +1,166 @@
 import { test, expect } from "@playwright/test";
+import { simulateVaultLoss } from "./interruptVault";
 import { seedWorld } from "./seedKingdom";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { emptyBook } from "../src/kingdom/world";
-import { xpAtLevel } from "../src/game";
+import { makeTreasure, xpAtLevel } from "../src/game";
 
-test("Grand dragon hunt · both gates, tactical wave and saved hoard", async ({
-  page,
-}) => {
-  test.setTimeout(155000);
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  const w = newCampaign(0, "grand", false, "Ember"),
-    lord = w.sides[0],
-    s = lord.save;
-  for (const id of s.team) s.xp[id] = xpAtLevel(s, 45);
-  const at = w.map.findIndex((v) => v.kind === "D");
-  lord.firstClears = [at];
-  lord.moves = 0;
-  const book = emptyBook();
-  book.games[0] = w;
-  book.last = 0;
-  await seedWorld(page, book);
-  await page.reload();
-  const go = async () =>
-    await page
-      .getByRole("button", { name: /^Continue ·/ })
-      .first()
-      .click();
-  await go();
-  await page.getByRole("button", { name: /Gear hunts · 1 of 1/ }).click();
-  await page
-    .getByRole("button", { name: "Replay · 1 AP · 0 MP" })
-    .first()
-    .click();
-  const speed = page.getByTitle("Battle speed");
-  await speed.click();
-  await speed.click();
-  const field = page.locator("canvas[data-auto]");
-  for (const wave of ["1", "2", "3"])
-    await expect(field).toHaveAttribute("data-wave", wave, { timeout: 35000 });
-  await expect(page.locator(".arena.inVault")).toBeVisible();
-  await expect(page.locator(".result")).toContainText("Victory", {
-    timeout: 50000,
-  });
-  await expect(
-    page
-      .getByRole("dialog", { name: "Battle results" })
-      .getByRole("heading", { name: "Cinder Signet", exact: true })
-      .first(),
-  ).toBeVisible();
-  await expect(
-    page.locator(".vaultDrop canvas[data-model=signet]"),
-  ).toBeVisible();
-  await expect(
-    page.locator(".vaultDrop canvas[data-model=signet]"),
-  ).toHaveAttribute("data-reveal", "ready", { timeout: 12000 });
-  await page.screenshot({ path: ".cache/vault-real.jpg" });
-  await page.getByRole("button", { name: "Return to map" }).click();
-  await page.reload();
-  await go();
-  await expect(
-    page.getByRole("button", { name: /Gear hunts · 0 of 1/ }),
-  ).toBeVisible();
-  expect(errors).toEqual([]);
-});
+for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
+  test(
+    backend + " Grand dragon hunt · both gates, tactical wave and saved hoard",
+    async ({ page }) => {
+      test.setTimeout(155000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (
+          m.type() === "error" ||
+          /invalid (shader|bind)|draw failed|error while parsing|validation error|THREE\..*(not compatible|not found|unsupported)/i.test(
+            m.text(),
+          )
+        )
+          errors.push(m.text().slice(0, 200));
+      });
+      const w = newCampaign(0, "grand", false, "Ember"),
+        lord = w.sides[0],
+        s = lord.save;
+      for (const id of s.team) s.xp[id] = xpAtLevel(s, 45);
+      if (backend === "Interrupted WebGPU") {
+        for (const key of ["ashes", "coalheart", "signet"] as const) {
+          const gear = makeTreasure(key, 4, () => 0.5);
+          gear.owner = key === "signet" ? s.team[1] : s.team[0];
+          gear.plus = 16;
+          s.gear = s.gear.filter(
+            (g) => g.owner !== gear.owner || g.slot !== gear.slot,
+          );
+          s.gear.push(gear);
+        }
+      }
+      const at = w.map.findIndex((v) => v.kind === "D");
+      lord.firstClears = [at];
+      lord.moves = 0;
+      const book = emptyBook();
+      book.games[0] = w;
+      book.last = 0;
+      await seedWorld(page, book);
+      if (backend === "Interrupted WebGPU") await simulateVaultLoss(page);
+      if (backend !== "WebGL 2") {
+        test.skip(
+          !(await page.evaluate(() => !!navigator.gpu)),
+          "WebGPU unavailable",
+        );
+        await page
+          .getByRole("button", { name: "Graphics", exact: true })
+          .click();
+        const lighting = page.getByRole("checkbox", {
+          name: /WebGPU lighting for dragon battles/,
+        });
+        await expect(lighting).not.toBeChecked();
+        await lighting.check();
+        await page.getByRole("button", { name: "Done", exact: true }).click();
+      }
+      await page.reload();
+      const go = async () =>
+        await page
+          .getByRole("button", { name: /^Continue ·/ })
+          .first()
+          .click();
+      await go();
+      await page.getByRole("button", { name: /Gear hunts · 1 of 1/ }).click();
+      await page
+        .getByRole("button", { name: "Replay · 1 AP · 0 MP" })
+        .first()
+        .click();
+      const speed = page.getByTitle("Battle speed");
+      await speed.click();
+      await speed.click();
+      const field = page.locator("canvas[data-auto]");
+      for (const wave of ["1", "2", "3"]) {
+        await expect(field).toHaveAttribute("data-wave", wave, {
+          timeout: 35000,
+        });
+        const recover = backend === "Interrupted WebGPU";
+        await expect(field).toHaveAttribute(
+          "data-backend",
+          recover ? (wave === "3" ? "WebGL 2" : "WebGPU") : backend,
+        );
+        if (recover && wave === "2") {
+          await page.evaluate(() =>
+            window.dispatchEvent(new Event("interrupt-vault")),
+          );
+          await expect(field).toHaveAttribute("data-backend", "WebGL 2", {
+            timeout: 20000,
+          });
+          await expect(field).toHaveAttribute("data-wave", "2");
+        }
+        await expect(field).toHaveAttribute(
+          "data-surface",
+          ["trail", "wyrm", "ashwing"][Number(wave) - 1],
+          { timeout: 10000 },
+        );
+        if (backend === "WebGPU")
+          await page.screenshot({
+            path: ".cache/dragon-wave-" + wave + ".jpg",
+            quality: 94,
+          });
+      }
+      await expect(page.locator(".arena.inVault")).toBeVisible();
+      await expect(page.locator(".result")).toContainText("Victory", {
+        timeout: 50000,
+      });
+      // The interrupted party already owns the first two treasures.
+      const reward = backend === "Interrupted WebGPU" ? "reliquary" : "signet";
+      await expect(
+        page
+          .getByRole("dialog", { name: "Battle results" })
+          .getByRole("heading", {
+            name: reward === "signet" ? "Cinder Signet" : "Reliquary of Ash",
+            exact: true,
+          })
+          .first(),
+      ).toBeVisible();
+      await expect(
+        page.locator(".vaultDrop canvas[data-model=" + reward + "]"),
+      ).toBeVisible();
+      await expect(
+        page.locator(".vaultDrop canvas[data-model=" + reward + "]"),
+      ).toHaveAttribute("data-reveal", "ready", { timeout: 12000 });
+      await page.screenshot({ path: ".cache/vault-real-" + backend + ".jpg" });
+      await page.getByRole("button", { name: "Return to map" }).click();
+      await page.reload();
+      await go();
+      await expect(
+        page.getByRole("button", { name: /Gear hunts · 0 of 1/ }),
+      ).toBeVisible();
+      const saved = await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open("oathbound");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          return await new Promise<typeof s>((resolve, reject) => {
+            const record = db
+              .transaction("game")
+              .objectStore("game")
+              .get("kingdoms-v2");
+            record.onsuccess = () =>
+              resolve(record.result.data.games[0].sides[0].save);
+            record.onerror = () => reject(record.error);
+          });
+        } finally {
+          db.close();
+        }
+      });
+      expect(saved.hoard?.wins).toBe(1);
+      expect(saved.gear.filter((g) => g.treasure === reward)).toHaveLength(1);
+      if (backend === "Interrupted WebGPU")
+        expect(
+          saved.gear.filter((g) => g.treasure && g.owner !== null),
+        ).toHaveLength(3);
+      expect(errors).toEqual([]);
+    },
+  );
 test("Reduced motion and the portrait map keep tactical movement available", async ({
   page,
 }) => {

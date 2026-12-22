@@ -84,6 +84,8 @@ export function groundImpacts(
     }),
     homes.length,
   );
+  // Establish the colour attribute before the renderer caches the pipeline.
+  flash.setColorAt(0, new T.Color());
   flash.frustumCulled = false;
   const obj = new T.Object3D(),
     tint = new T.Color();
@@ -162,6 +164,7 @@ export function bladeTrail(scene: T.Scene) {
       blending: T.AdditiveBlending,
     }),
   );
+  trail.name = "blade-trail";
   scene.add(trail);
   return (
     p: number,

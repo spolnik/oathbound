@@ -303,3 +303,49 @@ test("Mage battle at 4× keeps the party steady through consecutive damage ticks
   expect(readout.count).toBeGreaterThan(0);
   expect(readout.worst).toBeLessThanOrEqual(2);
 });
+
+test("Black Ashwing uses WebGPU through the trail, gates and obsidian lair on a narrow screen", async ({
+  page,
+}) => {
+  test.setTimeout(155000);
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (
+      msg.type() === "error" ||
+      /invalid (shader|bind)|draw failed|error while parsing|validation error|THREE\..*(not compatible|not found|unsupported)/i.test(
+        msg.text(),
+      )
+    )
+      errors.push(msg.text().slice(0, 200));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem("oathbound.graphics", "Performance");
+    localStorage.setItem("oathbound.dragonLighting", "webgpu");
+    localStorage.setItem("oathbound.battleSpeed", "4");
+  });
+  await profile(page);
+  test.skip(
+    !(await page.evaluate(() => !!navigator.gpu)),
+    "WebGPU unavailable",
+  );
+  for (const name of ["Dungeons", "Dragon’s Lair", "Hard", "Begin battle"])
+    await page.getByRole("button", { name, exact: true }).click();
+  const field = page.locator(".arena canvas[data-backend=WebGPU]");
+  for (const surface of ["trail", "wyrm", "obsidian"]) {
+    await expect(field).toHaveAttribute("data-surface", surface, {
+      timeout: 45000,
+    });
+    await expect(field).toHaveAttribute("data-graphics", "Performance");
+    await page.waitForTimeout(800);
+    await page.screenshot({
+      path: ".cache/obsidian-" + surface + ".jpg",
+      quality: 94,
+    });
+  }
+  await expect(page.locator(".result h1")).toHaveText("Victory", {
+    timeout: 55000,
+  });
+  expect(errors).toEqual([]);
+});

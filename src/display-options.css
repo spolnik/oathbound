@@ -225,3 +225,30 @@
     height: 16dvh;
   }
 }
+
+.displayOptions .dragonLighting {
+  margin-top: 14px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 12px;
+  border: 1px solid #dcb87845;
+  background: #070d164f;
+  border-radius: 6px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c3c4cb;
+  cursor: pointer;
+}
+.dragonLighting input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}
+.dragonLighting strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f6debd;
+  font-size: 14px;
+}
