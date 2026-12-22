@@ -176,7 +176,7 @@ export function BattleEffects({
               return (
                 <article key={i}>
                   <div>
-                    <b>{fighterName(fight.ids, i)}</b>
+                    <b>{fighterName(fight.ids, i, fight.labels)}</b>
                     <span>
                       {state.hp[i]} / {fight.units[i].hp} HP
                     </span>

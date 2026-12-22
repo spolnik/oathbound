@@ -1492,6 +1492,7 @@ export function makeBattle(
       null,
       {
         skirmish: !!(w.grand && w.renown && e.kind !== 1),
+        vault: !!(w.grand && w.renown && e.kind === 1),
         foes: foes(w, challenge),
         lv: crisisLevel(w, e),
         boss: e.kind === 1,
@@ -1644,12 +1645,16 @@ export function makeBattle(
           type === "last" ||
           type === "gate")
       ),
-      vault: !!(
-        w.grand &&
-        w.renown &&
-        mode === "Dragon" &&
-        challenge.drake === undefined
-      ),
+      // Direct challenges have no approach waves, even at a lair.
+      vault: !!(w.grand && w.renown && lineup.length === 1 && lineup[0] === 16),
+      ...(challenge.drake !== undefined
+        ? {
+            drake: {
+              name: wings[challenge.drake].name,
+              black: challenge.drake === 1,
+            },
+          }
+        : {}),
       initialHealth: startingHealth(),
       tactics: prepare(w, ally, at, save.team, below),
       siege: below ? undefined : siegePlan(w, challenge, ally),

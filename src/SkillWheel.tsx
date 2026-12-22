@@ -89,6 +89,7 @@ function readiness(o: Turn["options"][number], i: number) {
           : "Ready · " + o.skill.cooldown + "-turn cooldown";
 }
 type Props = {
+  labels?: string[];
   ids: number[];
   id: number;
   turn: Turn;
@@ -108,6 +109,7 @@ type Press = {
   cancelled: boolean;
 };
 export function SkillWheel({
+  labels,
   ids,
   id,
   turn,
@@ -276,6 +278,7 @@ export function SkillWheel({
       )}
       {item && inspect !== undefined && (
         <SkillDescription
+          labels={labels}
           id={id}
           inspect={inspect}
           skill={item.skill}
@@ -295,6 +298,7 @@ export function SkillWheel({
 }
 
 function SkillDescription({
+  labels = names,
   id,
   skill,
   inspect,
@@ -304,6 +308,7 @@ function SkillDescription({
   events,
   units,
 }: {
+  labels?: string[];
   events?: Reaction[];
   units?: number[];
   targets?: number[];
@@ -353,7 +358,7 @@ function SkillDescription({
               {reactions[kind][0]} ·{" "}
               {events
                 .filter((e) => e.kind === kind)
-                .map((e) => names[units[e.origin]])
+                .map((e) => labels[units[e.origin]])
                 .join(", ")}
             </b>{" "}
             {reactions[kind][1]}
@@ -369,9 +374,9 @@ function SkillDescription({
                 : "In reach"}
           </small>
           {targets.map((j, i) => (
-            <i key={i} style={portrait(j)} role="img" aria-label={names[j]} />
+            <i key={i} style={portrait(j)} role="img" aria-label={labels[j]} />
           ))}
-          {targets.length === 1 && <span>{names[targets[0]]}</span>}
+          {targets.length === 1 && <span>{labels[targets[0]]}</span>}
         </div>
       )}
       <footer>
@@ -384,6 +389,7 @@ function SkillDescription({
 }
 
 export function Casting({
+  labels,
   targets,
   id,
   skill,
@@ -392,6 +398,7 @@ export function Casting({
   id: number;
   skill: Skill;
   targets: number[];
+  labels?: string[];
   onHold: (value: boolean) => void;
 }) {
   const index = kit(id)?.findIndex((s) => s.name === skill.name) ?? -1;
@@ -445,6 +452,7 @@ export function Casting({
       </button>
       {reading && (
         <SkillDescription
+          labels={labels}
           skill={skill}
           id={id}
           inspect={index}

@@ -11,11 +11,11 @@ const metrics = {
 };
 const keys = Object.keys(metrics) as (keyof Totals)[];
 const format = (n: number) => n.toLocaleString("en-US");
-export function fighterName(ids: number[], i: number) {
+export function fighterName(ids: number[], i: number, labels = names) {
   const id = ids[i];
   const count = ids.filter((n) => n === id).length;
   const ordinal = ids.slice(0, i + 1).filter((n) => n === id).length;
-  return names[id] + (count > 1 ? " " + ordinal : "");
+  return labels[id] + (count > 1 ? " " + ordinal : "");
 }
 export function sideTotal(
   totals: Totals[],
@@ -64,10 +64,10 @@ export function Report({ fight }: { fight: Fight }) {
               const value = totals[i][metric];
               return (
                 <div className="score" key={i}>
-                  <Face id={id} />
+                  <Face id={id} label={fight.labels?.[id]} black={fight.hard} />
                   <div>
                     <div className="scoreLabel">
-                      <span>{fighterName(ids, i)}</span>
+                      <span>{fighterName(ids, i, fight.labels)}</span>
                       <b>{format(value)}</b>
                     </div>
                     <div className="track">

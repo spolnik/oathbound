@@ -57,7 +57,7 @@ import {
   veyr,
   wyvern,
   affinity,
-  names,
+  names as rosterNames,
   roles,
   ranks,
   type Save,
@@ -73,7 +73,13 @@ import { type Skill } from "./abilities";
 import { hardTrial, encounter, depthRules, type Mode } from "./modes";
 export type Totals = { dealt: number; taken: number; healing: number };
 export const maxRounds = 40;
-export type Fight = { frames: Frame[]; ids: number[]; won: boolean };
+export type Fight = {
+  hard?: boolean;
+  labels?: string[];
+  frames: Frame[];
+  ids: number[];
+  won: boolean;
+};
 export type LiveBattle = ReturnType<typeof createBattle>;
 type Choice =
   | { walk: number }
@@ -158,6 +164,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  drake?: { name: string; black: boolean };
   hunt?: boolean;
   skirmish?: boolean;
   vault?: boolean;
@@ -182,6 +189,8 @@ export function createBattle(
   route = approach(mode) ?? null,
   field?: Field,
 ) {
+  const names = field?.drake ? rosterNames.slice() : rosterNames;
+  if (field?.drake) names[16] = field.drake.name;
   const { foes, lv, boss: isBoss } = field ?? encounter(save, mode, stage);
   const run = mode === "Expedition" ? save.run : undefined;
   if (
@@ -191,7 +200,12 @@ export function createBattle(
     throw Error("Choose a reachable encounter");
   const team = run?.team ?? save.team;
   const ids = [...team, ...(route?.guards ?? []), ...foes];
-  const deployment = field?.tactics ? setup(field.tactics, ids) : undefined;
+  // Solo dragons use vault hexes from the opening action. A formation
+  // objective and bonuses for invisible ranks do not apply on this board.
+  const deployment =
+    field?.tactics && !(field.vault && !route)
+      ? setup(field.tactics, ids)
+      : undefined;
   let shifted = 0;
   let wave = route ? 1 : undefined;
   const units = ids.map((id, i) => {
@@ -340,7 +354,7 @@ export function createBattle(
   const hunt = !!(field?.hunt && deployment && route);
   const floor =
     field?.vault && ids[boss] === 16 && boss === ids.length - 1
-      ? newVault(ids.length)
+      ? newVault(ids.length, field.drake?.black)
       : undefined;
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
   if (floor || (hunt && boss >= 0)) units[boss].speed = 1;
@@ -888,6 +902,7 @@ export function createBattle(
     if (hp[i] * 2 > units[i].hp) bonus *= 1 - marks[i].ward;
     if (
       !line &&
+      !ground &&
       deployment &&
       deployment.slots[i] >= 3 &&
       living(i < 4).some(
@@ -906,7 +921,7 @@ export function createBattle(
         power *
         (crit ? attacker.damage / 100 : 1) *
         bonus *
-        (deployment && !line
+        (deployment && !line && !ground
           ? strikeFactor(
               deployment.terrain,
               deployment.slots,
@@ -2016,6 +2031,7 @@ export function createBattle(
   return {
     frames,
     openingStep,
+    ...(field?.drake ? { labels: names } : {}),
     vault: !!floor,
     skirmish: !!line,
     route,

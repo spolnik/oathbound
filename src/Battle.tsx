@@ -132,6 +132,7 @@ export function Battle({
   control,
 }: Props) {
   const { frames, ids } = fight;
+  const nameAt = (i: number) => fighterName(ids, i, fight.labels);
   useEffect(() => {
     battleScore(true);
     return () => battleScore(false);
@@ -278,10 +279,10 @@ export function Battle({
     examining >= 4 && inspectable(examining) && !eligible(examining)
       ? !guide
         ? taunter !== undefined
-          ? "Taunt · Attack " + fighterName(ids, taunter)
+          ? "Taunt · Attack " + nameAt(taunter)
           : "Defeat the front line first"
         : guide.reason === "Taunted" && taunter !== undefined
-          ? "Taunt · Attack " + fighterName(ids, taunter)
+          ? "Taunt · Attack " + nameAt(taunter)
           : guide.reason + " · " + guide.away + " away"
       : undefined;
   const nextStep = guide?.tiles.length
@@ -487,8 +488,7 @@ export function Battle({
       <button
         className="pickTarget"
         aria-label={
-          (auto ? "Focus " : eligible(i) ? "Target " : "Inspect ") +
-          fighterName(ids, i)
+          (auto ? "Focus " : eligible(i) ? "Target " : "Inspect ") + nameAt(i)
         }
         aria-description={
           guides[i]
@@ -590,7 +590,7 @@ export function Battle({
                   aria-hidden="true"
                 />
               )}
-              <Face id={id} />
+              <Face id={id} label={fight.labels?.[id]} black={fight.hard} />
               <b
                 data-rank={
                   position
@@ -600,14 +600,14 @@ export function Battle({
                       : (slot < 3 ? "F" : "R") + ((slot % 3) + 1)
                 }
               >
-                {fighterName(ids, i)}
+                {nameAt(i)}
               </b>
               {effects(i)}
               <HealthBar
                 shield={shieldHP(state.statuses[i])}
                 hp={state.hp[i]}
                 max={fight.units[i].hp}
-                label={fighterName(ids, i)}
+                label={nameAt(i)}
               />
               <span className="liveDamage">
                 {state.totals[i].dealt.toLocaleString("en-US")} DMG
@@ -665,7 +665,12 @@ export function Battle({
                 {ids
                   .slice(start, start ? (fight.route ? 8 : undefined) : 4)
                   .map((id, i) => (
-                    <Face key={i} id={id} />
+                    <Face
+                      key={i}
+                      id={id}
+                      label={fight.labels?.[id]}
+                      black={fight.hard}
+                    />
                   ))}
               </div>
             ))}
@@ -741,8 +746,7 @@ export function Battle({
                 : "Objective " + state.goal.status.toLowerCase()
             : (state.goal.type === "Hold"
                 ? "Hold " + hexName(state.vault.line.objective!)
-                : "Defeat " + fighterName(ids, state.goal.target)) +
-              " by round 2"}
+                : "Defeat " + nameAt(state.goal.target)) + " by round 2"}
         </div>
       ) : (
         state.warning && (
@@ -755,14 +759,14 @@ export function Battle({
         {focused !== -1 ? (
           <button
             className="focusLock"
-            aria-label={"Clear focus on " + fighterName(ids, focused)}
+            aria-label={"Clear focus on " + nameAt(focused)}
             title="Clear focus"
             onClick={() => setFocus(-1)}
           >
             <Crosshair size={17} aria-hidden="true" />
             <span>
               <em>Focus · </em>
-              {fighterName(ids, focused)}
+              {nameAt(focused)}
             </span>
             <X size={15} aria-hidden="true" />
           </button>
@@ -835,7 +839,7 @@ export function Battle({
             {state.threats
               .map(
                 (t) =>
-                  fighterName(ids, t.actor) +
+                  nameAt(t.actor) +
                   " · " +
                   t.skill.name +
                   " · " +
@@ -956,10 +960,11 @@ export function Battle({
         <section className="orders commandHUD" aria-label="Battle commands">
           <div className="orderHeader">
             <small>Round {turn.round}</small>
-            <h2 aria-live="polite">{fighterName(ids, turn.actor)}</h2>
+            <h2 aria-live="polite">{nameAt(turn.actor)}</h2>
             {rangeLabel && <span className="rangeLabel">{rangeLabel}</span>}
           </div>
           <SkillWheel
+            labels={fight.labels}
             key={turn.actor + "-" + turn.round + "-" + step}
             turn={turn}
             ids={ids}
@@ -994,16 +999,12 @@ export function Battle({
                 guide ? (
                   nextStep
                 ) : (
-                  fighterName(ids, examining)
+                  nameAt(examining)
                 )
               ) : reactionHint && !moving ? (
                 <span className="reactionHint">{reactionHint}</span>
               ) : guide?.ready ? (
-                "Attack " +
-                fighterName(ids, examining) +
-                " · " +
-                guide.away +
-                " away"
+                "Attack " + nameAt(examining) + " · " + guide.away + " away"
               ) : moving ? (
                 option.targets.length ? (
                   "Tap a lit enemy or a hex"
@@ -1040,12 +1041,11 @@ export function Battle({
                   "Tap a foe to hit all"
                 )
               ) : eligible(hover) ? (
-                (option.skill.healing ? "Heal " : "Attack ") +
-                fighterName(ids, hover)
+                (option.skill.healing ? "Heal " : "Attack ") + nameAt(hover)
               ) : option.skill.healing ? (
                 "Tap a wounded ally"
               ) : turn.taunting.includes(option.targets[0]) ? (
-                "Taunt · Tap " + fighterName(ids, option.targets[0])
+                "Taunt · Tap " + nameAt(option.targets[0])
               ) : option.screened ? (
                 fight.skirmish ? (
                   "Tap a foe in reach"
@@ -1082,11 +1082,12 @@ export function Battle({
             {resolved === step &&
               !!frame.resisted.length &&
               " · Resisted by " +
-                frame.resisted.map((i) => fighterName(ids, i)).join(", ")}
+                frame.resisted.map((i) => nameAt(i)).join(", ")}
           </small>
           <div className="castLine">
             {frame.skill && frame.actor >= 0 && (
               <Casting
+                labels={fight.labels}
                 id={ids[frame.actor]}
                 skill={frame.skill}
                 targets={[

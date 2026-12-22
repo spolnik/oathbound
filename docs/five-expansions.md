@@ -10,7 +10,7 @@ Check legal paths, obstructions, damage, status interaction, cooldowns, boss pha
 
 ### Play the first encounter
 
-Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In Grand and Epic campaigns, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming story dragons and Adventure retain their own rules.
+Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In Grand and Epic campaigns, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming dragons in Grand and Epic start directly on the tactical board. Adventure retains its own rules.
 
 When **Move** glows, tap an outlined hex. You can move up to three spaces before taking one action. A star means the dragon is in attack range. An arrow marks high ground, worth 25% more strike damage. Hollow diamonds represent basalt cover, reducing damage from the dragon by 45%. A solid diamond marks oil. Red hexes show the next attack including oil splash. A shattered pillar can open a route while the slab beside it falls. Brace gives a shield worth 24% of maximum health and ends the turn.
 
@@ -44,7 +44,7 @@ Open [Stormford](http://localhost:5180/#ford). The borrowed company has a chance
 
 Matching splashes from the same cast count once per victim at their highest power. Different reactions can combine. Shields, interception and immortality still apply. The victim can resist a fresh Burn even when standing on oil that ignites. Ashwing's oil remains part of her locked forecast.
 
-Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Fortified towns and capital gates use the causeway. Roaming story dragons retain their own formations. Classic and Wars of Renown keep their existing deployment rules.
+Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Fortified towns and capital gates use the causeway. The ford crisis and roaming dragons go straight to the dragon board. Classic and Wars of Renown keep their existing deployment rules.
 
 Run `node scripts/field-balance.mjs 240` to compare identical seeds, levels, terrain and ungeared companies with and without hex rules. Across 240 paired midwar duels, the average length fell from 39.9 rounds to 15.9. The original formation reached the round limit 233 times. None of the 1,200 tactical encounters timed out. The practice ford was won by Auto on all 240 seeds. It teaches reactions and is easier than a geared rival. These are isolated encounters. A campaign pacing check still needs longer runs with recruits and gear.
 
@@ -59,6 +59,12 @@ Choose [Hunts](http://localhost:5180/#hunts) to try a borrowed party. In Grand a
 | Ancient Forge | Crucible burns a cross through the party | Dodge or hit the Titan three times before the first pulse. Later pulses use the vent gauge. |
 
 Each boss commits to the red area before the party acts. Shock delays release. A phase change cannot move the declared footprint. The next warning uses the new phase.
+
+### Roaming dragons
+
+In Grand and Epic, hunt Sarra or Orruk through **Dragon bonds** in Cinder Throne. Sarra fights amid two pillars. Orruk guards a wider spread of oil with a third pillar. Their third breath covers all 45 hexes. The hunt leaves the site's normal rewards, the weekly boss and attack points alone. Lair replays still include two guard waves.
+
+The weekly wandering Ashwing and **A dragon over the ford** also enter directly. A solo dragon has no formation objective. Shielding and cover still reduce damage. The Solar seal and crisis rewards keep their original conditions.
 
 ### The causeway
 

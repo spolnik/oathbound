@@ -51,10 +51,21 @@ export function RoleBadge({ id }: { id: number }) {
     </span>
   );
 }
-export function Face({ id, save }: { id: number; save?: Save }) {
+export function Face({
+  id,
+  save,
+  label,
+  black,
+}: {
+  id: number;
+  save?: Save;
+  label?: string;
+  black?: boolean;
+}) {
   return (
     <span
-      title={names[id]}
+      title={label ?? names[id]}
+      data-dragon={id === 16 ? (black ? "black" : "red") : undefined}
       className={"face " + (ranks[id] < 0 ? "enemyRank" : "r" + ranks[id])}
       style={portrait(id)}
     >

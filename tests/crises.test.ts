@@ -58,6 +58,11 @@ test.each(crises.map((_, i) => i))(
     expect(battleTitle(next, q)).toContain(crises[i].title);
     expect(foes(next, q)).toEqual(crises[i].foes);
     const fight = makeBattle(next, q, randomFor(15));
+    if (i === 1) {
+      expect(fight.vault).toBe(true);
+      expect(fight.route).toBeFalsy();
+      expect(fight.frames[0].vault?.danger.length).toBeGreaterThan(0);
+    }
     while (fight.turn) fight.advance();
     expect(fight.won).toBe(true);
     const prize = settle(next, fight);

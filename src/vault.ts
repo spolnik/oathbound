@@ -48,14 +48,21 @@ export type Vault = {
 };
 export const meleeRole = (role: string) =>
   role === "Guardian" || role === "Reaver";
-export function newVault(count: number): Vault {
+export function newVault(count: number, blackDrake?: boolean): Vault {
+  // The Cinder Throne drakes fight out in the field. Sarra shelters
+  // behind two pillars. Orruk leaves a wider trail of burning pitch.
+  const roaming = blackDrake !== undefined;
   const v: Vault = {
     positions: Array.from(
       { length: count },
       (_, i) => [12, 9, 30, 27][i] ?? (i === count - 1 ? roost : -1),
     ),
-    basalt: [4, 21, 40],
-    oil: [14, 32, 19],
+    basalt: roaming ? (blackDrake ? [4, 22, 40] : [13, 31]) : [4, 21, 40],
+    oil: roaming
+      ? blackDrake
+        ? [3, 14, 20, 32, 39]
+        : [3, 20, 39]
+      : [14, 32, 19],
     broken: [],
     blaze: [],
     danger: [],

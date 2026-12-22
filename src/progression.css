@@ -143,7 +143,7 @@ header nav button {
 .roleBadge.Dragon {
   background: #a63418;
 }
-.face[title="Ashwing"] {
+.face[data-dragon] {
   background-color: #300c0c;
 }
 .xpReport {
@@ -296,7 +296,8 @@ header nav button {
   font-variant-numeric: tabular-nums;
 }
 .blackDragon .huntArt,
-.blackDragon .face[title="Ashwing"],
+.blackDragon .face[data-dragon],
+.face[data-dragon="black"],
 .blackDragon .battleLoading {
   filter: grayscale(1) brightness(0.77) contrast(1.18) sepia(0.18)
     hue-rotate(174deg);
