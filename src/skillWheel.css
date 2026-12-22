@@ -367,6 +367,35 @@
   color: #e5e3db;
   font: 400 14px/1.5 Inter;
 }
+.skillRead .inspectTargets {
+  gap: 6px;
+  margin: 6px 0 11px;
+}
+.inspectTargets small {
+  margin-right: 5px;
+}
+.inspectTargets i[aria-label="Ashwing"] {
+  background-image: url(/ashwing-face.webp);
+  background-size: cover;
+}
+.inspectTargets i {
+  background-image: url(/knights.webp);
+  background-size: 400%;
+  width: 30px;
+  aspect-ratio: 1;
+  border: 1px solid #b78d56;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #030306;
+}
+.inspectTargets span {
+  font-size: 13px;
+  color: #ffe7bd;
+}
+@media (max-height: 610px) {
+  .skillRead .inspectTargets {
+    display: none;
+  }
+}
 .skillRead footer {
   display: flex;
   align-items: center;

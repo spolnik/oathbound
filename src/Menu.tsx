@@ -83,7 +83,9 @@ export function Menu({ initial }: { initial: Library }) {
     };
   }, [kingdoms, game]);
   const [practice, trySummons] = useState(false);
-  const [trial, showTrial] = useState(() => location.hash === "#ashwing");
+  const [trial, showTrial] = useState(() =>
+    ["#ashwing", "#skirmish"].includes(location.hash),
+  );
   const [gallery, browse] = useState(false);
   const [listing, list] = useState(false);
   const [busy, wait] = useState(false);
@@ -109,7 +111,7 @@ export function Menu({ initial }: { initial: Library }) {
     return (
       <VaultTrial
         leave={() => {
-          if (location.hash === "#ashwing")
+          if (["#ashwing", "#skirmish"].includes(location.hash))
             history.replaceState(null, "", location.pathname + location.search);
           showTrial(false);
         }}

@@ -29,23 +29,29 @@ export function VaultBoard({
   return (
     <div
       className={classic ? "hexFallback" : "hexMount"}
-      aria-label="Vault floor"
+      aria-label={board.line ? "Battlefield" : "Vault floor"}
       role="group"
     >
       {hexes.map((cell) => {
         const [x, z] = hexPoint(cell);
         const to = turn.moves?.includes(cell);
         if (!classic && !to) return null;
-        const red = board.danger.includes(cell);
-        const reach = reaches(cell, role),
+        const red = turn.threats?.includes(cell) ?? board.danger.includes(cell);
+        const reach = turn.firing?.includes(cell) ?? reaches(cell, role),
           oil = board.oil.includes(cell),
-          high = ridges.includes(cell),
+          high = (board.line?.heights ?? ridges).includes(cell),
           shelter = cover(board, cell);
-        const danger = red ? "Breath zone" : "Safe";
+        const danger = red
+          ? board.line
+            ? "Overwatch"
+            : "Breath zone"
+          : "Safe";
         const bonus = high
           ? "High ground · +25% damage"
           : shelter
-            ? "Cover · 45% less damage"
+            ? board.line
+              ? "Cover · 30% less ranged damage"
+              : "Cover · 45% less damage"
             : oil
               ? "Oil · ignites on contact"
               : "";
@@ -59,7 +65,7 @@ export function VaultBoard({
           .join(" · ");
         const unit = board.positions.indexOf(cell);
         const icon =
-          cell === roost
+          !board.line && cell === roost
             ? "♛"
             : unit >= 0
               ? ids[unit] === 16
@@ -69,19 +75,21 @@ export function VaultBoard({
                 ? "▲"
                 : board.broken.includes(cell)
                   ? "×"
-                  : distance(cell, roost) < 2
+                  : !board.line && distance(cell, roost) < 2
                     ? ""
                     : red
                       ? "!"
-                      : high
-                        ? "↑"
-                        : shelter
-                          ? "◇"
-                          : oil
-                            ? "◆"
-                            : reach
-                              ? "✦"
-                              : "•";
+                      : board.line && reach
+                        ? "✦"
+                        : high
+                          ? "↑"
+                          : shelter
+                            ? "◇"
+                            : oil
+                              ? "◆"
+                              : reach
+                                ? "✦"
+                                : "•";
         return (
           <button
             key={cell}
@@ -96,6 +104,8 @@ export function VaultBoard({
             data-danger={red}
             data-reach={reach}
             data-active={unit === turn.actor}
+            data-rival={!!board.line && unit >= 4}
+            data-watch={board.line?.watching[unit]}
             disabled={!to}
             title={label}
             aria-label={(to ? "Move to " : "") + label}

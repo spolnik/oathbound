@@ -16,6 +16,17 @@ When **Move** glows, tap an outlined hex. You can move up to three spaces before
 
 Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, holding the casting icon pauses playback until release.
 
+### Duel at the ridge
+
+Open [Field duel](http://localhost:5180/#skirmish) or switch trials in Ashwing's vault. Both companies use level 10 knights with 75% health and 128% attack to keep the practice fight short. The duel uses no campaign resources. In Grand and Epic campaigns, an encounter between the two field armies uses their actual equipment, level, formation and bonuses.
+
+Both companies can move three hexes before acting. Reaching an enemy's side ends movement. Melee needs adjacency. Ranged attacks reach five hexes or six from high ground, with rocks blocking line of sight. A star means at least one enemy will be in range. Hold a skill after moving to see who is in reach. Healing works across the field.
+
+- A chevron points along each unit's facing. Attacking from the side adds 20% damage. Attacking from behind adds 40%.
+- Cover beside a rock reduces ranged damage by 30%. A Guardian or escort directly between shooter and adjacent ally reduces the shot by 35%.
+- Watch gives the same shield as Brace and fires once at 80% of attack when an enemy moves into sight. Gold circles mark watchers. A red exclamation mark warns that the route crosses a watched cell.
+- Holding the marked cell or defeating the marked enemy by the end of round two earns two turns of Attack Up. Starting with round nine, both armies gain another 16% strike damage each round to end drawn-out fights between healers.
+
 ## 30 · Tactical warfare
 
 - Deploy on 3D hex terrain in every realm. Support movement, height, sight lines, cover, facing, flanks, backstabs and destructible terrain. Give AI and player identical movement and reach rules.

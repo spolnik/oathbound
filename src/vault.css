@@ -258,3 +258,38 @@
     animation: none;
   }
 }
+
+.ridgeGate {
+  background:
+    linear-gradient(90deg, #090e15f7 1%, #0d141bea 27%, #100e1133 75%),
+    linear-gradient(0deg, #0c1012, transparent 58%),
+    url("/wood.webp") center / cover;
+}
+.trialTabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.trialTabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #d9cebf;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #efcd8d44;
+  border-radius: 0;
+  padding: 9px 5px;
+}
+.trialTabs button[aria-pressed="true"] {
+  color: #ffda8f;
+  border-color: #ffc97c;
+  box-shadow: 0 10px 15px -13px #ffb643;
+}
+.hexFallback .hexTarget[data-rival="true"]:before {
+  background: #821b16;
+}
+.hexFallback .hexTarget[data-watch="true"] {
+  color: #ffd05c;
+  background: #ffd05c;
+}

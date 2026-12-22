@@ -1621,6 +1621,7 @@ export function makeBattle(
     mode,
     challenge.drake !== undefined ? null : undefined,
     {
+      skirmish: !!(w.grand && w.renown && duel && type === "field"),
       vault: !!(
         w.grand &&
         w.renown &&

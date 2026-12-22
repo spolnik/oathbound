@@ -1,3 +1,4 @@
+import { hexName } from "./vault";
 import { VaultBoard } from "./VaultBoard";
 import "./vault.css";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
@@ -445,17 +446,29 @@ export function Battle({
           const i = start + j;
           if (!present(i, frame.wave)) return null;
           const slot = (turn ? fight.deployment?.slots : state.slots)?.[i];
+          const hex = state.vault?.positions[i];
+          const position =
+            hex !== undefined && hex >= 0 ? hexName(hex) : undefined;
+          const watching = state.vault?.line?.watching[i];
           const markedGoal =
+            (!state.vault || !!state.vault.line) &&
             state.goal?.status === "Open" &&
             (state.goal.type === "Hold"
-              ? i < 4 && state.goal.target === slot
+              ? i < 4 &&
+                (state.vault?.line
+                  ? state.vault.line.objective === hex
+                  : state.goal.target === slot)
               : state.goal.target === i);
           return (
             <div
               key={i}
               data-position={slot}
               data-objective={markedGoal || undefined}
-              title={slot === undefined ? undefined : cells[slot]}
+              title={
+                watching
+                  ? "Overwatch · " + position
+                  : (position ?? (slot === undefined ? undefined : cells[slot]))
+              }
               className={
                 "fighter " +
                 (marked(i) ? "marked " : "") +
@@ -474,9 +487,11 @@ export function Battle({
               <Face id={id} />
               <b
                 data-rank={
-                  slot === undefined
-                    ? undefined
-                    : (slot < 3 ? "F" : "R") + ((slot % 3) + 1)
+                  position
+                    ? position + (watching ? " ◉" : "")
+                    : slot === undefined
+                      ? undefined
+                      : (slot < 3 ? "F" : "R") + ((slot % 3) + 1)
                 }
               >
                 {fighterName(ids, i)}
@@ -595,6 +610,18 @@ export function Battle({
           {!frame.advancing && state.furnace && (
             <VentGauge furnace={state.furnace} />
           )}
+        </div>
+      ) : state.vault?.line && state.goal ? (
+        <div className="prophecy" role="status">
+          {fight.deployment?.terrain} ·{" "}
+          {state.goal.status !== "Open"
+            ? state.round > 8
+              ? "Escalation · +" + (state.round - 8) * 16 + "% strike damage"
+              : "Objective " + state.goal.status.toLowerCase()
+            : (state.goal.type === "Hold"
+                ? "Hold " + hexName(state.vault.line.objective!)
+                : "Defeat " + fighterName(ids, state.goal.target)) +
+              " by round 2"}
         </div>
       ) : (
         state.warning && (
@@ -765,6 +792,7 @@ export function Battle({
           <SkillWheel
             key={turn.actor + "-" + turn.round + "-" + step}
             turn={turn}
+            ids={ids}
             id={ids[turn.actor]}
             moving={moving}
             selected={skillIndex}
@@ -794,7 +822,9 @@ export function Battle({
                       ? option.skill.healing
                         ? "Tap a wounded ally to heal all"
                         : option.screened
-                          ? "Tap a foe to strike the front line"
+                          ? fight.skirmish
+                            ? "Hit all foes in reach"
+                            : "Tap a foe to strike the front line"
                           : "Tap a foe to hit all"
                       : eligible(hover)
                         ? (option.skill.healing ? "Heal " : "Attack ") +
@@ -805,7 +835,9 @@ export function Battle({
                             ? "Taunt · Tap " +
                               fighterName(ids, option.targets[0])
                             : option.screened
-                              ? "Melee · Target the front line"
+                              ? fight.skirmish
+                                ? "Tap a foe in reach"
+                                : "Melee · Target the front line"
                               : classic
                                 ? "Tap an enemy portrait"
                                 : "Tap an enemy"}
@@ -813,7 +845,9 @@ export function Battle({
           </div>
           <div className="holdHint">
             {moving
-              ? "✦ In reach  ·  ↑ High ground  ·  ◇ Cover"
+              ? turn.threats?.length
+                ? "✦ In reach  ·  ! Overwatch"
+                : "✦ In reach  ·  ↑ High ground  ·  ◇ Cover"
               : "Hold a skill to inspect"}
           </div>
         </section>
@@ -831,6 +865,7 @@ export function Battle({
               <Casting
                 id={ids[frame.actor]}
                 skill={frame.skill}
+                targets={frame.affected.map((j) => ids[j])}
                 onHold={readSkill}
               />
             )}

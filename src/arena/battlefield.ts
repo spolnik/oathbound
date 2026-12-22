@@ -90,7 +90,10 @@ export function battlefield(
     );
   const camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 65);
   const map = haze();
-  const vault = fight.vault ? fractureField(scene, map, canvas) : undefined;
+  const vault =
+    fight.vault || fight.skirmish
+      ? fractureField(scene, map, canvas)
+      : undefined;
   const zone = fight.mode === "Dragon" ? 6 : chapter;
   canvas.dataset.arena =
     region >= 6
@@ -565,7 +568,9 @@ export function battlefield(
     aim
       .copy(dest)
       .addScaledVector(dir, fight.ids[target] === 16 ? -2.6 : -1.46);
-    if (multi) aim.copy(origin).multiplyScalar(0.22);
+    if (frame.vault?.line && !ranged)
+      aim.copy(origin).addScaledVector(dir, 0.19);
+    else if (multi && !frame.vault?.line) aim.copy(origin).multiplyScalar(0.22);
     const push = smooth((p - 0.07) / 0.36) * (1 - smooth((p - 0.61) / 0.36));
     const strike =
       smooth((p - 0.12) / 0.34) * (1 - smooth((p - impact) / 0.21));
@@ -727,11 +732,13 @@ export function battlefield(
       const shift = 0.22 * recoil + (blow !== undefined ? 0.29 * down : 0);
       pos.x += (shift * dx) / norm;
       pos.z += (shift * dz) / norm;
-      const facing = portrait
-        ? (side === 1 ? pi : 0) + homes[i].x * 0.095 * side
-        : side * pi * 0.5 +
-          homes[i].z * 0.062 * side -
-          (fight.ids[i] === 15 ? 0.64 : 0.17) * side;
+      const facing = frame.vault?.line
+        ? frame.vault.line.facing[i] + (portrait ? pi * 0.5 : 0)
+        : portrait
+          ? (side === 1 ? pi : 0) + homes[i].x * 0.095 * side
+          : side * pi * 0.5 +
+            homes[i].z * 0.062 * side -
+            (fight.ids[i] === 15 ? 0.64 : 0.17) * side;
       const incoming = Math.atan2(-dx, -dz) - facing;
       const turn = Math.atan2(dir.x, dir.z) - facing;
       const brace =

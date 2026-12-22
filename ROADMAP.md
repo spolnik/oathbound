@@ -371,15 +371,19 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 28 · Build six world events with competing decisions, map consequences and rival responses. Give named commanders memories, rivalries, growth, gear and rematches ([c1a9eef](https://github.com/spolnik/oathbound/commit/c1a9eef)).
 - [x] Phase 29 · Give every knight branching specializations and skill gem sockets. Add risky corruption, boss-exclusive drops, 30 awakenings, visible equipment evolution and effects. Verify manual, automatic and AI battles ([7ca1c54](https://github.com/spolnik/oathbound/commit/7ca1c54)).
 
+### [Tactical battles](docs/five-expansions.md)
+
+- [x] Phase 30 · Replace battle command boxes with [painted skill medals](docs/battle-icons.md), cooldowns and a hold-to-inspect overlay for pointer, touch and keyboard ([e570640](https://github.com/spolnik/oathbound/commit/e570640)).
+- [x] Phase 30 · Ashwing’s vault. Play a 3D hex battle with movement, terrain destruction, elemental reactions, telegraphed dragon phases and a treasure reveal. Verify the title trial and campaign rewards ([e570640](https://github.com/spolnik/oathbound/commit/e570640)).
+
+- [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
+- [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
+
 ## In progress
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Replace battle command boxes with [painted skill medals](docs/battle-icons.md), cooldowns and a hold-to-inspect overlay for pointer, touch and keyboard.
-- [ ] Phase 30 · Ashwing’s vault. Play a 3D hex battle with movement, terrain destruction, elemental reactions, telegraphed dragon phases and a treasure reveal. Verify the title trial and campaign rewards.
-
-- [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
-- [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
+- [ ] Phase 30 · Field battles with two mobile companies, hex range and line of sight, facing, flanks, overwatch, terrain, and AI orders.
 
 ## Next
 

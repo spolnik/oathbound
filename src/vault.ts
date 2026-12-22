@@ -15,10 +15,19 @@ export function distance(a: number, b: number) {
   const dx = col(a) - col(b) - Math.floor(row(a) / 2) + Math.floor(row(b) / 2);
   return Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy));
 }
-const neighbors = hexes.map((c) => hexes.filter((n) => distance(c, n) === 1));
+export const neighbors = hexes.map((c) =>
+  hexes.filter((n) => distance(c, n) === 1),
+);
 export const roost = 25;
 export const ridges = [2, 38, 11, 29];
+export type BattleLine = {
+  facing: number[];
+  watching: boolean[];
+  heights: number[];
+  objective?: number;
+};
 export type Vault = {
+  line?: BattleLine;
   positions: number[];
   basalt: number[];
   oil: number[];
@@ -73,16 +82,29 @@ function aimBreath(v: Vault, hp: number[], hot: boolean) {
   ].filter((x) => distance(x, roost) > 1);
 }
 export function blocked(v: Vault, c: number) {
-  return v.basalt.includes(c) || v.broken.includes(c) || distance(c, roost) < 2;
+  return (
+    v.basalt.includes(c) ||
+    v.broken.includes(c) ||
+    (!v.line && distance(c, roost) < 2)
+  );
 }
 export function paths(v: Vault, actor: number, hp: number[]) {
   if (!hp[actor]) return new Map<number, number[]>();
   const start = v.positions[actor];
   const routes = new Map<number, number[]>([[start, [start]]]);
   // Preserve fallen knights' cells so a revival never stacks two rigs.
-  const occupied = new Set(v.positions);
+  const occupied = new Set(v.positions.filter((_, i) => !v.line || hp[i]));
   for (const [at, path] of routes) {
     if (path.length > 3) continue;
+    // A unit can disengage, but cannot run through a defended line.
+    if (
+      v.line &&
+      at !== start &&
+      v.positions.some(
+        (c, i) => hp[i] && actor < 4 !== i < 4 && distance(c, at) === 1,
+      )
+    )
+      continue;
     for (const to of neighbors[at]) {
       if (
         !routes.has(to) &&
@@ -93,10 +115,11 @@ export function paths(v: Vault, actor: number, hp: number[]) {
         routes.set(to, [...path, to]);
     }
   }
-  routes.delete(start);
+  for (const cell of v.positions) routes.delete(cell);
   return routes;
 }
 export function cover(v: Vault, cell: number) {
+  if (v.line) return v.basalt.some((b) => distance(cell, b) === 1);
   return v.basalt.some((b) => distance(cell, b) === 1 && col(b) > col(cell));
 }
 export function reaches(cell: number, role: string) {

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import {
+  Eye,
   Footprints,
   Shield,
   Check,
@@ -7,7 +8,8 @@ import {
   Hourglass,
 } from "lucide-react";
 import { describe, kit, type Skill } from "./abilities";
-import { weaponFor } from "./game";
+import { portrait } from "./art";
+import { weaponFor, names } from "./game";
 import type { Turn } from "./combat";
 import { effects, type Effect } from "./status";
 import "./skillWheel.css";
@@ -86,6 +88,7 @@ function readiness(o: Turn["options"][number], i: number) {
           : "Ready · " + o.skill.cooldown + "-turn cooldown";
 }
 type Props = {
+  ids: number[];
   id: number;
   turn: Turn;
   selected: number;
@@ -104,6 +107,7 @@ type Press = {
   cancelled: boolean;
 };
 export function SkillWheel({
+  ids,
   id,
   turn,
   selected,
@@ -115,7 +119,9 @@ export function SkillWheel({
   const [inspect, show] = useState<number>();
   const press = useRef<Press | undefined>(undefined),
     suppress = useRef(false);
+  const dwell = useRef<number | undefined>(undefined);
   function close() {
+    clearTimeout(dwell.current);
     if (press.current) clearTimeout(press.current.timer);
     press.current = undefined;
     show(undefined);
@@ -125,12 +131,14 @@ export function SkillWheel({
     document.addEventListener("visibilitychange", close);
     return () => {
       if (press.current) clearTimeout(press.current.timer);
+      clearTimeout(dwell.current);
       window.removeEventListener("blur", close);
       document.removeEventListener("visibilitychange", close);
     };
   }, []);
   function start(i: number, key: number, x = 0, y = 0) {
     if (press.current) return;
+    clearTimeout(dwell.current);
     suppress.current = false;
     const timer = window.setTimeout(() => {
       if (!press.current || press.current.cancelled) return;
@@ -181,6 +189,15 @@ export function SkillWheel({
             aria-label={s.name + " " + note}
             aria-description={describe(s)}
             onContextMenu={(e) => e.preventDefault()}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== "mouse" || e.buttons || press.current)
+                return;
+              clearTimeout(dwell.current);
+              dwell.current = window.setTimeout(() => show(i), 550);
+            }}
+            onPointerLeave={() => {
+              if (!press.current) close();
+            }}
             onPointerDown={(e) => {
               if (!e.isPrimary || e.button !== 0) return;
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -244,11 +261,15 @@ export function SkillWheel({
         <button
           className="minorCommand"
           onClick={brace}
-          aria-label="Brace"
-          title="End turn with a 24% Shield"
+          aria-label={turn.watch ? "Overwatch" : "Brace"}
+          title={
+            turn.watch
+              ? "Gain a 24% Shield and fire on the first enemy moving into sight for 80% of ATK"
+              : "End turn with a 24% Shield"
+          }
         >
-          <Shield />
-          <em>Brace</em>
+          {turn.watch ? <Eye /> : <Shield />}
+          <em>{turn.watch ? "Watch" : "Brace"}</em>
         </button>
       )}
       {item && inspect !== undefined && (
@@ -256,6 +277,8 @@ export function SkillWheel({
           id={id}
           inspect={inspect}
           skill={item.skill}
+          targets={item.targets.map((j) => ids[j])}
+          screened={item.screened}
           status={
             item.remaining || !item.targets.length
               ? readiness(item, inspect)
@@ -272,7 +295,11 @@ function SkillDescription({
   skill,
   inspect,
   status,
+  targets,
+  screened,
 }: {
+  targets?: number[];
+  screened?: boolean;
   id: number;
   skill: Skill;
   inspect: number;
@@ -295,15 +322,36 @@ function SkillDescription({
                 ? "Whole party"
                 : "One ally"
               : skill.group
-                ? "All enemies"
+                ? screened
+                  ? "In reach"
+                  : "All enemies"
                 : "One enemy"}
           </small>
           <h3>{skill.name}</h3>
         </div>
       </div>
-      <p>{describe(skill)}</p>
+      <p>
+        {screened
+          ? describe(skill).replace("all enemies", "all enemies in reach")
+          : describe(skill)}
+      </p>
       {skill.burn && <p>{effects.burn.join(" · ")}</p>}
       {skill.poison && <p>{effects.poison.join(" · ")}</p>}
+      {!!targets?.length && (
+        <div className="inspectTargets">
+          <small>
+            {status === "Casting"
+              ? "Targets"
+              : skill.healing
+                ? "Allies"
+                : "In reach"}
+          </small>
+          {targets.map((j, i) => (
+            <i key={i} style={portrait(j)} role="img" aria-label={names[j]} />
+          ))}
+          {targets.length === 1 && <span>{names[targets[0]]}</span>}
+        </div>
+      )}
       <footer>
         <Hourglass size={14} />
         {skill.cooldown ? skill.cooldown + " turns" : "No cooldown"}
@@ -314,12 +362,14 @@ function SkillDescription({
 }
 
 export function Casting({
+  targets,
   id,
   skill,
   onHold,
 }: {
   id: number;
   skill: Skill;
+  targets: number[];
   onHold: (value: boolean) => void;
 }) {
   const index = kit(id)?.findIndex((s) => s.name === skill.name) ?? -1;
@@ -376,6 +426,7 @@ export function Casting({
           skill={skill}
           id={id}
           inspect={index}
+          targets={targets}
           status="Casting"
         />
       )}

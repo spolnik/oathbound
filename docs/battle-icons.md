@@ -2,7 +2,7 @@
 
 The 6 × 6 original atlas lives at `public/arts-of-war.png`. Read the tiles left to right from zero. The game places the gold bezel, selection, lock, socket and cooldown over each tile. Assign an emblem by the underlying action and keep that reference stable as the player adds a skill gem. Check the first and last icon of each row for bleed.
 
-Tap a medal to select the action and then tap a target. Hold for 320 ms to see power, effects, cooldown and availability. Release without selecting. This also works for an unavailable action. Keyboard players can focus a medal, hold Space to read and release, or press Enter to select. A drag away before the hold threshold cancels the gesture.
+Tap a medal to select the action and then tap a target. Hold for 320 ms or hover for 550 ms to see power, effects, cooldown, availability and portraits of eligible targets. During playback, hold the casting medal to pause on the affected units. Release without selecting. This also works for an unavailable action. Keyboard players can focus a medal, hold Space to read and release, or press Enter to select. A drag away before the hold threshold cancels the gesture.
 
 ## Generation prompt
 

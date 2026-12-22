@@ -1,5 +1,6 @@
 import {
   autoStep,
+  meleeRole,
   cover,
   hexName,
   newVault,
@@ -9,6 +10,14 @@ import {
   rupture,
   type Vault,
 } from "./vault";
+import {
+  bearing,
+  flank,
+  maneuver,
+  screened,
+  sight,
+  skirmish,
+} from "./skirmish";
 import { awakenedId } from "./awakening";
 import { heirlooms } from "./kingdom/heirlooms";
 import { combatKit } from "./builds";
@@ -70,6 +79,9 @@ type Option = {
   targets: number[];
 };
 export type Turn = {
+  watch?: boolean;
+  threats?: number[];
+  firing?: number[];
   moves?: number[];
   actor: number;
   round: number;
@@ -131,6 +143,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  skirmish?: boolean;
   vault?: boolean;
   venue?: number;
   // Health at the breach, indexed by battlefield slot (both companies can attack).
@@ -314,6 +327,17 @@ export function createBattle(
       : undefined;
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
   if (floor) units[boss].speed = 1;
+  const line =
+    field?.skirmish && !floor && deployment && ids.length <= 8 && !route
+      ? skirmish(deployment)
+      : undefined;
+  const canHit = (i: number, j: number, cell = line?.positions[i]) =>
+    !line || sight(line, cell!, line.positions[j], roles[ids[i]]);
+  function reachable(i: number, foes: number[]) {
+    return line
+      ? foes.filter((j) => canHit(i, j))
+      : inReach(ids[i], foes, deployment?.slots);
+  }
   let phase = 1,
     actions = 0,
     hits = 0;
@@ -563,10 +587,24 @@ export function createBattle(
     affected: number[],
     extra: Partial<Frame> = {},
   ) {
-    const ground = vault();
+    const ground = line ?? vault();
     frames.push({
       ...(ground
-        ? { vault: { ...ground, positions: ground.positions.slice() } }
+        ? {
+            vault: {
+              ...ground,
+              positions: ground.positions.slice(),
+              ...(line
+                ? {
+                    line: {
+                      ...line.line,
+                      watching: line.line.watching.slice(),
+                      facing: line.line.facing.slice(),
+                    },
+                  }
+                : {}),
+            },
+          }
         : {}),
       ...(deployment
         ? { slots: deployment.slots.slice(), goal: { ...deployment.goal } }
@@ -685,6 +723,7 @@ export function createBattle(
         poison: statuses[i].filter((s) => s.kind === "poison").length,
       });
       statuses[i] = [];
+      if (line) line.line.watching[i] = false;
       for (const side of [0, 1]) if (taunts[side] === i) taunts[side] = -1;
     } else if (hp[i] * 2 < units[i].hp) trigger(i, "wounded");
     return damage;
@@ -704,6 +743,37 @@ export function createBattle(
       if (source < 4 && ridges.includes(ground.positions[source])) {
         bonus *= 1.25;
         notices.add("High ground");
+      }
+    }
+    if (line) {
+      // Prevent late duels between surviving healers from lasting indefinitely.
+      if (round > 8) bonus *= 1 + (round - 8) * 0.16;
+      if (line.line.heights.includes(line.positions[source])) {
+        bonus *= 1.25;
+        notices.add("High ground");
+      }
+      const angle = flank(line, line.positions[source], i);
+      if (angle) {
+        bonus *= 1 + angle / 100;
+        notices.add(angle === 40 ? "Backstab +40%" : "Flank +20%");
+      }
+      if (!meleeRole(roles[ids[source]]) && cover(line, line.positions[i])) {
+        bonus *= 0.7;
+        notices.add("Cover");
+      }
+      if (
+        screened(
+          line,
+          source,
+          i,
+          (j) =>
+            !!hp[j] &&
+            !has(j, "freeze") &&
+            (roles[ids[j]] === "Guardian" || !!escorts[j]),
+        )
+      ) {
+        bonus *= 0.65;
+        notices.add("Shield wall");
       }
     }
     const shielded = has(i, "shield");
@@ -738,6 +808,7 @@ export function createBattle(
     if (hp[i] * 2 < units[i].hp) bonus *= 1 + marks[source].axe;
     if (hp[i] * 2 > units[i].hp) bonus *= 1 - marks[i].ward;
     if (
+      !line &&
       deployment &&
       deployment.slots[i] >= 3 &&
       living(i < 4).some(
@@ -756,7 +827,7 @@ export function createBattle(
         power *
         (crit ? attacker.damage / 100 : 1) *
         bonus *
-        (deployment
+        (deployment && !line
           ? strikeFactor(
               deployment.terrain,
               deployment.slots,
@@ -945,6 +1016,11 @@ export function createBattle(
     crits.clear();
     const pulse = actor === boss && !has(actor, "shock") && ++actions % 3 === 0;
     const id = ids[actor];
+    if (line && !skill.healing && affected.length)
+      line.line.facing[actor] = bearing(
+        line.positions[actor],
+        line.positions[affected[0]],
+      );
     if (pulse) {
       const vented = hits >= charge();
       const power =
@@ -967,7 +1043,7 @@ export function createBattle(
         ...(id === 16 ? { burn: 1 } : {}),
         ...(id === 65 ? { effect: "freeze" as Effect, duration: 1 } : {}),
       };
-      affected = inReach(id, living(actor >= 4), deployment?.slots);
+      affected = reachable(actor, living(actor >= 4));
       hits = 0;
     }
     const attack = actor === boss ? vault() : undefined;
@@ -1000,7 +1076,7 @@ export function createBattle(
     if (!skill.healing) {
       strikes[actor]++;
       if (strikes[actor] % 3 === 0 && invoke(actor, 1)) {
-        const foes = inReach(id, living(!allies), deployment?.slots);
+        const foes = reachable(actor, living(!allies));
         const order = [affected[0], ...foes.filter((i) => i !== affected[0])];
         volleyTargets = Array.from(
           { length: 5 },
@@ -1220,9 +1296,7 @@ export function createBattle(
         !has(defender, "counter") ||
         (attack &&
           !reaches(attack.positions[defender], roles[ids[defender]])) ||
-        !inReach(ids[defender], living(allies), deployment?.slots).includes(
-          actor,
-        )
+        !reachable(defender, living(allies)).includes(actor)
       )
         continue;
       const response = hp.map(() => 0);
@@ -1244,6 +1318,7 @@ export function createBattle(
       );
       const i = hp[target] ? target : living(!allies)[0];
       if (archer === undefined || i === undefined) break;
+      if (!canHit(archer, i)) continue;
       const change = hp.map(() => 0);
       change[i] = -strike(archer, i, 45);
       record(archer, names[1] + " · " + passives[1].name, change, [i]);
@@ -1310,7 +1385,12 @@ export function createBattle(
     if (!broken && !end) return;
     const held =
       goal.type === "Hold" &&
-      survivors.some((i) => slots[i] === goal.target && !has(i, "freeze"));
+      survivors.some(
+        (i) =>
+          (line
+            ? line.positions[i] === line.line.objective
+            : slots[i] === goal.target) && !has(i, "freeze"),
+      );
     const success = !!survivors.length && (held || broken);
     goal.status = success ? "Won" : "Lost";
     if (success) for (const i of survivors) addStatus(i, i, "might", 2);
@@ -1340,6 +1420,7 @@ export function createBattle(
         if (!hp[actor]) continue;
         const allied = actor < 4;
         if (!living(!allied).length) return allied;
+        if (line) line.line.watching[actor] = false;
         upkeep(actor);
         if (!hp[actor]) {
           if (!living(allied).length) return !allied;
@@ -1374,14 +1455,15 @@ export function createBattle(
           continue;
         }
         const exposed = living(!allied);
-        const chamber = allied ? vault() : undefined;
+        const chamber = line ?? (allied ? vault() : undefined);
         const role = roles[ids[actor]];
         const optionsAt = () => {
-          const targets = chamber
-            ? reaches(chamber.positions[actor], role)
-              ? exposed
-              : []
-            : inReach(ids[actor], exposed, deployment?.slots);
+          const targets =
+            chamber && !line
+              ? reaches(chamber.positions[actor], role)
+                ? exposed
+                : []
+              : reachable(actor, living(!allied));
           const shocked = has(actor, "shock");
           const friends = living(allied);
           const taunt = taunts[Number(!allied)];
@@ -1412,7 +1494,32 @@ export function createBattle(
         const afflicted = (i: number) =>
           statuses[i].some((s) => harmful.has(s.kind));
         const routes = chamber ? paths(chamber, actor, hp) : undefined;
+        const watch = !!line && !meleeRole(role) && !has(actor, "shock");
+        const watches = (cell: number) =>
+          !line
+            ? []
+            : living(!allied).filter(
+                (j) =>
+                  line.line.watching[j] &&
+                  !has(j, "shock") &&
+                  !has(j, "freeze") &&
+                  sight(line, line.positions[j], cell, roles[ids[j]]),
+              );
         const decision = (): Turn => ({
+          ...(line && routes
+            ? {
+                watch,
+                firing: [...routes.keys()].filter((c) =>
+                  exposed.some((j) => canHit(actor, j, c)),
+                ),
+                threats: [...routes.keys()].filter((c) =>
+                  routes
+                    .get(c)!
+                    .slice(1)
+                    .some((n) => watches(n).length),
+                ),
+              }
+            : {}),
           actor,
           round,
           options,
@@ -1430,18 +1537,51 @@ export function createBattle(
             order && "walk" in order
               ? order.walk
               : !order || "focus" in order
-                ? autoStep(chamber, actor, role, routes)
+                ? line
+                  ? maneuver(
+                      line,
+                      actor,
+                      role,
+                      routes,
+                      exposed,
+                      order && "focus" in order ? order.focus : undefined,
+                    )
+                  : autoStep(chamber, actor, role, routes)
                 : -1;
           const path = routes.get(cell);
           if (path) {
-            chamber.positions[actor] = cell;
-            record(
-              actor,
-              names[ids[actor]] + " · Move to " + hexName(cell),
-              hp.map(() => 0),
-              [],
-              { walk: path, tick: "passive" },
-            );
+            let start = 0;
+            for (let k = 1; k < path.length && hp[actor]; k++) {
+              const at = path[k],
+                ready = watches(at);
+              if (!ready.length && k !== path.length - 1) continue;
+              chamber.positions[actor] = at;
+              if (line) line.line.facing[actor] = bearing(path[k - 1], at);
+              record(
+                actor,
+                names[ids[actor]] + " · Move to " + hexName(at),
+                hp.map(() => 0),
+                [],
+                { walk: path.slice(start, k + 1), tick: "passive" },
+              );
+              start = k;
+              if (line)
+                for (const j of ready) {
+                  if (!hp[actor] || !hp[j]) break;
+                  line.line.watching[j] = false;
+                  line.line.facing[j] = bearing(line.positions[j], at);
+                  const change = hp.map(() => 0);
+                  change[actor] = -strike(j, actor, 80);
+                  record(j, names[ids[j]] + " · Overwatch", change, [actor], {
+                    counter: true,
+                  });
+                  aftermath();
+                  drain(j, -change[actor]);
+                }
+            }
+            if (!living(allied).length) return !allied;
+            if (!living(!allied).length) return allied;
+            if (!hp[actor]) continue;
             options = optionsAt();
             if (manual) order = yield { ...decision(), moves: [] };
           }
@@ -1451,9 +1591,12 @@ export function createBattle(
           ) {
             expire(actor, new Set(statuses[actor]));
             protect(actor, actor, 24, 1);
+            if (line && watch) line.line.watching[actor] = true;
             record(
               actor,
-              names[ids[actor]] + " · Brace · 24% Shield",
+              names[ids[actor]] +
+                (watch ? " · Overwatch" : " · Brace") +
+                " · 24% Shield",
               hp.map(() => 0),
               [actor],
               { tick: "passive" },
@@ -1496,7 +1639,7 @@ export function createBattle(
           available.find(
             (o) => o.skill.cooldown && !o.skill.effect && !o.skill.ignite,
           ) ??
-          options[0];
+          available[0];
         const choice = order && "skill" in order ? order : undefined;
         const option = choice ? options[choice.skill] : best;
         const { skill, targets: legal } = option;
@@ -1602,6 +1745,7 @@ export function createBattle(
     frames,
     openingStep,
     vault: !!floor,
+    skirmish: !!line,
     route,
     gear,
     spent,
@@ -1612,10 +1756,13 @@ export function createBattle(
     units,
     deployment,
     get canShift() {
-      return !!deployment && !pending.done && shifted !== round;
+      return (
+        !!deployment && !line && !vault() && !pending.done && shifted !== round
+      );
     },
     reposition(cell: number) {
-      if (!deployment || pending.done || shifted === round) return false;
+      if (!deployment || line || vault() || pending.done || shifted === round)
+        return false;
       const i = pending.value.actor,
         old = deployment.slots.slice(0, 4);
       const other = old.indexOf(cell);

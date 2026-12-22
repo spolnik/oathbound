@@ -17,7 +17,7 @@ export function place(v: T.Vector3, c: number, portrait: boolean) {
   return v.set(portrait ? z : x, 0, portrait ? -x : z);
 }
 
-// One decal for all runes. Redraw only when a new dragon forecast is issued.
+// Cache one decal per forecast or formation until the set of moves changes.
 function paint(
   ctx: CanvasRenderingContext2D,
   v: Vault,
@@ -29,11 +29,11 @@ function paint(
   ctx.translate(768, 384);
   ctx.scale(96, 96);
   for (const c of hexes) {
-    if (distance(c, roost) < 2) continue;
+    if (!v.line && distance(c, roost) < 2) continue;
     const [x, z] = hexPoint(c),
-      red = v.danger.includes(c),
+      red = v.danger.includes(c) || steps.get(c) === "!",
       hot = v.blaze.includes(c),
-      sun = ridges.includes(c),
+      sun = (v.line?.heights ?? ridges).includes(c),
       pit = v.broken.includes(c);
     ctx.save();
     ctx.translate(x, z);
@@ -114,6 +114,43 @@ function paint(
     ctx.font = "bold .4px Georgia";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    if (v.line) {
+      const i = v.positions.indexOf(c);
+      if (v.line.objective === c) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.68, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffe596";
+        ctx.lineWidth = 0.043;
+        ctx.stroke();
+      }
+      if (i >= 0) {
+        ctx.save();
+        ctx.rotate(-v.line.facing[i]);
+        const color = i < 4 ? "#83eeff" : "#ff8b67";
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.shadowColor = "#121017";
+        ctx.shadowBlur = 5;
+        ctx.lineWidth = 0.035;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.55, 0, Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-0.145, 0.5);
+        ctx.lineTo(0, 0.736);
+        ctx.lineTo(0.145, 0.5);
+        ctx.closePath();
+        ctx.fill();
+        if (v.line.watching[i]) {
+          ctx.strokeStyle = "#ffd36c";
+          ctx.lineWidth = 0.06;
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.625, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     if (portrait) ctx.rotate(Math.PI / 2);
     if (step) {
       ctx.font = "bold .44px Georgia";
@@ -166,7 +203,7 @@ export function fractureField(
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = 0.024;
   root.add(ground);
-  const pillars = [4, 21, 40].map((c) => {
+  const pillars = [4, 13, 21, 22, 31, 40].map((c) => {
     const f = new Forge();
     for (let j = 0; j < 7; j++) {
       const a = j * 1.047;
@@ -273,7 +310,7 @@ export function fractureField(
     const visible = hit && after < 0.52 && prev.vault ? prev.vault : v;
     const overlay = canvas.parentElement?.querySelector(".hexMount") ?? null;
     if (
-      last !== visible.danger ||
+      last !== (visible.line?.facing ?? visible.danger) ||
       overlay !== outline ||
       rotated !== portrait
     ) {
@@ -283,7 +320,7 @@ export function fractureField(
         .forEach((b) => steps.set(Number(b.dataset.cell), b.textContent ?? ""));
       paint(ctx, visible, steps, portrait);
       texture.needsUpdate = true;
-      last = visible.danger;
+      last = visible.line?.facing ?? visible.danger;
       outline = overlay;
       rotated = portrait;
     }
