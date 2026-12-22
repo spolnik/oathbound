@@ -41,12 +41,16 @@ import {
 import { knightLevel } from "../src/game";
 import { randomFor } from "../src/kingdom/land";
 import type { LiveBattle } from "../src/combat";
+import * as cavalry from "../src/cavalry";
 
 let tactical = true;
 let count = 0,
   turns = 0,
   rounds = 0,
   blocked = 0,
+  redirected = 0,
+  answered = 0,
+  restored = 0,
   charges = 0,
   relief = 0,
   boards = 0;
@@ -60,8 +64,12 @@ function observe() {
   if (end.held) blocked++;
   for (const frame of last.frames) {
     if (frame.ride) {
-      if (frame.ride.relief) relief++;
-      else charges++;
+      if (frame.ride.redirected) redirected++;
+      if (frame.change.some((n) => n !== 0)) answered++;
+      if (frame.ride.relief) {
+        relief++;
+        if (frame.change.some((n) => n > 0)) restored++;
+      } else charges++;
     }
     if (frame.skill) turns++;
   }
@@ -357,6 +365,13 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
             ? [true]
             : [false, true]) {
             count = turns = rounds = blocked = charges = relief = boards = 0;
+            redirected = answered = restored = 0;
+            const fixed =
+              process.env.WAR_RIDES === "fixed"
+                ? vi
+                    .spyOn(cavalry, "reviewRide")
+                    .mockImplementation((_board, _hp, _max, _effects, r) => r)
+                : undefined;
             tactical = on;
             const rng = vi
               .spyOn(Math, "random")
@@ -422,6 +437,7 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
                   blocked,
                   charges,
                   relief,
+                  cavalry: { fixed: !!fixed, redirected, answered, restored },
                   rulers,
                   scores: Object.fromEntries(scores!),
                 }),
@@ -430,6 +446,7 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
               expect(count).toBeGreaterThan(0);
               expect(boards).toEqual(tactical ? count : 0);
             } finally {
+              fixed?.mockRestore();
               bids?.close();
               rng.mockRestore();
             }

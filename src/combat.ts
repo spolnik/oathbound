@@ -1,6 +1,7 @@
 import { rotateRune, type Rune } from "./contests";
 import {
   deployRiders,
+  reviewRide,
   strength,
   openLane,
   chargeTargets,
@@ -819,8 +820,10 @@ export function createBattle(
       : [];
   const riders: Riders[] = [];
   const braced = new Set<number>();
+  let manualRiders = false;
   function musterRiders() {
     if (!line) return;
+    manualRiders = false;
     for (const friendly of [true, false]) {
       const index = mounted.findIndex((r) => r.friendly === friendly);
       if (index < 0) continue;
@@ -1889,6 +1892,31 @@ export function createBattle(
           { tick: "passive" },
         );
       }
+      if (line && riders[0]?.arrival === round) {
+        const reports: string[] = [];
+        const max = units.map((u) => u.hp);
+        for (const [index, order] of riders.entries()) {
+          if (order.friendly && manualRiders) continue;
+          const revised = reviewRide(line, hp, max, statuses, order);
+          if (revised === order) continue;
+          riders[index] = revised;
+          reports.push(
+            names[order.leader] +
+              " · " +
+              (revised.relief ? "Relief" : "Charge") +
+              " · Column " +
+              (revised.column + 1),
+          );
+        }
+        if (reports.length)
+          record(
+            -1,
+            "New signals · " + reports.join(" / "),
+            hp.map(() => 0),
+            [],
+            { tick: "passive" },
+          );
+      }
       // The late battle opens the field even when fallen units and pillars
       // together have cut off every adjacent approach to the last defenders.
       if (line && round - entered === 8 && line.basalt.length) {
@@ -2088,6 +2116,7 @@ export function createBattle(
               ...(routes ? { moves: [...routes.keys()] } : {}),
             }
           : undefined;
+        if (allied && order && !("focus" in order)) manualRiders = true;
         if (chamber && routes) {
           const manual = order && "walk" in order;
           const cell =

@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Frame } from "../combat";
 import { hexPoint } from "../vault";
 import { impact } from "../battleAudio";
-import { mount } from "./mount";
+import { mountedUnits } from "./mount";
 import { smooth, glow } from "./effects";
 import { joint } from "./forge";
 
@@ -13,10 +13,11 @@ export function riders(
   map: T.Texture,
 ) {
   const root = joint(scene);
+  const mount = mountedUnits(true);
   const companies = [false, true].map((rival) => {
     const troop = joint(root);
     const party = [0, 1].map((i) => {
-      const horse = mount(troop, rival, true);
+      const horse = mount(troop, rival);
       const shadow = new T.Mesh(
         new T.PlaneGeometry(1.05, 2.1),
         new T.MeshBasicMaterial({
@@ -45,7 +46,8 @@ export function riders(
       if (canvas.dataset.riders) delete canvas.dataset.riders;
       return;
     }
-    canvas.dataset.riders = ride.friendly ? "ally" : "enemy";
+    const team = ride.friendly ? "ally" : "enemy";
+    if (canvas.dataset.riders !== team) canvas.dataset.riders = team;
     root.rotation.y = portrait ? Math.PI / 2 : 0;
     const sign = ride.friendly ? 1 : -1;
     const start = -sign * 4.8;

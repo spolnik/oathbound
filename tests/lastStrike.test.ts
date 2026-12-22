@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { groundContact, impact, synth } from "../src/battleAudio";
 import { fallProgress } from "../src/arena/lastStrike";
-import { mount } from "../src/arena/mount";
+import { mount, mountedUnits } from "../src/arena/mount";
 import { Scene, Mesh, Box3 } from "three";
 import { disposeScene } from "../src/arena/forge";
 
@@ -42,4 +42,46 @@ test("mounted companies stay on the ground through a stride with finite geometry
     expect(draws).toBeLessThan(22);
     disposeScene(scene);
   }
+});
+
+test("Escorts share rigid meshes within a scene and pose their own joints and cloth", () => {
+  const scene = new Scene();
+  const create = mountedUnits(true);
+  const leader = create(scene, false),
+    wing = create(scene, false),
+    enemy = create(scene, true);
+  function meshes(unit: typeof wing) {
+    const parts: Mesh[] = [];
+    unit.root.traverse((n) => {
+      if (n instanceof Mesh) parts.push(n);
+    });
+    return parts;
+  }
+  const first = meshes(leader),
+    second = meshes(wing);
+  const fabric = first.filter((m, i) => m.geometry !== second[i].geometry);
+  expect(fabric).toHaveLength(2);
+  expect(first[0].material).toBe(second[0].material);
+  expect(first[0].geometry).not.toBe(meshes(enemy)[0].geometry);
+  const pose = [0.2, 1, 1.4, 0.15] as const;
+  leader.pose(...pose);
+  wing.pose(...pose);
+  function snapshot(unit: typeof wing) {
+    unit.root.updateMatrixWorld(true);
+    return meshes(unit).map((m) => [
+      m.matrixWorld.toArray(),
+      ...(m.geometry.type === "PlaneGeometry"
+        ? [...m.geometry.attributes.position.array]
+        : []),
+    ]);
+  }
+  const still = snapshot(leader);
+  expect(snapshot(wing)).toEqual(still);
+  wing.pose(0.7, 0.5, 2.4, -0.14);
+  expect(snapshot(wing)).not.toEqual(still);
+  expect(snapshot(leader)).toEqual(still);
+  let disposed = 0;
+  first[0].geometry.addEventListener("dispose", () => disposed++);
+  disposeScene(scene);
+  expect(disposed).toBe(1);
 });

@@ -574,7 +574,8 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                     </li>
                     <li>
                       Each commander grants a two-turn bonus when they arrive.
-                      Auto chooses a route if you leave the order open.
+                      Auto can revise the route once as the arrival round
+                      starts. A ↻ marks new orders. Your own signal is final.
                     </li>
                   </ul>
                 </>

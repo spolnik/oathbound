@@ -5,7 +5,13 @@ import { muster } from "../src/kingdom/armies";
 import { makeBattle } from "../src/kingdom/world";
 import { home } from "../src/kingdom/realms";
 import { randomFor } from "../src/kingdom/land";
-import { chargeTargets, deployRiders, openLane } from "../src/cavalry";
+import {
+  chargeTargets,
+  deployRiders,
+  openLane,
+  readLane,
+  reviewRide,
+} from "../src/cavalry";
 import { createBattle } from "../src/combat";
 import { fresh } from "../src/game";
 
@@ -110,3 +116,78 @@ for (const size of ["grand", "epic"] as const)
     ]);
     expect(duel(home[1]).frames[0].riders).toBeUndefined();
   });
+
+test("Signal forecasts respect Blight, shields, immortality and fallen fighters", () => {
+  const frame = fieldTrial(randomFor(13), true).frames[0];
+  const board = { ...frame.vault!, positions: [1, 10, 19, 28, 2, 11, 20, 29] };
+  const hp = [10, 0, 100, 95, 10, 10, 10, 0],
+    max = hp.map(() => 100);
+  const order = { ...frame.riders![0], size: 4, column: 2, relief: false };
+  const statuses = hp.map(() => [] as (typeof frame.statuses)[number]);
+  const status = { source: 1, turns: 1 };
+  statuses[0].push({ ...status, kind: "rot" });
+  statuses[4].push({ ...status, kind: "shield", capacity: 30 });
+  statuses[5].push({ ...status, kind: "immortal" });
+  const relief = readLane(board, hp, max, statuses, order, {
+    column: 1,
+    relief: true,
+  });
+  expect(relief).toMatchObject({ targets: [0, 2, 3], critical: 1, hits: 2 });
+  expect(relief.value).toBeCloseTo(
+    0.12 * 2.8 + 0.05 * (order.effect === "regen" ? 2.4 : 1.32),
+  );
+  expect(readLane(board, hp, max, statuses, order, order)).toMatchObject({
+    targets: [4, 5, 6],
+    hits: 2,
+    lethal: 1,
+  });
+  expect(reviewRide(board, hp, max, statuses, order)).toBe(order);
+  hp[6] = 0;
+  const revised = reviewRide(board, hp, max, statuses, order);
+  expect(revised).toMatchObject({
+    column: 1,
+    relief: true,
+    locked: true,
+    redirected: true,
+  });
+  expect(order.locked).toBe(false);
+  expect(reviewRide(board, hp, max, statuses, revised)).toBe(revised);
+  const closed = {
+    ...board,
+    positions: [4, 13, 22, 31, 2, 11, 20, 29],
+    basalt: [40],
+  };
+  expect(reviewRide(closed, hp, max, statuses, order)).toBe(order);
+});
+
+test("Auto signals once before actors move and preserves the earlier replay", () => {
+  const f = fieldTrial(randomFor(0), true);
+  const initial = structuredClone(f.frames[0].riders);
+  while (f.turn?.round === 1) f.advance();
+  const start = f.frames.find(
+    (s) => s.round === 2 && s.log.startsWith("New signals"),
+  );
+  expect(start?.actor).toBe(-1);
+  expect(start?.riders?.[0]).toMatchObject({ locked: true, redirected: true });
+  expect(f.frames[0].riders).toEqual(initial);
+  while (f.turn) f.advance();
+  expect(
+    f.frames.filter((s) => s.round === 2 && s.log.startsWith("New signals")),
+  ).toHaveLength(1);
+  const ride = f.frames.find((s) => s.round === 2 && s.ride?.friendly)?.ride;
+  expect(ride).toMatchObject(start!.riders![0]);
+});
+test("A manual commander keeps the second round signal available", () => {
+  const f = fieldTrial(randomFor(0), true);
+  f.advance({ guard: true });
+  while (f.turn?.round === 1) f.advance();
+  const current = f.frames.at(-1)!.riders!;
+  expect(current[0]).toEqual(f.frames[0].riders![0]);
+  expect(current[0].locked).toBe(false);
+  f.advance({ signal: { column: 1, relief: true } });
+  expect(f.frames.at(-1)!.riders![0]).toMatchObject({
+    column: 1,
+    relief: true,
+    locked: true,
+  });
+});

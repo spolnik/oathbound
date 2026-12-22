@@ -65,7 +65,7 @@
   border: 1px solid #cba67680;
   border-radius: 4px;
 }
-.arena .riderPlans button,
+.arena .riderPlans button[aria-pressed],
 .arena .signalHead button[aria-pressed="true"] {
   color: #221404;
   background: linear-gradient(#ffe69e, #d2a46b);
@@ -110,7 +110,10 @@
   opacity: 0.42;
 }
 .arena .signalColumns .face + .face {
-  margin-left: -14px;
+  margin-left: -15px;
+}
+.arena .signalColumns .face:nth-of-type(n + 3) {
+  display: none;
 }
 .arena .rideCommand small {
   color: #ddcfb3;
@@ -187,4 +190,69 @@
   color: #b7ebff;
   filter: drop-shadow(0 1px 3px #000);
   pointer-events: none;
+}
+
+.riderPlans em {
+  color: #ffe198;
+  font: 700 15px Inter;
+}
+.arena .rideCommand small strong {
+  color: #ffd787;
+}
+.arena .signalColumns button {
+  position: relative;
+}
+.riderTargets {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+}
+.riderTargets em {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  color: #f8e0ad;
+  border: 1px solid #9a7f51;
+  background: #070c13;
+  border-radius: 5px;
+  padding: 1px 2px;
+  font: 700 10px Inter;
+}
+.arena .signalColumns button[data-wounded] {
+  box-shadow: inset 0 -3px #69e5ae;
+}
+.arena .signalColumns button[data-suggested] {
+  outline: 2px solid #ffcf7e;
+  outline-offset: -2px;
+  background-image: linear-gradient(180deg, #ffc87738, transparent);
+}
+.arena .signalColumns .urgentRide {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  color: #8effbe;
+  fill: #15684e;
+}
+@media (max-width: 650px) {
+  .riderTargets em {
+    right: -7px;
+    bottom: -2px;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .riderPlans [data-revised] {
+    animation: changedSignal 0.8s ease-out;
+  }
+  @keyframes changedSignal {
+    from {
+      background: #ffbf543b;
+      box-shadow: 0 0 12px #ffc26696;
+    }
+    to {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
 }

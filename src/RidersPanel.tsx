@@ -5,7 +5,7 @@ import { effects } from "./status";
 import { Face } from "./ui";
 import { names } from "./game";
 import {
-  inColumn,
+  readLane,
   lanes,
   openLane,
   strength,
@@ -31,9 +31,26 @@ export function RidersPanel({
       {state.riders?.map((r) => (
         <span
           className={r.friendly ? "friendlyPlan" : "hostilePlan"}
-          key={String(r.friendly)}
+          key={
+            String(r.friendly) +
+            ":" +
+            r.leader +
+            ":" +
+            r.column +
+            ":" +
+            r.relief
+          }
+          data-revised={r.redirected || undefined}
           title={
-            names[r.leader] + " · " + effects[r.effect][0] + " for two turns"
+            (r.redirected
+              ? "Changed orders · "
+              : r.locked
+                ? "Signal locked · "
+                : "") +
+            names[r.leader] +
+            " · " +
+            effects[r.effect][0] +
+            " for two turns"
           }
         >
           <Face id={r.leader} />
@@ -43,6 +60,7 @@ export function RidersPanel({
             {r.relief ? "Heal" : "Charge"} · <strong>{r.column + 1}</strong>
           </span>
           <small>R{r.arrival}</small>
+          {r.redirected && <em aria-label="Changed orders">↻</em>}
         </span>
       ))}
       {ally && !ally.locked && canSignal && (
@@ -58,18 +76,31 @@ export function RidersPanel({
 export function RidersOrder({
   state,
   ids,
+  max,
   order,
   send,
   cancel,
 }: {
   state: Frame;
   ids: number[];
+  max: number[];
   order: Riders;
   send: (s: Signal) => void;
   cancel: () => void;
 }) {
   const board = state.vault!;
   const [relief, setRelief] = useState(order.relief);
+  const columns = lanes.map((column) => {
+    const report = readLane(board, state.hp, max, state.statuses, order, {
+      column,
+      relief,
+    });
+    const open = openLane(board, column);
+    return { ...report, open, column };
+  });
+  const suggestion = columns
+    .filter((c) => c.open && c.value > 0)
+    .sort((a, b) => b.value - a.value)[0];
   return (
     <section className="commandHUD rideCommand" aria-label="Cavalry orders">
       <div className="signalHead">
@@ -89,10 +120,17 @@ export function RidersOrder({
         </button>
       </div>
       <div className="signalColumns">
-        {lanes.map((column) => {
+        {columns.map(({ column, targets, open, hits, critical, lethal }) => {
           const signal = { relief, column };
-          const targets = inColumn(board, state.hp, signal, true);
-          const open = openLane(board, column);
+          const recommended = column === suggestion?.column;
+          const forecast = relief
+            ? hits
+              ? hits + " wounded"
+              : "Full health"
+            : lethal
+              ? lethal + " in lethal range"
+              : "Charge";
+          const occupants = targets.map((i) => names[ids[i]]).join(", ");
           const danger = state.riders?.some(
             (r) => !r.friendly && !r.relief && r.column === column,
           );
@@ -102,12 +140,18 @@ export function RidersOrder({
             " · " +
             (!open
               ? "Blocked"
-              : targets.map((i) => names[ids[i]]).join(", ") || "Empty");
+              : occupants
+                ? occupants + " · " + forecast
+                : "Empty") +
+            (recommended ? " · Suggested" : "") +
+            (danger ? " · Incoming charge" : "");
           return (
             <button
               key={column}
               disabled={!open}
               data-threat={danger}
+              data-suggested={recommended || undefined}
+              data-wounded={(relief && hits > 0) || undefined}
               title={label}
               aria-label={label}
               onClick={() => send(signal)}
@@ -116,15 +160,40 @@ export function RidersOrder({
               {!open ? (
                 <Shield size={15} />
               ) : (
-                targets.map((i) => <Face key={i} id={ids[i]} />)
+                targets.length > 0 && (
+                  <span className="riderTargets">
+                    {targets.map((i) => (
+                      <Face key={i} id={ids[i]} />
+                    ))}
+                    {targets.length > 1 && <em>×{targets.length}</em>}
+                  </span>
+                )
+              )}
+              {open && critical > 0 && (
+                <Heart className="urgentRide" size={11} />
               )}
             </button>
           );
         })}
       </div>
-      <small>
-        Tap a unit or column · {relief ? "Restore" : "Deal"} {strength(order)}%
-        max HP · {effects[order.effect][0]} for 2 turns · Free
+      <small aria-live="polite">
+        {suggestion ? (
+          <strong>
+            Column {suggestion.column + 1} ·{" "}
+            {relief
+              ? suggestion.hits + " wounded"
+              : suggestion.lethal
+                ? suggestion.lethal + " in lethal range"
+                : suggestion.targets.length + " in path"}
+          </strong>
+        ) : relief ? (
+          "No wounds in open columns"
+        ) : (
+          "No exposed targets"
+        )}
+        {" · "}
+        {relief ? "Heal" : "Hit"} {strength(order)}% max HP ·{" "}
+        {effects[order.effect][0]} for 2 turns
       </small>
     </section>
   );

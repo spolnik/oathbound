@@ -3506,10 +3506,13 @@ function moveRival(w: World, trace?: number[]) {
     }
     const nav = navigation(w, 1);
     if (turn === 0 && engageGuard(w, nav, p.position, trace)) return;
+    // A weak reserve can spend the whole war failing to reopen a road.
+    // Let the main company sortie against a visible blockade. A reserve
+    // already on the works stays to defend them.
     if (
       w.wonder?.side === 1 &&
       p.position === w.wonder.at &&
-      (p.companies?.length || wonderRelief(w, nav) === undefined)
+      (activeId(p) !== 0 || wonderRelief(w, nav) === undefined)
     ) {
       sighting(w, "Guarding " + wonderOf(w, 1)[0]);
       break;

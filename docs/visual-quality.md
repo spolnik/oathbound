@@ -205,3 +205,18 @@ Both direct runs submitted 75 frames in 2.5 seconds, zero behind Diplomacy and 7
 On Epic's reduced terrain texture, gravel and grass flecks less than two pixels wide use area-matched rectangular fills in place of ellipse paths. This keeps the seeded locations, sizes and colors. Antialiasing differs slightly. Denser terrain, the artwork layers and 3D geometry are unchanged. In a separate three-run comparison at 1366 × 840 with reduced motion, median Continue to painted terrain ready fell from 3,729 to 2,881 ms. The two paths above use the updated painted map.
 
 A separate Balanced WebGPU 4× Ashwing run at 1366 × 840 after the display menu change recorded 3,767 ms to the first move. Auto submitted 2,155 frames over 36.1 seconds with 16.7 ms median and 16.8 ms p95. Two gaps exceeded 50 ms, the longest at 100.1 ms. The detailed trace reported zero new pipelines during Auto, 756 mean draws, 2,788,149 mean triangles per frame and 41.6 MiB peak tracked buffer allocations. Investigate those gaps independently from map entry.
+
+### Shared geometry for mounted companies
+
+The battle and the 3D valley each use a local set of mounted units. A side forges one set of rigid meshes per scene. Every horse still poses its own leg joints, rider, tail and neck. The pennants and cloaks retain separate deforming vertex buffers. Scene disposal releases the shared geometry once.
+
+| Mounted models in one scene | Mesh geometries before / after | Unique vertex and index arrays before / after | Median creation time before / after |
+| --- | ---: | ---: | ---: |
+| Four lancers, two per side | 80 / 44 | 6.44 / 3.25 MiB | 44 / 23 ms |
+| Six map riders, three per side | 120 / 48 | 9.59 / 3.26 MiB | 65 / 24 ms |
+
+Twelve local construction runs per setup, counting distinct backing buffers reachable from the mounted meshes. This excludes textures, scene overhead, transient allocations, detached templates and other geometry. Actual GPU memory use depends on which riders appear. The figures describe a full deployment. The number of draw calls for a visible horse is unchanged.
+
+Run `node scripts/profile-cavalry.mjs Balanced 1366 840` on port 5181. In two separate Edge WebGL 2 trials at 4×, the median and p95 submission intervals stayed at 16.7 and 16.8 ms. The longest interval during a ride went from 66.7 to 66.8 ms. The full battles each had a gap around 100 ms. Combat rolls vary by run. Sharing reduced geometry and creation work without a measurable improvement to the slowest frames. Investigate first use of effects and rider materials separately.
+
+The WebGPU Ashwing control on Balanced recorded 2,169 frames over 36.3 seconds, median 16.7 ms and p95 16.8 ms. A single interval exceeded 50 ms at 133.5 ms. No new render pipelines appeared during Auto. These are desktop browser submission times and exclude physical phone testing.

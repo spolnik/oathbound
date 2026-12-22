@@ -1185,6 +1185,7 @@ export function Battle({
         <RidersOrder
           state={state}
           ids={ids}
+          max={fight.units.map((unit) => unit.hp)}
           order={command}
           send={(signal) => commitOrder({ signal })}
           cancel={() => signalFor(undefined)}

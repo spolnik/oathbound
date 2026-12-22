@@ -166,3 +166,43 @@ foreach ($map in "Irongate", "Fairwater") {
 ```
 
 The test records `bids` after income and before training for each independent court from day 57. It counts occupied slots first and then treaties. Insufficient gold, wins and land may overlap on remaining turns. Every ready turn must correspond to a missing estate, a cut road or a paid bid. The instrumentation only runs in the simulation.
+
+## Cavalry on the arrival round
+
+Counting every battle hid how rarely the two sides actually had mounted support. Most of the opening orders aimed at knights who had moved before the riders arrived. For each of 576 field encounters, play the same starting position and random rolls with the original signal, then with one opportunity to change it before the first move of the arrival round. Both sides use the same rules.
+
+| Field setup | Orders | Arrivals | Arrivals changing HP | Healing passes restoring HP | Western wins |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Grand Irongate | Fixed | 576 | 38 | 0 of 0 | 174 of 288 |
+| Grand Irongate | Revised | 576 | 305 | 112 of 160 | 174 of 288 |
+| Epic Fairwater | Fixed | 576 | 36 | 0 of 0 | 148 of 288 |
+| Epic Fairwater | Revised | 576 | 305 | 93 of 135 | 160 of 288 |
+
+Run `npx vitest run scripts/ride-study.test.ts --disableConsoleIntercept`. Each set covers six chapters, three western formations and 16 rolls per formation. Level 10 parties alternate the attacker and bring one to four reserves each. These prepared positions favor cavalry. A pass with no HP change can still break a shield, force movement, be stopped by a defender or grant the captain’s support effect. Nineteen revised charges met a braced defender.
+
+An order stays in place if it projects a kill or would heal a wound. An occupied attack lane stays the target unless a stronger healing opportunity justifies switching to Relief. Blight, shields and immortality count in the estimate. The forecast omits future movement, Brace and bonus healing from the captain. A manually issued signal is final.
+
+### Grand campaign follow-up
+
+With revised orders, Irongate VI once reached day 241 with no winner. The rival guarded an isolated wonder at Middle Pass while its smaller companies kept failing to restore supplies through Middle Hill. The main commander can now leave the site to reopen a visible break. A reserve on the site will stay. This replay ended in a rival win on day 127. No change to the 240-day simulation limit or construction rules.
+
+| Grand map | Orders | Battles | Arrivals | Changed HP | Restored HP | West / rival wins |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Irongate | Fixed | 6,348 | 87 | 6 | 1 of 2 | 4 / 2 |
+| Irongate | Revised | 6,806 | 104 | 45 | 20 of 22 | 3 / 3 |
+| Fairwater | Fixed | 6,013 | 74 | 3 | 1 of 2 | 3 / 3 |
+| Fairwater | Revised | 6,597 | 128 | 61 | 29 of 33 | 1 / 5 |
+
+The 24 scripted campaigns include the supply response in both groups. Each policy starts on the same maps but later encounters diverge. The Fairwater result warrants testing additional openings. These samples do not establish human win rates.
+
+```powershell
+$env:WAR_PREPARE = "free"
+$env:WAR_TACTICAL_ONLY = "1"
+foreach ($map in "Irongate", "Fairwater") {
+  $env:WAR_MAP = $map
+  foreach ($policy in "fixed", "adaptive") {
+    $env:WAR_RIDES = $policy
+    npx vitest run scripts/tactical-war.test.ts -t "grand " --disableConsoleIntercept
+  }
+}
+```

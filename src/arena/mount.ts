@@ -4,14 +4,14 @@ import { gait } from "../kingdom/canter";
 
 // The standard on the map and its mounted escort in battle share the
 // stirrups, cloth and two-link leg rig. The mount faces local +Z.
-export function mount(scene: T.Object3D, rival: boolean, lancer = false) {
+function forgeMount(rival: boolean, lancer: boolean) {
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.18,
     roughness: 0.48,
     side: T.DoubleSide,
   });
-  const root = joint(scene, 0, 0, 0),
+  const root = new T.Group(),
     body = joint(root, 0, 0, 0);
   const hide = rival ? 0x412c2a : 0xb8a491,
     dark = rival ? 0x140f17 : 0x42312c,
@@ -565,38 +565,58 @@ export function mount(scene: T.Object3D, rival: boolean, lancer = false) {
     rider.add(mesh);
     if (flag) mesh.position.set(-0.3, 1.95, 0.54);
     else mesh.position.set(0, 0.607, -0.096);
-    return (t: number, walk: number, lean: number) => {
-      const pos = geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const u = (i % 17) / 16,
-          v = Math.floor(i / 17) / 8;
-        if (flag) {
-          const wave = Math.sin(t * (5.2 + walk * 3) - u * 7.4);
-          pos.setXYZ(
-            i,
-            u * (0.19 * wave + lean * 0.17),
-            -0.46 * v * (1 - u * 0.64) - 0.16 * u + 0.065 * wave * u,
-            -u * (1.04 + walk * 0.16),
-          );
-        } else {
-          const fold = Math.sin(u * 19 + 0.65 * Math.sin(t * 5 - v * 4));
-          pos.setXYZ(
-            i,
-            (u - 0.5) * (0.46 + 0.31 * v) + v * v * lean * 0.21,
-            -v * (0.93 - 0.29 * walk) + 0.042 * fold * v,
-            -0.04 -
-              v * (1.01 + 0.26 * walk) +
-              0.054 * fold +
-              0.064 * v * Math.sin(t * 6 - v * 5),
-          );
-        }
-      }
-      pos.needsUpdate = true;
-      geometry.computeVertexNormals();
-    };
+    return mesh;
   }
-  const pennant = fabric(true),
-    cloak = fabric(false);
+  return {
+    root,
+    body,
+    neck,
+    helm,
+    tail,
+    rider,
+    limbs,
+    pennant: fabric(true),
+    cloak: fabric(false),
+  };
+}
+
+type Rig = ReturnType<typeof forgeMount>;
+function drape(geometry: T.BufferGeometry, flag: boolean) {
+  return (t: number, walk: number, lean: number) => {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const u = (i % 17) / 16,
+        v = Math.floor(i / 17) / 8;
+      if (flag) {
+        const wave = Math.sin(t * (5.2 + walk * 3) - u * 7.4);
+        pos.setXYZ(
+          i,
+          u * (0.19 * wave + lean * 0.17),
+          -0.46 * v * (1 - u * 0.64) - 0.16 * u + 0.065 * wave * u,
+          -u * (1.04 + walk * 0.16),
+        );
+      } else {
+        const fold = Math.sin(u * 19 + 0.65 * Math.sin(t * 5 - v * 4));
+        pos.setXYZ(
+          i,
+          (u - 0.5) * (0.46 + 0.31 * v) + v * v * lean * 0.21,
+          -v * (0.93 - 0.29 * walk) + 0.042 * fold * v,
+          -0.04 -
+            v * (1.01 + 0.26 * walk) +
+            0.054 * fold +
+            0.064 * v * Math.sin(t * 6 - v * 5),
+        );
+      }
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+  };
+}
+function animate(scene: T.Object3D, rig: Rig) {
+  const { root, body, neck, helm, tail, rider, limbs } = rig;
+  scene.add(root);
+  const pennant = drape(rig.pennant.geometry, true),
+    cloak = drape(rig.cloak.geometry, false);
   function pose(t: number, walk: number, beat: number, lean: number) {
     const bounce =
       walk * 0.053 * Math.sin(beat) ** 2 + 0.008 * Math.sin(t * 2.7);
@@ -624,4 +644,53 @@ export function mount(scene: T.Object3D, rival: boolean, lancer = false) {
     }
   }
   return { root, pose };
+}
+
+export function mount(scene: T.Object3D, rival: boolean, lancer = false) {
+  return animate(scene, forgeMount(rival, lancer));
+}
+
+// One builder per scene. Every saddle has its own joints and deforming
+// fabric. The rigid meshes and material share the scene's lifetime.
+export function mountedUnits(lancer = false) {
+  const templates = new Map<boolean, Rig>();
+  return (parent: T.Object3D, rival: boolean) => {
+    let base = templates.get(rival);
+    if (!base) {
+      base = forgeMount(rival, lancer);
+      templates.set(rival, base);
+    }
+    const parts = new Map<T.Object3D, T.Object3D>();
+    function duplicate(node: T.Object3D): T.Object3D {
+      const instance = node.clone(false);
+      parts.set(node, instance);
+      for (const child of node.children) instance.add(duplicate(child));
+      return instance;
+    }
+    duplicate(base.root);
+    const copy = <TNode extends T.Object3D>(node: TNode) =>
+      parts.get(node)! as TNode;
+    function textile(mesh: Rig["cloak"]) {
+      const other = copy(mesh);
+      other.geometry = mesh.geometry.clone();
+      return other;
+    }
+    return animate(parent, {
+      root: copy(base.root),
+      body: copy(base.body),
+      neck: copy(base.neck),
+      helm: copy(base.helm),
+      tail: copy(base.tail),
+      rider: copy(base.rider),
+      pennant: textile(base.pennant),
+      cloak: textile(base.cloak),
+      limbs: base.limbs.map(({ thigh, shin, foot, front, phase }) => ({
+        thigh: copy(thigh),
+        shin: copy(shin),
+        foot: copy(foot),
+        front,
+        phase,
+      })),
+    });
+  };
 }

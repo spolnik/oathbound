@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { muster } from "../src/kingdom/armies";
 import { banners } from "../src/kingdom/economy";
 import { supplyRoute } from "../src/kingdom/supply";
 import { riverTrial } from "../src/kingdom/riverTrial";
@@ -472,3 +473,26 @@ test("River trial · both sides have seven turns, a supplied estate and a crossa
       expect(trip?.days).toBeLessThan(7);
     }
 }, 15000);
+
+test("The main company can leave a stalled wonder to reopen a visible supply road even with a reserve", () => {
+  const w = expanded(1),
+    p = w.sides[1];
+  const at =
+    wonderPlan(w, 1).plots.find((id) =>
+      w.map[id].links.every((j) => production[w.map[j].kind]),
+    ) ?? wonderPlan(w, 1).plots[0];
+  expect(raiseWonder(w, 1, at)).toBe(true);
+  p.position = at;
+  p.moves = 3;
+  const recruit = Array.from({ length: 12 }, (_, i) => i).find(
+    (i) => !p.save.roster.includes(i),
+  )!;
+  p.save.roster.push(recruit);
+  expect(muster(w, 1, [recruit])).toBe(true);
+  p.companies![0].moves = 0;
+  for (const link of w.map[at].links) w.map[link].owner = 0;
+  expect(wonderCut(w)).toBe(true);
+  const trace: number[] = [];
+  endDay(w, trace);
+  expect(trace.length).toBeGreaterThan(0);
+});

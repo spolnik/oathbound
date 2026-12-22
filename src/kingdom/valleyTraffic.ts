@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Forge, joint } from "../arena/forge";
-import { mount } from "../arena/mount";
+import type { mountedUnits } from "../arena/mount";
 import { activeId } from "./armies";
 import {
   clamp,
@@ -207,6 +207,7 @@ export function valleyTraffic(
   w: World,
   v: ValleyGround,
   previous: CargoSnapshot | undefined,
+  mount: ReturnType<typeof mountedUnits>,
 ) {
   const { b } = v;
   const freight = v.traffic.map((route) => {

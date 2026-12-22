@@ -1,4 +1,4 @@
-import type { Effect } from "./status";
+import type { Effect, Status } from "./status";
 import { col, type Vault } from "./vault";
 
 // Support companies cross from one flank to the other. The 4 + 4
@@ -10,7 +10,8 @@ export type Reserve = {
   effect: Effect;
   size: number;
 };
-export type Riders = Reserve & Signal & { arrival: number; locked: boolean };
+export type Riders = Reserve &
+  Signal & { arrival: number; locked: boolean; redirected?: boolean };
 export type Ride = Riders & { stoppedAt?: number };
 export const lanes = Array.from({ length: 9 }, (_, i) => i);
 export function openLane(board: Vault, column: number) {
@@ -93,4 +94,82 @@ export function chargeTargets(
     targets: stop < 0 ? targets : targets.slice(0, stop),
     stoppedAt: stop < 0 ? undefined : board.positions[targets[stop]],
   };
+}
+
+// Compare current HP swings as fractions of each fighter's own maximum.
+// These are forecasts. Fighters can move, brace or change status before impact.
+export function readLane(
+  board: Vault,
+  hp: number[],
+  max: number[],
+  statuses: Status[][],
+  reserve: Reserve,
+  signal: Signal,
+) {
+  const targets = inColumn(board, hp, signal, reserve.friendly);
+  let value = 0,
+    critical = 0,
+    hits = 0,
+    lethal = 0;
+  for (const i of targets) {
+    const hpNow = hp[i],
+      limit = max[i],
+      effects = statuses[i];
+    const raw = (limit * strength(reserve)) / 100;
+    if (signal.relief) {
+      const heal = Math.min(
+        limit - hpNow,
+        Math.round(raw * (effects.some((s) => s.kind === "rot") ? 0.5 : 1)),
+      );
+      if (heal <= 0) continue;
+      hits++;
+      const urgent = hpNow * 5 <= limit * 2;
+      if (urgent) critical++;
+      value +=
+        (heal / limit) *
+        (urgent ? 2.8 : reserve.effect === "regen" ? 2.4 : 1.32);
+    } else {
+      const shield = effects.find((s) => s.kind === "shield")?.capacity ?? 0;
+      const protectedHP = effects.some((s) => s.kind === "immortal") ? 1 : 0;
+      const strike = Math.min(
+        hpNow - protectedHP,
+        Math.max(0, Math.round(raw) - shield),
+      );
+      if (strike <= 0) continue;
+      hits++;
+      if (strike === hpNow) lethal++;
+      value += strike / limit + (strike === hpNow ? 0.6 : 0);
+    }
+  }
+  return { targets, value, hits, critical, lethal };
+}
+
+// At the start of the arrival round an unsignalled company can spend
+// its one signal. Keep viable charges unless a life is at stake. Never
+// change a live attack to a different attack just to chase moving enemies.
+export function reviewRide(
+  board: Vault,
+  hp: number[],
+  max: number[],
+  statuses: Status[][],
+  order: Riders,
+): Riders {
+  if (order.locked) return order;
+  const original = readLane(board, hp, max, statuses, order, order);
+  if (original.lethal || (order.relief && original.hits)) return order;
+  let value = original.value,
+    best = order;
+  for (const column of lanes) {
+    if (!openLane(board, column)) continue;
+    for (const relief of [true, false]) {
+      if (!relief && !order.relief && original.targets.length) continue;
+      const signal = { column, relief };
+      const next = readLane(board, hp, max, statuses, order, signal);
+      if (next.value <= value) continue;
+      if (original.hits && !next.critical && next.hits < 2) continue;
+      best = { ...order, ...signal, locked: true, redirected: true };
+      value = next.value;
+    }
+  }
+  return best;
 }

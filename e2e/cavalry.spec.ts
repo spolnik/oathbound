@@ -28,9 +28,17 @@ for (const width of [1440, 390])
     await expect(
       page.getByRole("button", { name: /^Column 5/ }),
     ).toBeDisabled();
+    const tip = page.locator(".signalColumns [data-suggested]");
+    await expect(tip).toHaveCount(1);
+    await expect(tip).toHaveAccessibleName(/Suggested/);
+    await expect(page.locator(".rideCommand small")).toContainText("in path");
     await shot("Command");
     if (mobile) {
       await page.getByRole("button", { name: "Relief", exact: true }).click();
+      await expect(tip).toHaveCount(0);
+      await expect(page.locator(".rideCommand small")).toContainText(
+        "No wounds",
+      );
       await page.getByRole("button", { name: /^Column 2/ }).click();
     } else {
       await page
@@ -78,4 +86,25 @@ test("portrait signals select a rider lane without moving a fighter", async ({
   await expect(page.locator(".friendlyPlan")).toContainText("Heal");
   await expect(page.locator(".orderHeader h2")).toHaveText("Rowan");
   await expect(moves.first()).toBeVisible();
+});
+
+test("Auto shows revised orders before the company arrives", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  await page.addInitScript(() =>
+    localStorage.setItem("oathbound.battleSpeed", "4"),
+  );
+  await page.goto("/#cavalry");
+  await page.getByRole("button", { name: "Ride out" }).click();
+  await expect(page.locator(".orderHeader h2")).toHaveText("Rowan", {
+    timeout: 30000,
+  });
+  const updated = page.locator(".riderPlans [data-revised=true]").first();
+  await expect(updated).toHaveCount(0);
+  await page.getByRole("switch", { name: "Auto battle" }).click();
+  await expect(updated).toBeVisible({ timeout: 38000 });
+  await expect(updated).toHaveAttribute("title", /^Changed orders/);
+  await expect(updated).toContainText("R2");
+  await page.screenshot({ path: ".cache/cavalryRevised.jpg" });
 });

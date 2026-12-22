@@ -2,7 +2,7 @@ import * as T from "three";
 import { disposeScene } from "../arena/forge";
 import { haze } from "../arena/effects";
 import { presentation } from "../arena/finish";
-import { mount } from "../arena/mount";
+import { mountedUnits } from "../arena/mount";
 import { graphics, resolution, shadowSize } from "../graphics";
 import { playHoofbeat } from "../music";
 import { capitalDistrict } from "./capitalDistrict";
@@ -135,7 +135,8 @@ export function valleyScene(
   scene.add(towns);
   landmarks(towns, v, nav);
   const showLandmarks = landmarkVisibility(towns);
-  const traffic = valleyTraffic(scene, w, v, previousCargo);
+  const mount = mountedUnits();
+  const traffic = valleyTraffic(scene, w, v, previousCargo, mount);
   canvas.dataset.freight = String(v.traffic.length);
   canvas.dataset.caravans = String(v.caravans.length);
   if (v.delivery) canvas.dataset.unloading = String(v.delivery.source);

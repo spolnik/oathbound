@@ -98,6 +98,10 @@ Open [Cavalry](http://localhost:5180/#cavalry) or switch trials from the field d
 
 Watch the blue and red arrows and the arrival round beside each leader. Signal once per friendly company for free. Pick a column or tap an enemy to charge. Tap a friend for a healing run. Each rider company deals or restores 15–24% of each target’s maximum health, depending on company size. The captain’s support effect reaches the whole company for two turns on arrival. Move off a red path or Brace to protect everyone behind you. A frozen defender cannot intercept. Rocks and the siege wall block cavalry.
 
+The gold outline suggests a column based on the current positions. Stacked portraits show the number of riders’ targets. In **Relief**, green marks a column with wounds and the heart marks a knight at 40% health or below. You can also send help to a healthy column if you expect trouble.
+
+Both sides on Auto can spend their signal as the arrival round starts. A ↻ beside the captain marks a change. Those arrows stay fixed for the rest of the round, so you have time to dodge or brace. A manual action keeps your signal available and a signal you already sent stays locked. [See the paired battle results](tactical-balance.md#cavalry-on-the-arrival-round).
+
 ### Tower and Arena runes
 
 In Wars of Renown, Grand and Epic, tap the highlighted **Take** command or move onto the glowing hex. Hold it at the end of round two for a two-turn company bonus. The objective changes flanks every three rounds. Unclaimed runes aid Tower guards and expire in the Arena. See the [five effects and campaign comparisons](tactical-balance.md).
