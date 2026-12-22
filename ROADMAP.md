@@ -400,6 +400,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 33 · [Ashes of the First King](docs/treasures.md#ashes-of-the-first-king). Target Ashwing’s legendary amulet in the Forge. Burning kills chain and the fifth explosion at +16 summons a spectral guard. Checked manual and Auto in the [local trial](http://localhost:5180/#ashes), 3D and portrait combat, gear capture, backups, attribution, revivals and wave boundaries. Passed 836 tests, nine browser scenarios and the build (local commit `1322c64`).
 - [x] Phase 33 · [Tiered prefixes and suffixes](docs/treasures.md#prefixes-and-suffixes). New ordinary Rare and better gear rolls up to six modifiers. Preview rolls for free, compare actual stat changes, reroll or consume a spare to transfer an affix. Verified legacy items, upgrades, protected sale, loadouts, capture, archives, backups and phone and desktop layouts. Passed 843 tests, nine browser scenarios and the build (local commit `899da13`).
+- [x] Phase 33 · [The royal forge](docs/treasures.md#the-royal-forge). Find 11 Ancient bases, polish gear, fuse two Legendaries or preview and commit to a corruption rite. [Practice](http://localhost:5180/#forge) uses a borrowed set. Tested all outcomes, protection, capture, rival upgrades, restoration and gear hunts. Passed 851 tests, 11 browser scenarios and a production build. Checked the Iron helm from four angles and the Gale sword without the borrowed helm. Edge reached the 3D view from a fresh title screen in 2.00 s at 1366×818 and 1.14 s at an emulated 390×844 with touch. Both sampled 73 animation callbacks in 1.22 s with zero horizontal overflow. Physical phone performance remains unverified (local commit `aedbbe9`).
 
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
@@ -409,7 +410,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
-- [ ] Phase 33 · Prototype ancient bases and corruption. Show possible outcomes and consequences before committing. Test lock handling and recovery of saved items.
+- [ ] Phase 33 · Implement linked equipment runes and discoverable recipes. Connect exploration rewards to the Forge, preview link effects in combat and verify transfer, sealing and ownership.
 
 ## Next
 
