@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  Hammer,
+  ArrowLeft,
+  LayoutGrid,
   Snowflake,
   Castle,
   Focus,
@@ -32,8 +35,13 @@ import "./valleyMap.css";
 
 import { ValleyGuide } from "./ValleyGuide";
 import { heightOf } from "./valleySites";
+import { CityPins } from "./CityOrders";
+import { openPlan, type CityPlan, type PlanChange } from "./cityPlan";
+import { tierNames, keepTier } from "./town";
 export function ValleyMap(
   props: MapProps & {
+    planning?: CityPlan;
+    changePlan: PlanChange;
     preview: (id: number) => void;
     readVenue: (index: number) => void;
   },
@@ -42,6 +50,8 @@ export function ValleyMap(
   const {
     w,
     selected,
+    planning,
+    changePlan,
     select,
     order,
     journey,
@@ -105,12 +115,17 @@ export function ValleyMap(
           pick,
           fallback,
           lastCargo.current,
+          (id) => {
+            if (latest.current.planning)
+              latest.current.changePlan({ id, close: true });
+          },
         );
         lastCargo.current = { day: w.day, caravans: v.caravans };
         engine.current.route(
           latest.current.selected,
           nav.plan(latest.current.selected),
         );
+        engine.current.manage(latest.current.planning);
         if (latest.current.journey)
           engine.current.march(latest.current.journey);
         setReady(true);
@@ -123,8 +138,9 @@ export function ValleyMap(
     };
   }, [w, nav, v]);
   useEffect(() => {
-    if (!journey) engine.current?.route(selected, path);
-  }, [path, selected, journey]);
+    engine.current?.manage(planning);
+    if (!journey && !planning) engine.current?.route(selected, path);
+  }, [path, selected, journey, planning]);
   useEffect(() => {
     if (journey) {
       warn("");
@@ -170,6 +186,13 @@ export function ValleyMap(
   return (
     <div
       className="atlas worldMap valleyMap"
+      data-planning={planning ? "true" : undefined}
+      onKeyDown={(e) => {
+        if (planning && e.key === "Escape") {
+          e.preventDefault();
+          changePlan(planning.close ? { id: planning.id } : undefined);
+        }
+      }}
       data-paused={!playing || undefined}
       data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
     >
@@ -180,6 +203,7 @@ export function ValleyMap(
           ref={canvas}
           onKeyDown={(e) => {
             if (journey) return;
+            if (planning && ["Home", "Enter", "Escape"].includes(e.key)) return;
             if (e.key === "Home") focus(at);
             else if (e.key === "Enter") pick(selected);
             else if (e.key === "Escape") switchMap();
@@ -189,109 +213,139 @@ export function ValleyMap(
             e.preventDefault();
           }}
         />
-        {v.caravans.map((c) => (
-          <button
-            key={c.side + "-" + c.source}
-            className="valleyPin"
-            data-owner={c.side}
-            data-valley-pin={c.position}
-            data-movable=""
-            data-lift=".71"
-            aria-label={c.side ? "Rival caravan" : "Supply caravan"}
-            title={
-              c.side ? "Intercept rival caravan" : "Escort your supply caravan"
-            }
-            onClick={() => pick(c.position)}
-          >
-            <Wagon size={16} />
-            {!c.side && c.days + "d"}
-          </button>
-        ))}
-        {banks.map((id) => (
-          <button
-            key={"ice" + id}
-            className="valleyPin valleyIce"
-            data-valley-pin={id}
-            data-lift=".55"
-            aria-label={"Ice landing " + id}
-            title={iceTip}
-            onClick={() => pick(id)}
-          >
-            <Snowflake size={14} />
-          </button>
-        ))}
-        {v.sights.map((id) => {
-          const site = nav.sites.get(id)!;
-          const info = v.places.get(id)!;
-          const label = info.venueTitle ?? info.title,
-            guard = nav.areas.has(id);
-          return (
-            <button
-              key={id}
-              className="valleyPin"
-              data-valley-pin={id}
-              data-lift={
-                site.kind === "C"
-                  ? 2.52
-                  : site.kind === "P"
-                    ? 1.7
-                    : heightOf(info)
-              }
-              data-landmark={info.building}
-              data-kind={site.kind}
-              data-owner={site.owner ?? "neutral"}
-              aria-pressed={selected === id}
-              aria-label={label + " · " + locationName(w, id)}
-              onClick={() => pick(id)}
-            >
-              {guard ? (
-                <Shield size={12} />
-              ) : site.kind === "C" ? (
-                <Castle size={13} />
-              ) : null}
-              <span>{site.kind === "C" ? locationName(w, id) : label}</span>
-            </button>
-          );
-        })}
-        {v.chests.map((id) => (
-          <button
-            key={id}
-            className="valleyPin valleyChest"
-            data-valley-pin={id}
-            data-lift=".5"
-            aria-label={"Treasure chest at " + id}
-            onClick={() => pick(id)}
-          >
-            <Gift size={13} />
-          </button>
-        ))}
-        {v.enemies.map((a) => (
-          <button
-            key={a.id}
-            className="valleyPin valleyArmy"
-            data-owner="1"
-            data-valley-pin={a.position}
-            data-lift=".89"
-            onClick={() => pick(a.position)}
-          >
-            <Swords size={13} />
-            {names[a.team[0]]}
-          </button>
-        ))}
-        {p.companies?.map((a) => (
-          <button
-            key={a.id}
-            className="valleyPin valleyArmy"
-            data-owner="0"
-            data-valley-pin={a.position}
-            data-lift=".89"
-            onClick={() => lead(a.id)}
-          >
-            <Flag size={13} />
-            {names[a.team[0]]}
-          </button>
-        ))}
+        {planning ? (
+          <CityPins w={w} plan={planning} change={changePlan} />
+        ) : (
+          <>
+            {v.caravans.map((c) => (
+              <button
+                key={c.side + "-" + c.source}
+                className="valleyPin"
+                data-owner={c.side}
+                data-valley-pin={c.position}
+                data-movable=""
+                data-lift=".71"
+                aria-label={c.side ? "Rival caravan" : "Supply caravan"}
+                title={
+                  c.side
+                    ? "Intercept rival caravan"
+                    : "Escort your supply caravan"
+                }
+                onClick={() => pick(c.position)}
+              >
+                <Wagon size={16} />
+                {!c.side && c.days + "d"}
+              </button>
+            ))}
+            {banks.map((id) => (
+              <button
+                key={"ice" + id}
+                className="valleyPin valleyIce"
+                data-valley-pin={id}
+                data-lift=".55"
+                aria-label={"Ice landing " + id}
+                title={iceTip}
+                onClick={() => pick(id)}
+              >
+                <Snowflake size={14} />
+              </button>
+            ))}
+            {v.sights.map((id) => {
+              const site = nav.sites.get(id)!;
+              const info = v.places.get(id)!;
+              const label = info.venueTitle ?? info.title,
+                guard = nav.areas.has(id);
+              return (
+                <button
+                  key={id}
+                  className="valleyPin"
+                  data-valley-pin={id}
+                  data-lift={
+                    site.kind === "C"
+                      ? 2.52
+                      : site.kind === "P"
+                        ? 1.7
+                        : heightOf(info)
+                  }
+                  data-landmark={info.building}
+                  data-kind={site.kind}
+                  data-owner={site.owner ?? "neutral"}
+                  aria-pressed={selected === id}
+                  aria-label={label + " · " + locationName(w, id)}
+                  onClick={() => pick(id)}
+                >
+                  {guard ? (
+                    <Shield size={12} />
+                  ) : site.kind === "C" ? (
+                    <Castle size={13} />
+                  ) : null}
+                  <span>{site.kind === "C" ? locationName(w, id) : label}</span>
+                </button>
+              );
+            })}
+            {v.chests.map((id) => (
+              <button
+                key={id}
+                className="valleyPin valleyChest"
+                data-valley-pin={id}
+                data-lift=".5"
+                aria-label={"Treasure chest at " + id}
+                onClick={() => pick(id)}
+              >
+                <Gift size={13} />
+              </button>
+            ))}
+            {v.enemies.map((a) => (
+              <button
+                key={a.id}
+                className="valleyPin valleyArmy"
+                data-owner="1"
+                data-valley-pin={a.position}
+                data-lift=".89"
+                onClick={() => pick(a.position)}
+              >
+                <Swords size={13} />
+                {names[a.team[0]]}
+              </button>
+            ))}
+            {p.companies?.map((a) => (
+              <button
+                key={a.id}
+                className="valleyPin valleyArmy"
+                data-owner="0"
+                data-valley-pin={a.position}
+                data-lift=".89"
+                onClick={() => lead(a.id)}
+              >
+                <Flag size={13} />
+                {names[a.team[0]]}
+              </button>
+            ))}
+          </>
+        )}
       </div>
+      {planning && (
+        <>
+          <div className="cityHead">
+            <button onClick={() => changePlan()}>
+              <ArrowLeft size={16} />
+              Back to valley
+            </button>
+            <span>
+              {tierNames[keepTier(p)]} · Day {w.day}
+            </span>
+          </div>
+          {planning.close && (
+            <button
+              className="cityOverview"
+              onClick={() => changePlan({ id: planning.id })}
+            >
+              <LayoutGrid size={15} />
+              All plots
+            </button>
+          )}
+        </>
+      )}
       <Skies
         sky={v.sky}
         playing={playing}
@@ -318,61 +372,73 @@ export function ValleyMap(
         />
       )}
       <div className="surveyTools">
-        <button
-          aria-label="Travel guide"
-          title="Travel guide"
-          disabled={!!journey}
-          onClick={() => showGuide(true)}
-        >
-          <BookOpen />
-        </button>
-        <button
-          aria-label="Painted map"
-          title="Painted map"
-          onClick={switchMap}
-        >
-          <Map />
-        </button>
-        <button
-          aria-label="Center company"
-          title="Center company"
-          onClick={() => focus(at)}
-        >
-          <Focus />
-        </button>
-        <button
-          aria-label="Find home castle"
-          title="Approach your castle"
-          onClick={() => focus(home[0], true)}
-        >
-          <Castle />
-        </button>
-        <button
-          aria-label="Find enemy capital"
-          title="Find enemy capital"
-          onClick={() => focus(home[1])}
-        >
-          <Compass />
-        </button>
-        {supply && (
-          <button
-            aria-label="Find supply caravan"
-            title="Find supply caravan"
-            onClick={() => focus(supply.position)}
-          >
-            <Wagon />
-          </button>
-        )}
-        {!!banks.length && (
-          <button
-            aria-label="Find ice crossing"
-            title={iceTip}
-            onClick={() =>
-              focus(banks[(banks.indexOf(selected) + 1) % banks.length])
-            }
-          >
-            <Snowflake />
-          </button>
+        {!planning && (
+          <>
+            <button
+              aria-label="Travel guide"
+              title="Travel guide"
+              disabled={!!journey}
+              onClick={() => showGuide(true)}
+            >
+              <BookOpen />
+            </button>
+            <button
+              aria-label="Painted map"
+              title="Painted map"
+              onClick={switchMap}
+            >
+              <Map />
+            </button>
+            <button
+              aria-label="Center company"
+              title="Center company"
+              onClick={() => focus(at)}
+            >
+              <Focus />
+            </button>
+            <button
+              aria-label="Find home castle"
+              title="Approach your castle"
+              onClick={() => focus(home[0], true)}
+            >
+              <Castle />
+            </button>
+            <button
+              aria-label="Manage buildings"
+              title="Manage buildings"
+              disabled={!!journey}
+              onClick={() => changePlan(openPlan(w))}
+            >
+              <Hammer />
+            </button>
+            <button
+              aria-label="Find enemy capital"
+              title="Find enemy capital"
+              onClick={() => focus(home[1])}
+            >
+              <Compass />
+            </button>
+            {supply && (
+              <button
+                aria-label="Find supply caravan"
+                title="Find supply caravan"
+                onClick={() => focus(supply.position)}
+              >
+                <Wagon />
+              </button>
+            )}
+            {!!banks.length && (
+              <button
+                aria-label="Find ice crossing"
+                title={iceTip}
+                onClick={() =>
+                  focus(banks[(banks.indexOf(selected) + 1) % banks.length])
+                }
+              >
+                <Snowflake />
+              </button>
+            )}
+          </>
         )}
         <button aria-label="Zoom in" onClick={() => engine.current?.zoom(0.74)}>
           <Plus />
@@ -455,7 +521,13 @@ export function ValleyMap(
               </>
             )}
             {selected === home[0] && (
-              <button onClick={town}>Enter castle</button>
+              <>
+                <button onClick={() => changePlan(openPlan(w))}>
+                  <Hammer size={15} />
+                  Build here
+                </button>
+                <button onClick={town}>Enter castle</button>
+              </>
             )}
           </>
         )}

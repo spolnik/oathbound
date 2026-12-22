@@ -123,6 +123,12 @@ The castle button moves the camera to the home gates. **Enter castle** opens the
 
 The prototype uses the real campaign board, explored cells, guards, travel costs and sight rules. Its animated rider follows the ordered steps. The capital shows completed buildings, current scaffolding and residents. The river drops over rapids downstream of the crossings. Nearby terrain uses denser meshes, trees, grass and shoreline detail. Losing the graphics context returns you to the painted map. Both views use the same local save.
 
+### Construction in the valley
+
+Select the hammer (**Manage buildings**) in the 3D toolbar or select your home castle and choose **Build here**. Tap a plot marker or a roof to inspect it. Check the cost, the benefits of the next tier and where to find missing materials. **Preview in 3D** shows the planned building without spending resources or moving your company.
+
+Place an order and use **End turn** to advance construction. Return to the site to see how much work remains. Select the keep to check which buildings still need upgrades. **All plots** shows the whole town and **Back to valley** returns to the route you were planning. The castle screen and the valley share the same construction orders.
+
 ### Travel guide
 
 Open the book in the 3D map toolbar to find known landmarks, hunts and adventures. Select a row to see the site up close and check your route. Previewing a destination preserves your movement and current itinerary. Confirm the ride separately. The bottom bar links to the adventure panel at shared gates, where the normal discovery and reputation rules still apply. The estate and quest can both use a gate, as at the council seat outside the Crown Arena.
@@ -141,7 +147,7 @@ Winter starts on day 22 and lasts seven days out of every 28. After clearing a n
 
 ### Remaining work
 
-- Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches. Let players manage buildings in place after zooming from the strategic view into town.
+- Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches.
 - Expand settlement activity and seasonal discoveries. Show interrupted shipments and recovery at the estate. Check long marches and the transition between daily caravan positions.
 - Persist razing, recovery, dragon scars, memorials, banners, architecture and trade activity. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 

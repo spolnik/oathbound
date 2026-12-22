@@ -1,15 +1,13 @@
 import { skyLight } from "../arena/metal";
 import { presentation } from "../arena/finish";
 import * as T from "three";
-import { disposeScene, joint } from "../arena/forge";
+import { disposeScene } from "../arena/forge";
 import { readSociety } from "./economy";
-import { skyline } from "./skyline";
+import { capitalDistrict } from "./capitalDistrict";
 import { styleOf, styles } from "./wardStyle";
 import { keepId } from "./town";
 import { capitalPlots, keepPlot, type Plot } from "./capital";
-import { keep, buildPlot, worksite, type Animation } from "./architecture";
-import { capitalKit, blueprint } from "./capitalKit";
-import { foundation } from "./capitalGrove";
+import { capitalKit } from "./capitalKit";
 import { castleLife } from "./castleLife";
 import { grounds } from "./castleGround";
 import { campaign } from "./realms";
@@ -114,17 +112,7 @@ export function capitalScene(
   const turf = material("atlas/ground");
   grounds(scene, chapter, paving, turf, material("atlas/wilds"));
   const life = castleLife(scene, chapter);
-  const sites = new Map<
-    number,
-    {
-      root: T.Group;
-      stage: number;
-      motions: Animation[];
-      plot: Plot;
-      preview: boolean;
-    }
-  >();
-  let kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
+  const district = capitalDistrict(scene, city, house, wall);
   let disposed = false;
   // A slow optional detail kit must not keep the playable base city hidden.
   let kitReady = false;
@@ -139,9 +127,7 @@ export function capitalScene(
         model.dispose();
         return;
       }
-      kit = model;
-      for (const site of sites.values())
-        kit.attach(site.root, site.plot, site.preview);
+      district.install(model);
       canvas.dataset.kit = styles[city].name;
       renderer.shadowMap.needsUpdate = dirty = true;
     })
@@ -191,51 +177,7 @@ export function capitalScene(
     layouts = capitalPlots(next);
     active = next.sides[0].work?.id ?? -1;
     life.assign(next.sides[0].built.length, active);
-    for (const lot of [...layouts, keepPlot(next)]) {
-      const preview = show === lot.id && !lot.active && lot.available;
-      const p = preview ? { ...lot, level: lot.target, complete: true } : lot;
-      const old = sites.get(p.id);
-      const stage = p.active
-        ? p.level * 2 + 1 + p.progress
-        : p.complete
-          ? p.level * 2
-          : -1;
-      if (old && old.stage === stage && old.preview === preview) continue;
-      if (old) {
-        kit?.detach(old.root);
-        scene.remove(old.root);
-        // The remaining stone buildings still use the same wall texture.
-        old.root.traverse((node) => {
-          if (node instanceof T.Mesh && node.material.map === wall)
-            node.material.map = null;
-        });
-        disposeScene(old.root);
-        sites.delete(p.id);
-      }
-      if (!p.complete && !p.active) continue;
-      const root = joint(scene, p.x, 0, p.z),
-        motions: Animation[] = [];
-      root.name = p.name + (p.active ? " worksite" : "");
-      if (p.id === keepId) {
-        keep(root, city, wall, motions, p.level);
-        skyline(root, house, motions, city);
-      } else if (p.complete) buildPlot(root, p, city, wall, motions);
-      if (p.active) {
-        const scaffold =
-          p.id === keepId ? joint(root, -1.7, 0.1, -0.67) : joint(root);
-        worksite(scaffold, p, motions);
-      }
-      if (preview) blueprint(root);
-      else foundation(root, p.id);
-      kit?.attach(root, p, preview);
-      sites.set(p.id, {
-        stage,
-        root,
-        motions: preview ? [] : motions,
-        plot: p,
-        preview,
-      });
-    }
+    district.update([...layouts, keepPlot(next)], show);
     renderer.shadowMap.needsUpdate = true;
     dirty = true;
   }
@@ -293,7 +235,7 @@ export function capitalScene(
         (i === 0 ? 8 : 4) *
         (1 + 0.09 * Math.sin(t * 7 + i * 2) + 0.045 * Math.sin(t * 15 + i));
     });
-    for (const site of sites.values()) for (const fn of site.motions) fn(t);
+    district.draw(t);
     renderer.render(scene, camera);
     display.finish();
     for (const node of labels.querySelectorAll<HTMLElement>("[data-plot]")) {
@@ -367,17 +309,8 @@ export function capitalScene(
         1 - (2 * (y - rect.top)) / rect.height,
       );
       ray.setFromCamera(cursor, camera);
-      // The visible roof wins over any vacant ground behind it.
-      const roots = [...sites.values()].map((s) => s.root);
-      const hit = ray
-        .intersectObjects(roots, true)
-        .find((h) => h.object instanceof T.Mesh);
-      if (hit) {
-        let root: T.Object3D = hit.object;
-        while (root.parent && root.parent !== scene) root = root.parent;
-        for (const [id, site] of sites)
-          if (root === site.root) return id === keepId ? undefined : id;
-      }
+      const id = district.hit(ray);
+      if (id !== undefined) return id === keepId ? undefined : id;
       if (!ray.ray.intersectPlane(ground, point)) return;
       return layouts.find(
         (p) =>
@@ -411,7 +344,7 @@ export function capitalScene(
     dispose() {
       disposed = true;
       clearTimeout(timer);
-      kit?.dispose();
+      district.dispose();
       delete canvas.dataset.kit;
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();

@@ -225,6 +225,8 @@ import { ValleyMap } from "./ValleyMap";
 import { Atlas, type Journey } from "./Atlas";
 import { CastleView } from "./CastleView";
 import { WorkshopBook } from "./Workshop";
+import { CityOrders } from "./CityOrders";
+import type { CityPlan } from "./cityPlan";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
 import { sets, gearName } from "../game";
@@ -483,6 +485,7 @@ export function Realm({
     });
   function navigate(t: string, court?: number) {
     openGate(false);
+    changePlan(undefined);
     prioritize(court);
     go(t);
     showItem("");
@@ -496,6 +499,7 @@ export function Realm({
       });
     }
   }
+  const [plan, changePlan] = useState<CityPlan>();
   const [valley, setValley] = useState(false);
   const MapView = valley ? ValleyMap : Atlas;
   const renownPage = useRef<((i: number) => void) | null>(null);
@@ -551,6 +555,8 @@ export function Realm({
     phase: TurnStep;
   };
   const [turn, setTurn] = useState<TurnSession>();
+  const planning =
+    valley && tab === "Map" && !journey && !turn ? plan : undefined;
   function endTurn() {
     if (journey || turn) return;
     const next = structuredClone(w),
@@ -1133,9 +1139,14 @@ export function Realm({
               )}
               {tab === "Map" ? (
                 <MapView
+                  planning={planning}
+                  changePlan={changePlan}
                   preview={select}
                   readVenue={(index: number) => renownPage.current?.(index)}
-                  switchMap={() => setValley((v) => !v)}
+                  switchMap={() => {
+                    changePlan(undefined);
+                    setValley((v) => !v);
+                  }}
                   town={() => navigate("Castle")}
                   select={selectLocation}
                   inspectPlan={(at) => {
@@ -1213,7 +1224,10 @@ export function Realm({
                 />
               )}
             </div>
-            <aside className="warOrders">
+            <aside
+              className="warOrders"
+              data-construction={planning ? "true" : undefined}
+            >
               <div className="warTime" key={w.day} aria-live="polite">
                 <div>
                   <small>
@@ -1224,299 +1238,319 @@ export function Realm({
                   </h2>
                 </div>
               </div>
-              {w.renown && tab === "Map" && !journey && !turn && (
-                <>
-                  <WarNews w={w} edit={edit} locate={locateCompany} />
-                  <RenownPanel
-                    openPage={renownPage}
-                    w={w}
-                    edit={edit}
-                    selected={selected}
-                    locate={locateCompany}
-                  />
-                </>
-              )}
-              {w.marches && !journey && (
-                <FrontierPanel
+              {planning ? (
+                <CityOrders
+                  plan={planning}
+                  change={changePlan}
                   w={w}
+                  edit={edit}
                   locate={locateCompany}
-                  key={[
-                    frontierWatch(w).leader ?? "open",
-                    w.marches.dawns,
-                    w.marches.campaignUntil,
-                  ].join("-")}
                 />
-              )}
-              {tab === "Map" && !journey && !turn && (
-                <>
-                  <RivalCouncil
-                    w={w}
-                    edit={edit}
-                    locate={(id) => {
-                      select(id);
-                      center((n) => n + 1);
-                    }}
-                  />
-                  <ReignOrders w={w} edit={edit} />
-                  <WesternThreat
-                    w={w}
-                    locate={(id) => {
-                      select(id);
-                      center((n) => n + 1);
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector(".warOrders .destination")
-                          ?.scrollIntoView({ block: "nearest" }),
-                      );
-                    }}
-                    review={() => {
-                      navigate("Castle");
-                      openGate(true);
-                    }}
-                  />
-                </>
-              )}
-              {tab === "Map" &&
-                p.position === home[0] &&
-                selected === home[0] &&
-                w.opening &&
-                w.day <= 14 &&
-                !journey && (
-                  <RoadStories
-                    w={w}
-                    locate={(id) => {
-                      select(id);
-                      center((n) => n + 1);
-                    }}
-                  />
-                )}
-              {tab === "Map" && !journey && !turn && (
-                <Courier w={w} edit={edit} open={() => navigate("Chronicle")} />
-              )}
-              <button
-                className="weekBadge"
-                onClick={() => navigate("Chronicle")}
-              >
-                <Sun size={14} />
-                {season(w)[0]} ·{" "}
-                {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
-                {readyLetter(w) ||
-                (w.regions &&
-                  stories(w).some(
-                    (e) =>
-                      w.regions?.[e.key] &&
-                      !w.regions[e.key]?.close &&
-                      optionsFor(w, e).length,
-                  ))
-                  ? " · Story ready"
-                  : post && !post.next
-                    ? " · Royal mail"
-                    : null}
-              </button>
-              {(w.cinder || w.karth || w.emerald || w.bells || w.winter) &&
-                tab === "Map" &&
-                !journey &&
-                !turn && (
-                  <ChapterPanel
-                    w={w}
-                    edit={edit}
-                    locate={(i) => {
-                      select(i);
-                      center((n) => n + 1);
-                      if (matchMedia("(max-width:920px)").matches)
-                        requestAnimationFrame(() =>
-                          document
-                            .querySelector(".warOrders .destination")
-                            ?.scrollIntoView({ block: "start" }),
-                        );
-                    }}
-                  />
-                )}
-              {w.council && (
-                <button
-                  className="envoys"
-                  onClick={() =>
-                    navigate(tab === "Diplomacy" ? "Map" : "Diplomacy")
-                  }
-                >
-                  <Crown size={15} />
-                  {tab === "Diplomacy"
-                    ? "Back to map"
-                    : "Diplomacy · " +
-                      w.sides.length +
-                      " kingdoms" +
-                      (w.sides.some((_, i) => envoy(w, i))
-                        ? " · New offer"
-                        : "")}
-                </button>
-              )}
-              {!journey && !turn && tab === "Map" && (
-                <RallyPanel w={w} edit={edit} />
-              )}
-              {!journey && <ParleyPanel w={w} edit={edit} />}
-              {!journey && (
-                <TavernPanel
-                  assign={assign}
-                  w={w}
-                  apply={commit}
-                  locate={(id) => {
-                    navigate("Map");
-                    select(id);
-                    center((n) => n + 1);
-                  }}
-                  inspect={(id) => {
-                    choose(id);
-                    navigate("Knights");
-                  }}
-                />
-              )}
-              {w.road && !journey && (
-                <CrownPanel w={w} edit={edit} locate={locateCompany} />
-              )}
-              {w.road && cutRoads(w, 0).length === 2 && !imported(w, 0) && (
-                <p className="risk">
-                  Ironhold is blockaded. Keep Company I safe near your grain
-                  villages. Reclaim a village or buy grain in the war council.
-                </p>
-              )}
-              <Commands
-                w={w}
-                apply={takeCommand}
-                lead={lead}
-                open={() => showCouncil(true)}
-              />
-              {tab === "Map" ? (
-                <>
-                  {selected === halt && !journey && !turn && (
-                    <div ref={warning} className="marchHalt" role="status">
-                      <strong>Scouts halted your march</strong>
-                      <span>Enemy ahead · {left(p)} MP left</span>
-                      {p.destination !== undefined &&
-                        p.destination !== selected && (
-                          <button onClick={() => select(p.destination!)}>
-                            Review route to {locationName(w, p.destination)}
-                          </button>
-                        )}
-                    </div>
-                  )}
-                  <Destination
-                    changeCaptain={() => showCouncil("counter")}
-                    consult={(id) => navigate("Diplomacy", id)}
-                    {...{ w, selected, edit }}
-                    lead={(id) => {
-                      lead(id);
-                      select(selected);
-                    }}
-                    apply={commit}
-                    locate={(id) => {
-                      select(id);
-                      center((n) => n + 1);
-                    }}
-                    marchTo={order}
-                  />
-                  <FieldOrders w={w} at={selected} edit={edit} />
-                </>
               ) : (
-                <Goals w={w} />
-              )}
-              {tab === "Map" && (
-                <button
-                  className="rivalSigil spyReport"
-                  onClick={() => navigate("Chronicle")}
-                >
-                  <Face id={c.enemy} />
-                  <span>
-                    <strong>{names[c.enemy]}</strong>
-                    <br />
-                    {holdings(w, 1)} estates · {w.sides[1].wins} victories ·{" "}
-                    {w.road
-                      ? w.road.intention +
-                        " · " +
-                        delegates(w, 1).length +
-                        "/3 votes"
-                      : w.cinder
-                        ? w.cinder.crown +
-                          "/" +
-                          domination +
-                          " crown · " +
-                          w.sides[1].seals.length +
-                          "/2 lairs"
-                        : w.karth
-                          ? royalForge(w) +
-                            "/" +
-                            quota.royal +
-                            " siege · " +
-                            w.sides[1].seals.length +
-                            "/3 mines"
-                          : w.emerald
-                            ? hasFoothold(w)
-                              ? "Western seat taken"
-                              : "Needs Hart or Heron"
-                            : w.winter && occupiedValleys(w).length
-                              ? campStatus(
-                                  w,
-                                  occupiedValleys(w).sort(
-                                    (a, b) => campDay(w, a) - campDay(w, b),
-                                  )[0],
-                                )
-                              : w.sides[1].seals.length +
-                                "/" +
-                                c.target +
-                                " goals"}
-                    {w.scouts && w.scouts.day >= w.day - 2 && (
-                      <div style={{ color: "var(--gold)" }}>
-                        Day {w.scouts.day} · {w.scouts.intent} ·{" "}
-                        {locationName(w, w.scouts.at)}
-                      </div>
+                <>
+                  {w.renown && tab === "Map" && !journey && !turn && (
+                    <>
+                      <WarNews w={w} edit={edit} locate={locateCompany} />
+                      <RenownPanel
+                        openPage={renownPage}
+                        w={w}
+                        edit={edit}
+                        selected={selected}
+                        locate={locateCompany}
+                      />
+                    </>
+                  )}
+                  {w.marches && !journey && (
+                    <FrontierPanel
+                      w={w}
+                      locate={locateCompany}
+                      key={[
+                        frontierWatch(w).leader ?? "open",
+                        w.marches.dawns,
+                        w.marches.campaignUntil,
+                      ].join("-")}
+                    />
+                  )}
+                  {tab === "Map" && !journey && !turn && (
+                    <>
+                      <RivalCouncil
+                        w={w}
+                        edit={edit}
+                        locate={(id) => {
+                          select(id);
+                          center((n) => n + 1);
+                        }}
+                      />
+                      <ReignOrders w={w} edit={edit} />
+                      <WesternThreat
+                        w={w}
+                        locate={(id) => {
+                          select(id);
+                          center((n) => n + 1);
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector(".warOrders .destination")
+                              ?.scrollIntoView({ block: "nearest" }),
+                          );
+                        }}
+                        review={() => {
+                          navigate("Castle");
+                          openGate(true);
+                        }}
+                      />
+                    </>
+                  )}
+                  {tab === "Map" &&
+                    p.position === home[0] &&
+                    selected === home[0] &&
+                    w.opening &&
+                    w.day <= 14 &&
+                    !journey && (
+                      <RoadStories
+                        w={w}
+                        locate={(id) => {
+                          select(id);
+                          center((n) => n + 1);
+                        }}
+                      />
                     )}
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              )}
-              <div className="warParty">
-                <div className="between">
-                  <button className="link" onClick={() => pick(true)}>
-                    Choose party <ChevronRight size={14} />
+                  {tab === "Map" && !journey && !turn && (
+                    <Courier
+                      w={w}
+                      edit={edit}
+                      open={() => navigate("Chronicle")}
+                    />
+                  )}
+                  <button
+                    className="weekBadge"
+                    onClick={() => navigate("Chronicle")}
+                  >
+                    <Sun size={14} />
+                    {season(w)[0]} ·{" "}
+                    {p.contract?.stage === "map" ? "Treasure map" : "Quests"}
+                    {readyLetter(w) ||
+                    (w.regions &&
+                      stories(w).some(
+                        (e) =>
+                          w.regions?.[e.key] &&
+                          !w.regions[e.key]?.close &&
+                          optionsFor(w, e).length,
+                      ))
+                      ? " · Story ready"
+                      : post && !post.next
+                        ? " · Royal mail"
+                        : null}
                   </button>
-                  <Formation w={w} at={selected} edit={edit} />
-                  <AutoBattle {...control} />
-                </div>
-                <div className="faces">
-                  {save.team.map((id) => (
+                  {(w.cinder || w.karth || w.emerald || w.bells || w.winter) &&
+                    tab === "Map" &&
+                    !journey &&
+                    !turn && (
+                      <ChapterPanel
+                        w={w}
+                        edit={edit}
+                        locate={(i) => {
+                          select(i);
+                          center((n) => n + 1);
+                          if (matchMedia("(max-width:920px)").matches)
+                            requestAnimationFrame(() =>
+                              document
+                                .querySelector(".warOrders .destination")
+                                ?.scrollIntoView({ block: "start" }),
+                            );
+                        }}
+                      />
+                    )}
+                  {w.council && (
                     <button
-                      key={id}
-                      onClick={() => {
+                      className="envoys"
+                      onClick={() =>
+                        navigate(tab === "Diplomacy" ? "Map" : "Diplomacy")
+                      }
+                    >
+                      <Crown size={15} />
+                      {tab === "Diplomacy"
+                        ? "Back to map"
+                        : "Diplomacy · " +
+                          w.sides.length +
+                          " kingdoms" +
+                          (w.sides.some((_, i) => envoy(w, i))
+                            ? " · New offer"
+                            : "")}
+                    </button>
+                  )}
+                  {!journey && !turn && tab === "Map" && (
+                    <RallyPanel w={w} edit={edit} />
+                  )}
+                  {!journey && <ParleyPanel w={w} edit={edit} />}
+                  {!journey && (
+                    <TavernPanel
+                      assign={assign}
+                      w={w}
+                      apply={commit}
+                      locate={(id) => {
+                        navigate("Map");
+                        select(id);
+                        center((n) => n + 1);
+                      }}
+                      inspect={(id) => {
                         choose(id);
                         navigate("Knights");
                       }}
-                      title={names[id]}
+                    />
+                  )}
+                  {w.road && !journey && (
+                    <CrownPanel w={w} edit={edit} locate={locateCompany} />
+                  )}
+                  {w.road && cutRoads(w, 0).length === 2 && !imported(w, 0) && (
+                    <p className="risk">
+                      Ironhold is blockaded. Keep Company I safe near your grain
+                      villages. Reclaim a village or buy grain in the war
+                      council.
+                    </p>
+                  )}
+                  <Commands
+                    w={w}
+                    apply={takeCommand}
+                    lead={lead}
+                    open={() => showCouncil(true)}
+                  />
+                  {tab === "Map" ? (
+                    <>
+                      {selected === halt && !journey && !turn && (
+                        <div ref={warning} className="marchHalt" role="status">
+                          <strong>Scouts halted your march</strong>
+                          <span>Enemy ahead · {left(p)} MP left</span>
+                          {p.destination !== undefined &&
+                            p.destination !== selected && (
+                              <button onClick={() => select(p.destination!)}>
+                                Review route to {locationName(w, p.destination)}
+                              </button>
+                            )}
+                        </div>
+                      )}
+                      <Destination
+                        changeCaptain={() => showCouncil("counter")}
+                        consult={(id) => navigate("Diplomacy", id)}
+                        {...{ w, selected, edit }}
+                        lead={(id) => {
+                          lead(id);
+                          select(selected);
+                        }}
+                        apply={commit}
+                        locate={(id) => {
+                          select(id);
+                          center((n) => n + 1);
+                        }}
+                        marchTo={order}
+                      />
+                      <FieldOrders w={w} at={selected} edit={edit} />
+                    </>
+                  ) : (
+                    <Goals w={w} />
+                  )}
+                  {tab === "Map" && (
+                    <button
+                      className="rivalSigil spyReport"
+                      onClick={() => navigate("Chronicle")}
                     >
-                      <Face id={id} save={save} />
-                      {!!wounded(w, 0, id) && <em>{wounded(w, 0, id)}d</em>}
+                      <Face id={c.enemy} />
+                      <span>
+                        <strong>{names[c.enemy]}</strong>
+                        <br />
+                        {holdings(w, 1)} estates · {w.sides[1].wins} victories ·{" "}
+                        {w.road
+                          ? w.road.intention +
+                            " · " +
+                            delegates(w, 1).length +
+                            "/3 votes"
+                          : w.cinder
+                            ? w.cinder.crown +
+                              "/" +
+                              domination +
+                              " crown · " +
+                              w.sides[1].seals.length +
+                              "/2 lairs"
+                            : w.karth
+                              ? royalForge(w) +
+                                "/" +
+                                quota.royal +
+                                " siege · " +
+                                w.sides[1].seals.length +
+                                "/3 mines"
+                              : w.emerald
+                                ? hasFoothold(w)
+                                  ? "Western seat taken"
+                                  : "Needs Hart or Heron"
+                                : w.winter && occupiedValleys(w).length
+                                  ? campStatus(
+                                      w,
+                                      occupiedValleys(w).sort(
+                                        (a, b) => campDay(w, a) - campDay(w, b),
+                                      )[0],
+                                    )
+                                  : w.sides[1].seals.length +
+                                    "/" +
+                                    c.target +
+                                    " goals"}
+                        {w.scouts && w.scouts.day >= w.day - 2 && (
+                          <div style={{ color: "var(--gold)" }}>
+                            Day {w.scouts.day} · {w.scouts.intent} ·{" "}
+                            {locationName(w, w.scouts.at)}
+                          </div>
+                        )}
+                      </span>
+                      <ChevronRight size={16} />
                     </button>
-                  ))}
-                </div>
-                <Readiness w={w} side={0} team={save.team} />
-                {save.team.some((id) => wounded(w, 0, id)) && (
-                  <p className="risk">
-                    {penalty ||
-                      "Wounded knights fight with " +
-                        injuryPenalty(p) +
-                        "% less HP until healed."}
-                  </p>
-                )}
-              </div>
-              <button className="warNews" onClick={() => navigate("Chronicle")}>
-                {w.log[0]}
-              </button>
-              {p.work && (
-                <button
-                  className="link workProgress"
-                  onClick={() => navigate("Castle")}
-                >
-                  <Hammer size={16} /> {project(p, p.work.id).name} ·{" "}
-                  {timeLeft(w)}
-                </button>
+                  )}
+                  <div className="warParty">
+                    <div className="between">
+                      <button className="link" onClick={() => pick(true)}>
+                        Choose party <ChevronRight size={14} />
+                      </button>
+                      <Formation w={w} at={selected} edit={edit} />
+                      <AutoBattle {...control} />
+                    </div>
+                    <div className="faces">
+                      {save.team.map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => {
+                            choose(id);
+                            navigate("Knights");
+                          }}
+                          title={names[id]}
+                        >
+                          <Face id={id} save={save} />
+                          {!!wounded(w, 0, id) && <em>{wounded(w, 0, id)}d</em>}
+                        </button>
+                      ))}
+                    </div>
+                    <Readiness w={w} side={0} team={save.team} />
+                    {save.team.some((id) => wounded(w, 0, id)) && (
+                      <p className="risk">
+                        {penalty ||
+                          "Wounded knights fight with " +
+                            injuryPenalty(p) +
+                            "% less HP until healed."}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    className="warNews"
+                    onClick={() => navigate("Chronicle")}
+                  >
+                    {w.log[0]}
+                  </button>
+                  {p.work && (
+                    <button
+                      className="link workProgress"
+                      onClick={() => navigate("Castle")}
+                    >
+                      <Hammer size={16} /> {project(p, p.work.id).name} ·{" "}
+                      {timeLeft(w)}
+                    </button>
+                  )}
+                </>
               )}
               <div className="turnDock">
                 <button

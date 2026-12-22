@@ -283,7 +283,9 @@ export function streets(
         );
       }
   }
-  masonry(paths, scene, court);
+  // The valley has a flat street bed. Lift its shallow side lanes above the terrain.
+  const paving = masonry(paths, scene, court);
+  if (approach < 10) paving.position.y = 0.019;
   for (const s of [-1, 1]) {
     for (const z of [1.32, 2.34, 4.76]) {
       const x = s * 1.08;
@@ -298,17 +300,39 @@ export function streets(
       [6.4, 2.72],
       [4.56, 4.65],
     ]) {
-      garden.plate(0x988064, s * x, 0.11, z, 0.41, 0.38, 0.22);
-      garden.plate(colors[2], s * x, 0.49, z, 0.13, 0.35, 0.69);
-      garden.plate(
-        snow ? 0xe5faff : colors[3],
-        s * x,
-        0.93,
-        z,
-        0.003,
-        0.29,
-        0.88,
-      );
+      // Terracotta planters and layered, uneven branches share the garden batch.
+      const trunk = s * x;
+      garden.plate(0x65574b, trunk, 0.04, z, 0.405, 0.429, 0.083);
+      garden.plate(0x917561, trunk, 0.16, z, 0.387, 0.343, 0.215);
+      garden.plate(0xc3a77f, trunk, 0.269, z, 0.415, 0.418, 0.061);
+      garden.plate(0x40362e, trunk, 0.306, z, 0.378, 0.378, 0.019);
+      garden.rod(0x594133, [trunk, 0.27, z], [trunk, 1.32, z], 0.085, 0.019);
+      for (let j = 0; j < 5; j++) {
+        const hue = new T.Color(colors[j < 2 ? 2 : 3]).lerp(
+          new T.Color(snow ? 0xf0fbff : 0x96a654),
+          snow ? 0.14 + j * 0.18 : 0.082 * j,
+        );
+        const y = 0.475 + j * 0.207,
+          radius = 0.343 - 0.043 * j;
+        for (let k = 0; k < 6; k++) {
+          const a = (k * pi) / 3 + j * 1.72;
+          const tip = radius * (0.89 + 0.14 * Math.sin(k * 6.92 + j * 11.7));
+          garden.rod(
+            hue
+              .clone()
+              .multiplyScalar(0.79 + 0.14 * Math.cos(a))
+              .getHex(),
+            [
+              trunk + Math.sin(a) * tip * 0.68,
+              y - 0.063 * Math.sin(k * 2.7 + j),
+              z + Math.cos(a) * tip * 0.68,
+            ],
+            [trunk, y + 0.431, z],
+            tip * 0.54,
+            0.008,
+          );
+        }
+      }
     }
   }
   garden.mesh(scene, new T.MeshStandardMaterial({ vertexColors: true }));

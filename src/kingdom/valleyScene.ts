@@ -5,12 +5,13 @@ import { presentation } from "../arena/finish";
 import { mount } from "../arena/mount";
 import { graphics, resolution, shadowSize } from "../graphics";
 import { playHoofbeat } from "../music";
-import { keep, buildPlot, worksite, type Animation } from "./architecture";
+import { capitalDistrict } from "./capitalDistrict";
+import { citySurvey } from "./citySurvey";
 import { keepId } from "./town";
-import { skyline } from "./skyline";
+
 import { streets } from "./castleGround";
 import { castleLife } from "./castleLife";
-import { foundation } from "./capitalGrove";
+
 import { capitalKit } from "./capitalKit";
 import { capitalPlots, keepPlot } from "./capital";
 import { readSociety } from "./economy";
@@ -44,6 +45,7 @@ export function valleyScene(
   pick: (id: number) => void,
   failed: () => void,
   previousCargo?: CargoSnapshot,
+  visit?: (id: number) => void,
 ) {
   const { b } = v;
   const level = graphics();
@@ -118,8 +120,7 @@ export function valleyScene(
   canvas.dataset.freight = String(v.traffic.length);
   canvas.dataset.caravans = String(v.caravans.length);
   const pos = (id: number) => coordinate(b, id);
-  let alive = true,
-    kit: Awaited<ReturnType<typeof capitalKit>> | undefined;
+  let alive = true;
   const city = new T.Group();
   const castle = pos(home[0]);
   city.position.set(
@@ -141,7 +142,7 @@ export function valleyScene(
   const house = readSociety(w, 0).house,
     design = styleOf(w.chapter, house),
     style = styles[design].name;
-  const motions: Animation[] = [];
+
   const wall = new T.TextureLoader().load("/masonry.webp");
   wall.colorSpace = T.SRGBColorSpace;
   wall.wrapS = wall.wrapT = T.MirroredRepeatWrapping;
@@ -151,28 +152,22 @@ export function valleyScene(
   streets(city, w.chapter, paving, 6.11);
   const crowd = castleLife(city, w.chapter);
   crowd.assign(w.sides[0].built.length, w.sides[0].work?.id ?? -1);
-  const plots = [keepPlot(w), ...capitalPlots(w)].flatMap((plot) => {
-    if (!plot.complete && !plot.active) return [];
-    const root = new T.Group();
-    root.position.set(plot.x, 0, plot.z);
-    if (plot.id === keepId) {
-      keep(root, design, wall, motions, plot.level);
-      skyline(root, house, motions, design);
-    } else if (plot.complete) buildPlot(root, plot, design, wall, motions);
-    if (plot.active) worksite(root, plot, motions);
-    foundation(root, plot.id);
-    city.add(root);
-    return [{ root, plot }];
-  });
-  canvas.dataset.plots = plots.map((p) => p.plot.id).join(",");
+  const lots = [...capitalPlots(w), keepPlot(w)];
+  const district = capitalDistrict(city, design, house, wall);
+  district.update(lots);
+  const survey = citySurvey(city, lots, district, canvas);
+  const occupied = lots.filter((p) => p.complete || p.active);
+  canvas.dataset.plots = [
+    keepId,
+    ...occupied.filter((p) => p.id !== keepId).map((p) => p.id),
+  ].join(",");
   capitalKit(style)
     .then((model) => {
       if (!alive) {
         model.dispose();
         return;
       }
-      kit = model;
-      for (const { root, plot } of plots) model.attach(root, plot, false);
+      district.install(model);
       canvas.dataset.city = style;
     })
     .catch(() => {
@@ -251,7 +246,8 @@ export function valleyScene(
   function route(id: number, path?: Itinerary) {
     trail.clear();
     const dest = pos(id);
-    goal.visible = id !== w.sides[0].position;
+    trail.visible = !survey.enabled();
+    goal.visible = !survey.enabled() && id !== w.sides[0].position;
     goal.position.set(dest.x, v.deck(dest.x, dest.z) + 0.095, dest.z);
     if (!path?.steps.length) return;
     const dots = new T.InstancedMesh(
@@ -296,6 +292,8 @@ export function valleyScene(
   }
   const clip = new T.Vector3(),
     cam = { ...view };
+  let tilt = 0,
+    altitude = 0;
   let width = 1,
     height = 1;
   function resize() {
@@ -377,6 +375,7 @@ export function valleyScene(
   const pointers = new Map<number, { x: number; y: number }>();
   let drag = false;
   const zoom = (factor: number) => {
+    if (survey.enabled()) return survey.zoom(factor);
     view.zoom = clamp(view.zoom * factor, 3.8, 46);
   };
   function wheel(e: WheelEvent) {
@@ -404,6 +403,8 @@ export function valleyScene(
       const dist = (x: number, y: number) =>
         Math.max(1, Math.hypot(x - other.x, y - other.y));
       zoom(dist(prev.x, prev.y) / dist(e.clientX, e.clientY));
+    } else if (survey.enabled()) {
+      survey.rotate(-0.009 * dx, 0.006 * dy);
     } else {
       const factor = (cam.zoom * 0.775) / height;
       view.x = clamp(
@@ -437,6 +438,11 @@ export function valleyScene(
       ),
       camera,
     );
+    if (survey.enabled()) {
+      const plot = survey.pick(ray);
+      if (plot !== undefined) visit?.(plot);
+      return;
+    }
     const point = ray.intersectObjects(ground.targets(), false)[0]?.point;
     if (!point) return;
     // Pick the visible building above the ground (including roofs), then
@@ -494,12 +500,16 @@ export function valleyScene(
     if (playing) clock += dt;
     const t = clock;
     advance(now, dt);
-    const ease = reduced ? 1 : 1 - Math.exp(-dt * 10);
+    const districtAim = survey.target(camera.aspect);
+    // When the day or treasury changes, a new scene starts on the same plot.
+    const ease = reduced || !lastTile ? 1 : 1 - Math.exp(-dt * 10);
     for (const key of ["x", "z", "zoom", "yaw"] as const)
-      cam[key] = mix(cam[key], view[key], ease);
+      cam[key] = mix(cam[key], (districtAim ?? view)[key], ease);
     const { x, z, zoom: dist, yaw } = cam;
-    const pitch = 0.49 + clamp(dist / 30) * 0.7;
-    const floor = v.river(x, z) + 0.24;
+    tilt = mix(tilt, districtAim?.pitch ?? 0.49 + clamp(dist / 30) * 0.7, ease);
+    altitude = mix(altitude, districtAim?.height ?? v.river(x, z) + 0.24, ease);
+    const pitch = tilt,
+      floor = altitude;
     camera.position.set(
       x + Math.sin(yaw) * Math.cos(pitch) * dist,
       floor + Math.sin(pitch) * dist,
@@ -552,7 +562,7 @@ export function valleyScene(
           (night ? 1.06 : 0.78) *
           (1 + 0.063 * Math.sin(t * 7) + 0.031 * Math.sin(t * 13));
       crowd.draw(t);
-      for (const animate of motions) animate(t);
+      district.draw(t);
     }
     horses.forEach((h, i) => {
       h.root.scale.setScalar(clamp(dist * 0.024, 0.245, 0.82));
@@ -562,6 +572,7 @@ export function valleyScene(
     halo.position.y += 0.057;
     halo.scale.setScalar(company.root.scale.x * 2.15);
     halo.visible = company.root.visible;
+    survey.labels(camera, width, height);
     const pins =
       canvas.parentElement!.querySelectorAll<HTMLElement>("[data-valley-pin]");
     const used: { cx: number; cy: number; half: number }[] = [];
@@ -644,6 +655,10 @@ export function valleyScene(
   }
   frame = requestAnimationFrame(draw);
   return {
+    manage(plan: Parameters<typeof survey.set>[0]) {
+      survey.set(plan);
+      if (plan) trail.visible = goal.visible = false;
+    },
     focus(id: number, close = false) {
       Object.assign(view, pos(id));
       if (!close && view.zoom < 12) view.zoom = 18;
@@ -657,7 +672,8 @@ export function valleyScene(
     },
     zoom,
     rotate(turn: number) {
-      view.yaw += (turn * Math.PI) / 4;
+      if (survey.enabled()) survey.rotate((turn * Math.PI) / 4);
+      else view.yaw += (turn * Math.PI) / 4;
     },
     march,
     route(id: number, path?: Itinerary) {
@@ -676,7 +692,7 @@ export function valleyScene(
       canvas.removeEventListener("webglcontextlost", failed);
       paving.dispose();
       wall.dispose();
-      kit?.dispose();
+      district.dispose();
       ground.dispose();
       disposeScene(scene);
       display.dispose();

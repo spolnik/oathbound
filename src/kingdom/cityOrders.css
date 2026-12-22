@@ -1,0 +1,300 @@
+.cityOrders {
+  display: grid;
+  gap: 11px;
+  color: #e4d7c0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cityPaging,
+.cityWork b,
+.cityPrice,
+.cityPrice span,
+.cityEta,
+.cityNeed,
+.cityBusy,
+.cityTiers span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cityPaging,
+.cityNeed,
+.cityPrice {
+  justify-content: space-between;
+}
+.cityPaging {
+  border-block: 1px solid var(--border);
+  padding-block: 10px;
+  text-align: center;
+}
+.cityPaging small {
+  letter-spacing: 1px;
+  font-size: 10px;
+  color: var(--gold);
+}
+.cityPaging h2 {
+  margin: 3px 0 0;
+  font-size: clamp(17px, 1.44vw, 24px);
+}
+.cityPaging button,
+.cityBusy {
+  color: #ffd993;
+  background: #271c18aa;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px;
+}
+.cityPaging button:hover,
+.cityBusy:hover {
+  background: #624125;
+}
+.cityOrders .workshopPeek {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.cityOrders .workshopPeek b {
+  background: #090c15cf;
+}
+.cityBenefits,
+.cityWork,
+.cityTiers {
+  display: grid;
+  gap: 6px;
+}
+.cityBenefits span {
+  color: var(--muted);
+}
+.cityBenefits strong {
+  color: #bce5c5;
+  font-weight: 500;
+}
+.cityPrice {
+  border-block: 1px solid var(--border);
+  padding: 10px 0;
+  color: #ffdea0;
+  font-size: 12px;
+}
+.cityPrice [data-short="true"],
+.cityReason,
+.cityNeed {
+  color: #f4af92;
+}
+.cityTiers span {
+  border-left: 2px solid #596477;
+  padding: 6px 12px;
+  color: #c5c6cb;
+  background: #060b153d;
+}
+.cityTiers span[data-built="true"] {
+  border-color: #e4aa59;
+  color: #ffdfa7;
+  background: #8b582342;
+}
+.cityEta {
+  justify-content: center;
+  color: #e3c28e;
+}
+.cityWork {
+  color: #ffcb81;
+  border: 1px solid #f8b4518c;
+  padding: 12px;
+  background: #57311459;
+  border-radius: 4px;
+}
+.cityWork progress {
+  width: 100%;
+  accent-color: #ffc471;
+}
+.cityOrders .primary,
+.cityOrders .secondary {
+  width: 100%;
+  font-size: 13px;
+  padding: 10px 5px;
+}
+.cityOrders .secondary[aria-pressed="true"] {
+  color: #a7efff;
+  background: #19485d;
+}
+.valleyWindow .cityPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #0b141fef;
+  border: 1px solid #877759;
+  border-radius: 5px;
+  box-shadow: 0 3px 8px #000b;
+  padding: 7px;
+  color: #ddceb3;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.1;
+}
+.valleyWindow .cityPin[hidden] {
+  display: none;
+}
+.cityPin[data-status="ready"] {
+  border-color: #91c997;
+  color: #cdf8c5;
+}
+.cityPin[data-status="work"] {
+  border-color: #ffa843;
+  color: #ffdb94;
+  background: #612900e8;
+}
+.cityPin[aria-pressed="true"],
+.cityPin:is(:hover, :focus-visible) {
+  background: #583711;
+  color: #ffe9b8;
+  border-color: #ffc972;
+  box-shadow: 0 0 17px #e6aa5877;
+  z-index: 3;
+}
+.valleyMap .cityHead {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.cityHead button,
+.valleyMap .cityOverview {
+  pointer-events: auto;
+  background: #0c141fec;
+  color: #ffe0a2;
+  border: 1px solid #bd975d94;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  padding: 10px;
+}
+.cityHead span {
+  font:
+    600 19px Cinzel,
+    serif;
+  text-shadow:
+    0 2px 6px #000,
+    0 0 10px #000;
+}
+.valleyMap .cityOverview {
+  z-index: 3;
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.valleyMap[data-planning] .cityOverview[aria-pressed="true"] {
+  color: #9fe0fc;
+}
+.valleyMap[data-planning] .valleyPin,
+.valleyMap[data-planning] .mapStatus,
+.valleyMap[data-planning] .rideMeter,
+.valleyMap[data-planning] .valleyRisk {
+  display: none;
+}
+@container (max-width:820px) {
+  .cityPin span {
+    display: none;
+  }
+  .valleyWindow .cityPin {
+    padding: 7px 5px;
+    gap: 2px;
+    min-height: 33px;
+    min-width: 33px;
+    justify-content: center;
+  }
+  .cityHead span {
+    font-size: 15px;
+  }
+  .valleyMap .cityHead {
+    top: 8px;
+    left: 8px;
+  }
+  .valleyMap .cityOverview {
+    bottom: 8px;
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 920px) {
+  .cityOrders .workshopPeek {
+    max-width: 175px;
+    justify-self: center;
+  }
+  .cityOrders {
+    gap: 8px;
+  }
+}
+.valleyMap[data-planning] .almanac {
+  display: none;
+}
+@media (max-width: 920px) {
+  .warRoom .atlas.worldMap[data-planning] {
+    height: clamp(335px, 45svh, 500px);
+  }
+  .warRoom .warOrders[data-construction] {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .warOrders[data-construction] .warTime {
+    display: none;
+  }
+  .warOrders[data-construction] .turnDock {
+    position: static;
+    box-shadow: none;
+    background: transparent;
+  }
+  .cityOrders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 12px;
+  }
+  .cityOrders > * {
+    grid-column: 1/-1;
+  }
+  .cityOrders .cityPaging {
+    padding: 5px 0;
+  }
+  .cityOrders .workshopPeek {
+    grid-column: 1;
+    width: 100%;
+    max-width: 132px;
+  }
+  .cityOrders .workshopPeek + .cityBenefits {
+    grid-column: 2;
+    align-self: center;
+  }
+  .cityOrders .cityPrice {
+    padding: 6px 0;
+  }
+  .cityOrders .secondary[aria-pressed],
+  .cityOrders .primary {
+    grid-column: auto;
+  }
+  .cityOrders .cityTiers {
+    grid-template-columns: repeat(3, 1fr);
+    font-size: 11px;
+  }
+  .cityOrders .cityTiers span {
+    padding: 6px 4px;
+  }
+  .cityOrders .secondary,
+  .cityOrders .primary {
+    font-size: 12px;
+  }
+  .cityOrders .cityWork .secondary {
+    padding: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .cityHead span {
+    font-size: 12px;
+  }
+}
