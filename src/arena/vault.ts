@@ -491,33 +491,6 @@ export function fractureField(
     root.add(m);
     return m;
   });
-  // A soft wavefront with a ragged leading edge follows the breath.
-  const wave = new T.RingGeometry(0.65, 1, 128, 8);
-  const position = wave.attributes.position;
-  const colors = [];
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i),
-      y = position.getY(i),
-      angle = Math.atan2(y, x);
-    const scale =
-      1 + 0.025 * Math.cos(23 * angle) + 0.014 * Math.cos(41 * angle);
-    position.setXY(i, x * scale, y * scale);
-    const intensity = Math.exp(-((Math.hypot(x, y) - 0.91) ** 2) * 290);
-    colors.push(intensity, intensity ** 2, intensity ** 3);
-  }
-  wave.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  const shockwave = new T.Mesh(
-    wave,
-    new T.MeshBasicMaterial({
-      color: 0xff8a30,
-      vertexColors: true,
-      transparent: true,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  shockwave.rotation.x = -Math.PI * 0.5;
-  root.add(shockwave);
   const flames = Array.from({ length: 84 }, (_, i) =>
     glow(root, map, i % 3 ? 0xff3d06 : 0xffb028, 1),
   );
@@ -642,7 +615,7 @@ export function fractureField(
     else if (canvas.dataset.reaction) delete canvas.dataset.reaction;
     const hit = frame.fracture;
     const visible =
-      ((hit && after < 0.52) ||
+      ((hit?.hit.length && p < 1) ||
         ((frame.reactions || frame.hazard) && after < 0)) &&
       prev.vault
         ? prev.vault
@@ -686,25 +659,17 @@ export function fractureField(
       stone.rotation.set(a, p * 7, a + after * 6);
     });
     const inferno = !!hit && prev.vault?.inferno;
-    shockwave.visible = !!(inferno && scalar && after > -0.35 && after < 0.83);
-    if (shockwave.visible) {
-      place(shockwave.position, roost, false).setY(0.16);
-      const progress = (after + 0.35) / 1.18;
-      shockwave.scale.setScalar(14 * progress);
-      shockwave.material.opacity = 0.86 * (1 - progress ** 3);
-    }
     const hazard = frame.hazard;
-    const targets = hazard?.cells ?? hit?.hit ?? [];
+    // Dragon fire draws the jet and lingering oil together. These are dungeon hazards.
+    const targets = hazard?.cells ?? [];
     if ((hazard || inferno) && after >= 0 && after < 1)
       canvas.dataset.hazard = hazard?.kind ?? "Vault inferno";
     else if (canvas.dataset.hazard) delete canvas.dataset.hazard;
     flames.forEach((s, i) => {
-      const burst = !!(targets.length && after > -0.18 && after < 1);
-      const active = burst ? targets : v.blaze;
-      s.visible = !!active.length && !!scalar;
+      s.visible = !!(scalar && targets.length && after > -0.18 && after < 1);
       if (!s.visible) return;
-      const c = active[i % active.length],
-        f = burst ? (after + 0.18) / 1.18 : (t * 1.4 + i * 0.372) % 1;
+      const c = targets[i % targets.length],
+        f = (after + 0.18) / 1.18;
       place(s.position, c, false);
       s.position.x += 0.39 * Math.cos(i * 13 + t * 3);
       s.position.z += 0.44 * Math.sin(i * 7.7);
@@ -731,10 +696,7 @@ export function fractureField(
         s.position.y = 0.07 + h * (1.9 + (i % 5) * 0.49);
         s.position.x += ice ? h * 0.75 : 0.4 * Math.sin(f * 7 + i);
         s.scale.set(ice ? 0.51 : 0.85, ice ? 2.45 : 1.55, 1);
-      } else
-        s.scale.setScalar(
-          (burst ? (hazard?.vented ? 1.12 : 2.45) : 1.04) * (1 - f * 0.85),
-        );
+      } else s.scale.setScalar((hazard?.vented ? 1.12 : 2.45) * (1 - f * 0.85));
     });
   }
   return { draw, project };

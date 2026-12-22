@@ -25,7 +25,7 @@ Full battles, the capital and the valley still use WebGL. Port each custom mater
 | Volumetric-looking fog | Depth-tested layers in known lowlands, spray and procedural mist behind Academy roofs | Check cloud repetition and occlusion from high and low cameras. These are approximations. |
 | Detailed animated castles | Keep tiers, construction, fourteen moving district models, nine city styles | Check the skyline at each tier, gate traffic and visible rebuilding after siege. |
 | Skeletal character animation | Aldric pilot below | Check character silhouettes and joints at 1× and 4×. |
-| Cinematic spells | Existing area warnings, impacts and effects in combat | Review telegraph, cast, impact and recovery independently, including simultaneous casts. Port one to nodes. |
+| Cinematic spells | [Ashwing’s breath](#ashwings-breath) adds light on armour, smoke, moving jets, oil fires and a pressure wave. Both dragon coats have their own palette. | Check overlapping abilities and portable GPU costs. Compare a node version of the effect with WebGL 2 on the same board. |
 | Physically based armor | Roughness, metalness, environment light and a material-specific polish mask | Compare plate, mail and gold at noon and dusk. Preserve inscriptions and contrast when porting to nodes. |
 | Dynamic weather | Campaign climate, lighting changes and battle weather | Match precipitation across travel, castle and combat without obscuring targets. |
 | Destructible battlefields | Breakable cover, falling floor, oil and siege breaches | Verify that collision, route previews and debris agree before and after each hit. Extend persistent damage and rebuilding. |
@@ -53,3 +53,22 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
 | Shared materials and geometry | Templates share meshes and sheets. Skinned duplicates have independent bones and retain shared geometry. | Measure draw calls, memory after repeated battles and isolation of equipped armor. |
+
+## Ashwing’s breath
+
+The [vault rehearsal](http://localhost:5181/scripts/courtyard.html?vault) opens on the first strike. The renderer uses the same combat snapshots as the live trial. Fire follows the moving jaw, smoke rises over each hit and oil burns only after impact. A point light follows the stream onto the field and the main light dims briefly. Red and obsidian dragons share the shader and use different colours. The simulation owns the forecast, tiles, damage and attack timing. Health changes at contact. In 3D the warning and painted danger stay together until the attack animation finishes.
+
+The battle renderer still uses WebGL 2. A single instanced draw carries the flame, smoke, pressure wave, sparks and burning oil. The shader uses one small repeating noise texture. Performance drops one noise sample, the additional light and the smoke. Reduced motion skips the batch altogether.
+
+Run `node scripts/profile-vault.mjs Balanced 1366 840` with the development server running. Change the preset and dimensions to compare other layouts. Find six stills per attack under `.cache/vault-frames`. The timing columns cover 60 animation intervals after eight warmup samples. The draw columns count the entire frame, including shadow passes, at slider positions 0, 550 and 675. The damage frame is 530.
+
+| Vault rehearsal on local Edge | Opening | Hit | Embers |
+| --- | ---: | ---: | ---: |
+| First breath, original | 816 | 892 | 876 |
+| First breath, new | 732 | 737 | 737 |
+| Third breath, original | 814 | 923 | 899 |
+| Third breath, new | 731 | 767 | 767 |
+
+The original run used the battlefield and vault render modules from development commit `d63f4c0` with the same rehearsal, Balanced preset, camera and company. Both versions recorded 16.7 ms median and 16.8 ms p95 animation intervals. These measurements include browser scheduling and do not measure shader execution time in isolation. A desktop browser at 390 × 844 using Performance recorded the same intervals with 734 draws on the first hit and 769 on the third. This is a layout check. Fewer draw calls can still cost more GPU time when many large transparent surfaces overlap. Check overdraw on physical phones before raising effect density.
+
+Run `npx playwright test e2e/courtyard.spec.ts` on development to verify both dragon coats and camera modes, seeking through the inferno and landing, and reduced motion. Check the real manual trial, Auto, the saved campaign hunt and all three other dungeon hazards with `npx playwright test e2e/vault.spec.ts e2e/vaultAuto.spec.ts e2e/vaultCampaign.spec.ts e2e/huntRooms.spec.ts`.

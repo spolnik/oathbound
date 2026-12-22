@@ -52,6 +52,31 @@ for (const [mode, omen, width] of [
       if (dragon)
         await expect(page.locator(".prophecy")).toContainText("No safe hex");
       await shot("Omen");
+      const monitor = dragon
+        ? // Check the banner throughout impact, including after the HP update.
+          page.evaluate(
+            () =>
+              new Promise<string[]>((resolve) => {
+                const captured: string[] = [];
+                function check() {
+                  if (
+                    document.querySelector(
+                      'canvas[data-hazard="Vault inferno"]',
+                    )
+                  ) {
+                    captured.push(
+                      document.querySelector(".prophecy")?.textContent ?? "",
+                    );
+                  } else if (captured.length) {
+                    resolve(captured);
+                    return;
+                  }
+                  requestAnimationFrame(check);
+                }
+                check();
+              }),
+          )
+        : undefined;
       await page.waitForFunction(
         (value) =>
           document
@@ -61,6 +86,12 @@ for (const [mode, omen, width] of [
         { timeout: 45000 },
       );
       await shot("Hit");
+      if (monitor) {
+        const warnings = await monitor;
+        expect(warnings.every((label) => label.includes("Vault inferno"))).toBe(
+          true,
+        );
+      }
       await expect(
         page.getByRole("button", { name: "Fight again" }),
       ).toBeVisible({ timeout: 95000 });

@@ -56,7 +56,24 @@ for (const reduced of [false, true]) {
       await button("Begin battle").click();
       const field = page.locator(".arena canvas");
       await expect(page.locator(".orders")).toBeVisible({ timeout: 15000 });
-      const first = await field.screenshot();
+      // A canvas screenshot also includes the HUD. Edge composites the
+      // new range badges once after the first frame, even with no WebGL draws.
+      async function settledFrame() {
+        let frame = await field.screenshot();
+        await expect
+          .poll(
+            async () => {
+              const image = await field.screenshot();
+              const settled = frame.equals(image);
+              frame = image;
+              return settled;
+            },
+            { timeout: 2500 },
+          )
+          .toBe(true);
+        return frame;
+      }
+      const first = reduced ? await settledFrame() : await field.screenshot();
       await page.waitForTimeout(360);
       expect(first.equals(await field.screenshot())).toBe(reduced);
       await expect(button("Pause")).toBeDisabled();
@@ -68,18 +85,7 @@ for (const reduced of [false, true]) {
       await expect(button("Play")).toBeVisible();
       // Allow the switch from the manual layout to settle in the compositor.
       // Then require an identical frame through a second pause interval.
-      let paused = await field.screenshot();
-      await expect
-        .poll(
-          async () => {
-            const image = await field.screenshot();
-            const settled = paused.equals(image);
-            paused = image;
-            return settled;
-          },
-          { timeout: 2500 },
-        )
-        .toBe(true);
+      const paused = await settledFrame();
       await page.waitForTimeout(290);
       expect(paused.equals(await field.screenshot())).toBe(true);
     },
@@ -112,9 +118,68 @@ test("both dragon coats can fly, switch cameras and land in the rehearsal", asyn
     expect((await canvas.screenshot()).equals(action)).toBe(false);
     await page.getByRole("button", { name: "Diagonal" }).click();
     await time.fill("605");
+    await expect(canvas).toHaveAttribute(
+      "data-breath",
+      coat === "obsidian" ? "obsidian" : "ashwing",
+    );
     await canvas.screenshot({ path: info.outputPath(coat + "-static.png") });
     await time.fill("1000");
     await expect(canvas).not.toHaveAttribute("data-flight");
+    await expect(canvas).not.toHaveAttribute("data-breath");
   }
   expect(errors).toEqual([]);
 });
+
+for (const [preset, width, reduced] of [
+  ["Performance", 390, false],
+  ["Cinematic", 1366, false],
+  ["Balanced", 1366, true],
+] as const) {
+  test(
+    "Vault breath follows the hit, flyover and reset · " + preset,
+    async ({ page }, info) => {
+      test.setTimeout(55000);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 840 });
+      await page.addInitScript(
+        (p) => localStorage.setItem("oathbound.graphics", p),
+        preset,
+      );
+      if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/scripts/courtyard.html?vault");
+      await expect(page.locator("#veil")).toHaveCount(0, { timeout: 20000 });
+      const canvas = page.locator("canvas");
+      const time = page.getByRole("slider");
+      await expect(canvas).toHaveAttribute("data-graphics", preset);
+      const breath = async () => {
+        if (reduced) await expect(canvas).not.toHaveAttribute("data-breath");
+        else await expect(canvas).toHaveAttribute("data-breath", "ashwing");
+      };
+      await breath();
+      await expect(canvas).not.toHaveAttribute("data-flight");
+      await time.fill("0");
+      await expect(canvas).not.toHaveAttribute("data-breath");
+      const option = page
+        .locator("#step option")
+        .filter({ hasText: "45 tiles" })
+        .first();
+      await page
+        .locator("#step")
+        .selectOption((await option.getAttribute("value")) as string);
+      await time.fill("670");
+      await expect(canvas).toHaveAttribute("data-hazard", "Vault inferno");
+      if (reduced) await expect(canvas).not.toHaveAttribute("data-flight");
+      else await expect(canvas).toHaveAttribute("data-flight", "true");
+      await breath();
+      await canvas.screenshot({ path: info.outputPath("inferno.png") });
+      await time.fill("1000");
+      for (const key of ["flight", "breath", "hazard"])
+        await expect(canvas).not.toHaveAttribute("data-" + key);
+      expect(errors).toEqual([]);
+    },
+  );
+}

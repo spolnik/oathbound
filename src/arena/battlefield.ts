@@ -1,5 +1,6 @@
 import { awakenedId } from "../awakening";
 import { royalLists } from "./lists";
+import { dragonFire } from "./dragonFire";
 import { skyLight } from "./metal";
 import { presentation } from "./finish";
 import { furnace } from "./furnace";
@@ -244,9 +245,12 @@ export function battlefield(
   const contact = ricochet(scene);
   const dust = landingDust(scene, map);
   const brand = groundImpacts(scene, fight, homes, map);
-  const embers = Array.from({ length: fight.ids.includes(16) ? 72 : 0 }, () =>
-    glow(scene, map, 0xff5414, 1.05),
-  );
+  const wyrm = fight.ids.indexOf(16);
+  const sunlight = sun.intensity;
+  const fire =
+    scalar && wyrm >= 0
+      ? dragonFire(scene, display.mode, fight.hard)
+      : undefined;
   const mouth = new V();
   const passOffset = new V(),
     earlier = new V(),
@@ -1171,53 +1175,33 @@ export function battlefield(
       if (fly) muzzleOffset.subVectors(mouth, rigs[actor].unit.root.position);
       bolt.visible = shot.visible = false;
       pulse.position.copy(mouth);
-      pulse.color.setHex(0xff6317);
+      pulse.color.setHex(fight.hard ? 0xb173ff : 0xff6717);
       pulse.intensity =
-        4 * smooth((p - 0.1) / 0.13) * smooth((0.69 - p) / 0.16);
+        (scalar ? 14 : 0) *
+        smooth((p - 0.06) / 0.16) *
+        smooth((0.69 - p) / 0.16);
     }
-    // A continuous jet reaches every struck knight at the damage frame.
-    // Sample along each path so the flame stays attached to the moving jaw.
-    for (let i = 0; i < embers.length; i++) {
-      const ember = embers[i];
-      const victim = multi ? i % 4 : target;
-      const flight = (Math.floor(i / 4) + ((time * 13) % 1)) / 18;
-      const age = p - flight * (fly ? 0.17 : 0.31);
-      ember.visible =
-        dragon &&
-        age > (fly ? 0.36 : 0.22) &&
-        age < 0.62 &&
-        (!!frame.fracture || frame.change[victim] < 0);
-      if (!ember.visible) continue;
-      const spread = 0.04 + flight * 0.28;
-      // A volley leaves the muzzle once. Reconstruct the earlier position
-      // and heading so a bank cannot swing the entire jet through the torso.
-      if (fly) {
-        const yaw = flightOffset(earlier, age, portrait);
-        ember.position
-          .copy(muzzleOffset)
-          .applyAxisAngle(up, yaw - passYaw)
-          .add(earlier)
-          .add(origin);
-      } else ember.position.copy(mouth);
-      const cone = frame.fracture?.hit;
-      if (cone?.length) {
-        const c = cone[Math.floor((((i % 4) + 0.5) * cone.length) / 4)];
-        placeCell(point, c, portrait).setY(0.16);
-      } else {
-        point.copy(homes[victim]);
-        point.y += 1.03;
-      }
-      ember.position.lerp(point, flight);
-      ember.position.y += Math.sin(i * 157 + time * 9) * spread;
-      ember.position.x += Math.cos(i * 13) * spread;
-      ember.scale.setScalar(
-        0.82 + 1.17 * flight + 0.15 * Math.sin(i + time * 15),
-      );
-      ember.material.opacity =
-        (multi || frame.fracture ? 0.85 : 0.3) *
-        smooth((age - (fly ? 0.36 : 0.22)) / 0.04) *
-        smooth((0.62 - age) / 0.12);
-      ember.material.color.setHex(i % 3 === 0 ? 0xffc539 : 0xff3608);
+    fire?.draw(
+      frame,
+      dragon ? p : 0,
+      portrait,
+      fly,
+      passYaw,
+      origin,
+      mouth,
+      muzzleOffset,
+      homes,
+      wyrm >= 0 && frame.hp[wyrm] && rigs[wyrm].unit.root.visible
+        ? rigs[wyrm].unit.root.position
+        : undefined,
+      time,
+      resolved.vault?.blaze,
+    );
+    if (fire) {
+      sun.intensity = sunlight * (1 - 0.37 * fire.heat);
+      if (fire.heat > 0)
+        canvas.dataset.breath = fight.hard ? "obsidian" : "ashwing";
+      else if (canvas.dataset.breath) delete canvas.dataset.breath;
     }
     const swiping = actor >= 0 && !ranged && !!scalar && !frame.skill?.taunt;
     slash(
@@ -1278,6 +1262,7 @@ export function battlefield(
       canvas.removeEventListener("pointercancel", release);
       canvas.removeEventListener("pointerleave", leave);
       observer.disconnect();
+      fire?.dispose();
       magicEffects.dispose();
       puddles?.dispose();
       floor?.dispose();

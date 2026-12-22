@@ -292,6 +292,12 @@ export function Battle({
   const clock = useRef({ step, p: step === fight.openingStep ? 1 : 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
+  // HP resolves at contact. Keep the forecast on the same attack as the
+  // painted hexes until the plume clears or control returns to a knight.
+  const forecast =
+    !classic && !waiting && frame.fracture?.hit.length && step > 0
+      ? frames[step - 1]
+      : state;
   const rune = state.vault?.line?.rune;
   const holder = rune ? state.vault!.positions.indexOf(rune.cell) : -1;
   const guides = ids.map((_, i) =>
@@ -860,7 +866,7 @@ export function Battle({
           <span>Wave {frame.wave} / 3</span>
           {frame.advancing && !turn
             ? frame.log
-            : (state.warning ?? fight.route.areas[frame.wave - 1])}
+            : (forecast.warning ?? fight.route.areas[frame.wave - 1])}
           {(!frame.advancing || turn) && state.furnace && (
             <VentGauge furnace={state.furnace} />
           )}
@@ -906,9 +912,9 @@ export function Battle({
                 : "Defeat " + nameAt(state.goal.target)) + " by round 2"}
         </div>
       ) : (
-        state.warning && (
+        forecast.warning && (
           <div className="prophecy" role="status">
-            {state.warning}
+            {forecast.warning}
           </div>
         )
       )}
@@ -1043,7 +1049,7 @@ export function Battle({
             ref={canvas}
             aria-label="3D battlefield"
             data-omen={
-              state.vault?.inferno ? "Vault inferno" : state.vault?.omen
+              forecast.vault?.inferno ? "Vault inferno" : forecast.vault?.omen
             }
             data-auto={auto}
             data-focus={

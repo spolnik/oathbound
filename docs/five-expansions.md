@@ -18,6 +18,14 @@ Every third attack is **Vault inferno**. The forecast covers the entire floor. A
 
 Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, holding the casting icon pauses playback until release.
 
+### Dragon fire
+
+In [Ashwing’s vault](http://localhost:5180/#ashwing), watch the jaw brighten before the first strike. The lance of fire leaves the moving jaw and reaches the marked ground at impact. A lower flame stays on burning oil. Follow the red hexes and the forecast when planning movement. The direction of the flame is visual and does not change who takes damage.
+
+The third attack sends a shockwave across the whole board. Flames stay low on occupied tiles so you can see the party take the hit. In the obsidian lair, the black dragon casts violet fire. Performance reduces sparks and leaves out smoke and the additional moving light. Reduced motion keeps the tactical overlay and damage feedback without the animated plume.
+
+Open the [local rehearsal](http://localhost:5181/scripts/courtyard.html?vault) for the same fight with a fixed roll. Drag the slider or click **Impact**. Select the first **45 tiles** breath to inspect the flyover, or **Obsidian** to switch dragons. The rehearsal runs without touching campaign saves. See [measurements and controls](visual-quality.md#ashwings-breath).
+
 ### Duel at the ridge
 
 Open [Field duel](http://localhost:5180/#skirmish) or switch trials in Ashwing's vault. Both companies use level 10 knights with 75% health and 128% attack to keep the practice fight short. The duel uses no campaign resources. In all four campaign sizes, an encounter between the two field armies uses their actual equipment, level, formation and bonuses.

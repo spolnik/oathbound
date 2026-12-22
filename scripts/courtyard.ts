@@ -15,6 +15,7 @@ import {
   type Save,
 } from "../src/game";
 import { dungeons, encounter, halls, limit } from "../src/modes";
+import { vaultTrial } from "../src/trialParty";
 import { createBattle } from "../src/combat";
 import { approach } from "../src/routes";
 import {
@@ -28,7 +29,8 @@ const save = fresh();
 const query = new URLSearchParams(location.search);
 const mage = query.has("mage");
 const hard = query.has("obsidian");
-const dragon = hard || query.has("dragon");
+const vault = query.has("vault") && !hard;
+const dragon = hard || vault || query.has("dragon");
 const regions = [...chapters, ...halls, "Eternal Expedition"];
 const region = scenery.indexOf(query.get("land") ?? "");
 const mode = dragon
@@ -54,7 +56,7 @@ if (dragon) {
 }
 save.team = [0, 1, 2, 9];
 save.roster.push(9);
-const route = query.has("route") ? approach(mode) : null;
+const route = !vault && query.has("route") ? approach(mode) : null;
 save.xp.fill(xpAtLevel(save, route ? 36 : 12));
 const rival =
   query.has("armor") && !route && region < 0 && !mage && !dragon
@@ -104,27 +106,33 @@ if (awake) {
     };
   });
 }
-const fight = createBattle(save, 9, () => 0.42, mode, route, {
-  rival,
-  foes: rival
-    ? rival.team
-    : dragon
-      ? [16]
-      : mage
-        ? [64, 60, 64]
-        : region >= 0 && region < 9
-          ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
-          : [55, 12, 15, 14],
-  lv: 12,
-  boss: true,
-  initialHealth: awake ? [1, 1, 0.04, 0.65, 1, 1, 1, 1] : undefined,
-  bonus: (_, friendly) => ({
-    health: awake ? (friendly ? 1.2 : 3) : 1,
-    attack: 1,
-  }),
-});
+const fight = vault
+  ? vaultTrial(() => 0.42)
+  : createBattle(save, 9, () => 0.42, mode, route, {
+      rival,
+      foes: rival
+        ? rival.team
+        : dragon
+          ? [16]
+          : mage
+            ? [64, 60, 64]
+            : region >= 0 && region < 9
+              ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
+              : [55, 12, 15, 14],
+      lv: 12,
+      boss: true,
+      initialHealth: awake ? [1, 1, 0.04, 0.65, 1, 1, 1, 1] : undefined,
+      bonus: (_, friendly) => ({
+        health: awake ? (friendly ? 1.2 : 3) : 1,
+        attack: 1,
+      }),
+    });
 while (fight.turn) fight.advance();
-if (approach(mode) && !route) {
+const trial = document.createElement("a");
+trial.href = "?vault";
+trial.textContent = "Ashwing’s vault";
+document.querySelector("#lands")!.append(trial);
+if (!vault && approach(mode) && !route) {
   const link = document.createElement("a");
   link.textContent = "Rehearse all three waves";
   link.href = location.search + "&route";
@@ -158,7 +166,9 @@ fight.frames.forEach((f, i) => {
         " · " +
         names[fight.ids[f.actor]] +
         " · " +
-        (f.skill?.name ?? "Strike") +
+        (f.fracture
+          ? "Breath · " + f.fracture.hit.length + " tiles"
+          : (f.skill?.name ?? "Strike")) +
         (kill ? " · Fall" : ""),
       String(i),
     ),
@@ -179,7 +189,11 @@ if (route) {
   const featured = fight.frames.findIndex(
     (frame) =>
       fight.ids[frame.actor] === (dragon ? 16 : 64) &&
-      (dragon ? frame.skill?.effect : frame.skill?.poison),
+      (vault
+        ? frame.fracture
+        : dragon
+          ? frame.skill?.effect
+          : frame.skill?.poison),
   );
   if (featured > 0) step.value = String(featured);
 }
@@ -205,7 +219,7 @@ async function start() {
   }
   const lens = { diagonal: false, zoom: 0, action: dragon || finale, speed: 1 };
   let clock = 0,
-    p = awake ? 0.425 : 0,
+    p = vault ? impact : awake ? 0.425 : 0,
     speed = 1,
     playing = false,
     previous = performance.now();
