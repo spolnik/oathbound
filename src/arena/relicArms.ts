@@ -58,7 +58,10 @@ export function mountRelic(
       twoHandedAxe(id) ? 1.07 : diagonal ? 0.63 : 0.855,
     );
   }
-  if (weapon === "bow") model.rotation.y = -0.72;
+  if (weapon === "bow") {
+    model.rotation.y = -0.72;
+    model.userData.bow = true;
+  }
   if (weapon === "shield") model.rotation.y = -0.16;
   model.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;

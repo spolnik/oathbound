@@ -1,4 +1,4 @@
-import { Mesh, Vector3 } from "three";
+import { Mesh, Quaternion, Vector3 } from "three";
 import { impact } from "../battleAudio";
 import { drake, proportions } from "../game";
 import type { Frame } from "../combat";
@@ -70,9 +70,32 @@ export function footwork(rig: Knight, id: number) {
   const boots = rig.legs.map((leg) => sole(leg.knee));
   const point = new Vector3();
   const step = strideLength(rig, id);
+  const march = rig.marchClip;
+  const planted = rig.drawClip ? boots.map(() => new Vector3()) : undefined;
+  const axis = new Vector3(),
+    rotation = new Quaternion(),
+    chest = new Quaternion();
+  function contacts(down: number) {
+    let floor = Infinity;
+    for (const [j, { thigh, knee }] of rig.legs.entries()) {
+      const support = planted?.[j];
+      if (support) support.y = Infinity;
+      for (const sensor of boots[j]) {
+        point
+          .copy(sensor)
+          .applyQuaternion(knee.quaternion)
+          .add(knee.position)
+          .applyQuaternion(thigh.quaternion)
+          .add(thigh.position);
+        if (march && !down) point.applyQuaternion(rig.hips.quaternion);
+        if (support && point.y < support.y) support.copy(point);
+        floor = Math.min(floor, point.y);
+      }
+    }
+    return floor;
+  }
   return (metres: number, weight: number, progress: number, down: number) => {
     if (down >= 1) return;
-    let floor = Infinity;
     for (const [j, { thigh, knee }] of rig.legs.entries()) {
       if (weight > 0) {
         const gait = footfall(metres / rig.root.scale.x, step, !!j);
@@ -92,18 +115,32 @@ export function footwork(rig: Knight, id: number) {
         thigh.rotation.x += (-angle - a - thigh.rotation.x) * weight;
         knee.rotation.x += (a + b - knee.rotation.x) * weight;
       }
-      for (const sensor of boots[j]) {
-        point
-          .copy(sensor)
-          .applyQuaternion(knee.quaternion)
-          .add(knee.position)
-          .applyQuaternion(thigh.quaternion)
-          .add(thigh.position);
-        if (rig.marchClip && !down) point.applyQuaternion(rig.hips.quaternion);
-        floor = Math.min(floor, point.y);
+    }
+    let floor = contacts(down);
+    if (!Number.isFinite(floor)) return;
+    // A staggered bow stance can leave the forward boot suspended. Level
+    // the line between sole contacts while preserving the upper-body aim.
+    if (planted && weight < 1 && !down) {
+      // Recheck the sole after banking since the lowest edge can switch.
+      for (let pass = 0; pass < (weight ? 1 : 2); pass++) {
+        const [a, b] = planted;
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          span = Math.hypot(dx, dz);
+        if (
+          span <= 0.1 ||
+          !Number.isFinite(a.y + b.y) ||
+          Math.abs(b.y - a.y) < 0.0001
+        )
+          break;
+        const angle = Math.atan2(b.y - a.y, span) * (1 - weight);
+        rotation.setFromAxisAngle(axis.set(dz / span, 0, -dx / span), angle);
+        chest.copy(rig.hips.quaternion).multiply(rig.body.quaternion);
+        rig.hips.quaternion.premultiply(rotation);
+        rig.body.quaternion.copy(rig.hips.quaternion).invert().multiply(chest);
+        floor = contacts(down);
       }
     }
-    if (!Number.isFinite(floor)) return;
     // Preserve intentional airtime on jumping attacks, not accidental drift
     // from combining a deep wind-up with the staggered ready pose.
     const air = motions[id][0] === "vault" || motions[id][0] === "ascend";

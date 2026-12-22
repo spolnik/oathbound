@@ -11,8 +11,8 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
 | 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric’s body and mantle](#aldrics-body-rig) use separate skins | Adapt the rig to Rowan’s shoulders, grip and bow. Verify elbow clearance during a full draw. |
-| 5 | Authored clips | Eight clips on Aldric, including three for the cloak | Use Rowan’s draw and release to test a second weapon style. Match arrow flight to the hit at 1× and 4×. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig) and [Rowan](#rowans-bow) each use two skins | Fit a two-handed axe and check both grips through a heavy swing. |
+| 5 | Authored clips | Eight clips on Aldric and seven on Rowan | Match Gareth’s weight transfer, swing, contact and recovery to the strike timing. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -52,11 +52,11 @@ In game, choose Castle → Academy district → a card → Inspect in 3D. Three.
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Blender armatures | Aldric has a 14-bone body and four-bone mantle. Armor and weapons attach to the same fifteen named pivots, including Root. | Check another body type and the bowstring under tension. |
-| Authored movement and attacks | Aldric has guard, march, strike, brace and recovery actions in Blender. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
+| Blender armatures | Aldric and Rowan use 14 body bones and four mantle bones each. Both retain fifteen named pivots including Root. | Test a broader frame and a two-handed grip. |
+| Authored movement and attacks | Aldric guards, marches, strikes, braces and recovers. Rowan has guard, march, draw and release actions. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
 | Blending and transitions | Phase-sampled rotations and three blended mantle actions, independent per clone | Scrub attack interruption, freeze, revive, speed changes and duplicate summons. |
 | Inverse kinematics | Existing foot placement and weapon reach solvers | Measure heel drift, wrist slip and grip offsets for bows, axes, swords, shields and staffs. |
-| Secondary motion | Aldric’s weighted cloak and its gold border follow idle, running and striking. | Check hair tips, jewelry and loose accessories against armor and the ground. |
+| Secondary motion | Both weighted cloaks and their gold borders follow idle, running and striking. Rowan’s bow limbs flex under tension. | Check hair tips, jewelry and loose accessories against armor and the ground. |
 | Class stances | Existing role-specific guard, ranged, caster and two-handed poses | Test class recognition at board distance with UI hidden and real equipment. |
 
 ## Asset delivery
@@ -65,7 +65,7 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
+| Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A lossless post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
 | KTX2 textures | Two opaque sRGB maps use native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
 | Levels of detail | Terrain and five characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
@@ -325,3 +325,31 @@ Use `node scripts/profile-ashwing.mjs Balanced 1366 840 --seed=0 --detail --spee
 The 512 new triangles are mail. The overhead increase also includes the weighted cape border, which keeps its full indices at both distances to avoid cracks. At 4× the original and new runs both recorded a median of 16.7 ms and p95 of 16.8 ms, one interval above 50 ms and no new pipelines during Auto. Average submissions rose from 757 to 759 draws and from 1,724,474 to 1,739,740 triangles. Peak tracked buffers rose from 37.5 to 37.9 MiB. Texture memory is separate.
 
 At 1× the new rig completed 139.2 seconds of Auto with 8,343 sampled frames, 16.7 ms median, 16.8 ms p95 and no intervals above 50 ms. The two initial 4× recordings differed by 581 ms on time to first order. Six fresh Edge launches alternated only the GLB under the same runtime. Three first orders with the prior GLB took 3.377, 3.385 and 3.302 seconds. The new one took 3.313, 3.435 and 3.464 seconds. The median difference was 58 ms. This small overlapping sample cannot establish the cost across devices.
+
+## Rowan’s bow
+
+Rowan is the second knight with a body and mantle rig. Four new action tracks cover a light march, guard, draw and release. Three additional clips move the cloak. Both knights retain their 15 original named pivots. The hands, armor and weapons remain rigid attachments. The game places the wrists after grounding the feet. This keeps the pulling hand near the arrow’s nock when a different bow changes string depth.
+
+The shot follows normalized combat time. The arrow appears on the string at 9.8%, the release sound plays at 23%, and the point reaches the target at 53%. The riser turns to keep 44 mm of lateral offset from the shaft. Each string half keeps its own length as the limbs bend. The awakened five-arrow attack splits after the string straightens. Arrow paths and hand placement depend only on the current pose, so skipped frames and interruptions do not require playing a previous release.
+
+In Ashwing’s vault, manual Piercing shot after moving to D3 produced 39 visible arrow samples at 1×, 20 at 2× and nine at 4×. These counts depend on the display. The tests check contact, clearance, impact and interruption independently of frame count. During inspection the leading boot initially floated by up to 65 mm. After correcting the pelvis against both sole contacts, the largest absolute floor offset rounded to 2 mm in six sampled poses. This is a check of the lowest vertex on each boot. It does not measure sideways drift.
+
+| Rowan | GLB bytes | Full triangles | Overhead triangles |
+| --- | ---: | ---: | ---: |
+| Compressed texture pilot | 5,720,012 | 288,774 | 130,148 |
+| Body, cape and ranger actions | 5,753,796 | 289,286 | 149,572 |
+
+The external KTX2 and PNG maps did not change. The new overhead count includes the full weighted border. The base mesh uses the lossless Meshopt packer to preserve the original eye rings. See [rebuild and review notes](model-review.md#rowan--drawing-the-bow).
+
+### Ranger performance checks
+
+WebGPU Ashwing replay with seed 0, speed 4× and the same move, shot and Auto orders as the Aldric test. Both runs submitted 2,159 frames over 36 seconds. Neither recorded a gap above 50 ms or new pipelines during Auto. A 50 ms maximum still leaves room to improve. Desktop Edge ran both viewports. The phone-sized test cannot establish performance on physical phones.
+
+| Preset and viewport | First order | Median | p95 | Mean draws | Mean triangles | Peak tracked buffers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Balanced 1366 × 840 | 3.444 s | 16.7 ms | 16.8 ms | 761 | 1,783,382 | 38.6 MiB |
+| Performance 390 × 844 | 2.832 s | 16.7 ms | 16.8 ms | 749 | 1,770,840 | 38.6 MiB |
+
+Compared with the Aldric-only desktop replay, the mean rose by two draws and 43,642 triangles. Tracked buffers went up by 0.7 MiB. Lowering the cost of the weighted borders is a candidate for another geometry pass. Avoid simplifying through skin seams.
+
+The separate Grand valley profile entered in 997 ms on Balanced at 1366 × 840. River p95 was 33.4 ms and overview p95 was 33.5 ms. The valley submitted zero frames behind party selection and when paused. After resuming it submitted 75 frames in the 2.5 second sample.

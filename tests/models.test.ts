@@ -22,7 +22,8 @@ import { footwork, receiveBlow, stridePhase } from "../src/arena/footwork";
 import { landing } from "../src/arena/landing";
 import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
-import { impact } from "../src/battleAudio";
+import { impact, release } from "../src/battleAudio";
+import { archery } from "../src/arena/archery";
 import { perform, motions, contactPhase } from "../src/arena/motion";
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import {
@@ -30,6 +31,7 @@ import {
   twoHandedAxe,
   posture,
   shieldMotion,
+  rangerMotion,
   mantleMotion,
 } from "../src/arena/company";
 import {
@@ -1851,6 +1853,120 @@ test("rare castings leave room for the armored finger and meet the two chain anc
   }
 });
 
+function checkRowanDraw(root: Object3D, clips: Object3D["animations"]) {
+  const { rig: base, bone } = motionRig(root, 1);
+  const rig = { ...base, ...rangerMotion(root, clips) };
+  const shot = archery(rig, true)!;
+  expect(shot).toBeDefined();
+  const feet = footwork(rig, 1)!;
+  const target = new Vector3(3.5, 0, -1);
+  root.position.set(-1.5, 0, -1);
+  root.rotation.y = Math.PI / 2;
+  const sample = (p: number, fire = true) => {
+    animateRecruit(rig, 2, 0, 0, 0, 0);
+    perform(rig, 1, p);
+    battleStance(rig, 1, p, 0, 0, 2);
+    feet(0, 0, p, 0);
+    shot.pose(p, fire ? target : undefined);
+    root.updateMatrixWorld(true);
+    for (const { knee } of rig.legs)
+      expect(Math.abs(new Box3().setFromObject(knee, true).min.y)).toBeLessThan(
+        0.008,
+      );
+  };
+  for (const p of [0, 0.28, 0.47, 0.55, 0.72, 1]) sample(p);
+  const top = root.getObjectByName("UpperString")!;
+  const rest = top.position.clone();
+  const lengths = ["LowerString", "UpperString"].map(
+    (n) => root.getObjectByName(n)!.scale.y,
+  );
+  for (const p of [0.1, 0.16, release]) {
+    sample(p);
+    const nock = shot.arrow.getWorldPosition(new Vector3());
+    for (const name of ["LowerString", "UpperString"]) {
+      const string = root.getObjectByName(name)!;
+      expect(string.scale.y).toBeCloseTo(
+        lengths[name === "LowerString" ? 0 : 1],
+        5,
+      );
+      expect(
+        string.localToWorld(new Vector3(0, -0.5, 0)).distanceTo(nock),
+      ).toBeLessThan(0.0001);
+    }
+    const grip = bone("GripR").getWorldPosition(new Vector3());
+    expect(grip.distanceTo(nock)).toBeLessThan(0.06);
+    const bow = bone("GripL").getWorldPosition(new Vector3());
+    expect(nock.y - bow.y).toBeCloseTo(0.098, 3);
+    expect(nock.z - bow.z).toBeCloseTo(0.044, 3);
+    const line = new Raycaster(
+      nock,
+      shot.arrowTip.clone().sub(nock).normalize(),
+      0.05,
+      0.82,
+    );
+    const hits = line
+      .intersectObject(bone("GripL"), true)
+      .filter(
+        (hit) => hit.object.visible && !hit.object.name.endsWith("String"),
+      );
+    expect(hits.map((hit) => hit.object.name)).toEqual([]);
+    expect(shot.arrowTip.x).toBeGreaterThan(bow.x);
+    if (p === release) expect(bow.x - nock.x).toBeCloseTo(0.484, 3);
+  }
+  expect(top.position.distanceTo(rest)).toBeGreaterThan(0.14);
+  const full = shot.arrowTip.clone();
+  sample(release + 0.08);
+  expect(shot.arrowTip.x).toBeGreaterThan(full.x);
+  sample(impact - 1e-6);
+  expect(shot.arrowTip.distanceTo(target.clone().setY(1.32))).toBeLessThan(
+    0.001,
+  );
+  sample(impact);
+  expect(shot.arrow.visible).toBe(false);
+  sample(release);
+  expect(shot.arrowTip.distanceTo(full)).toBeLessThan(0.00001);
+  const targets = [0, 1, 2, 1, 0];
+  const homes = [target, new Vector3(3.2, 0, 1), new Vector3(2.6, 0, -1.7)];
+  sample(impact - 1e-6);
+  shot.pose(impact - 1e-6, target, targets, homes);
+  const shafts = root.children.filter((c) => c.name === "RowanArrow");
+  expect(shafts).toHaveLength(5);
+  for (const [i, s] of shafts.entries()) {
+    expect(s.visible).toBe(true);
+    const point = s.localToWorld(new Vector3(0, 0, 0.828));
+    expect(point.distanceTo(homes[targets[i]].clone().setY(1.32))).toBeLessThan(
+      0.001,
+    );
+  }
+  sample(0.17, false);
+  expect(shafts.every((s) => !s.visible)).toBe(true);
+  expect(shot.arrow.visible).toBe(false);
+  expect(top.position.distanceTo(rest)).toBeLessThan(0.00001);
+}
+
+test("Rowan releases from the nock and resets without deforming another bow", async () => {
+  const model = await scene("knights/1");
+  const copy = copySkeleton(model);
+  const other = copySkeleton(model);
+  expect(model.animations.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "RangerDraw",
+      "RangerRelease",
+      "RangerMarch",
+      "RangerGuard",
+    ]),
+  );
+  expect(
+    (copy.getObjectByName("MailSleeves") as SkinnedMesh).skeleton.bones,
+  ).toHaveLength(14);
+  checkRowanDraw(copy, model.animations);
+  expect(other.getObjectByName("UpperString")).toBeUndefined();
+  expect(other.getObjectByName("GripLIvory")!.visible).toBe(true);
+  expect((copy.getObjectByName("GripLLeather") as Mesh).geometry).not.toBe(
+    (other.getObjectByName("GripLLeather") as Mesh).geometry,
+  );
+});
+
 test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", async () => {
   const { makeTreasure } = await import("../src/game");
   const { heirlooms, heirloomFor, modelFor } =
@@ -1894,7 +2010,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
       expect(holders.length).toBeGreaterThan(0);
       for (const id of holders) {
         if (!bodies.has(id)) bodies.set(id, await scene("knights/" + id));
-        const root = bodies.get(id)!.clone();
+        const root = copySkeleton(bodies.get(id)!);
         root.traverse((o) => {
           if (o.userData.rigJoint) o.name = o.userData.rigJoint;
         });
@@ -1904,6 +2020,8 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           id,
           gear.slot === 7 ? [gear, { ...gear, slot: 8 }] : [gear],
         );
+        if (gear.weapon === "bow" && id === 1)
+          checkRowanDraw(copySkeleton(root), bodies.get(id)!.animations);
         const label = regalia + " on " + names[id];
         const node = root.getObjectByName(
           gear.weapon ? regalia : "Jewel" + gear.slot,

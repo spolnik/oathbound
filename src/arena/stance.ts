@@ -8,7 +8,7 @@ import { motions } from "./motion";
 
 // Solve the elbow triangle in spine space. The grip is a child of the
 // forearm, so both gauntlets follow the haft without stretching either arm.
-function reach(
+export function reach(
   { arm, elbow, hand }: Knight["arms"][number],
   target: Vector3,
   pole: Vector3,

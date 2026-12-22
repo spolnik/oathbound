@@ -104,6 +104,13 @@ function plate(source: T.Group, part: Part, g: Gear) {
   return shell;
 }
 
+function garmentOrigin(m: T.Mesh) {
+  const offset = new T.Vector3();
+  if (m instanceof T.SkinnedMesh)
+    offset.setFromMatrixPosition(m.skeleton.boneInverses[0].clone().invert());
+  return offset;
+}
+
 // Measure the garment's upper and lower folds in the mantle's local space.
 // Keep the body of the backplate rigid and sink its return edges into cloth.
 function fitBack(mantle: T.Object3D, back: T.Mesh, body: number) {
@@ -112,12 +119,13 @@ function fitBack(mantle: T.Object3D, back: T.Mesh, body: number) {
     for (const node of mantle.children) {
       if (!(node instanceof T.Mesh)) continue;
       const p = node.geometry.attributes.position;
+      const origin = garmentOrigin(node);
       for (let i = 0; i < p.count; i++) {
         if (
-          Math.abs(p.getX(i)) < 0.17 &&
-          Math.abs(p.getY(i) + body * row) < 0.089 * body
+          Math.abs(p.getX(i) - origin.x) < 0.17 &&
+          Math.abs(p.getY(i) - origin.y + body * row) < 0.089 * body
         )
-          d = Math.max(d, -p.getZ(i));
+          d = Math.max(d, origin.z - p.getZ(i));
       }
     }
     return d;
@@ -143,9 +151,7 @@ function gatherMantle(root: T.Object3D, body: number) {
       p = geo.attributes.position;
     // Blender stores skinned vertices in bind space. Gather the cloth in
     // shoulder-local coordinates, then restore its bind-space offset.
-    const origin = new T.Vector3();
-    if (m instanceof T.SkinnedMesh)
-      origin.setFromMatrixPosition(m.skeleton.boneInverses[0].clone().invert());
+    const origin = garmentOrigin(m);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) - origin.x,
         y = p.getY(i) - origin.y,

@@ -3,6 +3,7 @@ import { royalLists } from "./lists";
 import { dragonFire } from "./dragonFire";
 import { skyLight } from "./metal";
 import { presentation } from "./finish";
+import { archery } from "./archery";
 import { furnace } from "./furnace";
 import { extension, flyover, flightOffset } from "./drake";
 import { bladeTrail, groundImpacts, ricochet } from "./impact";
@@ -219,6 +220,10 @@ export function battlefield(
       heat,
       maul: id === 67 ? furnace(unit.root) : undefined,
       feet: footwork(unit, id),
+      archer: archery(
+        unit,
+        fight.gear[i].some((g) => awakenedId(g) === 1),
+      ),
       circle,
       flash,
       shadow,
@@ -610,6 +615,10 @@ export function battlefield(
     const multi = frame.change.filter((v) => v < 0).length > 1;
     const origin = homes[Math.max(0, actor)];
     const dest = homes[target];
+    const archer =
+      scalar && !frame.walk && !frame.tick && !heal && actor !== target
+        ? rigs[actor]?.archer
+        : undefined;
     dir.subVectors(dest, origin).normalize();
     if (frame.fracture?.hit.length && actor === frame.actor) {
       const arc = frame.fracture.hit;
@@ -846,7 +855,8 @@ export function battlefield(
       unit.root.rotation.y =
         facing +
         (active && !heal
-          ? Math.atan2(Math.sin(turn), Math.cos(turn)) * push
+          ? Math.atan2(Math.sin(turn), Math.cos(turn)) *
+            (archer ? smooth(p / 0.1) * (1 - smooth((p - 0.61) / 0.36)) : push)
           : 0) +
         Math.atan2(Math.sin(incoming), Math.cos(incoming)) *
           Math.max(facingBlow, brace * (unit.role === "Guardian" ? 0.8 : 0.46));
@@ -889,7 +899,7 @@ export function battlefield(
         unit,
         idle ?? 0,
         running,
-        active ? (ranged ? push : swing) : 0,
+        active && !archer ? (ranged ? push : swing) : 0,
         recoil,
         down,
         running && "marchClip" in unit && unit.marchClip
@@ -999,6 +1009,12 @@ export function battlefield(
           !!ranged,
         );
       rigs[i].feet?.(metres, running, active ? p : 0, down);
+      rigs[i].archer?.pose(
+        p,
+        active && archer && !down && !frozen ? dest : undefined,
+        frame.volleyTargets,
+        homes,
+      );
       rigs[i].maul?.(time * scalar, active && scalar ? p : 0, down);
       const condition = rigs[i].condition;
       if (condition) {
@@ -1144,10 +1160,14 @@ export function battlefield(
       bolt.position.copy(shot.position);
       bolt.visible = !heal && role !== "Mage" && role !== "Wyvern";
       bolt.quaternion.setFromUnitVectors(up, dir);
+      if (archer?.arrow.visible && !frame.volleyTargets) {
+        shot.position.copy(archer.arrowTip);
+        bolt.visible = false;
+      }
     }
     arrows.forEach((a, i) => {
       const to = frame.volleyTargets?.[i];
-      a.visible = to !== undefined && shot.visible;
+      a.visible = to !== undefined && shot.visible && !archer?.arrow.visible;
       if (a.visible && to !== undefined) {
         const f = clamp((p - launch) / (impact - launch));
         const arc = Math.sin(pi * f);

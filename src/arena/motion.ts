@@ -1,4 +1,5 @@
-import { impact } from "../battleAudio";
+import { impact, release } from "../battleAudio";
+import { clamp, smooth } from "./effects";
 import { flyover } from "./drake";
 import { wyvern, drake } from "../game";
 import { motif, type Motif } from "../motifs";
@@ -103,6 +104,12 @@ export function perform(
     const weight = 0.6 + 0.4 * intensity;
     k.strikeClip?.(contactPhase(p), weight);
     if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), weight);
+  }
+  // Sample the lower body before planting both boots. Wrist IK follows the
+  // final shoulder position, including the small balance correction.
+  if ("drawClip" in k && k.drawClip) {
+    k.drawClip(clamp(p / release), 1 - smooth((p - 0.3) / 0.45));
+    if (p > release) k.releaseClip?.(clamp((p - release) / 0.61), 1);
   }
   const m = motif(id, skill);
   if (m) gesture(k, id, p, m);

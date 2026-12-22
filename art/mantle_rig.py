@@ -1,4 +1,4 @@
-"""Aldric’s body and mantle. Preserve the authored equipment and cape pivots."""
+"""Shared body and mantle rigs. Preserve the authored equipment and cape pivots."""
 import bpy
 from math import radians
 from mathutils import Euler, Vector
@@ -27,7 +27,8 @@ def bind_cloth(collection, anchor, cloth):
         previous = bone
     bpy.ops.object.mode_set(mode="OBJECT")
     # Bind the embroidered border and its backing to the same fold weights.
-    for panel in (cloth, collection.objects["MantleBrass"]):
+    trim = next(obj for obj in anchor.children if obj.name.split(".")[0] == "MantleBrass")
+    for panel in (cloth, trim):
         panel.parent = rig
         groups = [panel.vertex_groups.new(name=n) for n in names]
         for v in panel.data.vertices:
@@ -73,7 +74,7 @@ def attach_cloth(path):
     doc = json.loads(raw[20:end])
     nodes = doc["nodes"]
     # Blender doesn't propagate custom bone properties to glTF nodes.
-    body = next(s for s in doc["skins"] if s["name"] == "BodyRig")
+    body = next(s for s in doc["skins"] if s["name"].split(".")[0] == "BodyRig")
     for index in body["joints"]:
         node = nodes[index]
         node.setdefault("extras", {})["rigJoint"] = node["name"]
@@ -83,7 +84,7 @@ def attach_cloth(path):
             if "rotation" in item and max(map(abs, item["rotation"][:3])) < 1e-6:
                 del item["rotation"]
     anchor = next(n for n in nodes if n.get("extras", {}).get("rigJoint") == "Mantle")
-    rig = next(nodes[i] for i in anchor["children"] if nodes[i]["name"] == "MantleRig")
+    rig = next(nodes[i] for i in anchor["children"] if nodes[i]["name"].split(".")[0] == "MantleRig")
     panels = [i for i in rig["children"] if "skin" in nodes[i]]
     # MantleRig has the identity transform. The mesh remains skinned to its bones.
     assert not set(rig).intersection(("matrix", "translation", "scale", "rotation"))
@@ -152,7 +153,7 @@ def bind_body(collection, controls, mail):
         for obj in list(controls[name][0].children):
             if obj.type == "EMPTY":
                 continue
-            if obj.name in ("HipsBrass", "HipsCloth", "ThighLCloth", "ThighRCloth"):
+            if obj.name.split(".")[0] in ("HipsBrass", "HipsCloth", "ThighLCloth", "ThighRCloth"):
                 skin(obj, name)
                 continue
             obj.parent = rig
@@ -264,6 +265,46 @@ def knight_actions(rig):
             "ArmL": [(0,0,0),(-13,2,6),(3,-6,9),(-4,0,3),(0,0,0)],
         },
     }
+    actions(rig, clips)
+
+
+def ranger_actions(rig):
+    """Rowan plants her left shoulder, draws to the cheek and follows through.
+    The combat solver finishes the wrists against the equipped bow's string.
+    """
+    actions(rig, {
+        "RangerMarch": {
+            "Hips": [(0,3,-1),(0,0,0),(0,-3,1),(0,0,0),(0,3,-1)],
+            "Spine": [(0,-6,2),(2,0,1),(0,6,-2),(2,0,-1),(0,-6,2)],
+            "ArmR": [(18,1,-2),(-3,0,0),(-19,-4,2),(-3,0,0),(18,1,-2)],
+            "ArmL": [(-7,1,3),(-5,0,2),(3,0,0),(-5,0,2),(-7,1,3)],
+        },
+        "RangerGuard": {
+            "Spine": [(0,0,0),(0,1,0),(1,3,-1),(1,-1,0),(0,0,0)],
+            "Head": [(0,0,0),(-2,-3,0),(-2,-5,1),(-1,4,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-3,0,1),(-6,0,3),(-4,0,1),(0,0,0)],
+            "ElbowR": [(0,0,0),(1,0,0),(4,0,0),(2,0,0),(0,0,0)],
+        },
+        "RangerDraw": {
+            "Hips": [(0,0,0),(0,-4,0),(0,-9,0),(0,-12,0),(0,-12,0)],
+            "Spine": [(0,0,0),(-2,-9,-1),(-6,-18,-2),(-8,-27,-3),(-8,-27,-3)],
+            "Head": [(0,0,0),(1,9,0),(3,20,1),(5,30,3),(5,30,3)],
+            "ArmL": [(0,0,0),(-10,0,3),(-16,0,6),(-19,0,7),(-19,0,7)],
+            "ArmR": [(0,0,0),(-12,0,-5),(-21,0,-13),(-24,0,-21),(-24,0,-21)],
+            "ThighL": [(0,0,0),(-2,3,0),(-4,6,0),(-5,9,0),(-5,9,0)],
+            "KneeL": [(0,0,0),(3,0,0),(6,0,0),(9,0,0),(9,0,0)],
+        },
+        "RangerRelease": {
+            "Spine": [(0,0,0),(-2,-3,-2),(-1,-5,0),(1,0,1),(0,0,0)],
+            "Head": [(0,0,0),(1,2,1),(0,4,0),(0,1,0),(0,0,0)],
+            "ArmR": [(0,0,0),(3,-11,-24),(7,-5,-16),(4,1,-5),(0,0,0)],
+            "ElbowR": [(0,0,0),(-7,-12,0),(-10,-5,0),(-3,0,0),(0,0,0)],
+            "ArmL": [(0,0,0),(1,1,2),(6,2,1),(3,0,0),(0,0,0)],
+        },
+    })
+
+
+def actions(rig, clips):
     for title, tracks in clips.items():
         anim = rig.animation_data_create()
         action = bpy.data.actions.new(title)

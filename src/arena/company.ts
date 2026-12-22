@@ -391,6 +391,25 @@ export function shieldMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+export function rangerMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  return {
+    marchClip: posture(root, clips, "RangerMarch"),
+    guardClip: posture(root, clips, "RangerGuard"),
+    drawClip: posture(root, clips, "RangerDraw"),
+    releaseClip: posture(root, clips, "RangerRelease"),
+  };
+}
+
+function combatMotion(
+  root: T.Object3D,
+  clips: T.AnimationClip[],
+  role: string,
+): Partial<ReturnType<typeof shieldMotion> & ReturnType<typeof rangerMotion>> {
+  return role === "Ranger"
+    ? rangerMotion(root, clips)
+    : shieldMotion(root, clips);
+}
+
 export function recruit(parent: T.Object3D, id: number, compressed = false) {
   const template = templates.get(id);
   if (!template) return;
@@ -461,7 +480,7 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
     ...(template.animations.length
       ? {
           cloth: mantleMotion(root, template.animations),
-          ...shieldMotion(root, template.animations),
+          ...combatMotion(root, template.animations, roles[id]),
         }
       : {}),
     ...(focus ? { focus } : {}),
