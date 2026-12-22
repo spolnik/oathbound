@@ -1,3 +1,5 @@
+import { RecipeFind } from "./RuneBench";
+import type { Pattern } from "./runework";
 import { stones } from "./builds";
 import { VersionNotice } from "./VersionNotice";
 import { Journey } from "./Journey";
@@ -132,6 +134,7 @@ export function App({
     first: boolean;
     earned: number[];
     bonus?: string[];
+    recipes?: Pattern[];
     skillGem?: string;
   }>();
   useEffect(() => {
@@ -146,6 +149,7 @@ export function App({
   function finish() {
     if (!fight) return;
     let earned: number[] = [];
+    let recipes: Pattern[] | undefined;
     let bonus: string[] | undefined, skillGem: string | undefined;
     if (mode === "Expedition") {
       const last = fight.frames.at(-1)!;
@@ -162,6 +166,7 @@ export function App({
     } else if (fight.won)
       update((s) => {
         earned = victory(s, mode, stage);
+        recipes = s.runeBook?.filter((k) => !save.runeBook?.includes(k));
         const gem = s.builds?.stones.at(-1);
         if (gem && gem.kind >= 3 && gem.key !== save.builds?.stones.at(-1)?.key)
           skillGem = stones[gem.kind][0];
@@ -174,6 +179,7 @@ export function App({
       title,
       bonus,
       skillGem,
+      recipes,
       first: stage === progress(save, mode),
       earned,
     });
@@ -382,6 +388,9 @@ export function App({
                     View in Knights
                   </button>
                 )}
+                {result.recipes?.map((pattern) => (
+                  <RecipeFind key={pattern} pattern={pattern} />
+                ))}
                 {result.skillGem && (
                   <p className="warGain">
                     ◆ {result.skillGem} · Rare skill gem · Socket in Mastery

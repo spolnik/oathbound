@@ -6,8 +6,10 @@
 }
 .workshopTop {
   position: sticky;
-  top: -1px;
-  z-index: 1;
+  top: 0;
+  z-index: 2;
+  background-color: #111720;
+  box-shadow: 0 -12px 0 12px #111720;
 }
 .workshop .kitBar button {
   min-width: 0;

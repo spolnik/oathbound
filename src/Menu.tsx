@@ -85,7 +85,9 @@ export function Menu({ initial }: { initial: Library }) {
     };
   }, [kingdoms, game]);
   const [practice, trySummons] = useState(false);
-  const [forge, tryForge] = useState(() => location.hash === "#forge");
+  const [forge, tryForge] = useState(() =>
+    ["#forge", "#runes"].includes(location.hash),
+  );
   const [trial, showTrial] = useState(() =>
     [
       "#ashwing",

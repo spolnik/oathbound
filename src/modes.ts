@@ -1,3 +1,4 @@
+import { learnPattern, hallPattern } from "./runework";
 import { rollAncient } from "./antiquity";
 import { temperHeirlooms } from "./awakening";
 import { bossGem } from "./builds";
@@ -203,13 +204,19 @@ export function victory(save: Save, mode: Mode, s: number) {
     throw Error("Stage unavailable");
   if (mode === "Expedition") throw Error("Expeditions resolve on the route");
   temperHeirlooms(save, save.team);
-  if (mode === "Campaign") return reward(save, s);
+  if (mode === "Campaign") {
+    const earned = reward(save, s);
+    learnPattern(save, "wind");
+    if (s >= 4) learnPattern(save, "thorn");
+    return earned;
+  }
   const hard = hardTrial(save, mode);
   if (mode === "Tower") {
     save.shards += gems(s, first, hard);
     if (first) save[hard ? "hardTower" : "tower"] = s + 1;
   } else if (dungeon(mode) >= 0) {
     const h = dungeon(mode);
+    learnPattern(save, hallPattern[h]);
     const item = drop(s >= 7 ? (s - 7) * 7 : s * 2, s >= 7);
     item.set = spoils[h][Math.floor(Math.random() * 4)];
     awardJewel(
@@ -223,6 +230,7 @@ export function victory(save: Save, mode: Mode, s: number) {
     bossGem(save, h);
     if (first) (save.depths ??= [0, 0, 0])[h] = s + 1;
   } else {
+    learnPattern(save, "ember");
     const normal = drop(s, hard);
     awardJewel(save, hard ? 4 : 3, awardHoard(save, hard));
     rollAncient(normal, hard);

@@ -244,3 +244,24 @@ Locked gear cannot be polished. Equipped items, locked items and saved loadouts 
 | Fractured | 15% | −25% main stat | −25% main stat | −25% main stat |
 
 The preview uses the same calculation as combat, rounding the final main stat to one decimal place. A fracture leaves other bonuses intact. Practice and real equipment share the same odds.
+
+## Linked runes
+
+Open **Knights → Gear → Forge → Runes**. Pick a recipe and choose two different equipment slots. Each new mark costs **3 ore and 90 gold**. A complete pair on one knight activates the effect. A second copy of the same pair on that knight adds nothing. Different recipes work together.
+
+| Recipe | Kingdoms | Adventure | Effect |
+| --- | --- | --- | --- |
+| Windrunner | Open a map chest | Win a campaign battle | Start with Speed up for two turns. |
+| Thorncoil | Defeat a ruins or underground guard | Win campaign stage 5 or later | Poison the first enemy who survives a direct hit each round for two turns. |
+| Dragonfire | Win at a dragon lair | Win a Dragon hunt | Add a Burn stack to the first enemy who survives a direct hit each round. |
+| Winterhold | Frozen Cathedral | Frozen Cathedral | Start with a three-turn Shield worth 18% of maximum HP. |
+| Second Spring | Necropolis | Necropolis | Once per battle, survive damage below half HP to gain Regeneration and Resistance up for three turns. |
+| Shatterbrand | Ancient Forge | Ancient Forge | Deal 15% more strike damage to a shielded, burning or poisoned enemy. |
+
+Replaying a hunt can teach its recipe. After Thorncoil, ruins and underground guards can teach missing dungeon recipes even in a kingdom without that hall.
+
+Ordinary armour and weapons accept one mark each. Jewellery and named treasures use their own powers. The Forge reuses matching marks for free. **Manage marks** lets you move a mark to a blank piece for free, or erase a known recipe’s mark without a refund. Unlock a locked item first. Corruption seals marks permanently. Selling or sacrificing a piece takes its mark with it.
+
+Rival rulers can carve one pair at a time from recipes they have found. They pay the same costs and keep ore and gold in reserve. Marks travel with captured equipment. You can wear a captured pair before learning its recipe. Check the equipment preview for links that would activate or break, and **Battle effects** for active pairs.
+
+In the [practice forge](http://localhost:5180/#runes), carve Dragonfire and Winterhold on Aldric’s four borrowed pieces. Choose **Test against Ashwing** to try both powers. Practice gives no rewards and leaves campaign saves untouched.

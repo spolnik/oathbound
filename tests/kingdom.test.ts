@@ -95,6 +95,7 @@ describe("Kingdoms", () => {
     const plan = n.plan(chest)!;
     expect(game.taken ?? []).toEqual([]);
     expect(game.opened).toBeUndefined();
+    expect(game.sides[0].save.runeBook).toBeUndefined();
     const before = game.sides[0].save.gold;
     vi.mocked(Math.random).mockReturnValue(0);
     expect(march(game, 0, chest)).toBe(true);
@@ -106,6 +107,7 @@ describe("Kingdoms", () => {
     again.sides[0].moves = 2;
     expect(march(again, 0, chest)).toBe(true);
     expect(again.opened).toBeUndefined();
+    expect(again.sides[0].save.runeBook).toEqual(["wind"]);
   });
   it("posts separate guards, swaps at home and fights a real rival siege with the guards' gear", () => {
     const w = startWorld(0),

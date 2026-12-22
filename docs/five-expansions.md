@@ -105,6 +105,8 @@ Play [Ashes of the First King](http://localhost:5180/#ashes) with a borrowed amu
 
 Try [prefixes and suffixes](treasures.md#prefixes-and-suffixes) in Knights → Gear → Forge. Preview a roll for free or transfer a modifier from a spare in Rework & dismantle.
 
+Try [linked runes against Ashwing](http://localhost:5180/#runes) with borrowed gear, then find [six recipes](treasures.md#linked-runes) in chests, ruins and hunts. Marks stay with their items when equipment changes hands.
+
 Choose **Try forging** from the main menu or enter the [royal forge](http://localhost:5180/#forge) to practise with four borrowed Legendaries. The [finishing guide](treasures.md#the-royal-forge) covers Ancient hunt odds, base bonuses, quality, fusion and the risks of three corruption rites. Finishes alter the colour and surface of the fitted armour and weapons. New silhouettes remain in progress.
 
 - Build hundreds of visually distinct weapon and armour bases, six-affix rare rolls, tiered prefixes and suffixes, ancient and corrupted variants, transformative uniques and rare chase drops. Show every worn slot. Give the best discoveries distinctive animated reveals and sound.

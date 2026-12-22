@@ -20,6 +20,7 @@ import {
   trackFor,
   nextTreasure,
 } from "../src/game";
+import { hallPattern } from "../src/runework";
 import { spoils } from "../src/modes";
 import { selectArmy } from "../src/kingdom/armies";
 function fight(w: World) {
@@ -60,6 +61,8 @@ for (const grand of [false, true])
         const hall =
           kind === "D" ? -1 : hallIndex(w.chapter, at, siteAt(w, at)!);
         expect(clear.hoard).toBeDefined();
+        expect(clear.recipe).toBe(hall < 0 ? "ember" : hallPattern[hall]);
+        expect(s.runeBook).toEqual([clear.recipe]);
         expect(s.gear.find((g) => g.id === clear.hoard)?.treasure).toBe(
           treasurePool(hall)[0],
         );
@@ -97,6 +100,7 @@ for (const grand of [false, true])
             roll.mockRestore();
           }
         })();
+        expect(loot.recipe).toBeUndefined();
         expect(loot.item).toBe(helm.id);
         expect(helm.ancient).toBe(true);
         const a = restored.sides[0];

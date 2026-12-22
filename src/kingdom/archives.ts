@@ -1,3 +1,4 @@
+import { validBook, validRune } from "../runework";
 import { validAffixes } from "../affixes";
 import { validBuild } from "../builds";
 import { validCrises } from "./crises";
@@ -239,12 +240,16 @@ export async function readBookmark(text: string): Promise<Bookmark> {
       !validGoldsmith(s.goldsmith) ||
       s.gear.some(
         (g) =>
-          !g || !validAffixes(g) || (g.jewel !== undefined && !validJewel(g)),
+          !g ||
+          !validRune(g) ||
+          !validAffixes(g) ||
+          (g.jewel !== undefined && !validJewel(g)),
       ) ||
       !Array.isArray(s.xp) ||
       !Array.isArray(s.team) ||
       !Array.isArray(s.roster) ||
       !s.roster.every((id) => Number.isInteger(id) && !!names[id]) ||
+      !validBook(s) ||
       !validBuild(s) ||
       s.team.length > 4 ||
       !s.team.every((id) => s.roster.includes(id)) ||

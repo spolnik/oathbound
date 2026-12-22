@@ -1,3 +1,4 @@
+import { RecipeFind } from "../RuneBench";
 import { gemHint } from "../builds";
 import { WarNews, Reckoning } from "./WarNews";
 import { newCampaign } from "./grandKingdoms";
@@ -506,7 +507,13 @@ export function Realm({
   function done(next: World) {
     const who = next.sides[0];
     if (next.opened?.length) {
-      reveal(next.opened.map((o) => o.prize).join(" · "));
+      const wind =
+        who.save.runeBook?.includes("wind") &&
+        !p.save.runeBook?.includes("wind");
+      reveal(
+        next.opened.map((o) => o.prize).join(" · ") +
+          (wind ? " · Windrunner recipe · Forge → Runes" : ""),
+      );
       delete next.opened;
     }
     const contact = journey?.next === next ? journey.contact : undefined;
@@ -669,6 +676,7 @@ export function Realm({
                 {!!result.gained && (
                   <p className="warGain">+{result.gained} reputation</p>
                 )}
+                {reward.recipe && <RecipeFind pattern={reward.recipe} />}
                 {reward.skillGem && (
                   <p className="warGain">
                     ◆ {reward.skillGem} · Rare skill gem · Socket in Mastery

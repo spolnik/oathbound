@@ -1,3 +1,4 @@
+import { patterns } from "./runework";
 import { present } from "./routes";
 import { passives } from "./talents";
 import { useRef } from "react";
@@ -190,6 +191,12 @@ export function BattleEffects({
                     <summary>{passives[fight.ids[i]].name} · Passive</summary>
                     <p>{passives[fight.ids[i]].text}</p>
                   </details>
+                  {[...fight.runes[i]].map((k) => (
+                    <p key={k} className="positive">
+                      <strong>◆ {patterns[k].name}</strong> ·{" "}
+                      {patterns[k].effect}
+                    </p>
+                  ))}
                   {taunting.includes(i) && (
                     <p>Taunt · Draws attacks until next round</p>
                   )}

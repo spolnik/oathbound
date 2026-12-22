@@ -1,3 +1,5 @@
+import { RuneChanges, RuneDetail, GlyphIcon } from "./RuneBench";
+import { patterns } from "./runework";
 import { FinishDetail, finishLabel } from "./Finishing";
 import { gifts } from "./awakening";
 import { InspectHeirloom } from "./Hoard";
@@ -167,6 +169,13 @@ function GearTile({
           {(gear.corruption || gear.ancient) && (
             <span className="gradeMark" aria-hidden>
               {gear.corruption ? "◆" : "♛"}
+            </span>
+          )}
+          {gear.rune && (
+            <span className="tileRune" aria-hidden>
+              <GlyphIcon
+                glyph={patterns[gear.rune.pattern].glyphs[gear.rune.half]}
+              />
             </span>
           )}
           <span className="starCount">★{gear.tier}</span>
@@ -383,6 +392,7 @@ function EquipmentDetails({
     <div className="equipmentDetails">
       <Item g={g} />
       <FinishDetail g={g} />
+      <RuneDetail g={g} save={save} />
       {modelIndex >= 0 && (
         <>
           <button
@@ -474,6 +484,7 @@ function EquipmentDetails({
           Equipping this older weapon permanently sets its type to {required}.
         </p>
       )}
+      {compatible && <RuneChanges {...{ save, g, knight }} />}
       {compatible && old && (
         <p className="replaces">
           <ArrowLeftRight size={14} /> Replaces{" "}
@@ -549,7 +560,11 @@ function EquipmentDetails({
               update((s) => sellGear(s, g.id));
             }}
           >
-            {selling ? "Confirm sale · " : "Sell for "}
+            {selling
+              ? g.rune
+                ? "Sell with rune · "
+                : "Confirm sale · "
+              : "Sell for "}
             {g.tier * 50} gold
           </button>
         </div>
@@ -771,6 +786,7 @@ export function Company({
             </div>
             {(inventory || !showSkills) && (
               <Workshop
+                kingdom={!!kingdom}
                 {...{ save, update }}
                 item={inventory ? current : undefined}
                 id={knight}

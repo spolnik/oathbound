@@ -77,6 +77,7 @@ import {
 } from "./game";
 
 import { promotion } from "./kingdom/promotions";
+import { links, patterns, type Pattern } from "./runework";
 import { bestMarks } from "./kingdom/treasure";
 import { passives, partyStats } from "./talents";
 import { investment } from "./mastery";
@@ -346,6 +347,17 @@ export function createBattle(
   }
   const perks = gear.map(powers);
   const marks = gear.map(bestMarks);
+  const runes = gear.map(links);
+  function resonate(i: number, key: Pattern, once?: number) {
+    if (!runes[i].has(key)) return false;
+    if (once !== undefined) {
+      const token = "rune:" + key + once;
+      if (used[i].has(token)) return false;
+      used[i].add(token);
+    }
+    notices.add(patterns[key].name);
+    return true;
+  }
   const hoards = gear.map((items) => {
     const power = {
       signet: 0,
@@ -886,6 +898,8 @@ export function createBattle(
           }
       }
       if (perks[i].pairs[16]) addStatus(i, i, "haste", 2);
+      if (hp[i] && resonate(i, "wind")) addStatus(i, i, "haste", 2);
+      if (hp[i] && resonate(i, "frost")) protect(i, i, 18, 3);
     }
   });
   record(-1, "The lines advance", [], []);
@@ -965,7 +979,13 @@ export function createBattle(
       statuses[i] = [];
       if (line) line.line.watching[i] = false;
       for (const side of [0, 1]) if (taunts[side] === i) taunts[side] = -1;
-    } else if (hp[i] * 2 < units[i].hp) trigger(i, "wounded");
+    } else if (hp[i] * 2 < units[i].hp) {
+      trigger(i, "wounded");
+      if (damage > 0 && resonate(i, "grave", 0)) {
+        addStatus(i, i, "regen", 3);
+        addStatus(i, i, "ward", 3);
+      }
+    }
     return damage;
   }
   function strike(source: number, i: number, power: number, primary = false) {
@@ -1018,6 +1038,11 @@ export function createBattle(
       }
     }
     const shielded = has(i, "shield");
+    if (
+      (shielded || has(i, "burn") || has(i, "poison")) &&
+      resonate(source, "anvil")
+    )
+      bonus *= 1.15;
     if (hp[i] * 2 < units[i].hp && invoke(source, 9)) bonus *= 1.4;
     if (has(source, "shield") && invoke(source, 16)) bonus *= 1.3;
     if (hp[i] === units[i].hp && invoke(source, 18, "first")) bonus *= 1.6;
@@ -1083,6 +1108,10 @@ export function createBattle(
     );
     if (hp[i]) {
       if (crit) trigger(i, "hurt");
+      if (primary && dealt > 0) {
+        if (resonate(source, "thorn", round)) addStatus(i, source, "poison", 2);
+        if (resonate(source, "ember", round)) addStatus(i, source, "burn");
+      }
       if (crit && invoke(source, 6)) {
         addStatus(i, source, "burn");
         addStatus(i, source, "burn");
@@ -2301,6 +2330,7 @@ export function createBattle(
   return {
     frames,
     openingStep,
+    runes,
     ...(field?.drake ? { labels: names } : {}),
     vault: !!floor,
     skirmish: !!line,

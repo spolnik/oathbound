@@ -8,6 +8,7 @@ async function setup(
   jewelry = false,
   bossWins = 0,
   affixes = false,
+  runes = false,
 ) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -25,6 +26,12 @@ async function setup(
       subs: [],
     })),
   );
+  if (runes) {
+    s.runeBook = ["wind"];
+    s.gear.unshift(
+      ...[0, 1, 2].map((slot) => ({ ...makeGear(slot, 0, 3, 2), owner: 0 })),
+    );
+  }
   if (affixes) {
     const target = { ...makeGear(0, 0, 6, 0), rank: 5, main: 0 };
     rollAffixes(target, () => 0);
@@ -1061,3 +1068,57 @@ for (const width of [390, 1366])
       expect(errors).toEqual([]);
     },
   );
+
+for (const width of [390, 1366])
+  test("Etch transfer and reload runes at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 850 });
+    const errors = await setup(page, false, 0, false, true);
+    const click = (name: string | RegExp) =>
+      page
+        .getByRole("button", { name, exact: typeof name === "string" })
+        .first()
+        .click();
+    async function visit() {
+      for (const action of ["Knights", "Gear", "Forge", "Runes"])
+        await click(action);
+    }
+    await visit();
+    const dlg = page.getByRole("dialog", { name: "Forge" });
+    await click("Dragonfire");
+    await expect(dlg).toContainText("Win a Dragon hunt");
+    await click("Windrunner");
+    await click(/^Carve link/);
+    await expect(dlg).toContainText("Active on Aldric");
+    await dlg
+      .locator(".runeStone .gearArt")
+      .first()
+      .evaluate(async (el) => {
+        const sprite = new Image();
+        sprite.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+        await sprite.decode();
+      });
+    await page.screenshot({ path: ".cache/linksLive" + width + ".jpg" });
+    expect(
+      await dlg.evaluate((d) => d.scrollWidth - d.clientWidth),
+    ).toBeLessThan(2);
+    await dlg.getByText("Manage marks", { exact: false }).click();
+    const marks = dlg.locator(".runeRow>button");
+    await marks.first().click();
+    await dlg.getByLabel("Move mark to").selectOption({ index: 1 });
+    await click("Move mark · Free");
+    await expect(dlg.getByLabel("Move mark to")).toHaveCount(0);
+    const moved = await marks.allTextContents();
+    await page.reload();
+    await click("Continue");
+    await visit();
+    await dlg.getByText("Manage marks", { exact: false }).click();
+    await expect(marks).toHaveText(moved);
+    await expect(dlg).toContainText("Active on Aldric");
+    await marks.first().click();
+    await click("Remove mark");
+    await expect(marks).toHaveCount(2);
+    await click(/^Confirm removal/);
+    await expect(marks).toHaveCount(1);
+    await expect(dlg).not.toContainText("Active on Aldric");
+    expect(errors).toEqual([]);
+  });

@@ -606,6 +606,7 @@ export function awardHoard(
 import { type Corruption, mainScale, extraStats } from "./antiquity";
 import { type Affix, rollAffixes } from "./affixes";
 export type Gear = {
+  rune?: import("./runework").Rune;
   affixes?: Affix[];
   quality?: number;
   ancient?: true;
@@ -685,6 +686,7 @@ export function oath(s: Save, id: number) {
   return s.oaths?.includes(id as OathId) ? oathForms[id as OathId] : undefined;
 }
 export type Save = {
+  runeBook?: import("./runework").Pattern[];
   builds?: import("./builds").Builds;
   oaths?: OathId[];
   goldsmith?: GoldsmithTrack;

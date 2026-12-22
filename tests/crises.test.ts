@@ -1,3 +1,4 @@
+import { activeOn } from "../src/runework";
 import { challengeBorder, pressClaim, pact } from "../src/kingdom/diplomacy";
 import { test, expect } from "vitest";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
@@ -136,6 +137,11 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   for (const id of b.save.team) b.save.xp[id] = xpAtLevel(b.save, 50);
   const helm = rollEquipment(0, 0, 6, 5);
   helm.ancient = true;
+  helm.rune = { pattern: "wind", half: 0 };
+  const gloves = rollEquipment(3, 1, 6, 5);
+  gloves.owner = us;
+  gloves.rune = { pattern: "wind", half: 1 };
+  a.save.gear.push(gloves);
   helm.quality = 15;
   helm.corruption = { rite: "gale", fate: "blessed" };
   const original = structuredClone(helm);
@@ -152,6 +158,8 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   expect(b.save.gear.find((g) => g.id === helm.id)?.owner).toBe(them);
   const next = await resume(w);
   expect(validDuels(next)).toBe(true);
+  expect(activeOn(next.sides[1].save, them).has("wind")).toBe(true);
+  expect(activeOn(next.sides[0].save, us).has("wind")).toBe(false);
   expect(rematchOrders(next, us, them)[0]).toMatchObject({
     friendly: true,
     unit: us,

@@ -1,3 +1,11 @@
+import {
+  patterns,
+  learnPattern,
+  carveForRival,
+  learnAtRuins,
+  hallPattern,
+  type Pattern,
+} from "../runework";
 import { rollAncient } from "../antiquity";
 import { temperHeirlooms } from "../awakening";
 import { bossGem, trainRival as prepareRivalBuild } from "../builds";
@@ -1825,6 +1833,9 @@ function collect(w: World, s: Side, id: number) {
     leader(w, s) +
       (s ? " recovered supplies." : " opened a chest · " + bounty[item] + "."),
   );
+  const recipe = learnPattern(p.save, "wind");
+  if (recipe && !s)
+    note(w, "Learned " + patterns[recipe].name + " · Forge → Runes.");
   if (!s) (w.opened ??= []).push({ id, prize: bounty[item] });
 }
 export function emerge(w: World, retreat = false) {
@@ -2030,6 +2041,7 @@ export function battleTitle(w: World, q: Challenge) {
   return sites[v.kind] + " · " + v.name;
 }
 export type Spoils = {
+  recipe?: Pattern;
   skillGem?: string;
   awakened?: string[];
   honour?: string;
@@ -2124,6 +2136,7 @@ function grantDrop(
 ) {
   if (underground !== undefined && expanded(w)) {
     const item = drop(Math.min(14, guardLevel(w, underground)), false);
+    reward.recipe = learnAtRuins(p.save);
     inscribe(item, "", passages(w)[underground].name, first);
     p.save.gear.unshift(item);
     reward.item = item.id;
@@ -2141,6 +2154,10 @@ function grantDrop(
   }
   inscribe(item, v?.kind ?? "", locationName(w, at), first);
   if (siteVictory && (v?.kind === "D" || v?.kind === "F")) {
+    reward.recipe = learnPattern(
+      save,
+      v.kind === "D" ? "ember" : hallPattern[hallIndex(w.chapter, at, v)],
+    );
     rollAncient(item, true);
     reward.hoard = awardHoard(
       save,
@@ -2605,6 +2622,13 @@ function resolveBattle(
       }
     }
   }
+  if (
+    type === "neutral" &&
+    q.underground === undefined &&
+    hunt === undefined &&
+    v?.kind === "R"
+  )
+    reward.recipe = learnAtRuins(save);
   if (secret && attackingWin) {
     const item = trophy(secret, victor);
     save.gear.unshift(item);
@@ -2926,14 +2950,10 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   const piece = save.gear
     .filter((g) => g.owner !== null && !g.corruption && g.plus < 16)
     .sort((a, b) => a.plus - b.plus)[0];
-  if (
-    piece &&
-    save.gold >
-      (w.grand && nextBuild !== undefined
-        ? project(p, nextBuild).gold + 400
-        : 750)
-  )
-    enhance(save, piece);
+  const reserve =
+    w.grand && nextBuild !== undefined ? project(p, nextBuild).gold + 400 : 750;
+  if (s === 1) carveForRival(save, duty, reserve);
+  if (piece && save.gold > reserve) enhance(save, piece);
 }
 export function avoidClash(w: World, s: Side, at: number) {
   const report = scoutClash(w, s, at);

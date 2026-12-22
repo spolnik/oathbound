@@ -1,4 +1,4 @@
-import { fresh, xpAtLevel, makeTreasure } from "./game";
+import { type Gear, fresh, xpAtLevel, makeTreasure } from "./game";
 import { createBattle } from "./combat";
 import { dungeon, type Dungeon } from "./modes";
 export function huntTrial(mode: Dungeon, random = Math.random) {
@@ -95,14 +95,15 @@ export function fieldTrial(random = Math.random, mounted = false) {
     bonus: () => ({ health: 0.75, attack: 1.28 }),
   });
 }
-export function vaultTrial(random = Math.random) {
+export function vaultTrial(random = Math.random, borrowed?: Gear[]) {
   const party = fresh();
   for (const id of party.team) party.xp[id] = xpAtLevel(party, 10);
   const sword = makeTreasure("coalheart", 3, random);
   sword.owner = 0;
   const ring = makeTreasure("signet", 3, random);
   ring.owner = 1;
-  party.gear.push(sword, ring);
+  if (borrowed) party.gear = borrowed.map((t) => ({ ...t, owner: 0 }));
+  else party.gear.push(sword, ring);
   return createBattle(party, 0, random, "Dragon", null, {
     foes: [16],
     boss: true,

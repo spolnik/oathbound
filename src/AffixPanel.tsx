@@ -208,6 +208,7 @@ export function Reforge({
               <p className="affixWarning">
                 Permanently destroys {choice.label}, including its other
                 bonuses. No ore recovered.
+                {choice.donor.rune && " Its rune mark will also be lost."}
               </p>
               <button
                 className="primary"

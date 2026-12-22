@@ -1,3 +1,4 @@
+import { RuneDetail, RuneChanges } from "../RuneBench";
 import { FinishDetail } from "../Finishing";
 import { AffixPanel } from "../AffixPanel";
 import { useState, useEffect } from "react";
@@ -118,6 +119,7 @@ export function Treasure({
             ))}
         </div>
         <FinishDetail g={g} />
+        <RuneDetail g={g} save={save} />
         {g.jewel && (
           <p>
             <CutDetail g={g} />
@@ -189,6 +191,7 @@ export function Treasure({
                     {old.plus} {lostPair(save, who, g, old)}{" "}
                   </span>
                 )}
+                <RuneChanges {...{ save, g }} knight={who} />
                 {compare()}
               </div>
               <button

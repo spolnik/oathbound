@@ -1,3 +1,4 @@
+import { validBook, validRune } from "./runework";
 import { validAffixes } from "./affixes";
 import { validBuild } from "./builds";
 import { validJewel, validGoldsmith } from "./gems";
@@ -241,6 +242,7 @@ export function parseBackup(text: string): Save {
       ))
   )
     throw Error("Invalid dungeon hoard");
+  if (!validBook(s)) throw Error("Invalid rune recipes");
   if (!validBuild(s)) throw Error("Invalid skill gems or specialization");
   const occupied = new Set<string>();
   const ids = new Set<string>();
@@ -259,6 +261,7 @@ export function parseBackup(text: string): Save {
       !g.id ||
       ids.has(g.id) ||
       !Array.isArray(g.subs) ||
+      !validRune(g) ||
       !validAffixes(g) ||
       !g.subs.every(
         (pair) =>

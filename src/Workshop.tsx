@@ -1,3 +1,4 @@
+import { RuneBench } from "./RuneBench";
 import { Finishing, finishLabel } from "./Finishing";
 import { Reforge, AffixPanel } from "./AffixPanel";
 import { HeirloomGallery } from "./HeirloomGallery";
@@ -30,6 +31,7 @@ import {
 import { Item, type Update } from "./ui";
 
 type Props = {
+  kingdom?: boolean;
   save: Save;
   update: Update;
   id: number;
@@ -55,6 +57,7 @@ export function Workshop(props: Props) {
   );
 }
 function Smith({
+  kingdom,
   save,
   update,
   id,
@@ -71,7 +74,13 @@ function Smith({
   }, []);
   const [kit, setKit] = useState("A");
   const [tab, switchPage] = useState<
-    "catalog" | "hoard" | "relics" | "goldsmith" | "rework" | "heirlooms"
+    | "catalog"
+    | "hoard"
+    | "relics"
+    | "goldsmith"
+    | "rework"
+    | "heirlooms"
+    | "runes"
   >("catalog");
   const [pairSet, planPair] = useState<number>();
   const rework = tab === "rework";
@@ -178,8 +187,22 @@ function Smith({
             >
               Rework & dismantle
             </button>
+            <button
+              className="runeTab"
+              aria-pressed={tab === "runes"}
+              onClick={() => {
+                switchPage("runes");
+                ask("");
+                tell("");
+                ref.current?.scrollTo(0, 0);
+              }}
+            >
+              Runes
+            </button>
           </div>
-          {tab === "heirlooms" ? (
+          {tab === "runes" ? (
+            <RuneBench {...{ save, update, id, kingdom }} />
+          ) : tab === "heirlooms" ? (
             <HeirloomGallery save={save} initial={item} />
           ) : tab === "goldsmith" ? (
             <Goldsmith save={save} update={update} />
@@ -328,8 +351,12 @@ function Smith({
                         );
                       }}
                     >
-                      {confirm === g.id ? "Confirm dismantle" : "Dismantle"} · +
-                      {oreValue(g)} ore
+                      {confirm === g.id
+                        ? g.rune
+                          ? "Destroy item and rune"
+                          : "Confirm dismantle"
+                        : "Dismantle"}{" "}
+                      · +{oreValue(g)} ore
                     </button>
                   )}
                 </>

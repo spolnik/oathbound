@@ -1,3 +1,4 @@
+import { patterns } from "./runework";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -254,8 +255,12 @@ export function Finishing({
                   {donor && (
                     <p className="bloodMark">
                       Destroys #{save.gear.length - save.gear.indexOf(donor)} ·{" "}
-                      {family(donor)} {gearName(donor)} +{donor.plus}, including
-                      every bonus.
+                      {family(donor)} {gearName(donor)} +{donor.plus}
+                      {donor.rune &&
+                        " and its " +
+                          patterns[donor.rune.pattern].name +
+                          " rune"}
+                      , including every bonus.
                     </p>
                   )}
                 </>
@@ -292,6 +297,12 @@ export function Finishing({
                   </div>
                 ))}
               </div>
+              {g.rune && (
+                <p className="bloodMark">
+                  The {patterns[g.rune.pattern].name} mark stays active and
+                  cannot be moved or removed after sealing.
+                </p>
+              )}
               <p className="bloodMark">
                 <ShieldAlert size={16} /> Every outcome permanently stops
                 enhancements, polishing, tempering, fusion and affix changes. A
