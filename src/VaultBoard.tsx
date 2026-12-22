@@ -1,4 +1,4 @@
-import type { Turn } from "./combat";
+import type { Turn, Frame } from "./combat";
 import {
   gateHex,
   ladders,
@@ -17,21 +17,25 @@ import { roles } from "./game";
 
 export function VaultBoard({
   board,
+  riders,
   ids,
   turn,
   move,
   highlight,
   target,
   units,
+  signalling,
   classic,
 }: {
   board: Vault;
+  riders?: Frame["riders"];
   ids: number[];
   turn: Turn;
   move: (cell: number) => void;
   highlight?: number[];
   target?: (i: number) => void;
   units?: boolean[];
+  signalling?: boolean;
   classic: boolean;
 }) {
   const role = roles[ids[turn.actor]];
@@ -43,10 +47,14 @@ export function VaultBoard({
     >
       {hexes.map((cell) => {
         const [x, z] = hexPoint(cell);
-        const to = turn.moves?.includes(cell);
+        const to = !signalling && turn.moves?.includes(cell);
         if (!classic && !to) return null;
         const forecast = board.danger.includes(cell);
-        const red = turn.threats?.includes(cell) || forecast;
+        const ride = riders?.find((r) => r.column === cell % 9);
+        const charge = riders?.some(
+          (r) => !r.friendly && !r.relief && r.column === cell % 9,
+        );
+        const red = charge || turn.threats?.includes(cell) || forecast;
         const reach =
             highlight?.includes(cell) ??
             turn.firing?.includes(cell) ??
@@ -63,6 +71,7 @@ export function VaultBoard({
                   ? "Vault inferno"
                   : (board.omen ?? "Breath zone")
                 : "",
+              charge ? "Enemy charge" : "",
               turn.threats?.includes(cell) ? "Overwatch" : "",
             ]
               .filter(Boolean)
@@ -144,6 +153,7 @@ export function VaultBoard({
             }
             type="button"
             className="hexTarget"
+            data-ride={ride ? (charge ? "danger" : "allied") : undefined}
             data-cell={cell}
             data-wall={
               board.wall && ramparts.includes(cell)

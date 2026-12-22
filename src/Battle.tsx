@@ -1,3 +1,5 @@
+import { RidersPanel, RidersOrder } from "./RidersPanel";
+import { openLane } from "./cavalry";
 import { reactions } from "./reactions";
 import { attackGuide } from "./reach";
 import { cover, hexName } from "./vault";
@@ -7,6 +9,7 @@ import { useEffectEvent, useEffect, useRef, useState } from "react";
 import {
   Castle,
   TriangleAlert,
+  Shield,
   LockKeyhole,
   Swords,
   Camera,
@@ -34,6 +37,7 @@ import { release, impact } from "./battleAudio";
 import {
   battleScore,
   playBattleAudio,
+  playHoofbeat,
   stopBattleAudio,
   stopVoice,
 } from "./music";
@@ -159,14 +163,23 @@ export function Battle({
     ? [...new Set(preview.map((e) => reactions[e.kind][0]))].join(" · ")
     : undefined;
   const [pinned, pin] = useState(-1);
-  const eligible = (i: number) => option?.targets.includes(i);
+  const eligible = (i: number) =>
+    command
+      ? !!board && !!state.hp[i] && openLane(board, board.positions[i] % 9)
+      : option?.targets.includes(i);
   const inspectable = (i: number) =>
     !!turn &&
+    !command &&
     !option?.skill.healing &&
     i >= 4 &&
     !!state.hp[i] &&
     present(i, frame.wave);
   const [focus, setFocus] = useState(-1);
+  const [signalling, signalFor] = useState<typeof turn>();
+  const command =
+    turn && turn === signalling
+      ? frames.at(-1)?.riders?.find((r) => r.friendly && !r.locked)
+      : undefined;
   function canFocus(i: number) {
     return auto && i >= 4 && !!state.hp[i] && present(i, frame.wave);
   }
@@ -176,6 +189,14 @@ export function Battle({
       return;
     }
     if (!turn || turn !== fight.turn) return;
+    if (command) {
+      if (target >= 0 && state.hp[target] && board) {
+        const column = board.positions[target] % 9;
+        if (!openLane(board, column)) return;
+        commitOrder({ signal: { column, relief: target < 4 } });
+      }
+      return;
+    }
     if (!eligible(target)) {
       if (inspectable(target)) {
         pin(target);
@@ -188,6 +209,7 @@ export function Battle({
   }
   function commitOrder(order: Parameters<LiveBattle["advance"]>[0]) {
     if (!turn || turn !== fight.turn) return;
+    signalFor(undefined);
     fight.advance(order);
     pin(-1);
     setMotion(undefined);
@@ -414,31 +436,38 @@ export function Battle({
       last = Math.max(last, now);
       c.t += elapsed;
       const previous = c.p;
-      const duration = frames[c.step].walk
-        ? 0.74
-        : frames[c.step].advancing
-          ? classic || reduced.current
-            ? 0.65
-            : 2.55
-          : frames[c.step].tick
-            ? fight.route
-              ? 0.42
-              : 0.76
-            : classic
-              ? 0.77
-              : (frames[c.step].wave ?? 3) < 3
-                ? 1.08
-                : !reduced.current &&
-                    ids[frames[c.step].actor] === 16 &&
-                    (frames[c.step].skill?.effect ||
-                      (frames[c.step].fracture &&
-                        frames[c.step - 1]?.vault?.sweep))
-                  ? 3.15
-                  : 1.55;
+      const duration = frames[c.step].ride
+        ? reduced.current
+          ? 0.92
+          : 2.08
+        : frames[c.step].walk
+          ? 0.74
+          : frames[c.step].advancing
+            ? classic || reduced.current
+              ? 0.65
+              : 2.55
+            : frames[c.step].tick
+              ? fight.route
+                ? 0.42
+                : 0.76
+              : classic
+                ? 0.77
+                : (frames[c.step].wave ?? 3) < 3
+                  ? 1.08
+                  : !reduced.current &&
+                      ids[frames[c.step].actor] === 16 &&
+                      (frames[c.step].skill?.effect ||
+                        (frames[c.step].fracture &&
+                          frames[c.step - 1]?.vault?.sweep))
+                    ? 3.15
+                    : 1.55;
       const progress = (elapsed * speed) / duration;
       // Preserve wind-up, contact and recovery samples on a slow GPU.
       c.p +=
         classic || frames[c.step].tick ? progress : Math.min(0.16, progress);
+      const ride = frames[c.step].ride;
+      if (ride && Math.floor(c.p * 9) > Math.floor(previous * 9) && c.p < 1)
+        playHoofbeat("road", Math.floor(c.p * 9), !ride.friendly);
       if (
         !frames[c.step].advancing &&
         previous < release &&
@@ -502,10 +531,18 @@ export function Battle({
       <button
         className="pickTarget"
         aria-label={
-          (auto ? "Focus " : eligible(i) ? "Target " : "Inspect ") + nameAt(i)
+          (command
+            ? i < 4
+              ? "Relieve "
+              : "Charge "
+            : auto
+              ? "Focus "
+              : eligible(i)
+                ? "Target "
+                : "Inspect ") + nameAt(i)
         }
         aria-description={
-          guides[i]
+          !command && guides[i]
             ? guides[i].reason +
               " · " +
               guides[i].away +
@@ -514,7 +551,7 @@ export function Battle({
             : undefined
         }
         data-range={
-          guides[i]?.ready
+          !command && guides[i]?.ready
             ? "ready"
             : inspectable(i) && !eligible(i)
               ? "blocked"
@@ -558,6 +595,13 @@ export function Battle({
           const position =
             hex !== undefined && hex >= 0 ? hexName(hex) : undefined;
           const watching = state.vault?.line?.watching[i];
+          const intercept =
+            state.braced?.includes(i) &&
+            state.hp[i] &&
+            hex !== undefined &&
+            state.riders?.some(
+              (r) => !r.relief && r.friendly !== i < 4 && r.column === hex % 9,
+            );
           const charged = state.threats?.find((t) => t.actor === i);
           const markedGoal =
             (!state.vault || !!state.vault.line) &&
@@ -578,9 +622,12 @@ export function Battle({
               }
               data-objective={markedGoal || undefined}
               title={
-                watching
-                  ? "Overwatch · " + position
-                  : (position ?? (slot === undefined ? undefined : cells[slot]))
+                intercept
+                  ? "Braced against cavalry · " + position
+                  : watching
+                    ? "Overwatch · " + position
+                    : (position ??
+                      (slot === undefined ? undefined : cells[slot]))
               }
               className={
                 "fighter " +
@@ -597,6 +644,13 @@ export function Battle({
                   aria-label={charged.skill.name + " · full board"}
                 />
               )}
+              {intercept ? (
+                <Shield
+                  className="braceBadge"
+                  size={16}
+                  aria-label="Braced against cavalry"
+                />
+              ) : null}
               {i === focused && (
                 <Crosshair
                   className="focusBadge"
@@ -780,6 +834,14 @@ export function Battle({
           </div>
         )
       )}
+      {state.riders?.length && (
+        <RidersPanel
+          state={state}
+          active={!!command}
+          canSignal={!!turn}
+          toggle={() => signalFor(command ? undefined : turn)}
+        />
+      )}
       <div className="battleBar">
         {focused !== -1 ? (
           <button
@@ -881,7 +943,9 @@ export function Battle({
         <VaultBoard
           turn={turn}
           board={state.vault}
-          highlight={highlight}
+          riders={state.riders}
+          signalling={!!command}
+          highlight={command ? [] : highlight}
           target={(i) => issue(i)}
           units={ids.map(
             (_, i) => !!state.hp[i] && (inspectable(i) || !!eligible(i)),
@@ -915,12 +979,13 @@ export function Battle({
             data-zoom={zoom}
           />
 
-          {moving && turn && state.vault && (
+          {!command && moving && turn && state.vault && (
             <VaultBoard
               key={pinned + "-" + skillIndex}
               highlight={highlight}
               turn={turn}
               board={state.vault}
+              riders={state.riders}
               ids={ids}
               move={(walk) => commitOrder({ walk })}
               classic={false}
@@ -981,7 +1046,15 @@ export function Battle({
           ))}
         </div>
       )}
-      {turn && option ? (
+      {command ? (
+        <RidersOrder
+          state={state}
+          ids={ids}
+          order={command}
+          send={(signal) => commitOrder({ signal })}
+          cancel={() => signalFor(undefined)}
+        />
+      ) : turn && option ? (
         <section className="orders commandHUD" aria-label="Battle commands">
           <div className="orderHeader">
             <small>Round {turn.round}</small>
@@ -1085,19 +1158,30 @@ export function Battle({
             </div>
           </div>
           <div className="holdHint">
-            {board?.wall
-              ? board.wall.closed
-                ? "Climb A5 or E5 · Crew order costs an action"
-                : "C5 open · Battlements grant cover"
-              : board?.inferno
-                ? cover(board, board.positions[turn.actor])
-                  ? "In cover · 45% less damage"
-                  : "All hexes burn · Brace for 24% Shield"
-                : moving
-                  ? turn.threats?.length
-                    ? "✦ Attack from here  ·  ! Overwatch"
-                    : "✦ Attack from here  ·  • Move only  ·  ! Danger"
-                  : "Hold a skill to inspect"}
+            {state.riders?.some(
+              (r) =>
+                !r.friendly &&
+                !r.relief &&
+                board &&
+                board.positions[turn.actor] % 9 === r.column,
+            )
+              ? "Incoming charge · Move or " +
+                (turn.watch ? "Watch" : "Brace") +
+                " in round " +
+                state.riders[0].arrival
+              : board?.wall
+                ? board.wall.closed
+                  ? "Climb A5 or E5 · Crew order costs an action"
+                  : "C5 open · Battlements grant cover"
+                : board?.inferno
+                  ? cover(board, board.positions[turn.actor])
+                    ? "In cover · 45% less damage"
+                    : "All hexes burn · Brace for 24% Shield"
+                  : moving
+                    ? turn.threats?.length
+                      ? "✦ Attack from here  ·  ! Overwatch"
+                      : "✦ Attack from here  ·  • Move only  ·  ! Danger"
+                    : "Hold a skill to inspect"}
           </div>
         </section>
       ) : (

@@ -84,7 +84,7 @@ export function Menu({ initial }: { initial: Library }) {
   }, [kingdoms, game]);
   const [practice, trySummons] = useState(false);
   const [trial, showTrial] = useState(() =>
-    ["#ashwing", "#skirmish", "#ford", "#hunts", "#siege", "#siege"].includes(
+    ["#ashwing", "#skirmish", "#ford", "#hunts", "#siege", "#cavalry"].includes(
       location.hash,
     ),
   );
@@ -114,7 +114,14 @@ export function Menu({ initial }: { initial: Library }) {
       <VaultTrial
         leave={() => {
           if (
-            ["#ashwing", "#skirmish", "#ford", "#hunts"].includes(location.hash)
+            [
+              "#ashwing",
+              "#skirmish",
+              "#ford",
+              "#hunts",
+              "#siege",
+              "#cavalry",
+            ].includes(location.hash)
           )
             history.replaceState(null, "", location.pathname + location.search);
           showTrial(false);

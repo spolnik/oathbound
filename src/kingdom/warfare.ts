@@ -153,6 +153,26 @@ export function support(w: World, s: Side, at: number) {
     (a) => !hidden(p, a.id) && within(w, a.position, at, 7),
   );
 }
+export function reinforcementOrders(
+  w: World,
+  s: Side,
+  at: number,
+  friendly: boolean,
+): FieldOrder[] {
+  return support(w, s, at).map(({ team }) => {
+    const leader = team[0],
+      effect = supportEffect(leader);
+    return {
+      friendly,
+      effects: [effect],
+      turns: 2,
+      label: names[leader] + " reinforces · " + effects[effect][0],
+      ...(w.grand && w.renown
+        ? { riders: { leader, friendly, effect, size: team.length } }
+        : {}),
+    };
+  });
+}
 export function supportEffect(id: number): Effect {
   switch (roles[id]) {
     case "Cleric":
@@ -260,15 +280,7 @@ export function fieldOrders(w: World, q: Challenge, ally: Side, duel: boolean) {
       });
     if (!duel && s !== q.attacker && w.map[q.at]?.owner !== s) continue;
     orders.push(...realmOrders(w, s, q.at, friendly));
-    for (const a of support(w, s, q.at)) {
-      const effect = supportEffect(a.team[0]);
-      orders.push({
-        friendly,
-        effects: [effect],
-        label: names[a.team[0]] + " reinforces · " + effects[effect][0],
-        turns: 2,
-      });
-    }
+    orders.push(...reinforcementOrders(w, s, q.at, friendly));
   }
   if (q.type === "field") {
     const plan = countermarch(w, q.at);

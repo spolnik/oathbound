@@ -23,6 +23,7 @@ import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";
 import { V, lights, pi, disposeScene } from "./forge";
 import { haze, glow, burst, ring, smooth, clamp } from "./effects";
+import { riders } from "./riders";
 import { fullBoardCast } from "./onslaught";
 import { targetRing } from "./targetRing";
 import { wounds } from "./wounds";
@@ -241,6 +242,9 @@ export function battlefield(
   let passYaw = 0;
   const showTarget = targetRing(scene);
   const onslaught = fullBoardCast(scene, map, homes);
+  const cavalry = fight.frames[0].riders
+    ? riders(scene, canvas, map)
+    : undefined;
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
   const hud = Array.from(
@@ -1186,6 +1190,7 @@ export function battlefield(
       rigs[frame.actor]?.unit.root.position ?? origin,
       homes,
     );
+    cavalry?.(frame, p, portrait, scalar);
     onslaught(frame, p, scalar);
     if (frame.skill?.fullBoard && p < 1)
       canvas.dataset.fullBoard = frame.skill.name;

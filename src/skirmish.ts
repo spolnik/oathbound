@@ -149,6 +149,8 @@ export function maneuver(
   foes: number[],
   focus?: number,
   hp?: number[],
+  incoming?: number,
+  relief?: number,
 ) {
   // Multi-source flood from legal firing positions. Straight-line distance
   // can strand a melee unit behind the central ridge for the whole duel.
@@ -213,7 +215,9 @@ export function maneuver(
     return (
       best -
       (actor < 4 && board.danger.includes(c) ? 180 : 0) -
+      (c % 9 === incoming ? 36 : 0) -
       steps * 3 +
+      (c % 9 === relief ? 36 : 0) +
       (board.line!.heights.includes(c) ? 12 : 0) +
       (cover(board, c) ? 4 : 0)
     );

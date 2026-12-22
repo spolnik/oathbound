@@ -133,6 +133,9 @@ export function FieldOrders({
               )
               .join(" / ")}{" "}
             for two turns. Supporting armies earn half XP within seven steps.
+            {w.grand &&
+              w.renown &&
+              " On the surface, riders arrive at the end of round 2, then round 4. Signal a charge or healing run. Lairs and dungeons keep the opening bonus."}
           </p>
         </div>
       )}

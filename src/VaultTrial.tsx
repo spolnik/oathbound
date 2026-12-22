@@ -22,9 +22,10 @@ export function VaultTrial({ leave }: { leave: () => void }) {
   const [attack, setAttack] = useState(true),
     [engine, setEngine] = useState<"Ram" | "Catapult">("Ram");
   const siege = trial === "siege";
+  const mounted = trial === "cavalry";
   const hunt = trial === "hunts";
   const ford = trial === "ford",
-    field = siege || ford || trial === "skirmish";
+    field = mounted || siege || ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
   const [ended, finish] = useState(false);
@@ -38,7 +39,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
           : ford
             ? fordTrial()
             : field
-              ? fieldTrial()
+              ? fieldTrial(Math.random, mounted)
               : vaultTrial(),
     );
     finish(false);
@@ -62,7 +63,9 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                 : ford
                   ? "Stormford"
                   : field
-                    ? "Duel at the ridge"
+                    ? mounted
+                      ? "Ride of the vanguard"
+                      : "Duel at the ridge"
                     : "Ashwing’s vault"
           }
           chapter={hunt ? 6 + hall : ford ? 2 : field ? 0 : 5}
@@ -325,41 +328,103 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             </>
           ) : field ? (
             <>
-              <small>Tactical trial · High ground</small>
-              <h1>
-                {ended
-                  ? fight?.won
-                    ? "The ridge is yours"
-                    : "The line fell"
-                  : "Duel at the ridge"}
-              </h1>
-              <p>
-                Osric has the pass. Break his shield wall before his archers can
-                pick off your company.
-              </p>
-              <div className="vaultParty">
-                {[5, 4, 7, 6].map((id) => (
-                  <span key={id}>
-                    <Face id={id} />
-                    {names[id]}
-                  </span>
+              <div
+                className="siegeTrialChoices"
+                role="group"
+                aria-label="Duel type"
+              >
+                {["skirmish", "cavalry"].map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={k === trial}
+                    onClick={() => {
+                      choose(k);
+                      finish(false);
+                      play(undefined);
+                    }}
+                  >
+                    {k === "cavalry" ? "Cavalry" : "Infantry"}
+                  </button>
                 ))}
               </div>
-              <ul>
-                <li>
-                  Move onto a star to get within striking distance. An arrow on
-                  the ground marks a height advantage of 25%.
-                </li>
-                <li>
-                  Flank a foe for 20% more damage or strike from behind for 40%.
-                  A Guardian in the path of a shot protects the ally directly
-                  behind them.
-                </li>
-                <li>
-                  Watch gives a shield and fires once at the first enemy moving
-                  into sight. Avoid red routes when the enemy is watching.
-                </li>
-              </ul>
+              {mounted ? (
+                <>
+                  <small>Tactical trial · Reinforcements</small>
+                  <h1>
+                    {ended
+                      ? fight?.won
+                        ? "The ridge is yours"
+                        : "The line fell"
+                      : "Ride of the vanguard"}
+                  </h1>
+                  <p>
+                    Two horns answer across the valley. Darius and Edric ride in
+                    at the end of round 2. Seraph follows in round 4.
+                  </p>
+                  <div className="vaultParty">
+                    {[8, 10, 11].map((id) => (
+                      <span key={id}>
+                        <Face id={id} />
+                        {names[id]}
+                      </span>
+                    ))}
+                  </div>
+                  <ul>
+                    <li>
+                      Use Signal to send riders down a column. Charge enemies or
+                      send relief to wounded allies. Your knight keeps their
+                      turn.
+                    </li>
+                    <li>
+                      Red arrows mark an enemy charge. Leave the column or use
+                      Brace or Watch on the arrival round to stop it.
+                    </li>
+                    <li>
+                      Each commander grants a two-turn bonus when they arrive.
+                      Auto chooses a route if you leave the order open.
+                    </li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <small>Tactical trial · High ground</small>
+                  <h1>
+                    {ended
+                      ? fight?.won
+                        ? "The ridge is yours"
+                        : "The line fell"
+                      : "Duel at the ridge"}
+                  </h1>
+                  <p>
+                    Osric has the pass. Break his shield wall before his archers
+                    can pick off your company.
+                  </p>
+                  <div className="vaultParty">
+                    {[5, 4, 7, 6].map((id) => (
+                      <span key={id}>
+                        <Face id={id} />
+                        {names[id]}
+                      </span>
+                    ))}
+                  </div>
+                  <ul>
+                    <li>
+                      Move onto a star to get within striking distance. An arrow
+                      on the ground marks a height advantage of 25%.
+                    </li>
+                    <li>
+                      Flank a foe for 20% more damage or strike from behind for
+                      40%. A Guardian in the path of a shot protects the ally
+                      directly behind them.
+                    </li>
+                    <li>
+                      Watch gives a shield and fires once at the first enemy
+                      moving into sight. Avoid red routes when the enemy is
+                      watching.
+                    </li>
+                  </ul>
+                </>
+              )}
             </>
           ) : (
             <>
@@ -440,7 +505,9 @@ export function VaultTrial({ leave }: { leave: () => void }) {
                   : ford
                     ? "Cross the ford"
                     : field
-                      ? "Start duel"
+                      ? mounted
+                        ? "Ride out"
+                        : "Start duel"
                       : "Enter the vault"}
           </button>
           <button className="link" onClick={leave}>

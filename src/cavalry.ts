@@ -1,0 +1,96 @@
+import type { Effect } from "./status";
+import { col, type Vault } from "./vault";
+
+// Support companies cross from one flank to the other. The 4 + 4
+// combat slots keep their original owners for wounds, loot and XP.
+export type Signal = { column: number; relief: boolean };
+export type Reserve = {
+  leader: number;
+  friendly: boolean;
+  effect: Effect;
+  size: number;
+};
+export type Riders = Reserve & Signal & { arrival: number; locked: boolean };
+export type Ride = Riders & { stoppedAt?: number };
+export const lanes = Array.from({ length: 9 }, (_, i) => i);
+export function openLane(board: Vault, column: number) {
+  return (
+    Number.isInteger(column) &&
+    column >= 0 &&
+    column < 9 &&
+    !(board.wall && column === 4) &&
+    !board.basalt.some((c) => col(c) === column) &&
+    !board.broken.some((c) => col(c) === column)
+  );
+}
+export function strength(riders: Reserve) {
+  return 12 + Math.min(4, Math.max(1, riders.size)) * 3;
+}
+export function inColumn(
+  board: Vault,
+  hp: number[],
+  signal: Signal,
+  friendly: boolean,
+) {
+  return board.positions
+    .flatMap((c, i) =>
+      c >= 0 &&
+      hp[i] &&
+      i < 4 === (friendly === signal.relief) &&
+      col(c) === signal.column
+        ? [i]
+        : [],
+    )
+    .sort(
+      (i, j) => (friendly ? 1 : -1) * (board.positions[i] - board.positions[j]),
+    );
+}
+export function deployRiders(
+  board: Vault,
+  hp: number[],
+  max: number[],
+  reserve: Reserve,
+  arrival: number,
+): Riders {
+  // Both armies plan from the same snapshot. A wounded column can be
+  // worth more than a single victim. Prefer a kill over incidental damage.
+  const available = lanes.filter((c) => openLane(board, c));
+  let best = -1;
+  let plan: Signal = { column: available[0], relief: false };
+  for (const column of available)
+    for (const relief of [false, true]) {
+      const signal = { column, relief };
+      const value = inColumn(board, hp, signal, reserve.friendly).reduce(
+        (sum, i) => {
+          const health = hp[i] / max[i];
+          const factor = strength(reserve) / 100;
+          return (
+            sum +
+            (relief
+              ? Math.min(factor, 1 - health) *
+                (health < 0.4 ? 2.8 : reserve.effect === "regen" ? 2.4 : 1.32)
+              : factor + (health <= factor ? 0.24 : 0))
+          );
+        },
+        0,
+      );
+      if (value > best) {
+        best = value;
+        plan = signal;
+      }
+    }
+  return { ...reserve, ...plan, arrival, locked: false };
+}
+export function chargeTargets(
+  board: Vault,
+  hp: number[],
+  order: Riders,
+  braced: (i: number) => boolean,
+) {
+  const targets = inColumn(board, hp, order, order.friendly);
+  const stop = order.relief ? -1 : targets.findIndex(braced);
+  return {
+    targets: stop < 0 ? targets : targets.slice(0, stop),
+    stoppedAt: stop < 0 ? undefined : board.positions[targets[stop]],
+  };
+}

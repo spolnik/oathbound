@@ -1,0 +1,190 @@
+.riderPlans,
+.riderPlans > span,
+.signalHead,
+.signalColumns,
+.signalColumns button,
+.arena .signalHead button,
+.arena .riderPlans button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.arena .riderPlans {
+  position: relative;
+  z-index: 4;
+  flex: none;
+  width: 100%;
+  padding: 3px 4px;
+  min-height: 34px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #113042ad,
+    #101d24,
+    #401c1f98,
+    transparent
+  );
+  color: #f2dec1;
+  font: 600 12px Inter;
+  gap: 18px;
+  border-bottom: 1px solid #dca35b33;
+}
+.arena .riderPlans .face,
+.arena .signalColumns .face {
+  width: 24px;
+  height: 24px;
+  border: 1px solid;
+  border-radius: 50%;
+  margin: 0;
+  flex: none;
+}
+.riderPlans .roleBadge,
+.signalColumns .roleBadge {
+  display: none;
+}
+.riderPlans .friendlyPlan {
+  color: #8decff;
+}
+.riderPlans .hostilePlan {
+  color: #ffaf93;
+}
+.riderPlans small {
+  font-size: 11px;
+  letter-spacing: 0;
+  border-left: 1px solid #efc79155;
+  padding-left: 7px;
+  color: #ffe1a3;
+}
+.arena .riderPlans button,
+.arena .signalHead button {
+  padding: 5px 10px;
+  font: 700 12px Inter;
+  color: #f7d8a4;
+  background: #0a1119;
+  border: 1px solid #cba67680;
+  border-radius: 4px;
+}
+.arena .riderPlans button,
+.arena .signalHead button[aria-pressed="true"] {
+  color: #221404;
+  background: linear-gradient(#ffe69e, #d2a46b);
+}
+.arena .rideCommand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  background: linear-gradient(#0408101f, #08121afa 28%);
+}
+.signalHead {
+  font: 600 14px Georgia;
+  color: #ffdea3;
+}
+.signalColumns {
+  gap: 4px;
+  width: min(99%, 590px);
+}
+.arena .signalColumns button {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  gap: 2px;
+  color: #ffe8b5;
+  padding: 0 2px;
+  background: #111e29;
+  border: 1px solid #7bb2c578;
+  border-radius: 4px;
+}
+.arena .signalColumns button[data-threat="true"] {
+  border-color: #f47247;
+  background: #561f19;
+}
+.arena .signalColumns button:hover {
+  border-color: #ffdc95;
+  background: #72552f;
+}
+.arena .signalColumns button:disabled {
+  opacity: 0.42;
+}
+.arena .signalColumns .face + .face {
+  margin-left: -14px;
+}
+.arena .rideCommand small {
+  color: #ddcfb3;
+  font: 500 12px Inter;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+}
+.hexFallback .hexTarget[data-ride="allied"] {
+  outline: 2px solid #73dafa;
+}
+.hexFallback .hexTarget[data-ride="danger"] {
+  outline: 2px solid #ff6c48;
+}
+@media (max-width: 650px) {
+  .arena .riderPlans {
+    gap: 6px;
+    font-size: 10px;
+  }
+  .arena .riderPlans > span {
+    gap: 3px;
+  }
+  .arena .riderPlans :is(b, span > svg) {
+    display: none;
+  }
+  .arena .riderPlans small {
+    font-size: 10px;
+    padding-left: 3px;
+  }
+  .arena .riderPlans .face {
+    width: 21px;
+    height: 21px;
+  }
+  .arena .riderPlans button,
+  .arena .signalHead button {
+    font-size: 11px;
+    padding: 5px 6px;
+    gap: 3px;
+  }
+  .arena .rideCommand {
+    gap: 6px;
+  }
+  .signalColumns {
+    gap: 2px;
+  }
+  .arena .signalColumns button {
+    font-size: 10px;
+    height: 42px;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .arena .signalColumns .face {
+    width: 19px;
+    height: 19px;
+  }
+  .arena .signalColumns .face + .face {
+    display: none;
+  }
+  .arena .rideCommand small {
+    font-size: 10px;
+  }
+  .signalHead {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+
+.arena .fighter .braceBadge {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  fill: #1b3853;
+  color: #b7ebff;
+  filter: drop-shadow(0 1px 3px #000);
+  pointer-events: none;
+}

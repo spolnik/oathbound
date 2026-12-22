@@ -1,3 +1,13 @@
+import {
+  deployRiders,
+  strength,
+  openLane,
+  chargeTargets,
+  type Riders,
+  type Ride,
+  type Reserve,
+  type Signal,
+} from "./cavalry";
 import { onslaught } from "./onslaught";
 import {
   autoStep,
@@ -85,6 +95,7 @@ type Choice =
   | { walk: number }
   | { guard: true }
   | { crew: true }
+  | { signal: Signal }
   | { skill: number; target: number }
   | { focus: number };
 type Option = {
@@ -120,6 +131,9 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  riders?: Riders[];
+  ride?: Ride;
+  braced?: number[];
   threats?: { actor: number; due: number; skill: Skill }[];
   hazard?: { kind: Omen; cells: number[]; vented: boolean };
   reactions?: Reaction[];
@@ -157,6 +171,7 @@ export type Frame = {
 };
 // A Kingdoms encounter can pit two independently equipped parties against each other.
 export type FieldOrder = {
+  riders?: Reserve;
   unit?: number;
   label: string;
   friendly: boolean;
@@ -662,6 +677,33 @@ export function createBattle(
       }
   }
   armEnemies();
+
+  // Each company is announced two rounds before it arrives. Copy each
+  // forecast into the replay so a new signal cannot change earlier frames.
+  const mounted =
+    line && !hunt
+      ? (field?.orders ?? []).flatMap((o) => (o.riders ? [o.riders] : []))
+      : [];
+  const riders: Riders[] = [];
+  const braced = new Set<number>();
+  function musterRiders() {
+    if (!line) return;
+    for (const friendly of [true, false]) {
+      const index = mounted.findIndex((r) => r.friendly === friendly);
+      if (index < 0) continue;
+      const [company] = mounted.splice(index, 1);
+      riders.push(
+        deployRiders(
+          line,
+          hp,
+          units.map((u) => u.hp),
+          company,
+          round + 1,
+        ),
+      );
+    }
+  }
+  musterRiders();
   function record(
     actor: number,
     log: string,
@@ -681,6 +723,7 @@ export function createBattle(
     );
     frames.push({
       ...(threats.length ? { threats } : {}),
+      ...(riders.length ? { riders: riders.slice(), braced: [...braced] } : {}),
       ...(ground
         ? {
             vault: {
@@ -753,6 +796,7 @@ export function createBattle(
   });
   record(-1, "The lines advance", [], []);
   for (const order of field?.orders ?? []) {
+    if (order.riders && line && !hunt) continue;
     const recipients = living(order.friendly).filter(
       (i) => order.unit === undefined || ids[i] === order.unit,
     );
@@ -1561,6 +1605,48 @@ export function createBattle(
     );
     aftermath();
   }
+  function rideIn(order: Riders) {
+    if (!line) return;
+    const company = living(order.friendly),
+      captain = company[0];
+    if (captain === undefined) return;
+    const { targets, stoppedAt } = chargeTargets(
+      line,
+      hp,
+      order,
+      (i) => braced.has(i) && !has(i, "freeze"),
+    );
+    const change = hp.map(() => 0);
+    for (const i of targets) {
+      const amount = (units[i].hp * strength(order)) / 100;
+      change[i] = order.relief
+        ? heal(captain, i, amount)
+        : -hurt(captain, i, amount, false);
+    }
+    for (const i of company) addStatus(i, captain, order.effect, 2);
+    const action = order.relief
+      ? "Relief"
+      : stoppedAt !== undefined
+        ? "Charge stopped at " + hexName(stoppedAt)
+        : targets.length
+          ? "Charge"
+          : "Charge evaded";
+    record(
+      captain,
+      names[order.leader] +
+        " reinforces · " +
+        action +
+        " · " +
+        effects[order.effect][0],
+      change,
+      targets,
+      {
+        tick: order.relief ? "regen" : "passive",
+        ride: { ...order, stoppedAt },
+      },
+    );
+    aftermath();
+  }
   function checkGoal(end = false) {
     if (!deployment || deployment.goal.status !== "Open") return;
     const { goal, slots } = deployment;
@@ -1590,6 +1676,16 @@ export function createBattle(
   function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
       taunts.fill(-1);
+      if (round > 1 && mounted.length && !riders.length) {
+        musterRiders();
+        record(
+          -1,
+          "Reserves sighted",
+          hp.map(() => 0),
+          [],
+          { tick: "passive" },
+        );
+      }
       // The late battle opens the field even when fallen units and pillars
       // together have cut off every adjacent approach to the last defenders.
       if (line && round - entered === 8 && line.basalt.length) {
@@ -1617,6 +1713,7 @@ export function createBattle(
         if (!hp[actor]) continue;
         const allied = actor < 4;
         if (!living(!allied).length) return allied;
+        braced.delete(actor);
         if (line) line.line.watching[actor] = false;
         upkeep(actor);
         if (!hp[actor]) {
@@ -1740,6 +1837,15 @@ export function createBattle(
                   !has(j, "freeze") &&
                   sight(formation, formation.positions[j], cell, roles[ids[j]]),
               );
+        const incoming = riders.find(
+          (r) => r.friendly !== allied && !r.relief && r.arrival === round,
+        );
+        const relief =
+          hp[actor] < units[actor].hp
+            ? riders.find(
+                (r) => r.friendly === allied && r.relief && r.arrival === round,
+              )
+            : undefined;
         const attacking = allied === siege?.friendly;
         const crew =
           siege?.gate &&
@@ -1794,6 +1900,8 @@ export function createBattle(
                       exposed,
                       order && "focus" in order ? order.focus : undefined,
                       hp,
+                      incoming?.column,
+                      relief?.column,
                     )
                   : autoStep(chamber, actor, role, routes)
                 : -1;
@@ -1835,6 +1943,14 @@ export function createBattle(
             if (manual) order = yield { ...decision(), moves: [] };
           }
           if (
+            line &&
+            incoming &&
+            (!order || "focus" in order) &&
+            line.positions[actor] % 9 === incoming.column &&
+            (hp[actor] * 3 < units[actor].hp || !options[0].targets.length)
+          )
+            order = { guard: true };
+          if (
             crew &&
             siege &&
             ((order && "crew" in order) ||
@@ -1856,6 +1972,7 @@ export function createBattle(
           ) {
             expire(actor, new Set(statuses[actor]));
             protect(actor, actor, 24, 1);
+            if (riders.length) braced.add(actor);
             if (line && watch) line.line.watching[actor] = true;
             record(
               actor,
@@ -1947,6 +2064,19 @@ export function createBattle(
         checkGoal();
         if (!living(!allied).length) return allied;
         if (!living(allied).length) return !allied;
+      }
+      // Resolve both companies in initiative order. If a charge wipes
+      // out a side there is nobody left to receive its reinforcements.
+      if (riders[0]?.arrival === round) {
+        const speed = (r: Riders) =>
+          Math.max(...living(r.friendly).map((i) => stats(i).speed));
+        riders.sort((a, b) => speed(b) - speed(a));
+        while (riders.length) {
+          rideIn(riders.shift()!);
+          if (!living(false).length || !living(true).length)
+            return !!living(true).length;
+        }
+        braced.clear();
       }
       // In a tactical assault the company can force the breach before
       // the crews exchange fire at the end of the round.
@@ -2070,6 +2200,37 @@ export function createBattle(
     },
     advance(choice?: Choice) {
       if (pending.done) throw new Error("Battle has ended");
+      if (choice && "signal" in choice) {
+        const index = riders.findIndex((r) => r.friendly && !r.locked);
+        const s = choice.signal;
+        if (
+          !line ||
+          index < 0 ||
+          !s ||
+          typeof s.relief !== "boolean" ||
+          !openLane(line, s.column)
+        )
+          throw Error("No cavalry available for that column");
+        const plan = {
+          ...riders[index],
+          column: s.column,
+          relief: s.relief,
+          locked: true,
+        };
+        riders[index] = plan;
+        record(
+          -1,
+          names[plan.leader] +
+            " · " +
+            (plan.relief ? "Relief" : "Charge") +
+            " · Column " +
+            (plan.column + 1),
+          hp.map(() => 0),
+          [],
+          { tick: "passive" },
+        );
+        return;
+      }
       if (
         choice &&
         "walk" in choice &&

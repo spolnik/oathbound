@@ -11,7 +11,7 @@ import { hpLoss, injure, recoveryDay } from "./injuries";
 import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
 import { boardFor, search } from "./land";
-import { roadGuard } from "./warfare";
+import { roadGuard, reinforcementOrders } from "./warfare";
 import { winterRoads } from "./winter";
 import { home } from "./realms";
 import { siteBoss, seasonOrders } from "./tales";
@@ -53,6 +53,12 @@ export function frontierBattle(
       : undefined,
     orders: [
       ...seasonOrders(w, ally, enemy),
+      ...(w.grand && w.renown && (ally === 0 || ally === 1)
+        ? reinforcementOrders(w, ally, at, true)
+        : []),
+      ...(w.grand && w.renown && (enemy === 0 || enemy === 1)
+        ? reinforcementOrders(w, enemy, at, false)
+        : []),
       ...(ally === 0 || enemy === 0 ? commandOrders(w, ally === 0) : []),
       ...(ally === 0 || ally === 1 ? realmOrders(w, ally, at, true) : []),
       ...(enemy === 0 || enemy === 1 ? realmOrders(w, enemy, at, false) : []),

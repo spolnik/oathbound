@@ -82,6 +82,12 @@ Every legendary or mythical opponent has an additional attack, including recruit
 
 Watch the warning below the enemy portraits. The first charge normally fires in round three. Several opponents stagger their charges. Legendary attackers have a four-round cooldown and mythical attackers have three. A declared dungeon hazard resolves first. **Shock** and **Freeze** delay the attack. Defeat the caster to cancel it. A shield helps absorb damage, and no hex is safe. Ashwing retains her own Vault inferno cycle.
 
+### Ride of the Vanguard
+
+Open [Cavalry](http://localhost:5180/#cavalry) or switch trials from the field duel. This practice battle leaves your campaign untouched. In Grand and Epic surface battles, keep another visible company within seven traversable steps. Each side can send one company at the end of round two and a second at the end of round four. Dungeons and lairs keep the opening support effect.
+
+Watch the blue and red arrows and the arrival round beside each leader. Signal once per friendly company for free. Pick a column or tap an enemy to charge. Tap a friend for a healing run. Each rider company deals or restores 15–24% of each target’s maximum health, depending on company size. The captain’s support effect reaches the whole company for two turns on arrival. Move off a red path or Brace to protect everyone behind you. A frozen defender cannot intercept. Rocks and the siege wall block cavalry.
+
 ## 30 · Tactical warfare
 
 - Deploy on 3D hex terrain in every realm. Support movement, height, sight lines, cover, facing, flanks, backstabs and destructible terrain. Give AI and player identical movement and reach rules.

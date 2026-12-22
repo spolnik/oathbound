@@ -47,6 +47,7 @@ type EventFrame = Pick<
   | "tick"
   | "change"
   | "walk"
+  | "ride"
   | "hazard"
   | "fracture"
   | "reactions"
@@ -86,6 +87,22 @@ export function cues(
     return frame.fracture && phase === "impact"
       ? [{ sound: "boom", slot: 0, level: 0.72 }]
       : [];
+  if (frame.ride)
+    return phase === "release"
+      ? [{ sound: "mail", slot: actor, level: 0.58 }]
+      : [
+          {
+            sound: frame.ride.relief
+              ? "chime"
+              : frame.ride.stoppedAt !== undefined
+                ? "bash"
+                : frame.change.some((v) => v < 0)
+                  ? "cleave"
+                  : "leather",
+            slot: actor,
+            level: 0.85,
+          },
+        ];
   if (frame.walk)
     return [
       {

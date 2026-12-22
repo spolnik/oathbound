@@ -54,7 +54,7 @@ export function fordTrial(random = Math.random) {
     bonus: (_, friendly) => ({ health: friendly ? 1 : 1.12, attack: 1.16 }),
   });
 }
-export function fieldTrial(random = Math.random) {
+export function fieldTrial(random = Math.random, mounted = false) {
   const party = fresh();
   for (const id of party.team) party.xp[id] = xpAtLevel(party, 10);
   const rival = fresh();
@@ -67,6 +67,31 @@ export function fieldTrial(random = Math.random) {
     lv: 10,
     skirmish: true,
     tactics: { terrain: "High ground", slots: [1, 3, 2, 5] },
+    orders: mounted
+      ? [
+          {
+            friendly: true,
+            label: "Darius reinforces",
+            effects: ["guard"],
+            turns: 2,
+            riders: { leader: 8, size: 4, friendly: true, effect: "guard" },
+          },
+          {
+            friendly: false,
+            label: "Edric reinforces",
+            effects: ["might"],
+            turns: 2,
+            riders: { leader: 10, size: 4, friendly: false, effect: "might" },
+          },
+          {
+            friendly: true,
+            label: "Seraph reinforces",
+            effects: ["regen"],
+            turns: 2,
+            riders: { leader: 11, size: 3, friendly: true, effect: "regen" },
+          },
+        ]
+      : [],
     bonus: () => ({ health: 0.75, attack: 1.28 }),
   });
 }

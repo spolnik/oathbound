@@ -28,6 +28,7 @@ function paint(
   steps: Map<number, string>,
   firing: Set<number>,
   portrait: boolean,
+  riders?: Frame["riders"],
 ) {
   ctx.clearRect(0, 0, 1536, 768);
   ctx.save();
@@ -179,6 +180,36 @@ function paint(
         }
         ctx.restore();
       }
+    }
+    for (const r of riders ?? []) {
+      if (c % 9 !== r.column) continue;
+      ctx.save();
+      const direction = r.friendly ? 1 : -1;
+      const tint = r.friendly ? (r.relief ? "#69fca0" : "#4eeaff") : "#ff5939";
+      ctx.fillStyle = tint + "40";
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = 0.055;
+      ctx.beginPath();
+      for (let j = 0; j < 6; j++)
+        ctx.lineTo(
+          0.718 * Math.sin((j * Math.PI) / 3),
+          -0.718 * Math.cos((j * Math.PI) / 3),
+        );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.scale(direction, direction);
+      ctx.strokeStyle = "#170e0a";
+      ctx.lineWidth = 0.1;
+      ctx.beginPath();
+      ctx.moveTo(-0.25, 0.25);
+      ctx.lineTo(0, 0.45);
+      ctx.lineTo(0.25, 0.25);
+      ctx.stroke();
+      ctx.lineWidth = 0.065;
+      ctx.strokeStyle = tint;
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.fillStyle = red ? "#ffc4a5" : sun ? "#ffdb85" : "#b3edff";
     ctx.font = "bold .4px Georgia";
@@ -601,7 +632,7 @@ export function fractureField(
           steps.set(cell, b.textContent ?? "");
           if (b.dataset.reach === "true") firing.add(cell);
         });
-      paint(ctx, visible, steps, firing, portrait);
+      paint(ctx, visible, steps, firing, portrait, frame.riders);
       texture.needsUpdate = true;
       last = visible.line?.facing ?? visible.danger;
       outline = overlay;
