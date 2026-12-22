@@ -1,3 +1,4 @@
+import { bestTier, validAffixes } from "./affixes";
 import { conflict, cutRange, groups, rollCut, recutPrice } from "./gems";
 import {
   type Gear,
@@ -10,7 +11,7 @@ import {
   obtainableWeapons,
   type Weapon,
   canEquip,
-  makeGear,
+  rollEquipment,
   equip,
   isJewel,
   isRing,
@@ -76,7 +77,7 @@ export function craft(
   if (slot === weaponSlot && !obtainableWeapons.includes(weapon)) return;
   const r = recipes[recipe];
   if (!r || !sets[set] || !slots[slot] || !spend(s, r.ore, r.gold)) return;
-  const item = makeGear(slot, set, r.tier, r.rank, weapon);
+  const item = rollEquipment(slot, set, r.tier, r.rank, weapon);
   s.gear.unshift(item);
   return item;
 }
@@ -86,6 +87,12 @@ export const protectedItem = (s: Save, g: Gear) =>
   Object.values(s.loadouts ?? {}).some((p) =>
     Object.values(p).some((ids) => ids.includes(g.id)),
   );
+export function sellGear(s: Save, id: string) {
+  const g = s.gear.find((t) => t.id === id);
+  if (!g || protectedItem(s, g)) return;
+  s.gold += g.tier * 50;
+  s.gear = s.gear.filter((t) => t !== g);
+}
 export function dismantle(s: Save, id: string) {
   const g = s.gear.find((x) => x.id === id);
   if (!g || protectedItem(s, g)) return;
@@ -94,7 +101,15 @@ export function dismantle(s: Save, id: string) {
 }
 export function reroll(s: Save, id: string, index: number) {
   const g = s.gear.find((x) => x.id === id);
-  if (!g || g.jewel || !g.subs[index] || !spend(s, 4, 100)) return;
+  if (
+    !g ||
+    g.locked ||
+    g.jewel ||
+    !Number.isInteger(index) ||
+    !g.subs[index] ||
+    !spend(s, 4, 100)
+  )
+    return;
   const pool = stats
     .map((_, i) => i)
     .filter((i) => i !== g.main && !g.subs.some(([k]) => k === i));
@@ -151,4 +166,68 @@ export function wearKit(s: Save, id: number, name: string) {
       id,
       pair.length === 2 && isRing(g.slot) ? 7 + pair.indexOf(g) : undefined,
     );
+}
+
+// Taking a modifier destroys the donor. Enhancement points stay on the
+// receiving slot, so a chain of transfers can never multiply them.
+export function previewTransfer(
+  target: Gear,
+  index: number,
+  donor: Gear,
+  from: number,
+) {
+  const dst = target.affixes?.[index],
+    src = donor.affixes?.[from];
+  if (
+    !dst ||
+    !src ||
+    !Number.isInteger(index) ||
+    !Number.isInteger(from) ||
+    target.id === donor.id ||
+    target.locked ||
+    donor.locked ||
+    donor.owner !== null ||
+    index % 2 !== from % 2 ||
+    src.tier < bestTier(target.tier)
+  )
+    return;
+  const [stat, roll] = donor.subs[from];
+  if (
+    target.main === stat ||
+    target.subs.some(([k], i) => k === stat && i !== index)
+  )
+    return;
+  const value = roll - src.boosts + dst.boosts;
+  if (
+    stat === target.subs[index][0] &&
+    value <= target.subs[index][1] &&
+    src.tier >= dst.tier
+  )
+    return;
+  return { stat, value, tier: src.tier, boosts: dst.boosts };
+}
+export function transferAffix(
+  save: Save,
+  id: string,
+  index: number,
+  source: string,
+  from: number,
+) {
+  const target = save.gear.find((g) => g.id === id);
+  const donor = save.gear.find((g) => g.id === source);
+  if (
+    !target ||
+    !donor ||
+    protectedItem(save, donor) ||
+    !validAffixes(target) ||
+    !validAffixes(donor)
+  )
+    return;
+  const result = previewTransfer(target, index, donor, from);
+  if (!result) return;
+  const { stat, value, tier, boosts } = result;
+  target.affixes![index] = { tier, boosts };
+  target.subs[index] = [stat, value];
+  save.gear = save.gear.filter((g) => g !== donor);
+  return result;
 }

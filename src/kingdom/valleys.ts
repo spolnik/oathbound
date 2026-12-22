@@ -1,5 +1,5 @@
 import {
-  makeGear,
+  rollEquipment,
   weaponFor,
   weaponNames,
   weaponSlot,
@@ -564,7 +564,7 @@ export function resolveStory(w: World, key: RegionKey, order: Order) {
     }
   } else if (order === "gear") {
     const q = quality(e, old);
-    const item = makeGear(
+    const item = rollEquipment(
       q.slot,
       q.set,
       q.tier,

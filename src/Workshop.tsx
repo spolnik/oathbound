@@ -1,3 +1,4 @@
+import { Reforge } from "./AffixPanel";
 import { HeirloomGallery } from "./HeirloomGallery";
 import { useEffect, useRef, useState } from "react";
 import { Goldsmith, Cutter } from "./Goldsmith";
@@ -89,7 +90,14 @@ function Smith({
     <dialog
       ref={ref}
       aria-label={page}
-      className={"workshop" + (page === "Forge" && !rework ? " catalog" : "")}
+      className={
+        "workshop" +
+        (page === "Forge" && !rework
+          ? " catalog"
+          : rework && g?.affixes
+            ? " reforgeDialog"
+            : "")
+      }
       onCancel={close}
     >
       <div className="workshopTop">
@@ -161,6 +169,7 @@ function Smith({
               disabled={!save.gear.length}
               onClick={() => {
                 switchPage("rework");
+                ref.current?.scrollTo(0, 0);
                 ask("");
                 tell("");
               }}
@@ -215,8 +224,15 @@ function Smith({
               </select>
               {g && (
                 <>
-                  <Item g={g} />
-                  {g.jewel ? (
+                  {!g.affixes && <Item g={g} />}
+                  {g.affixes ? (
+                    <Reforge
+                      key={g.id + confirm}
+                      {...{ save, update, g }}
+                      notice={tell}
+                      reset={() => ask("")}
+                    />
+                  ) : g.jewel ? (
                     <Cutter
                       key={g.id}
                       {...{ save, update, g }}
@@ -237,7 +253,7 @@ function Smith({
                           </span>
                           <button
                             className="secondary"
-                            disabled={ore < 4 || save.gold < 100}
+                            disabled={g.locked || ore < 4 || save.gold < 100}
                             onClick={() => {
                               update((s) => reroll(s, g.id, i));
                               ask("");

@@ -1,3 +1,4 @@
+import { validAffixes } from "./affixes";
 import { validBuild } from "./builds";
 import { validJewel, validGoldsmith } from "./gems";
 import { blessings, length, bosses, type Run } from "./expedition";
@@ -258,7 +259,7 @@ export function parseBackup(text: string): Save {
       !g.id ||
       ids.has(g.id) ||
       !Array.isArray(g.subs) ||
-      g.subs.length > 4 ||
+      !validAffixes(g) ||
       !g.subs.every(
         (pair) =>
           Array.isArray(pair) &&

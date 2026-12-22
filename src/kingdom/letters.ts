@@ -1,4 +1,4 @@
-import { makeGear, rarity, sets, slots } from "../game";
+import { rollEquipment, rarity, sets, slots } from "../game";
 import { effects } from "../status";
 import { inscriptions } from "./treasure";
 import { held } from "./valleys";
@@ -241,7 +241,7 @@ export function deliverLetter(w: World, id: string, choice: 0 | 1) {
     s.ore = (s.ore ?? 0) + (bag.ore ?? 0);
     s.trainingXp = (s.trainingXp ?? 0) + (bag["training XP"] ?? 0);
   } else if (g.kind === "gear") {
-    const item = makeGear(g.slot, g.set, g.tier, 3);
+    const item = rollEquipment(g.slot, g.set, g.tier, 3);
     item.inscription = {
       key: g.glyph,
       value: inscriptions[g.glyph][2],

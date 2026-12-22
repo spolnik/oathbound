@@ -42,6 +42,7 @@ test("old and new equipment round trip with separate point bonuses", () => {
   const item = drop(0);
   if (item.weapon) item.weapon = "bow";
   item.owner = 1;
+  delete item.affixes; // Historical four-stat item.
   item.subs = [];
   save.gear.push(item);
   const read = () => attributes(parseBackup(JSON.stringify(save)), 1);

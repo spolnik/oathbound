@@ -2,7 +2,7 @@ import {
   type Save,
   awardPartyXp,
   knightLevel,
-  makeGear,
+  rollEquipment,
   enemies,
   slots,
   sets,
@@ -212,7 +212,7 @@ export function settle(
     s.shards += 500;
     s.ore = (s.ore ?? 0) + 45;
     s.gear.unshift(
-      makeGear(
+      rollEquipment(
         Math.floor(Math.random() * slots.length),
         Math.floor(Math.random() * sets.length),
         6,

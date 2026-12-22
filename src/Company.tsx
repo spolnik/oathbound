@@ -6,7 +6,8 @@ import { RingPicker, LockGear, lostPair } from "./GearChoice";
 import { Workshop } from "./Workshop";
 import { DressingModel } from "./DressingModel";
 import { kit, describe } from "./abilities";
-import { setText, relic, protectedItem } from "./forge";
+import { AffixPanel } from "./AffixPanel";
+import { setText, relic, protectedItem, sellGear } from "./forge";
 import { Mastery } from "./MasteryPanel";
 import { SkillBook } from "./SkillBook";
 import { useState, useRef, useEffect } from "react";
@@ -416,14 +417,18 @@ function EquipmentDetails({
         <span>{stats[g.main]}</span>
         <strong>+{mainValue(g)}%</strong>
       </div>
-      <div className="subBonuses">
-        {g.subs.map(([k, v]) => (
-          <span key={k}>
-            {stats[k]} +{v}
-            {k < 6 ? "%" : ""}
-          </span>
-        ))}
-      </div>
+      {g.affixes ? (
+        <AffixPanel g={g} />
+      ) : (
+        <div className="subBonuses">
+          {g.subs.map(([k, v]) => (
+            <span key={k}>
+              {stats[k]} +{v}
+              {k < 6 ? "%" : ""}
+            </span>
+          ))}
+        </div>
+      )}
       {!isJewel(g) && (
         <p>
           {sets[g.set]} · {setText(g.set)}{" "}
@@ -511,7 +516,9 @@ function EquipmentDetails({
       <p>
         {g.jewel
           ? "Both cuts improve every 4 levels. Change one in Forge → Rework."
-          : "Every 4 levels, gain or improve a substat."}
+          : g.affixes
+            ? "Every 4 levels, one affix gains +1. Transfer a spare’s roll in Forge → Rework."
+            : "Every 4 levels, gain or improve a substat."}
       </p>
       <LockGear g={g} update={update} />
       {!protectedItem(save, g) && (
@@ -524,10 +531,7 @@ function EquipmentDetails({
                 sell(true);
                 return;
               }
-              update((s) => {
-                s.gear = s.gear.filter((t) => t.id !== g.id);
-                s.gold += g.tier * 50;
-              });
+              update((s) => sellGear(s, g.id));
             }}
           >
             {selling ? "Confirm sale · " : "Sell for "}

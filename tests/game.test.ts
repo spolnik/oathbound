@@ -34,10 +34,17 @@ describe("gear", () => {
     const s = fresh();
     for (let n = 0; n < 150; n++) {
       const g = drop(n % 15);
+      const count = g.subs.length;
+      if (g.rank >= 2) {
+        expect(count).toBeGreaterThanOrEqual(g.rank + 1);
+        expect(count).toBeLessThanOrEqual(6);
+      }
       s.gold = 10000;
       for (let j = 0; j <= 16; j++) {
         expect(g.plus).toBe(j);
-        expect(g.subs.length).toBe(Math.min(4, g.rank + Math.floor(j / 4)));
+        expect(g.subs.length).toBe(
+          g.rank >= 2 ? count : Math.min(4, g.rank + Math.floor(j / 4)),
+        );
         expect(new Set([g.main, ...g.subs.map((t) => t[0])]).size).toBe(
           g.subs.length + 1,
         );

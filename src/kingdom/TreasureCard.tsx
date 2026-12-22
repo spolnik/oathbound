@@ -1,3 +1,4 @@
+import { AffixPanel } from "../AffixPanel";
 import { useState, useEffect } from "react";
 import {
   canEquip,
@@ -101,13 +102,14 @@ export function Treasure({
           <strong>
             +{mainValue(g)}% {stats[g.main]}
           </strong>{" "}
-          {g.subs.map(([k, v]) => (
-            <span key={k}>
-              {" "}
-              · +{v}
-              {k < 6 ? "%" : ""} {stats[k]}
-            </span>
-          ))}
+          {!g.affixes &&
+            g.subs.map(([k, v]) => (
+              <span key={k}>
+                {" "}
+                · +{v}
+                {k < 6 ? "%" : ""} {stats[k]}
+              </span>
+            ))}
         </div>
         {g.jewel && (
           <p>
@@ -132,6 +134,7 @@ export function Treasure({
           </p>
         )}
       </div>
+      {g.affixes && <AffixPanel g={g} />}
       {(g.treasure || g.jewel) && (
         <>
           <div className="lootActions">
@@ -150,6 +153,7 @@ export function Treasure({
       )}
       {update && (
         <div className="lootActions">
+          {g.affixes && <LockGear g={g} update={update} />}
           {choices.length === 0 ? (
             "Kept in your inventory · No compatible knight yet"
           ) : g.owner !== null ? (

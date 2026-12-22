@@ -1,3 +1,5 @@
+import { AffixPanel } from "./AffixPanel";
+import { bestTier, countOdds, minCount } from "./affixes";
 import { ArmorStudy } from "./ArmorStudy";
 import { useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Check, LockKeyhole } from "lucide-react";
@@ -11,6 +13,8 @@ import {
   names,
   pool,
   rarity,
+  rollEquipment,
+  mainValue,
   sets,
   slots,
   isJewel,
@@ -69,6 +73,7 @@ export function ForgeCatalog({
   const [recipe, plan] = useState(0);
   const [notice, tell] = useState("");
   const [study, open] = useState(false);
+  const [sample, preview] = useState<Gear>();
   const r = recipes[recipe];
   const isWeapon = slot === weaponSlot;
   const holders = heroes.filter((i) => weaponFor(i) === weapon);
@@ -233,9 +238,10 @@ export function ForgeCatalog({
                 Legendary. Mythical gear comes from crafting.
               </p>
               <p>
-                One main stat and up to four different substats from{" "}
-                {stats.join(", ")}, excluding the main stat. Every four upgrades
-                adds or improves a substat.
+                Rare and better pieces can roll three prefixes and three
+                suffixes from {stats.join(", ")}. No stat repeats. Every four
+                upgrades add +1 to one affix. Common and Uncommon pieces can
+                unlock up to four substats.
               </p>
             </details>
             <label>
@@ -249,11 +255,18 @@ export function ForgeCatalog({
               >
                 {recipes.map(({ rank, tier }, i) => (
                   <option key={i} value={i}>
-                    {tier}★ {rarity[rank]} · {Math.min(4, rank)} substats
+                    {tier}★ {rarity[rank]} ·{" "}
+                    {minCount(rank) === 6 ? "6" : minCount(rank) + "–6"} affixes
                   </option>
                 ))}
               </select>
             </label>
+            <p>
+              Best roll · T{bestTier(r.tier)} ·{" "}
+              {countOdds[r.rank]
+                .map((n, i) => minCount(r.rank) + i + " affixes " + n + "%")
+                .join(" · ")}
+            </p>
             {r.rank >= 4 && (
               <p>
                 {r.rank === 5
@@ -282,11 +295,37 @@ export function ForgeCatalog({
             >
               Craft · {r.ore} ore · {r.gold} gold
             </button>
+            {notice && item?.affixes && <AffixPanel g={item} />}
             {notice ? (
               <p role="status">{notice}</p>
             ) : (
               <em>Earn ore in dungeons or dismantle spare gear.</em>
             )}
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                tell("");
+                preview(rollEquipment(slot, set, r.tier, r.rank, weapon));
+              }}
+            >
+              Preview a roll · Free
+            </button>
+            {sample &&
+              !notice &&
+              sample.slot === slot &&
+              sample.rank === r.rank &&
+              sample.set === set &&
+              (!isWeapon || sample.weapon === weapon) && (
+                <div className="forgeSample" aria-live="polite">
+                  <p>
+                    Sample only · +{mainValue(sample)}% {stats[sample.main]}
+                    <br />
+                    Crafting rolls a new item.
+                  </p>
+                  <AffixPanel g={sample} />
+                </div>
+              )}
           </>
         )}
       </section>

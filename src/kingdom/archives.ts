@@ -1,3 +1,4 @@
+import { validAffixes } from "../affixes";
 import { validBuild } from "../builds";
 import { validCrises } from "./crises";
 import { validDuels } from "./feuds";
@@ -236,7 +237,10 @@ export async function readBookmark(text: string): Promise<Bookmark> {
       !Array.isArray(p.seals) ||
       !Array.isArray(s.gear) ||
       !validGoldsmith(s.goldsmith) ||
-      s.gear.some((g) => !g || (g.jewel !== undefined && !validJewel(g))) ||
+      s.gear.some(
+        (g) =>
+          !g || !validAffixes(g) || (g.jewel !== undefined && !validJewel(g)),
+      ) ||
       !Array.isArray(s.xp) ||
       !Array.isArray(s.team) ||
       !Array.isArray(s.roster) ||

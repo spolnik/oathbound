@@ -1,4 +1,4 @@
-import { makeGear, names, weaponFor, weaponSlot } from "../game";
+import { rollEquipment, names, weaponFor, weaponSlot } from "../game";
 import { activeId } from "./armies";
 import type { Land } from "./land";
 import { campaign, type Side } from "./realms";
@@ -86,7 +86,7 @@ export function chooseRoadwork(
     const captain = p.save.team[0],
       weapon = weaponFor(captain);
     if (!weapon) return false;
-    const item = makeGear(
+    const item = rollEquipment(
       weaponSlot,
       line === "north" ? 0 : 1,
       roadStars(line),

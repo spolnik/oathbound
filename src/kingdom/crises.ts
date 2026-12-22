@@ -1,6 +1,12 @@
 import type { World, Spoils } from "./world";
 import type { Side } from "./realms";
-import { awardPartyXp, makeGear, names, weaponFor, knightLevel } from "../game";
+import {
+  awardPartyXp,
+  rollEquipment,
+  names,
+  weaponFor,
+  knightLevel,
+} from "../game";
 import { credit, report, barred } from "./renown";
 import type { FieldOrder } from "../combat";
 import type { Effect } from "../status";
@@ -391,7 +397,7 @@ export function resolveCrisis(
   if (!won) return;
   const p = w.sides[s],
     save = p.save;
-  const gear = makeGear(
+  const gear = rollEquipment(
     def.prize,
     [12, 11, 1, 5, 6, 7][e.kind],
     Math.min(6, 3 + Math.floor(w.day / 24)),

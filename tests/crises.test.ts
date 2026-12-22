@@ -26,7 +26,7 @@ import {
   foes,
   type World,
 } from "../src/kingdom/world";
-import { xpAtLevel, makeGear, makeTreasure } from "../src/game";
+import { xpAtLevel, rollEquipment, makeTreasure } from "../src/game";
 
 async function resume(w: World) {
   return (await readBookmark(await encodeBookmark(snapshot(w, "Review"))))
@@ -134,7 +134,8 @@ test("a rematch remembers the captains and the actual items lost", async () => {
     us = a.save.team[0],
     them = b.save.team[0];
   for (const id of b.save.team) b.save.xp[id] = xpAtLevel(b.save, 50);
-  const helm = makeGear(0, 0, 6, 4);
+  const helm = rollEquipment(0, 0, 6, 5);
+  const original = structuredClone(helm);
   helm.owner = us;
   const pendant = { ...makeTreasure("ashes", 4), owner: us, plus: 16 };
   a.save.gear.push(helm, pendant);
@@ -155,6 +156,10 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   });
   expect(rematchOrders(next, a.save.team[1], them)).toEqual([]);
   expect(next.duels![0].spoils.some((g) => g.id === helm.id)).toBe(true);
+  expect(next.sides[1].save.gear.find((g) => g.id === helm.id)).toMatchObject({
+    ...original,
+    owner: them,
+  });
   expect(next.sides[0].save.gear.some((g) => g.id === pendant.id)).toBe(false);
   expect(
     next.sides[1].save.gear.find((g) => g.id === pendant.id),

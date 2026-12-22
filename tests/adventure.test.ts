@@ -106,7 +106,8 @@ test("target crafting, protected loadouts, rework and salvage survive backups", 
     b = craft(s, 12, 1, 2)!;
   expect(powers([a, b])).toMatchObject({ damage: 0.08, drain: 0.05 });
   expect(powers([a, b]).pairs[12]).toBe(1);
-  expect(a.subs).toHaveLength(4);
+  expect(a.subs).toHaveLength(6);
+  expect(a.affixes).toHaveLength(6);
   const [stat, v] = a.subs[0];
   reroll(s, a.id, 0);
   expect(a.subs[0][0]).not.toBe(stat);

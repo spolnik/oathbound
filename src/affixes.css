@@ -1,0 +1,200 @@
+.affixPanel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  grid-column: 1/-1;
+  width: 100%;
+  text-align: left;
+  container-type: inline-size;
+}
+.affixTitle,
+.affixLine,
+.affixAction,
+.affixPreview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.affixTitle {
+  justify-content: space-between;
+  color: #dfbf89;
+  font:
+    600 11px/1.5 Cinzel,
+    serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.affixTitle span {
+  font:
+    11px Inter,
+    sans-serif;
+  color: #bbb5aa;
+  letter-spacing: 0;
+}
+.affixPanel .affixStone {
+  --ink: #c2cbd8;
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 8px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border: 1px solid #53627455;
+  border-left: 2px solid var(--ink);
+  background:
+    linear-gradient(
+      103deg,
+      color-mix(in srgb, var(--ink) 10%, transparent),
+      transparent 82%
+    ),
+    #0a111c;
+  border-radius: 3px;
+  color: #fff1d8;
+  font:
+    500 13px/1.2 Inter,
+    sans-serif;
+}
+.affixPanel .tier1 {
+  --ink: #ffce73;
+}
+.affixPanel .tier2 {
+  --ink: #d1a2ff;
+}
+.affixPanel .tier3 {
+  --ink: #7bc5ff;
+}
+.affixPanel .tier4 {
+  --ink: #91d6bb;
+}
+.affixPanel button.affixStone:hover,
+.affixPanel button.affixStone[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.affixPanel .affixLine {
+  font:
+    600 12px/1.25 Inter,
+    sans-serif;
+  color: var(--ink);
+}
+.affixPanel .affixLine b {
+  border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  padding: 1px 3px;
+  font-size: 10px;
+  border-radius: 3px;
+}
+.affixRange {
+  font-size: 11px;
+  color: #a8b7c8;
+}
+.affixRange em {
+  font-style: normal;
+  color: #e3ba79;
+}
+.affixBench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  background: #0a1019;
+  border: 1px solid #b996584d;
+  border-radius: 4px;
+}
+.affixAction {
+  color: #eac48b;
+  font-weight: 600;
+  font-size: 14px;
+}
+.affixBench button + .affixAction {
+  margin-top: 7px;
+  border-top: 1px solid #b996584d;
+  padding-top: 12px;
+}
+.affixBench button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.affixPreview {
+  justify-content: space-evenly;
+  font-size: 13px;
+}
+.affixPreview strong {
+  color: #81dbb4;
+}
+.game .workshop .affixBench .affixWarning {
+  color: #ffc19e;
+}
+.newTreasure .affixPanel {
+  padding: 0 12px 10px;
+}
+@container (max-width:335px) {
+  .affixPanel .affixStone {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .affixPanel .affixLine {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .affixTitle {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .newTreasure .affixStone {
+    animation: markReveal 0.42s 0.17s backwards;
+  }
+  .newTreasure .affixStone:nth-child(3) {
+    animation-delay: 0.26s;
+  }
+  .newTreasure .affixStone:nth-child(4) {
+    animation-delay: 0.35s;
+  }
+  @keyframes markReveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+
+.reforgeGrid,
+.reforgeTarget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+}
+.reforgeGrid {
+  align-items: start;
+}
+.game dialog.workshop.reforgeDialog {
+  width: min(94vw, 900px);
+}
+.reforgeDialog .workshopTop {
+  position: static;
+}
+.reforgeGrid .affixBench {
+  background:
+    linear-gradient(178deg, #16191ef5, #0b0f18ee),
+    url(/forge.webp) center / cover;
+}
+.reforgeGrid .affixBench .primary {
+  min-height: 44px;
+}
+.reforgeDialog .affixPanel .affixStone[aria-pressed="true"] {
+  background: linear-gradient(107deg, #59412891, transparent), #0d1119;
+  border-color: #efbb67;
+  box-shadow: inset 0 0 18px #f7b45218;
+}
+@media (min-width: 790px) {
+  .reforgeGrid:has(.affixBench) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}

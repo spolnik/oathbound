@@ -603,7 +603,9 @@ export function awardHoard(
   return bonus.id;
 }
 
+import { type Affix, rollAffixes } from "./affixes";
 export type Gear = {
+  affixes?: Affix[];
   awakening?: number;
   jewel?: Casting;
   treasure?: TreasureKey;
@@ -899,9 +901,9 @@ export function drop(s: number, hard = false): Gear {
   const odds = lootTable(s, hard);
   const rank = weightedIndex(odds.rarities);
   const tier = weightedIndex(odds.tiers) + 1;
-  return makeGear(slot, pick(pool(s)), tier, rank);
+  return rollEquipment(slot, pick(pool(s)), tier, rank);
 }
-export function makeGear(
+function gearBase(
   slot: number,
   set: number,
   tier: number,
@@ -922,7 +924,18 @@ export function makeGear(
     subs: [],
     owner: null,
   };
-  for (let i = 0; i < Math.min(4, rank); i++) rollSub(item);
+  return item;
+}
+// Named trophies and historical templates keep their original four-stat rules.
+export function makeGear(...args: Parameters<typeof gearBase>) {
+  const item = gearBase(...args);
+  for (let i = 0; i < Math.min(4, item.rank); i++) rollSub(item);
+  return item;
+}
+export function rollEquipment(...args: Parameters<typeof gearBase>) {
+  if (args[3] < 2) return makeGear(...args);
+  const item = gearBase(...args);
+  rollAffixes(item);
   return item;
 }
 export const cost = (item: Gear) => 50 * (item.plus + 1);
@@ -932,7 +945,11 @@ export function enhance(save: Save, item: Gear) {
   item.plus++;
   if (item.plus % 4 === 0) {
     if (item.jewel) for (const cut of item.subs) cut[1]++;
-    else rollSub(item);
+    else if (item.affixes) {
+      const index = Math.floor(Math.random() * item.affixes.length);
+      item.affixes[index].boosts++;
+      item.subs[index][1]++;
+    } else rollSub(item);
   }
 }
 export function ringSeat(save: Save, id: number, g: Gear, choice?: number) {

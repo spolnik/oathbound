@@ -178,3 +178,26 @@ The second test runs 5,700 full three-wave auto battles at depths 1, 5, 8, 9 and
 | 10 | Ancient Forge | 71 | 48 | 142.3 | 134.2 |
 
 The same two-weapon group wearing six +12 pieces won all 100 final fights in each hall. Removing both weapon signatures from the four-piece group yielded only 2, 5 and 6 wins at depth 10. These are measurements of the starter party and its gear choices. Manual play, different recruits and other builds can change the outcome.
+
+## Prefixes and suffixes
+
+Open **Knights → Gear → Forge**. Pick a set, a weapon or armour piece and its quality, then choose **Preview a roll · Free**. It costs nothing and adds nothing to your bag. Crafting rolls a fresh item.
+
+New ordinary equipment from Rare onward can have three prefixes and three suffixes. Each line shows the tier, final bonus and base roll with its range. Each stat appears once, including the main stat. An inscription adds a separate power.
+
+| Quality | Three affixes | Four | Five | Six |
+| --- | ---: | ---: | ---: | ---: |
+| Rare | 50% | 30% | 15% | 5% |
+| Epic | — | 50% | 35% | 15% |
+| Legendary | — | — | 65% | 35% |
+| Mythical | — | — | — | 100% |
+
+T5 rolls 1–2. Each step toward T1 raises both ends of the range by one. Five and six stars unlock T1 rolls of 5–6. Four stars allow T2, three stars T3, two stars T4 and one star T5. At +4, +8, +12 and +16, one random affix gains a point. Older gear, named treasures, heirlooms and crafted jewelry keep their original rules.
+
+### Reworking a piece
+
+Open **Rework & dismantle**, select the item to keep and choose one affix.
+
+- **Reroll** spends 4 ore and 100 gold to change the stat. You keep the tier, value and upgrades.
+- **Transfer** copies a compatible prefix or suffix from a spare. Review the final value and confirm the destruction of the entire spare. This yields no ore. Locked, equipped and saved loadout items cannot be donors. A locked item also cannot receive a transfer.
+- Only the base roll travels. For example, a +6 Resistance base roll with two upgrades replaces a prefix with one upgrade for a final +7 Resistance. This works even if the receiving piece is already equipped.

@@ -1,8 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
+import { rollAffixes } from "../src/affixes";
 import { fresh, makeGear, makeTreasure, equip, weaponFor } from "../src/game";
 import { playOut } from "./battle";
 
-async function setup(page: Page, jewelry = false, bossWins = 0) {
+async function setup(
+  page: Page,
+  jewelry = false,
+  bossWins = 0,
+  affixes = false,
+) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const s = fresh();
@@ -19,6 +25,15 @@ async function setup(page: Page, jewelry = false, bossWins = 0) {
       subs: [],
     })),
   );
+  if (affixes) {
+    const target = { ...makeGear(0, 0, 6, 0), rank: 5, main: 0 };
+    rollAffixes(target, () => 0);
+    const donor = { ...makeGear(1, 1, 6, 0), rank: 2, main: 0 };
+    rollAffixes(donor, () => 0);
+    donor.affixes![0].tier = 1;
+    donor.subs[0] = [7, 6];
+    s.gear.unshift(target, donor);
+  }
   if (jewelry) {
     for (const key of ["signet", "signet", "reliquary", "coalheart"] as const) {
       const g = makeTreasure(key, 3);
@@ -111,8 +126,13 @@ for (const width of [390, 1366])
       .selectOption("11");
     await click("Sword");
     await dialog.getByLabel("Quality").selectOption("3");
+    await click("Preview a roll · Free");
+    await expect(dialog.locator(".forgeSample .affixStone")).toHaveCount(6);
+    await expect(dialog.locator(".workshopTop")).toContainText("400 ore");
     await click(/Craft ·/);
     await expect(dialog).toContainText("Crafted Bloodmoon Sword");
+    await expect(dialog.locator(".forgeSample")).toHaveCount(0);
+    await expect(dialog.locator(".affixStone")).toHaveCount(6);
     await click("Rework & dismantle");
     await click(/Reroll ·/);
     await expect(dialog).toContainText("Rerolled");
@@ -902,3 +922,58 @@ for (const width of [390, 1366]) {
     },
   );
 }
+
+for (const width of [390, 1366])
+  test("Reforge a six-affix helm at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 818 });
+    const errors = await setup(page, false, 0, true);
+    const click = (name: string | RegExp) =>
+      page
+        .getByRole("button", { name, exact: typeof name === "string" })
+        .first()
+        .click();
+    await click("Knights");
+    await click("Gear");
+    const selectHelm = () => click(/Mythical Vanguard Helm .*Unequipped/);
+    await selectHelm();
+    await expect(page.locator(".affixStone")).toHaveCount(6);
+    await click("Forge");
+    await click("Rework & dismantle");
+    const dlg = page.getByRole("dialog", { name: "Forge" });
+    await expect(dlg.locator(".affixStone")).toHaveCount(6);
+    await dlg.getByLabel("Donor item").selectOption({ index: 1 });
+    await expect(dlg.locator(".affixPreview")).toContainText(
+      "T1 +6 Resistance",
+    );
+    await click("Transfer prefix");
+    await expect(dlg).toContainText("Permanently destroys");
+    await expect(dlg.getByLabel("Workshop item").locator("option")).toHaveCount(
+      23,
+    );
+    await page.screenshot({ path: ".cache/affixTransfer" + width + ".jpg" });
+    await click("Cancel transfer");
+    await click("Transfer prefix");
+    await click("Confirm destruction & transfer");
+    await expect(dlg.getByLabel("Workshop item").locator("option")).toHaveCount(
+      22,
+    );
+    await expect(dlg).toContainText("Transferred Resolute");
+    await dlg.locator(".affixPanel").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: ".cache/affixPanel" + width + ".jpg" });
+    expect(
+      await dlg.evaluate((d) => d.scrollWidth - d.clientWidth),
+    ).toBeLessThan(2);
+    await click("Close workshop");
+    await click("Lock item");
+    await expect(page.getByRole("button", { name: /Sell for/ })).toHaveCount(0);
+    await page.reload();
+    await click("Continue");
+    await click("Knights");
+    await click("Gear");
+    await selectHelm();
+    await expect(page.locator(".affixPanel")).toContainText("Resolute");
+    await expect(
+      page.getByRole("button", { name: "Unlock item" }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });

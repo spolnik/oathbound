@@ -183,6 +183,7 @@ export function Item({ g }: { g: Gear }) {
       <span>
         <small>
           {rarity[g.rank]} · {"★".repeat(g.tier)}
+          {g.affixes && " · " + g.affixes.length + " affixes"}
         </small>
         {g.inscription && (
           <b className="foundMark">{describeMark(g.inscription).name} · </b>
