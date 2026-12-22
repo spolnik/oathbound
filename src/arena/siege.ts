@@ -174,7 +174,7 @@ export function siegeScene(scene: T.Scene, s: Siege, wall: T.Texture) {
     const gx = hexPoint(gateHex)[0];
     const x = siege && !portrait ? gx : 0,
       z = siege ? (portrait ? -gx : 0) : gateDepth(portrait);
-    gate.position.set(0, 0, gateDepth(portrait));
+    gate.position.set(0, 0, siege && !portrait ? -6.79 : gateDepth(portrait));
     const broken = !a.gate;
     doors.position.y = broken ? -2 * (engine ? Math.min(1, b * 2.6) : 1) : 0;
     doors.rotation.z =

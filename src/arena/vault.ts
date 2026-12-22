@@ -393,8 +393,8 @@ export function fractureField(
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = 0.024;
   root.add(ground);
-  const gate = siege
-    ? makeRamparts(root, ground.material, siege.texture, siege.side)
+  const walls = siege
+    ? makeRamparts(root, ground.material, siege.texture, siege.side, map)
     : undefined;
   const pillars = [4, 13, 21, 22, 31, 40].map((c) => {
     const f = new Forge();
@@ -499,7 +499,7 @@ export function fractureField(
         (1 - start.y) * h,
       ].join(",") +
       ")";
-    if (gate) {
+    if (walls) {
       // Invert the projected ground basis for a vertical offset. This
       // keeps the HTML tap target on its deck through pan, zoom and rotation.
       const ax = point.x - start.x,
@@ -536,7 +536,9 @@ export function fractureField(
     root.visible = !!v && !(p < 1 && frame.advancing);
     if (!v) return;
     root.rotation.y = portrait ? Math.PI / 2 : 0;
-    if (gate && v.wall) {
+    if (walls && v.wall) {
+      const { gate } = walls;
+      walls.animate(t * scalar, portrait);
       gate.position.y = v.wall.closed
         ? 0
         : -1.85 *

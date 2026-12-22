@@ -29,6 +29,18 @@ for (const width of [1440, 390])
       });
       await expect(page.locator('canvas[data-gate="closed"]')).toBeVisible();
       await shot("Start");
+      const angle = page.getByLabel("Switch camera angle");
+      await angle.click();
+      await expect(page.getByLabel("3D battlefield")).toHaveAttribute(
+        "data-camera",
+        "diagonal",
+      );
+      await shot("Angle");
+      await angle.click();
+      await expect(page.getByLabel("3D battlefield")).not.toHaveAttribute(
+        "data-camera",
+        "diagonal",
+      );
       if (attack) {
         const move = page.getByRole("button", { name: "Move", exact: true });
         if ((await move.getAttribute("aria-pressed")) !== "true")
