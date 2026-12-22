@@ -11,7 +11,7 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
 | 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig) and [Rowan](#rowans-bow) each use two skins | Fit a two-handed axe and check both grips through a heavy swing. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig) and [Rowan](#rowans-bow) each use two skins | Fit Gareth’s one-handed axe and check the grip through a heavy swing. Follow with a two-handed weapon. |
 | 5 | Authored clips | Eight clips on Aldric and seven on Rowan | Match Gareth’s weight transfer, swing, contact and recovery to the strike timing. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
