@@ -69,6 +69,11 @@ it("keeps gate snapshots, shrapnel and tower volleys separate from normal combat
   w.sides[0].engine = "Catapult";
   const f = makeBattle(w, { attacker: 0, type: "gate", at: 26 });
   expect(f.frames[0].siege?.gate).toBe(120);
+  expect(f.frames[0].vault?.wall?.closed).toBe(true);
+  expect(f.turn?.crew).toBe("Catapult");
+  f.advance({ crew: true });
+  while (f.turn && !f.frames.some((x) => x.volley === "tower"))
+    f.advance({ guard: true });
   const volley = f.frames.find((x) => x.volley === "engine")!;
   expect(volley.siege?.gate).toBe(73);
   expect(volley.change.filter((v) => v < 0)).toHaveLength(4);
@@ -85,6 +90,8 @@ it("turns the siege around for a player garrison", () => {
   postGuards(w, [8]);
   const f = makeBattle(w, { attacker: 1, type: "gate", at: 18 });
   expect(f.frames[0].siege?.friendly).toBe(false);
+  expect(f.turn?.crew).toBe("Volley");
+  f.advance({ crew: true });
   expect(
     f.frames.find((x) => x.volley === "tower")?.affected[0],
   ).toBeGreaterThanOrEqual(4);

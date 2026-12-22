@@ -1,3 +1,4 @@
+import { CampaignPlan } from "./CampaignPlan";
 import { ancientChance } from "../antiquity";
 import { gemHint } from "../builds";
 import { useRef } from "react";
@@ -139,7 +140,19 @@ export function GearHunts({ w, apply }: Props) {
                     </p>
                     <p>Goldsmith · {jewelProgress(p.save)}</p>
                   </div>
-                  <ReplaySite w={w} at={at} apply={apply} />
+                  <div className="huntOptions">
+                    <CampaignPlan
+                      w={w}
+                      q={{ type: "neutral", attacker: 0, at, replay: true }}
+                      title={v.name}
+                      edit={(change) => {
+                        const next = structuredClone(w);
+                        change(next);
+                        apply(next);
+                      }}
+                    />
+                    <ReplaySite w={w} at={at} apply={apply} />
+                  </div>
                 </article>
               );
             })

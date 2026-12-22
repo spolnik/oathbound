@@ -1,4 +1,4 @@
-:is(.game, .shortTales) button.inspectPlan {
+:is(.game, .shortTales, .huntBook) button.inspectPlan {
   width: 100%;
   min-height: 36px;
   display: flex;
@@ -15,12 +15,12 @@
     sans-serif;
   margin: 4px 0 9px;
 }
-:is(.game, .shortTales) .inspectPlan b {
+:is(.game, .shortTales, .huntBook) .inspectPlan b {
   margin-left: auto;
   color: #b9c9cd;
   font-size: 12px;
 }
-:is(.game, .shortTales) button.inspectPlan:hover {
+:is(.game, .shortTales, .huntBook) button.inspectPlan:hover {
   border-color: #edc980;
 }
 dialog.adventureTable {
@@ -410,4 +410,17 @@ dialog.adventureTable {
   .adventureTable .planCompany ~ .applyPlan {
     margin-top: 6px;
   }
+}
+
+.adventureTable .planHex[data-reachable] {
+  --tile: #ffdb78;
+}
+.adventureTable .planHex[data-reachable]::before {
+  inset: 5px;
+}
+.adventureTable .planHex[data-reachable] i {
+  width: 75%;
+}
+.adventureTable .planSurface > span:has([data-reachable]) {
+  filter: drop-shadow(0 0 6px #ffc167a8);
 }

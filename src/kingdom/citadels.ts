@@ -102,6 +102,8 @@ export function siegePlan(
     return;
   return gateStats(w, attacker, ally, at, type === "gate");
 }
+export const baseForce = (engine: Siege["engine"]) =>
+  engine === "Ram" ? 100 : 47;
 export function gateStats(
   w: World,
   attacker: number,
@@ -138,7 +140,7 @@ export function gateStats(
     gate: max,
     max,
     force:
-      (engine === "Ram" ? 100 : 47) +
+      baseForce(engine) +
       (hasBranch(lord, "Siege foundry") ? 30 : 0) +
       (capital && attacker === 0 && w.karth?.cannon ? 90 : 0),
     archers: 1 + roads,

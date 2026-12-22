@@ -258,7 +258,7 @@ export function opposition(
     const floor = encounter(w.sides[s].save, "Tower", n - 1);
     return {
       ...floor,
-      ...(w.grand ? { rune: trialRune(n) } : {}),
+      rune: trialRune(n),
       title: floors(n) + " · " + floor.title,
       lv: 1 + Math.floor((n - 1) * 0.34),
     };
@@ -267,7 +267,7 @@ export function opposition(
     const a = challenger(w, n, t.special ? season(w) : 0);
     return {
       ...a,
-      ...(w.grand ? { rune: trialRune(n, a.style) } : {}),
+      rune: trialRune(n, a.style),
       title:
         (t.special === "defence"
           ? "Defence · "

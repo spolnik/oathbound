@@ -155,7 +155,7 @@ for (const side of [0, 1] as const) {
       const w = start(),
         p = w.sides[side],
         r = w.sides[1 - side];
-      p.save.xp.fill(xpAtLevel(p.save, 12));
+      p.save.xp.fill(xpAtLevel(p.save, side ? 14 : 12));
       r.save.xp.fill(xpAtLevel(r.save, 8));
       if (!side) p.save.team[3] = 5;
       p.position = 19;
@@ -218,6 +218,9 @@ for (const attacker of [0, 1] as const) {
     routed.companies = [{ id: 1, position: at, moves: 2, team: [0, 1] }];
     w.pending = { type: "field", at, attacker };
     const f = makeBattle(w, w.pending, () => 0.46);
+    // On a hex board healers can flank each other. Force a stalemate
+    // so the test exercises the round limit regardless of targeting.
+    for (const u of f.units) u.atk = 1;
     while (f.turn) f.advance();
     const last = f.frames.at(-1)!;
     expect(last).toMatchObject({ round: maxRounds, held: true });
@@ -286,6 +289,7 @@ it("gives a surviving border defender the hold when a third ruler attacks", () =
       { type: "border", at: 19, attacker: 0, foreign: 2, incoming },
       () => 0.46,
     );
+    for (const u of f.units) u.atk = 1;
     while (f.turn) f.advance();
     expect(f.frames.at(-1)?.held).toBe(true);
     expect(f.won).toBe(incoming);

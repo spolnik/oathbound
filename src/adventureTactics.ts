@@ -1,4 +1,5 @@
 import { createBattle, openingLine, type Field, type Siege } from "./combat";
+import { baseForce } from "./kingdom/citadels";
 import { trialRune } from "./contests";
 import { type Save } from "./game";
 import { grounds, omenFor, declare, huntRoom, type Formation } from "./hunt";
@@ -23,13 +24,15 @@ const routes: Terrain[][] = [
   [ford, cave, pass, wall, wall],
 ];
 export type Engine = Siege["engine"];
+export const engineForce = (siege: Siege, engine: Engine) =>
+  siege.force + baseForce(engine) - baseForce(siege.engine);
 export function siegePlan(engine: Engine, gate: number, tower: number): Siege {
   return {
     friendly: true,
     engine,
     gate,
     max: gate,
-    force: engine === "Ram" ? 100 : 47,
+    force: baseForce(engine),
     archers: 2,
     tower,
     reserves: 1,
@@ -123,7 +126,7 @@ export function previewField(
   const deployment = setup(field.tactics!, ids);
   const board: Vault =
     field.vault && (!road || wave === 3)
-      ? newVault(ids.length, undefined, health)
+      ? newVault(ids.length, field.drake?.black, health)
       : road && wave > 1
         ? huntRoom(mode, wave, deployment)!
         : openingLine(ids, deployment, field, mode, !!road)!;
@@ -131,7 +134,7 @@ export function previewField(
     declare(board as Formation, omen, health ?? [1, 1, 1, 1], false);
   return {
     ...plan,
-    terrain: grounds[mode]?.[wave - 1] ?? plan.terrain,
+    terrain: (road && grounds[mode]?.[wave - 1]) ?? plan.terrain,
     board,
     ids,
     health,

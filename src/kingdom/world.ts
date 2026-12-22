@@ -1,3 +1,4 @@
+import { omenFor } from "../hunt";
 import type { Path as DistrictPath } from "./traditions";
 import { academies, academyId, commissionDistrict } from "./academy";
 import {
@@ -174,9 +175,10 @@ import {
   train,
   type Save,
 } from "../game";
-import { dungeons, spoils } from "../modes";
+import { approach as approachRooms } from "../routes";
+import { dungeons, spoils, type Mode } from "../modes";
 import { prepare } from "./tactics";
-import { createBattle, type LiveBattle } from "../combat";
+import { createBattle, type LiveBattle, type Field } from "../combat";
 import { craft } from "../forge";
 import { learn } from "../mastery";
 import {
@@ -306,7 +308,7 @@ import {
 import {
   courtSteps,
   courtTurns,
-  frontierBattle,
+  frontierOrders,
   resolveFrontier,
 } from "./frontier";
 export type Lord = {
@@ -1528,20 +1530,31 @@ export function makeBattle(
   challenge: Challenge,
   random = Math.random,
 ) {
+  const { save, stage, mode, road, field } = battleOrders(w, challenge);
+  return createBattle(save, stage, random, mode, road ?? null, field);
+}
+
+type Orders = {
+  save: Save;
+  stage: number;
+  mode: Mode;
+  road?: ReturnType<typeof approachRooms>;
+  field: Field;
+};
+// Combat and the scouting table must agree without advancing the clock or rolling a turn.
+export function battleOrders(w: World, challenge: Challenge): Orders {
   const { at, type, attacker } = challenge;
   if (challenge.crisis) {
     const e = activeCrisis(w)!,
       p = w.sides[attacker],
       save = p.save;
-    return createBattle(
+    return {
       save,
-      0,
-      random,
-      e.kind === 1 ? "Dragon" : "Campaign",
-      null,
-      {
-        skirmish: !!(w.grand && w.renown && e.kind !== 1),
-        vault: !!(w.grand && w.renown && e.kind === 1),
+      stage: 0,
+      mode: e.kind === 1 ? "Dragon" : "Campaign",
+      field: {
+        skirmish: e.kind !== 1,
+        vault: e.kind === 1,
         foes: foes(w, challenge),
         lv: crisisLevel(w, e),
         boss: e.kind === 1,
@@ -1556,7 +1569,7 @@ export function makeBattle(
             ? companyBonus(w, attacker, id, save.team)
             : { health: 0.88, attack: 0.88 },
       },
-    );
+    };
   }
   if (challenge.trial) {
     const t = challenge.trial,
@@ -1570,7 +1583,7 @@ export function makeBattle(
     }
     if (enemy.rune) tactics.terrain = enemy.rune.terrain;
     // The tenth-floor mage shapes the battlefield to its own advantage.
-    if (w.grand && t.venue === 0) {
+    if (t.venue === 0) {
       if (enemy.foes.includes(63)) tactics.terrain = "River crossing";
       if (enemy.foes.includes(60)) tactics.terrain = "Caverns";
     }
@@ -1578,24 +1591,21 @@ export function makeBattle(
       t.venue === 1
         ? 1.27 - t.step * 0.005
         : t.venue === 0
-          ? w.grand
-            ? towerStrength(t.step)
-            : 0.73 + t.step * 0.002
+          ? towerStrength(t.step)
           : t.venue === 8
             ? 1
             : 0.86;
-    return createBattle(
-      t.venue === 8 && t.step === 2
-        ? { ...save, dragon: 15, dragonHard: true }
-        : save,
-      t.step - 1,
-      random,
-      t.venue === 0 ? "Tower" : t.venue === 8 ? "Dragon" : "Campaign",
-      null,
-      {
+    return {
+      save:
+        t.venue === 8 && t.step === 2
+          ? { ...save, dragon: 15, dragonHard: true }
+          : save,
+      stage: t.step - 1,
+      mode: t.venue === 0 ? "Tower" : t.venue === 8 ? "Dragon" : "Campaign",
+      field: {
         ...enemy,
-        skirmish: !!w.grand && t.venue !== 8,
-        vault: !!w.grand && t.venue === 8,
+        skirmish: t.venue !== 8,
+        vault: t.venue === 8,
         tactics,
         venue: t.venue,
         orders: [
@@ -1612,17 +1622,20 @@ export function makeBattle(
           return bonus;
         },
       },
-    );
+    };
   }
   if (type === "border")
-    return frontierBattle(
-      w,
-      attacker,
-      challenge.foreign ?? flag(w, at)!,
-      at,
-      !!challenge.incoming,
-      random,
-    );
+    return {
+      stage: 0,
+      mode: "Campaign",
+      ...frontierOrders(
+        w,
+        attacker,
+        challenge.foreign ?? flag(w, at)!,
+        at,
+        !!challenge.incoming,
+      ),
+    };
   const duel = rivalFight(w, challenge);
   const ally: Side = duel ? 0 : attacker;
   const lineup = foes(w, challenge);
@@ -1677,30 +1690,19 @@ export function makeBattle(
             ),
       );
   }
-  return createBattle(
+  return {
     save,
-    0,
-    random,
+    stage: 0,
     mode,
-    challenge.drake !== undefined ? null : undefined,
-    {
-      hunt: !!(
-        w.grand &&
-        w.renown &&
-        mode !== "Campaign" &&
-        challenge.drake === undefined
-      ),
-      skirmish: !!(
-        w.grand &&
-        w.renown &&
-        mode === "Campaign" &&
-        (type === "field" ||
-          type === "neutral" ||
-          type === "last" ||
-          type === "gate")
-      ),
+    road: challenge.drake === undefined ? approachRooms(mode) : undefined,
+    field: {
+      hunt:
+        challenge.drake === undefined &&
+        (mode !== "Campaign" ||
+          (type === "neutral" && lineup.length === 1 && !!omenFor(lineup[0]))),
+      skirmish: mode === "Campaign",
       // Direct challenges have no approach waves, even at a lair.
-      vault: !!(w.grand && w.renown && lineup.length === 1 && lineup[0] === 16),
+      vault: lineup.length === 1 && lineup[0] === 16,
       ...(challenge.drake !== undefined
         ? {
             drake: {
@@ -1777,7 +1779,7 @@ export function makeBattle(
         );
       },
     },
-  );
+  };
 }
 function claim(w: World, s: Side, i: number, cleared = false) {
   const v = siteAt(w, i)!,
@@ -3149,7 +3151,7 @@ function rivalAdvance(w: World, board: ReturnType<typeof land>) {
 // intermediate stop, with the same guards, visibility and pacts as the player.
 function expeditionGoal(w: World, nav: ReturnType<typeof navigation>) {
   const r = w.renown?.[1];
-  if (!w.grand || !r || activeId(w.sides[1]) !== 0 || w.day < 4) return;
+  if (!r || activeId(w.sides[1]) !== 0 || w.day < 4) return;
   const targets: number[] = [];
   if (r.opened.length < 3) {
     if (r.floor < 10) targets.push(0);
@@ -3180,7 +3182,10 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const advance = rivalAdvance(w, nav.board);
   const classic = classicWar(w);
   const pressing =
-    classic && activeId(p) === 0 && ready(w, 1) && hostile(w, 1, 0);
+    (classic || (!!w.renown && !w.grand)) &&
+    activeId(p) === 0 &&
+    ready(w, 1) &&
+    hostile(w, 1, 0);
   const goal = w.wonder?.at ?? (pressing ? home[0] : undefined);
   const route = goal !== undefined ? approach(w, nav, goal, 1) : undefined;
   const marchOn = route && route.kind !== "border" ? route.at : goal;
@@ -3709,7 +3714,6 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     // An ally or a warring court can seal one entrance. Finish a different
     // accessible book before spending three months climbing the Tower.
     if (
-      w.grand &&
       r.floor >= 10 &&
       (!r.chapters.includes(12) ||
         (r.floor >= 30 &&
@@ -3721,7 +3725,7 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
       );
       route.unshift(...stories);
     }
-    if (w.grand && r.floor >= 30 && r.opened.length === 3) route.unshift(7, 8);
+    if (r.floor >= 30 && r.opened.length === 3) route.unshift(7, 8);
     const next = route.find(
       (i) => !restriction(w, 1, i) && (r.lost !== i || w.day % 3 === 0),
     );
@@ -3732,6 +3736,30 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
         action: venueName(w, 1, next),
       };
       run(next);
+    }
+    if (!w.grand && r.opened.length < 5) {
+      // A second intact company can pursue its own expedition after the
+      // captain competes in the Arena. Respect daily slots and veteran locks.
+      const lord = w.sides[1];
+      for (const wing of lord.companies?.slice() ?? []) {
+        if (
+          wing.team.length !== 4 ||
+          wing.team.some((id) => wounded(w, 1, id)) ||
+          !selectArmy(w, 1, wing.id)
+        )
+          continue;
+        const task = route.find((i) => !restriction(w, 1, i) && i !== r.lost);
+        if (task !== undefined) {
+          yield {
+            side: 1,
+            captain: wing.team[0],
+            action: venueName(w, 1, task),
+          };
+          run(task);
+        }
+        selectArmy(w, 1, 0);
+        if (task !== undefined && !w.veteran) break;
+      }
     }
   }
   const p = w.sides[1];

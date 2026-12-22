@@ -2,7 +2,7 @@ import type { World, Challenge, Spoils } from "./world";
 import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
 import { production } from "./realms";
-import { createBattle, type LiveBattle } from "../combat";
+import { createBattle, type LiveBattle, type Field } from "../combat";
 import { drop, awardPartyXp, canEquip, equip, knightLevel } from "../game";
 import { careerBonus, careerOrders, shareVictory, trainRival } from "./legacy";
 import { fieldTeam, companyAt, selectArmy } from "./armies";
@@ -34,6 +34,16 @@ export function frontierBattle(
   incoming: boolean,
   random = Math.random,
 ) {
+  const { save, field } = frontierOrders(w, ally, enemy, at, incoming);
+  return createBattle(save, 0, random, "Campaign", null, field);
+}
+export function frontierOrders(
+  w: World,
+  ally: number,
+  enemy: number,
+  at: number,
+  incoming: boolean,
+) {
   const a = w.sides[ally],
     b = w.sides[enemy];
   const left = { ...a.save, team: fieldTeam(a.save.team) },
@@ -41,8 +51,8 @@ export function frontierBattle(
   const def = incoming ? ally : enemy;
   const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
   const health = w.map[at]?.fortified ? 1.18 : 1;
-  return createBattle(left, 0, random, "Campaign", undefined, {
-    skirmish: !!(w.grand && w.renown),
+  const field: Field = {
+    skirmish: true,
     tactics: prepare(w, ally, at, left.team),
     foes: right.team,
     lv: 1,
@@ -54,10 +64,10 @@ export function frontierBattle(
       : undefined,
     orders: [
       ...seasonOrders(w, ally, enemy),
-      ...(w.grand && w.renown && (ally === 0 || ally === 1)
+      ...(ally === 0 || ally === 1
         ? reinforcementOrders(w, ally, at, true)
         : []),
-      ...(w.grand && w.renown && (enemy === 0 || enemy === 1)
+      ...(enemy === 0 || enemy === 1
         ? reinforcementOrders(w, enemy, at, false)
         : []),
       ...(ally === 0 || enemy === 0 ? commandOrders(w, ally === 0) : []),
@@ -80,7 +90,8 @@ export function frontierBattle(
           1 + bonus.attack + attackBonus(p) / 100 + (studied(p, 5) ? 0.08 : 0),
       };
     },
-  });
+  };
+  return { save: left, field };
 }
 function seize(w: World, side: number, id: number, notify: Announce) {
   const v = w.map[id],
@@ -327,7 +338,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
   if (bridge !== undefined) {
     const v = board.extras.get(bridge)!;
     const battle = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
-      skirmish: !!w.renown,
+      skirmish: true,
       tactics: prepare(w, i, bridge, p.save.team),
       foes: [14, campaign[w.chapter].guards[0], 13, 18],
       lv: v.level,
@@ -389,7 +400,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
     if (enemy < 2 || remote) {
       if (w.map[j].fortified || (remote && frontierKeep)) {
         const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
-          skirmish: !!(w.grand && w.renown),
+          skirmish: true,
           tactics: prepare(w, i, j, p.save.team),
           foes: [14, 12, 13, 14],
           lv: frontierKeep ? w.map[j].level : 5 + w.chapter,
@@ -430,7 +441,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
       w.patrols.includes(j)
     ) {
       const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
-        skirmish: !!(w.grand && w.renown),
+        skirmish: true,
         tactics: prepare(w, i, j, p.save.team),
         foes: [12, 13, 14],
         lv: v.level,

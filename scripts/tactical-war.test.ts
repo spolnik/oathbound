@@ -16,7 +16,7 @@ import {
   difficulty,
   type World,
 } from "../src/kingdom/world";
-import { home } from "../src/kingdom/realms";
+import { campaign, home } from "../src/kingdom/realms";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { landmarks, reputation, updateBorders } from "../src/kingdom/renown";
 import { selectArmy, armies } from "../src/kingdom/armies";
@@ -59,15 +59,20 @@ vi.mock("../src/combat", async (importOriginal) => {
       observe();
       const field = args[5];
       if (!tactical && field)
-        args[5] = { ...field, skirmish: false, vault: false, hunt: false };
+        args[5] = {
+          ...field,
+          skirmish: false,
+          vault: false,
+          hunt: false,
+          rune: undefined,
+        };
       return (last = mod.createBattle(...args));
     },
   };
 });
 
 function west(w: World) {
-  const r = w.renown![0],
-    p = w.sides[0],
+  const p = w.sides[0],
     venues = landmarks(0);
   const recent = new Map<number, number>();
   const scores = new Map<string, [number, number]>();
@@ -87,6 +92,8 @@ function west(w: World) {
     }
   }
   function visit() {
+    const r = w.renown?.[0];
+    if (!r) return;
     // One company per trial each day. Prioritize bottlenecks at the border.
     const book = [2, 3, 4, 5, 6].sort(
       (a, b) => r.chapters[b - 2] - r.chapters[a - 2],
@@ -121,9 +128,19 @@ function west(w: World) {
       goals = paths(w, 0, nav);
     const level =
       p.save.team.reduce((n, id) => n + knightLevel(p.save, id), 0) / 4;
+    const r = w.renown?.[0];
+    const objective = campaign[w.chapter].aim;
     const seek = [
       ...(ready(w, 0) ? [home[1]] : []),
-      ...venues.filter((_, i) => !r.discovered.includes(i)),
+      ...(r
+        ? venues.filter((_, i) => !r.discovered.includes(i))
+        : w.map.flatMap((site, i) =>
+            site.kind === objective &&
+            !p.seals.includes(i) &&
+            site.next <= w.day
+              ? [i]
+              : [],
+          )),
     ];
     const priority = new Map<number, number>();
     for (const [index, at] of seek.entries()) {
@@ -175,56 +192,60 @@ function west(w: World) {
     return scores;
   };
 }
-for (const size of ["grand", "epic"] as const)
+for (const size of ["classic", "renown", "grand", "epic"] as const)
   for (let chapter = 0; chapter < 6; chapter++) {
     test(
       size + " " + chapter,
       () => {
-        for (const on of [false, true]) {
-          count = turns = rounds = blocked = charges = relief = boards = 0;
-          tactical = on;
-          const rng = vi
-            .spyOn(Math, "random")
-            .mockImplementation(randomFor(1320 + chapter));
-          try {
-            const w = newCampaign(chapter, size, false, "Irongate");
-            const play = west(w);
-            let scores;
-            for (let i = 0; i < 240 && w.winner === undefined; i++)
-              scores = play();
-            observe();
-            const rulers = w.renown!.map((r) => ({
-              regions: r.opened,
-              rep: reputation(r),
-              tower: r.floor,
-              rank: r.best,
-              stories: r.chapters,
-            }));
-            console.log(
-              "War",
-              JSON.stringify({
-                size,
-                chapter,
-                tactical,
-                day: w.day,
-                winner: w.winner ?? "-",
-                boards,
-                count,
-                turns,
-                rounds,
-                blocked,
-                charges,
-                relief,
-                rulers,
-                scores: Object.fromEntries(scores!),
-              }),
-            );
-            expect(w.winner).toBeDefined();
-            expect(tactical ? boards > 0 : boards === 0).toBe(true);
-          } finally {
-            rng.mockRestore();
+        const samples = Number(process.env.WAR_SAMPLES ?? 1);
+        for (let sample = 0; sample < samples; sample++)
+          for (const on of [false, true]) {
+            count = turns = rounds = blocked = charges = relief = boards = 0;
+            tactical = on;
+            const rng = vi
+              .spyOn(Math, "random")
+              .mockImplementation(randomFor(1320 + chapter + sample * 127));
+            try {
+              const w = newCampaign(chapter, size, false, "Irongate");
+              const play = west(w);
+              let scores;
+              for (let i = 0; i < 240 && w.winner === undefined; i++)
+                scores = play();
+              observe();
+              const rulers = w.renown?.map((r) => ({
+                regions: r.opened,
+                rep: reputation(r),
+                tower: r.floor,
+                rank: r.best,
+                stories: r.chapters,
+              }));
+              console.log(
+                "War",
+                JSON.stringify({
+                  size,
+                  chapter,
+                  tactical,
+                  sample,
+                  day: w.day,
+                  winner: w.winner ?? "-",
+                  boards,
+                  count,
+                  turns,
+                  rounds,
+                  blocked,
+                  charges,
+                  relief,
+                  rulers,
+                  scores: Object.fromEntries(scores!),
+                }),
+              );
+              expect(w.winner).toBeDefined();
+              expect(count).toBeGreaterThan(0);
+              expect(boards).toEqual(tactical ? count : 0);
+            } finally {
+              rng.mockRestore();
+            }
           }
-        }
       },
       180000,
     );

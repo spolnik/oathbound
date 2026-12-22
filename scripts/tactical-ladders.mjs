@@ -17,7 +17,7 @@ try {
     { opposition } = await load("kingdom/trials"),
     { xpAtLevel } = await load("game");
   const results = {};
-  for (const size of ["grand", "epic"])
+  for (const size of ["renown", "grand", "epic"])
     for (let i = 0; i < 6; i++) {
       const w = newCampaign(i, size, false, "Irongate");
       const save = w.sides[0].save;

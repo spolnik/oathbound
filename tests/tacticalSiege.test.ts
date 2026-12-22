@@ -48,7 +48,7 @@ test("defenders can spend a turn to fire the towers without damaging their own g
   expect(f.turn?.crew).toBeUndefined();
 });
 
-for (const size of ["grand", "epic"] as const)
+for (const size of ["classic", "renown", "grand", "epic"] as const)
   for (let chapter = 0; chapter < 6; chapter++) {
     test(
       size +

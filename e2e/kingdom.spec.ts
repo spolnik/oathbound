@@ -987,7 +987,7 @@ test("Kingdoms can besiege a third ruler and keep fighting the story rival", asy
   expect(errors).toEqual([]);
 });
 
-test("Kingdoms saves a formation, moves once in a siege and keeps the new rank in portraits", async ({
+test("Kingdoms saves a formation, scouts a Classic siege and keeps the hex move in portraits", async ({
   page,
 }) => {
   test.setTimeout(80000);
@@ -1024,24 +1024,40 @@ test("Kingdoms saves a formation, moves once in a siege and keeps the new rank i
   await click("Formation");
   await expect(button(page, /Front center · Empty/)).toBeVisible();
   await click("Close formation");
+  const plan = page.getByRole("dialog", { name: "Battle plan" });
+  await click(/Battle plan · Ram/);
+  await expect(plan.getByRole("button", { name: /C3 · Open/ })).toBeVisible();
+  await plan.getByRole("button", { name: /Rowan/ }).click();
+  await expect(plan.locator("[data-reachable]").first()).toBeVisible();
+  await page.screenshot({
+    path: ".cache/classic-siege.jpg",
+    animations: "disabled",
+  });
+  await plan.getByRole("button", { name: /C3 · Open/ }).click();
+  await plan.getByRole("button", { name: /Catapult/ }).click();
+  await click("Save battle plan");
+  await expect(page.locator(".inspectPlan")).toContainText("Catapult");
   await click("Begin siege");
-  await expect(page.locator(".orders")).toBeVisible({ timeout: 30000 });
-  const name = await page.locator(".orderHeader h2").innerText();
-  await click("Battle tactics");
-  await click(/Front center · Empty/);
-  await expect(page.locator(".orderHeader h2")).toHaveText(name);
-  await expect(page.locator(".missionBar")).toContainText("Inspect");
-  await click("Portraits");
+  const arena = page.locator(".arena.inVault");
+  await expect(arena.locator(".crewOrder")).toContainText("Catapult", {
+    timeout: 30000,
+  });
+  const move = arena.getByRole("button", { name: "Move", exact: true });
+  if ((await move.getAttribute("aria-pressed")) !== "true") await move.click();
+  await arena
+    .getByRole("button", { name: /Move to / })
+    .first()
+    .click();
   await expect(
-    page.locator(".lineup:not(.enemy) .fighter.active"),
-  ).toHaveAttribute("data-position", "1");
+    arena.getByRole("button", { name: "Moved", exact: true }),
+  ).toBeVisible();
+  await click("Portraits");
   await page.setViewportSize({ width: 390, height: 844 });
-  await click("Battle tactics");
-  await expect(page.locator(".deploymentSheet")).toContainText(
-    "used this round",
-  );
-  await click("Return to battle");
-  await page.locator(".pickTarget").first().click();
+  await expect(
+    arena.getByRole("button", { name: "Moved", exact: true }),
+  ).toBeVisible();
+  await arena.locator(".crewOrder").click();
+  await expect(arena.locator(".crewOrder")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -1547,6 +1563,29 @@ test("Kingdoms replays gear hunts from afar at zero MP and persists the shared A
     .filter({ hasText: "Dragon lair" })
     .first();
   await expect(lair).toContainText("Cinder Signet · next victory");
+  await lair.getByRole("button", { name: /Battle plan/ }).click();
+  const preview = page.getByRole("dialog", { name: "Battle plan" });
+  await preview.getByRole("button", { name: "Wave 2" }).click();
+  await expect(preview).toContainText("Wyrm gate");
+  await preview.getByRole("button", { name: "Boss" }).click();
+  await expect(preview).toContainText("Ashwing’s lair");
+  await expect(preview.locator("[data-kind=danger]").first()).toBeVisible();
+  await expect(preview.locator("[data-dragon]")).toHaveCSS(
+    "background-image",
+    /ashwing-face/,
+  );
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/ashwing-face.webp";
+    await image.decode();
+  });
+  await page.screenshot({
+    path: ".cache/plan-replay.jpg",
+    animations: "disabled",
+  });
+  await preview.getByText("Save battle plan").click();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("header")).toContainText("2 / 2 AP");
   await lair
     .getByRole("button", { name: "Replay · 1 AP · 0 MP" })
     .first()

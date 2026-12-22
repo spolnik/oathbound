@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Shield, Flag, X, Move, Swords } from "lucide-react";
 import { Face } from "../ui";
 import { names } from "../game";
+import { deployHex } from "../skirmish";
+import { hexName } from "../vault";
 import type { World } from "./world";
 import { activeId, fieldTeam } from "./armies";
 import type { Frame, LiveBattle } from "../combat";
@@ -24,6 +26,7 @@ function Board({
   terrain,
   index,
   click,
+  tactical = false,
   locked = [],
 }: {
   team: number[];
@@ -31,6 +34,7 @@ function Board({
   terrain: Terrain;
   index: number;
   click: (cell: number) => void;
+  tactical?: boolean;
   locked?: number[];
 }) {
   return (
@@ -38,15 +42,22 @@ function Board({
       <div className="formationTerrain">
         <Flag size={14} />
         {terrain} ·{" "}
-        {terrains[terrain].attack
-          ? "+12% strike damage"
-          : "−15% incoming strike damage"}{" "}
-        on gold tiles
+        {tactical ? (
+          "Starting hexes"
+        ) : (
+          <>
+            {terrains[terrain].attack
+              ? "+12% strike damage"
+              : "−15% incoming strike damage"}{" "}
+            on gold tiles
+          </>
+        )}
       </div>
       <div className="deploymentGrid">
         {cells.map((label, cell) => {
           const i = slots.indexOf(cell),
             covered =
+              !tactical &&
               cell >= 3 &&
               slots.includes(cell - 3) &&
               !locked.includes(slots.indexOf(cell - 3));
@@ -57,13 +68,16 @@ function Board({
               aria-label={
                 label + (i === -1 ? " · Empty" : " · " + names[team[i]])
               }
-              data-advantage={onGround(terrain, cell) || undefined}
+              data-advantage={
+                (!tactical && onGround(terrain, cell)) || undefined
+              }
               disabled={locked.includes(i)}
               aria-pressed={i >= 0 && i === index}
               onClick={() => click(cell)}
             >
               <span>
                 {label}
+                {tactical ? " · " + hexName(deployHex(cell)) : ""}
                 {covered && <Shield size={12} />}
               </span>
               {i === -1 ? <Move size={25} /> : <Face id={team[i]} />}
@@ -72,12 +86,21 @@ function Board({
           );
         })}
       </div>
-      <p>
-        Guardians and Reavers must break the front line before striking the
-        rear, even with sweeps. Ranged attacks and spells can reach both rows.
-        Front knights deal 6% more strike damage. A living front knight shields
-        the ally directly behind them from 20% of strike damage.
-      </p>
+      {tactical ? (
+        <p>
+          Choose starting positions for this army. Melee fighters need an
+          adjacent target. Ranged attacks reach five hexes, or six from high
+          ground. Check Battle plan at a guarded site for obstacles and lines of
+          fire.
+        </p>
+      ) : (
+        <p>
+          Guardians and Reavers must break the front line before striking the
+          rear, even with sweeps. Ranged attacks and spells can reach both rows.
+          Front knights deal 6% more strike damage. A living front knight
+          shields the ally directly behind them from 20% of strike damage.
+        </p>
+      )}
     </>
   );
 }
@@ -152,6 +175,7 @@ export function Formation({
             ))}
           </div>
           <Board
+            tactical
             team={team}
             slots={slots}
             terrain={plan.terrain}

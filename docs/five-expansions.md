@@ -10,7 +10,7 @@ Check legal paths, obstructions, damage, status interaction, cooldowns, boss pha
 
 ### Play the first encounter
 
-Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In Grand and Epic campaigns, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming dragons in Grand and Epic start directly on the tactical board. Adventure uses the same hex controls with its own progress and rewards.
+Select **Ashwing’s vault** from the main menu or use the [local trial](http://localhost:5180/#ashwing). The level 10 company carries a Cinder Signet and Coalheart. The prize is an inspection copy. In every campaign size, a dragon lair still has both guard waves. The last room uses the same hex rules and awards campaign gear. Gear hunts spend their usual daily attack point. Roaming dragons start directly on the tactical board. Adventure uses the same hex controls with its own progress and rewards.
 
 When **Move** glows, tap an outlined hex. You can move up to three spaces before taking one action. A star means the dragon is in attack range. An arrow marks high ground, worth 25% more strike damage. Hollow diamonds represent basalt cover, reducing damage from the dragon by 45%. A solid diamond marks oil. Red hexes show the next attack including oil splash. A shattered pillar can open a route while the slab beside it falls. Brace gives a shield worth 24% of maximum health and ends the turn.
 
@@ -20,7 +20,7 @@ Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, ho
 
 ### Duel at the ridge
 
-Open [Field duel](http://localhost:5180/#skirmish) or switch trials in Ashwing's vault. Both companies use level 10 knights with 75% health and 128% attack to keep the practice fight short. The duel uses no campaign resources. In Grand and Epic campaigns, an encounter between the two field armies uses their actual equipment, level, formation and bonuses.
+Open [Field duel](http://localhost:5180/#skirmish) or switch trials in Ashwing's vault. Both companies use level 10 knights with 75% health and 128% attack to keep the practice fight short. The duel uses no campaign resources. In all four campaign sizes, an encounter between the two field armies uses their actual equipment, level, formation and bonuses.
 
 Both companies can move three hexes before acting. Reaching an enemy's side ends movement. Melee needs adjacency. Ranged attacks reach five hexes or six from high ground, with rocks blocking line of sight. A star means at least one enemy will be in range. Hold a skill after moving to see who is in reach. Healing works across the field.
 
@@ -44,13 +44,13 @@ Open [Stormford](http://localhost:5180/#ford). The borrowed company has a chance
 
 Matching splashes from the same cast count once per victim at their highest power. Different reactions can combine. Shields, interception and immortality still apply. The victim can resist a fresh Burn even when standing on oil that ignites. Ashwing's oil remains part of her locked forecast.
 
-Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Fortified towns and capital gates use the causeway. The ford crisis and roaming dragons go straight to the dragon board. Classic and Wars of Renown keep their existing deployment rules.
+Every campaign size uses tactical battles at guarded crossings and on the open map. The same rules apply underground, in the Crown Arena, Spiral Tower, adventures and Underkeep wherever available. The dragon shrine uses the vault rules. Fortified towns and capital gates use the causeway. The ford crisis and roaming dragons go straight to the dragon board.
 
 Run `node scripts/field-balance.mjs 240` to compare identical seeds, levels, terrain and ungeared companies with and without hex rules. Across 240 paired midwar duels, the average length fell from 39.9 rounds to 15.9. The original formation reached the round limit 233 times. None of the 1,200 tactical encounters timed out. The practice ford was won by Auto on all 240 seeds. It teaches reactions and is easier than a geared rival. These are isolated encounters. A campaign pacing check still needs longer runs with recruits and gear.
 
 ### Gear hunts
 
-Choose [Hunts](http://localhost:5180/#hunts) to try a borrowed party. In Grand and Epic campaigns, clearing a lair or equipment dungeon in person unlocks remote replays for one attack point. Two groups of four guard the boss. Movement, facing and overwatch reset at the next room. Wounds, cooldowns and statuses carry across rooms. Only the final victory pays out gear.
+Choose [Hunts](http://localhost:5180/#hunts) to try a borrowed party. In all four campaign sizes, clearing a lair or equipment dungeon in person unlocks remote replays for one attack point. Two groups of four guard the boss. Movement, facing and overwatch reset at the next room. Wounds, cooldowns and statuses carry across rooms. Only the final victory pays out gear.
 
 | Hall | Boss attack | Response |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ The weekly wandering Ashwing and **A dragon over the ford** also enter directly.
 
 ### The causeway
 
-In [Siege](http://localhost:5180/#siege), choose **Storm the keep** or **Hold the walls**. Try both siege engines with a borrowed company. The same rules apply at fortified towns and capital gates in all six Grand and Epic campaigns.
+In [Siege](http://localhost:5180/#siege), choose **Storm the keep** or **Hold the walls**. Try both siege engines with a borrowed company. The same rules apply at fortified towns and capital gates in all six realms at every map size.
 
 - Climb at A5 or E5. A climb ends movement and leaves an action to attack. Archers on the wall gain one hex of range, 25% more damage and protection from ranged hits.
 - The gate blocks the middle path at C5 until breached. The ram breaks the gate quickly. The catapult also wounds defenders on every impact.
@@ -84,13 +84,13 @@ Watch the warning below the enemy portraits. The first charge normally fires in 
 
 ### Ride of the Vanguard
 
-Open [Cavalry](http://localhost:5180/#cavalry) or switch trials from the field duel. This practice battle leaves your campaign untouched. In Grand and Epic surface battles, keep another visible company within seven traversable steps. Each side can send one company at the end of round two and a second at the end of round four. Dungeons and lairs keep the opening support effect.
+Open [Cavalry](http://localhost:5180/#cavalry) or switch trials from the field duel. This practice battle leaves your campaign untouched. In campaign surface battles, keep another visible company within seven traversable steps. Each side can send one company at the end of round two and a second at the end of round four. Dungeons and lairs keep the opening support effect.
 
 Watch the blue and red arrows and the arrival round beside each leader. Signal once per friendly company for free. Pick a column or tap an enemy to charge. Tap a friend for a healing run. Each rider company deals or restores 15–24% of each target’s maximum health, depending on company size. The captain’s support effect reaches the whole company for two turns on arrival. Move off a red path or Brace to protect everyone behind you. A frozen defender cannot intercept. Rocks and the siege wall block cavalry.
 
 ### Tower and Arena runes
 
-In Grand and Epic, tap the highlighted **Take** command or move onto the glowing hex. Hold it at the end of round two for a two-turn company bonus. The objective changes flanks every three rounds. Unclaimed runes aid Tower guards and expire in the Arena. See the [five effects and campaign comparisons](tactical-balance.md).
+In Wars of Renown, Grand and Epic, tap the highlighted **Take** command or move onto the glowing hex. Hold it at the end of round two for a two-turn company bonus. The objective changes flanks every three rounds. Unclaimed runes aid Tower guards and expire in the Arena. See the [five effects and campaign comparisons](tactical-balance.md).
 
 ### Adventure battle plans
 
@@ -101,7 +101,13 @@ Open [Oathbound](http://localhost:5180/), choose **New game** or **Continue** un
 - Use **Wave 1**, **Wave 2** and **Boss** to scout a dungeon or dragon hunt. Wounds and cooldowns carry over. The boss preview assumes all four knights arrive alive. The actual warning locks when the room opens. Ashwing has fixed starting positions at the roost.
 - Expedition follows the team that set out, even after changing the home party. Fallen knights, spent revivals and blessings carry across crossings. Guardian fights start directly in the boss room.
 
-Run `node scripts/adventure-balance.mjs 100` for the [paired Adventure tests](tactical-balance.md#adventure). [Short Adventures](short-adventures.md) now use the same hex planner across all 30 encounters, with a separate formation per ride. Classic Kingdoms and Wars of Renown still use their original formations.
+Run `node scripts/adventure-balance.mjs 100` for the [paired Adventure tests](tactical-balance.md#adventure). [Short Adventures](short-adventures.md) now use the same hex planner across all 30 encounters, with a separate formation per ride.
+
+### Kingdoms battle plans
+
+Choose a guarded site on the map, a trial or an unlocked gear hunt. Open **Battle plan** to inspect the opening before spending movement, a daily assignment or a hunt point. Select a knight to see which enemies they can reach immediately. Gold outlines account for walls and terrain. Swap places and check again. Save to keep the new positions for the active army. In a siege you can also change the engine and see its damage with the kingdom’s bonuses.
+
+Classic and Wars of Renown now share these rules with Grand and Epic. The smaller Renown rival sends healthy reserve companies on expeditions and advances on the capital once the road opens. See the [paired campaign runs](tactical-balance.md#classic-kingdoms-and-wars-of-renown) for pacing and chapter imbalances.
 
 ## 30 · Tactical warfare
 

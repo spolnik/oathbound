@@ -167,9 +167,7 @@ export function reinforcementOrders(
       effects: [effect],
       turns: 2,
       label: names[leader] + " reinforces · " + effects[effect][0],
-      ...(w.grand && w.renown
-        ? { riders: { leader, friendly, effect, size: team.length } }
-        : {}),
+      riders: { leader, friendly, effect, size: team.length },
     };
   });
 }

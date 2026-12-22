@@ -108,3 +108,7 @@ button.huntAgain {
 button.huntAgain:disabled {
   opacity: 0.69;
 }
+
+.huntBook .huntOptions .huntAgain {
+  width: 100%;
+}

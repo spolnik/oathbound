@@ -62,3 +62,31 @@ Run `node scripts/adventure-balance.mjs 100` to compare the original rules and t
 Each gear profile uses seven pieces with HP, ATK and Speed set bonuses. Four-star and five-star pieces are +12. Six-star pieces are +16. The four-star profile has no substats, five-star pieces have four at +3 and six-star pieces have four at +6. These synthetic kits test several differences together. They cannot isolate star count or tell us how often players will obtain them.
 
 Normal campaign openings remain forgiving. Check whether the extra four rounds on the fifth hunt feel repetitive and how readily players recognize the jump at the first Hard mage. Long runs with recruitment, real gear and manual play are still needed.
+
+## Classic Kingdoms and Wars of Renown
+
+Run the following PowerShell commands in a fresh shell. The western script governs, sends each available company on up to one march per day and resolves battles on Auto. Both sides use the same current strategic rules in each pair. The control disables hex combat and runes. These controls do not reproduce an older release. Each pair starts from the same Irongate seed, but later decisions and rolls diverge.
+
+```powershell
+$env:WAR_SAMPLES = "10"
+npx vitest run scripts/tactical-war.test.ts -t "classic" --reporter=verbose
+$env:WAR_SAMPLES = "4"
+npx vitest run scripts/tactical-war.test.ts -t "renown" --reporter=verbose
+Remove-Item Env:WAR_SAMPLES
+node scripts/tactical-ladders.mjs
+```
+
+| Mode | Rules | West wins | Rival wins | Days, median (range) | Battles | Mean final round | Holds |
+| --- | --- | ---: | ---: | --- | ---: | ---: | ---: |
+| Classic | Control | 25 | 35 | 22 (18–35) | 3,588 | 5.23 | 12 |
+| Classic | Tactical | 23 | 37 | 21.5 (18–31) | 3,231 | 6.50 | 0 |
+| Renown | Control | 12 | 12 | 61.5 (54–77) | 15,929 | 4.41 | 81 |
+| Renown | Tactical | 11 | 13 | 61 (54–66) | 15,883 | 5.50 | 0 |
+
+All 168 campaigns ended. All 19,114 tactical battles opened a board. Longer battles did not translate into longer median campaigns in this sample. The tactical western wins by chapter were 6, 0, 2, 4, 3 and 8 out of ten in Classic, and 2, 3, 3, 1, 2 and 0 out of four in Renown. Investigate Classic II and Renown VI with different seeds, houses and player strategies before drawing conclusions about human difficulty.
+
+For the first three tactical seeds of each Renown chapter, changing rival priorities and letting healthy reserve companies take legal expeditions reduced the median end day from 94.5 to 61. The western script recorded 349 inner-keep fights across the original 18 wars and 21 after the change, including defences. Median fights per war fell from 15.5 to one. The west won ten of the first set and eight of the second. An experiment with permanent keep damage after repelling attackers gave the west 17 wins in 18 and was discarded.
+
+The separate ladder check covered 1,200 encounters per map size across Renown, Grand and Epic. All 3,600 had boards and none reached a hold. Renown won 312 of 540 ordinary Tower fights, 26 of 60 mage encounters and 208 of 600 Arena bouts with the script's test companies.
+
+A separate regression pass with `npx vitest run scripts/tactical-war.test.ts -t "grand|epic"` used the default single pair per chapter. All 24 wars ended. The western script won one tactical war out of six on each map size. All 14,843 tactical battles had boards and none ended in a hold. These small samples check compatibility. More player strategies and house combinations are needed to judge the rival advantage.

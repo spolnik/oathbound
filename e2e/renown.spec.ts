@@ -27,7 +27,18 @@ test("Wars of Renown · walk to a landmark, fight with the campaign team and res
     await click("Skip story");
   await click(/Spiral Tower · Enter/);
   await expect(modal).toContainText("Floor 1");
+  await click(/Battle plan · Tide rune/);
+  const plan = page.getByRole("dialog", { name: "Battle plan" });
+  await expect(plan).toContainText("B4");
+  await plan.getByRole("button", { name: /Rowan/ }).click();
+  await expect(plan.locator("[data-reachable]").first()).toBeVisible();
+  await page.screenshot({
+    path: ".cache/renown-tower.jpg",
+    animations: "disabled",
+  });
+  await click("Save battle plan");
   await click("Fight");
+  await expect(page.locator(".runeOrder")).toContainText("B4");
   await expect(page.locator(".arena")).toBeVisible();
   await playOut(page);
   await expect(page.locator(".result")).toContainText("Victory");

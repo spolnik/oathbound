@@ -1,21 +1,26 @@
 import { type CSSProperties, useState, useRef, useEffect } from "react";
 import { ChevronRight, Hexagon, X } from "lucide-react";
-import { planBattle, previewBattle, type Engine } from "./adventureTactics";
+import {
+  planBattle,
+  previewBattle,
+  engineForce,
+  type Engine,
+} from "./adventureTactics";
 import { portrait } from "./art";
 import { type Save, names, roles } from "./game";
-import { type Mode, depthRules } from "./modes";
+import { type Mode, depthRules, hardTrial } from "./modes";
 import { deploy, layouts, moveSlot } from "./kingdom/tactics";
-import { deployHex } from "./skirmish";
+import { deployHex, sight } from "./skirmish";
 import { hexName, row, col, hexes, gateHex, ladders, ramparts } from "./vault";
 import { type Update } from "./ui";
 import "./warTable.css";
 
 type Props = { save: Save; update: Update; mode: Mode; stage: number };
 const seats = Array.from({ length: 6 }, (_, i) => deployHex(i));
-const face = (id: number) => (
+const face = (id: number, black = false) => (
   <i
     className="face"
-    data-dragon={id === 16 ? "red" : undefined}
+    data-dragon={id === 16 ? (black ? "black" : "red") : undefined}
     style={portrait(id)}
     aria-hidden="true"
   />
@@ -25,6 +30,7 @@ export function WarTable({ save, update, mode, stage }: Props) {
     <BattlePlan
       mode={mode}
       stage={stage}
+      black={mode === "Dragon" && hardTrial(save, mode)}
       plan={planBattle(save, mode, stage)}
       preview={(slots, engine, wave) =>
         previewBattle(save, mode, stage, slots, engine, wave)
@@ -42,6 +48,8 @@ type TableProps = {
   stage: number;
   heading?: string;
   escort?: number;
+  black?: boolean;
+  returnLabel?: string;
   preview: (
     slots?: number[],
     engine?: Engine,
@@ -60,8 +68,12 @@ export function BattlePlan({
     : field.rune
       ? field.rune.name + " rune"
       : field.vault && !road
-        ? "Ashwing’s vault"
-        : (omen ?? terrain);
+        ? props.returnLabel
+          ? plan.title
+          : "Ashwing’s vault"
+        : road
+          ? "Three waves"
+          : (omen ?? terrain);
   return (
     <>
       <button
@@ -83,6 +95,8 @@ function Planning({
   apply,
   heading,
   escort,
+  black,
+  returnLabel,
   mode,
   stage,
   close,
@@ -114,6 +128,15 @@ function Planning({
   const { rune, siege } = field;
   const fixed = !board.line;
   const target = board.line?.objective;
+  const reachable =
+    pick === undefined || health?.[pick] === 0
+      ? []
+      : board.positions.filter(
+          (cell, index) =>
+            index >= 4 &&
+            cell >= 0 &&
+            sight(board, board.positions[pick], cell, roles[team[pick]]),
+        );
   const how =
     goal.type === "Break"
       ? "Defeat " + names[ids[goal.target]]
@@ -136,9 +159,14 @@ function Planning({
             : rune
               ? "Occupy " +
                 hexName(rune.cell) +
-                " at the end of round two or the guards gain the " +
-                rune.name +
-                " rune. It changes flanks every three rounds."
+                (rune.tower
+                  ? " at the end of round two or the guards gain the " +
+                    rune.name +
+                    " rune."
+                  : " at the end of round two to claim the " +
+                    rune.name +
+                    " rune before your opponent.") +
+                " It changes flanks every three rounds."
               : terrain === "River crossing"
                 ? "Fire ignites oil. Strike from a lightning tile to chain damage through enemies in the same pool."
                 : terrain === "Caverns"
@@ -225,6 +253,7 @@ function Planning({
             hexName(cell),
             i >= 0 ? names[id] : seat ? "Open" : "",
             info?.[1],
+            reachable.includes(cell) ? "In reach" : "",
             ally && health
               ? health[i] === 0
                 ? "Fallen"
@@ -243,10 +272,11 @@ function Planning({
             <span
               className="planHex"
               data-kind={marks[cell]}
+              data-reachable={reachable.includes(cell) || undefined}
               data-side={i < 0 ? undefined : ally ? "ally" : "enemy"}
               data-fallen={(ally && health?.[i] === 0) || undefined}
             >
-              {i >= 0 ? face(id) : (info?.[2] ?? (seat ? "+" : ""))}
+              {i >= 0 ? face(id, black) : (info?.[2] ?? (seat ? "+" : ""))}
               {i >= 0 && info && <strong>{info[2]}</strong>}
               {(seat || marks[cell] === "goal" || (ally && health)) && (
                 <em>{hexName(cell)}</em>
@@ -312,10 +342,15 @@ function Planning({
             {fixed
               ? "Positions are fixed at the roost. Move before attacking."
               : pick === undefined
-                ? "Choose a knight, then a blue hex to move or swap."
+                ? "Choose a knight to check range, then a blue hex to move or swap."
                 : names[team[pick]] +
                   " · " +
                   roles[team[pick]] +
+                  (health?.[pick] === 0
+                    ? " · Fallen"
+                    : reachable.length
+                      ? " · " + reachable.length + " in reach (gold)"
+                      : " · Move to reach enemies") +
                   " · Choose a blue hex."}
           </p>
           {!fixed && (
@@ -365,7 +400,8 @@ function Planning({
                   aria-pressed={chosen === tool}
                   onClick={() => choose(tool)}
                 >
-                  {tool} · {tool === "Ram" ? "100" : "47 + splash"}
+                  {tool} · {engineForce(siege, tool)}
+                  {tool === "Catapult" ? " + splash" : ""}
                 </button>
               ))}
             </div>
@@ -381,9 +417,8 @@ function Planning({
         }}
       >
         {fixed && !road
-          ? heading
-            ? "Back to journey"
-            : "Back to expedition"
+          ? (returnLabel ??
+            (heading ? "Back to journey" : "Back to expedition"))
           : "Save battle plan"}
       </button>
     </dialog>

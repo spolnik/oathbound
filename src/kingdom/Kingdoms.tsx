@@ -13,7 +13,7 @@ import {
   WesternThreat,
 } from "./SecondReign";
 import { FrontierPanel, frontierWatch } from "./FrontierPanel";
-import { siegeHealth } from "./citadels";
+import { siegeHealth, baseForce } from "./citadels";
 import { RailBook, DeepRails } from "./DeepRails";
 import { AtAsh, CinderCouncil } from "./CinderCouncil";
 import {
@@ -61,6 +61,7 @@ import {
   strongholds,
 } from "./citadels";
 import "./citadels.css";
+import { CampaignPlan } from "./CampaignPlan";
 import { Formation } from "./Formation";
 import { DiplomacyPanel } from "./DiplomacyPanel";
 import { envoy, flag, nameOf, pact, protectedSite } from "./diplomacy";
@@ -2157,6 +2158,14 @@ function Destination({
             )}
             {rival && <Scouting w={w} at={selected} lead={lead} />}
             {rival && (
+              <CampaignPlan
+                w={w}
+                q={{ attacker: 0, type: "field", at: selected }}
+                title="Rival army"
+                edit={edit}
+              />
+            )}
+            {rival && (
               <FavourPreview
                 w={w}
                 q={{ attacker: 0, type: "field", at: selected }}
@@ -2418,7 +2427,7 @@ function Destination({
               </button>
             ))}
             <p>
-              {(p.engine === "Catapult" ? 47 : 100) +
+              {baseForce(p.engine ?? "Ram") +
                 (hasBranch(p, "Siege foundry") ? 30 : 0) +
                 (w.karth?.cannon && selected === home[1] ? 90 : 0)}{" "}
               gate damage
@@ -2632,6 +2641,14 @@ function Destination({
                       : ""}{" "}
                     · {loot!.xp} XP · {loot!.gems} gems · gear
                   </p>
+                  {q && (
+                    <CampaignPlan
+                      w={w}
+                      q={q}
+                      title={locationName(w, selected)}
+                      edit={edit}
+                    />
+                  )}
                   {loot?.outgrown && (
                     <p>
                       {type === "field"

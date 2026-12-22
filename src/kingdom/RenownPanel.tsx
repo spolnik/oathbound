@@ -2,6 +2,7 @@ import { banners } from "./lostBanners";
 import { InspectHeirloom } from "../Hoard";
 import { adventure, inherited, type Adventure } from "./campaignStories";
 import { heirloomIndex } from "./heirlooms";
+import { CampaignPlan } from "./CampaignPlan";
 import { runeOrder } from "../contests";
 import { effects } from "../status";
 import { inscriptions } from "./treasure";
@@ -725,6 +726,19 @@ function Venue({
                   ))}
                 </div>
               </div>
+            )}
+            {(!fork || choice !== undefined) && (
+              <CampaignPlan
+                w={w}
+                edit={edit}
+                title={enemy.title}
+                q={{
+                  type: "neutral",
+                  at: site,
+                  attacker: 0,
+                  trial: { ...trial, choice },
+                }}
+              />
             )}
             <div className="rnFight">
               {book ? (
