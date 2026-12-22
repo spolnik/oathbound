@@ -125,6 +125,8 @@ import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { MusterRoll, RecruitOrders } from "./MusterRoll";
+import { RowanCourt, OakNotice } from "./RowanCourt";
+import { oakAvailable, blockade } from "./rowan";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
 import {
@@ -403,11 +405,13 @@ const tabs = [
   ["Chronicle", ScrollText],
 ] as const;
 export function Realm({
+  trial = false,
   w,
   commit,
   back,
   openDynasty,
 }: {
+  trial?: boolean;
   openDynasty: () => void;
   w: World;
   commit: (world: World) => void;
@@ -416,6 +420,7 @@ export function Realm({
   const c = campaignFor(w),
     p = w.sides[0],
     save = p.save;
+  const [oak, petition] = useState(trial);
   const [tab, go] = useState<string>("Map");
   const [embassy, prioritize] = useState<number>();
   const [inspectGate, openGate] = useState(false);
@@ -940,6 +945,29 @@ export function Realm({
     ) : (
       <Underkeep w={w} apply={done} />
     );
+  const hasOak = oakAvailable(w) && w.winner === undefined;
+  if (
+    hasOak &&
+    !journey &&
+    !turn &&
+    (oak ||
+      blockade(w) ||
+      (w.oak && w.oak.state !== "pledge" && !w.oak.acknowledged))
+  ) {
+    return (
+      <RowanCourt
+        w={w}
+        apply={commit}
+        trial={trial}
+        exit={trial ? back : undefined}
+        close={() => petition(false)}
+        locate={() => {
+          petition(false);
+          locateWonder(w.opening!.mill);
+        }}
+      />
+    );
+  }
   const scene =
     w.seenScenes && unlocked(w).find((i) => !w.seenScenes!.includes(i));
   const cinema = scene !== undefined && !journey && !council && !party && (
@@ -1285,6 +1313,13 @@ export function Realm({
                 />
               ) : (
                 <>
+                  {hasOak && tab === "Map" && !journey && !turn && (
+                    <OakNotice
+                      trial={trial}
+                      w={w}
+                      open={() => petition(true)}
+                    />
+                  )}
                   {w.renown && tab === "Map" && !journey && !turn && (
                     <>
                       <WarNews w={w} edit={edit} locate={locateCompany} />

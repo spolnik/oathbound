@@ -437,7 +437,9 @@ export type Sighting = {
 };
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
+import { oakDawn, oakArrival, oakIncome, blockade, type Oak } from "./rowan";
 export type World = {
+  oak?: Oak;
   wonder?: Wonder;
   crises?: Crisis[];
   duels?: Duel[];
@@ -1188,7 +1190,13 @@ export function daily(w: World, s: Side) {
       45 * count("V") +
       55 * (strongholds(w, s).length - 1) +
       (hasBranch(p, "Royal mint") ? 100 : 0),
-    wood: 1 + c.wood + 3 * count("W") + count("V") + local("W"),
+    wood:
+      1 +
+      (s === 0 ? oakIncome(w) : 0) +
+      c.wood +
+      3 * count("W") +
+      count("V") +
+      local("W"),
     stone: 1 + c.stone + 3 * count("S") + count("V") + local("S"),
     ore:
       c.ore +
@@ -1840,6 +1848,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     note(w, "The captives are safe. Choose an Epic knight at the tavern.");
   }
   roadArrival(w, s, i);
+  if (!s && w.oak && i === w.opening?.mill) oakArrival(w);
   if (!s && w.bells) shelter(w, i);
   if (!s) carterTip(w, i, (t) => note(w, t));
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
@@ -2701,6 +2710,7 @@ function* upkeep(w: World) {
   }
   winterDawn(w);
   roadDawn(w);
+  oakDawn(w);
   toll(w);
   emeraldDawn(w);
   const ash = cinderDawn(w);
@@ -3631,7 +3641,7 @@ function contestBlockade(w: World, nav: ReturnType<typeof navigation>) {
 }
 
 export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
-  if (w.depths?.party) return;
+  if (blockade(w) || w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
   scoutRoads(w);
   selectArmy(w, 1, 0);

@@ -1,3 +1,4 @@
+import { oakLetters } from "./rowanLines";
 import { wonderOf } from "./wonders";
 import { readSociety, type House } from "./economy";
 import { campaignFor, rivalScene } from "./counterclaim";
@@ -397,14 +398,17 @@ export function Story({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const memory = w.dynasty;
-  const [line, next] = useState(memory && scene === 0 ? -1 : 0);
+  const letter = memory?.oak && oakLetters[memory.oak];
+  const [line, next] = useState(memory && scene === 0 ? (letter ? -2 : -1) : 0);
+  const oak = letter && (line === -2 || line === 3) ? letter : undefined;
   const passage =
     memory && (line === -1 || (line === 2 && scene === 3))
       ? gifts[memory.gift]
       : undefined;
   const ruler = scene === 0 ? w.reign?.ruler : undefined;
   const ally = w.reign?.ally;
-  const last = ruler || (memory && scene === 3) ? 2 : 1;
+  const last =
+    letter && scene === 3 ? 3 : ruler || (memory && scene === 3) ? 2 : 1;
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -425,8 +429,9 @@ export function Story({
             names[c.enemy] +
             ".",
         ];
-  const passages =
-    line === 2 && ruler
+  const passages = oak
+    ? [oak[line === -2 ? 1 : 2]]
+    : line === 2 && ruler
       ? [edicts[ruler][3], ...alliance]
       : passage
         ? [passage[line === -1 ? 2 : 3]]
@@ -443,13 +448,15 @@ export function Story({
           key={"voice-" + line}
           passages={passages}
           speaker={
-            line === 1
-              ? speaker
-              : line === -1
-                ? memory?.sender
-                : line === 2
-                  ? ruler
-                  : undefined
+            line === -2
+              ? 1
+              : line === 1
+                ? speaker
+                : line === -1
+                  ? memory?.sender
+                  : line === 2
+                    ? ruler
+                    : undefined
           }
         />
         {w.cinder ? (
@@ -570,7 +577,26 @@ export function Story({
           key={line}
           aria-live="polite"
         >
-          {line === 2 && ruler ? (
+          {oak ? (
+            <>
+              <small>
+                {line === -2
+                  ? "An enclosure from Ironhold"
+                  : "Word from the chapel"}
+              </small>
+              <h1>{oak[0]}</h1>
+              {line === -2 ? (
+                <div className="storyQuote">
+                  <div style={portrait(1)} />
+                  <p>
+                    <strong>Rowan</strong>“{oak[1]}”
+                  </p>
+                </div>
+              ) : (
+                <p>{oak[2]}</p>
+              )}
+            </>
+          ) : line === 2 && ruler ? (
             <div className="coronationText">
               <small>Second Reign · {c.homeland}</small>
               <h1>{names[ruler]} takes the crown</h1>
@@ -653,17 +679,21 @@ export function Story({
           className="primary"
           onClick={() => (line < last ? next(line + 1) : close())}
         >
-          {line === -1
-            ? "Read prologue"
-            : line === 1 && last === 2
-              ? ruler
-                ? "Take the crown"
-                : "Read the reply"
-              : line === 0
-                ? "Continue"
-                : scene === 0
-                  ? "Take command"
-                  : "Close scene"}{" "}
+          {line === -2
+            ? "Read the letter"
+            : line === 2 && last === 3
+              ? "Read the postscript"
+              : line === -1
+                ? "Read prologue"
+                : line === 1 && last >= 2
+                  ? ruler
+                    ? "Take the crown"
+                    : "Read the reply"
+                  : line === 0
+                    ? "Continue"
+                    : scene === 0
+                      ? "Take command"
+                      : "Close scene"}{" "}
           <ChevronRight size={17} />
         </button>
       </div>

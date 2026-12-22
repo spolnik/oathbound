@@ -1,3 +1,4 @@
+import { RowanTrial } from "./kingdom/RowanTrial";
 import { ForgeTrial } from "./ForgeTrial";
 import { VaultTrial } from "./VaultTrial";
 import { DisplayOptions } from "./DisplayOptions";
@@ -84,6 +85,7 @@ export function Menu({ initial }: { initial: Library }) {
       active = false;
     };
   }, [kingdoms, game]);
+  const [rowan, showRowan] = useState(() => location.hash === "#rowan");
   const [practice, trySummons] = useState(false);
   const [forge, tryForge] = useState(() =>
     ["#forge", "#runes"].includes(location.hash),
@@ -126,6 +128,15 @@ export function Menu({ initial }: { initial: Library }) {
         leave={() => {
           history.replaceState(null, "", location.pathname + location.search);
           tryForge(false);
+        }}
+      />
+    );
+  if (rowan)
+    return (
+      <RowanTrial
+        leave={() => {
+          history.replaceState(null, "", location.pathname + location.search);
+          showRowan(false);
         }}
       />
     );

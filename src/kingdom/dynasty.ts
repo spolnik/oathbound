@@ -1,3 +1,4 @@
+import { oakLetters, type OakEnding } from "./rowanLines";
 import { names } from "../game";
 import { campaign } from "./realms";
 import type { Chronicle, World } from "./world";
@@ -221,7 +222,22 @@ export function letterOrigin(key: Gift) {
     ? c.citadel
     : c.homeland;
 }
-export type Inheritance = { gift: Gift; sender: number; captain: number };
+export type Inheritance = {
+  gift: Gift;
+  sender: number;
+  captain: number;
+  oak?: OakEnding;
+};
+export function oakLegacy(source?: World) {
+  const key = source?.oak?.state;
+  if (
+    source?.chapter === 0 &&
+    source.winner === 0 &&
+    key &&
+    Object.hasOwn(oakLetters, key)
+  )
+    return key as OakEnding;
+}
 export const nextChapter = (chapter: number) => (chapter + 1) % campaign.length;
 
 export function keepsake(w: World): Gift | undefined {
@@ -290,6 +306,10 @@ export function validInheritance(w: World) {
     m === undefined ||
     !!(
       m &&
+      (m.oak === undefined ||
+        (w.chapter === 1 &&
+          typeof m.oak === "string" &&
+          Object.hasOwn(oakLetters, m.oak))) &&
       typeof m.gift === "string" &&
       Object.hasOwn(gifts, m.gift) &&
       nextChapter(gifts[m.gift][0]) === w.chapter &&
@@ -319,7 +339,8 @@ export function carryStory(w: World, source: World, captain: number) {
   const sender = source.mandate
     ? campaign[source.chapter].enemy
     : (source.sides[0].save.team[0] ?? campaign[source.chapter].team[0]);
-  const memory = { gift, sender, captain };
+  const oak = oakLegacy(source);
+  const memory = { gift, sender, captain, ...(oak ? { oak } : {}) };
   if (!validInheritance({ ...w, dynasty: memory })) return false;
   w.dynasty = memory;
   [team[0], team[slot]] = [team[slot], team[0]];

@@ -1369,7 +1369,9 @@ export function Atlas({
                 )}
                 {tag && !nav.supply.isolated.includes(id) && (
                   <span className="roadBadge">
-                    {tag === "Ferry" || tag === "Mill" ? (
+                    {tag === "Seal" || tag === "Cache" ? (
+                      <BookOpen size={13} />
+                    ) : tag === "Ferry" || tag === "Mill" ? (
                       <Anchor size={13} />
                     ) : (
                       <Coins size={13} />

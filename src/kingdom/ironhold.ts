@@ -198,6 +198,8 @@ export function roadBadge(w: World, id: number) {
   if (!o) return;
   if (id === o.payroll && !o.purse) return "Payroll";
   if (o.purse === "escort" && id === w.road?.seats[0]) return "Deliver";
+  if (id === o.mill && w.oak?.state === "pledge") return "Seal";
+  if (id === o.mill && w.oak?.cache?.length) return "Cache";
   if (id === o.mill && !o.millChoice) return "Mill";
   if (
     o.docks.includes(id) &&

@@ -265,8 +265,25 @@ With faction orders enabled the same 294 pairings produced 197 player wins, 97 r
 
 ## 34 · Companions and a cinematic dynasty
 
+### The three notches
+
+Open [Rowan’s council](http://localhost:5180/#rowan) to rehearse on an unsaved Ironhold map. The trial starts on day two with Thornwake, Vesper and Coalheart already equipped. The four knights have won three battles together. Returning to the main menu or reloading discards this rehearsal.
+
+In a Grand or Epic Ironhold campaign, open **Rowan · The three notches** on the map from day two. The petition waits for you. The deadline starts when you give Rowan your seal. In both versions the decisions use your current company.
+
+- **Seal the oak.** Capture the marked mill with Rowan or visit it with her while you own it. You have through the third day after the promise. Keep your word for 12 loyalty and one extra wood on each day you hold the mill.
+- **Sign the timber writ.** Collect six wood immediately. Rowan bars the west gate. Missing the delivery deadline also triggers the uprising, without the timber payment. Elara joins Rowan after three shared victories.
+- **Pay reparations.** Spend 280 gold to end the standoff. Gain four loyalty and keep all equipment in place.
+- **Fight.** The two companies use their own gear. Militia fill spare positions. The losing side suffers the normal rout injuries. Winning costs ten loyalty and returns rebel gear to inventory. Losing costs five loyalty and one daily wood while holding the mill. Locked pieces return to inventory. Bring Rowan to the marked mill under your banner to recover the other pieces.
+
+The rebellion is a single encounter. The knights rejoin the roster after the settlement. Replay the scenes from the map without repeating the consequences. When you win Ironhold, choose that dynasty letter in Blackwood’s campaign setup. Rowan encloses a message specific to the outcome and the chapel sends a reply on victory. Independent campaigns retain their own stories.
+
+The dialogue uses local voice recordings and the existing 3D characters with their helmets off. The painted portrait remains available during loading and with reduced motion. You can mute, pause or replay the lines or make a decision immediately.
+
+### Remaining companion work
+
 - Introduce distinct convictions, loyalties, ambition, friendships, rivalries and romances. Give companions personal quests and reactions to decisions. Track defections, stolen gear, rebellions, optional permanent death and succession across saved campaigns.
-- Start with Rowan’s homeland and a possible rebellion. Follow the actual equipment and companions who leave her former lord. Offer reconciliation or a confrontation with the returning company.
+- Extend Rowan’s one-encounter uprising into campaigns where defectors keep travelling independently. Track their changing allegiance, victories and equipment. Give other companions their own convictions, routes and lasting consequences.
 - Stage branching chapters at the castle, including 3D conversations, councils, coronations, funerals and celebrations. Voice dialogue and narration locally, with subtitles, skip, replay and choices that carry into later campaigns. Verify each branch, older saves and silent playback.
 
 ## Art and sound throughout

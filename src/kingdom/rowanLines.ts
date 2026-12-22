@@ -1,0 +1,82 @@
+// The speaker is part of each local recording key. Leave place names in the UI.
+export const rowanLines = {
+  petition: [
+    1,
+    "The three notches",
+    "See these cuts in the bark? One for each village I led out of Blackwood. Your timber men have put a fourth mark over mine.",
+    "The fourth cut is the king’s axe. At the sawmill, three families still sleep beneath the marked oak.",
+  ],
+  pledge: [
+    1,
+    "A promise in green wax",
+    "Give me the seal. If I can show it to the foreman before the axes fall, those families can stay.",
+    "Rowan folds the writ into the lining of her glove.",
+  ],
+  writ: [
+    1,
+    "A bow across the gate",
+    "Keep the timber. I took the west gate at dawn. The next cart through it carries the children home.",
+    "The watch brings in the company roll. Beside Rowan’s name, a green thread hangs through the page.",
+  ],
+  broken: [
+    1,
+    "The fourth cut",
+    "I waited at the stump with your seal in my hand. Do you know how long an oak takes to fall?",
+    "At dusk the gatehouse changes hands. Rowan returns under a branch of black oak.",
+  ],
+  friend: [
+    3,
+    "The bell keeper",
+    "Three battles beside her. Three times she carried my wounded. You can put my name under hers.",
+    "Elara lays her bell on the table and crosses the yard.",
+  ],
+  saved: [
+    1,
+    "A door in the oak",
+    "The foreman gave me his axe. We used it to cut a door for the school. Tomorrow I’ll teach them to shoot.",
+    "The villages send a cart of seasoned wood each morning the mill flies your colours.",
+  ],
+  peace: [
+    1,
+    "Terms at the gate",
+    "The silver buys new roofs. I’ll come back, but the next time you sign a writ, read it to me first.",
+    "The gates swing open. No names have been struck from the roll.",
+  ],
+  victory: [
+    1,
+    "The bow unstrung",
+    "You can hang my bow above your chair. Leave me one good hand to plant the acorns.",
+    "The armourer counts the captured pieces. The wounded go to the chapel under guard.",
+  ],
+  defeat: [
+    1,
+    "A village charter",
+    "Give the mill to the people who work it. Sign here. Then I’ll take my place on your wall again.",
+    "By torchlight the council signs away its timber levy. The guard limps home.",
+  ],
+} as const;
+export type RowanScene = keyof typeof rowanLines;
+
+export const oakLetters = {
+  saved: [
+    "The longbow school",
+    "One of my pupils will meet you at the chapel. She has never missed the bell rope at a hundred paces.",
+    "A single arrow cuts the rope. For the first time in nine winters, the bell falls silent before midnight.",
+  ],
+  peace: [
+    "The price of a roof",
+    "The roofers kept one silver coin from the settlement. They’ve hammered it thin enough to mend a crack in your bell.",
+    "The patch holds. The children hear the clear note all the way up the river.",
+  ],
+  victory: [
+    "The unstrung bow",
+    "I kept my word and planted the acorns. A man from your chapel asked for a sapling. Give it water, even if he wears the king’s colours.",
+    "A young oak takes root in the chapel yard. A bowstring hangs loose between two branches.",
+  ],
+  defeat: [
+    "The free mill",
+    "I’m sending you a copy of our charter. Read the last line to the bell keeper. Even a king must ask before he takes a child.",
+    "The bell keeper signs the charter below the names of the missing children.",
+  ],
+} as const;
+export type OakEnding = keyof typeof oakLetters;

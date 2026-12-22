@@ -181,6 +181,8 @@ export function DynastyBook({
   );
 }
 
+import { oakLegacy } from "./dynasty";
+import { oakLetters } from "./rowanLines";
 export function DynastyStart({
   options,
   gift,
@@ -197,6 +199,7 @@ export function DynastyStart({
   id: number;
 }) {
   if (!options.size) return null;
+  const oak = gift && oakLegacy(options.get(gift));
   return (
     <div className="dynastyStart">
       <label>
@@ -221,6 +224,7 @@ export function DynastyStart({
             Choose who receives the letter and leads Company I. Only the story
             travels.
           </p>
+          {oak && <p>Rowan’s enclosed letter · {oakLetters[oak][0]}</p>}
           <div role="group" aria-label="Starting captain">
             {campaign[id].team.map((i) => (
               <button

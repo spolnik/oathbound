@@ -13,6 +13,7 @@ import { validMandate } from "./counterclaim";
 import { validReign } from "./reign";
 import { geography, validContest } from "./epic";
 import { validInheritance } from "./dynasty";
+import { validOak } from "./rowan";
 import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
 import { validDepths } from "./depths";
@@ -275,6 +276,16 @@ export async function readBookmark(text: string): Promise<Bookmark> {
     )
       return damaged();
   }
+  if (
+    !validOak(w) ||
+    w.oak?.cache?.some(
+      (g) =>
+        !validRune(g) ||
+        !validAffixes(g) ||
+        (g.jewel !== undefined && !validJewel(g)),
+    )
+  )
+    return damaged();
   if (!validRoll(w) || !validCrises(w) || !validDuels(w)) return damaged();
   navigation(w, 0);
   navigation(w, 1);

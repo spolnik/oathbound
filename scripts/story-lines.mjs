@@ -37,6 +37,15 @@ try {
   }
   const { gateLines, arenaLines, tales } = await load("warStories.ts");
   [...gateLines, ...arenaLines, ...tales.flat()].forEach((text) => add(text));
+  const { rowanLines, oakLetters } = await load("rowanLines.ts");
+  for (const [actor, , quote, passage] of Object.values(rowanLines)) {
+    add(quote, actor);
+    add(passage);
+  }
+  for (const [, quote, answer] of Object.values(oakLetters)) {
+    add(quote, 1);
+    add(answer);
+  }
   const { chronicles } = await load("chronicles.ts");
   for (const story of chronicles.flat())
     story.lines.forEach((text) => add(text));
