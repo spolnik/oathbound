@@ -414,6 +414,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 31 · [Estates on the road](docs/five-expansions.md#estates-on-the-road). Scouting shows damaged freight houses, construction crews, fortifications and Ashwing’s scars. Follow blocked deliveries back to a visible obstacle. Verified a two-day march across a reload and town visit, saved reconstruction, arrival at the gate and supply recovery. Traced deliveries in 18 realm and map size combinations. Passed 890 tests, 23 browser scenarios and the production build. Phone layouts used desktop emulation (local commit `67f391b`).
 - [x] Phase 32 · [Civilization specializations](docs/five-expansions.md#civilization-specializations). Choose the ruler and rival separately. Build Redmarch and choose between economic and military research in all seven factions. Checked 294 campaign and faction setups, nine 3D and illustrated castles, save recovery and combat effects. Passed 902 tests, 11 browser scenarios and the production build. Phone checks used emulation (local commit `1cafb6c`).
 - [x] Phase 32 · [Wonders of the river](docs/five-expansions.md#wonders-of-the-river). Both rulers can build and contest seven faction wonders in Classic duels. Replaced the long muster with daily marches after day two and prioritized reachable battles. All 294 [faction trials](docs/five-expansions.md#faction-trials) ended, with 107 rival victories and 29 wonder endings. Verified 910 tests, 31 browser scenarios, 91 new local recordings and the production build. [Preview construction and endings](http://localhost:5181/scripts/wonders.html) without changing your campaign (local commit `1c1c712`).
+- [x] Phase 32 · [Faction orders](docs/five-expansions.md#faction-orders). Each Hall of Vows tier offers one unowned Rare, Epic or Legendary recruit. Choose by portrait and passive or pay less for a random knight. Both rulers use the same seven orders and existing playable roster. Verified 915 tests, 22 browser scenarios with desktop and emulated phone layouts, the production build and [294 simulated wars](docs/five-expansions.md#faction-order-trials) with 97 rival victories and 21 wonder endings (local commit `450e396`).
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -423,7 +424,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [ ] Phase 30 · Review recovery, roaming dragons and reinforcement choices on additional seeds. Auto selected relief five times in 14,487 tactical battles on Irongate. Check whether wounded companies should call for help more often.
 - [ ] Phase 31 · Test longer marches under changing weather and blockades. Check multiple simultaneous caravans and physical device performance.
-- [ ] Phase 32 · Compare openings and research choices in Ironhold, Copperhall and Emberfen. Replay the [Classic trials](docs/five-expansions.md#faction-trials) with other player strategies and map seeds. Check difficulty with players.
+- [ ] Phase 32 · Investigate why the player script wins 49 of 49 on Ironhold and 45 on Copperhall, while the rival wins 33 on Emberfen. Compare openings, order spending and research choices. Replay the [Classic trials](docs/five-expansions.md#faction-trials) with other player strategies and map seeds. Check difficulty with players.
 
 ## Next
 
@@ -432,7 +433,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Phase 30 · Extend tactical battles to remaining modes. Compare outcomes in full campaigns and tune the contrast between practice and campaign hunts.
 - [ ] Phase 33 · Expand item silhouettes, equipped visuals, unique powers, hunting grounds and loot reveals.
 - [ ] Phase 31 · Extend destruction and rebuilding to larger settlements. Add regional memorials and evolving architecture.
-- [ ] Phase 32 · Add faction recruits, summons and exclusive districts. Expand wonder objectives beyond Classic duels and give each independent court a path to victory.
+- [ ] Phase 32 · Add exclusive units and districts beyond the current orders of allied knights. Expand wonder objectives beyond Classic duels and give each independent court a path to victory.
 - [ ] Phase 34 · Build voiced branching stories around companions, loyalties, betrayal, succession, cinematic councils and lasting consequences.
 - [ ] Verify art, animation, audio, browser performance, saves and player experience across all five expansions.
 
