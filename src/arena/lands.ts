@@ -233,7 +233,7 @@ export function landscape(
     wood = new Forge(),
     details = new Forge(),
     leaves = new Forge();
-  const fires: ReturnType<typeof flame>[] = [];
+  const fires: T.IUniform<number>[] = [];
   const glows: ReturnType<typeof glow>[] = [];
   const gusts: ((time: number) => void)[] = [];
   const brass = 0xb98646;
@@ -242,7 +242,7 @@ export function landscape(
       const fire = flame(rear, 1.12, 1.82);
       fire.position.set(x, y + 0.4, z);
       fire.rotation.x = -0.57;
-      fires.push(fire);
+      fires.push(fire.material.uniforms.time);
       gusts.push(smoke(rear, x, z, y));
     }
     const halo = glow(rear, map, tint, 3.8);
@@ -740,6 +740,7 @@ export function landscape(
   // Rounded boulders cross multiple projection axes. Blend the three
   // projections per fragment so the rock grain never stretches at a ridge.
   const rockMesh = stonework(cliffs, rear, crags ?? wall);
+  rockMesh.material.name = "cliff";
   rockMesh.material.onBeforeCompile = (shader) => {
     const coords = "varying vec3 cliffPoint; varying vec3 cliffNormal;\n";
     shader.vertexShader =
@@ -854,7 +855,7 @@ export function landscape(
       rear.position.z -= remaining * (portrait ? 4.7 : 1.9);
     }
     gusts.forEach((update) => update(time));
-    fires.forEach((f, i) => (f.material.uniforms.time.value = time + i));
+    fires.forEach((f, i) => (f.value = time + i));
     glows.forEach(
       (g, i) => (g.material.opacity = 0.53 + 0.13 * Math.cos(time * 7 + i)),
     );

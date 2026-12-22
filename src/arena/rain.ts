@@ -183,6 +183,7 @@ export function smoke(parent: T.Group, x: number, z: number, base = 1.24) {
   const plume = new T.Mesh(
     new T.PlaneGeometry(2.65, 4.6),
     new T.ShaderMaterial({
+      name: "torch-smoke",
       uniforms: { seconds },
       transparent: true,
       depthWrite: false,

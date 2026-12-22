@@ -15,6 +15,7 @@ export function fieldWeather(scene: T.Scene, place: string, edge: number) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      name: "cave-mist",
       uniforms: {
         seconds,
         glow: { value: new T.Color(edge).lerp(new T.Color(0xacc5cf), 0.23) },
@@ -74,6 +75,7 @@ export function fieldWeather(scene: T.Scene, place: string, edge: number) {
       transparent: true,
       depthWrite: false,
       blending: leaves || petals ? T.NormalBlending : T.AdditiveBlending,
+      name: "cave-motes",
       uniforms: {
         seconds,
         tint: {

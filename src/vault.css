@@ -752,3 +752,25 @@
     margin-top: 9px;
   }
 }
+
+.vaultLighting {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffe7c0;
+  cursor: pointer;
+  font: 600 14px Inter;
+  margin: -5px 0 11px;
+  min-height: 36px;
+}
+.vaultLighting input {
+  accent-color: #ffc876;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.vaultLighting span {
+  font: 500 12px Inter;
+  color: #c5b7a3;
+}

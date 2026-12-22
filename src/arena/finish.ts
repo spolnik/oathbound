@@ -120,18 +120,21 @@ function lens(gl: T.WebGLRenderer) {
 }
 
 export function presentation(
-  gl: T.WebGLRenderer,
+  gl: T.WebGLRenderer | import("three/webgpu").WebGPURenderer,
   view: View,
   mode = graphics(),
 ) {
   const canvas = gl.domElement;
   canvas.dataset.graphics = mode;
-  const film = mode === "Cinematic" ? lens(gl) : undefined;
+  const film =
+    mode === "Cinematic" && gl instanceof T.WebGLRenderer
+      ? lens(gl)
+      : undefined;
   return {
     mode,
     shadows(light: T.DirectionalLight) {
       const n = Math.min(
-        gl.capabilities.maxTextureSize,
+        gl instanceof T.WebGLRenderer ? gl.capabilities.maxTextureSize : 4096,
         shadowSize(mode, light.shadow.mapSize.x),
       );
       light.shadow.mapSize.set(n, n);

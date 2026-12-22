@@ -14,7 +14,7 @@ In one local Edge run with Thornwatch III the first submission took 68 ms for We
 
 In game, choose Castle → Academy district → a card → Inspect in 3D. Three.js loads the new renderer on demand. The inspection uses node materials, layered procedural mist, a warm gate, faction-colored roof light, 225 instanced motes and bloom. In browsers without WebGPU the same nodes run on the WebGL 2 backend. The illustrated cards remain available. If the WebGPU device is lost in the district viewer, the same inspection opens on a new WebGL 2 canvas with the lantern effects. A second loss leaves Back to plans available with the district still selected. Rotation restarts at the opening angle. Run `npx playwright test e2e/academy.spec.ts -g "device loss"` in WebGPU-capable Edge. The test simulates an unexpected loss through the device's loss promise and then a WebGL context loss. On WebGL-only browsers it checks the latter. This exercise cannot reproduce an actual driver failure.
 
-Full battles, the capital and the valley still use WebGL. Port each custom material and postprocessing effect separately. Compare the same camera and geometry with effects disabled first. See the [Three.js migration guide](https://threejs.org/manual/pages/webgpurenderer).
+[Ashwing’s trial](#native-webgpu-trial) now offers native WebGPU. Other battles, the capital and the valley still use WebGL. Port each custom material and postprocessing effect separately. Compare the same camera and geometry with effects disabled first. See the [Three.js migration guide](https://threejs.org/manual/pages/webgpurenderer).
 
 | Requested visual | Current evidence | Next review |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Full battles, the capital and the valley still use WebGL. Port each custom mater
 | Volumetric-looking fog | Depth-tested layers in known lowlands, spray and procedural mist behind Academy roofs | Check cloud repetition and occlusion from high and low cameras. These are approximations. |
 | Detailed animated castles | Keep tiers, construction, fourteen moving district models, nine city styles | Check the skyline at each tier, gate traffic and visible rebuilding after siege. |
 | Skeletal character animation | Aldric pilot below | Check character silhouettes and joints at 1× and 4×. |
-| Cinematic spells | [Ashwing’s breath](#ashwings-breath) adds light on armour, smoke, moving jets, oil fires and a pressure wave. Both dragon coats have their own palette. | Check overlapping abilities and portable GPU costs. Compare a node version of the effect with WebGL 2 on the same board. |
+| Cinematic spells | [Ashwing’s breath](#ashwings-breath) adds light on armour, smoke, moving jets, oil fires and a pressure wave. Both dragon coats have their own palette. | Check overlapping abilities and portable GPU costs. Repeat the [same-board comparison](#native-webgpu-trial) on a physical phone. |
 | Physically based armor | Roughness, metalness, environment light and a material-specific polish mask | Compare plate, mail and gold at noon and dusk. Preserve inscriptions and contrast when porting to nodes. |
 | Dynamic weather | Campaign climate, lighting changes and battle weather | Match precipitation across travel, castle and combat without obscuring targets. |
 | Destructible battlefields | Breakable cover, falling floor, oil and siege breaches | Verify that collision, route previews and debris agree before and after each hit. Extend persistent damage and rebuilding. |
@@ -72,3 +72,18 @@ Run `node scripts/profile-vault.mjs Balanced 1366 840` with the development serv
 The original run used the battlefield and vault render modules from development commit `d63f4c0` with the same rehearsal, Balanced preset, camera and company. Both versions recorded 16.7 ms median and 16.8 ms p95 animation intervals. These measurements include browser scheduling and do not measure shader execution time in isolation. A desktop browser at 390 × 844 using Performance recorded the same intervals with 734 draws on the first hit and 769 on the third. This is a layout check. Fewer draw calls can still cost more GPU time when many large transparent surfaces overlap. Check overdraw on physical phones before raising effect density.
 
 Run `npx playwright test e2e/courtyard.spec.ts` on development to verify both dragon coats and camera modes, seeking through the inferno and landing, and reduced motion. Check the real manual trial, Auto, the saved campaign hunt and all three other dungeon hazards with `npx playwright test e2e/vault.spec.ts e2e/vaultAuto.spec.ts e2e/vaultCampaign.spec.ts e2e/huntRooms.spec.ts`.
+
+## Native WebGPU trial
+
+Open [Ashwing’s vault](http://localhost:5180/#ashwing) and select **WebGPU lighting** before entering. The trial loads Three.js WebGPU on demand. A new scene pass lights the armour, ember trails and lava with HDR bloom. Node materials replace the custom shaders for the cliffs, cave mist, torches, spell gems and shields. The flame jet uses WGSL with the original instance data and combat clock. Both paths use the same fight, hexes, forecast and camera. Check the battlefield canvas’s `data-backend` for the active renderer.
+
+[Rehearse the same attack](http://localhost:5181/scripts/courtyard.html?vault&webgpu) and use **Places** to switch backend. Repeat the profile above with `node scripts/profile-vault.mjs Balanced 1366 840 webgpu`. Look in `.cache/vault-frames-gpu` for the same twelve poses. Each submission count samples a separate display frame.
+
+| Local Edge, Balanced at 1366 × 840 | First submission | First breath draws at hit | Inferno draws at hit | Median frame interval | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2 | 2,104 ms | 735 | 767 | 16.7 ms | 16.8 ms |
+| Native WebGPU | 949 ms | 1,139 | 1,210 | 16.7 ms | 16.8 ms |
+
+One paired desktop run after preloading the assets. The timer includes renderer setup and the first submission. GPU completion, screen presentation and initial asset downloads fall outside that timer. The frame intervals include browser scheduling. Draw counts include shadows and postprocessing and have different costs on each backend. Both renderers also recorded 16.7 ms median intervals in a 390 × 844 desktop viewport on Performance. Physical phones, overdraw and sustained GPU load remain open.
+
+Run `npx playwright test e2e/vaultGPU.spec.ts` in WebGPU-capable Edge. The scenarios cover a manual move, an attack, Auto through the inferno and reward, a rematch, adapter failure and a simulated device loss with reduced motion. Recovery mounts a fresh WebGL 2 canvas and retains the spent move. Simulating the device loss promise cannot establish how a real driver crash behaves.

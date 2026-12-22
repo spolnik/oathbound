@@ -28,6 +28,7 @@ export function conditionAura(scene: T.Scene, scalar: number) {
   const shell = new T.Mesh(
     new T.SphereGeometry(1, 28, 18),
     new T.ShaderMaterial({
+      name: "aegis",
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,

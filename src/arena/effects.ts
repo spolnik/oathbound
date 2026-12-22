@@ -136,6 +136,7 @@ export function flame(
   rootFade = 0.13,
 ) {
   const material = new T.ShaderMaterial({
+    name: "torch-flame",
     uniforms: { time: { value: 0 }, rootFade: { value: rootFade } },
     transparent: true,
     depthWrite: false,

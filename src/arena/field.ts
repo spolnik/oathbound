@@ -242,6 +242,7 @@ export function fieldFloor(
   scene.add(ground);
   const ice = frost ? floorReflection(scene, ground) : undefined;
   const clockTime = { value: 0 };
+  material.name = "battle-floor";
   material.defines = {
     ...material.defines,
     ...(frost && { FROZEN: 1 }),

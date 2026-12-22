@@ -126,6 +126,7 @@ type Props = {
   title: string;
   chapter: number;
   finish: () => void;
+  vaultGPU?: boolean;
 };
 export function Battle({
   fight,
@@ -135,6 +136,7 @@ export function Battle({
   title,
   chapter,
   control,
+  vaultGPU = false,
 }: Props) {
   const { frames, ids } = fight;
   const nameAt = (i: number) => fighterName(ids, i, fight.labels);
@@ -230,6 +232,8 @@ export function Battle({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [classic, switchView] = useState(false);
   const [unavailable, fail] = useState(false);
+  const [retryGL, setRetryGL] = useState(false);
+  const native = vaultGPU && !retryGL;
   const [ready, setReady] = useState(false);
   const [attempt, retry] = useState(0);
   const [incomplete, missing] = useState(false);
@@ -367,6 +371,13 @@ export function Battle({
     }
     function fallback() {
       if (!disposed) {
+        if (native) {
+          // A device can be lost during a manual turn. Keep the fight and
+          // its clock intact while React mounts a fresh WebGL canvas.
+          setReady(false);
+          setRetryGL(true);
+          return;
+        }
         fail(true);
         switchView(true);
       }
@@ -409,7 +420,29 @@ export function Battle({
           missing(true);
           return;
         }
-        scene.current = battlefield(surface, fight, chapter, maps, pointAt);
+        let gpu;
+        if (native) {
+          const { vaultGPU } = await import("./arena/vaultGPU");
+          if (disposed) return;
+          gpu = await vaultGPU(surface, fallback);
+          if (disposed) {
+            gpu.dispose();
+            return;
+          }
+        }
+        try {
+          scene.current = battlefield(
+            surface,
+            fight,
+            chapter,
+            maps,
+            pointAt,
+            gpu,
+          );
+        } catch (error) {
+          gpu?.dispose();
+          throw error;
+        }
         const c = clock.current;
         scene.current.draw(c.step, c.p, c.t, lens.current);
         setReady(true);
@@ -422,7 +455,7 @@ export function Battle({
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [classic, fight, chapter, attempt]);
+  }, [classic, fight, chapter, attempt, native]);
   useEffect(() => {
     if ((!classic && !ready) || paused) return;
     const choosing = waiting && !auto;
@@ -815,7 +848,13 @@ export function Battle({
               </button>
             </>
           ) : (
-            <span>Preparing battlefield…</span>
+            <span>
+              {retryGL
+                ? "Restoring battlefield with WebGL 2…"
+                : native
+                  ? "Lighting the vault with WebGPU…"
+                  : "Preparing battlefield…"}
+            </span>
           )}
           <button className="link" onClick={() => switchView(true)}>
             Use portraits
@@ -1046,6 +1085,7 @@ export function Battle({
           }
         >
           <canvas
+            key={native ? "native" : "classic"}
             ref={canvas}
             aria-label="3D battlefield"
             data-omen={

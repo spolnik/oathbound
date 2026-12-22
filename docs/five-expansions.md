@@ -20,6 +20,8 @@ Hold a [skill icon](battle-icons.md) to see its current effects. During Auto, ho
 
 ### Dragon fire
 
+To try [native WebGPU lighting](visual-quality.md#native-webgpu-trial), open [Ashwing’s vault](http://localhost:5180/#ashwing), check **WebGPU lighting** and choose **Enter the vault**. The box appears in browsers that expose WebGPU. The borrowed party and fight rules stay the same. Campaigns still use WebGL 2.
+
 In [Ashwing’s vault](http://localhost:5180/#ashwing), watch the jaw brighten before the first strike. The lance of fire leaves the moving jaw and reaches the marked ground at impact. A lower flame stays on burning oil. Follow the red hexes and the forecast when planning movement. The direction of the flame is visual and does not change who takes damage.
 
 The third attack sends a shockwave across the whole board. Flames stay low on occupied tiles so you can see the party take the hit. In the obsidian lair, the black dragon casts violet fire. Performance reduces sparks and leaves out smoke and the additional moving light. Reduced motion keeps the tactical overlay and damage feedback without the animated plume.

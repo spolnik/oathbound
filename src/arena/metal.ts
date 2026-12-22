@@ -34,11 +34,15 @@ export function burnish(m: T.MeshStandardMaterial) {
 // It only supplies lighting. The actual field and horizon remain visible.
 export function skyLight(
   scene: T.Scene,
-  gl: T.WebGLRenderer,
+  gl: T.WebGLRenderer | import("three/webgpu").WebGPURenderer,
   night: boolean,
   fire: boolean,
 ) {
-  if (!gl.extensions.has("EXT_color_buffer_float")) return;
+  if (
+    gl instanceof T.WebGLRenderer &&
+    !gl.extensions.has("EXT_color_buffer_float")
+  )
+    return;
   const w = 256,
     h = 128;
   const data = new Float32Array(w * h * 4);

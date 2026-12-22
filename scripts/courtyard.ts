@@ -207,7 +207,28 @@ async function start() {
     battleMaps(fight, Math.max(0, region)),
     prepareKnights(fight.ids, fight.gear.flat()),
   ]);
-  const scene = battlefield(canvas, fight, Math.max(0, region), maps, () => {});
+  const begin = performance.now();
+  let gpu;
+  if (vault && query.has("webgpu")) {
+    try {
+      gpu = await (
+        await import("../src/arena/vaultGPU")
+      ).vaultGPU(canvas, () => {
+        location.replace("?vault");
+      });
+    } catch {
+      location.replace("?vault");
+      return;
+    }
+  }
+  const scene = battlefield(
+    canvas,
+    fight,
+    Math.max(0, region),
+    maps,
+    () => {},
+    gpu,
+  );
   const finale = query.has("finale");
   if (finale) {
     const unlisten = listen();
@@ -261,6 +282,15 @@ async function start() {
   step.onchange = () => sample(0);
   seek.oninput = () => sample(Number(seek.value) / 1000);
   draw();
+  canvas.dataset.firstMs = (performance.now() - begin).toFixed(1);
+  if (vault) {
+    const link = document.createElement("a");
+    link.textContent = gpu ? "Switch to WebGL 2" : "Switch to WebGPU";
+    link.href = gpu ? "?vault" : "?vault&webgpu";
+    if (gpu || navigator.gpu) document.querySelector("#lands")!.prepend(link);
+    document.querySelector("h1")!.textContent =
+      "Ashwing · " + canvas.dataset.backend;
+  }
   veil.remove();
   function next(now: number) {
     const dt = Math.max(0, Math.min(0.18, (now - previous) / 1000));

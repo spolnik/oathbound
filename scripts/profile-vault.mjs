@@ -3,7 +3,8 @@
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const dir = ".cache/vault-frames";
+const native = process.argv[5] === "webgpu";
+const dir = native ? ".cache/vault-frames-gpu" : ".cache/vault-frames";
 const [mode = "Balanced", width = "1366", height = "840"] =
   process.argv.slice(2);
 if (!["Performance", "Balanced", "Cinematic"].includes(mode))
@@ -36,9 +37,36 @@ try {
         return fn.apply(this, args);
       };
     }
+    if (typeof GPURenderPassEncoder !== "undefined") {
+      const proto = GPURenderPassEncoder.prototype;
+      for (const method of [
+        "draw",
+        "drawIndexed",
+        "drawIndirect",
+        "drawIndexedIndirect",
+      ]) {
+        const fn = proto[method];
+        proto[method] = function (...args) {
+          window.submissions++;
+          return fn.apply(this, args);
+        };
+      }
+    }
   }, mode);
-  await page.goto("http://localhost:5181/scripts/courtyard.html?vault");
+  await page.goto(
+    "http://localhost:5181/scripts/courtyard.html?vault" +
+      (native ? "&webgpu" : ""),
+  );
   await page.locator("#veil").waitFor({ state: "detached" });
+  const meta = await page
+    .locator("canvas")
+    .evaluate((c) => ({
+      backend: c.dataset.backend,
+      firstMs: c.dataset.firstMs,
+    }));
+  if (meta.backend !== (native ? "WebGPU" : "WebGL 2"))
+    throw Error("Requested renderer unavailable");
+  console.log(meta);
   const options = await page
     .locator("#step option")
     .evaluateAll((options) =>
@@ -61,9 +89,14 @@ try {
         seek.dispatchEvent(new Event("input"));
         return window.submissions;
       }
-      const idle = draw(0),
-        hit = draw(550),
-        embers = draw(675);
+      // Submit each pose on its own frame, as during battle playback.
+      const sample = async (position) => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return draw(position);
+      };
+      const idle = await sample(0),
+        hit = await sample(550),
+        embers = await sample(675);
       const intervals = [];
       let last;
       for (let j = 0; j < 68; j++) {
@@ -86,6 +119,12 @@ try {
     rows.push({ name, mode, width, height, ...stats });
     for (const pos of [0, 445, 550, 675, 735, 860]) {
       await page.getByRole("slider").fill(String(pos));
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
       await page.screenshot({
         path: dir + "/" + mode + "-" + width + "-" + name + "-" + pos + ".jpg",
         quality: 95,

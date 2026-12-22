@@ -55,14 +55,18 @@ export function battlefield(
   chapter: number,
   fields: FieldMaps,
   pointAt: (slot: number, cast: boolean) => void,
+  native?: import("./vaultGPU").VaultGPU,
 ) {
   const scene = new T.Scene();
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-  });
+  const renderer =
+    native?.renderer ??
+    new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+    });
   const display = presentation(renderer, "battle");
+  canvas.dataset.backend = native ? "WebGPU" : "WebGL 2";
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -495,6 +499,7 @@ export function battlefield(
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
   canvas.addEventListener("pointerleave", leave);
+  native?.prepare(scene, camera, display.mode);
   const observer = new ResizeObserver(() => {
     resize();
     redraw?.();
@@ -1247,10 +1252,12 @@ export function battlefield(
       fight.ids[selected] === 16,
       time,
     );
-    if (puddles) puddles.render(renderer, camera, scalar * time);
-    else if (floor?.ice) floor.ice.render(renderer, camera);
-    else renderer.render(scene, camera);
-    display.finish();
+    if (renderer instanceof T.WebGLRenderer) {
+      if (puddles) puddles.render(renderer, camera, scalar * time);
+      else if (floor?.ice) floor.ice.render(renderer, camera);
+      else renderer.render(scene, camera);
+      display.finish();
+    } else native!.render(time * scalar);
   }
   return {
     draw,
@@ -1263,13 +1270,14 @@ export function battlefield(
       canvas.removeEventListener("pointerleave", leave);
       observer.disconnect();
       fire?.dispose();
+      native?.dispose();
       magicEffects.dispose();
       puddles?.dispose();
       floor?.dispose();
       disposeScene(scene);
       scene.environment?.dispose();
       display.dispose();
-      renderer.dispose();
+      if (!native) renderer.dispose();
     },
   };
 }

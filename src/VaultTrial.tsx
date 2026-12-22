@@ -132,6 +132,8 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     field = ashes || mounted || siege || ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
+  const [native, setNative] = useState(false);
+  const vaultLighting = !hunt && !field && !!navigator.gpu;
   const [ended, finish] = useState(false);
   const [targets, select] = useState<Record<number, TreasureKey>>({
     [-1]: "coalheart",
@@ -187,6 +189,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
           chapter={hunt ? 6 + hall : ford ? 2 : field ? 0 : 5}
           stage={0}
           fight={fight}
+          vaultGPU={vaultLighting && native}
           control={{ auto, toggleAuto: () => toggle(!auto) }}
           finish={() => finish(true)}
         />
@@ -688,6 +691,16 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               <Gem size={16} />
               Preview hoard · {treasureNames[target]}
             </button>
+          )}
+          {vaultLighting && (
+            <label className="vaultLighting">
+              <input
+                type="checkbox"
+                checked={native}
+                onChange={(e) => setNative(e.currentTarget.checked)}
+              />
+              WebGPU lighting <span>Trial only</span>
+            </label>
           )}
           <button className="primary" onClick={start}>
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}

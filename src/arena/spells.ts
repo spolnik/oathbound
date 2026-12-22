@@ -74,13 +74,15 @@ export function spells(scene: T.Scene, halo: T.Texture) {
   const aura = sparks(group, 128, 0xffffff, 72);
   aura.points.material.map = halo;
   const glitter = sparks(group, 128, 0xffffff, 3.8);
+  const hues = { tint: { value: new T.Color() }, alpha: { value: 0 } };
   const gem = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      uniforms: { tint: { value: new T.Color() }, alpha: { value: 0 } },
+      name: "spell-gem",
+      uniforms: hues,
       vertexShader: `
     varying vec3 local;
     varying float facing;
@@ -166,8 +168,8 @@ export function spells(scene: T.Scene, halo: T.Texture) {
     color
       .setHex(timbres[kind][0])
       .lerp(new T.Color(motions[id][6]), f.skill?.effect ? 0.53 : 0.23);
-    gem.material.uniforms.tint.value.copy(color);
-    gem.material.uniforms.alpha.value = scale * 0.91;
+    hues.tint.value.copy(color);
+    hues.alpha.value = scale * 0.91;
     aura.points.material.color.copy(color);
     aura.points.material.opacity = scale * 0.42;
     glitter.points.material.color.copy(color).lerp(new T.Color(0xffffff), 0.42);
@@ -427,6 +429,7 @@ export function spells(scene: T.Scene, halo: T.Texture) {
       pool.points.geometry.setDrawRange(0, gem.count);
       pool.positions.needsUpdate = true;
     }
+    lines.visible = count > 0;
     geo.setDrawRange(0, count);
     positions.needsUpdate = true;
     gem.instanceMatrix.needsUpdate = true;

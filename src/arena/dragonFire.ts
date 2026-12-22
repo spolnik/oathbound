@@ -137,6 +137,7 @@ export function dragonFire(scene: T.Scene, mode: Preset, black: boolean) {
   const sheet = new T.Mesh(
     geometry,
     new T.ShaderMaterial({
+      name: "dragon-jet",
       vertexShader,
       fragmentShader,
       defines: fast ? { FAST: 1 } : {},
