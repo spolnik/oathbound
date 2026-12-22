@@ -388,6 +388,10 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] Phase 30 · [Roaming dragons](docs/five-expansions.md#roaming-dragons) and foreign court sieges. Bring the wandering dragon and ford crisis into tactical combat. Sarra and Orruk have distinct layouts and retain their names through the report. Verified 811 tests, production build and three WebGL scenarios. In 50 seeded Grand hunts per dragon the starting company lost every level 1 attempt and won every level 10 attempt. Revisit this steep difficulty change in campaign balancing ([0cf5277](https://github.com/spolnik/oathbound/commit/0cf5277)).
 
+- [x] Phase 30 · Continuous stone walls, firelit bastions and moving gates across the entire siege board. Verified both cameras on desktop and narrow screens, plus a campaign siege ([f70dd7f](https://github.com/spolnik/oathbound/commit/f70dd7f)).
+
+- [x] Hosted graphics · Keep verified artwork and models on device as they load. Graphics offers separate downloads for both sets. Interrupted battles and landscapes can retry without reloading saves. Verified 811 tests, 19 loading and graphics scenarios and a production build. Run `node scripts/check-art-cache.mjs` after building to exercise corruption, partial responses and a second siege with zero repeat model requests ([6fc9fdd](https://github.com/spolnik/oathbound/commit/6fc9fdd)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
