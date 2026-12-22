@@ -153,3 +153,45 @@ test("Visit all six 3D capitals in Classic on Performance with reduced motion", 
     await page.close();
   }
 });
+
+test("Paused valley sleeps, redraws for zoom and resumes live animation", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const draw = gl.drawElements;
+    gl.drawElements = function (...args) {
+      const canvas = this.canvas;
+      if (
+        canvas instanceof HTMLCanvasElement &&
+        canvas.closest(".valleyWindow")
+      ) {
+        const counter = window as Window & { draws?: number };
+        counter.draws = (counter.draws ?? 0) + 1;
+      }
+      return draw.apply(this, args);
+    };
+  });
+  await page.goto("/#wonders");
+  await page.getByRole("button", { name: "Challenge the court" }).click();
+  const map = page.locator(".valleyWindow canvas[data-valley=ready]");
+  await map.waitFor();
+  const count = () =>
+    page.evaluate(() => (window as Window & { draws?: number }).draws ?? 0);
+  await expect.poll(count).toBeGreaterThan(0);
+  await page.getByTitle("Pause map effects").click();
+  async function settled() {
+    await page.waitForTimeout(1800);
+    const still = await count();
+    await page.waitForTimeout(300);
+    expect(await count()).toBe(still);
+    return still;
+  }
+  const paused = await settled();
+  await map.press("+");
+  await expect.poll(count).toBeGreaterThan(paused);
+  const zoomed = await settled();
+  await page.getByTitle("Play map effects").click();
+  await expect.poll(count).toBeGreaterThan(zoomed);
+});

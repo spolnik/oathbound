@@ -1,0 +1,108 @@
+// Sample actual WebGL draws from the game's fully scouted Grand map.
+// Start the development server on 5181. This runs in an isolated profile.
+import { chromium } from "playwright";
+const [preset = "Balanced", width = "1366", height = "840"] =
+  process.argv.slice(2);
+if (!["Performance", "Balanced", "Cinematic"].includes(preset))
+  throw Error("Unknown graphics preset");
+const browser = await chromium.launch({ channel: "msedge" });
+try {
+  const page = await browser.newPage({
+    viewport: { width: Number(width), height: Number(height) },
+  });
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.addInitScript((mode) => {
+    localStorage.setItem("oathbound.graphics", mode);
+    const proto = WebGL2RenderingContext.prototype;
+    const stats = (window.valleyProfile = {
+      draws: 0,
+      triangles: 0,
+      frames: [],
+    });
+    for (const name of [
+      "drawArrays",
+      "drawElements",
+      "drawArraysInstanced",
+      "drawElementsInstanced",
+    ]) {
+      const draw = proto[name];
+      proto[name] = function (...args) {
+        if (this.canvas.closest?.(".valleyWindow")) {
+          if (!stats.draws) stats.start = performance.now();
+          stats.draws++;
+          const count = args[name.startsWith("drawElements") ? 1 : 2];
+          if (args[0] === this.TRIANGLES)
+            stats.triangles +=
+              (count * (name.endsWith("Instanced") ? args.at(-1) : 1)) / 3;
+          stats.end = performance.now();
+        }
+        return draw.apply(this, args);
+      };
+    }
+    function tick(t) {
+      if (stats.draws)
+        stats.frames.push({
+          t,
+          draws: stats.draws,
+          triangles: stats.triangles,
+          span: stats.end - stats.start,
+        });
+      stats.draws = stats.triangles = 0;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }, preset);
+  await page.goto("http://localhost:5181/#wonders");
+  await page.locator("canvas[data-valley=ready]").waitFor({ timeout: 30000 });
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.evaluate(() => (window.start = performance.now()));
+  await click("Challenge the court");
+  const canvas = page.locator(".valleyWindow canvas[data-valley=ready]");
+  await canvas.waitFor({ timeout: 30000 });
+  console.log(
+    preset,
+    width,
+    height,
+    "click to ready ms",
+    await page.evaluate(() => Math.round(performance.now() - window.start)),
+  );
+  async function sample(view) {
+    await page.waitForTimeout(1400);
+    await page.evaluate(() => (window.valleyProfile.frames = []));
+    await page.waitForTimeout(2500);
+    const frames = await page.evaluate(() => window.valleyProfile.frames);
+    const avg = (field) =>
+      Math.round(
+        frames.reduce((sum, f) => sum + f[field], 0) / (frames.length || 1),
+      );
+    const tail = (values) =>
+      values.length
+        ? +values
+            .sort((a, b) => a - b)
+            [Math.ceil(values.length * 0.95) - 1].toFixed(2)
+        : null;
+    const intervals = frames.slice(1).map((f, i) => f.t - frames[i].t);
+    return {
+      view,
+      frames: frames.length,
+      avgDraws: avg("draws"),
+      avgTriangles: avg("triangles"),
+      p95FrameMs: tail(intervals),
+      p95DrawSpanMs: tail(frames.map((f) => f.span)),
+    };
+  }
+  const rows = [await sample("River")];
+  await canvas.press("-");
+  await canvas.press("-");
+  rows.push(await sample("Overview"));
+  await page.getByTitle("Pause map effects").click();
+  rows.push(await sample("Paused"));
+  await page.getByTitle("Play map effects").click();
+  rows.push(await sample("Resumed"));
+  console.table(rows);
+  if (errors.length) throw Error(errors.join("\n"));
+} finally {
+  await browser.close();
+}

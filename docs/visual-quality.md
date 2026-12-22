@@ -87,3 +87,21 @@ Open [Ashwing’s vault](http://localhost:5180/#ashwing) and select **WebGPU lig
 One paired desktop run after preloading the assets. The timer includes renderer setup and the first submission. GPU completion, screen presentation and initial asset downloads fall outside that timer. The frame intervals include browser scheduling. Draw counts include shadows and postprocessing and have different costs on each backend. Both renderers also recorded 16.7 ms median intervals in a 390 × 844 desktop viewport on Performance. Physical phones, overdraw and sustained GPU load remain open.
 
 Run `npx playwright test e2e/vaultGPU.spec.ts` in WebGPU-capable Edge. The scenarios cover a manual move, an attack, Auto through the inferno and reward, a rematch, adapter failure and a simulated device loss with reduced motion. Recovery mounts a fresh WebGL 2 canvas and retains the spent move. Simulating the device loss promise cannot establish how a real driver crash behaves.
+
+## 3D valley performance
+
+Run `node scripts/profile-valley.mjs Balanced 1366 840` on the development checkout with port 5181 running. It opens **Wonders → Challenge the court** in an isolated Edge profile. This exercises the fully scouted Grand map, including the sun shadow pass, moving water, freight, riders and building crews. Use `Performance 390 844` for a narrow desktop viewport. The map uses WebGL 2. Measure the separate WebGPU battle with `node scripts/profile-vault.mjs Balanced 1366 840 webgpu`.
+
+On Balanced, static landmark batches now skip groups of buildings outside both the camera and the shadow map. Moving the camera restores the original transforms and tints. The tradeoff is a CPU copy of the large building batches. The map reuses projected labels when the camera is steady. With animation paused or reduced motion enabled, it redraws on camera movement, routes, marches, construction changes, late textures and resize.
+
+| 1366 × 840, Balanced | Triangles per frame before | After | Frame interval p95 before | After |
+| --- | ---: | ---: | ---: | ---: |
+| River | 1,001,442 | 758,010 | 33.5 ms | 33.5 ms |
+| Two zoom steps out | 1,110,762 | 897,481 | 33.5 ms | 33.4 ms |
+| Paused after zoom | 1,112,696 | No draws | 33.4 ms | No frames |
+
+One paired local run. Each sample covers 2.5 seconds after 1.4 seconds of settling. The paused view went from 75 submitted frames to zero and resumed with 75. Entry took 1,145 ms before and 1,149 ms after, including the automated click. Ambient movement can change the number of visible meshes between runs. The script counts triangles submitted through WebGL and the interval between frames with draw calls. The draw span measures the time between the first and last draw calls on the CPU. These measurements do not establish GPU execution time, battery life or physical phone performance.
+
+On the Performance preset at 390 × 844 in desktop Edge, the river view averaged 386,782 triangles with a 33.4 ms p95 interval. Pausing drew zero frames and resuming drew 75 over 2.5 seconds. A separate Balanced WebGPU vault check at 1366 × 840 returned 16.7 ms median and 16.8 ms p95 for both attacks, with 1,139 draws on the first breath hit and 1,210 on the inferno. Setup through first submission took 1,068 ms. The valley changes leave the vault renderer untouched.
+
+Check `tests/valleyVisibility.test.ts` for offscreen shadows and returning to a district. Run `npx playwright test e2e/valley3d.spec.ts` for pause, zoom, resume, travel, reduced motion and capital visits. Keep the existing lighting, shadows and camera framing when comparing a change. Check movement, memory and thermal throttling on a physical phone before increasing the default quality.

@@ -24,6 +24,7 @@ import { sunlight, riverAir } from "./valleyAir";
 import { home } from "./realms";
 import { ride, steer } from "./canter";
 import { heightOf } from "./valleySites";
+import { landmarkVisibility } from "./valleyVisibility";
 import { terrain, landmarks } from "./valleyArt";
 import {
   clamp,
@@ -133,6 +134,7 @@ export function valleyScene(
   const towns = new T.Group();
   scene.add(towns);
   landmarks(towns, v, nav);
+  const showLandmarks = landmarkVisibility(towns);
   const traffic = valleyTraffic(scene, w, v, previousCargo);
   canvas.dataset.freight = String(v.traffic.length);
   canvas.dataset.caravans = String(v.caravans.length);
@@ -162,10 +164,14 @@ export function valleyScene(
     design = styleOf(w.chapter, house),
     style = styles[design].name;
 
-  const wall = new T.TextureLoader().load("/masonry.webp");
+  let dirty = true;
+  function invalidate() {
+    dirty = true;
+  }
+  const wall = new T.TextureLoader().load("/masonry.webp", invalidate);
   wall.colorSpace = T.SRGBColorSpace;
   wall.wrapS = wall.wrapT = T.MirroredRepeatWrapping;
-  const paving = new T.TextureLoader().load("/court.webp");
+  const paving = new T.TextureLoader().load("/court.webp", invalidate);
   paving.wrapS = paving.wrapT = T.MirroredRepeatWrapping;
   paving.colorSpace = T.SRGBColorSpace;
   streets(city, w.chapter, paving, 6.11);
@@ -187,6 +193,7 @@ export function valleyScene(
         return;
       }
       district.install(model);
+      invalidate();
       canvas.dataset.city = style;
     })
     .catch(() => {
@@ -333,6 +340,7 @@ export function valleyScene(
   let width = 1,
     height = 1;
   function resize() {
+    invalidate();
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
@@ -535,15 +543,28 @@ export function valleyScene(
     const playing = !reduced && !canvas.closest("[data-paused]");
     if (playing) clock += dt;
     const t = clock;
+    const moving = !!active;
     advance(now, dt);
     const districtAim = survey.target(camera.aspect);
     // When the day or treasury changes, a new scene starts on the same plot.
     const ease = reduced || !lastTile ? 1 : 1 - Math.exp(-dt * 10);
+    // Snap the last sub-pixel of easing. A paused valley can keep its
+    // last frame, and a stationary camera can reuse the projected labels.
+    let changed = dirty || moving;
+    function approach(value: number, goal: number) {
+      if (value === goal) return value;
+      changed = true;
+      return Math.abs(value - goal) < 0.00001 || ease === 1
+        ? goal
+        : mix(value, goal, ease);
+    }
     for (const key of ["x", "z", "zoom", "yaw"] as const)
-      cam[key] = mix(cam[key], (districtAim ?? view)[key], ease);
+      cam[key] = approach(cam[key], (districtAim ?? view)[key]);
     const { x, z, zoom: dist, yaw } = cam;
-    tilt = mix(tilt, districtAim?.pitch ?? 0.49 + clamp(dist / 30) * 0.7, ease);
-    altitude = mix(altitude, districtAim?.height ?? v.river(x, z) + 0.24, ease);
+    tilt = approach(tilt, districtAim?.pitch ?? 0.49 + clamp(dist / 30) * 0.7);
+    altitude = approach(altitude, districtAim?.height ?? v.river(x, z) + 0.24);
+    if (!changed && !playing) return;
+    dirty = false;
     const pitch = tilt,
       floor = altitude;
     camera.position.set(
@@ -590,6 +611,7 @@ export function valleyScene(
       );
       sun.target.position.set(x, 0, z);
     }
+    if (changed) showLandmarks(camera, sun);
     ground.flow(t);
     air?.(t);
     crews(t, cam);
@@ -614,6 +636,12 @@ export function valleyScene(
     halo.position.y += 0.057;
     halo.scale.setScalar(company.root.scale.x * 2.15);
     halo.visible = company.root.visible;
+    if (changed) projectPins();
+    renderer.render(scene, camera);
+    display.finish();
+    if (canvas.dataset.valley !== "ready") canvas.dataset.valley = "ready";
+  }
+  function projectPins() {
     survey.labels(camera, width, height);
     const pins =
       canvas.parentElement!.querySelectorAll<HTMLElement>("[data-valley-pin]");
@@ -691,13 +719,11 @@ export function valleyScene(
         "px)";
       if (pin.style.transform !== transform) pin.style.transform = transform;
     }
-    renderer.render(scene, camera);
-    display.finish();
-    if (canvas.dataset.valley !== "ready") canvas.dataset.valley = "ready";
   }
   frame = requestAnimationFrame(draw);
   return {
     manage(plan: Parameters<typeof survey.set>[0]) {
+      invalidate();
       survey.set(plan);
       if (plan) trail.visible = goal.visible = false;
     },
@@ -731,6 +757,7 @@ export function valleyScene(
     },
     march,
     route(id: number, path?: Itinerary) {
+      invalidate();
       disposeScene(trail);
       route(id, path);
     },
