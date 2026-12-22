@@ -151,3 +151,20 @@ Check `tests/valleyVisibility.test.ts` for offscreen shadows and returning to a 
 The valley keeps its last frame when a native dialog opens outside the canvas. A march still finishes, and the renderer can refresh a resized canvas or load a late texture. Closing the dialog preserves manual pause and reduced motion.
 
 The profiler now opens **Prepare company** before zooming out. In a separate Balanced pass at 1366 × 840 the map went from 75 frames averaging 757,737 triangles each behind that dialog to zero draws over the same 2.5 seconds. The river stayed at 75 frames with a 33.5 ms p95 interval and the same 758,010 triangles per frame. The narrow Performance desktop pass at 390 × 844 also submitted zero frames behind the dialog and 75 after resuming. These checks cover only valley WebGL submissions. The browser continues to composite the interface.
+
+### Town reconstruction
+
+Run `node scripts/profile-valley.mjs Balanced 1366 840 --town` or `node scripts/profile-valley.mjs Performance 390 844 --town` with the development server running on 5181. An isolated Edge profile opens the day-three Ironhold council seat on the Gatehouse seed. Each sample reloads the same campaign with a different repair date, opens the Estates guide and inspects the site. Weather, owner, camera and neighbours stay fixed. The new hall and memorial reuse instanced geometry and materials. The existing animated crew and smoke still add draws during repairs.
+
+| Preset | State | Mean draws | Mean triangles | Buffer requests in MiB | p95 frame interval |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Balanced | Intact | 48 | 153,425 | 15.14 | 33.5 ms |
+| Balanced | Ruins | 71 | 157,739 | 17.10 | 33.4 ms |
+| Balanced | Scaffolding | 60 | 156,081 | 17.10 | 33.4 ms |
+| Balanced | Restored | 50 | 154,377 | 16.99 | 33.5 ms |
+| Performance | Intact | 22 | 109,783 | 14.39 | 33.4 ms |
+| Performance | Ruins | 38 | 111,949 | 15.23 | 33.5 ms |
+| Performance | Scaffolding | 28 | 111,111 | 15.23 | 33.5 ms |
+| Performance | Restored | 23 | 110,259 | 15.12 | 33.5 ms |
+
+The first click through to the ready canvas took 3,502 ms on Balanced and 3,092 ms on Performance. Each row samples 2.5 seconds of the stationary valley after 1.4 seconds of settling. Buffer requests sum WebGL `bufferData` sizes since the page loaded, counting replacements again and excluding textures and driver allocations. Actual resident memory, physical phones and many simultaneous repairs still need measurement.
