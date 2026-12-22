@@ -376,6 +376,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] Phase 30 · Replace battle command boxes with [painted skill medals](docs/battle-icons.md), cooldowns and a hold-to-inspect overlay for pointer, touch and keyboard ([e570640](https://github.com/spolnik/oathbound/commit/e570640)).
 - [x] Phase 30 · Ashwing’s vault. Play a 3D hex battle with movement, terrain destruction, elemental reactions, telegraphed dragon phases and a treasure reveal. Verify the title trial and campaign rewards ([e570640](https://github.com/spolnik/oathbound/commit/e570640)).
 
+- [x] Phase 30 · [Duel at the ridge](docs/five-expansions.md#duel-at-the-ridge) and Grand and Epic field duels. Both armies maneuver with sight lines, cover, flanks, backstabs and overwatch. Preview valid targets on hover or hold. Passed 744 unit tests, 14 browser scenarios and the production build. Auto won 45 of 60 seeded practice duels, averaging 12.5 rounds across all outcomes ([34d8656](https://github.com/spolnik/oathbound/commit/34d8656)).
+
 - [ ] Playtest the 20–40 hour campaign target with players on Grand and Epic.
 - [ ] Phase 18 · Verify the first-session and art direction targets with new players. Compare Grand’s opening with Classic.
 
@@ -383,7 +385,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
-- [ ] Phase 30 · Field battles with two mobile companies, hex range and line of sight, facing, flanks, overwatch, terrain, and AI orders.
+- [ ] Phase 30 · Connect elemental reactions to terrain and skills. Show how fire ignites poison, lightning travels through water, and heavy blows shatter frozen targets.
 
 ## Next
 
