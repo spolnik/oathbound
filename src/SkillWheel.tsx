@@ -8,6 +8,7 @@ import {
   Hourglass,
 } from "lucide-react";
 import { describe, kit, type Skill } from "./abilities";
+import { reactions, type Reaction } from "./reactions";
 import { portrait } from "./art";
 import { weaponFor, names } from "./game";
 import type { Turn } from "./combat";
@@ -184,6 +185,7 @@ export function SkillWheel({
           <button
             key={i}
             className="skillMedal"
+            data-reaction={!locked ? o.reactions?.[0]?.kind : undefined}
             aria-pressed={!moving && selected === i}
             aria-disabled={locked}
             aria-label={s.name + " " + note}
@@ -279,6 +281,8 @@ export function SkillWheel({
           skill={item.skill}
           targets={item.targets.map((j) => ids[j])}
           screened={item.screened}
+          units={ids}
+          events={item.reactions}
           status={
             item.remaining || !item.targets.length
               ? readiness(item, inspect)
@@ -297,7 +301,11 @@ function SkillDescription({
   status,
   targets,
   screened,
+  events,
+  units,
 }: {
+  events?: Reaction[];
+  units?: number[];
   targets?: number[];
   screened?: boolean;
   id: number;
@@ -337,6 +345,20 @@ function SkillDescription({
       </p>
       {skill.burn && <p>{effects.burn.join(" · ")}</p>}
       {skill.poison && <p>{effects.poison.join(" · ")}</p>}
+      {events &&
+        units &&
+        [...new Set(events.map((e) => e.kind))].map((kind) => (
+          <p className="inspectReaction" key={kind} data-kind={kind}>
+            <b>
+              {reactions[kind][0]} ·{" "}
+              {events
+                .filter((e) => e.kind === kind)
+                .map((e) => names[units[e.origin]])
+                .join(", ")}
+            </b>{" "}
+            {reactions[kind][1]}
+          </p>
+        ))}
       {!!targets?.length && (
         <div className="inspectTargets">
           <small>

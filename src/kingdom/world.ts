@@ -1491,6 +1491,7 @@ export function makeBattle(
       e.kind === 1 ? "Dragon" : "Campaign",
       null,
       {
+        skirmish: !!(w.grand && w.renown && e.kind !== 1),
         foes: foes(w, challenge),
         lv: crisisLevel(w, e),
         boss: e.kind === 1,
@@ -1516,6 +1517,11 @@ export function makeBattle(
       tactics.terrain = "Battlements";
       tactics.opponent = enemy.formation;
     }
+    // The tenth-floor mage shapes the battlefield to its own advantage.
+    if (w.grand && t.venue === 0) {
+      if (enemy.foes.includes(63)) tactics.terrain = "River crossing";
+      if (enemy.foes.includes(60)) tactics.terrain = "Caverns";
+    }
     const strength =
       t.venue === 1
         ? 1.27 - t.step * 0.005
@@ -1534,6 +1540,8 @@ export function makeBattle(
       null,
       {
         ...enemy,
+        skirmish: !!w.grand && t.venue !== 8,
+        vault: !!w.grand && t.venue === 8,
         tactics,
         venue: t.venue,
         orders: [
@@ -1621,7 +1629,12 @@ export function makeBattle(
     mode,
     challenge.drake !== undefined ? null : undefined,
     {
-      skirmish: !!(w.grand && w.renown && duel && type === "field"),
+      skirmish: !!(
+        w.grand &&
+        w.renown &&
+        mode === "Campaign" &&
+        (type === "field" || type === "neutral" || type === "last")
+      ),
       vault: !!(
         w.grand &&
         w.renown &&

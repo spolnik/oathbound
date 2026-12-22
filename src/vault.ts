@@ -24,6 +24,8 @@ export type BattleLine = {
   facing: number[];
   watching: boolean[];
   heights: number[];
+  storm: number[];
+  water: number[];
   objective?: number;
 };
 export type Vault = {

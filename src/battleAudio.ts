@@ -41,7 +41,14 @@ function surface(id: number): Surface {
 }
 type EventFrame = Pick<
   Frame,
-  "actor" | "skill" | "burnTick" | "tick" | "change" | "walk" | "fracture"
+  | "actor"
+  | "skill"
+  | "burnTick"
+  | "tick"
+  | "change"
+  | "walk"
+  | "fracture"
+  | "reactions"
 >;
 function weapon(id: number, frame: EventFrame): Weapon {
   if (frame.tick === "freeze") return "magic";
@@ -74,7 +81,10 @@ export function cues(
   phase: "release" | "impact",
 ): Cue[] {
   const { actor, change } = frame;
-  if (actor < 0) return [];
+  if (actor < 0)
+    return frame.fracture && phase === "impact"
+      ? [{ sound: "boom", slot: 0, level: 0.72 }]
+      : [];
   if (frame.walk)
     return [
       {
@@ -129,6 +139,14 @@ export function cues(
     const level = (frame.skill?.cooldown ? 1 : 0.82) / slots.length ** 0.65;
     hits.push({ sound: contact[kind], slot, level: level * 0.78 });
     hits.push({ sound: surface(ids[slot]), slot, level: level * resonance });
+  }
+  const sounded = new Set<string>();
+  for (const { origin, kind } of frame.reactions ?? []) {
+    const sound =
+      kind === "storm" ? "spark" : kind === "ice" ? "chime" : "boom";
+    if (sounded.has(sound)) continue;
+    sounded.add(sound);
+    hits.push({ sound, slot: origin, level: 0.72 });
   }
   return hits;
 }

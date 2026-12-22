@@ -1,3 +1,4 @@
+import { reactions } from "./reactions";
 import { hexName } from "./vault";
 import { VaultBoard } from "./VaultBoard";
 import "./vault.css";
@@ -146,6 +147,12 @@ export function Battle({
             frames.at(-1)!.vault!.positions[turn.actor],
           )));
   const option = turn?.options[skillIndex];
+  const preview = option?.reactions?.filter(
+    (e) => option.skill.group || hover < 0 || hover === e.origin,
+  );
+  const reactionHint = preview?.length
+    ? [...new Set(preview.map((e) => reactions[e.kind][0]))].join(" · ")
+    : undefined;
   const eligible = (i: number) => !moving && option?.targets.includes(i);
   const [focus, setFocus] = useState(-1);
   function canFocus(i: number) {
@@ -463,6 +470,9 @@ export function Battle({
             <div
               key={i}
               data-position={slot}
+              data-trigger={
+                !moving ? preview?.find((e) => e.origin === i)?.kind : undefined
+              }
               data-objective={markedGoal || undefined}
               title={
                 watching
@@ -617,7 +627,9 @@ export function Battle({
           {state.goal.status !== "Open"
             ? state.round > 8
               ? "Escalation · +" + (state.round - 8) * 16 + "% strike damage"
-              : "Objective " + state.goal.status.toLowerCase()
+              : state.round === 8 && state.vault.basalt.length
+                ? "Cover falls next round"
+                : "Objective " + state.goal.status.toLowerCase()
             : (state.goal.type === "Hold"
                 ? "Hold " + hexName(state.vault.line.objective!)
                 : "Defeat " + fighterName(ids, state.goal.target)) +
@@ -808,39 +820,58 @@ export function Battle({
             <strong>{moving ? "Choose footing" : option.skill.name}</strong>
             <div className="aimHint" aria-live="polite">
               <Crosshair size={17} />
-              {moving
-                ? "Tap a safe hex"
-                : turn.moves && !option.targets.length && !option.skill.healing
-                  ? turn.moves.length
-                    ? "Move within range"
-                    : "Brace to end turn"
-                  : option.skill.effect && option.skill.healing
-                    ? option.skill.group
-                      ? "Tap any ally to bless all"
-                      : "Tap an ally to bless"
-                    : option.skill.group
-                      ? option.skill.healing
-                        ? "Tap a wounded ally to heal all"
-                        : option.screened
-                          ? fight.skirmish
-                            ? "Hit all foes in reach"
-                            : "Tap a foe to strike the front line"
-                          : "Tap a foe to hit all"
-                      : eligible(hover)
-                        ? (option.skill.healing ? "Heal " : "Attack ") +
-                          fighterName(ids, hover)
-                        : option.skill.healing
-                          ? "Tap a wounded ally"
-                          : turn.taunting.includes(option.targets[0])
-                            ? "Taunt · Tap " +
-                              fighterName(ids, option.targets[0])
-                            : option.screened
-                              ? fight.skirmish
-                                ? "Tap a foe in reach"
-                                : "Melee · Target the front line"
-                              : classic
-                                ? "Tap an enemy portrait"
-                                : "Tap an enemy"}
+              {moving ? (
+                state.vault?.line?.water.length ? (
+                  "ϟ Charge  ·  ≋ Water"
+                ) : (
+                  "Tap a safe hex"
+                )
+              ) : reactionHint ? (
+                <span className="reactionHint">{reactionHint}</span>
+              ) : turn.moves &&
+                !option.targets.length &&
+                !option.skill.healing ? (
+                turn.moves.length ? (
+                  "Move within range"
+                ) : (
+                  "Brace to end turn"
+                )
+              ) : option.skill.effect && option.skill.healing ? (
+                option.skill.group ? (
+                  "Tap any ally to bless all"
+                ) : (
+                  "Tap an ally to bless"
+                )
+              ) : option.skill.group ? (
+                option.skill.healing ? (
+                  "Tap a wounded ally to heal all"
+                ) : option.screened ? (
+                  fight.skirmish ? (
+                    "Hit all foes in reach"
+                  ) : (
+                    "Tap a foe to strike the front line"
+                  )
+                ) : (
+                  "Tap a foe to hit all"
+                )
+              ) : eligible(hover) ? (
+                (option.skill.healing ? "Heal " : "Attack ") +
+                fighterName(ids, hover)
+              ) : option.skill.healing ? (
+                "Tap a wounded ally"
+              ) : turn.taunting.includes(option.targets[0]) ? (
+                "Taunt · Tap " + fighterName(ids, option.targets[0])
+              ) : option.screened ? (
+                fight.skirmish ? (
+                  "Tap a foe in reach"
+                ) : (
+                  "Melee · Target the front line"
+                )
+              ) : classic ? (
+                "Tap an enemy portrait"
+              ) : (
+                "Tap an enemy"
+              )}
             </div>
           </div>
           <div className="holdHint">
@@ -865,7 +896,14 @@ export function Battle({
               <Casting
                 id={ids[frame.actor]}
                 skill={frame.skill}
-                targets={frame.affected.map((j) => ids[j])}
+                targets={[
+                  ...new Set([
+                    ...frame.affected,
+                    ...(frame.reactions?.flatMap((e) =>
+                      e.hits.map((h) => h.unit),
+                    ) ?? []),
+                  ]),
+                ].map((j) => ids[j])}
                 onHold={readSkill}
               />
             )}

@@ -41,6 +41,8 @@ export function VaultBoard({
           oil = board.oil.includes(cell),
           high = (board.line?.heights ?? ridges).includes(cell),
           shelter = cover(board, cell);
+        const wet = board.line?.water.includes(cell),
+          storm = board.line?.storm.includes(cell);
         const danger = red
           ? board.line
             ? "Overwatch"
@@ -58,6 +60,11 @@ export function VaultBoard({
         const label = [
           hexName(cell),
           danger,
+          storm
+            ? "Storm rune · Charge attacks with lightning"
+            : wet
+              ? "Water · Conducts lightning"
+              : "",
           bonus,
           reach ? "In reach" : "Out of reach",
         ]
@@ -79,17 +86,19 @@ export function VaultBoard({
                     ? ""
                     : red
                       ? "!"
-                      : board.line && reach
-                        ? "✦"
-                        : high
-                          ? "↑"
-                          : shelter
-                            ? "◇"
-                            : oil
-                              ? "◆"
-                              : reach
-                                ? "✦"
-                                : "•";
+                      : storm
+                        ? "ϟ"
+                        : board.line && reach
+                          ? "✦"
+                          : high
+                            ? "↑"
+                            : shelter
+                              ? "◇"
+                              : oil
+                                ? "◆"
+                                : reach
+                                  ? "✦"
+                                  : "•";
         return (
           <button
             key={cell}
@@ -101,6 +110,8 @@ export function VaultBoard({
             type="button"
             className="hexTarget"
             data-cell={cell}
+            data-storm={storm}
+            data-wet={wet}
             data-danger={red}
             data-reach={reach}
             data-active={unit === turn.actor}

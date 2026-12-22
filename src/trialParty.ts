@@ -1,6 +1,43 @@
 import { fresh, xpAtLevel, makeTreasure } from "./game";
 import { createBattle } from "./combat";
 
+export function fordTrial(random = Math.random) {
+  const party = fresh(),
+    rival = fresh();
+  party.team = [0, 1, 2, 17];
+  rival.team = [5, 4, 7, 6];
+  for (const s of [party, rival])
+    for (const id of s.team) s.xp[id] = xpAtLevel(s, 10);
+  return createBattle(party, 0, random, "Campaign", null, {
+    foes: rival.team,
+    rival,
+    boss: false,
+    lv: 10,
+    skirmish: true,
+    tactics: {
+      terrain: "River crossing",
+      slots: [1, 0, 2, 4],
+      opponent: [1, 2, 0, 4],
+    },
+    orders: [
+      {
+        label: "The poisoned ford",
+        unit: 5,
+        friendly: false,
+        effects: ["poison", "poison"],
+        turns: 2,
+      },
+      {
+        label: "Frost ambush",
+        unit: 7,
+        friendly: false,
+        effects: ["freeze"],
+        turns: 2,
+      },
+    ],
+    bonus: (_, friendly) => ({ health: friendly ? 1 : 1.12, attack: 1.16 }),
+  });
+}
 export function fieldTrial(random = Math.random) {
   const party = fresh();
   for (const id of party.team) party.xp[id] = xpAtLevel(party, 10);

@@ -18,6 +18,12 @@ import {
   sight,
   skirmish,
 } from "./skirmish";
+import {
+  forecastReactions,
+  extraPower,
+  reactions,
+  type Reaction,
+} from "./reactions";
 import { awakenedId } from "./awakening";
 import { heirlooms } from "./kingdom/heirlooms";
 import { combatKit } from "./builds";
@@ -72,6 +78,7 @@ type Choice =
   | { skill: number; target: number }
   | { focus: number };
 type Option = {
+  reactions?: Reaction[];
   shocked?: boolean;
   screened?: boolean;
   skill: Skill;
@@ -102,6 +109,7 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  reactions?: Reaction[];
   vault?: Vault;
   walk?: number[];
   fracture?: ReturnType<typeof rupture>;
@@ -328,7 +336,12 @@ export function createBattle(
   const vault = () => (floor && present(boss, wave) ? floor : undefined);
   if (floor) units[boss].speed = 1;
   const line =
-    field?.skirmish && !floor && deployment && ids.length <= 8 && !route
+    field?.skirmish &&
+    !field.siege &&
+    !ids.includes(16) &&
+    deployment &&
+    ids.length <= 10 &&
+    !route
       ? skirmish(deployment)
       : undefined;
   const canHit = (i: number, j: number, cell = line?.positions[i]) =>
@@ -1090,6 +1103,27 @@ export function createBattle(
       if (!skill.cooldown && invoke(actor, 15))
         for (const j of living(allies)) addStatus(j, actor, "focus", 2);
     }
+    const board = line ?? vault();
+    const events = board
+      ? forecastReactions(
+          board,
+          actor,
+          id,
+          skill,
+          affected,
+          attack ? affected : living(!allies),
+          statuses,
+        )
+      : [];
+    for (const { origin, kind } of events) {
+      notices.add(reactions[kind][0]);
+      if (kind === "ice" || kind === "venom")
+        statuses[origin] = statuses[origin].filter(
+          (s) => s.kind !== (kind === "ice" ? "freeze" : "poison"),
+        );
+      if (kind === "oil" && line)
+        line.oil = line.oil.filter((c) => c !== line.positions[origin]);
+    }
     for (const i of affected) {
       if (skill.healing) {
         if (invoke(actor, 0)) protect(actor, i, 14, 2);
@@ -1201,6 +1235,13 @@ export function createBattle(
       for (let j = 0; j < (skill.burn ?? 0); j++) add("burn", 1);
       for (let j = 0; j < (skill.poison ?? 0); j++) add("poison", 2);
     }
+    // Secondary hits have an owner and respect shields, protection and
+    // immortality. They never roll another weapon proc or a counterattack.
+    for (const [i, power] of extraPower(events)) {
+      if (!hp[i]) continue;
+      change[i] -= hurt(actor, i, (caster.atk * power) / 100);
+      if (!hp[i]) killed = true;
+    }
     if (skill.trait || skill.stone !== undefined) {
       const party = living(allies);
       const weak = party.reduce(
@@ -1273,6 +1314,7 @@ export function createBattle(
     if (fracture?.collapsing.length) notices.add("Pillar shattered");
     if (fracture?.oil.length) notices.add("Oil ignited");
     record(actor, names[ids[actor]] + " · " + skill.name, change, affected, {
+      ...(events.length ? { reactions: events } : {}),
       ...(fracture ? { fracture } : {}),
       skill,
       ...(spentBurn ? { spentBurn } : {}),
@@ -1406,6 +1448,19 @@ export function createBattle(
   function* clash(): Generator<Turn, boolean, Choice | undefined> {
     for (; round <= maxRounds; round++) {
       taunts.fill(-1);
+      // The late battle opens the field even when fallen units and pillars
+      // together have cut off every adjacent approach to the last defenders.
+      if (line && round === 9 && line.basalt.length) {
+        const collapsing = line.basalt;
+        line.basalt = [];
+        record(
+          -1,
+          "Escalation · Cover collapses",
+          hp.map(() => 0),
+          [],
+          { tick: "passive", fracture: { collapsing, hit: [], oil: [] } },
+        );
+      }
       if (siege?.gate) {
         bombard(siege);
         if (!living(false).length || !living(true).length)
@@ -1469,15 +1524,8 @@ export function createBattle(
           const taunt = taunts[Number(!allied)];
           const afflicted = (i: number) =>
             statuses[i].some((s) => harmful.has(s.kind));
-          return books[actor].map((skill, k) => ({
-            skill,
-            shocked: shocked && k > 0,
-            screened: !skill.healing && targets.length < exposed.length,
-            remaining: Math.max(
-              shocked && k > 0 ? 1 : 0,
-              readyAt[actor][k] - round,
-            ),
-            targets: skill.healing
+          return books[actor].map((skill, k): Option => {
+            const legal = skill.healing
               ? friends.filter(
                   (i) =>
                     skill.effect ||
@@ -1486,8 +1534,30 @@ export function createBattle(
                 )
               : !skill.group && targets.includes(taunt)
                 ? [taunt]
-                : targets,
-          }));
+                : targets;
+            const preview = chamber
+              ? forecastReactions(
+                  chamber,
+                  actor,
+                  ids[actor],
+                  skill,
+                  legal,
+                  exposed,
+                  statuses,
+                )
+              : [];
+            return {
+              ...(preview.length ? { reactions: preview } : {}),
+              skill,
+              shocked: shocked && k > 0,
+              screened: !skill.healing && targets.length < exposed.length,
+              remaining: Math.max(
+                shocked && k > 0 ? 1 : 0,
+                readyAt[actor][k] - round,
+              ),
+              targets: legal,
+            };
+          });
         };
         let options = optionsAt();
         const friends = living(allied);
@@ -1627,6 +1697,9 @@ export function createBattle(
           detonate ??
           (mages.includes(ids[actor]) && useful ? signature : undefined) ??
           urgent ??
+          available
+            .filter((o) => o.reactions?.length)
+            .sort((a, b) => b.skill.power - a.skill.power)[0] ??
           available.find(
             (o) =>
               o.skill.cooldown &&
@@ -1667,6 +1740,7 @@ export function createBattle(
           choice?.target ??
           focus ??
           priority ??
+          option.reactions?.[0]?.origin ??
           (skill.healing
             ? legal.reduce((a, b) => (lost(b) > lost(a) ? b : a))
             : skill.weakest

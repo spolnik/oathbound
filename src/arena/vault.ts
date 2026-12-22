@@ -10,6 +10,7 @@ import {
 } from "../vault";
 import type { Frame } from "../combat";
 import { glow, smooth } from "./effects";
+import { reactionEffects } from "./reactions";
 import { Forge } from "./forge";
 
 export function place(v: T.Vector3, c: number, portrait: boolean) {
@@ -44,17 +45,24 @@ function paint(
         -0.814 * Math.cos((i * Math.PI) / 3),
       );
     ctx.closePath();
-    const step = steps.get(c);
-    ctx.fillStyle =
-      step && !red
-        ? "#0c89ae66"
-        : pit
-          ? "#120a09"
-          : red
-            ? "#d82a1257"
-            : sun
-              ? "#dca03636"
-              : "#050a1630";
+    const step = steps.get(c),
+      wet = v.line?.water.includes(c),
+      storm = v.line?.storm.includes(c);
+    ctx.fillStyle = wet
+      ? step
+        ? "#2188adc9"
+        : "#09546eab"
+      : storm
+        ? "#2d318ac4"
+        : step && !red
+          ? "#0c89ae66"
+          : pit
+            ? "#120a09"
+            : red
+              ? "#d82a1257"
+              : sun
+                ? "#dca03636"
+                : "#050a1630";
     ctx.fill();
     ctx.lineWidth = step ? 0.041 : red ? 0.037 : 0.018;
     ctx.strokeStyle =
@@ -68,6 +76,57 @@ function paint(
               ? "#e7b958aa"
               : "#f0dfc465";
     ctx.stroke();
+    if (wet) {
+      ctx.save();
+      ctx.clip();
+      const gradient = ctx.createLinearGradient(-0.62, -0.64, 0.52, 0.62);
+      gradient.addColorStop(0, "#84e2ff77");
+      gradient.addColorStop(0.48, "#0b2d4366");
+      gradient.addColorStop(1, "#3d9dba77");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-1, -1, 2, 2);
+      for (let j = 0; j < 18; j++) {
+        const a = Math.sin(c * 4 + j * 44) * 0.69,
+          b = Math.cos(c + j * 1.7) * 0.7;
+        ctx.beginPath();
+        ctx.moveTo(a - 0.2, b);
+        ctx.bezierCurveTo(
+          a + 0.01,
+          b - 0.085,
+          a + 0.15,
+          b + 0.065,
+          a + 0.4,
+          b - 0.04,
+        );
+        ctx.strokeStyle = j % 3 ? "#8aefff55" : "#97edff89";
+        ctx.lineWidth = 0.006 + 0.005 * (j % 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (wet && !red && !step) {
+      ctx.save();
+      ctx.translate(0.03, 0.34);
+      if (portrait) ctx.rotate(Math.PI / 2);
+      ctx.font = "bold .28px Georgia";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#a5f4ff";
+      ctx.fillText("≋", 0, 0);
+      ctx.restore();
+    }
+    if (storm) {
+      ctx.save();
+      ctx.strokeStyle = "#bceaff";
+      ctx.shadowColor = "#44d5ff";
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 0.032;
+      for (const size of [0.48, 0.56]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, size, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (pit || hot || v.oil.includes(c)) {
       ctx.beginPath();
       for (let i = 0; i < 48; i++) {
@@ -158,19 +217,27 @@ function paint(
       ctx.shadowColor = "black";
       ctx.shadowBlur = 6;
     }
+    if (storm && !red) {
+      ctx.font = "bold .69px Georgia";
+      ctx.fillStyle = "#c7fcff";
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = "#35d4ff";
+    }
     if (!pit)
       ctx.fillText(
-        step
-          ? step
-          : red
-            ? "!"
-            : sun
-              ? "⌃"
-              : cover(v, c)
-                ? "◇"
-                : v.oil.includes(c)
-                  ? "◆"
-                  : "",
+        storm && !red
+          ? "ϟ"
+          : step
+            ? step
+            : red
+              ? "!"
+              : sun
+                ? "⌃"
+                : cover(v, c)
+                  ? "◇"
+                  : v.oil.includes(c)
+                    ? "◆"
+                    : "",
         0,
         0.05,
       );
@@ -185,6 +252,7 @@ export function fractureField(
 ) {
   const root = new T.Group();
   scene.add(root);
+  const react = reactionEffects(root, map);
   const parchment = document.createElement("canvas");
   parchment.width = 1536;
   parchment.height = 768;
@@ -306,8 +374,15 @@ export function fractureField(
           .lerp(place(end, frame.walk[k + 1], portrait), f - k);
       }
     }
+    react(frame, after, scalar);
+    if (frame.reactions?.length && after >= 0 && after < 1)
+      canvas.dataset.reaction = frame.reactions.map((e) => e.kind).join(" ");
+    else if (canvas.dataset.reaction) delete canvas.dataset.reaction;
     const hit = frame.fracture;
-    const visible = hit && after < 0.52 && prev.vault ? prev.vault : v;
+    const visible =
+      ((hit && after < 0.52) || (frame.reactions && after < 0)) && prev.vault
+        ? prev.vault
+        : v;
     const overlay = canvas.parentElement?.querySelector(".hexMount") ?? null;
     if (
       last !== (visible.line?.facing ?? visible.danger) ||

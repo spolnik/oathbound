@@ -536,3 +536,69 @@
     transition: none;
   }
 }
+
+.skillRead .inspectReaction {
+  border-left: 2px solid #efa34d;
+  padding-left: 9px;
+  font-size: 12px;
+  margin: 7px 0;
+}
+.inspectReaction b {
+  display: block;
+  color: #ffcc7c;
+}
+.inspectReaction:is([data-kind="ice"], [data-kind="storm"]) {
+  border-color: #69d6ff;
+}
+.inspectReaction:is([data-kind="ice"], [data-kind="storm"]) b {
+  color: #95e5fb;
+}
+.skillMedal[data-reaction]::before {
+  content: "✦";
+  position: absolute;
+  top: -8px;
+  right: 1px;
+  background: #25180b;
+  border: 1px solid #ffca7b;
+  border-radius: 50%;
+  color: #ffe495;
+  line-height: 18px;
+  font-size: 15px;
+  width: 20px;
+  box-shadow: 0 0 11px #fc9129;
+}
+.skillMedal:is([data-reaction="storm"], [data-reaction="ice"])::before {
+  background: #051c2d;
+  color: #d5fbff;
+  border-color: #76d3f3;
+  box-shadow: 0 0 11px #1fc6ff;
+}
+.fighter[data-trigger] .face {
+  box-shadow:
+    0 0 0 2px #ef9a39,
+    0 0 18px #ee7815;
+}
+.fighter:is([data-trigger="storm"], [data-trigger="ice"]) .face {
+  box-shadow:
+    0 0 0 2px #7ce9ff,
+    0 0 18px #3ab8ff;
+}
+.reactionHint {
+  color: #ffda8b;
+  font-weight: 600;
+}
+.hexFallback .hexTarget[data-wet="true"]:before {
+  background: #0b6480;
+}
+.hexFallback .hexTarget[data-storm="true"]:before {
+  background: #2c337f;
+}
+@media (max-height: 610px) {
+  .skillRead .inspectReaction {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .inspectReaction b {
+    display: inline;
+  }
+}

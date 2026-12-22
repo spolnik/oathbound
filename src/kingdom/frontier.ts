@@ -41,6 +41,7 @@ export function frontierBattle(
   const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
   const health = w.map[at]?.fortified ? 1.18 : 1;
   return createBattle(left, 0, random, "Campaign", undefined, {
+    skirmish: !!(w.grand && w.renown && !siege),
     tactics: prepare(w, ally, at, left.team),
     foes: right.team,
     lv: 1,
@@ -312,6 +313,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
     if (enemy < 2) {
       if (w.map[j].fortified) {
         const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+          skirmish: !!(w.grand && w.renown),
           tactics: prepare(w, i, j, p.save.team),
           foes: [14, 12, 13, 14],
           lv: 5 + w.chapter,
@@ -351,6 +353,7 @@ function borderTurn(w: World, i: number, notify: Announce) {
       w.patrols.includes(j)
     ) {
       const f = createBattle(p.save, 0, Math.random, "Campaign", undefined, {
+        skirmish: !!(w.grand && w.renown),
         tactics: prepare(w, i, j, p.save.team),
         foes: [12, 13, 14],
         lv: v.level,

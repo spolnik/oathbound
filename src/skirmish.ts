@@ -14,6 +14,14 @@ export function deployHex(slot: number, ally = true) {
   return (slot % 3) * 18 + (ally ? 2 : 6) + (slot >= 3 ? (ally ? -1 : 1) : 0);
 }
 export function skirmish({ slots, goal, terrain }: ReturnType<typeof setup>) {
+  // A single hard Tower formation can fill both ranks. A wave deployment
+  // would otherwise reuse the first two cells for the fifth and sixth foe.
+  if (slots.length > 8) {
+    const spare = [1, 0, 2, 4, 3, 5].filter(
+      (n) => !slots.slice(4, 8).includes(n),
+    );
+    slots = slots.slice(0, 8).concat(spare.slice(0, slots.length - 8));
+  }
   const heights =
     terrain === "High ground"
       ? [2, 6, 38, 42, 12, 14, 30, 32]
@@ -22,19 +30,22 @@ export function skirmish({ slots, goal, terrain }: ReturnType<typeof setup>) {
     terrain === "Forest edge"
       ? [13, 31]
       : terrain === "River crossing"
-        ? [4, 40]
+        ? []
         : [4, 22, 40];
+  const ford = terrain === "River crossing";
   return {
     positions: slots.map((slot, i) => deployHex(slot, i < 4)),
     basalt,
     line: {
       heights,
+      water: ford ? [19, 20, 21, 22, 23, 24, 25, 12, 14, 30, 32] : [],
+      storm: ford ? [11, 15, 29, 33] : [],
       facing: slots.map((_, i) => (i < 4 ? Math.PI / 2 : -Math.PI / 2)),
       watching: slots.map(() => false),
       objective: goal.type === "Hold" ? deployHex(goal.target) : undefined,
     },
     broken: [],
-    oil: [],
+    oil: ford ? [2, 6, 38, 42] : terrain === "Caverns" ? [12, 14, 30, 32] : [],
     blaze: [],
     danger: [],
     strike: 0,
@@ -116,13 +127,23 @@ export function maneuver(
       if (!approach.has(step) && !occupied.has(step) && !blocked(board, step))
         approach.set(step, n + 1);
     }
+  const conduct = foes.filter((i) =>
+    board.line!.water.includes(board.positions[i]),
+  );
   const score = (c: number, steps: number) => {
     let best = -Infinity;
     for (const i of foes) {
       const to = board.positions[i];
       const hit = sight(board, c, to, role);
       const value = hit
-        ? 100 + (i === focus ? 42 : 0) + flank(board, c, i) * 0.6
+        ? 100 +
+          (i === focus ? 64 : 0) +
+          flank(board, c, i) * 0.6 +
+          (board.line!.storm.includes(c) &&
+          conduct.length > 1 &&
+          conduct.includes(i)
+            ? 28
+            : 0)
         : -(approach.get(c) ?? 50 + distance(c, to)) * 32;
       best = Math.max(best, value);
     }

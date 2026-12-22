@@ -293,3 +293,30 @@
   color: #ffd05c;
   background: #ffd05c;
 }
+
+.fordGate {
+  background:
+    linear-gradient(90deg, #090e15fa 1%, #0d141bf5 29%, #100e1122 81%),
+    linear-gradient(0deg, #0c1012, transparent 58%),
+    url("/ice.webp") center / cover;
+}
+.fordGate .trialTabs button[aria-pressed="true"] {
+  color: #a1eaff;
+  border-color: #96ebff;
+  box-shadow: 0 10px 15px -13px #40cfff;
+}
+@media (max-width: 550px) {
+  .trialTabs {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .trialTabs button {
+    font-size: 12px;
+    padding: 8px 2px;
+    gap: 4px;
+  }
+  .fordGate {
+    padding-top: clamp(34px, 10vh, 135px);
+    background-position: 66% top;
+  }
+}

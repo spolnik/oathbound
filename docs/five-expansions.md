@@ -25,7 +25,24 @@ Both companies can move three hexes before acting. Reaching an enemy's side ends
 - A chevron points along each unit's facing. Attacking from the side adds 20% damage. Attacking from behind adds 40%.
 - Cover beside a rock reduces ranged damage by 30%. A Guardian or escort directly between shooter and adjacent ally reduces the shot by 35%.
 - Watch gives the same shield as Brace and fires once at 80% of attack when an enemy moves into sight. Gold circles mark watchers. A red exclamation mark warns that the route crosses a watched cell.
-- Holding the marked cell or defeating the marked enemy by the end of round two earns two turns of Attack Up. Starting with round nine, both armies gain another 16% strike damage each round to end drawn-out fights between healers.
+- Holding the marked cell or defeating the marked enemy by the end of round two earns two turns of Attack Up. Cover collapses at the start of round nine. Both armies gain another 16% strike damage each round from that point, so surviving healers cannot stall the battle indefinitely.
+
+### Stormford
+
+Open [Stormford](http://localhost:5180/#ford). The borrowed company has a chance to trigger three reactions in the first round. Select **Move**, send Rowan to **B3** and hold Quick Shot. Both targets in the water should glow. Shoot Osric, follow up with Flamus’s Kindled Arrow on Osric and have Aldric brace. Walk Gareth to E6 and strike Corvin. You can also move Flamus to C4 and fire at the oil on the opposite bank.
+
+| Reaction | Trigger | Result |
+| --- | --- | --- |
+| Storm chain | Strike a wet enemy from a lightning rune or with lightning | 45% of ATK to each other foe in the connected pool |
+| Oil fire | Hit a foe on oil with fire | 55% of ATK to the victim and adjacent foes. The oil burns away |
+| Venom flare | Hit a poisoned foe with fire | Spend existing stacks for 40% of ATK per stack, with half damage to adjacent foes |
+| Shatter | Strike a frozen target with a hammer, a Reaver attack or a taunting bash | 100% of ATK and immediate thaw |
+
+Matching splashes from the same cast count once per victim at their highest power. Different reactions can combine. Shields, interception and immortality still apply. The victim can resist a fresh Burn even when standing on oil that ignites. Ashwing's oil remains part of her locked forecast.
+
+Grand and Epic now use tactical battles at guarded crossings, on the open map and underground, in the Crown Arena, Spiral Tower, adventures and Underkeep. The dragon shrine uses the vault rules. Siege battles, roaming dragons, the guard waves in gear hunts and the three equipment bosses still use their earlier formations. Classic and Wars of Renown keep their existing rules.
+
+Run `node scripts/field-balance.mjs 240` to compare identical seeds, levels, terrain and ungeared companies with and without hex rules. Across 240 paired midwar duels, the average length fell from 39.9 rounds to 15.9. The original formation reached the round limit 233 times. None of the 1,200 tactical encounters timed out. The practice ford was won by Auto on all 240 seeds. It teaches reactions and is easier than a geared rival. These are isolated encounters. A campaign pacing check still needs longer runs with recruits and gear.
 
 ## 30 · Tactical warfare
 

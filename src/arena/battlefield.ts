@@ -524,7 +524,11 @@ export function battlefield(
     const role = tick ? undefined : rigs[actor]?.unit.role;
     const heal = frame.skill?.healing === true || frame.tick === "regen";
     const hit = frame.change.findIndex((v) => (heal ? v > 0 : v < 0));
-    const target = hit === -1 ? (frame.affected[0] ?? Math.max(0, actor)) : hit;
+    const target = frame.reactions?.length
+      ? frame.affected[0]
+      : hit === -1
+        ? (frame.affected[0] ?? Math.max(0, actor))
+        : hit;
     const dragon = role === "Dragon";
     const fly = !!(
       scalar &&

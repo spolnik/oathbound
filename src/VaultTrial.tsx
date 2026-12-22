@@ -1,7 +1,7 @@
 import { ceremonyCue } from "./music";
 import { useState, useEffect } from "react";
-import { ArrowLeft, RotateCcw, Flame, Swords } from "lucide-react";
-import { vaultTrial, fieldTrial } from "./trialParty";
+import { ArrowLeft, RotateCcw, Flame, Swords, Zap } from "lucide-react";
+import { vaultTrial, fieldTrial, fordTrial } from "./trialParty";
 import { Battle } from "./Battle";
 import { Turntable } from "./Hoard";
 import { gearName, makeTreasure, signature, names } from "./game";
@@ -9,13 +9,15 @@ import { Face } from "./ui";
 import "./vault.css";
 
 export function VaultTrial({ leave }: { leave: () => void }) {
-  const [field, choose] = useState(() => location.hash === "#skirmish");
+  const [trial, choose] = useState(() => location.hash.slice(1));
+  const ford = trial === "ford",
+    field = ford || trial === "skirmish";
   const [fight, play] = useState<ReturnType<typeof vaultTrial>>();
   const [auto, toggle] = useState(false);
   const [ended, finish] = useState(false);
   const [prize] = useState(() => makeTreasure("coalheart", 5));
   function start() {
-    play(field ? fieldTrial() : vaultTrial());
+    play(ford ? fordTrial() : field ? fieldTrial() : vaultTrial());
     finish(false);
   }
   useEffect(() => {
@@ -29,8 +31,10 @@ export function VaultTrial({ leave }: { leave: () => void }) {
       <div className="game">
         <Battle
           mode={field ? "Campaign" : "Dragon"}
-          title={field ? "Duel at the ridge" : "Ashwing’s vault"}
-          chapter={field ? 0 : 5}
+          title={
+            ford ? "Stormford" : field ? "Duel at the ridge" : "Ashwing’s vault"
+          }
+          chapter={ford ? 2 : field ? 0 : 5}
           stage={0}
           fight={fight}
           control={{ auto, toggleAuto: () => toggle(!auto) }}
@@ -43,7 +47,15 @@ export function VaultTrial({ leave }: { leave: () => void }) {
     );
   const reward = !field && ended && fight?.won;
   return (
-    <main className={field ? "vaultGate ridgeGate" : "vaultGate"}>
+    <main
+      className={
+        ford
+          ? "vaultGate fordGate"
+          : field
+            ? "vaultGate ridgeGate"
+            : "vaultGate"
+      }
+    >
       <div className="vaultInner">
         {reward && (
           <div className="vaultTreasure">
@@ -55,7 +67,7 @@ export function VaultTrial({ leave }: { leave: () => void }) {
             <button
               aria-pressed={!field}
               onClick={() => {
-                choose(false);
+                choose("ashwing");
                 finish(false);
                 play(undefined);
               }}
@@ -64,9 +76,9 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               Ashwing
             </button>
             <button
-              aria-pressed={field}
+              aria-pressed={field && !ford}
               onClick={() => {
-                choose(true);
+                choose("skirmish");
                 finish(false);
                 play(undefined);
               }}
@@ -74,8 +86,56 @@ export function VaultTrial({ leave }: { leave: () => void }) {
               <Swords size={16} />
               Field duel
             </button>
+            <button
+              aria-pressed={ford}
+              onClick={() => {
+                choose("ford");
+                finish(false);
+                play(undefined);
+              }}
+            >
+              <Zap size={16} />
+              Stormford
+            </button>
           </nav>
-          {field ? (
+          {ford ? (
+            <>
+              <small>Tactical trial · River crossing</small>
+              <h1>
+                {ended
+                  ? fight?.won
+                    ? "The way lies open"
+                    : "Swept away"
+                  : "The storm at the ford"}
+              </h1>
+              <p>
+                Corvin stands frozen on the bank. Osric and his healer are
+                knee-deep in water. Strike before the ambush wears off.
+              </p>
+              <div className="vaultParty">
+                {[0, 1, 2, 17].map((id) => (
+                  <span key={id}>
+                    <Face id={id} />
+                    {names[id]}
+                  </span>
+                ))}
+              </div>
+              <ul>
+                <li>
+                  Move Rowan to a lightning rune and shoot into the water. The
+                  current carries the bolt to other enemies in the same pool.
+                </li>
+                <li>
+                  Fire a burning arrow at Osric to ignite his Poison, or hit the
+                  oil under Corvin and Finn. Both blasts spread one hex.
+                </li>
+                <li>
+                  Shatter a frozen target with Gareth’s axe or Aldric’s Shield
+                  bash for extra damage. The victim thaws immediately.
+                </li>
+              </ul>
+            </>
+          ) : field ? (
             <>
               <small>Tactical trial · High ground</small>
               <h1>
@@ -182,7 +242,13 @@ export function VaultTrial({ leave }: { leave: () => void }) {
           )}
           <button className="primary" onClick={start}>
             {ended ? <RotateCcw size={17} /> : <Swords size={17} />}
-            {ended ? "Fight again" : field ? "Start duel" : "Enter the vault"}
+            {ended
+              ? "Fight again"
+              : ford
+                ? "Cross the ford"
+                : field
+                  ? "Start duel"
+                  : "Enter the vault"}
           </button>
           <button className="link" onClick={leave}>
             <ArrowLeft size={15} /> Main menu
