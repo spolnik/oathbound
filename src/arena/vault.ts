@@ -1,3 +1,4 @@
+import { contestRune } from "./contestRune";
 import * as T from "three";
 import {
   ladders,
@@ -81,6 +82,22 @@ function paint(
               ? "#e7b958aa"
               : "#f0dfc465";
     ctx.stroke();
+    if (v.line?.rune?.cell === c) {
+      ctx.save();
+      ctx.strokeStyle = v.line.rune.color;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 0.04;
+      for (let j = 0; j < 8; j++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.moveTo(-0.11, 0.48);
+        ctx.lineTo(0, 0.68);
+        ctx.lineTo(0.11, 0.48);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (firing.has(c)) {
       ctx.fillStyle = red ? "#971d1766" : "#b9790bb3";
       ctx.fill();
@@ -406,6 +423,7 @@ export function fractureField(
   const root = new T.Group();
   scene.add(root);
   const react = reactionEffects(root, map);
+  let sigil: ReturnType<typeof contestRune> | undefined;
   const parchment = document.createElement("canvas");
   parchment.width = 1536;
   parchment.height = 768;
@@ -567,6 +585,18 @@ export function fractureField(
     root.visible = !!v && !(p < 1 && frame.advancing);
     if (!v) return;
     root.rotation.y = portrait ? Math.PI / 2 : 0;
+    const rune = v.line?.rune;
+    if (rune) {
+      sigil ??= contestRune(root, map);
+      sigil(
+        rune,
+        frame.capture,
+        t,
+        after,
+        scalar,
+        v.positions.includes(rune.cell),
+      );
+    }
     if (walls && v.wall) {
       const { gate } = walls;
       walls.animate(t * scalar, portrait);

@@ -89,8 +89,13 @@ export function VaultBoard({
                 : oil
                   ? "Oil · ignites on contact"
                   : "";
+        const rune = board.line?.rune;
+        const objective = rune?.cell === cell;
         const label = [
           hexName(cell),
+          objective
+            ? rune.name + " rune · Hold at end of round " + rune.round
+            : "",
           board.wall
             ? cell === gateHex
               ? board.wall.closed
@@ -155,6 +160,7 @@ export function VaultBoard({
             className="hexTarget"
             data-ride={ride ? (charge ? "danger" : "allied") : undefined}
             data-cell={cell}
+            data-rune={objective ? rune.name : undefined}
             data-wall={
               board.wall && ramparts.includes(cell)
                 ? ladders.includes(cell)

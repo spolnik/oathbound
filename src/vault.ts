@@ -21,6 +21,7 @@ export const neighbors = hexes.map((c) =>
 export const roost = 25;
 export const ridges = [2, 38, 11, 29];
 export type BattleLine = {
+  rune?: import("./contests").Rune;
   facing: number[];
   watching: boolean[];
   heights: number[];

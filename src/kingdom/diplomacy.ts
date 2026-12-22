@@ -164,11 +164,24 @@ export function pressClaim(
     seats.some((at) => !protectedSite(w, 1, at))
   )
     return;
-  for (const at of seats) {
+  challengeBorder(w, seats, note, true);
+}
+
+// A blocked frontier is grounds to challenge a neutral court. Only the
+// Emerald throne dispute can also break an established alliance.
+export function challengeBorder(
+  w: World,
+  sites: number[],
+  note: (text: string) => void,
+  breakAlliance = false,
+) {
+  if (!w.council) return;
+  for (const at of sites) {
     const k = flag(w, at);
     if (k === undefined) continue;
     const treaty = pact(w, 1, k);
     if (
+      (!breakAlliance && treaty.status === "Alliance") ||
       treaty.status === "Truce" ||
       treaty.status === "War" ||
       w.day < treaty.since + 7
@@ -185,7 +198,7 @@ export function pressClaim(
         w.map[at].name +
         ".",
     );
-    return;
+    return true;
   }
 }
 // A losing story rival may buy a ceasefire from another computer ruler.

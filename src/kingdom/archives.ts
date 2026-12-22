@@ -15,7 +15,7 @@ import { validEmerald } from "./emerald";
 import { validWinter } from "./winter";
 import { createBells } from "./blackwood";
 import { chapters, names } from "../game";
-import { boardFor, travel } from "./land";
+import { boardFor, isTravelPoint } from "./land";
 import { navigation, type World, type Chronicle } from "./world";
 
 export type Bookmark = NonNullable<Chronicle["archives"]>[number];
@@ -84,11 +84,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   const b = boardFor(w);
-  const valid = (id: number) =>
-    Number.isInteger(id) &&
-    id >= 0 &&
-    b.ids[b.at(id)] === id &&
-    !!travel[b.surface[b.at(id)]];
+  const valid = (id: number) => isTravelPoint(b, id);
   if (
     !Array.isArray(w.map) ||
     w.map.length !== b.map.length ||

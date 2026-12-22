@@ -1,4 +1,4 @@
-import { pressClaim, pact } from "../src/kingdom/diplomacy";
+import { challengeBorder, pressClaim, pact } from "../src/kingdom/diplomacy";
 import { test, expect } from "vitest";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import {
@@ -17,11 +17,12 @@ import {
   rivalResponse,
 } from "../src/kingdom/crises";
 import { validDuels, rematchOrders } from "../src/kingdom/feuds";
-import { randomFor } from "../src/kingdom/land";
+import { randomFor, boardFor, isTravelPoint } from "../src/kingdom/land";
 import {
   makeBattle,
   settle,
   battleTitle,
+  locationName,
   foes,
   type World,
 } from "../src/kingdom/world";
@@ -155,6 +156,22 @@ test("a rematch remembers the captains and the actual items lost", async () => {
   expect(next.duels![0].spoils.some((g) => g.id === helm.id)).toBe(true);
 });
 
+test("a blocked frontier only challenges an established neutral court", () => {
+  const w = newCampaign(1, "epic", false, "Irongate");
+  w.day = 90;
+  const id = w.marches!.sites[0];
+  w.map[id].owner = 2;
+  const press = () => challengeBorder(w, [id], () => {});
+  for (const status of ["Truce", "Alliance", "Neutral"] as const) {
+    w.council!.pacts["1-2"] = { status, since: status === "Neutral" ? 84 : 12 };
+    expect(press()).toBeFalsy();
+    expect(pact(w, 1, 2).status).toBe(status);
+  }
+  w.day++;
+  expect(press()).toBe(true);
+  expect(pact(w, 1, 2).status).toBe("War");
+});
+
 test("a faction holding both western passes can be challenged after allied protection expires", () => {
   const w = newCampaign(3, "grand", false, "NewMoon");
   w.day = 90;
@@ -172,3 +189,45 @@ test("a faction holding both western passes can be challenged after allied prote
   press();
   expect(pact(w, 1, 2).status).toBe("Truce");
 });
+
+for (const size of ["grand", "epic"] as const)
+  for (const place of ["road", "extra"] as const)
+    test(
+      size + " field feud on a " + place + " resumes at the same map cell",
+      async () => {
+        const w = newCampaign(0, size, false, "Irongate");
+        const b = boardFor(w);
+        const at = Array.from(b.ids).find(
+          (id) =>
+            id >= w.map.length &&
+            isTravelPoint(b, id) &&
+            b.extras.has(id) === (place === "extra"),
+        )!;
+        expect(at).toBeGreaterThanOrEqual(w.map.length);
+        expect(w.map[at]).toBeUndefined();
+        for (const lord of w.sides.slice(0, 2)) lord.position = at;
+        w.pending = { type: "field", at, attacker: 0 };
+        const name = locationName(w, at);
+        expect(name).toBeTruthy();
+        expect(battleTitle(w, w.pending)).toContain(name);
+        const fight = makeBattle(w, w.pending, randomFor(33));
+        while (fight.turn) fight.advance();
+        settle(w, fight);
+        const copy = await resume(w);
+        expect(copy.duels?.[0].at).toBe(at);
+        expect(
+          copy.renown![copy.duels![0].victor].reports.some((text) =>
+            text.includes(" at " + name),
+          ),
+        ).toBe(true);
+        for (const bad of [
+          -1,
+          0.5,
+          w.map.length + b.ids.length,
+          b.at(0) + w.map.length,
+        ]) {
+          copy.duels![0].at = bad;
+          expect(validDuels(copy)).toBe(false);
+        }
+      },
+    );

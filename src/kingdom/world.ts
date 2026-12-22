@@ -11,6 +11,7 @@ import {
   resolveCrisis,
   rivalResponse,
 } from "./crises";
+import { towerStrength } from "../contests";
 import { type Duel, duelLog, rememberDuel, rematchOrders } from "./feuds";
 import {
   banners,
@@ -272,6 +273,7 @@ import {
   alliedRoad,
   protectedSite,
   pressClaim,
+  challengeBorder,
   hostile,
   flag,
   foreignAid,
@@ -1518,6 +1520,7 @@ export function makeBattle(
       tactics.terrain = "Battlements";
       tactics.opponent = enemy.formation;
     }
+    if (enemy.rune) tactics.terrain = enemy.rune.terrain;
     // The tenth-floor mage shapes the battlefield to its own advantage.
     if (w.grand && t.venue === 0) {
       if (enemy.foes.includes(63)) tactics.terrain = "River crossing";
@@ -1527,7 +1530,9 @@ export function makeBattle(
       t.venue === 1
         ? 1.27 - t.step * 0.005
         : t.venue === 0
-          ? 0.73 + t.step * 0.002
+          ? w.grand
+            ? towerStrength(t.step)
+            : 0.73 + t.step * 0.002
           : t.venue === 8
             ? 1
             : 0.86;
@@ -3462,6 +3467,30 @@ export function rallyWest(w: World) {
   return recalled ? wing.id : undefined;
 }
 
+// Don't trap a late-game army behind neutral sentries forever. Give the
+// courts two weeks after the final border opens and check every other keep.
+function contestBlockade(w: World, nav: ReturnType<typeof navigation>) {
+  const opened = w.renown?.[1].opened[4];
+  if (
+    !w.marches ||
+    !opened ||
+    w.day < opened + 14 ||
+    !ready(w, 1) ||
+    keepCount(w, 1) >= 4 ||
+    !hostile(w, 0, 1)
+  )
+    return;
+  const borders: number[] = [];
+  for (const id of [home[0], ...w.marches.sites]) {
+    if (w.map[id].owner === 1) continue;
+    if (nav.plan(id)) return;
+    const next = approach(w, nav, id, 1);
+    if (next && next.kind !== "border") return;
+    if (next && nav.sites.has(next.at)) borders.push(next.at);
+  }
+  return challengeBorder(w, borders, (t) => note(w, t));
+}
+
 export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
   if (w.depths?.party) return;
   if (w.winner !== undefined || w.pending) return;
@@ -3583,7 +3612,9 @@ export function* turnSteps(w: World, trace?: number[]): Generator<TurnStep> {
     return;
   }
   const watch = rallyWest(w);
-  const target = rivalTarget(w, navigation(w, 1))?.at ?? p.position;
+  let nav = navigation(w, 1);
+  if (contestBlockade(w, nav)) nav = navigation(w, 1);
+  const target = rivalTarget(w, nav)?.at ?? p.position;
   w.rivalQueue = councilOfWar(w, target, watch);
   yield* continueRival(w, trace);
 }

@@ -1,3 +1,4 @@
+import { rotateRune, type Rune } from "./contests";
 import {
   deployRiders,
   strength,
@@ -131,6 +132,7 @@ export type Siege = {
   towerDamage?: number;
 };
 export type Frame = {
+  capture?: Rune;
   riders?: Riders[];
   ride?: Ride;
   braced?: number[];
@@ -179,6 +181,7 @@ export type FieldOrder = {
   turns: number;
 };
 export type Field = {
+  rune?: Rune;
   drake?: { name: string; black: boolean };
   hunt?: boolean;
   skirmish?: boolean;
@@ -389,6 +392,10 @@ export function createBattle(
           )
         : skirmish(deployment)
       : undefined;
+  if (line && field?.rune) {
+    line.line.rune = field.rune;
+    delete line.line.objective;
+  }
   const canHit = (i: number, j: number, cell = line?.positions[i]) =>
     !line || sight(line, cell!, line.positions[j], roles[ids[i]]);
   function reachable(i: number, foes: number[]) {
@@ -742,7 +749,10 @@ export function createBattle(
           }
         : {}),
       ...(deployment
-        ? { slots: deployment.slots.slice(), goal: { ...deployment.goal } }
+        ? {
+            slots: deployment.slots.slice(),
+            ...(line?.line.rune ? {} : { goal: { ...deployment.goal } }),
+          }
         : {}),
       ...(siege ? { siege: { ...siege } } : {}),
       wave,
@@ -1647,7 +1657,37 @@ export function createBattle(
     );
     aftermath();
   }
+  function pulseRune() {
+    const rune = line?.line.rune;
+    if (!rune || !line || round !== rune.round) return;
+    const occupant = line.positions.indexOf(rune.cell);
+    const holder = hp[occupant] && !has(occupant, "freeze") ? occupant : -1;
+    // The Tower powers its sentries unless the climbers seize the rune.
+    // Arena patrons only favour an actual occupant.
+    const source = holder >= 0 ? holder : rune.tower ? living(false)[0] : -1;
+    const targets = source >= 0 ? living(source < 4) : [];
+    for (const i of targets) {
+      if (rune.effect === "shield") protect(source, i, 20, 2);
+      else addStatus(i, source, rune.effect, 2);
+    }
+    line.line.rune = rotateRune(rune, line, hp);
+    const result =
+      source < 0
+        ? "Unclaimed"
+        : (source < 4 ? "Allies" : "Enemies") +
+          " · " +
+          effects[rune.effect][0] +
+          " for 2 turns";
+    record(
+      -1,
+      rune.name + " rune · " + result,
+      hp.map(() => 0),
+      targets,
+      { capture: rune, tick: "passive" },
+    );
+  }
   function checkGoal(end = false) {
+    if (line?.line.rune) return;
     if (!deployment || deployment.goal.status !== "Open") return;
     const { goal, slots } = deployment;
     const survivors = living(true);
@@ -2085,6 +2125,7 @@ export function createBattle(
         if (!living(false).length || !living(true).length)
           return !!living(true).length;
       }
+      pulseRune();
       if (round === 2) checkGoal(true);
     }
     // Kingdoms always presents the player's army on the left, even when

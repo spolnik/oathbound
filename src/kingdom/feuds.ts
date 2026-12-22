@@ -1,4 +1,5 @@
-import type { World } from "./world";
+import { locationName, type World } from "./world";
+import { boardFor, isTravelPoint } from "./land";
 import type { Side } from "./realms";
 import { report } from "./renown";
 import { gearName, names, equip, canEquip, type Gear } from "../game";
@@ -56,7 +57,7 @@ export function rememberDuel(
       (vendetta ? " took revenge on " : " routed ") +
       names[loser] +
       " at " +
-      w.map[at].name +
+      locationName(w, at) +
       (taken.length ? " · " + taken.length + " trophies" : ""),
   );
 }
@@ -99,8 +100,7 @@ export function validDuels(w: World) {
           Number.isInteger(d.day) &&
           d.day >= 1 &&
           d.day <= w.day &&
-          Number.isInteger(d.at) &&
-          w.map[d.at] &&
+          isTravelPoint(boardFor(w), d.at) &&
           [0, 1].includes(d.victor) &&
           Array.isArray(d.captains) &&
           d.captains.length === 2 &&

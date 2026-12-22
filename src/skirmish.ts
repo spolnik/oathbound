@@ -218,6 +218,7 @@ export function maneuver(
       (c % 9 === incoming ? 36 : 0) -
       steps * 3 +
       (c % 9 === relief ? 36 : 0) +
+      (board.line!.rune?.cell === c ? 52 : 0) +
       (board.line!.heights.includes(c) ? 12 : 0) +
       (cover(board, c) ? 4 : 0)
     );

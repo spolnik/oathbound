@@ -1,0 +1,42 @@
+# Tactical campaign checks
+
+## The Tower and Arena
+
+In Grand and Epic, stand on the glowing rune at the end of rounds 2, 5, 8 and so on. The whole company gains its effect for two turns. A frozen or fallen knight cannot claim it. If nobody qualifies, Tower guards get the effect and Arena challengers get nothing. The rune then crosses to the other flank. Tap **Take** followed by the cell name in the banner, or tap the marked cell directly while moving. This spends movement and leaves the action available.
+
+| Tower floors | Rune | Benefit |
+| --- | --- | --- |
+| 1–20 | Tide | Defense Up |
+| 21–40 | Flame | Attack Up |
+| 41–60 | Rime | Shield worth 20% of maximum health |
+| 61–80 | Thorn | Crit Up |
+| 81–100 | Star | Speed Up |
+
+Arena challengers choose the rune by fighting style. The Tower keeps its opening strength through floor ten, rises gently through thirty and asks for stronger gear in the upper halls. The later guardian floors receive an extra boost.
+
+## Ladder check
+
+Run `node scripts/tactical-ladders.mjs`. Each fight starts independently with the starting party given XP for the listed level. This deliberately leaves out the gear accumulated on the climb. All six chapters contribute 100 Tower floors and 100 Arena positions at each map size. The same seed gives identical ladder outcomes at the two sizes. Every encounter had a board and every checked frame had distinct positions on legal ground. No fights ended in a hold.
+
+| Encounters across both sizes | Before, wins | After, wins |
+| --- | ---: | ---: |
+| Ordinary Tower | 1,062 / 1,080 | 620 / 1,080 |
+| Mage floors | 114 / 120 | 54 / 120 |
+| Arena | 456 / 1,200 | 440 / 1,200 |
+
+## Paired wars
+
+Run `npx vitest run scripts/tactical-war.test.ts --reporter=verbose`. Each chapter uses Irongate and the same initial random seed for both arms. One run disables tactical combat for all participants in the test harness. The other uses the shipping rules. The two runs diverge as they use random rolls and make different decisions. The scripted west favors repeatable adventures and sieges, ignores some alternate win conditions and uses Auto in combat. Each row represents six wars.
+
+| Map | Combat | West wins | Days | Battles | Rounds per fight | Holds |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Grand | Conventional | 1 | 63–104 | 6,507 | 4.37 | 38 |
+| Grand | Tactical | 2 | 90–98 | 6,719 | 5.42 | 0 |
+| Epic | Conventional | 2 | 73–106 | 7,060 | 3.95 | 12 |
+| Epic | Tactical | 2 | 89–120 | 7,768 | 5.41 | 0 |
+
+All 14,487 tactical encounters had a board. The western party won 1,175 of 1,250 Tower attempts while progressing and equipping loot. Before the changes it won all 1,174 attempts. Auto chose relief just five times, all on Grand. Review its tradeoff against charging in wounded companies.
+
+The Epic Blackwood run had previously stayed open beyond day 240. After two weeks with the last region open, a siege-ready rival cut off from the capital and every remaining keep can challenge a neutral court on the route. This preserves existing alliances, recent agreements and active truces. The same run ended on day 118. Field duels now also survive settlement and saving on ordinary roads and extra exploration sites.
+
+These are regression checks on a single map seed. Test other seeds, alternate victory paths, late-gear difficulty and actual time to complete a campaign with players before drawing balance conclusions.

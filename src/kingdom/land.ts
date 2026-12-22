@@ -489,6 +489,14 @@ function build(
   };
 }
 export type Land = ReturnType<typeof build>;
+export function isTravelPoint(b: Land, id: number) {
+  return (
+    Number.isInteger(id) &&
+    id >= 0 &&
+    b.ids[b.at(id)] === id &&
+    !!travel[b.surface[b.at(id)]]
+  );
+}
 const cache = new Map<string, Land>();
 function linked(b: Land) {
   const seen = new Set([b.points[home[0]]]);

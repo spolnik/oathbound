@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Crown, MapPin, ScrollText, Swords } from "lucide-react";
 import { Window } from "./RenownPanel";
-import type { World } from "./world";
+import { locationName, type World } from "./world";
 import {
   crises,
   canSaveByDecision,
@@ -45,7 +45,8 @@ export function Reckoning({ w, d }: { w: World; d: Duel }) {
           {names[them]} · Lv {knightLevel(save, them)} vs {names[us]}
         </strong>
         <p>
-          Day {d.day} · {w.map[d.at].name} · {names[d.captains[d.victor]]} took{" "}
+          Day {d.day} · {locationName(w, d.at)} · {names[d.captains[d.victor]]}{" "}
+          took{" "}
           {d.spoils.length
             ? d.spoils.map((g) => g.name).join(", ")
             : "no spoils"}

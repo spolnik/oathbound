@@ -2,6 +2,7 @@ import { banners } from "./lostBanners";
 import { InspectHeirloom } from "../Hoard";
 import { adventure, inherited, type Adventure } from "./campaignStories";
 import { heirloomIndex } from "./heirlooms";
+import { runeOrder } from "../contests";
 import { effects } from "../status";
 import { inscriptions } from "./treasure";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -619,6 +620,20 @@ function Venue({
               </p>
             )}
           </>
+        )}
+        {seen && enemy?.rune && (
+          <div className="rnRune" style={{ borderColor: enemy.rune.color }}>
+            <strong style={{ color: enemy.rune.color }}>
+              ✧ {enemy.rune.name} rune · {effects[enemy.rune.effect][0]}
+            </strong>
+            <p>
+              {runeOrder(enemy.rune)} to give your company the bonus for two
+              turns. The rune moves every three rounds.{" "}
+              {arena
+                ? "Either company can claim it."
+                : "If you miss it, the Tower guards gain the bonus."}
+            </p>
+          </div>
         )}
         {arena && seen && (
           <details className="rnHistory">

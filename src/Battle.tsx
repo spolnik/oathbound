@@ -1,3 +1,4 @@
+import { runeOrder } from "./contests";
 import { RidersPanel, RidersOrder } from "./RidersPanel";
 import { openLane } from "./cavalry";
 import { reactions } from "./reactions";
@@ -289,6 +290,8 @@ export function Battle({
   const clock = useRef({ step, p: step === fight.openingStep ? 1 : 0, t: 0 });
   const state = frames[resolved],
     frame = frames[step];
+  const rune = state.vault?.line?.rune;
+  const holder = rune ? state.vault!.positions.indexOf(rune.cell) : -1;
   const guides = ids.map((_, i) =>
     turn && state.vault && inspectable(i)
       ? attackGuide(state.vault, turn, roles[ids[turn.actor]], skillIndex, i)
@@ -812,6 +815,33 @@ export function Battle({
             : (state.warning ?? fight.route.areas[frame.wave - 1])}
           {(!frame.advancing || turn) && state.furnace && (
             <VentGauge furnace={state.furnace} />
+          )}
+        </div>
+      ) : rune ? (
+        <div
+          className="prophecy runeOrder"
+          role="status"
+          style={{ borderColor: rune.color }}
+        >
+          <strong style={{ color: rune.color }}>✧ {runeOrder(rune)}</strong>
+          <span>{labels[rune.effect][0]} · 2 turns</span>
+          {turn?.moves?.includes(rune.cell) ? (
+            <button
+              type="button"
+              disabled={paused}
+              aria-label={
+                "Move " + nameAt(turn.actor) + " to rune " + hexName(rune.cell)
+              }
+              onClick={() => commitOrder({ walk: rune.cell })}
+            >
+              Take {hexName(rune.cell)}
+            </button>
+          ) : holder >= 0 &&
+            state.hp[holder] &&
+            !state.statuses[holder].some((s) => s.kind === "freeze") ? (
+            <b data-ally={holder < 4}>{holder < 4 ? "Allied" : "Enemy"}</b>
+          ) : (
+            <b data-ally={false}>{rune.tower ? "Guards" : "Open"}</b>
           )}
         </div>
       ) : state.vault?.line && state.goal ? (

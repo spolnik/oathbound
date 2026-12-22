@@ -14,6 +14,8 @@ export function groundName(
 ) {
   if (fight.frames[0].siege || (fight.mode === "Tower" && fight.venue !== 0))
     return;
+  const rune = fight.frames[0].vault?.line?.rune;
+  if (rune && !rune.tower) return rune.surface;
   if (fight.mode === "Dragon") return fight.hard ? "obsidian" : "ashwing";
   return scenery[chapter];
 }
