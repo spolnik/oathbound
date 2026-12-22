@@ -465,6 +465,7 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 ### [Visual quality and loading](docs/visual-quality.md)
 
 - [ ] Review all eleven visual systems in motion on desktop, phone, reduced motion and Performance. Compare the same camera and seed. For 3D changes track entry time, p95 frame interval, draw calls, triangles and memory. Repeat the valley and Ashwing profiles and check for visible regressions.
+- [ ] Follow the [seven 3D upgrades](docs/visual-quality.md#next-3d-upgrades) in Ashwing’s party. Start with overhead model detail and compression, then compare body rigs, motion and lighting in playable battles.
 - [ ] Extend the Blender pilot through all six animation checks, from skeletons to class-specific stances. Inspect each class, weapon and body type before wider rollout.
 - [ ] Measure the six asset improvements from cold download through repeat battles. Check skinning, compressed geometry, texture fidelity, memory and fallback behavior.
 - [ ] Profile further [Epic entry](docs/visual-quality.md#direct-3d-campaign-entry) improvements in viewport painting, rider initialization and the first shader compilation. Check cold entry over slow connections. Measure sustained GPU load and transparent overdraw on physical phones. Test recovery on hardware. Investigate the remaining 100 ms gaps and evaluate distance-based hair, fur and facial detail on the tactical board. Protect close views and hair silhouettes. Keep WebGPU opt-in pending performance tests on a wider range of devices.

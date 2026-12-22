@@ -2,6 +2,24 @@
 
 Use [the roadmap](../ROADMAP.md#in-progress) for the five expansions and nine player-facing playtests. These checks cover all requested visual, animation and asset work. A pilot is limited to the named scene or character. Existing systems still need the review in the last column.
 
+## Next 3D upgrades
+
+Use Ashwing’s party as the first comparison. The four heroes cover melee, ranged and support actions. The dragon needs a separate rig. Keep the same camera, gear, rolls and speed for both versions. The following order keeps the animation and asset work connected to a fight players can repeat.
+
+| Step | System | Current evidence | First deliverable and check |
+| --- | --- | --- | --- |
+| 1 | Character levels of detail | No character LODs in the 68 files | Reduce hidden or tiny detail on the overhead board. Keep the full face, hairline, hands, weapons and equipment in close views. Compare triangle and draw counts while zooming and check for visible jumps. |
+| 2 | Meshopt | Aldric only | Start with Rowan, Gareth and Elara. Compare compressed bytes, time to the first order and repeat loads. Inspect faces, fingers and armor from all sides. |
+| 3 | KTX2 textures | No character KTX2 textures | Test one cloth texture and one face separately. Record decoded GPU memory, first load and visible changes in skin, trim and transparency. Keep local fallback textures for unsupported devices. |
+| 4 | Skeletal animation | Aldric’s cloak has the only embedded skin | Rig Aldric’s body and preserve weapon, shield and interchangeable equipment anchors. Check planted feet, elbows, knees and grips. |
+| 5 | Authored clips | Five clips on Aldric, including three for the cloak | Build guard, stride, impact and recovery for Aldric. Use Rowan’s bow draw and release to test a second weapon style. Check timing against the simulated hit at 1× and 4×. |
+| 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
+| 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
+
+Run `node scripts/roster-audit.mjs` to recheck the files. At `3739b06` the 68 character models total 556,762,360 bytes. The vault models for Aldric, Rowan, Gareth, Elara and Ashwing (files 0, 1, 2, 3 and 16) account for 43,539,540 bytes, including 11,010,046 bytes across their embedded image buffer views. Those are file sizes. Measure actual downloads, texture allocations and rendered triangles separately.
+
+For every step, compare time to first order, frame intervals at the 95th percentile, gaps above 50 ms, memory and recovery on the same hardware. Check both graphics presets in [the battle timing tests](#tactical-frame-timing). Keep a separate physical phone result. A narrow desktop window only checks layout and browser behavior.
+
 ## Rendering
 
 [Preview hoard](http://localhost:5180/#ashwing) tests the new renderer on a real reward. Balanced and Cinematic load it on demand for the treasure viewer. The metal uses surface grain and a moving band of light. Behind it are a procedural seal, layered mist and 182 or 364 instanced embers. A bloom pass softens bright reflections. The same shaders can use the Three.js WebGL 2 backend. Performance uses the classic renderer. A lost device retries on a fresh WebGL canvas and a failed model keeps the illustration. The sample in Graphics settings stays on the classic renderer.
