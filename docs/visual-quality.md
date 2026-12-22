@@ -367,3 +367,5 @@ The board packer now includes the four-bone cloak fabric and gold trim. It expan
 | Gareth | 7,987,296 | 8,064,468 | 183,946 | 184,442 | 300,044 |
 
 Together these three GLBs cost 158,612 additional bytes and submit 37,345 fewer triangles per overhead pass. Rowan’s external texture files are unchanged. Gareth’s new sleeves add 512 triangles in full detail.
+
+Two local WebGPU Ashwing replays in desktop Edge on Balanced at 1366 × 840, seed 0 and 4×, reached first order in 4.316 s and 3.504 s. Both recorded 16.8 ms p95, 763 mean draws and 38.9 MiB peak tracked buffers. Mean submitted triangles fell from 1,783,382 to 1,708,169 and 1,707,389. The longest gaps were 50.2 ms and 49.9 ms. The 390 × 844 Performance run in desktop Edge recorded 3.112 s to first order, 16.8 ms p95 and one 83.4 ms gap. All three ran without new pipelines during Auto. Entry time and occasional stalls still need attention, including on physical phones.
