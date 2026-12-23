@@ -465,6 +465,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+**Local development only.** Hold pushes to `main`, Vercel deployments and any other deployment triggers until all five expansions are finished. Continue reviewing on 5181 and refreshing 5180 with tested milestones. The last push before the hold was `e0bd963`.
+
 ### Quality playtests
 
 These are the player’s starting scores. The goal is 10 in each category. Record observed decisions and blockers from unassisted play before rescoring. Simulation outcomes alone cannot establish enjoyment or human win rates.
@@ -521,7 +523,8 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 - [x] 3 · **[Company archers](docs/visual-quality.md#company-archers)** · Finn, Isolde and Flamus have individual stances, releases, landings and cloak motion. Checked the turntables, equipment swaps, four archer replays, Gallery attacks and damaged texture recovery ([c8013c0](https://github.com/spolnik/oathbound/commit/c8013c0)).
 - [x] 3 · **[The original company](docs/visual-quality.md#the-original-company)** · Completed all 19 original characters with Osric, Imani, Corvin, Darius, Seraph and Malrec. Checked 47 new clips, fitted staff lights, shield and axe contact, reduced-motion framing, 4× replay and all 68 delivered files ([4b71ef9](https://github.com/spolnik/oathbound/commit/4b71ef9)).
 - [x] 3 · **[Bows of Lethwyn](docs/visual-quality.md#elven-archers)** · Lethiel, Faelar, Vaelis and Aelthorn have 28 new body and cloth actions. Checked planted feet, arrow contact, original and fitted bows, camera clearance, turntables, battle rewinds and desktop and touch Gallery previews ([955aa3a](https://github.com/spolnik/oathbound/commit/955aa3a)).
-- [ ] 3 · **Skeletal animation** · 28 of 68 characters have authored rigs and 205 clips. Carry the remaining 40 through class-specific poses, attack, movement, recovery, accessories and visual review in battle and gallery.
+- [x] 3 · [Elven court](docs/visual-quality.md#elven-court) · Finish the nine remaining elves and their 70 clips. Check guard, attack and recovery in Blender, Gallery and three courtyard rehearsals. Local build passed 1,174 tests, 90 built-model checks and four Gallery passes through all 13 elves (local commit `07a88d6`).
+- [ ] 3 · **Skeletal animation** · 37 of 68 characters have authored rigs and 275 clips. Carry the remaining 31 through class-specific poses, attack, movement, recovery, accessories and visual review in battle and gallery.
 - [x] 4 · **Steady status transitions** · Kept the viewport height stable when a two-line skill name changes to a one-line damage tick. Verified 4× Mage combat, tracking the canvas and moving health bars ([3c4457a](https://github.com/spolnik/oathbound/commit/3c4457a)).
 - [x] 4 · **[Battlefield readability](docs/visual-quality.md#readable-battle-overlays)** · Small attack stars, gold on safe selection, red danger, separate health, effects and impacts. No overlap detected in 1,085 sampled frames at 1× and 4×. Verified manual targeting, Auto, the WebGPU inferno and rematch at desktop and narrow widths across the checks ([ccf9913](https://github.com/spolnik/oathbound/commit/ccf9913)).
 - [ ] 4 · **Silhouettes** · Improve team and class recognition at normal distance. Check recognition without the portrait strips, including six enemies, night scenes, bright spells and narrow layouts.

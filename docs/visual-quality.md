@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 319,981,604 bytes](#elven-archers) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [30 BC7 maps](#elven-archers) across 28 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company) and [four elven archers](#elven-archers) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the remaining elven infantry, including shield reach and grip clearance. |
-| 5 | Authored clips | 205 clips across 28 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
+| 2 | Meshopt | [68 built files, 315,372,988 bytes](#elven-court) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [39 BC7 maps](#elven-court) across 37 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company) [four elven archers](#elven-archers) and [nine elven courtiers](#elven-court) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the remaining dwarves, including their lower stance, beard clearance and weapon reach. |
+| 5 | Authored clips | 275 clips across 37 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -870,3 +870,15 @@ Same Edge setup and camera as the first farm comparison. Each row compares the p
 | IV | 176 → 174 | 652058 → 652242 |
 | V | 167 → 167 | 553555 → 554203 |
 | VI | 179 → 179 | 558884 → 559596 |
+
+On desktop Edge at 1366 × 818, compared the previous and current countryside modules in the same local game. Flew a moving camera through the home approaches in Ironhold, Starfall and Emberfen, alternating the old and new builds in the order old, new, new, old. After ten warm-up intervals per pass, the 840 animation frame intervals per version had a median of 16.7 ms and p95 of 16.8 ms in both versions. The longest interval was 16.9 ms before and 17.0 ms after. This check measures browser animation callbacks in short runs on this desktop. It cannot establish GPU headroom or sustained performance on a phone.
+
+### Elven court
+
+The nine remaining elves have separate body and mantle rigs. Four carry shields, three cast from a staff or wand and two wield a single axe. The four archers retain their bows. This adds 70 authored clips across the nine characters. Rigid weapons follow the hands. The cape ornaments bend with the folds. See the [turntable notes](model-review.md#elven-court) for individual checks.
+
+Run the game on 5181 and open [Elm Guard](http://localhost:5181/scripts/courtyard.html?court=elm), [Sun Court](http://localhost:5181/scripts/courtyard.html?court=sun) and [Archers](http://localhost:5181/scripts/courtyard.html?elves). Rewind to contact, compare at different speeds and check the same poses in the Gallery. The model tests sample each axe skill at 101 points and reject abrupt changes in shaft direction. Keep the elbow extension small so Sylra can bring the axe down without snapping her wrist. The spell origins use each crystal’s height above the grip. Group heals and single-target casts have different spread checks.
+
+The local build includes 72 skins and 275 animation clips in 37 of the 68 characters. The 68 Meshopt GLBs occupy 315,372,988 bytes and the 39 KTX2 maps occupy another 22,211,760 bytes. The overhead meshes use 9,385,886 of 16,705,458 triangles across the roster. All 90 model tests passed against the built files.
+
+On desktop Edge, four passes through all 13 elves in Gallery battle stance loaded the Blender canvas 52 times with no page errors. After forced collections, V8 backing storage was 69.7 MiB at the end of each pass. Heap use rose from 19.0 to 19.8 MiB over four passes and fell to 17.4 MiB on returning to artwork. This short run measures browser memory, excluding GPU allocations. Physical device and long-session checks remain open.

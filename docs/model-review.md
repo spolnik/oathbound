@@ -303,3 +303,17 @@ Reopened all four packed scenes in Blender, each with two armatures and seven ac
 - Faelar (24) opens his elbow up and out. Check the amber arrow beneath the temple and the outside shoulder at release. The locks remain rigid.
 - Vaelis (27) holds the bow high and follows the blue arrow. Leave space above the top limb in the full-length stance.
 - Aelthorn (50) leans into the draw and pulls the elbow back past the ear. Compare his red fletching and forward silhouette with Vaelis at board distance. The two pale braids still look similar from behind.
+
+### Elven court
+
+Reviewed the full turntables, including both face profiles and the backs of the cloaks, and reopened the nine packed scenes in Blender. Run `npm run turntable -- 20 21 22 23 25 26 28 49 51` and the [court rehearsals](visual-quality.md#elven-court) after a rebuild. The new motions use the existing faces. Hair still follows the head and the fingers hold a fixed grip.
+
+- Oryn (20) steps from behind the elm shield for a low cut. Watch the sword tip clear the rim.
+- Nimue (21) lifts the lotus from her hip and opens the free hand. Check the light against the crystal from the side.
+- Talan (22) brings the crescent axe up close, then settles over his leading leg. Check the shaft against his cheek in profile.
+- Eirwen (23) turns the mirror shield out before the answering stroke. Check that the shoulder clears the collar.
+- Sylra (25) feints above the shoulder. Scrub the approach to impact to catch a sudden turn of the axe handle against the forearm.
+- Ithil (26) reaches forward and draws the staff back. Check the light follows the tip through the return.
+- Caladren (28) raises the blade before striking down. Check the space between the hilt and the head.
+- Naeris (49) snaps the wand forward and draws the other arm inward. Check her spell origin from both sides.
+- King Aurelion (51) sweeps the blade across his body with the crown held level. Watch the laurel and crystal on the rear cloak in both camera modes.
