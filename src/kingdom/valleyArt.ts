@@ -10,6 +10,7 @@ import {
 } from "./valleyGround";
 import { estateYard, extractionSite } from "./estateYard";
 import { dragonGate, furnace } from "./dragonGate";
+import { farmstead } from "./farmstead";
 import { rivalCitadel } from "./rivalCitadel";
 import { landmark } from "./valleyBuildings";
 import {
@@ -468,6 +469,7 @@ function hills(
   earth.material.onBeforeCompile = (shader) => {
     shader.uniforms.daylight = daylight;
     shader.uniforms.winter = { value: snow ? 1 : 0 };
+    shader.uniforms.province = { value: b.chapter };
     shader.vertexShader =
       "attribute vec4 countryData; varying vec4 country;\n" +
       shader.vertexShader.replace(
@@ -476,7 +478,7 @@ function hills(
       );
     shader.fragmentShader =
       veilShader +
-      "uniform float daylight, winter; varying vec4 country;\n" +
+      "uniform float daylight, winter, province; varying vec4 country;\n" +
       shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -1091,51 +1093,30 @@ export function landmarks(
       );
       place("spire", a, y + h * 1.78, d, 0.052, 0.18, 0.052, 0xecc271);
     };
-    const house = (a: number, d: number, h: number) => {
-      place("block", a, y + h * 0.34, d, h * 1.34, h * 0.94, h, 0xd1ae79);
-      place("roof", a, y + h * 1.14, d, h * 1.61, h * 0.8, h * 1.36, roof);
-      place(
-        "block",
-        a,
-        y + h * 0.23,
-        d + h * 0.51,
-        h * 0.27,
-        h * 0.59,
-        0.045,
-        0x2c1913,
-      );
-      place(
-        "block",
-        a + h * 0.42,
-        y + h * 0.93,
-        d,
-        h * 0.17,
-        h * 0.98,
-        h * 0.17,
-        0x69503d,
-      );
-      for (const s of [-1, 1]) {
+    const house = (a: number, d: number, h: number, lot: number) => {
+      const k = h * 1.83;
+      const frame: typeof stamp = (shape, u, r, t, w, height, depth, ...rest) =>
         place(
-          "block",
-          a + s * h * 0.41,
-          y + h * 0.48,
-          d + h * 0.51,
-          h * 0.19,
-          h * 0.22,
-          0.047,
-          0xffdb72,
+          shape,
+          a + u * k,
+          y + r * k,
+          d + t * k,
+          w * k,
+          height * k,
+          depth * k,
+          ...rest,
         );
-        place(
-          "block",
-          a + s * h * 0.59,
-          y + h * 0.34,
-          d + h * 0.51,
-          h * 0.095,
-          h,
-          0.05,
-          0x512d1b,
-        );
-      }
+      const snow =
+        v.b.chapter === 2 ||
+        v.sky.season === "Winter" ||
+        v.sky.weather === "Snow";
+      farmstead(
+        frame,
+        v.b.chapter,
+        Math.abs(id) + lot,
+        snow ? 0xb1bdba : roof,
+        snow,
+      );
     };
     const custom =
       kind !== "C" && landmark(place, placeInfo, x, y, z, roof, banner);
@@ -1324,8 +1305,8 @@ export function landmarks(
         place("block", x, y + 0.48, z + 0.7, 0.8, 0.099, 0.12, 0x976438);
       }
     } else if (kind !== "P") {
-      if (!placeInfo.estate) house(x - 0.24, z + 0.16, 0.44);
-      house(x + 0.36, z - 0.21, 0.47);
+      if (!placeInfo.estate) house(x - 0.24, z + 0.16, 0.44, 0);
+      house(x + 0.36, z - 0.21, 0.47, 1);
       if (kind === "W")
         for (let j = 0; j < 4; j++)
           place(
@@ -1382,7 +1363,7 @@ export function landmarks(
           0.039,
           0x321f11,
         );
-      } else house(x - 0.26, z - 0.43, 0.31);
+      } else house(x - 0.26, z - 0.43, 0.31, 2);
     }
     if (!placeInfo.wonder) estateYard(place, placeInfo, kind, x, y, z, roof);
     const poleX =

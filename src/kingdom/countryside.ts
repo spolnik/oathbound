@@ -1,4 +1,5 @@
 import * as T from "three";
+import { farmstead } from "./farmstead";
 import { noise, randomFor } from "./land";
 import type { pieces } from "./valleyArt";
 import type { ValleyGround } from "./valleyGround";
@@ -141,18 +142,54 @@ float tier=floor(lots.y);
 lots.x+=tier*.437+.115*sin(survey.y*1.27+tier)+.069*sin(survey.x*1.06);
 vec2 edge=abs(fract(lots)-.5);
 float strip=max(edge.x,edge.y)+.018*smoothstep(.29,.50,min(edge.x,edge.y))+.058*(tufts-.65);
-float crop=fract(dot(floor(lots),vec2(.61803,.3829))+.081);
+// Match crop placement across tiles, even on distant patches. Sample
+// the shared grain texture's cloud channel for uneven moisture and growth.
+float crop=fract(dot(floor(lots),vec2(.61803,.3829))+.081+province*.173);
 float managed=smoothstep(.23,.89,country.x+.23*(tufts-.65));
-float drill=mix(survey.x,survey.y,step(.56,crop))+.19*crop*survey.y;
-float row=drill*6.4;
-float ridges=.5+.5*cos(row*6.28318);
-ridges=mix(ridges,.5,smoothstep(.22,.75,fwidth(row)));
-vec3 cropTint=crop<.18?vec3(.86,.43,.22):crop<.48?vec3(2.19,1.12,.36):crop<.72?vec3(.54,.89,.35):vec3(1.37,1.12,.47);
-cropTint=mix(cropTint,vec3(.78,.78,.85),winter*.89);
-vec3 field=cropTint*(.79+.36*ridges+.26*(tufts-.65));
-field=mix(field,vec3(.27,.38,.27),smoothstep(.436,.485,strip));
-field=mix(field,vec3(1.04,.83,.57),smoothstep(.477,.498,strip));
-diffuseColor.rgb*=mix(vec3(1.),field,managed);
+float damp=texture2D(map,land*.58).a;
+float footprint=max(fwidth(land.x),fwidth(land.y));
+float closeCrop=1.-smoothstep(.028,.103,footprint);
+if(managed>.001){
+  vec2 drill=mix(survey,survey.yx,step(.52,crop));
+  drill.x+=.23*crop*drill.y;
+  float speck=t.r-.72;
+  float patchiness=smoothstep(.29,.72,damp+.29*speck);
+  float smallRows=1.-smoothstep(.024,.068,footprint);
+  vec3 field;
+  if(crop<.18){
+    // Broken plough furrows with a dark side and a sunlit lip.
+    float clod=fract(drill.x*7.+.24*speck+.15*damp);
+    field=mix(vec3(.64,.36,.19),vec3(1.37,.72,.36),patchiness);
+    field*=1.+smallRows*(.54*clod-.27);
+  }else if(crop<.43){
+    // Standing barley, with broad drifts of ripening ears and wheel lanes.
+    float track=abs(fract(drill.x*1.49)-.5);
+    float rut=1.-smoothstep(.02,.068,abs(track-.115));
+    field=mix(vec3(1.61,.94,.22),vec3(2.82,1.56,.54),patchiness);
+    field*=1.+.82*speck-.34*rut*closeCrop;
+  }else if(crop<.65){
+    // Leafy strips, split into individual plants close to the camera.
+    vec2 plant=fract(drill*vec2(3.55,5.3)+.08*speck)-.5;
+    float row=1.-smoothstep(.19,.42,abs(plant.x)+.93*plant.y*plant.y+.21*speck);
+    float crest=1.-smoothstep(.06,.3,length(plant+vec2(.088,.09)));
+    vec3 leaves=mix(vec3(.27,.65,.26),vec3(.78,1.27,.39),patchiness);
+    leaves+=vec3(.57,.44,.11)*crest*smallRows;
+    field=mix(vec3(.82,.47,.235),leaves,mix(.64,row,closeCrop));
+  }else if(crop<.83){
+    // Cut hay in narrow windrows, with gaps where the wagons have passed.
+    float swath=abs(fract(drill.x*3.83+.24*damp+.24*speck)-.5);
+    float straw=(1.-smoothstep(.08,.207,swath))*smoothstep(.13,.41,damp);
+    field=mix(vec3(1.27,.90,.38),vec3(2.17,1.47,.56),mix(.23,straw,closeCrop));
+  }else{
+    // Ungrazed clover between lighter patches of meadow.
+    field=mix(vec3(.41,.78,.32),vec3(1.07,1.29,.52),patchiness);
+    field+=vec3(.68,.53,.27)*smoothstep(.19,.28,speck)*closeCrop;
+  }
+  field=mix(field,vec3(.83,.84,.89)+.19*(damp-.5),winter*(.76+.18*patchiness));
+  field=mix(field,vec3(.31,.43,.24)*(.55+damp),smoothstep(.428,.479,strip));
+  field=mix(field,vec3(1.04,.83,.57),smoothstep(.477,.498,strip));
+  diffuseColor.rgb*=mix(vec3(1.),field,managed);
+}
 float grass=sin(land.x*1.62+sin(land.y*2.1))*cos(land.y*2.63+land.x*.89);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.97,.94),smoothstep(-.8,.74,grass)*(1.-managed));
 float strata=smoothstep(.48,.73,fract(country.y*3.4+.12*sin(land.x*2.)+.13*tufts));
@@ -185,8 +222,10 @@ export function countryside(
       forest = adj.includes("wood");
     const r = rand(),
       sign = r > 0.5 ? 1 : -1;
-    const a = x + sign * 0.255,
-      d = z + (rand() - 0.5) * 0.57;
+    const dwelling =
+      verge && !forest && !adj.includes("rock") && farms > 0.53 && roll < 0.245;
+    const a = x + sign * (dwelling ? 0.093 : 0.255),
+      d = z + (rand() - 0.5) * (dwelling ? 0.2 : 0.57);
     if (v.track(a, d) > 0.32) return;
     const y = v.height(a, d);
     const tint = (hex: number) => new T.Color(hex).multiplyScalar(shade);
@@ -247,7 +286,7 @@ export function countryside(
         yaw + turn,
         tilt,
       );
-    if (verge && farms > 0.53 && roll < 0.245) {
+    if (dwelling) {
       // The last few flagstones fan out into the lane. Sample the ground
       // under each tread so a sloping verge doesn't leave a floating path.
       const gate = adj.indexOf("road");
@@ -318,43 +357,9 @@ export function countryside(
         );
         return;
       }
-      part("block", 0, 0.125, 0, 0.64, 0.39, 0.45, 0xe3c187);
-      part("block", 0, 0.14, 0.23, 0.14, 0.29, 0.04, timber);
-      part("block", -0.19, 0.21, 0.23, 0.083, 0.087, 0.042, 0xffdb72);
-      part("block", 0.21, 0.51, -0.08, 0.085, 0.38, 0.087, 0x694331);
-      for (const side of [-1, 1]) {
-        part(
-          "block",
-          0,
-          0.43,
-          side * 0.14,
-          0.42,
-          0.065,
-          0.75,
-          roof,
-          Math.PI / 2,
-          side * 0.74,
-        );
-        part("block", side * 0.29, 0.16, 0.23, 0.038, 0.36, 0.04, timber);
-      }
-      part(
-        "block",
-        0,
-        0.355,
-        0,
-        0.31,
-        0.31,
-        0.62,
-        0xc7995b,
-        Math.PI / 2,
-        Math.PI / 4,
-      );
-      part("block", 0, 0.574, 0, 0.77, 0.046, 0.054, timber);
-      if (roll < 0.137) {
-        part("block", -0.12, 0.415, 0.128, 0.145, 0.12, 0.17, 0xe2c893);
-        part("block", -0.12, 0.482, 0.114, 0.19, 0.04, 0.22, roof);
-        part("block", -0.12, 0.424, 0.218, 0.084, 0.093, 0.017, 0x462715);
-      }
+      // A lane can run in either direction. Neighbours always use
+      // different silhouettes, even across streamed tile boundaries.
+      farmstead(part, b.chapter, x + 2 * z + Math.abs(seed), roof, snow);
       for (let j = 0; j < 3; j++)
         part(
           "block",

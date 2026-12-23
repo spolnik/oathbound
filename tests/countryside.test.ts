@@ -1,6 +1,7 @@
 import * as T from "three";
 import { expect, test } from "vitest";
 import { countryside } from "../src/kingdom/countryside";
+import { farmstead } from "../src/kingdom/farmstead";
 import { valleyBatches } from "../src/kingdom/valleyBatches";
 import { valleyGround, coordinate } from "../src/kingdom/valleyGround";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
@@ -117,4 +118,32 @@ test("Shared valley draws release old tiles, preserve sail phase and reuse capac
   batch.dispose();
   expect(disposed).toBe(1);
   expect(scene.children).toHaveLength(0);
+});
+
+test("Each province mixes distinct farm roofs in both directions along a lane", () => {
+  const layouts = new Set<string>();
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const parcel = (lot: number, snow: boolean) => {
+      const parts: string[] = [];
+      farmstead(
+        (shape, x, y, z, w, h, d, _tint, yaw = 0, tilt = 0) => {
+          expect([x, y, z, w, h, d, yaw, tilt].every(Number.isFinite)).toBe(
+            true,
+          );
+          expect(Math.min(w, h, d)).toBeGreaterThan(0);
+          parts.push([shape, x, y, z, w, h, d, yaw, tilt].join("/"));
+        },
+        chapter,
+        lot,
+        0x714523,
+        snow,
+      );
+      return parts.join("|");
+    };
+    const district = [0, 1, 2].map((n) => parcel(n, false));
+    expect(new Set(district).size).toBe(3);
+    expect([0, 1, 2].map((n) => parcel(n, true))).toEqual(district);
+    district.forEach((d) => layouts.add(d));
+  }
+  expect(layouts.size).toBe(6);
 });
