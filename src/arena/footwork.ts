@@ -72,7 +72,11 @@ export function footwork(rig: Knight, id: number) {
   const step = strideLength(rig, id);
   const march = rig.marchClip;
   const planted =
-    rig.drawClip || rig.chopClip || rig.boltClip || (id === 5 && rig.strikeClip)
+    rig.drawClip ||
+    rig.chopClip ||
+    rig.mageClip ||
+    rig.boltClip ||
+    (id === 5 && rig.strikeClip)
       ? boots.map(() => new Vector3())
       : undefined;
   const axis = new Vector3(),
@@ -143,6 +147,15 @@ export function footwork(rig: Knight, id: number) {
         rig.body.quaternion.copy(rig.hips.quaternion).invert().multiply(chest);
         floor = contacts(down);
       }
+    }
+    // The two airborne wardens use different arcs. Keep both heels on
+    // the measured floor at the boundaries, including after a replay seek.
+    if (rig.mageClip && (id === 60 || id === 63)) {
+      const t = clamp((progress - 0.1) / (id === 60 ? 0.8 : 0.68));
+      const height = (id === 60 ? 0.47 : 0.32) * Math.sin(Math.PI * t) ** 2;
+      rig.hips.position.y +=
+        (height - floor - rig.hips.position.y) * (1 - smooth(down * 4));
+      return;
     }
     // Seraph rises from the measured floor, even when a fast replay skips
     // directly to the top of the arc. The old ascend gesture is bypassed.

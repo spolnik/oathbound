@@ -335,6 +335,29 @@ export function battleStance(
     readyAxe(k, id, p, down);
     if (twoHandedAxe(id)) return;
   }
+  if (k.mageClip && !down) {
+    // The open glove is already cupped around its focus in the rest mesh.
+    // Keep both wrists steady even when a spell banks the whole torso.
+    left.arm.rotation.x -= 0.24 * ready;
+    left.arm.rotation.z += 0.1 * ready;
+    // Swing the staff around the outside of the split skirt before pitching
+    // it forward. The lower shaft passes behind the hand on a lance cast.
+    left.arm.rotation.y += 0.18 + 0.34 * (1 - ready);
+    left.hand.rotation.z += 0.12;
+    left.elbow.rotation.x -= 0.14 * ready;
+    right.arm.rotation.x -= 0.12 * ready;
+    right.elbow.rotation.y += 0.22 * ready;
+    const chain = new Quaternion();
+    for (const { arm, elbow, hand } of k.arms) {
+      chain
+        .copy(k.hips.quaternion)
+        .multiply(k.body.quaternion)
+        .multiply(arm.quaternion)
+        .multiply(elbow.quaternion);
+      hand.quaternion.premultiply(chain.invert());
+    }
+    return;
+  }
   if (k.boltClip && !down) {
     left.arm.rotation.x -= 0.22 * ready;
     left.arm.rotation.z += 0.14 * ready;

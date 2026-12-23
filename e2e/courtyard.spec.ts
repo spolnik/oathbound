@@ -282,6 +282,10 @@ for (const [mode, title, cast] of [
       [43, "Nix"],
     ],
   ],
+  ["mage=Veyr", "Veyr casts between two wyverns", [[60, "Veyr"]]],
+  ["mage=Nivara", "Nivara casts between two wyverns", [[61, "Nivara"]]],
+  ["mage=Orren", "Orren casts between two wyverns", [[62, "Orren"]]],
+  ["mage=Zephyra", "Zephyra casts between two wyverns", [[63, "Zephyra"]]],
   [
     "court=basalt",
     "the basalt throne rehearses Rhaz and Veska at contact",

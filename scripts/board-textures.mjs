@@ -73,6 +73,10 @@ const maps = new Map([
   [57, ["BrocadeSkrit"]],
   [58, ["BrocadeVorga"]],
   [59, ["BrocadeKingMardok"]],
+  [60, ["BrocadeVeyr"]],
+  [61, ["BrocadeNivara"]],
+  [62, ["BrocadeOrren"]],
+  [63, ["BrocadeZephyra"]],
   [64, ["VenomWing"]],
 ]);
 export function bake(id) {

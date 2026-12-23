@@ -99,6 +99,26 @@ export function castPhase(p: number) {
       : contactPhase(p);
 }
 
+// The orb in the open palm casts bolts, Still tide and Bastion of roots.
+// Veyr and Zephyra channel their signatures through the high staff instead.
+export function mageCast(skill?: Skill) {
+  return skill?.effect
+    ? "seal"
+    : !skill?.cooldown
+      ? "bolt"
+      : skill.group
+        ? "wave"
+        : "pierce";
+}
+
+export function palmCast(skill?: Skill) {
+  return (
+    mageCast(skill) === "bolt" ||
+    skill?.effect === "freeze" ||
+    skill?.effect === "shield"
+  );
+}
+
 // Additive over a freshly sampled rig pose. Use normalized action time so
 // feet, grip, projectiles and the damage frame remain synchronized at 4x.
 export function perform(
@@ -109,6 +129,25 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
+  if ("mageClip" in k && k.mageClip) {
+    const phase = castPhase(p);
+    const kind = mageCast(skill);
+    k.mageClip(kind, phase);
+    // Aim in facing space. battleStance cancels the bank of both shoulders.
+    const cast = smooth(phase * 4) * (1 - smooth((phase - 0.4) / 0.6));
+    k.arms[1].hand.rotation.x =
+      cast *
+      (kind === "pierce"
+        ? 0.94
+        : kind === "wave"
+          ? 0.42
+          : kind === "seal" && id === 60
+            ? -0.32
+            : 0.06);
+    k.arms[0].hand.rotation.x = cast * (palmCast(skill) ? 0.38 : -0.14);
+    k.cape.rotation.x += 0.29 * cast;
+    return;
+  }
   if ("boltClip" in k && k.boltClip && k.blessingClip) {
     const phase = castPhase(p);
     const blessing = skill?.healing;

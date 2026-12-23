@@ -7302,6 +7302,7 @@ BODY_ACTIONS = {
     57: lambda rig: mantle_rig.cleric_actions(rig, 57),
     58: mantle_rig.vorga_actions,
     59: lambda rig: mantle_rig.knight_actions(rig, 59),
+    **{i: lambda rig, uid=i: mantle_rig.mage_actions(rig, uid) for i in range(60, 64)},
 }
 
 
@@ -7335,7 +7336,10 @@ def export(path, objects):
         if "FINISHED" not in result or not staged.is_file():
             raise RuntimeError(f"GLB export failed for {path.name}")
         if animated:
-            mantle_rig.attach_cloth(staged)
+            mantle_rig.attach_cloth(staged, {
+                bone.name: list(bone["focus"]) for obj in objects
+                if obj.type == "ARMATURE" for bone in obj.data.bones if "focus" in bone
+            })
         if not path.exists() or not cmp(staged, path, shallow=False):
             try:
                 staged.replace(path)

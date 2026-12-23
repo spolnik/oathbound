@@ -9,6 +9,7 @@ import {
 } from "../src/arena/battlefield";
 import {
   chapters,
+  mages,
   fresh,
   names,
   xpAtLevel,
@@ -29,6 +30,16 @@ import { listen, playBattleAudio } from "../src/music";
 const save = fresh();
 const query = new URLSearchParams(location.search);
 const mage = query.has("mage");
+const warden = mages.find((id) => names[id] === query.get("mage"));
+if (mage) {
+  for (const id of mages) {
+    const link = document.createElement("a");
+    link.href = "?mage=" + names[id];
+    link.textContent = names[id];
+    document.querySelector("#lands")!.append(link);
+  }
+  if (warden) document.querySelector("h1")!.textContent = names[warden];
+}
 const hard = query.has("obsidian");
 const vault = query.has("vault") && !hard;
 const dragon = hard || vault || query.has("dragon");
@@ -225,7 +236,7 @@ const fight = vault
             : dragon
               ? [16]
               : mage
-                ? [64, 60, 64]
+                ? [64, warden ?? 60, 64]
                 : region >= 0 && region < 9
                   ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
                   : [55, 12, 15, 14],
@@ -299,6 +310,11 @@ if (route) {
   link.textContent = "Boss only";
   link.href = location.search.replace("&route", "");
   document.querySelector("#lands")!.prepend(link);
+} else if (warden && !dragon) {
+  const featured = fight.frames.findIndex(
+    (f) => !f.tick && fight.ids[f.actor] === warden && f.skill?.effect,
+  );
+  if (featured > 0) step.value = String(featured);
 } else if (dragon || mage) {
   const featured = fight.frames.findIndex(
     (frame) =>

@@ -428,6 +428,22 @@ export function clericMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+export function mageMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  const casts = {
+    bolt: posture(root, clips, "MageBolt"),
+    pierce: posture(root, clips, "MagePierce"),
+    wave: posture(root, clips, "MageWave"),
+    seal: posture(root, clips, "MageSeal"),
+  };
+  return {
+    marchClip: posture(root, clips, "MageMarch"),
+    guardClip: posture(root, clips, "MageGuard"),
+    mageClip: Object.values(casts).every(Boolean)
+      ? (kind: keyof typeof casts, phase: number) => casts[kind]!(phase, 1)
+      : undefined,
+  };
+}
+
 function combatMotion(
   root: T.Object3D,
   clips: T.AnimationClip[],
@@ -436,8 +452,10 @@ function combatMotion(
   ReturnType<typeof shieldMotion> &
     ReturnType<typeof rangerMotion> &
     ReturnType<typeof axeMotion> &
+    ReturnType<typeof mageMotion> &
     ReturnType<typeof clericMotion>
 > {
+  if (role === "Mage") return mageMotion(root, clips);
   if (role === "Cleric") return clericMotion(root, clips);
   if (role === "Reaver") return axeMotion(root, clips);
   return role === "Ranger"
@@ -606,7 +624,8 @@ export function animateRecruit(
     return;
   }
   // Full-body attacks replace the generic swing after the cape reacts.
-  if (k.chopClip || k.boltClip || (id === 5 && k.strikeClip)) swing = 0;
+  if (k.mageClip || k.chopClip || k.boltClip || (id === 5 && k.strikeClip))
+    swing = 0;
   const fall = (down * Math.PI) / 2;
   const buckle = Math.sin(Math.PI * down);
   k.hips.position.y =

@@ -36,6 +36,7 @@ import {
   staffJewel,
   rangerMotion,
   axeMotion,
+  mageMotion,
   clericMotion,
   mantleMotion,
 } from "../src/arena/company";
@@ -101,7 +102,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = [...Array.from({ length: 60 }, (_, id) => id), 64];
+  const sourceModels = Array.from({ length: 65 }, (_, id) => id);
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
@@ -1536,6 +1537,132 @@ test.each([...mages, ...sovereigns])(
           o.material.map,
       ),
     ).toBe(true);
+  },
+);
+
+test.each(mages)(
+  "warden %i keeps the active orb, ferrule and boots aligned through all four casts",
+  async (id) => {
+    const root = await scene("knights/" + id);
+    const { bone, rig: base } = motionRig(root, id);
+    const rig = { ...base, ...mageMotion(root, root.animations) };
+    expect(rig.guardClip && rig.marchClip && rig.mageClip).toBeTypeOf(
+      "function",
+    );
+    expect(root.animations).toHaveLength(9);
+    for (const mesh of rig.cape.children) {
+      if (mesh instanceof Mesh) expect(mesh).toBeInstanceOf(SkinnedMesh);
+    }
+    const feet = footwork(rig, id)!;
+    const source = staffSource(rig)!;
+    const staff = bone("GripL");
+    const palm = bone("GripR");
+    const tip = Math.min(
+      ...staff.children.map((node) => {
+        if (!(node instanceof Mesh)) return Infinity;
+        node.geometry.computeBoundingBox();
+        return node.geometry.boundingBox!.min.y;
+      }),
+    );
+    expect(tip).toBeLessThan(-1.25);
+    const center = (hand: Object3D) => {
+      const mesh = hand.children.find((n) => n.name.includes("Focus")) as Mesh;
+      mesh.geometry.computeBoundingSphere();
+      return mesh.geometry.boundingSphere!.center.clone();
+    };
+    const palmCenter = center(palm),
+      staffCenter = center(staff);
+    const obstacles: Mesh[] = [];
+    for (const name of [
+      "Head",
+      "Spine",
+      "Hips",
+      "KneeL",
+      "KneeR",
+      "ThighR",
+      "ThighL",
+    ]) {
+      for (const node of bone(name).children)
+        if (node instanceof Mesh) obstacles.push(node);
+    }
+    // Detailed cloth is expensive to raycast. Also sample the skinned mantle at
+    // launch and contact, when the lower end of the shaft travels behind the hand.
+    const withCloth = [
+      ...obstacles,
+      ...rig.cape.children.filter((n) => n instanceof SkinnedMesh),
+    ];
+    const casts = new Set<string>();
+    const check = (p: number, index: number, move = 0) => {
+      const skill = kit(id)[index];
+      animateRecruit(rig, 2, move, Math.sin(p * Math.PI) ** 2, 0, 0);
+      perform(rig, id, p, 1, skill);
+      battleStance(rig, id, p, move, 0, 2);
+      feet(0.21, move, p, 0);
+      root.updateMatrixWorld(true);
+      const fromPalm = index === 0 || (index === 3 && (id === 61 || id === 62));
+      const a = palm.localToWorld(palmCenter.clone()),
+        b = staff.localToWorld(staffCenter.clone());
+      expect(source(skill).distanceTo(fromPalm ? a : b)).toBeLessThan(0.0001);
+      expect(a.y - palm.getWorldPosition(new Vector3()).y).toBeGreaterThan(0.1);
+      const bottom = staff.localToWorld(new Vector3(0, tip, 0));
+      expect(
+        bottom.y,
+        names[id] + " floor " + p + " " + index + " walk " + move,
+      ).toBeGreaterThan(0);
+      const axis = b.clone().sub(bottom);
+      for (const x of [-0.027, 0, 0.027]) {
+        const ray = new Raycaster(
+          bottom.clone().add(new Vector3(x, 0, 0)),
+          axis.clone().normalize(),
+          0,
+          axis.length(),
+        );
+        const hit = ray.intersectObjects(
+          p === release || p === impact ? withCloth : obstacles,
+          false,
+        )[0];
+        if (hit)
+          throw Error(
+            names[id] +
+              " staff hits " +
+              hit.object.name +
+              " " +
+              p +
+              " " +
+              index,
+          );
+      }
+      if (move) return;
+      const t = Math.max(0, Math.min(1, (p - 0.1) / (id === 60 ? 0.8 : 0.68)));
+      const lift =
+        (id === 60 ? 0.47 : id === 63 ? 0.32 : 0) * Math.sin(Math.PI * t) ** 2;
+      for (const { knee } of rig.legs) {
+        const sole = new Box3().setFromObject(knee, true).min.y;
+        expect(
+          Math.abs(sole - lift),
+          names[id] + " boot " + p + " " + index,
+        ).toBeLessThan(0.012);
+      }
+      if (p === release)
+        casts.add(
+          [...a.toArray(), ...b.toArray()].map((v) => v.toFixed(2)).join(),
+        );
+      return [...a.toArray(), ...b.toArray()];
+    };
+    for (const [i] of kit(id).entries()) {
+      const rest = check(0, i);
+      const launch = check(release, i);
+      for (let j = 0; j <= 60; j++) check(j / 60, i);
+      check(impact, i);
+      check(release, i)!.forEach((value, j) =>
+        expect(value).toBeCloseTo(launch![j], 6),
+      );
+      check(1, i)!.forEach((value, j) =>
+        expect(value).toBeCloseTo(rest![j], 6),
+      );
+    }
+    expect(casts.size).toBe(4);
+    check(0, 0, 1);
   },
 );
 

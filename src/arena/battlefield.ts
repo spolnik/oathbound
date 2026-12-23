@@ -623,18 +623,19 @@ export function battlefield(
     else if (canvas.dataset.flight) delete canvas.dataset.flight;
     const casting =
       scalar && !frame.tick && p < 1 ? rigs[actor]?.staff : undefined;
-    const magic = casting
-      ? heal
-        ? 0x72ffd4
-        : 0xffdfa2
-      : (frame.skill?.effect || role === "Mage" || role === "Wyvern") &&
-          actor >= 0
-        ? motions[fight.ids[actor]][6]
-        : fight.ids[actor] === flamus
-          ? 0xff4b09
-          : fight.ids[actor] === malrec
-            ? 0x91ff30
-            : undefined;
+    const magic =
+      casting && role !== "Mage"
+        ? heal
+          ? 0x72ffd4
+          : 0xffdfa2
+        : (frame.skill?.effect || role === "Mage" || role === "Wyvern") &&
+            actor >= 0
+          ? motions[fight.ids[actor]][6]
+          : fight.ids[actor] === flamus
+            ? 0xff4b09
+            : fight.ids[actor] === malrec
+              ? 0x91ff30
+              : undefined;
     const ranged =
       !!frame.skill?.fullBoard ||
       frame.tick ||
@@ -1205,7 +1206,7 @@ export function battlefield(
           Math.round(bar.hit.top + rise * (1 - after)) +
           "px,0) translateX(-50%)";
       }
-    const staff = casting?.();
+    const staff = casting?.(frame.skill);
     pulse.color.setHex(
       frame.tick === "freeze"
         ? 0xb097ff

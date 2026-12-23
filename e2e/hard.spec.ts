@@ -136,13 +136,31 @@ for (const width of [390, 1366])
       }
       await page.screenshot({ path: info.outputPath(mode + width + ".png") });
       if (mode === "Tower") {
-        const target = arena.locator(".unitHud.hostile").last();
-        const box = await target.boundingBox();
-        await page.mouse.click(box!.x + box!.width / 2, box!.y + 6);
-        await expect(arena.locator(".enemy meter").last()).not.toHaveAttribute(
-          "value",
-          (await arena.locator(".enemy meter").last().getAttribute("max"))!,
+        // Rowan opens five hexes from the first guard and eight from the last.
+        // Tapping a locked bar must explain the range and preserve her order.
+        const bars = arena.locator(".unitHud.hostile");
+        const meters = arena.locator(".enemy meter");
+        const tapBar = async (slot: number) => {
+          const box = (await bars.nth(slot).boundingBox())!;
+          await page.mouse.click(box.x + box.width / 2, box.y + 6);
+        };
+        await expect(bars.last().locator(".reachBadge")).toHaveAttribute(
+          "data-reachable",
+          "false",
         );
+        await tapBar(5);
+        await expect(arena.locator(".aimGroup")).toContainText("8 away");
+        await expect(meters.last()).toHaveAttribute(
+          "value",
+          (await meters.last().getAttribute("max"))!,
+        );
+        await expect(bars.first().locator(".reachBadge")).toHaveAttribute(
+          "data-reachable",
+          "true",
+        );
+        const full = (await meters.first().getAttribute("max"))!;
+        await tapBar(0);
+        await expect(meters.first()).not.toHaveAttribute("value", full);
         await arena.getByRole("switch", { name: "Auto battle" }).click();
       }
       await playOut(page);

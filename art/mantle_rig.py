@@ -43,6 +43,10 @@ def bind_cloth(collection, anchor, cloth):
     name = cloth.name.removeprefix("MantleBrocade")
     trims.extend(obj for obj in anchor.children
                  if obj.name in ("MantleLaurel" + name, "MantleCrystal" + name))
+    if name in ("Veyr", "Nivara", "Orren", "Zephyra"):
+        # The short enamel yoke, trailing vines and cut metal tips are all
+        # modelled over the same pleats. Even the shortest trim must follow.
+        trims = [obj for obj in anchor.children if obj.type == "MESH" and obj != cloth]
     if not trims:
         raise ValueError(f"No moving border found for {cloth.name}")
     for panel in (cloth, *trims):
@@ -81,7 +85,7 @@ def bind_cloth(collection, anchor, cloth):
     bpy.context.scene.frame_set(1)
 
 
-def attach_cloth(path):
+def attach_cloth(path, foci):
     """Keep the original equipment socket contract after Blender adds its armature node."""
     import json
     import struct
@@ -95,6 +99,8 @@ def attach_cloth(path):
     for index in body["joints"]:
         node = nodes[index]
         node.setdefault("extras", {})["rigJoint"] = node["name"]
+        if node["name"] in foci:
+            node["extras"]["focus"] = foci[node["name"]]
         for child in node.get("children", []):
             item = nodes[child]
             # Discard numerical noise from converting Blender's bone basis.
@@ -167,6 +173,8 @@ def bind_body(collection, controls, mail, width=1, height=1):
     for name in pivots:
         bone = data.bones[name]
         bone["rigJoint"] = name
+        if "focus" in controls[name][0]:
+            bone["focus"] = list(controls[name][0]["focus"])
         for obj in list(controls[name][0].children):
             if obj.type == "EMPTY":
                 continue
@@ -1669,3 +1677,86 @@ def cinder_ranger(rig, fighter):
         "RangerMarch": march, "RangerGuard": guard,
         "RangerDraw": draw, "RangerRelease": loose,
     })
+
+
+def mage_actions(rig, fighter):
+    """The first two keys gather power. Keys 2 and 4 release and land it.
+    The staff and cupped hand are levelled after the stance and guard in game.
+    """
+    # Body pitch, twist, bank, then upper arm, elbow and spread for
+    # the staff and the palm. Separate poses at launch and at contact.
+    if fighter == 60:
+        # Veyr lifts both hands from the furnace, then throws the coals down.
+        nod, scan, lift, sway = 4, 8, 12, 4
+        gather = (9,12,3, -6,-8,4, 11,6,-3)
+        bolt = ((-4,17,5, -12,4,5, -52,7,-9), (9,20,1, -8,6,6, -36,26,-6))
+        pierce = ((4,-15,-3, -59,42,9, 3,-8,-21), (11,-19,-6, -47,43,9, 10,4,-17))
+        wave = ((-10,-9,4, -54,11,24, -45,-9,-28), (10,-15,-6, -32,26,13, -29,17,-20))
+        seal = ((-14,4,1, -71,3,22, -68,2,-26), (-8,-8,-4, -59,7,33, -55,6,-39))
+    elif fighter == 61:
+        # Nivara draws a crescent with her palm. Still tide freezes in place.
+        nod, scan, lift, sway = -3, -12, 7, -3
+        gather = (-5,-9,-2, -16,5,12, -9,-14,-16)
+        bolt = ((1,9,2, -18,2,4, -33,1,-17), (4,16,5, -9,1,6, -40,17,-5))
+        pierce = ((-4,-23,-7, -58,29,15, -11,10,-16), (4,-25,-4, -46,29,9, -17,19,-29))
+        wave = ((-5,13,6, -24,-9,21, -28,-12,-29), (-3,-23,-6, -43,12,34, -22,8,-17))
+        seal = ((-2,14,2, -45,-4,14, -53,13,-4), (0,15,2, -44,-2,14, -52,16,-4))
+    elif fighter == 62:
+        # Orren plants the ferrule and pulls the root wall up with his free hand.
+        nod, scan, lift, sway = 7, -6, 4, 2
+        gather = (8,-8,-4, -18,6,5, -3,16,-8)
+        bolt = ((5,10,6, -7,7,6, -32,18,-6), (12,15,4, -6,5,7, -24,23,-12))
+        pierce = ((-6,-10,2, -49,12,5, -6,4,-21), (14,-13,-5, -29,28,8, -14,23,-11))
+        wave = ((-4,7,6, -18,7,7, -44,14,-20), (7,-8,-5, -25,20,21, -12,16,-31))
+        seal = ((12,3,0, -13,14,8, -12,13,-7), (-8,7,1, -12,7,9, -66,5,-11))
+    else:
+        # Zephyra banks into the arc, spreading her arms with the wing crests.
+        nod, scan, lift, sway = -6, 16, 15, -6
+        gather = (5,16,8, -15,6,6, -22,3,-4)
+        bolt = ((-6,21,9, -15,4,15, -42,10,-13), (3,12,4, -18,5,22, -27,13,-22))
+        pierce = ((-6,-20,-8, -63,31,16, -24,5,-26), (3,-26,-9, -51,34,10, -14,8,-34))
+        wave = ((-7,-14,-11, -38,4,31, -23,10,-45), (-5,22,10, -21,8,38, -40,12,-42))
+        seal = ((-11,-9,-6, -70,3,19, -18,5,-28), (5,16,8, -29,19,36, -56,10,-29))
+
+    clips = {
+        "MageMarch": {
+            "Hips": [(0,sway,0),(0,0,0),(0,-sway,0),(0,0,0),(0,sway,0)],
+            "Spine": [(1,-scan,2),(0,0,0),(1,scan,-2),(0,0,0),(1,-scan,2)],
+            "ArmR": [(lift,0,-6),(-1,0,-4),(-lift,0,-5),(-1,0,-6),(lift,0,-6)],
+            "ArmL": [(-17,0,7),(-12,0,5),(-8,0,4),(-13,0,6),(-17,0,7)],
+        },
+        "MageGuard": {
+            "Spine": beat((1,2,sway/3),(-2,scan/2,-sway/2),(-1,-3,0)),
+            "Head": beat((nod/2,-scan/2,1),(nod,-scan,0),(0,scan/2,-2)),
+            "ArmR": beat((-3,0,-4),(-lift,0,-lift/2),(-4,0,-2)),
+            "ElbowR": beat((-3,0,0),(-lift/2,0,0),(1,0,0)),
+            "ArmL": beat((-3,0,1),(-lift/2,0,3),(-2,0,1)),
+        },
+    }
+
+    def mix(a, b, t):
+        return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+    zero = (0,) * 9
+    for name, (launch, impact) in (("Bolt", bolt), ("Pierce", pierce),
+                                   ("Wave", wave), ("Seal", seal)):
+        hold = name == "Seal" and fighter == 61
+        keys = cast(gather, launch, mix(launch,impact,.52), impact,
+                    mix(impact,zero,.04 if hold else .22), mix(impact,zero,.6),
+                    mix(zero,gather,.18))
+        tracks = {key: [] for key in ("Hips","Spine","Head","ArmL","ElbowL",
+                                      "ArmR","ElbowR","ThighR","KneeR")}
+        for key in keys:
+            pitch, turn, bank, staff, bend, spread, palm, curl, open_hand = key if len(key) == 9 else zero
+            flex = max(0, pitch) * (.82 if fighter == 62 else .46)
+            tracks["Hips"].append((0,turn*.23,0))
+            tracks["Spine"].append((pitch,turn*.77,bank))
+            tracks["Head"].append((-pitch*.78,-turn*.77,-bank*.65))
+            tracks["ArmL"].append((staff,0,spread))
+            tracks["ElbowL"].append((bend,0,0))
+            tracks["ArmR"].append((palm,0,open_hand))
+            tracks["ElbowR"].append((curl,0,0))
+            tracks["ThighR"].append((-flex,0,0))
+            tracks["KneeR"].append((2*flex,0,0))
+        clips["Mage" + name] = tracks
+    actions(rig, clips)
