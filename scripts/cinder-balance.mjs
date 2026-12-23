@@ -19,6 +19,7 @@ const ash = await load("cinder");
 // Preserve the original wandering policy for comparisons with older trials.
 const skipHeld = process.argv.includes("--skip-held");
 const trace = process.argv.includes("--trace-recovery");
+const waitForGear = process.argv.includes("--wait-for-gear");
 const original = Math.random;
 function trial(seed, veteran, peace) {
   Math.random = randomFor(272392 + seed * 9299);
@@ -38,6 +39,7 @@ function trial(seed, veteran, peace) {
   const stats = {
     ...recoveryTrace(),
     ...(skipHeld && { skipHeld }),
+    ...(waitForGear && { held: 0 }),
     travelOnly: 0,
     multipleCompanies: 0,
     fieldDefeats: 0,
@@ -224,6 +226,21 @@ function trial(seed, veteran, peace) {
       act();
       if (p.save.team.some((id) => p.defeatedOn?.[id])) {
         if (p.position !== home[0]) world.recallToCastle(w);
+        continue;
+      }
+      // After losing a field battle, delay the next sortie while the
+      // company has fewer than six pieces per knight. Never stay home
+      // beyond the week, or sit out a final rally at the bell.
+      const lastLoss = p.retreats?.[a.id]?.lost ?? p.fieldLosses?.[a.id];
+      if (
+        waitForGear &&
+        lastLoss &&
+        w.day < lastLoss.day + 7 &&
+        !b.rally &&
+        p.save.gear.filter((g) => p.save.team.includes(g.owner)).length <
+          p.save.team.length * 6
+      ) {
+        stats.held++;
         continue;
       }
       const start = p.position;

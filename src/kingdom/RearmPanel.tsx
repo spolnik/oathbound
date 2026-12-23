@@ -14,6 +14,7 @@ import { setText } from "../forge";
 import { scenes } from "./banners";
 import { allowsRally } from "./rally";
 import { tiers } from "./town";
+import { armies } from "./armies";
 import { quartermaster, rearmOffer, rearm, type RearmOffer } from "./rearm";
 import type { World } from "./world";
 import "./outfit.css";
@@ -24,11 +25,22 @@ type Props = {
   company: number;
   edit: (fn: (draft: World) => void) => void;
 };
+// The smith supplies six armour slots and a weapon. Jewellery is separate.
+function loadout(w: World, company: number) {
+  const p = w.sides[0];
+  const team = armies(p).find((a) => a.id === company)?.team ?? [];
+  const worn = p.save.gear.filter(
+    (g) => g.owner !== null && team.includes(g.owner) && g.slot <= weaponSlot,
+  );
+  return { filled: worn.length, capacity: team.length * (weaponSlot + 1) };
+}
+
 export function RearmPanel({ w, company, edit }: Props) {
   const [open, show] = useState(false);
   const p = w.sides[0],
     r = quartermaster(p, company);
   if (!r?.lost || w.day > r.lost.day + 2) return null;
+  const { filled, capacity } = loadout(w, company);
   if (r.lost.rearmed)
     return (
       <div className="rallied" role="status">
@@ -38,6 +50,8 @@ export function RearmPanel({ w, company, edit }: Props) {
           {r.lost.rearmed.count}{" "}
           {r.lost.rearmed.count === 1 ? "piece" : "pieces"} fitted ·{" "}
           {r.lost.rearmed.gold.toLocaleString("en")} gold spent
+          <br />
+          Armor &amp; weapons · {filled}/{capacity} equipped
         </span>
       </div>
     );
@@ -51,7 +65,11 @@ export function RearmPanel({ w, company, edit }: Props) {
         <Anvil size={21} />
         <span>
           <b>{label}</b>
-          <small>Faction forge · Through day {full.until}</small>
+          <small>
+            Armor &amp; weapons · {filled}/{capacity} equipped
+            <br />
+            Faction forge · Through day {full.until}
+          </small>
         </span>
         <ChevronRight size={17} />
       </button>
@@ -95,6 +113,8 @@ function RearmDialog({
   const trade = rearmOffer(w, 0, cash.company, cash.minimum, true)!;
   const offer = barter ? trade : cash;
   const { save } = w.sides[0];
+  const { filled, capacity } = loadout(w, offer.company);
+  const after = filled + offer.orders.length;
   const at = offer.at;
   const left = save.gold - offer.gold;
   const ore = (save.ore ?? 0) + offer.bought - offer.ore - offer.sold;
@@ -147,10 +167,25 @@ function RearmDialog({
             </button>
           ))}
         </div>
-        <p>
-          Fill empty slots up to {offer.minimum} pieces per knight, starting
-          with weapons and chestplates.
-        </p>
+        <div className="refitPreview" role="status">
+          <div>
+            <b>Armor &amp; weapons</b>
+            <span>
+              {filled} → <strong>{after}</strong> / {capacity} equipped
+            </span>
+          </div>
+          <div className="refitSlots" aria-hidden="true">
+            {Array.from({ length: capacity }, (_, i) => (
+              <i
+                key={i}
+                className={i < filled ? "worn" : i < after ? "added" : ""}
+              />
+            ))}
+          </div>
+          <span>
+            Weapons and chestplates first · {capacity - after} slots still empty
+          </span>
+        </div>
         <div className="supplyRows">
           {wearers.map((id) => {
             const weapon = weaponFor(id);

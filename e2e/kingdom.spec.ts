@@ -6390,9 +6390,15 @@ for (const width of [390, 1366])
       await expect(panel.locator(".face")).toHaveCount(4);
       await expect(panel.locator(".gearArt")).toHaveCount(8);
       await expect(panel).toContainText("Buy 96 ore");
+      await expect(panel.getByRole("status")).toContainText(
+        "0 → 8 / 28 equipped",
+      );
       await panel.getByRole("button", { name: /Four per knight/ }).click();
       await expect(panel.locator(".gearArt")).toHaveCount(16);
       await expect(panel).toContainText("Buy 192 ore");
+      await expect(panel.getByRole("status")).toContainText(
+        "0 → 16 / 28 equipped",
+      );
       expect(
         await panel
           .locator(".rearmBody")
@@ -6429,6 +6435,9 @@ for (const width of [390, 1366])
         page.getByLabel("Gold " + (initial - cost), { exact: true }),
       ).toBeVisible();
       await expect(open).toHaveCount(0);
+      await expect(
+        page.getByText(/Armor & weapons · 8\/28 equipped/),
+      ).toBeVisible();
     },
   );
 

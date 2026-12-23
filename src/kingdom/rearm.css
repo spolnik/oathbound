@@ -214,3 +214,42 @@
 .oreTrade:has(:checked) strong {
   color: #91d7bc;
 }
+
+.refitPreview {
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.refitPreview > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.refitPreview b {
+  color: #ffebca;
+}
+.refitPreview strong {
+  color: #92e4c3;
+}
+.refitSlots {
+  margin: 6px 0 3px;
+}
+.refitSlots i {
+  height: 6px;
+  flex: 1;
+  background: #39414e;
+  border-radius: 1px;
+}
+.refitSlots i.worn {
+  background: #d3ac6f;
+}
+.refitSlots i.added {
+  background: #78cfac;
+  box-shadow: 0 0 5px #60d9ae38;
+}
+@media (max-width: 480px) {
+  .refitPreview {
+    font-size: 11px;
+    margin: 8px 0;
+  }
+}

@@ -376,6 +376,31 @@ node scripts/report-recovery.mjs .cache/wandering.jsonl .cache/advance.jsonl
 
 Compare the two file rows independently. The final row pools both policies. Each trace records morning estates and company positions in `opening` through the first field contact.
 
+#### Marching after a defeat
+
+On Veteran Ember9 Chorus the rival initiated 19 of the 20 consecutive field losses from days 52 to 76. The rival had 40 equipped pieces at each of those battles. The west still had 40 on day 58 in its only attack of the streak. By the last two fights it had two and eight. The losses crossed three different companies. A blanket ban on initiating rematches would miss most of them.
+
+The rearmament dialog now shows the current and projected number of occupied armor and weapon slots before purchase. Gold marks the existing pieces and green marks the additions. The count excludes accessories because the smith only replaces armor and weapons. The forecast reflects actual orders after checking the current company and who retreated. Existing gear stays equipped.
+
+To test a defensive western policy, add `--wait-for-gear` to the advancing script. For less than seven days after a field loss the company delays its next march if it wears fewer than six pieces per knight on average, counting jewelry as well. A final rally overrides the delay. The script still permits normal daily recruitment, recovery and local actions. This is a simulation option only.
+
+| Map seeds | Western policy | Western wins | Wins after opening loss | Western field losses / clashes | Longest losing streak | Wars with at least ten straight losses |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0–9 | Advance | 24/40 | 5/17 | 489/756 | 20 | 12 |
+| 0–9 | Wait for gear | 24/40 | 7/17 | 355/620 | 13 | 4 |
+| 10–19 | Advance | 25/40 | 8/14 | 397/736 | 19 | 6 |
+| 10–19 | Wait for gear | 20/40 | 5/14 | 350/644 | 14 | 9 |
+
+Both Veteran Ember2 routes flipped to western wins with the delay. Ember9 Chorus still ended in defeat after a shorter eight-loss streak. All 160 wars resolved. The original 40 advancing battle histories repeated exactly. On the second set of maps the delay reduced the number of fights and cost five net victories. Keep the decision with the player. Compare nearby threats and the cost of abandoning a clan hall before recommending a retreat.
+
+```powershell
+foreach ($first in 0,10) {
+  node scripts/cinder-balance.mjs 10 $first --trace-recovery --skip-held > ".cache/advance-$first.jsonl"
+  node scripts/cinder-balance.mjs 10 $first --trace-recovery --skip-held --wait-for-gear > ".cache/hold-$first.jsonl"
+  node scripts/report-recovery.mjs ".cache/advance-$first.jsonl" ".cache/hold-$first.jsonl"
+}
+```
+
 ### Faction orders
 
 Open **Kingdoms → Summon → Faction order**. Preview the knights and their passives at all three Hall of Vows tiers, including tiers you have yet to build. Each tier lets you recruit once per campaign. Select a knight or pay less for an equal chance at any of the unowned candidates in that tier. If only one remains, you get that knight for the lower price. If everyone has joined you, the order charges nothing and cannot be used.
