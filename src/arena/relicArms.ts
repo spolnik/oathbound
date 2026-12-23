@@ -62,6 +62,10 @@ export function mountRelic(
     model.rotation.y = -0.72;
     model.userData.bow = true;
   }
+  if (weapon === "clericStaff") {
+    // Centre of the flame, bell, winged crystal or suspended opal, in model space.
+    model.userData.staffFocus = title === "The First Spring" ? 0.615 : 0.55;
+  }
   if (weapon === "shield") model.rotation.y = -0.16;
   model.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;

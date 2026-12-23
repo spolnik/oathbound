@@ -140,7 +140,7 @@ function build(id) {
     d.nodes.flatMap((node) =>
       node.skin !== undefined &&
       d.skins[node.skin].joints.length === 4 &&
-      /^Mantle(Brass|Brocade)/.test(node.name)
+      /^Mantle(Brass|Gold|Brocade)/.test(node.name)
         ? d.meshes[node.mesh].primitives
         : [],
     ),

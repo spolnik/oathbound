@@ -419,7 +419,6 @@ export function Battle({
         const support = device.then(
           (gpu) =>
             !disposed &&
-            assets.includes(1) &&
             (gpu
               ? gpu.renderer.hasFeature("texture-compression-bc")
               : !!surface

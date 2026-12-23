@@ -24,7 +24,8 @@ import { battleStance } from "../src/arena/stance";
 import { kit } from "../src/abilities";
 import { impact, release } from "../src/battleAudio";
 import { archery } from "../src/arena/archery";
-import { perform, motions, contactPhase } from "../src/arena/motion";
+import { staffSource, staffFlight } from "../src/arena/spells";
+import { perform, motions, contactPhase, castPhase } from "../src/arena/motion";
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import {
   animateRecruit,
@@ -33,6 +34,7 @@ import {
   shieldMotion,
   rangerMotion,
   axeMotion,
+  clericMotion,
   mantleMotion,
 } from "../src/arena/company";
 import {
@@ -130,7 +132,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
       saved += full[i].index!.count - g.index!.count;
     }
     expect(saved).toBeGreaterThan(30000);
-    if (id <= 2) expect(capeSavings).toBeGreaterThan(14000);
+    if (id <= 3) expect(capeSavings).toBeGreaterThan(14000);
     expect(control.update(115, 0, 0)).toBe("board");
     expect(control.update(130, 0, 0)).toBe("full");
     expect(control.update(115, 0, 0)).toBe("full");
@@ -947,6 +949,7 @@ test("all four dungeon weapons fit every eligible grip without replacing fingers
       ) as Mesh;
       const original = glove.geometry;
       const weapon = mountRelic(root, id, key, source)!;
+      if (id === 3) checkStaffCast(copySkeleton(root), root.animations, 0.55);
       expect(weapon.parent, names[id]).toBe(grip);
       expect(glove.visible).toBe(true);
       expect(glove.geometry).toBe(original);
@@ -2031,6 +2034,12 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           id,
           gear.slot === 7 ? [gear, { ...gear, slot: 8 }] : [gear],
         );
+        if (id === 3)
+          checkStaffCast(
+            copySkeleton(root),
+            bodies.get(id)!.animations,
+            regalia === "The First Spring" ? 0.615 : 0.55,
+          );
         if (gear.weapon === "bow" && id === 1)
           checkRowanDraw(copySkeleton(root), bodies.get(id)!.animations);
         const label = regalia + " on " + names[id];
@@ -2304,4 +2313,69 @@ test("Gareth plants both boots and clears his wrist through the axe swing", asyn
   sample(0.11);
   sample(0.37);
   expect(sample(impact).center.distanceTo(hit.center)).toBeLessThan(1e-5);
+});
+
+function checkStaffCast(
+  root: Object3D,
+  clips: Object3D["animations"],
+  focus?: number,
+) {
+  const { rig: base, bone } = motionRig(root, 3);
+  const rig = { ...base, ...clericMotion(root, clips) };
+  const feet = footwork(rig, 3)!;
+  const grip = bone("GripL");
+  const source = staffSource(rig)!;
+  expect(source).toBeTypeOf("function");
+  const cast = (p: number, index: number, move = 0) => {
+    animateRecruit(rig, 2, move, Math.sin(p * Math.PI) ** 2, 0, 0);
+    perform(rig, 3, p, 1, kit(3)[index]);
+    battleStance(rig, 3, p, move, 0, 2);
+    feet(0.24, move, p, 0);
+    root.updateMatrixWorld(true);
+    const jewel = source().clone();
+    const center = grip.getWorldPosition(new Vector3());
+    const bottom = grip.localToWorld(new Vector3(0, -1.3, 0));
+    const sole = rig.legs.map(
+      (l) => new Box3().setFromObject(l.knee, true).min.y,
+    );
+    expect(bottom.y).toBeGreaterThan(0);
+    if (!move)
+      for (const height of sole) expect(Math.abs(height)).toBeLessThan(0.012);
+    if (focus) {
+      const mount = grip.children.find((n) => n.userData.staffFocus)!;
+      expect(mount.worldToLocal(jewel.clone()).y).toBeCloseTo(focus);
+    } else
+      expect(
+        grip
+          .worldToLocal(jewel.clone())
+          .distanceTo(new Vector3(0, 0.4134, 0.08745)),
+      ).toBeLessThan(1e-5);
+    return {
+      jewel,
+      center,
+      free: bone("GripR").getWorldPosition(new Vector3()),
+    };
+  };
+  for (let i = 0; i < kit(3).length; i++) {
+    for (let j = 0; j <= 100; j += focus ? 10 : 1) cast(j / 100, i);
+    cast(release, i);
+  }
+  const shot = cast(release, 0);
+  const heal = cast(release, 1);
+  const party = cast(impact, 2);
+  expect(shot.jewel.z).toBeGreaterThan(0.9);
+  expect(heal.jewel.y).toBeGreaterThan(shot.jewel.y + 0.55);
+  expect(party.free.distanceTo(party.center)).toBeGreaterThan(1.15);
+  cast(0, 0, 1);
+  expect(cast(release, 0).jewel.distanceTo(shot.jewel)).toBeLessThan(1e-5);
+}
+
+test("Elara raises the staff for healing and points it at the enemy for Light bolt", async () => {
+  const model = await scene("knights/3");
+  expect(model.animations).toHaveLength(8);
+  expect(castPhase(release)).toBeCloseTo(0.25);
+  expect(castPhase(impact)).toBeCloseTo(0.5);
+  expect(staffFlight(release)).toBe(0);
+  expect(staffFlight(impact)).toBe(1);
+  checkStaffCast(model, model.animations);
 });

@@ -2,7 +2,8 @@ import * as T from "three";
 import { motif, timbres, type Motif } from "../motifs";
 import type { Frame } from "../combat";
 import { clamp, smooth, glow, texture, sparks } from "./effects";
-import { impact } from "../battleAudio";
+import { impact, release } from "../battleAudio";
+import type { Knight } from "./knight";
 import { motions } from "./motion";
 
 const tau = Math.PI * 2;
@@ -159,6 +160,7 @@ export function spells(scene: T.Scene, halo: T.Texture) {
     p: number,
     origin: T.Vector3,
     homes: T.Vector3[],
+    staff?: T.Vector3,
   ) {
     const m = motif(id, f.skill);
     group.visible = !!m && p > 0.085 && p < 0.95;
@@ -167,7 +169,9 @@ export function spells(scene: T.Scene, halo: T.Texture) {
 
     const t = clamp((p - impact) / 0.4);
     const charge = smooth((p - 0.09) / 0.31);
-    const travel = smooth((p - 0.24) / (impact - 0.24));
+    const travel = staff
+      ? staffFlight(p)
+      : smooth((p - 0.24) / (impact - 0.24));
     const fade = 1 - smooth((p - 0.58) / 0.35);
     const scale = charge * fade;
     color
@@ -182,7 +186,8 @@ export function spells(scene: T.Scene, halo: T.Texture) {
     lines.material.color.copy(color);
     lines.material.opacity = scale * (kind === "storm" ? 0.64 : 0.43);
     gem.count = count = 0;
-    from.copy(origin).y += 1.36;
+    if (staff) from.copy(staff);
+    else from.copy(origin).y += 1.36;
     let map = sigils.get(key);
     if (!map) {
       map = seal(m);
@@ -445,5 +450,23 @@ export function spells(scene: T.Scene, halo: T.Texture) {
       for (const map of sigils.values()) map.dispose();
     },
   };
+}
+// Bind once after dressing. Each clone keeps its own scratch position and
+// follows either Elara's sun disc or the gem of the staff mounted on GripL.
+export function staffSource(unit: Knight) {
+  if (!("boltClip" in unit && unit.boltClip)) return;
+  const hand = unit.arms[1].hand;
+  const staff = hand.children.find(
+    (o) => typeof o.userData.staffFocus === "number",
+  );
+  const point = new T.Vector3();
+  return () =>
+    staff
+      ? staff.localToWorld(point.set(0, staff.userData.staffFocus, 0))
+      : hand.localToWorld(point.set(0, 0.4134, 0.08745));
+}
+
+export function staffFlight(p: number) {
+  return smooth((p - release) / (impact - release));
 }
 const pi = Math.PI;

@@ -274,6 +274,23 @@ export function battleStance(
     readyAxe(k, id, p, down);
     if (twoHandedAxe(id)) return;
   }
+  if (k.boltClip && !down) {
+    left.arm.rotation.x -= 0.22 * ready;
+    left.arm.rotation.z += 0.14 * ready;
+    left.elbow.rotation.x -= 0.16 * ready;
+    right.arm.rotation.x -= 0.24 * ready;
+    right.elbow.rotation.x -= 0.53 * ready;
+    right.elbow.rotation.y += 0.44 * ready;
+    const chain = k.hips.quaternion
+      .clone()
+      .multiply(k.body.quaternion)
+      .multiply(left.arm.quaternion)
+      .multiply(left.elbow.quaternion);
+    left.hand.rotation.x += 0.13 * ready;
+    left.hand.rotation.z = 0.08;
+    left.hand.quaternion.premultiply(chain.invert());
+    return;
+  }
   if (ranger || caster) {
     left.arm.rotation.x -= (ranger ? 0.51 : 0.23) * ready;
     left.elbow.rotation.x -= 0.19 * ready;

@@ -4,7 +4,7 @@ import type {
   GLTFParser,
 } from "three/addons/loaders/GLTFLoader.js";
 
-// Keep the template independent of the renderer. Only the two external
+// Keep the template independent of the renderer. Only external
 // opaque maps are deferred. The canvas that will draw them selects the format.
 type Paint = {
   png: string;

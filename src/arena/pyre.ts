@@ -12,11 +12,14 @@ export function pyre(
   map: T.Texture,
   homes: T.Vector3[],
   awakened: boolean,
+  compressed: boolean,
 ) {
   const root = new T.Group();
   scene.add(root);
   root.visible = false;
-  const guard = awakened ? knight(root, 0) : undefined;
+  // Match the battle's prepared texture variant even though the veil
+  // replaces the apparition's materials after recruitment.
+  const guard = awakened ? knight(root, 0, compressed) : undefined;
   const veil = new T.ShaderMaterial({
     name: "royal-veil",
     transparent: true,

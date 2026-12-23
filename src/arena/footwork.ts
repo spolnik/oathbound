@@ -72,7 +72,9 @@ export function footwork(rig: Knight, id: number) {
   const step = strideLength(rig, id);
   const march = rig.marchClip;
   const planted =
-    rig.drawClip || rig.chopClip ? boots.map(() => new Vector3()) : undefined;
+    rig.drawClip || rig.chopClip || rig.boltClip
+      ? boots.map(() => new Vector3())
+      : undefined;
   const axis = new Vector3(),
     rotation = new Quaternion(),
     chest = new Quaternion();

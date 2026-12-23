@@ -10,9 +10,9 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
 | 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
-| 3 | KTX2 textures | [Rowan’s face and cloak](#rowans-battle-textures) on BC7-capable devices | Compare another character and mobile texture formats. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow) and [Gareth](#gareth-and-the-moving-capes) each use two skins | Rig Elara’s casting arm and robe. Follow with a two-handed weapon. |
-| 5 | Authored clips | Eight clips on Aldric and seven each on Rowan and Gareth | Give Elara separate healing and attack gestures aligned to their effects. |
+| 3 | KTX2 textures | [Six BC7 maps](#ashwing-and-party-textures) across all five vault models | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes) and [Elara](#elaras-staff) each use two skins | Fit a two-handed weapon. Review Ashwing’s separate wing and tail requirements. |
+| 5 | Authored clips | Eight clips each on Aldric and Elara, seven each on Rowan and Gareth | Check movement between tiles, interruptions and weapon handling on a two-handed axe. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -52,11 +52,11 @@ In game, choose Castle → Academy district → a card → Inspect in 3D. Three.
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Blender armatures | Aldric, Rowan and Gareth use 14 body bones and four mantle bones each. All retain fifteen named pivots including Root. | Test a broader frame and a two-handed grip. |
-| Authored movement and attacks | Aldric guards, marches, strikes, braces and recovers. Rowan has guard, march, draw and release actions. Gareth guards, marches, chops and recovers. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
+| Blender armatures | Aldric, Rowan, Gareth and Elara use 14 body bones and four mantle bones each. All retain fifteen named pivots including Root. | Test a broader frame and a two-handed grip. |
+| Authored movement and attacks | Aldric guards, marches, strikes, braces and recovers. Rowan has guard, march, draw and release actions. Gareth guards, marches, chops and recovers. Elara guards, marches, casts and heals. | Author grounded lower-body movement and recovery for the remaining weapon profiles. |
 | Blending and transitions | Phase-sampled rotations and three blended mantle actions, independent per clone | Scrub attack interruption, freeze, revive, speed changes and duplicate summons. |
 | Inverse kinematics | Existing foot placement and weapon reach solvers | Measure heel drift, wrist slip and grip offsets for bows, axes, swords, shields and staffs. |
-| Secondary motion | All three weighted cloaks and their gold borders follow idle, running and striking. Rowan’s bow limbs flex under tension. | Check hair tips, jewelry and loose accessories against armor and the ground. |
+| Secondary motion | All four weighted cloaks and their gold borders follow idle, running and striking. Rowan’s bow limbs flex under tension. | Check hair tips, jewelry and loose accessories against armor and the ground. |
 | Class stances | Existing role-specific guard, ranged, caster and two-handed poses | Test class recognition at board distance with UI hidden and real equipment. |
 
 ## Asset delivery
@@ -66,7 +66,7 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
 | Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A lossless post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
-| KTX2 textures | Two opaque sRGB maps use native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
+| KTX2 textures | Six opaque sRGB maps use native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
 | Levels of detail | Terrain and five characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
@@ -369,3 +369,35 @@ The board packer now includes the four-bone cloak fabric and gold trim. It expan
 Together these three GLBs cost 158,612 additional bytes and submit 37,345 fewer triangles per overhead pass. Rowan’s external texture files are unchanged. Gareth’s new sleeves add 512 triangles in full detail.
 
 Two local WebGPU Ashwing replays in desktop Edge on Balanced at 1366 × 840, seed 0 and 4×, reached first order in 4.316 s and 3.504 s. Both recorded 16.8 ms p95, 763 mean draws and 38.9 MiB peak tracked buffers. Mean submitted triangles fell from 1,783,382 to 1,708,169 and 1,707,389. The longest gaps were 50.2 ms and 49.9 ms. The 390 × 844 Performance run in desktop Edge recorded 3.112 s to first order, 16.8 ms p95 and one 83.4 ms gap. All three ran without new pipelines during Auto. Entry time and occasional stalls still need attention, including on physical phones.
+
+## Elara’s staff
+
+Elara completes the vault party’s first body animation pass. Ashwing still uses a separate procedural rig. The four heroes now have 30 Blender clips between them. The 14 body bones in Elara’s model move the robe, its gold hem and the lining under her armor. A second skin with four bones moves the embroidered cloak. The clasp stays at the shoulder. The original 15 socket translations match the prior export.
+
+Light Bolt aims the staff forward, Sunlit Vow lifts it overhead and Seven Bells spreads both arms. The second beat hits release at 23% of an action and the fourth hits the health change at 53%. The light and spell trails start at the sun disc or the fitted weapon’s ornament. The tests sample each skill across its duration with the original staff, Vesper and three heirlooms. They check both boots, staff clearance above ground, grip-relative light position and return to the same release pose after movement. These checks do not model flexible fingers or collision between every layer of fabric.
+
+The original mesh had 322,052 triangles in full detail and 140,731 overhead. The animated version uses 322,564 and 141,240. The extra lining accounts for 512 triangles in full detail. See the [Blender and texture rebuild notes](model-review.md#elara-and-ashwings-party).
+
+## Ashwing and party textures
+
+The four cloaks, Rowan’s complexion and Ashwing’s wing membrane now support direct BC7 uploads in WebGPU and WebGL 2. Compare the [first two maps](#rowans-battle-textures) with these four additions. The PNG fallbacks match the original embedded images byte for byte.
+
+| New map | PNG bytes | KTX2 bytes | Decoded RMS error on a 0–255 scale |
+| --- | ---: | ---: | ---: |
+| Aldric’s cloak | 607,918 | 524,720 | 0.889 |
+| Gareth’s cloak | 613,268 | 524,720 | 0.882 |
+| Elara’s cloak | 689,466 | 524,720 | 1.220 |
+| Ashwing’s wings | 576,973 | 524,720 | 0.621 |
+
+Counting the changed GLBs and their selected textures together, the compressed path saves 284,692 bytes relative to the previous build. This includes Elara’s new skeleton and actions. PNG-only clients transfer 104,053 additional bytes. Keeping both formats for offline switching costs 2,202,933 additional bytes. The four new 512 × 768 maps with mipmaps require about 2 MiB of BC7 blocks compared with about 8 MiB for RGBA8. These are storage estimates for the maps alone. Driver allocations, cached variants and temporary decode buffers can differ.
+
+### Elara and texture performance checks
+
+Desktop Edge, local WebGPU Ashwing replay, seed 0, speed 4×. The profiles use the same move, shot and Auto orders as the previous party. They cover the animation, cloak adjustment and six BC7 textures. The later change to detect BC7 with Rowan absent affects other parties.
+
+| Preset and viewport | First order | Median | p95 | Longest interval | Mean draws | Mean triangles | Peak tracked buffers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Balanced 1366 × 840 | 3.790 s | 16.7 ms | 16.8 ms | 66.8 ms | 765 | 1,709,197 | 39.6 MiB |
+| Performance 390 × 844 | 3.035 s | 16.7 ms | 16.8 ms | 50.0 ms | 753 | 1,696,768 | 39.6 MiB |
+
+Neither run created new pipelines during Auto. One desktop interval exceeded 50 ms. Peak tracked buffers increased by 0.7 MiB compared with Gareth’s build. These counters exclude texture memory. The narrow window still used the desktop GPU.

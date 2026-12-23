@@ -90,6 +90,15 @@ export function contactPhase(p: number) {
     : 0.5 + (0.5 * (p - impact)) / (1 - impact);
 }
 
+// Quarter and halfway keys line up with spell launch and health changes.
+export function castPhase(p: number) {
+  return p < release
+    ? (0.25 * p) / release
+    : p < impact
+      ? 0.25 + (0.25 * (p - release)) / (impact - release)
+      : contactPhase(p);
+}
+
 // Additive over a freshly sampled rig pose. Use normalized action time so
 // feet, grip, projectiles and the damage frame remain synchronized at 4x.
 export function perform(
@@ -100,6 +109,20 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
+  if ("boltClip" in k && k.boltClip && k.blessingClip) {
+    const phase = castPhase(p);
+    const blessing = skill?.healing;
+    const chorus = blessing && skill.group && k.chorusClip;
+    (chorus || (blessing ? k.blessingClip : k.boltClip))(phase, 1);
+    // Set the staff pitch in facing space. Finish the wrist after guard
+    // and shoulder offsets so the ferrule stays outside the robes.
+    const cast = smooth(phase * 4) * (1 - smooth((phase - 0.35) / 0.65));
+    // Keep the hem behind the planted boot as the shoulders lean back.
+    if (blessing) k.cape.rotation.x += 0.4 * cast;
+    k.arms[1].hand.rotation.x =
+      (chorus ? 0.03 : blessing ? -0.23 : 0.78) * cast;
+    return;
+  }
   if ("chopClip" in k && k.chopClip) {
     // The haft must reach the same contact plane even on basic attacks.
     k.chopClip(contactPhase(p), 1);

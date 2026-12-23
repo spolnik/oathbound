@@ -409,6 +409,16 @@ export function axeMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+export function clericMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  return {
+    marchClip: posture(root, clips, "ClericMarch"),
+    guardClip: posture(root, clips, "ClericGuard"),
+    boltClip: posture(root, clips, "ClericBolt"),
+    blessingClip: posture(root, clips, "ClericBlessing"),
+    chorusClip: posture(root, clips, "ClericChorus"),
+  };
+}
+
 function combatMotion(
   root: T.Object3D,
   clips: T.AnimationClip[],
@@ -416,8 +426,10 @@ function combatMotion(
 ): Partial<
   ReturnType<typeof shieldMotion> &
     ReturnType<typeof rangerMotion> &
-    ReturnType<typeof axeMotion>
+    ReturnType<typeof axeMotion> &
+    ReturnType<typeof clericMotion>
 > {
+  if (role === "Cleric") return clericMotion(root, clips);
   if (role === "Reaver") return axeMotion(root, clips);
   return role === "Ranger"
     ? rangerMotion(root, clips)
@@ -551,9 +563,8 @@ export function animateRecruit(
     });
     return;
   }
-  // Cloth still reacts to the attack envelope. AxeChop supplies the
-  // whole torso and both arms, so don't add the generic swing as well.
-  if (k.chopClip) swing = 0;
+  // Full-body attacks replace the generic swing after the cape reacts.
+  if (k.chopClip || k.boltClip) swing = 0;
   const fall = (down * Math.PI) / 2;
   const buckle = Math.sin(Math.PI * down);
   k.hips.position.y =

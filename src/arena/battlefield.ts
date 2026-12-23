@@ -40,7 +40,7 @@ import { targetRing } from "./targetRing";
 import { wounds } from "./wounds";
 export { battleMaps } from "./field";
 import { fieldFloor, fieldLight, type FieldMaps } from "./field";
-import { spells } from "./spells";
+import { spells, staffFlight, staffSource } from "./spells";
 import { landscape } from "./lands";
 import { court } from "./court";
 import {
@@ -220,6 +220,7 @@ export function battlefield(
       heat,
       maul: id === 67 ? furnace(unit.root) : undefined,
       feet: footwork(unit, id),
+      staff: staffSource(unit),
       archer: archery(
         unit,
         fight.gear[i].some((g) => awakenedId(g) === 1),
@@ -280,7 +281,14 @@ export function battlefield(
     ? riders(scene, canvas, map)
     : undefined;
   const royalFire = fight.gear.flat().some((g) => g.treasure === "ashes")
-    ? pyre(scene, canvas, map, homes, fight.gear.flat().some(kingAwake))
+    ? pyre(
+        scene,
+        canvas,
+        map,
+        homes,
+        fight.gear.flat().some(kingAwake),
+        compressed,
+      )
     : undefined;
   const blood = wounds(scene, fight, homes, scalar);
   let redraw: (() => void) | undefined;
@@ -594,9 +602,14 @@ export function battlefield(
     );
     if (fly) canvas.dataset.flight = "true";
     else if (canvas.dataset.flight) delete canvas.dataset.flight;
-    const magic =
-      (frame.skill?.effect || role === "Mage" || role === "Wyvern") &&
-      actor >= 0
+    const casting =
+      scalar && !frame.tick && p < 1 ? rigs[actor]?.staff : undefined;
+    const magic = casting
+      ? heal
+        ? 0x72ffd4
+        : 0xffdfa2
+      : (frame.skill?.effect || role === "Mage" || role === "Wyvern") &&
+          actor >= 0
         ? motions[fight.ids[actor]][6]
         : fight.ids[actor] === flamus
           ? 0xff4b09
@@ -856,7 +869,9 @@ export function battlefield(
         facing +
         (active && !heal
           ? Math.atan2(Math.sin(turn), Math.cos(turn)) *
-            (archer ? smooth(p / 0.1) * (1 - smooth((p - 0.61) / 0.36)) : push)
+            (archer || casting
+              ? smooth(p / 0.1) * (1 - smooth((p - 0.61) / 0.36))
+              : push)
           : 0) +
         Math.atan2(Math.sin(incoming), Math.cos(incoming)) *
           Math.max(facingBlow, brace * (unit.role === "Guardian" ? 0.8 : 0.46));
@@ -1129,6 +1144,7 @@ export function battlefield(
         }
       }
     }
+    const staff = casting?.();
     pulse.color.setHex(
       frame.tick === "freeze"
         ? 0xb097ff
@@ -1145,7 +1161,11 @@ export function battlefield(
     pulse.intensity = power * (frame.tick ? 2 : 11) + radiance * 5;
     pulse.position.copy(multi ? aim : dest);
     pulse.position.y += 1.62;
-    if (radiance > 0 && ranged) {
+    if (staff && p < impact) {
+      const travel = staffFlight(p);
+      pulse.position.copy(staff).lerp(dest, travel);
+      pulse.position.y += travel * 1.32 + Math.sin(pi * travel) * 0.43;
+    } else if (radiance > 0 && ranged) {
       const travel = smooth((p - launch) / (impact - launch));
       pulse.position.copy(dest).lerp(origin, 1 - travel);
       pulse.position.y += 1.02 + Math.sin(pi * travel) * 0.95;
@@ -1154,12 +1174,15 @@ export function battlefield(
       !frame.tick && actor >= 0 && ranged && p > launch && p < impact;
     if (shot.visible) {
       const flight = clamp((p - launch) / (impact - launch));
-      shot.position.copy(origin).lerp(dest, flight);
-      shot.position.y += 1.32 + Math.sin(flight * pi) * 0.43;
+      if (staff) shot.position.copy(pulse.position);
+      else {
+        shot.position.copy(origin).lerp(dest, flight);
+        shot.position.y += 1.32 + Math.sin(flight * pi) * 0.43;
+      }
       shot.material.color.setHex(magic ?? (heal ? 0x56ffae : 0xffcd6c));
       bolt.material.color.setHex(magic ?? 0xffeb9a);
       bolt.position.copy(shot.position);
-      bolt.visible = !heal && role !== "Mage" && role !== "Wyvern";
+      bolt.visible = !staff && !heal && role !== "Mage" && role !== "Wyvern";
       bolt.quaternion.setFromUnitVectors(up, dir);
       if (archer?.arrow.visible && !frame.volleyTargets) {
         shot.position.copy(archer.arrowTip);
@@ -1281,6 +1304,7 @@ export function battlefield(
       scalar && !frame.tick ? p : 0,
       rigs[frame.actor]?.unit.root.position ?? origin,
       homes,
+      staff,
     );
     cavalry?.(frame, p, portrait, scalar);
     royalFire?.(frame, p, scalar);
