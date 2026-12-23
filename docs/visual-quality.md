@@ -853,3 +853,20 @@ Grand Briarleaf, day three. Desktop Edge, reduced motion at 920 × 720, zoom 14,
 | IV | 174 → 176 | 647410 → 652058 |
 | V | 165 → 167 | 541107 → 553555 |
 | VI | 177 → 179 | 545884 → 558884 |
+
+### Markets and vineyards
+
+The next countryside pass adds cloth stalls with striped roofs, limewashed dovecotes with landing boards and timber wine presses with banded vats. Five silhouettes per province come from nine designs. Neighbours in either direction use different buildings. Site cottages use the same local selection. Snow changes materials while keeping the layout intact.
+
+Vine trellises and flowering flax bring the field shader to seven crops and soil treatments. Offsetting each terrace breaks a long diagonal of identical crops. Leafy beds stagger the plants and vary their density with soil moisture. All of these changes are visual. A player cannot buy supplies at the stalls.
+
+Same Edge setup and camera as the first farm comparison. Each row compares the previous five-texture field shader with this pass. All twelve views had 16 textures. These counts describe the visible scenes and do not measure frame times or physical phone performance.
+
+| Chapter | Calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| I | 174 → 174 | 606656 → 606224 |
+| II | 176 → 178 | 661483 → 661587 |
+| III | 167 → 165 | 582242 → 582706 |
+| IV | 176 → 174 | 652058 → 652242 |
+| V | 167 → 167 | 553555 → 554203 |
+| VI | 179 → 179 | 558884 → 559596 |
