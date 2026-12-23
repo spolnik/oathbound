@@ -1,3 +1,4 @@
+import { knightCache } from "./knightCache";
 import { posture } from "./posture";
 export { posture };
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
@@ -28,29 +29,23 @@ import {
   malrec,
 } from "../game";
 
-const templates = new Map<number, T.Group>();
+const templates = knightCache<T.Group, T.Texture>(
+  typeof matchMedia !== "undefined" && matchMedia("(max-width: 760px)").matches
+    ? 4
+    : 6,
+);
+export const retainKnights = templates.retain;
 const externalPaint = new WeakSet<T.Group>();
 const loading = new Map<number, Promise<void>>();
-const sheets = new Map<string, Promise<T.Texture>>();
-
-function sheet(path: string) {
-  let map = sheets.get(path);
-  if (!map) {
-    map = new T.TextureLoader()
-      .loadAsync(path)
-      .then((texture) => {
-        texture.flipY = false;
-        texture.colorSpace = T.SRGBColorSpace;
-        texture.anisotropy = 4;
-        return texture;
-      })
-      .catch((error) => {
-        sheets.delete(path);
-        throw error;
-      });
-    sheets.set(path, map);
-  }
-  return map;
+function sheet(id: number, path: string) {
+  return templates.sheet(id, path, () =>
+    new T.TextureLoader().loadAsync(path).then((texture) => {
+      texture.flipY = false;
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 4;
+      return texture;
+    }),
+  );
 }
 
 // One template per recruit. Clones have their own transforms but share immutable
@@ -65,6 +60,7 @@ async function load(id: number) {
       .register(paintLoader)
       .loadAsync("/knights/" + id + ".glb"),
     sheet(
+      id,
       isSovereign(id)
         ? "/sovereigns.webp"
         : mage
@@ -82,6 +78,7 @@ async function load(id: number) {
     drake(id) || unit
       ? undefined
       : sheet(
+          id,
           isSovereign(id)
             ? "/sovereigns.webp"
             : mage
@@ -306,9 +303,10 @@ export async function prepareKnights(
   gear: import("../game").Gear[] = [],
   compressed: boolean | Promise<boolean> = false,
 ) {
+  const release = retainKnights(ids);
   const tasks = [...new Set(ids)].map(async (id) => {
     if (id >= names.length) return;
-    if (!templates.has(id)) {
+    if (!templates.get(id)) {
       if (!loading.has(id)) {
         loading.set(
           id,
@@ -326,8 +324,14 @@ export async function prepareKnights(
     if (template && externalPaint.has(template))
       await preparePaint(template, await compressed);
   });
-  await Promise.all([prepareWearables(gear), ...tasks]);
-  return ids.every((id) => id >= names.length || templates.has(id));
+  // Wait for every load to settle before dropping the reservation. A failed
+  // drake or paint request can finish before another GLB in the same batch.
+  try {
+    await Promise.all([prepareWearables(gear), ...tasks]);
+    return ids.every((id) => id >= names.length || !!templates.get(id));
+  } finally {
+    void Promise.allSettled(tasks).then(release);
+  }
 }
 
 // The combat clock supplies motion weights and phase. No wall-clock drift

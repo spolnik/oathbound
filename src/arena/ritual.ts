@@ -10,7 +10,7 @@ import { ceremonyCue, previewVoice } from "../music";
 import { processional } from "../ceremony";
 import { lights, disposeScene } from "./forge";
 import { patina } from "./patina";
-import { prepareKnights } from "./company";
+import { prepareKnights, retainKnights } from "./company";
 import { knight } from "./knight";
 import { haze, flame, ring, burst, glow, smooth, clamp } from "./effects";
 import { ranks } from "../game";
@@ -154,7 +154,10 @@ export function ritual(
   observer.observe(canvas);
   resize();
 
+  let releaseModels: (() => void) | undefined;
   function reset() {
+    releaseModels?.();
+    releaseModels = undefined;
     ceremonyCue("stop");
     elapsed = -1;
     wave = -1;
@@ -172,6 +175,7 @@ export function ritual(
     reset();
     if (!draw.length) return;
     ids = draw;
+    releaseModels = retainKnights(ids);
     // The template cache shares duplicate knights. Count each slot in the
     // procession once its detailed model or lightweight fallback is ready.
     let ready = 0;
@@ -394,6 +398,7 @@ export function ritual(
     },
     dispose() {
       ticket++;
+      releaseModels?.();
       ceremonyCue("stop");
       observer.disconnect();
       renderer.setAnimationLoop(null);

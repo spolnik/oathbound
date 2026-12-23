@@ -5,6 +5,7 @@ import {
   battlefield,
   battleMaps,
   prepareKnights,
+  retainKnights,
 } from "../src/arena/battlefield";
 import {
   chapters,
@@ -238,6 +239,8 @@ if (rangers || company) {
 }
 const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
+  const release = retainKnights(fight.ids);
+  window.addEventListener("pagehide", release, { once: true });
   const [maps] = await Promise.all([
     battleMaps(fight, Math.max(0, region)),
     prepareKnights(fight.ids, fight.gear.flat()),

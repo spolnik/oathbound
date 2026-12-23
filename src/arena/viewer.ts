@@ -23,7 +23,7 @@ import { perform } from "./motion";
 import { spells } from "./spells";
 import { kit } from "../abilities";
 import { haze as castGlow } from "./effects";
-import { obsidian } from "./company";
+import { obsidian, retainKnights } from "./company";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
@@ -600,7 +600,9 @@ export function viewer(
       draw(last + 100);
     });
   } else renderer.setAnimationLoop(draw);
+  const releaseModel = retainKnights([id]);
   return () => {
+    releaseModel();
     canvas.removeEventListener("perform", preview);
     renderer.setAnimationLoop(null);
     canvas.removeEventListener("pointerdown", down);

@@ -26,7 +26,7 @@ import * as T from "three";
 import { conditionAura } from "./conditions";
 import { battleStance } from "./stance";
 import { obsidian, twoHandedAxe } from "./company";
-export { prepareKnights } from "./company";
+export { prepareKnights, retainKnights } from "./company";
 import { fractureField, place as placeCell } from "./vault";
 import { motions, perform } from "./motion";
 import { knight, pose } from "./knight";

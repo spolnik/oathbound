@@ -144,6 +144,52 @@ try {
     Date.now() - started,
     "ms",
   );
+  // A full chapter can displace an old decoded template. Reopening its
+  // artwork should hydrate it from verified bytes even with the network off.
+  await page.goto(url);
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await button("Gallery").click();
+  await button("Chapter II · Elves").click();
+  const revisits = [];
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname === "/knights/19.glb")
+      revisits.push(response.fromServiceWorker());
+  });
+  async function visit(name) {
+    await page.getByLabel("Search gallery").fill(name);
+    await expect(page.locator(".bioHeader")).toContainText(name);
+    await expect(page.locator(".showcase canvas")).toHaveAccessibleName(
+      new RegExp("^" + name + " in 3D"),
+    );
+    await expect(page.locator(".showcase canvas")).toHaveAttribute(
+      "data-model",
+      "blender",
+      { timeout: 15000 },
+    );
+  }
+  await button("3D model").click();
+  for (const name of [
+    "Lethiel",
+    "Oryn",
+    "Lethiel",
+    "Nimue",
+    "Talan",
+    "Eirwen",
+    "Faelar",
+    "Sylra",
+    "Ithil",
+  ])
+    await visit(name);
+  assert.deepEqual(revisits, [true]);
+  const before = models();
+  await page.context().setOffline(true);
+  await visit("Lethiel");
+  assert.deepEqual(revisits, [true, true]);
+  assert.deepEqual(models(), before);
+  console.log(
+    "The first archer stayed warm on an immediate revisit and reloaded offline after eviction.",
+  );
   assert.ok(peak <= 2);
   assert.deepEqual(errors, []);
   console.log(

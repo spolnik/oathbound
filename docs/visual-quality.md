@@ -766,3 +766,28 @@ The production audit counted 54 skins and 205 clips on 28 characters. All 68 GLB
 A hosted Gallery run waited more than 35 seconds on Eirwen. A fresh browser loaded the same model successfully. The cause of the initial stall remains uncertain. The worker now retries after 10, 18 and 30 seconds of inactivity on successive attempts. Incoming bytes reset the clock, so a large model can take longer. The expected size bounds the read buffer. Only complete files that match the release digest are served and cached. The Gallery keeps the illustration available and offers **Retry 3D** after a failure.
 
 After a build, run `node scripts/check-art-cache.mjs` on a disposable origin. It checks a stream that stops after 20 KB, a 12-second stream with progress at six seconds, two simultaneous requests for Eirwen, corruption, HTTP failures, a broken connection and repeat visits. Run the separate Gallery retry test against the dev server to exercise the button without the worker's automatic retries.
+
+### Memory across Gallery chapters
+
+The Gallery used to retain every decoded GLB and shared portrait sheet until a page reload. The character cache now keeps up to six recently requested models on desktop, or four if the initial viewport is at most 760 CSS pixels wide. An active scene or pending download can exceed that limit. Three seconds after the final scene or pending load releases its reservation, the idle cache shrinks to two. This lets a player switch to artwork and back without loading the same character again.
+
+Reserve the complete roster with `retainKnights` before starting independent requests for a scene. Release it on cancellation or teardown. A per-model request protects the template while the GLB and paint load. A separate scene reservation covers slower downloads such as battlefield maps. This includes later waves, duplicate summons and the additional Aldric needed for an awakened pyre. Trimming drops references. It never calls dispose on geometry or materials shared by a live clone. Renderers keep their existing teardown.
+
+Run `node scripts/check-gallery-memory.mjs --all` against the local Vite server. Add `--narrow` for 390 × 844, `--once` for one pass, or omit `--all` for repeated elven visits. Set `GALLERY_URL` to compare a different server with the same roster. The probe checks every named Blender model in battle stance, collects garbage twice at each sample and records V8 backing storage, heap, DOM nodes and event listeners. These are point samples in desktop Edge. GPU memory, process memory, transient peaks and physical phone performance need separate measurements.
+
+| Chapter reached in a single desktop session | Previous MiB | First pass MiB | Second pass MiB |
+| --- | ---: | ---: | ---: |
+| Humans | 134.5 | 63.6 | 63.6 |
+| Elves | 218.6 | 68.2 | 68.2 |
+| Dwarves | 327.4 | 77.1 | 77.1 |
+| Goblins and hobgoblins | 402.2 | 62.5 | 62.5 |
+| Monsters | 436.2 | 59.3 | 59.3 |
+| Elemental mages | 457.7 | 57.9 | 57.9 |
+
+At 390 pixels the largest sample across six chapters was 61.2 MiB after the dwarves. The sample after the mages was 50.0 MiB and the sample in artwork was 38.2 MiB.
+
+The previous build at `96ad4db` retained 456.2 MiB after one full pass and switching back to artwork. The updated build retained 38.2 MiB after two passes and switching back. At the end of each pass the listener count was 360. DOM nodes rose from 606 to 621. Investigate longer cycles before drawing conclusions about extended sessions.
+
+In a separate two-pass check of the 13 elves, desktop backing storage fell from 112.8 to 68.2 MiB, and at 390 pixels it fell from 112.8 to 53.2 MiB. Both returned to 39.1 MiB in artwork. The second pass took 7.9 instead of 6.2 seconds on desktop, and 7.9 instead of 6.8 seconds at 390 pixels. Those times include fixed waits in the test. Recreating distant models costs time even when their files are local.
+
+After a build, `node scripts/check-art-cache.mjs` verifies that an immediate revisit uses the decoded model and a later revisit works offline after eviction. A separate delayed-load check held Vaelis back for 4.6 seconds in a ten-pull, a WebGL field battle and a three-wave WebGPU Ashwing hunt. All ten recruits were available together, two remained after closing and both 4× battles reached victory.

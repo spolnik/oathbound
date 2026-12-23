@@ -410,9 +410,12 @@ export function Battle({
     };
     surface.addEventListener("wheel", wheel, { passive: false });
     surface.addEventListener("webglcontextlost", fallback);
+    let releaseModels: (() => void) | undefined;
     import("./arena/battlefield")
-      .then(async ({ battlefield, prepareKnights, battleMaps }) => {
+      .then(async (arena) => {
+        const { battlefield, prepareKnights, battleMaps } = arena;
         if (disposed) return;
+        releaseModels = arena.retainKnights(assets);
         const device = native
           ? import("./arena/vaultGPU").then(({ vaultGPU }) =>
               disposed ? undefined : vaultGPU(surface, fallback),
@@ -458,6 +461,7 @@ export function Battle({
           return;
         }
         if (!maps || company.includes(false)) {
+          releaseModels();
           gpu?.dispose();
           missing(true);
           return;
@@ -484,6 +488,7 @@ export function Battle({
       .catch(fallback);
     return () => {
       disposed = true;
+      releaseModels?.();
       surface.removeEventListener("wheel", wheel);
       surface.removeEventListener("webglcontextlost", fallback);
       scene.current?.dispose();

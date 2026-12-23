@@ -1,7 +1,7 @@
 import * as T from "three";
 import { Forge, disposeScene, lights } from "./forge";
 import { stoneMaps, stonework } from "./court";
-import { prepareKnights } from "./company";
+import { prepareKnights, retainKnights } from "./company";
 import { knight, pose } from "./knight";
 import { footwork } from "./footwork";
 import { flame } from "./effects";
@@ -15,13 +15,14 @@ export async function marchGate(
   signal: AbortSignal,
 ) {
   const ids = save.team.slice(0, 4);
+  const release = retainKnights(ids);
   const [[floor, stone]] = await Promise.all([
     stoneMaps(),
     prepareKnights(
       ids,
       save.gear.filter((g) => g.owner !== null && ids.includes(g.owner)),
     ),
-  ]);
+  ]).finally(release);
   if (signal.aborted) {
     floor.dispose();
     stone.dispose();
