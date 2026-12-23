@@ -158,6 +158,8 @@ Choose **Try forging** from the main menu or enter the [royal forge](http://loca
 
 Use the eye button (**Map labels**) to inspect the 3D landscape without location and chest pins. Company, caravan and route controls remain available. Click buildings to select their gates. The fields around explored capitals and villages, windmills and cottages are scenery. The harvest follows the campaign's season. Farms yield no extra resources, and scenery never changes road costs or collision rules.
 
+At home, the [road to the keep](visual-quality.md#roads-to-the-keep) shows the first campaign objective in chapters II to VI. Look for diamonds in the paving and select the castle to read the count. One lights up per seal, or per broken dragon bond in the Cinder Throne story. Check the full list of conditions before marching on the rival.
+
 Follow the paved road to the opposing capital. Highcastle flies a royal banner above four round turrets. Briar Hold has a thorn ring, the Winter Throne has ice needles and Lethwyn Palace has a gold arch. Look for copper roofs and furnace stacks on Durgrim’s Keep and the great tusks of the Basalt Citadel. The banners use the current owner's colours. Enemy wall damage and the following day's scaffolding are visible only within scouting range. In fog, the map shows an intact silhouette. See the [camera and repair checks](visual-quality.md#rival-citadels).
 
 Look for a round canvas pavilion at a war camp, an open colonnade at a shrine, a dovecote above a village and cyan spires beside a gem tower. Special campaign sites and damaged estates keep their own buildings. Bridge ends have lantern posts. Broken arches and disused lean-tos sit at the edge of country roads. The high banks recede near the crossings.

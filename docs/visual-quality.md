@@ -954,3 +954,22 @@ Fixed views in local Edge, day three, Briarleaf, reduced motion and fully scoute
 One separate Epic river run with motion enabled on desktop Edge at 1366 × 840, Balanced, measured 33.5 ms at the 95th percentile over 75 frames before and after Diplomacy. Drawing stopped while Diplomacy was open. The buffer upload counter remained at 12.73 MiB. Continue to ready took 1746 ms and the 3D click to ready took 1085 ms. Repeat cold starts and physical phones remain to be checked.
 
 Reviewed the four stages of the junction in a local rehearsal. The 1366 and 390 wide browser checks verify the label is actionable and clear of the weather, movement and camera controls. They also hide and restore labels, open the castle and test destination selection. Keep the next regional approach distinct with labels hidden.
+
+### Roads to the keep
+
+The 3D valley and the castle view share the same entrance. Ironhold’s blue standards sit inside the outer defenses. Briarwatch has bronze bells under green eaves, Frosthaven has beacons between ice spires, Starfall has suspended spring crystals, Copperhall has brass winding wheels and Emberfen has split pennants between tusks. Different trees, stonework and lamps line each road. The signs occupy the pockets between the last workshop and the wall. They never enter the building pick list or the porter routes.
+
+In chapters II to VI, the inlaid diamonds on the central path light up as the company meets the first campaign objective. The home marker gives a text count. A Cinder Throne war with dragon bonds counts the fate of Sarra and Orruk instead of lairs. A freed drake and a slain drake each count once. Classic campaigns without bonds use seals. The count caps at the target. Other siege conditions still apply. The lights use the existing save and can change when a different campaign is loaded. Chapter I keeps the council road clear.
+
+Grand Briarleaf, day three, scouted 3D valley at 920 × 720, reduced motion, zoom 22 and yaw 0.21. Edge renderer counters include all visible scenery. Compared the same openings before and after the change. The new verge replaces dense groups of individual conical branches, saving geometry. Empty inlays need no additional draw. When any are lit, all bright faces share one draw.
+
+| Home | Calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| Ironhold | 179 → 179 | 756185 → 751449 |
+| Briarwatch | 181 → 181 | 834208 → 830600 |
+| Frosthaven | 183 → 183 | 754780 → 738324 |
+| Starfall | 187 → 187 | 780246 → 774414 |
+| Copperhall | 183 → 183 | 702858 → 686386 |
+| Emberfen | 184 → 184 | 702760 → 685576 |
+
+Reviewed the six approaches with labels hidden at zoom 22 and 7.6. Loaded all nine completed plots with level three walls in each campaign and checked a front and right view. The story progress preview and the fortified preview use isolated staged campaign data. Automated tests cover gate clearances, geometry budgets, resetting the illuminated range, the home note, and the absence of the count on the enemy gate. These browser checks do not establish recognition by players or performance on physical phones.
