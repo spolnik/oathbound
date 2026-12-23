@@ -8,16 +8,30 @@ import { makeTreasure, xpAtLevel } from "../src/game";
 type GateTrace = {
   crossing: boolean;
   bytes: number;
-  lateFlames: number;
-  torches: number;
+  lateEffects: number;
+  flames: number;
+  smoke: number;
 };
 type GateWindow = Window & { gateTrace?: GateTrace };
 
-for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
+for (const variant of [
+  "WebGL 2",
+  "WebGPU",
+  "Interrupted WebGPU",
+  "Portrait WebGPU",
+])
   test(
-    backend + " Grand dragon hunt · both gates, tactical wave and saved hoard",
+    variant + " Grand dragon hunt · both gates, tactical wave and saved hoard",
     async ({ page }) => {
       test.setTimeout(155000);
+      const portrait = variant === "Portrait WebGPU";
+      const backend = portrait ? "WebGPU" : variant;
+      if (portrait) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.addInitScript(() =>
+          localStorage.setItem("oathbound.graphics", "Performance"),
+        );
+      }
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => {
@@ -73,8 +87,9 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
           const trace: GateTrace = {
             crossing: false,
             bytes: 0,
-            lateFlames: 0,
-            torches: 0,
+            lateEffects: 0,
+            flames: 0,
+            smoke: 0,
           };
           (window as GateWindow).gateTrace = trace;
           const gate = () =>
@@ -87,9 +102,14 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
           };
           const pipeline = device.createRenderPipeline;
           device.createRenderPipeline = function (descriptor) {
-            if (descriptor.label?.includes("torch-flame")) {
-              trace.torches++;
-              if (gate()) trace.lateFlames++;
+            const label = descriptor.label ?? "";
+            if (
+              label.includes("torch-flame") ||
+              label.includes("torch-smoke")
+            ) {
+              if (label.includes("torch-flame")) trace.flames++;
+              else trace.smoke++;
+              if (gate()) trace.lateEffects++;
             }
             return pipeline.call(this, descriptor);
           };
@@ -141,7 +161,12 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
         );
         if (backend === "WebGPU")
           await page.screenshot({
-            path: ".cache/dragon-wave-" + wave + ".jpg",
+            path:
+              ".cache/dragon-" +
+              (portrait ? "portrait-" : "") +
+              "wave-" +
+              wave +
+              ".jpg",
             quality: 94,
           });
       }
@@ -150,8 +175,9 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
           () => (window as GateWindow).gateTrace!,
         );
         expect(trace.crossing).toBe(true);
-        expect(trace.torches).toBeGreaterThan(0);
-        expect(trace.lateFlames).toBe(0);
+        expect(trace.flames).toBeGreaterThan(0);
+        expect(trace.smoke).toBeGreaterThan(0);
+        expect(trace.lateEffects).toBe(0);
         // Allow small dynamic buffers, but never upload the whole wave on the march.
         expect(trace.bytes).toBeLessThan(1024 * 1024);
       }

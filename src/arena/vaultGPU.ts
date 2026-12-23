@@ -453,7 +453,10 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
             obj.geometry.instanceCount = 1;
             prime(obj);
           }
-          if (m.name === "torch-flame" && obj instanceof T.Mesh)
+          if (
+            (m.name === "torch-flame" || m.name === "torch-smoke") &&
+            obj instanceof T.Mesh
+          )
             torches.push(obj);
           originals.add(m);
         } else if (

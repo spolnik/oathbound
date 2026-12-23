@@ -5,7 +5,7 @@ import type { Object3D } from "three";
 // buffers with the fight. No extra pass, pose or combat tick is needed.
 export function renderGateEntrance(
   guards: Object3D[],
-  flames: Object3D[],
+  torches: Object3D[],
   render: () => void,
 ) {
   const hidden = guards.filter((root) => !root.visible);
@@ -19,9 +19,9 @@ export function renderGateEntrance(
     node.frustumCulled = false;
   }
   try {
-    // Each flame has its own material and clock. The far torch enters
-    // view during the first crossing and otherwise compiles on the move.
-    flames.forEach(include);
+    // Prepare each torch's flame and plume. The portrait camera can
+    // miss the smoke until the party advances into the first crossing.
+    torches.forEach(include);
     for (const root of hidden) {
       root.position.y = -1000;
       root.visible = true;
