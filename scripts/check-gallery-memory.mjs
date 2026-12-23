@@ -5,6 +5,8 @@ import { strict as assert } from "node:assert";
 import { createServer } from "vite";
 
 const all = process.argv.includes("--all");
+// Compare normal navigation with repeated text edits in the search input.
+const cards = process.argv.includes("--cards");
 const width = process.argv.includes("--narrow") ? 390 : 1366;
 const passes = process.argv.includes("--once") ? 1 : 2;
 const url = process.env.GALLERY_URL || "http://localhost:5181/";
@@ -69,7 +71,8 @@ try {
       }
       for (const [id, name] of names.entries()) {
         if (faction(id) !== c.id) continue;
-        await page.getByLabel("Search gallery").fill(name);
+        if (cards) await page.locator("#gallery-" + id).click();
+        else await page.getByLabel("Search gallery").fill(name);
         const canvas = page.locator(
           '.showcase canvas[aria-label^="' + name + ' in 3D"]',
         );

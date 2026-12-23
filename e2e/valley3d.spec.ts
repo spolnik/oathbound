@@ -235,3 +235,51 @@ test("Paused valley sleeps, redraws for zoom and resumes live animation", async 
   await page.getByTitle("Play map effects").click();
   await expect.poll(count).toBeGreaterThan(zoomed);
 });
+
+// Hold an essential atlas sheet indefinitely. The 3D world has its own
+// terrain and can start before the painted map is ready.
+for (const width of [1366, 390])
+  test(
+    "Enter 3D while the painted map is still loading at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/atlas/wilds.webp", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first();
+      try {
+        await page.goto("/");
+        await button("Kingdoms").click();
+        await page.locator(".paintedRealms button").first().click();
+        await page.getByLabel("Campaign size").selectOption("classic");
+        await button("Begin campaign").click();
+        await button("Skip story").click();
+        const curtain = page.locator(".sceneLoading.survey");
+        await expect(curtain).toBeVisible();
+        await expect(page.locator(".surveyTools button:visible")).toHaveCount(
+          1,
+        );
+        await button("Explore in 3D").click({ timeout: 3000 });
+        await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+          "data-valley",
+          "ready",
+          { timeout: 16000 },
+        );
+        await button("Painted map").click();
+        await expect(curtain).toBeVisible();
+        release();
+        await expect(curtain).toHaveCount(0, { timeout: 16000 });
+        await expect(button("Center company")).toBeVisible();
+        await expect(page.locator(".valleyWindow")).toHaveCount(0);
+        expect(errors).toEqual([]);
+      } finally {
+        release();
+      }
+    },
+  );

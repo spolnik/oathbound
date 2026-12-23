@@ -1695,7 +1695,7 @@ export function Atlas({
       <div className="surveyTools">
         <button
           onClick={switchMap}
-          disabled={!loaded || !!journey}
+          disabled={!!journey}
           aria-label="Explore in 3D"
           title="Explore in 3D"
         >

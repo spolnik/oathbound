@@ -395,6 +395,14 @@
   gap: 0;
   padding: 4px;
 }
+/* Keep the map switch in its usual spot even while the atlas is painting.
+   Its independent 3D scene can also open if a map sheet fails. */
+.sceneLoading.survey + .surveyTools {
+  z-index: 9;
+}
+.sceneLoading.survey + .surveyTools button:not(:first-child) {
+  display: none;
+}
 .surveyTools button {
   height: 40px;
   width: 38px;
