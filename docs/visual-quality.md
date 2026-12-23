@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 303,448,116 bytes](#cinderclan-companies) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [63 BC7 maps](#cinderclan-companies) across 61 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company), [four elven archers](#elven-archers), [nine elven courtiers](#elven-court), [twelve more dwarves](#karth-companies) and [twelve Cinderclan fighters](#cinderclan-companies) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the four elemental mages’ palms and orbs throughout each cast, then the three remaining bosses. |
-| 5 | Authored clips | 456 clips across 61 characters | Check that the windup, release and recovery read clearly for each element at battle distance. |
+| 2 | Meshopt | [68 built files, 301,503,496 bytes](#tower-wardens) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [67 BC7 maps](#tower-wardens) across 65 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company), [four elven archers](#elven-archers), [nine elven courtiers](#elven-court), [twelve more dwarves](#karth-companies), [twelve Cinderclan fighters](#cinderclan-companies) and [four Tower wardens](#tower-wardens) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the Ice Queen’s train, Lich Emperor’s mantle and Magma Titan’s two hands in battle. |
+| 5 | Authored clips | 492 clips across 65 characters | Check the remaining three dungeon sovereigns through the windup, release and recovery in their own arenas. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -902,3 +902,22 @@ Pik clears the string before he jumps. Nix and Lethiel now keep their balance th
 The local build has 120 skins and 456 clips across 61 characters. The 68 GLBs total 303,448,116 bytes. The 63 KTX2 maps total 34,805,040 bytes. Together they grew by 209,656 bytes since Karth, before transfer compression and excluding PNG fallbacks. Overhead geometry uses 9,398,039 of 16,717,746 triangles. All 1,198 tests, 114 built-model checks and ten browser rehearsals passed.
 
 Four passes through all 14 Cinderclan fighters in Gallery battle stance on desktop Edge loaded 56 Blender views without page errors. After forced collections, V8 backing storage held at 64.2 MiB. Heap use went from 18.8 to 19.2 MiB, peaked at 19.5 MiB and fell to 17.4 MiB on returning to artwork. This short desktop run excludes GPU memory and physical mobile devices.
+
+### Tower wardens
+
+Each of the four mages has a guard, march, four different casts and three mantle actions in Blender. In the [turntable notes](model-review.md#tower-wardens), check the silhouettes and details that are still rigid. Use the same Tower renderer with two wyverns and no save writes in the following rehearsals.
+
+| Warden | Watch at launch and impact |
+| --- | --- |
+| [Veyr](http://localhost:5181/scripts/courtyard.html?mage=Veyr) | The staff rises above his crown for Pyre of dawn. He descends through the end of the cast. |
+| [Nivara](http://localhost:5181/scripts/courtyard.html?mage=Nivara) | The feet stay planted. Still tide freezes the target from the open palm. |
+| [Orren](http://localhost:5181/scripts/courtyard.html?mage=Orren) | The staff stays low while the open hand lifts the root shield. |
+| [Zephyra](http://localhost:5181/scripts/courtyard.html?mage=Zephyra) | She banks and opens her arms for Tempest decree, landing earlier than Veyr. |
+
+Preserve both grip-local orb centers when Blender converts empties to bones. The combat clock samples the cast at launch and damage, with the wrists levelled in facing space. The regression test traces three parallel rays along the shaft, checks both boot heights and compares each projectile source with the actual focus mesh through all sixteen spells. It samples the skinned mantle at launch and impact. Earlier poses let the lower shaft cut the robe or hair on forward casts. The arm now swings outward before tipping the staff.
+
+The local build has 128 skins and 492 clips across 65 characters. The 68 GLBs total 301,503,496 bytes. The 67 KTX2 maps total 36,903,920 bytes. Together they grew by 154,260 bytes since Cinderclan, before transfer compression and excluding PNG fallbacks. Overhead geometry uses 9,419,941 of 16,720,370 triangles. The full suite passed 1,202 tests and all 118 model checks passed on built files.
+
+Four Gallery passes in desktop Edge opened 16 Blender views without page errors. V8 backing storage remained at 52.5 MiB after forced collection. Heap use went from 18.0 to 19.2 MiB and fell to 16.8 MiB after returning to artwork. These measurements exclude GPU memory and physical mobile devices.
+
+Fifteen browser scenarios passed, including Tower status effects, a rewind between launch and contact, 4× damage ticks, manual targeting, wing texture fallback and Hard Tower progression at 390 and 1366 pixels. Both Hard Tower runs originally expected a five-hex attack to hit a target eight hexes away. They now verify the range explanation and unchanged health on that tap, damage to the reachable guard, Auto completion and the saved next floor. No combat rules changed. Checked all four wardens in an isolated Gallery session on 5180.

@@ -351,3 +351,12 @@ Reopened twelve individual packed Blender scenes and reviewed five turntable she
 - Rhaz (48) raises his free arm like a standard. Watch the grip and elbow as the axe drops in front of the red coat.
 - Skrit (57) draws his free hand toward his chest. The bone mask and beads keep a distinct silhouette from the rear.
 - King Mardok (59) turns through Cinder crown with his sword clear of the sun shield. The crest of the shield covers most of his face on a full block.
+
+### Tower wardens
+
+Reopened the packed Elementals scene and checked both armatures, all nine clips and the two focus positions in each collection. Reviewed five sheets per warden with `npm run turntable -- 60 61 62 63`. Compare with [the four Tower rehearsals](visual-quality.md#tower-wardens). The fingers still form a fixed cup, and long locks follow the head. The shorter enamel panels now move with the embroidered cape.
+
+- Veyr (60) gathers low and rises into Pyre of dawn. Keep the high staff flame clear of the copper flame crown. From behind, check the vertical ruby in the rear helmet plates.
+- Nivara (61) sweeps across the front for Winter flood. Still tide holds the open palm steady. Check the ferrule against the long silver locks on Glacial spike.
+- Orren (62) bends his knees and raises the palm for Bastion of roots. Watch the green vines on the staff in profile. The bronze antlers and leaf over the nape distinguish his rear silhouette.
+- Zephyra (63) banks under the wing crests on Cyclone. Tempest decree lifts the staff and fans both arms out. Her pale hair covers most of the upper mantle at rest.
