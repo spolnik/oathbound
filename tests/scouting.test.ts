@@ -202,3 +202,79 @@ it("Classic forecasts a visible interception without spending movement or exposi
   expect(scoutReach(w, 0, navigation(w, 0))).toEqual([]);
   expect(scoutClash(w, 0, rival.position)).toBeUndefined();
 });
+
+import { recordRetreat } from "../src/kingdom/rally";
+import { exposure, exposedApproach } from "../src/kingdom/exposure";
+
+it("rechecks the home guard and supporting companies at each prospective camp", () => {
+  const w = start();
+  const [p, rival] = w.sides;
+  rival.position = 9802;
+  recordRetreat(w, 0);
+  p.companies = [{ id: 1, position: 12115, team: [7, 8], moves: 2 }];
+  const nav = navigation(w, 0);
+  const reach = scoutReach(w, 0, nav);
+  const captain = reach[0];
+  expect(captain.report).toMatchObject({
+    guard: 0,
+    risk: "Even match",
+    exposed: true,
+    rematch: { supported: false },
+  });
+  const stop = marchRisk(w, nav, reach, nav.plan(72));
+  expect(stop?.threat.report).toMatchObject({
+    guard: 0,
+    risk: "Even match",
+    exposed: false,
+    rematch: { supported: true },
+  });
+  expect(exposedApproach(nav, reach, 0, 72)).toBe(false);
+  expect(captain.reportAt(75).guard).toBeUndefined();
+  expect(captain.reportAt(75)).toEqual(scoutClash(w, 0, 9802, 75));
+  p.ambushes = [1];
+  expect(exposedApproach(nav, scoutReach(w, 0, nav), 0, 72)).toBe(true);
+  w.day += 7;
+  expect(exposedApproach(nav, scoutReach(w, 0, nav), 0, 72)).toBe(false);
+});
+
+it("offers the first reachable withdrawal toward home outside all visible threats", () => {
+  const w = start();
+  const [p, rival] = w.sides;
+  p.position = 72;
+  rival.position = 9802;
+  const before = structuredClone(w);
+  const nav = navigation(w, 0),
+    reach = scoutReach(w, 0, nav);
+  const stop = marchRisk(w, nav, reach)!.fallback!;
+  const route = nav.plan(stop)!;
+  expect(route.days).toBe(0);
+  expect(route.steps).toEqual(
+    nav.plan(home[0])!.today.slice(0, route.steps.length),
+  );
+  expect(encounterAt(w, 0, stop, true)).toBeUndefined();
+  expect(exposure(nav, reach, 0, stop)).toBeUndefined();
+  expect(
+    route.steps.slice(0, -1).every((i) => exposure(nav, reach, 0, i)),
+  ).toBe(true);
+  expect(w).toEqual(before);
+  p.moves = 0;
+  const empty = navigation(w, 0);
+  expect(
+    marchRisk(w, empty, scoutReach(w, 0, empty))?.fallback,
+  ).toBeUndefined();
+});
+
+it("warns about an unsupported rematch even when a stronger rival is also in range", () => {
+  const w = start(),
+    [p, rival] = w.sides;
+  p.position = 72;
+  rival.position = 9802;
+  rival.companies = [{ id: 1, team: [0, 1, 2, 3], moves: 2, position: 11276 }];
+  p.fieldLosses = { 0: { day: 1, against: 1, captain: 0 } };
+  const nav = navigation(w, 0),
+    reach = scoutReach(w, 0, nav);
+  expect(reach.map((r) => r.a.id)).toEqual([0, 1]);
+  expect(marchRisk(w, nav, reach)?.threat.a.id).toBe(1);
+  rival.ambushes = [1];
+  expect(marchRisk(w, nav, scoutReach(w, 0, nav))?.threat.a.id).toBe(0);
+});

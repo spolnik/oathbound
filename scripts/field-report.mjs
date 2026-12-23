@@ -56,14 +56,25 @@ for (const file of inputs) {
       thirdLosses: 0,
       worstChain: 0,
     };
+    const repeatCompany = { losses: 0, defenses: 0, differentSite: 0 };
     for (const w of rows) {
-      const byGround = new Map();
+      const byGround = new Map(),
+        byCompany = new Map();
       for (const f of w.fields ?? []) {
         const previous = byGround.get(f.at);
+        const id = f.rows[0].id;
+        const routed = byCompany.get(id);
         if (f.won) {
+          byCompany.delete(id);
           byGround.delete(f.at);
           continue;
         }
+        if (routed && f.day - routed.day < 7) {
+          repeatCompany.losses++;
+          if (f.attacker === 1) repeatCompany.defenses++;
+          if (f.at !== routed.at) repeatCompany.differentSite++;
+        }
+        byCompany.set(id, f);
         const captain = f.rows[1].team[0];
         const streak =
           previous?.captain === captain && f.day - previous.day < 7
@@ -163,6 +174,7 @@ for (const file of inputs) {
           : {}),
         losses: losses.length,
         repeatGround,
+        repeatCompany,
         countermarch,
         wingLosses: wings.length,
         outleveledWings: wings.filter((f) => {

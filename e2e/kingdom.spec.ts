@@ -4326,6 +4326,41 @@ test("Cinder Throne breaks the crown without clearing extra lairs", async ({
   await click("Kingdoms");
   await expect(page.locator(".honours")).toContainText("Crown of ash");
 });
+import { recordRetreat } from "../src/kingdom/rally";
+for (const valley of [false, true])
+  test(
+    "Grand previews withdrawal after defeat on the " +
+      (valley ? "3D map" : "atlas"),
+    async ({ page }) => {
+      const w = startWorld(0, false, false, undefined, "River", 2, true);
+      const book = emptyBook();
+      w.sides[0].position = 72;
+      w.map[72].next = 8;
+      w.sides[1].position = 9802;
+      recordRetreat(w, 0, { allies: 0, remaining: 70 });
+      w.day = 2;
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 2").click();
+      if (valley) {
+        await button(page, "Explore in 3D").click();
+        await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+          "data-valley",
+          "ready",
+          { timeout: 13000 },
+        );
+      }
+      const warning = page.getByLabel("Interception risk");
+      await expect(warning).toContainText("Lost day 1 · No support");
+      await expect(warning).toContainText("Your home guard");
+      await page.screenshot({ path: ".cache/withdraw-" + valley + ".jpg" });
+      await button(page, "Preview withdrawal").click();
+      await expect(warning).toHaveCount(0);
+      await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+    },
+  );
+
 test("Grand forecasts a visible interception and previews a shorter ride without spending MP", async ({
   page,
 }) => {

@@ -620,7 +620,13 @@ function trial(seed, veteran, strategy) {
     tier: keepTier(p),
     won: w.winner ?? "timeout",
     day: w.day,
-    ending: c.ending ?? "unresolved",
+    ending:
+      c.ending ??
+      (w.wonder?.complete
+        ? "Wonder"
+        : w.marches?.winner !== undefined
+          ? "Frontier"
+          : "unresolved"),
     ...(regional
       ? {
           districts: Object.fromEntries(

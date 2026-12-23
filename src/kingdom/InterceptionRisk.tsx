@@ -11,6 +11,14 @@ export function InterceptionRisk({
   position: number;
   preview: (at: number) => void;
 }) {
+  const { report } = watch.threat;
+  const alternative = watch.shorter ?? watch.fallback;
+  const cover =
+    report.guard === 0
+      ? "Your home guard"
+      : report.guard === 1
+        ? "Rival home guard"
+        : undefined;
   return (
     <div className="marchExposure" role="status" aria-label="Interception risk">
       <button
@@ -21,28 +29,40 @@ export function InterceptionRisk({
         }}
       >
         <Swords size={16} />{" "}
-        {watch.threat.report.risk === "Outmatched"
+        {report.risk === "Outmatched"
           ? "Outmatched by"
-          : watch.threat.report.risk === "Advantage"
+          : report.risk === "Advantage"
             ? "Advantage over"
             : "Even match with"}{" "}
         {names[watch.threat.a.team[0]]}
       </button>
       <span>
-        {watch.threat.report.plan
-          ? (watch.threat.report.plan.victor === 1 ? "Your" : "Rival") +
-            " countermarch if intercepted"
-          : watch.at === position
-            ? "Rival may reach you next turn"
-            : "Rival may reach today’s stop"}
+        {watch.at === position
+          ? "Rival may reach you next turn"
+          : "Rival may reach today’s stop"}
+        {report.rematch && (
+          <strong>
+            {" · Lost day "}
+            {report.rematch.day}
+            {" · "}
+            {report.rematch.failedSupport
+              ? "Support fell short"
+              : report.rematch.supported
+                ? "Support in range"
+                : "No support"}
+          </strong>
+        )}
+        {report.plan &&
+          (report.plan.victor === 1
+            ? " · Your countermarch"
+            : " · Rival countermarch")}
+        {cover && " · " + cover}
       </span>
-      {watch.shorter !== undefined && (
-        <button
-          onClick={() => {
-            preview(watch.shorter!);
-          }}
-        >
-          Preview shorter ride
+      {alternative !== undefined && (
+        <button onClick={() => preview(alternative)}>
+          {watch.shorter !== undefined
+            ? "Preview shorter ride"
+            : "Preview withdrawal"}
         </button>
       )}
     </div>

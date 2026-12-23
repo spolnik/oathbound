@@ -1,11 +1,15 @@
 import { classicWar } from "./wonders";
-import { planAt } from "./countermarch";
 import { allowance, armies } from "./armies";
 import { hostile } from "./diplomacy";
 import { search, type Itinerary } from "./land";
 import { home, type Side } from "./realms";
 import { hidden } from "./warfare";
-import { scoutClash, type World, type navigation } from "./world";
+import {
+  encounterAt,
+  scoutCompany,
+  type World,
+  type navigation,
+} from "./world";
 
 type Nav = ReturnType<typeof navigation>;
 
@@ -39,8 +43,9 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
   return armies(opponent)
     .flatMap((a) => {
       if (hidden(opponent, a.id)) return [];
-      const report = scoutClash(w, side, a.position);
-      if (!report) return [];
+      const forecast = scoutCompany(w, side, a.position);
+      if (!forecast) return [];
+      const report = forecast(a.position);
       const mp = allowance(opponent, a.team);
       const area = new Set(guarded);
       area.delete(a.position);
@@ -58,12 +63,14 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
         nav.tunnels,
         nav.dayIce && { ...nav.dayIce, budget: mp },
       );
-      // A captain's known opening at one crossing does not travel
-      // with them. Use the actual stopping tile for interception odds.
-      const reportAt = (at: number) =>
-        at !== a.position && (report.plan || planAt(w, at))
-          ? (scoutClash(w, side, a.position, at) ?? report)
-          : report;
+      const reports = new Map([[a.position, report]]);
+      const reportAt = (at: number) => {
+        const known = reports.get(at);
+        if (known) return known;
+        const stop = forecast(at);
+        reports.set(at, stop);
+        return stop;
+      };
       return [{ a, report, reportAt, mp, dist }];
     })
     .sort((a, b) => b.report.theirs.strength - a.report.theirs.strength);
@@ -78,8 +85,13 @@ export function exposure(nav: Nav, reach: Reach, side: Side, at: number) {
   if (at === home[side]) return;
   const b = nav.board,
     k = b.at(at);
-  const source = reach.find(
-    ({ dist, mp }) =>
+  // A weaker captain with a counter on this tile can be the bigger threat.
+  // Keep the stronger company as the tiebreaker within each band.
+  let worst: Reach[number] | undefined;
+  let priority = -1;
+  for (const source of reach) {
+    const { dist, mp } = source;
+    if (!(
       dist[k] <= mp ||
       // A rival moving up to a visible player's picket can also start a fight
       // from a neighboring square. Player marches do not trigger this rule.
@@ -90,22 +102,44 @@ export function exposure(nav: Nav, reach: Reach, side: Side, at: number) {
             dist[e.cell] <= mp &&
             (b.region[k] === b.region[e.cell] ||
               !nav.areas.has(b.region[e.cell])),
-        )),
-  );
-  if (!source) return;
-  const report = source.reportAt(at);
-  return report === source.report ? source : { ...source, report };
+        ))
+    ))
+      continue;
+    const report = source.reportAt(at);
+    const rank =
+      report.risk === "Outmatched"
+        ? 3
+        : report.exposed
+          ? 2
+          : report.risk === "Even match"
+            ? 1
+            : 0;
+    if (rank <= priority) continue;
+    worst = report === source.report ? source : { ...source, report };
+    if (rank === 3) break;
+    priority = rank;
+  }
+  return worst;
 }
 export function marchRisk(w: World, nav: Nav, reach: Reach, path?: Itinerary) {
   const at = path?.today.at(-1) ?? w.sides[0].position;
   if (!reach.length || reach.some((r) => r.a.position === at)) return;
   const threat = exposure(nav, reach, 0, at);
   if (!threat) return;
-  const shorter = path?.today
-    .slice(0, -1)
-    .reverse()
-    .find((i) => !exposure(nav, reach, 0, i) && nav.plan(i)?.days === 0);
-  return { at, threat, shorter };
+  const clearStop = (i: number) =>
+    !exposure(nav, reach, 0, i) &&
+    !encounterAt(w, 0, i, true) &&
+    nav.plan(i)?.days === 0;
+  const shorter = path?.today.slice(0, -1).reverse().find(clearStop);
+  // When already in reach, try the nearest unexposed stop on the way
+  // home. Only preview the route. The player still chooses whether to ride.
+  const fallback =
+    shorter === undefined &&
+    w.sides[0].position !== home[0] &&
+    (at === w.sides[0].position || exposure(nav, reach, 0, w.sides[0].position))
+      ? nav.plan(home[0])?.today.find(clearStop)
+      : undefined;
+  return { at, threat, shorter, fallback };
 }
 
 // Apply only to optional marches. A last attempt to save the crown or open
@@ -125,7 +159,7 @@ export function exposedApproach(
       const k = b.at(id);
       const guard = reach.find(
         (r) =>
-          r.report.risk === "Outmatched" &&
+          r.report.exposed &&
           (id === r.a.position ||
             b.exits[k].some((e) => e.cell === b.at(r.a.position))),
       );
@@ -133,6 +167,6 @@ export function exposedApproach(
     }
   }
   return (
-    exposure(nav, reach, side, path.today.at(-1)!)?.report.risk === "Outmatched"
+    exposure(nav, reach, side, path.today.at(-1)!)?.report.exposed ?? false
   );
 }

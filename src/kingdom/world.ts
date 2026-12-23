@@ -1451,6 +1451,12 @@ function lastRout(p: Lord) {
 // A scouting estimate, not a simulated outcome. Formation, abilities and critical
 // strikes can overturn it. Do not query unseen reserves or reveal an ambush.
 export function scoutClash(w: World, s: Side, at: number, ground = at) {
+  return scoutCompany(w, s, at)?.(ground);
+}
+
+// Take one snapshot per visible company. Its troops and last defeat stay
+// the same along a route, but the guard, support and counter depend on ground.
+export function scoutCompany(w: World, s: Side, at: number) {
   const d = other(s),
     enemy = companyAt(w.sides[d], at);
   if (
@@ -1493,17 +1499,6 @@ export function scoutClash(w: World, s: Side, at: number, ground = at) {
   }
   const ours = estimate(s, w.sides[s].save.team),
     theirs = estimate(d, enemy.team);
-  const guard = watchAt(w, ground);
-  const plan =
-    s === 0
-      ? countermarch(w, ground, w.sides[s].save.team[0], enemy.team[0])
-      : countermarch(w, ground, enemy.team[0], w.sides[s].save.team[0]);
-  // Warn a countered captain, but don't promise the other side an
-  // advantage just for holding a plan against a stronger opponent.
-  const ratio =
-    (plan?.victor === s ? 0.8 : 1) *
-    (ours.strength / theirs.strength) *
-    (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
   const loss = lastRout(w.sides[s]);
   const recent =
     loss &&
@@ -1512,29 +1507,46 @@ export function scoutClash(w: World, s: Side, at: number, ground = at) {
     w.day - loss.day < 7
       ? loss
       : undefined;
-  const nearby = recent ? support(w, s, ground).length : 0;
-  // A second attempt with the same or less help is risky when the last
-  // supported attack barely hurt the enemy. Reassess after either side changes.
-  const failedSupport = !!(
-    recent?.field &&
-    recent.field.allies > 0 &&
-    recent.field.remaining >= 60 &&
-    nearby <= recent.field.allies &&
-    ratio < 1
-  );
-  const risk =
-    ratio < 0.83 || failedSupport
-      ? "Outmatched"
-      : ratio > 1.2
-        ? "Advantage"
-        : "Even match";
-  const rematch = recent && {
-    day: recent.day,
-    supported: nearby > 0,
-    field: recent.field,
-    failedSupport,
+  return (ground: number) => {
+    const guard = watchAt(w, ground);
+    const plan =
+      s === 0
+        ? countermarch(w, ground, w.sides[s].save.team[0], enemy.team[0])
+        : countermarch(w, ground, enemy.team[0], w.sides[s].save.team[0]);
+    // Warn a countered captain, but don't promise the other side an
+    // advantage just for holding a plan against a stronger opponent.
+    const ratio =
+      (plan?.victor === s ? 0.8 : 1) *
+      (ours.strength / theirs.strength) *
+      (guard === s ? 1.18 : guard === d ? 1 / 1.18 : 1);
+    const nearby = recent ? support(w, s, ground).length : 0;
+    // A second attempt with the same or less help is risky when the last
+    // supported attack barely hurt the enemy. Reassess after either side changes.
+    const failedSupport = !!(
+      recent?.field &&
+      recent.field.allies > 0 &&
+      recent.field.remaining >= 60 &&
+      nearby <= recent.field.allies &&
+      ratio < 1
+    );
+    const risk =
+      ratio < 0.83 || failedSupport
+        ? "Outmatched"
+        : ratio > 1.2
+          ? "Advantage"
+          : "Even match";
+    const rematch = recent && {
+      day: recent.day,
+      supported: nearby > 0,
+      field: recent.field,
+      failedSupport,
+    };
+    // Even odds warrant bringing help after losing to the same captain.
+    const exposed =
+      risk === "Outmatched" ||
+      (risk === "Even match" && !!rematch && !rematch.supported);
+    return { ours, theirs, risk, rematch, guard, plan, exposed };
   };
-  return { ours, theirs, risk, rematch, guard, plan };
 }
 
 export function makeBattle(
@@ -3078,14 +3090,7 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
 }
 export function avoidClash(w: World, s: Side, at: number) {
   const report = scoutClash(w, s, at);
-  if (!report || report.risk === "Advantage") return false;
-  // After a recent loss against this commander, even odds warrant sending
-  // a second company into supporting distance before trying again.
-  if (
-    report.risk === "Even match" &&
-    (!report.rematch || report.rematch.supported)
-  )
-    return false;
+  if (!report?.exposed) return false;
   if (
     s === 1 &&
     activeId(w.sides[1]) === 0 &&
