@@ -81,6 +81,21 @@ function keywords(g: Gear) {
   );
 }
 
+export function gearMatches(query: string) {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  return (g: Gear, label = "") => {
+    if (!words.length) return true;
+    const line = keywords(g) + " " + normalize(label);
+    return words.every((term) =>
+      /^#\d+$/.test(term)
+        ? line.split(" ").includes(term)
+        : term === "common"
+          ? g.rank === 0
+          : line.includes(term),
+    );
+  };
+}
+
 // Scope each comparison to the knight's own equipment. Cloning the entire
 // treasury per item makes a stat sort quadratic in campaign length.
 export function compareGear(save: Save, knight: number) {
@@ -106,7 +121,7 @@ export function compareGear(save: Save, knight: number) {
 
 export function browseGear(save: Save, knight: number, filters: StashFilter) {
   const { slot, group, fitsOnly, state, order, upgrades } = filters;
-  const words = normalize(filters.query).split(/\s+/).filter(Boolean);
+  const matches = gearMatches(filters.query);
   const bonuses = new Map<string, number>();
   const compare = order >= 0 ? compareGear(save, knight) : undefined;
   const counts = sets.map(() => 0);
@@ -130,15 +145,7 @@ export function browseGear(save: Save, knight: number, filters: StashFilter) {
       (state === "heirloom" && !g.regalia)
     )
       return false;
-    if (words.length) {
-      const line = keywords(g);
-      if (
-        !words.every((term) =>
-          term === "common" ? g.rank === 0 : line.includes(term),
-        )
-      )
-        return false;
-    }
+    if (!matches(g)) return false;
     if (compare) {
       const gain = compare(g, slot)?.[order] ?? 0;
       if (upgrades && gain <= 0) return false;

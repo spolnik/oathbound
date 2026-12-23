@@ -1,3 +1,4 @@
+import { GearSelect } from "./GearSelect";
 import { patterns } from "./runework";
 import { useState } from "react";
 import {
@@ -104,9 +105,13 @@ export function Finishing({
   const base = ancientBase(g);
   const donors =
     job === "fusion"
-      ? save.gear.filter((t) => g.id !== t.id && fusionPiece(save, t))
+      ? save.gear.flatMap((t, i) =>
+          g.id !== t.id && fusionPiece(save, t)
+            ? [{ item: t, number: save.gear.length - i }]
+            : [],
+        )
       : [];
-  const donor = donors.find((t) => t.id === source);
+  const donor = donors.find(({ item }) => item.id === source)?.item;
   const ready = gold >= forgeCosts[job].gold && ore >= forgeCosts[job].ore;
   const blocked = protectedItem(save, g);
   const capped = (g.quality ?? 0) >= qualityCap;
@@ -230,21 +235,29 @@ export function Finishing({
                   {donors.length ? (
                     <label>
                       Legendary to sacrifice
-                      <select
+                      <GearSelect
+                        label="Legendary to sacrifice"
                         value={source}
-                        onChange={(e) => {
+                        placeholder="Select a spare…"
+                        pick={(id) => {
                           ask(false);
-                          pick(e.target.value);
+                          pick(id);
                         }}
-                      >
-                        <option value="">Select a spare…</option>
-                        {donors.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            #{save.gear.length - save.gear.indexOf(d)} ·{" "}
-                            {family(d)} {gearName(d)} +{d.plus} · {main(d)}
-                          </option>
-                        ))}
-                      </select>
+                        entries={donors.map(({ item: d, number }) => ({
+                          key: d.id,
+                          gear: d,
+                          label:
+                            "#" +
+                            number +
+                            " · " +
+                            family(d) +
+                            " " +
+                            gearName(d) +
+                            " +" +
+                            d.plus,
+                          nativeDetail: " · " + main(d),
+                        }))}
+                      />
                     </label>
                   ) : (
                     <p>

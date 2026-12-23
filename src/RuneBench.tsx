@@ -1,3 +1,4 @@
+import { GearSelect } from "./GearSelect";
 import { useState } from "react";
 import { Link2, LockKeyhole, ArrowRightLeft, BookOpen } from "lucide-react";
 import { type Save, type Gear, family, gearName, names } from "./game";
@@ -154,25 +155,23 @@ function Composer({
         <span>
           {t?.rune ? "Already marked" : t ? "3 ore · 90 gold" : "No free slot"}
         </span>
-        <select
-          aria-label={glyph + " item"}
+        <GearSelect
+          label={glyph + " item"}
           value={t?.id ?? ""}
-          disabled={!options.length}
-          onChange={(e) => {
+          placeholder={options.length ? undefined : "No piece"}
+          pick={(id) => {
             if (half === 0) {
-              first(e.target.value);
+              first(id);
               second("");
-            } else second(e.target.value);
+            } else second(id);
             tell("");
           }}
-        >
-          {!options.length && <option value="">No piece</option>}
-          {options.map((t) => (
-            <option key={t.id} value={t.id}>
-              {label(t)}
-            </option>
-          ))}
-        </select>
+          entries={options.map((t) => ({
+            gear: t,
+            key: t.id,
+            label: label(t),
+          }))}
+        />
       </div>
     );
   }
@@ -235,8 +234,15 @@ function MarkRow({ g, save, update, practice }: { g: Gear } & Props) {
     [armed, ask] = useState(false);
   const { pattern, half } = g.rune!;
   const p = patterns[pattern];
-  const possible = save.gear.filter((t) => !t.rune && canCut(t));
-  const d = possible.find((t) => t.id === dest);
+  const possible =
+    open && canCut(g)
+      ? save.gear.flatMap((t, i) =>
+          !t.rune && canCut(t)
+            ? [{ item: t, number: save.gear.length - i }]
+            : [],
+        )
+      : [];
+  const d = possible.find(({ item }) => item.id === dest)?.item;
   return (
     <div className="runeRow">
       <button
@@ -272,26 +278,29 @@ function MarkRow({ g, save, update, practice }: { g: Gear } & Props) {
             <>
               {!!possible.length && (
                 <>
-                  <select
-                    aria-label="Move mark to"
+                  <GearSelect
+                    label="Move mark to"
                     value={d?.id ?? ""}
-                    onChange={(e) => {
+                    placeholder="Move to unmarked gear…"
+                    pick={(id) => {
                       ask(false);
-                      pick(e.target.value);
+                      pick(id);
                     }}
-                  >
-                    <option value="">Move to unmarked gear…</option>
-                    {possible.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        #{save.gear.length - save.gear.indexOf(t)} ·{" "}
-                        {itemName(t)}
-                        {!practice &&
-                          (t.owner === null
+                    entries={possible.map(({ item: t, number }) => ({
+                      gear: t,
+                      key: t.id,
+                      label:
+                        "#" +
+                        number +
+                        " · " +
+                        itemName(t) +
+                        (practice
+                          ? ""
+                          : t.owner === null
                             ? " · Spare"
-                            : " · " + names[t.owner])}
-                      </option>
-                    ))}
-                  </select>
+                            : " · " + names[t.owner]),
+                    }))}
+                  />
                   <button
                     className="secondary"
                     disabled={!d}

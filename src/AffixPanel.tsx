@@ -1,3 +1,4 @@
+import { GearSelect } from "./GearSelect";
 import { FinishDetail } from "./Finishing";
 import { useState } from "react";
 import { ArrowRight, Anvil, Dices, Flame } from "lucide-react";
@@ -177,20 +178,26 @@ export function Reforge({
           ) : (
             <label>
               Donor item
-              <select
+              <GearSelect
+                label="Donor item"
                 value={choice?.key ?? ""}
-                onChange={(e) => {
+                placeholder="Select a spare…"
+                pick={(key) => {
                   clear();
-                  pick(e.target.value);
+                  pick(key);
                 }}
-              >
-                <option value="">Select a spare…</option>
-                {choices.map(({ key, result, label }) => (
-                  <option key={key} value={key}>
-                    T{result.tier} {bonus(result.stat, result.value)} · {label}
-                  </option>
-                ))}
-              </select>
+                entries={choices.map(({ key, donor, result, label }) => ({
+                  key,
+                  gear: donor,
+                  label:
+                    "T" +
+                    result.tier +
+                    " " +
+                    bonus(result.stat, result.value) +
+                    " · " +
+                    label,
+                }))}
+              />
             </label>
           )}
           {choice && (

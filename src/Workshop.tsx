@@ -1,3 +1,4 @@
+import { GearSelect } from "./GearSelect";
 import { RuneBench } from "./RuneBench";
 import { Finishing, finishLabel } from "./Finishing";
 import { Reforge, AffixPanel } from "./AffixPanel";
@@ -230,25 +231,28 @@ function Smith({
           ) : (
             <>
               <h3>Rework an item</h3>
-              <select
-                aria-label="Workshop item"
+              <GearSelect
+                label="Workshop item"
                 value={g?.id ?? ""}
-                onChange={(e) => {
+                placeholder={g ? undefined : "Select gear"}
+                pick={(id) => {
                   ask("");
                   tell("");
-                  pick(e.target.value);
+                  pick(id);
                 }}
-              >
-                {!g && <option value="">Select gear</option>}
-                {save.gear.map((t, i) => (
-                  <option key={t.id} value={t.id}>
-                    #{save.gear.length - i} ·{" "}
-                    {finishLabel(t) && finishLabel(t) + " · "}
-                    {family(t)} {gearName(t)} +{t.plus} ·{" "}
-                    {t.owner === null ? "Spare" : names[t.owner]}
-                  </option>
-                ))}
-              </select>
+                entries={save.gear.map((t, i) => ({
+                  gear: t,
+                  key: t.id,
+                  label: [
+                    "#" + (save.gear.length - i),
+                    finishLabel(t),
+                    family(t) + " " + gearName(t) + " +" + t.plus,
+                    t.owner === null ? "Spare" : names[t.owner],
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                }))}
+              />
               {g && (
                 <>
                   {!g.affixes && <Item g={g} />}

@@ -1,0 +1,119 @@
+button.gearPickerOpen {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #f0dcbb;
+  padding: 9px 10px;
+  text-align: left;
+  border: 1px solid #97774990;
+  background: #0b141f;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.gearPickerOpen span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gearPickerOpen svg {
+  flex: none;
+}
+dialog.forgePicker {
+  width: min(580px, 94vw);
+  max-height: 88dvh;
+  background: linear-gradient(145deg, #222a36, #101722);
+  border: 1px solid #be985e;
+  color: #efe8d8;
+  border-radius: 7px;
+  padding: clamp(12px, 3vw, 24px);
+}
+dialog.forgePicker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.forgePicker::backdrop {
+  background: #05090edb;
+}
+.forgePicker h3 {
+  color: #efc785;
+}
+.forgePicker .between button {
+  height: 36px;
+  width: 36px;
+  color: #edc586;
+}
+.forgePicker .stashPages {
+  margin: 0;
+}
+.forgePicker .stashPages select {
+  justify-self: center;
+  color: #efc785;
+  background: #0e151d;
+  border: none;
+  padding: 7px;
+}
+.forgeChoices {
+  display: grid;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.forgeChoices button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #e4c79227;
+  background: #0d141e9c;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.forgeChoices button[aria-pressed="true"],
+.forgeChoices button:hover {
+  border-color: #d8aa6a;
+  background: #42342288;
+}
+.forgeChoices .gearArt {
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+.forgeChoices small {
+  display: block;
+  color: var(--rank, #b6cadd);
+  font:
+    600 11px/1.6 Inter,
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.forgeChoices p {
+  text-align: center;
+  padding: 24px;
+}
+
+.forgeChoices button {
+  justify-content: flex-start;
+}
+.choiceStats {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  color: #b9c3cf;
+  margin-top: 4px;
+  line-height: 1.55;
+  font-size: 12px;
+}
+.choiceRune {
+  display: block;
+  color: #9be2cc;
+  font-size: 12px;
+  margin-top: 3px;
+}
