@@ -6290,3 +6290,55 @@ test("Gear hunt roads pin a dragon relic across reloads without resetting the gu
   await button(page, "Return to automatic").click();
   await expect(summary).toContainText("Cinder Signet · within 5 wins");
 });
+
+for (const width of [390, 1366])
+  test(
+    "Wars of Renown equips spares and saves the choice after defeat at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = newCampaign(0, "renown", false),
+        book = emptyBook(),
+        [p, r] = w.sides;
+      p.save.gold = 240;
+      p.save.ore = 4;
+      p.save.gear = [
+        ...p.save.team.map((owner) => ({
+          ...makeGear(6, 1, 2, 1, weaponFor(owner)),
+          owner,
+        })),
+        makeGear(2, 2, 3, 2),
+      ];
+      r.position = 19;
+      r.save.xp.fill(xpAtLevel(r.save, 40));
+      w.pending = { type: "field", at: 19, attacker: 0 };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await playOut(page);
+      const panel = page.getByRole("region", { name: /Regroup Company I/ });
+      await expect(panel).toBeVisible();
+      await expect(
+        page.getByText(/Gear lost · 4 · Replacements fitted · 8/),
+      ).toBeVisible();
+      await expect(panel).toContainText("Wounds heal by day 5");
+      await expect(panel).toContainText("Day 2 · Projected MP left · 0");
+      await expect(button(page, /Rally the watch/)).toBeDisabled();
+      await panel.scrollIntoViewIfNeeded();
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({
+        path: ".cache/renown-regroup-" + width + ".jpg",
+      });
+      await button(page, /Hire surgeons/).click();
+      await expect(page.locator(".rallied")).toContainText("Regeneration");
+      await page.reload();
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      await expect(page.locator(".rallied")).toContainText("Regeneration");
+      await expect(button(page, /Hire surgeons/)).toHaveCount(0);
+      await expect(page.getByLabel("Gold 0")).toBeVisible();
+    },
+  );

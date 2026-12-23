@@ -43,6 +43,11 @@ export const priceOf = (key: Treatment) => {
   return t.mp ? t.mp + " MP" : t.gold + " gold · " + t.ore + " ore";
 };
 
+// Every chartered war risks equipment on both sides. Unchartered
+// campaigns keep their original chapter rules.
+export const allowsRally = (w: World) =>
+  !!(w.renown || w.road || w.winter || w.cinder);
+
 // Held by the company that actually lost the battle. Switching commands,
 // filing a save or swapping a wounded knight never grants a second offer.
 export function recordRetreat(
@@ -50,7 +55,7 @@ export function recordRetreat(
   s: Side,
   field?: NonNullable<Retreat["lost"]>["field"],
 ) {
-  if (!w.grand || w.winner !== undefined) return;
+  if ((!w.grand && !w.renown) || w.winner !== undefined) return;
   const p = w.sides[s];
   const rival = w.sides[1 - s];
   const lost = {
@@ -60,7 +65,7 @@ export function recordRetreat(
     ...(field ? { field } : {}),
   };
   // Only courts with a rally order create a time-limited treatment offer.
-  if (!w.road && !w.winter && !w.cinder) {
+  if (!allowsRally(w)) {
     (p.fieldLosses ??= {})[activeId(p)] = lost;
     return;
   }
@@ -74,8 +79,7 @@ export function recordRetreat(
 export function rallyOrder(w: World, s: Side, company = activeId(w.sides[s])) {
   const p = w.sides[s],
     r = p.retreats?.[company];
-  if ((!w.road && !w.cinder && !w.winter) || !r?.order || r.until < w.day)
-    return;
+  if (!allowsRally(w) || !r?.order || r.until < w.day) return;
   const a = armies(p).find((a) => a.id === company);
   if (!a?.team.some((id) => r.squad.includes(id))) return;
   return { order: r.order, until: r.until };
@@ -84,7 +88,7 @@ export function rallyOptions(w: World, s: Side, company: number) {
   const p = w.sides[s],
     r = p.retreats?.[company];
   if (
-    (!w.road && !w.cinder && !w.winter) ||
+    !allowsRally(w) ||
     !r ||
     r.order ||
     w.pending ||

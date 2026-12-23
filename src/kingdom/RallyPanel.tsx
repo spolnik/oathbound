@@ -3,7 +3,8 @@ import { EffectIcon } from "../BattleEffects";
 import { names } from "../game";
 import { Face } from "../ui";
 import { effects } from "../status";
-import { armies, left } from "./armies";
+import { recoveryDay } from "./injuries";
+import { allowance, armies, healthyAllowance, left } from "./armies";
 import { tiers } from "./town";
 import {
   rally,
@@ -45,6 +46,16 @@ export function RallyPanel({
             </div>
           );
         if (!o || o.available > o.until) return null;
+        const drillDay = Math.max(
+          o.available,
+          w.day + Number(left(a) < treatments.drill.mp),
+        );
+        const budget =
+          drillDay === w.day
+            ? left(a)
+            : recoveryDay(p, a.team) <= drillDay
+              ? healthyAllowance(p)
+              : allowance(p, a.team);
         return (
           <section
             key={a.id}
@@ -82,6 +93,16 @@ export function RallyPanel({
                     <b>{option.label}</b>
                     <em>{priceOf(key)}</em>
                   </span>
+                  {key === "drill" && drillDay <= o.until && (
+                    <small>
+                      {drillDay === w.day
+                        ? budget - option.mp + " MP left today"
+                        : "Day " +
+                          drillDay +
+                          " · Projected MP left · " +
+                          (budget - option.mp)}
+                    </small>
+                  )}
                   <span>
                     {option.effects.map((id) => (
                       <span key={id} title={effects[id][1]}>
@@ -93,11 +114,14 @@ export function RallyPanel({
                 </button>
               );
             })}
+            {o.wounded.length > 0 && (
+              <small>
+                Without treatment · Wounds heal by day{" "}
+                {Math.max(...o.wounded.map((id) => p.hurt[id]))}
+              </small>
+            )}
             <small>
               {left(a)} MP · {p.save.gold} gold · {p.save.ore ?? 0} ore
-              {left(a) < treatments.drill.mp &&
-                w.day < o.until &&
-                " · MP refill at dawn"}
             </small>
           </section>
         );

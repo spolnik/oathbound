@@ -3,6 +3,8 @@ import {
   startWorld,
   makeBattle,
   finishBattle,
+  endDay,
+  settle,
   scoutClash,
   avoidClash,
 } from "../src/kingdom/world";
@@ -15,7 +17,8 @@ import {
 } from "../src/kingdom/rally";
 import { selectArmy, left, disband } from "../src/kingdom/armies";
 import { home } from "../src/kingdom/realms";
-import { xpAtLevel } from "../src/game";
+import { newCampaign } from "../src/kingdom/grandKingdoms";
+import { xpAtLevel, makeGear, weaponFor, canEquip } from "../src/game";
 import { maxRounds } from "../src/combat";
 
 const start = () => startWorld(0, false, false, undefined, "River", 2, true);
@@ -146,7 +149,7 @@ it("rejects orders outside the refuge, past the deadline and outside Grand Ironh
   }
 });
 
-import { settle, turnSteps } from "../src/kingdom/world";
+import { turnSteps } from "../src/kingdom/world";
 for (const side of [0, 1] as const) {
   it(
     "keeps defender health by knight across company changes and resets it at the next command phase for " +
@@ -293,5 +296,94 @@ it("gives a surviving border defender the hold when a third ruler attacks", () =
     while (f.turn) f.advance();
     expect(f.frames.at(-1)?.held).toBe(true);
     expect(f.won).toBe(incoming);
+  }
+});
+
+for (const scale of ["renown", "grand", "epic"] as const)
+  for (const side of [0, 1] as const)
+    it(
+      scale +
+        " restores a fighting company once and carries side " +
+        side +
+        "'s chosen rally through a save in all six chapters",
+      () => {
+        for (let chapter = 0; chapter < 6; chapter++) {
+          const w = newCampaign(chapter, scale, false, "Irongate", "story");
+          const p = w.sides[side],
+            rival = w.sides[1 - side];
+          rival.save.xp.fill(xpAtLevel(rival.save, 40));
+          const worn = p.save.team.flatMap((owner) =>
+            [2, 6].map((slot) => ({
+              ...makeGear(slot, 1, 2, 1, weaponFor(owner)),
+              owner,
+            })),
+          );
+          const spare = makeGear(2, 2, 3, 2);
+          p.save.gear = [...worn, spare];
+          w.pending = { type: "field", at: 19, attacker: 0 };
+          const fight = makeBattle(w, w.pending, () => 0.4);
+          while (fight.turn) fight.advance();
+          const result = settle(w, fight);
+          if (!side)
+            expect(result?.routed).toMatchObject({ lost: 8, fitted: 8 });
+          for (const { id } of worn) {
+            expect(rival.save.gear.filter((g) => g.id === id)).toHaveLength(1);
+            expect(p.save.gear.some((g) => g.id === id)).toBe(false);
+          }
+          expect(spare.owner).not.toBeNull();
+          expect(p.save.gear).toHaveLength(8);
+          expect(
+            p.save.gear.every((g) => g.owner !== null && canEquip(g, g.owner)),
+          ).toBe(true);
+          expect(rallyOptions(w, side, 0)?.wounded).toHaveLength(4);
+          p.save.gold = 240;
+          p.save.ore = 4;
+          if (w.road && side) w.road.ceremony = { side: 0, dawn: w.day + 3 };
+          if (side) planRecovery(w, side);
+          else expect(rally(w, side, 0, "surgeons")).toBe(true);
+          expect(p.save.gold).toBe(0);
+          expect(p.save.ore).toBe(0);
+          const copy: typeof w = JSON.parse(JSON.stringify(w));
+          copy.day++;
+          copy.pending = { type: "field", at: 19, attacker: 0 };
+          const rematch = makeBattle(copy, copy.pending, () => 0.4);
+          expect(rematch.frames.some((f) => f.log === "Hire surgeons")).toBe(
+            true,
+          );
+          while (rematch.turn) rematch.advance();
+          settle(copy, rematch);
+          expect(copy.sides[side].save.gear).toHaveLength(0);
+          expect(rallyOrder(copy, side)).toBeUndefined();
+          expect(rallyOptions(copy, side, 0)?.available).toBe(8);
+        }
+      },
+    );
+
+it("trades time, movement and supplies on the same opening defeat", () => {
+  const w = newCampaign(1, "renown", false);
+  const [p, r] = w.sides;
+  r.save.xp.fill(xpAtLevel(r.save, 40));
+  w.pending = { type: "field", at: 19, attacker: 0 };
+  const battle = makeBattle(w, w.pending, () => 0.4);
+  while (battle.turn) battle.advance();
+  settle(w, battle);
+  p.save.gold = 240;
+  p.save.ore = 4;
+  for (const [choice, dayTwoMP, ready] of [
+    ["surgeons", 250, 2],
+    ["drill", 0, 3],
+    ["wait", 125, 5],
+  ] as const) {
+    const copy = structuredClone(w);
+    const lord = copy.sides[0];
+    if (choice === "surgeons") expect(rally(copy, 0, 0, choice)).toBe(true);
+    for (let day = 2; day <= ready; day++) {
+      endDay(copy);
+      expect(copy.day).toBe(day);
+      if (day === 2 && choice === "drill")
+        expect(rally(copy, 0, 0, choice)).toBe(true);
+      expect(left(lord)).toBe(day === 2 ? dayTwoMP : day === ready ? 250 : 125);
+    }
+    expect(lord.save.team.every((id) => !(lord.hurt[id] > ready))).toBe(true);
   }
 });

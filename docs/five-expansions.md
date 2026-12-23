@@ -248,6 +248,24 @@ These are single desktop runs. Physical phone timing and player discovery remain
 - Give each civilization an economy, exclusive building choices, research, three stages of architecture, unique recruits and summons, military upgrades, ruler powers and a victory condition. Separate civilization choice from the geography of the six campaigns.
 - Every court can win. Let independent rulers recruit, negotiate, change alliances, field armies and pursue their own endings. Simulate all matchups and check readable threats, comeback routes and victory announcements.
 
+### Recovering after a field defeat
+
+In Wars of Renown, Grand and Epic, both sides lose their equipped gear to the victor. The quartermaster draws compatible spares from the defeated kingdom’s armory, then supplies a basic weapon and chestplate if needed. Each stripped knight gets this emergency issue once per campaign. Classic keeps its original rules.
+
+Return to the refuge to decide within two days. The two paid choices share one weekly rally across the kingdom. Each heals the wounded from that company and grants two opening turns of support in its next field battle within five days. The watch grants Shield and Attack up. Surgeons grant Speed up and Regeneration. Save your resources by letting injuries heal naturally.
+
+| After a day-one loss with the starting company | Cost | Day 2 MP after payment | First full march |
+| --- | --- | ---: | --- |
+| Hire surgeons immediately | 240 gold and 4 ore | 250 | Day 2 |
+| Rally the watch at dawn | 125 MP | 0 | Day 3 |
+| Wait | Free | 125 | Day 5 |
+
+The panel estimates movement after the watch at current stable strength. A stable upgrade, healing or a change of company can change the forecast.
+
+We forced a day-one defeat against a level 40 company, then played out 216 recovery paths across six chapters, three campaign sizes, two difficulties and two starts per matchup. The two starts use Fairwater and Irongate with different combat seeds. Wars of Renown uses its fixed map. Each option matched the table in all 72 starts. A separate 96-defeat check covered both sides and Classic. All 72 defeats outside Classic drew the spare chestplate and offered recovery, up from 48 refits and 24 offers. These checks measure recovery cost and timing. They do not measure win rates or the ability to retake a contested estate.
+
+Run `npx vitest run tests/rally.test.ts` for ownership, weekly limits, the starting movement comparison, save round trips, rematches and repeat defeats. The browser scenarios in `e2e/kingdom.spec.ts` cover the result panel and saved choice at 390 and 1366 pixels.
+
 ### Civilization specializations
 
 Choose **Kingdoms → Customize** to set your ruling faction and the main rival separately. Leave the rival on **Local** to keep the story pairing. The campaign still determines geography and starting companies. All six planned civilizations are playable alongside the existing Elementals. Each has a [capital style](regional-capitals.md).

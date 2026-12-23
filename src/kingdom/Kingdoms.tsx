@@ -44,6 +44,7 @@ import { survivorAid } from "./blackwood";
 import { AtBell, BellCouncil } from "./BellCouncil";
 import { Forage } from "./Forage";
 import { FieldReport, Pursuit, Readiness } from "./Pursuit";
+import { allowsRally } from "./rally";
 import { RallyPanel } from "./RallyPanel";
 import { rallyOrder, rallyBenefits } from "./rally";
 import { delegates } from "./crown";
@@ -3576,27 +3577,32 @@ function Journal({
           their remaining health into field fights
           {w.road ? ", gate assaults" : ""} and last stands until their side’s
           next turn. Each knight recovers to at least 25% of current maximum
-          health between fights. Send a fresh company before the enemy regroups.{" "}
-          {(w.road || w.winter || w.cinder) && (
-            <>
-              Once per week each kingdom can rally one routed company at its
-              refuge. Spend movement on the watch or pay for surgeons there
-              within two days of defeat.
-            </>
-          )}
+          health between fights. Send a fresh company before the enemy regroups.
         </p>
       )}
       <p>
+        {(w.grand || w.renown) && (
+          <>
+            The winner takes the defeated company’s equipped gear. The
+            quartermaster fits compatible spares first. Each stripped knight can
+            draw a basic weapon and chestplate once per campaign if needed.{" "}
+          </>
+        )}
+        {allowsRally(w) && (
+          <>
+            Once a week each kingdom can rally one defeated company at its
+            refuge. Within two days, spend 125 MP on the watch or pay 240 gold
+            and 4 ore for surgeons to heal wounds and bolster the next field
+            battle.{" "}
+          </>
+        )}
         {w.grand && (
           <>
-            Losing a field battle costs the defeated party its equipment. They
-            retreat to the nearest free stronghold. Two consecutive field
-            defeats within seven days send the company to the capital to
-            regroup. The quartermaster equips compatible spares in every slot.
-            Each stripped knight can draw one basic weapon and chestplate if
-            needed. For seven days, scouts remember how much health the opposing
-            company had left. Use Review Company to compare a reserve that can
-            reach them today without spending MP on the preview.{" "}
+            The company retreats to the nearest free stronghold. Two consecutive
+            field defeats within seven days send it to the capital to regroup.
+            For seven days, scouts remember how much health the opposing company
+            had left. Use Review Company to compare a reserve that can reach
+            them today without spending MP on the preview.{" "}
           </>
         )}
         When rival armies both survive {maxRounds} rounds, the defender holds

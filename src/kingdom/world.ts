@@ -2668,19 +2668,25 @@ function resolveBattle(
           leader(w, loser) +
           ".",
       );
-    if (w.grand && type === "field" && w.winner === undefined) {
+    if ((w.grand || w.renown) && type === "field" && w.winner === undefined) {
       // The routed company has already moved. Its supporting companies
       // have stayed in place, so count them at the original battlefield.
       const offset = victor * 4;
       const total = (values: number[]) =>
         values.slice(offset, offset + 4).reduce((a, b) => a + b, 0);
       recordFieldPlan(w, victor, at);
-      recordRetreat(w, loser, {
-        allies: support(w, loser, at).length,
-        remaining: Math.round(
-          (100 * total(hp)) / total(fight.units.map((unit) => unit.hp)),
-        ),
-      });
+      recordRetreat(
+        w,
+        loser,
+        w.grand
+          ? {
+              allies: support(w, loser, at).length,
+              remaining: Math.round(
+                (100 * total(hp)) / total(fight.units.map((unit) => unit.hp)),
+              ),
+            }
+          : undefined,
+      );
       const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
       if (victor === 1)
         reward.routed = {
