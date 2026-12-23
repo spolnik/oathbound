@@ -425,3 +425,35 @@
   color: #ffd692;
   margin-bottom: 4px;
 }
+
+.embassies .courtWalls,
+.embassies .courtLoss {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+  color: #bcdedb;
+}
+.embassies .courtLoss {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 8px;
+  border: 1px solid #b6784e77;
+  background: #281d1b;
+  color: #ffcb98;
+}
+.embassies .courtLoss:hover {
+  background: #472c23;
+}
+.embassies .courtLoss svg {
+  flex: none;
+}
+.embassies .courtLoss small {
+  display: block;
+  color: #e7d6bc;
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}

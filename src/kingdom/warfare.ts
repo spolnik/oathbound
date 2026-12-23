@@ -28,9 +28,9 @@ export type Convoy = {
 export const cargo = { gold: 220, ore: 4 };
 import { readSociety, realmOrders } from "./economy";
 export const fortPrice = { gold: 180, wood: 3, stone: 3 };
-export const fortCost = (w: World, s: Side) =>
+export const fortCost = (w: World, s: number) =>
   readSociety(w, s).house === "goblin" ? fortPrice.gold / 2 : fortPrice.gold;
-export function canFortify(w: World, s: Side, i: number) {
+export function canFortify(w: World, s: number, i: number) {
   const p = w.sides[s],
     v = w.map[i];
   return (
@@ -44,7 +44,7 @@ export function canFortify(w: World, s: Side, i: number) {
     p.stone >= fortPrice.stone
   );
 }
-export function fortify(w: World, s: Side, i: number) {
+export function fortify(w: World, s: number, i: number) {
   if (!canFortify(w, s, i)) return false;
   const p = w.sides[s];
   p.save.gold -= fortCost(w, s);

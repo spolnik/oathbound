@@ -4,11 +4,13 @@ import { emptyBook, startWorld, siegeWins } from "../src/kingdom/world";
 import {
   frontierEstate,
   courtBid,
+  contestWonder,
   wonderOf,
   raiseWonder,
   wonderPlan,
 } from "../src/kingdom/wonders";
 import { charterWar } from "../src/kingdom/renown";
+import { injure } from "../src/kingdom/injuries";
 import { production } from "../src/kingdom/realms";
 
 function lateWar(side: 0 | 1 = 0, grand = false, courts = false) {
@@ -409,7 +411,7 @@ for (const width of [1366, 390])
       for (const v of w.map)
         if (v.owner === 0 && production[v.kind]) v.owner = 2;
       court.wins = 12;
-      court.save.gold = 3000;
+      court.save.gold = 3180;
       expect(courtBid(w, 2)).toBe(true);
       const at = w.wonder!.at;
       court.position = at;
@@ -423,6 +425,7 @@ for (const width of [1366, 390])
       await click(page, /Diplomacy · 4/);
       const claim = page.locator(".courtClaim");
       await expect(claim).toContainText(w.map[at].name);
+      await expect(claim).toContainText("Fortified · +18% defender health");
       await claim.scrollIntoViewIfNeeded();
       await page.screenshot({
         path: ".cache/courtClaim" + width + ".jpg",
@@ -443,6 +446,55 @@ for (const width of [1366, 390])
       await expect(end).toContainText(court.court!.name);
       await expect(end).toContainText(wonderOf(w, 2)[0]);
       await expect(end).not.toContainText("won the frontier");
+      expect(errors).toEqual([]);
+    },
+  );
+
+for (const width of [1366, 390])
+  test(
+    "Inspect a court's retreat and locate its fallen works at " + width,
+    async ({ page }) => {
+      const { book, w } = lateWar(0, true, true);
+      w.day = 57;
+      w.patrols = [];
+      const court = w.sides[2];
+      for (const v of w.map)
+        if (v.owner === 0 && production[v.kind]) v.owner = 2;
+      court.wins = 12;
+      court.save.gold = 6180;
+      expect(courtBid(w, 2)).toBe(true);
+      const at = w.wonder!.at;
+      w.map[at].owner = 0;
+      w.day++;
+      delete w.map[at].fortified;
+      contestWonder(w);
+      injure(court, court.save.team[0], w.day, true, false);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 818 });
+      await seedWorld(page, book);
+      await click(page, "Kingdoms");
+      await click(page, "Resume · Day 58");
+      await click(page, /Diplomacy · 4/);
+      const loss = page.locator(".courtLoss");
+      await expect(loss).toContainText(w.map[at].name);
+      await expect(loss).toContainText("day 72");
+      const terms = page.locator(".keepTerms").filter({ has: loss });
+      await expect(terms).toContainText("Regrouping");
+      await expect(terms).toContainText(
+        "day " + court.hurt[court.save.team[0]],
+      );
+      await loss.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(330);
+      await page.screenshot({
+        path: ".cache/riverRetreat" + width + ".jpg",
+        quality: 94,
+      });
+      expect(
+        await terms.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+      await loss.click();
+      await expect(page.locator(".diplomacy")).toHaveCount(0);
       expect(errors).toEqual([]);
     },
   );

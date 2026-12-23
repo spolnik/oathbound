@@ -129,17 +129,27 @@ export function DiplomacyPanel({
                             ? "Road cut"
                             : w.wonder.dawn - w.day + "d left"}
                         </b>
-                        Take {w.map[w.wonder.at].name} or the capital. No truce
-                        while building.
+                        {w.map[w.wonder.at].fortified && (
+                          <span className="courtWalls">
+                            <Shield size={14} /> Fortified · +18% defender
+                            health
+                          </span>
+                        )}
+                        Take {w.map[w.wonder.at].name} or the capital. Cutting
+                        supplies delays victory. No truce while building.
                       </button>
                     ) : (
                       !w.wonder && (
                         <p className="keepTerms">
                           <b>
                             {wonderOf(w, i)[0]} ·{" "}
-                            {bid.ready && bid.plots.length
-                              ? "Ready to build"
-                              : "Claim to the throne"}
+                            {bid.regroup
+                              ? "Regrouping"
+                              : bid.ready && bid.sites.length
+                                ? "Ready to build"
+                                : bid.ready && bid.losses.length > 0
+                                  ? "Seeking another site"
+                                  : "Claim to the throne"}
                           </b>
                           {p.wins}/{courtCost.wins} wins · {bid.lands}/
                           {courtCost.lands} estates ·{" "}
@@ -147,13 +157,34 @@ export function DiplomacyPanel({
                             ? "Funded"
                             : "Needs 3,000 gold"}
                           <br />
-                          {!bid.free
-                            ? "A treaty with a crown prevents a bid."
-                            : !bid.estates.length
-                              ? "Needs a river estate open to both crowns."
-                              : !bid.plots.length
-                                ? "River estate held. Supply road cut."
-                                : "River estate secured."}{" "}
+                          {bid.losses.map((loss) => (
+                            <button
+                              key={loss.at}
+                              className="courtLoss"
+                              onClick={() => locate(loss.at)}
+                            >
+                              <MapPin size={16} />
+                              <span>
+                                Lost works · {w.map[loss.at].name}
+                                <small>
+                                  Avoiding this site until day {loss.until}
+                                </small>
+                              </span>
+                            </button>
+                          ))}
+                          {bid.regroup
+                            ? "Holding funds until the army recovers on day " +
+                              bid.fit +
+                              "."
+                            : !bid.free
+                              ? "A treaty with a crown prevents a bid."
+                              : !bid.estates.length
+                                ? "Needs a river estate open to both crowns."
+                                : !bid.plots.length
+                                  ? "River estate held. Supply road cut."
+                                  : !bid.sites.length
+                                    ? "No other supplied river estate."
+                                    : "River estate secured."}{" "}
                           From day {courtCost.day}, a bid means war with both
                           crowns for seven supplied dawns.
                         </p>

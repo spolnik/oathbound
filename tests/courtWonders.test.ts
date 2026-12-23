@@ -12,6 +12,7 @@ import {
   courtSteps,
   resolveFrontier,
   frontierBattle,
+  frontierOrders,
 } from "../src/kingdom/frontier";
 import {
   hostile,
@@ -20,6 +21,7 @@ import {
   summit,
 } from "../src/kingdom/diplomacy";
 import {
+  contestWonder,
   courtBid,
   courtCost,
   courtPlan,
@@ -31,6 +33,7 @@ import {
 } from "../src/kingdom/wonders";
 import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { mapCode, readCode } from "../src/kingdom/epic";
+import { fortCost, fortPrice } from "../src/kingdom/warfare";
 import { injure } from "../src/kingdom/injuries";
 import { endingScript } from "../src/kingdom/Story";
 
@@ -117,7 +120,8 @@ test("The court pays through its own dawn orders and holds the works instead of 
   const turns = [...courtSteps(w, () => {})];
   expect(turns[0].side).toBe(2);
   expect(w.wonder?.side).toBe(2);
-  expect(p.save.gold).toBe(gold + income - courtCost.gold);
+  expect(p.save.gold).toBe(gold + income - courtCost.gold - fortCost(w, 2));
+  expect(w.map[w.wonder!.at].fortified).toBe(true);
   const at = w.wonder!.at;
   p.position = at;
   expect(courtObjective(w, 2)).toBe(at);
@@ -244,4 +248,105 @@ test("Expeditions distinguish an estate on an existing supply road from a distan
   expect(neighbor).toBeDefined();
   lines.linked = new Set([neighbor]);
   expect(riverApproaches(w, 2, lines).close.has(near)).toBe(true);
+});
+
+test("A broken court holds its treasury and waits for recovery before declaring war", () => {
+  const { w, p } = strongCourt();
+  w.sides[3].court!.fallen = true;
+  w.council!.queue = [2];
+  const captain = p.save.team[0];
+  injure(p, captain, w.day, true, false);
+  const position = p.position;
+  expect(courtSteps(w, () => {}).next().value?.action).toContain("Recovering");
+  w.council!.queue = [2];
+  expect(courtPlan(w, 2)?.regroup).toBe(true);
+  expect(courtBid(w, 2)).toBe(false);
+  expect(hostile(w, 0, 2)).toBe(false);
+  const expected =
+    p.save.gold + 45 + 30 * w.map.filter((v) => v.owner === 2).length;
+  Array.from(courtSteps(w, () => {}));
+  expect(p.position).toBe(position);
+  expect(p.save.gold).toBe(expected);
+  expect(w.wonder).toBeUndefined();
+  w.day = p.hurt[captain];
+  expect(courtBid(w, 2)).toBe(true);
+});
+
+test("The last failed river site is remembered across reloads, with other banks still open", async () => {
+  const { w, p } = strongCourt();
+  expect(courtBid(w, 2)).toBe(true);
+  const { at } = w.wonder!;
+  w.map[at].owner = 1;
+  contestWonder(w);
+  expect(p.court!.lostWorks).toEqual([{ at, day: w.day }]);
+  w.map[at].owner = 2;
+  p.save.gold = courtCost.gold;
+  const archive = () => encodeBookmark(snapshot(w, "Banks")).then(readBookmark);
+  const restored = (await archive()).world;
+  expect(courtPlan(restored, 2)?.plots).toContain(at);
+  expect(courtPlan(restored, 2)?.sites).not.toContain(at);
+  expect(courtBid(restored, 2)).toBe(true);
+  expect(restored.wonder!.at).not.toBe(at);
+  const second = restored.wonder!.at;
+  restored.day += 5;
+  restored.map[second].owner = 1;
+  contestWonder(restored);
+  restored.map[second].owner = 2;
+  expect(courtPlan(restored, 2)?.losses.map((l) => l.at)).toEqual([second, at]);
+  restored.day += 9;
+  expect(courtPlan(restored, 2)?.losses.map((l) => l.at)).toEqual([second]);
+  for (const other of courtPlan(w, 2)!.estates)
+    if (other !== at) w.map[other].owner = null;
+  w.day += 13;
+  expect(courtPlan(w, 2)?.plots).toEqual([at]);
+  expect(courtBid(w, 2)).toBe(false);
+  expect(p.save.gold).toBe(courtCost.gold);
+  w.day++;
+  expect(courtBid(w, 2)).toBe(true);
+  expect(w.wonder!.at).toBe(at);
+  p.court!.lostWorks![0].day = w.day + 1;
+  await expect(archive()).rejects.toThrow();
+  p.court!.lostWorks = [{ at: p.court!.seat, day: w.day }];
+  await expect(archive()).rejects.toThrow();
+});
+
+test("A paid palisade protects only its owner's defenders and cannot be purchased twice", () => {
+  const { w, p } = strongCourt();
+  const price = fortCost(w, 2);
+  p.save.gold += price;
+  const wood = p.wood,
+    stone = p.stone;
+  expect(courtBid(w, 2)).toBe(true);
+  const { at } = w.wonder!;
+  expect(w.map[at].fortified).toBe(true);
+  expect(p.save.gold).toBe(0);
+  expect(p.wood).toBe(wood - fortPrice.wood);
+  expect(p.stone).toBe(stone - fortPrice.stone);
+  const health = () =>
+    frontierOrders(w, 1, 2, at, false).field.bonus!(p.save.team[0], false)
+      .health;
+  const defended = health();
+  w.map[at].owner = 1;
+  expect(defended).toBeCloseTo(health() * 1.18);
+  w.map[at].owner = 2;
+  w.council!.queue = [2];
+  Array.from(courtSteps(w, () => {}));
+  expect(p.wood).toBe(wood - fortPrice.wood);
+});
+test("A court with no spare gold can add walls at dawn, but never without timber", () => {
+  const { w, p } = strongCourt();
+  expect(courtBid(w, 2)).toBe(true);
+  const { at } = w.wonder!;
+  expect(w.map[at].fortified).toBeFalsy();
+  p.wood = 0;
+  p.position = at;
+  w.council!.queue = [2];
+  Array.from(courtSteps(w, () => {}));
+  expect(w.map[at].fortified).toBeFalsy();
+  p.wood = fortPrice.wood;
+  w.day++;
+  w.council!.queue = [2];
+  Array.from(courtSteps(w, () => {}));
+  expect(w.map[at].fortified).toBe(true);
+  expect(p.wood).toBe(0);
 });

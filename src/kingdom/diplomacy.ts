@@ -14,6 +14,7 @@ export type Court = {
   name: string;
   color: string;
   fallen?: boolean;
+  lostWorks?: { at: number; day: number }[];
 };
 export const heraldry: [string, House, string][] = [
   ["The Golden Hart", "human", "#f7c253"],

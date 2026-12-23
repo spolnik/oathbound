@@ -6,6 +6,8 @@ import {
   hostile,
 } from "./diplomacy";
 import { production, type Side } from "./realms";
+import { fortify } from "./warfare";
+import { recoveryDay } from "./injuries";
 import { keepTier } from "./town";
 import { barred } from "./renown";
 import { repairRoad, supplyLines, supplyRoute, type Supply } from "./supply";
@@ -130,6 +132,15 @@ export function courtEligibility(w: World, side: number) {
   return { lands, enough, free, ready };
 }
 
+// A failed expedition redirects the next two weeks of searches to other banks.
+// A fresh loss on another bank must not reopen an earlier site.
+function lostWorks(w: World, side: number) {
+  return (w.sides[side].court?.lostWorks ?? []).flatMap(({ at, day }) => {
+    const until = day + 2 * duration;
+    return until > w.day ? [{ at, day, until }] : [];
+  });
+}
+
 export function courtPlan(w: World, side: number) {
   const bid = courtEligibility(w, side);
   if (!bid) return;
@@ -138,17 +149,29 @@ export function courtPlan(w: World, side: number) {
   );
   const lines = estates.length ? convoys(w, side) : undefined;
   const plots = estates.filter((at) => lines?.linked.has(at));
-  return { ...bid, estates, plots, lines };
+  const losses = lostWorks(w, side);
+  const fit = recoveryDay(w.sides[side]);
+  const sites = plots.filter((at) => !losses.some((loss) => loss.at === at));
+  const regroup = bid.ready && !!plots.length && fit > w.day;
+  return { ...bid, estates, plots, lines, losses, sites, regroup, fit };
 }
 
 export function courtBid(w: World, side: number) {
   if (w.day < courtCost.day || w.wonder) return false;
   const plan = courtPlan(w, side);
-  if (!plan?.ready || !plan.plots.length) return false;
-  const distance = (at: number) => supplyRoute(plan.lines!, at).length;
-  const at = plan.plots.sort((a, b) => distance(a) - distance(b))[0];
+  if (!plan?.ready || plan.regroup || !plan.sites.length) return false;
+  const lord = w.sides[side];
+  // Prefer existing walls, a captain on site and roads inside our own border.
+  // Never consult unseen armies or either crown's current orders.
+  const risk = (at: number) =>
+    supplyRoute(plan.lines!, at).length +
+    2 * w.map[at].links.filter((id) => w.map[id].owner !== side).length -
+    (lord.position === at ? 3 : 0) -
+    (w.map[at].fortified ? 5 : 0);
+  const at = plan.sites.sort((a, b) => risk(a) - risk(b))[0];
   if (!challengeCrowns(w, side)) return false;
-  w.sides[side].save.gold -= courtCost.gold;
+  lord.save.gold -= courtCost.gold;
+  fortify(w, side, at);
   note(
     w,
     nameOf(w, side) + " challenges both crowns. No truce until the works fall.",
@@ -323,6 +346,12 @@ export function contestWonder(w: World) {
       wonderOf(w, a.side)[0] +
       " is lost.",
   );
+  const court = w.sides[a.side].court;
+  if (court && !court.fallen && !a.complete)
+    court.lostWorks = [
+      { at: a.at, day: w.day },
+      ...lostWorks(w, a.side).map(({ at, day }) => ({ at, day })),
+    ];
   delete w.wonder;
 }
 export function wonderDawn(w: World) {
@@ -362,6 +391,27 @@ export function commissionWonder(w: World, s: Side) {
   raiseWonder(w, s, plots.sort((a, b) => score(b) - score(a))[0]);
 }
 export function validWonder(w: World) {
+  for (const [i, p] of w.sides.entries()) {
+    const losses = p.court?.lostWorks;
+    if (
+      losses !== undefined &&
+      (!Array.isArray(losses) ||
+        !w.grand ||
+        !wonderWar(w) ||
+        i < 2 ||
+        new Set(losses.map((loss) => loss?.at)).size !== losses.length ||
+        losses.some(
+          (loss) =>
+            !loss ||
+            !Number.isSafeInteger(loss.at) ||
+            !frontierEstate(w, loss.at) ||
+            !Number.isSafeInteger(loss.day) ||
+            loss.day < courtCost.day ||
+            loss.day > w.day,
+        ))
+    )
+      return false;
+  }
   const a = w.wonder;
   if (a === undefined) return true;
   return (

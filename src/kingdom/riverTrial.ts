@@ -4,7 +4,14 @@ import { found, type House } from "./economy";
 import { newCampaign } from "./grandKingdoms";
 import { boardFor } from "./land";
 import { production, type Side } from "./realms";
-import { courtBid, courtCost, raiseWonder, wonderPlan } from "./wonders";
+import { supplyRoute } from "./supply";
+import {
+  courtBid,
+  courtCost,
+  courtPlan,
+  raiseWonder,
+  wonderPlan,
+} from "./wonders";
 
 // A late-game Ironhold position. Both companies use the same river crossing
 // with ordinary march, battle and construction rules. No archive is written.
@@ -92,10 +99,17 @@ export function riverTrial(house: House, builder: TrialBuilder) {
     w.patrols = [];
     w.sides[0].position = bank(0);
     w.sides[1].position = 26;
+    // The rehearsal starts with the captain guarding the nearest supplied
+    // river estate. Keep the two opening routes stable as campaign AI evolves.
+    const plan = courtPlan(w, builder)!;
+    const distance = (at: number) => supplyRoute(plan.lines!, at).length;
+    const outpost = plan.plots.sort((a, b) => distance(a) - distance(b))[0];
+    if (outpost === undefined) throw Error("The court needs a river estate");
+    p.position = outpost;
+    w.map[outpost].fortified = true;
     if (!courtBid(w, builder))
       throw Error("The court needs an open river road");
-    p.position = w.wonder!.at;
-    w.map[p.position].fortified = true;
+    if (w.wonder!.at !== outpost) throw Error("The court left its trial fort");
     return w;
   }
   const plans = wonderPlan(w, builder);

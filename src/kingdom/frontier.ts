@@ -21,7 +21,7 @@ import { hpLoss, injure, recoveryDay } from "./injuries";
 import { studied, realmOrders } from "./economy";
 import { castleTown, gateStats } from "./citadels";
 import { boardFor, search } from "./land";
-import { roadGuard, reinforcementOrders } from "./warfare";
+import { fortify, roadGuard, reinforcementOrders } from "./warfare";
 import { frontierLeader, keepCount, courtWins } from "./epic";
 import { winterRoads, openPass } from "./winter";
 import { home, campaign } from "./realms";
@@ -60,7 +60,7 @@ export function frontierOrders(
     right = { ...b.save, team: fieldTeam(b.save.team) };
   const def = incoming ? ally : enemy;
   const siege = at === seatOf(w, def) || castleTown(w.chapter, at);
-  const health = w.map[at]?.fortified ? 1.18 : 1;
+  const health = w.map[at]?.fortified && w.map[at].owner === def ? 1.18 : 1;
   const field: Field = {
     skirmish: true,
     tactics: prepare(w, ally, at, left.team),
@@ -247,13 +247,19 @@ export function courtObjective(w: World, i: number) {
   if (!target && w.day >= courtCost.day) {
     const plan = courtPlan(w, i);
     if (plan?.ready) {
+      if (plan.regroup) return p.position;
       for (const at of plan.estates) {
+        if (plan.losses.some((loss) => loss.at === at)) continue;
         const stop = courtRelief(w, i, at, plan.lines);
         if (stop === undefined) continue;
         const step = roadToObjective(w, i, new Set([stop]));
         if (step !== undefined) return step;
       }
       const { close, other } = riverApproaches(w, i, plan.lines);
+      for (const { at } of plan.losses) {
+        close.delete(at);
+        other.delete(at);
+      }
       return roadToObjective(w, i, close) ?? roadToObjective(w, i, other);
     }
   }
@@ -306,6 +312,15 @@ function borderTurn(w: World, i: number, notify: Announce) {
   const count = w.map.filter((v) => v.owner === i).length;
   p.save.gold += 45 + count * 30;
   const bid = courtBid(w, i);
+  if (!bid && w.wonder?.side === i) fortify(w, i, w.wonder.at);
+  if (
+    !bid &&
+    !w.wonder &&
+    w.day >= courtCost.day &&
+    recoveryDay(p) > w.day &&
+    courtPlan(w, i)?.regroup
+  )
+    return;
   if (!bid && p.save.gold >= 420) {
     p.save.gold -= 220;
     awardPartyXp(p.save, 40 + count * 10);
@@ -522,11 +537,17 @@ export function* courtSteps(w: World, notify: Announce) {
     const side = c.queue.shift()!;
     const p = w.sides[side];
     if (p.court?.fallen) continue;
+    const regroup =
+      w.day >= courtCost.day &&
+      !w.wonder &&
+      recoveryDay(p) > w.day &&
+      courtPlan(w, side)?.regroup;
     yield {
       side,
       captain: p.save.team[0],
-      action:
-        w.wonder?.side === side
+      action: regroup
+        ? "Recovering before a river bid"
+        : w.wonder?.side === side
           ? "Defending the " + wonderOf(w, side)[0]
           : !courtCanMarch(w, side)
             ? "Mustering troops"

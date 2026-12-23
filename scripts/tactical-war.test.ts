@@ -131,12 +131,32 @@ function watchBids(w: World) {
     ready: 0,
     noEstate: 0,
     isolated: 0,
-    starts: [] as { side: number; at: number; day: number; lost?: number }[],
+    recovering: 0,
+    rebuilding: 0,
+    starts: [] as {
+      side: number;
+      at: number;
+      day: number;
+      fortified: boolean;
+      stationed: boolean;
+      plots: number;
+      injured: boolean;
+      lost?: number;
+      takenBy?: number | null;
+      fallen?: boolean;
+    }[],
   };
   let live: (typeof report.starts)[number] | undefined;
   function check() {
     if (live && (w.wonder?.side !== live.side || w.wonder.at !== live.at)) {
-      live.lost = w.day;
+      // Rival orders can destroy a site just before dawn. The next
+      // observation may already be on the following calendar day.
+      const at = live.at;
+      live.lost =
+        w.sides[live.side].court?.lostWorks?.find((loss) => loss.at === at)
+          ?.day ?? w.day;
+      live.takenBy = w.map[live.at].owner;
+      live.fallen = !!w.sides[live.side].court?.fallen;
       live = undefined;
     }
   }
@@ -158,11 +178,23 @@ function watchBids(w: World) {
         report.ready++;
         if (!plan.estates.length) report.noEstate++;
         else if (!plan.plots.length) report.isolated++;
+        else if (plan.regroup) report.recovering++;
+        else if (!plan.sites.length) report.rebuilding++;
       }
     }
     const started = bid(world, side);
     if (started) {
-      live = { side, at: w.wonder!.at, day: w.day };
+      const lord = w.sides[side];
+      live = {
+        side,
+        at: w.wonder!.at,
+        day: w.day,
+        fortified: !!w.map[w.wonder!.at].fortified,
+        stationed: lord.position === w.wonder!.at,
+        plots: plan.plots.length,
+        injured: lord.save.team.some((id) => lord.hurt[id] > w.day),
+      };
+      expect(plan.losses.some((loss) => loss.at === w.wonder!.at)).toBe(false);
       report.starts.push(live);
     }
     return started;
@@ -397,7 +429,13 @@ for (const size of ["classic", "renown", "grand", "epic"] as const)
               observe();
               if (bids) {
                 const b = bids.report;
-                expect(b.ready).toBe(b.noEstate + b.isolated + b.starts.length);
+                expect(b.ready).toBe(
+                  b.noEstate +
+                    b.isolated +
+                    b.recovering +
+                    b.rebuilding +
+                    b.starts.length,
+                );
               }
               const rulers = w.renown?.map((r) => ({
                 regions: r.opened,

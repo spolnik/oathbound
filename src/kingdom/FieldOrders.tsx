@@ -84,7 +84,11 @@ export function FieldOrders({
             <Shield size={15} />
             Fortified estate
           </strong>
-          <p>The defenders start with Shield and Defense up for two turns.</p>
+          <p>
+            {v.owner !== null && v.owner >= 2
+              ? "The court’s defenders have 18% more health here."
+              : "The defenders start with Shield and Defense up for two turns."}
+          </p>
         </div>
       )}
       {woodland(w, at) && (
