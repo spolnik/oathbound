@@ -196,6 +196,16 @@ for (const [mode, title, cast] of [
     ],
   ],
   [
+    "elves",
+    "the four elven bows fire on both sides and rewind to full draw",
+    [
+      [19, "Lethiel"],
+      [24, "Faelar"],
+      [27, "Vaelis"],
+      [50, "Aelthorn"],
+    ],
+  ],
+  [
     "company",
     "the original company strikes, casts and rewinds on both sides",
     [

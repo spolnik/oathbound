@@ -36,7 +36,7 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
   for (const part of parts) {
     const g: T.BufferGeometry = part.geometry;
     const pos = g.attributes.position;
-    const keep: number[] = [];
+    let keep: number[] | undefined;
     const count = g.index?.count ?? pos.count;
     const toGrip = new T.Matrix4().multiplyMatrices(inverse, part.matrixWorld);
     for (let i = 0; i < count; i += 3) {
@@ -48,16 +48,23 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
           Math.min(pos.getY(a), pos.getY(b), pos.getY(c)) <
         0.5 * scale
       ) {
-        keep.push(a, b, c);
+        keep?.push(a, b, c);
         continue;
+      }
+      // Most pieces contain no cord. Allocate a replacement index only
+      // after finding the first triangle we actually need to strip.
+      if (!keep) {
+        keep = [];
+        for (let j = 0; j < i; j++) keep.push(g.index?.getX(j) ?? j);
       }
       for (const index of [a, b, c])
         anchors.expandByPoint(
           v.fromBufferAttribute(pos, index).applyMatrix4(toGrip),
         );
     }
+    if (!keep) continue;
     if (!keep.length) part.visible = false;
-    else if (keep.length < count) {
+    else {
       part.geometry = g.clone();
       part.geometry.setIndex(keep);
     }
@@ -70,44 +77,44 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
   const yaw = Math.atan2(axis.x, -axis.z);
   // Bend just the outer limbs, preserving the glove and grip. Every archer
   // has private position buffers so a second Rowan can fire independently.
-  const limbs = parts
-    .filter((m) => m.visible)
-    .flatMap((m) => {
-      const g: T.BufferGeometry = m.geometry;
-      const rest = g.attributes.position;
-      const toGrip = new T.Matrix4().multiplyMatrices(inverse, m.matrixWorld);
-      const back = toGrip.clone().invert();
-      const local = axis
-        .clone()
-        .applyMatrix3(new T.Matrix3().setFromMatrix4(back));
-      const weights = new Float32Array(rest.count);
-      let count = 0;
-      for (let i = 0; i < rest.count; i++) {
-        const y = v.fromBufferAttribute(rest, i).applyMatrix4(toGrip).y;
-        const t = clamp((Math.abs(y) - 0.13 * scale) / (span - 0.13 * scale));
-        weights[i] = Math.sign(y) * t * t;
-        if (t > 0) count++;
-      }
-      if (!count) return [];
-      m.geometry = g.clone();
-      const out = m.geometry.attributes.position as T.BufferAttribute;
-      out.setUsage(T.DynamicDrawUsage);
-      return [
-        (bend: number, upper: number, lower: number) => {
-          for (let i = 0; i < rest.count; i++) {
-            const w = weights[i];
-            if (!w) continue;
-            v.fromBufferAttribute(rest, i).addScaledVector(
-              local,
-              Math.abs(w) * bend,
-            );
-            v.y -= w * (w > 0 ? upper : lower);
-            out.setXYZ(i, v.x, v.y, v.z);
-          }
-          out.needsUpdate = true;
-        },
-      ];
-    });
+  const limbs = parts.flatMap((m, index) => {
+    if (!m.visible) return [];
+    const g: T.BufferGeometry = originals[index];
+    const rest = g.attributes.position;
+    const toGrip = new T.Matrix4().multiplyMatrices(inverse, m.matrixWorld);
+    const back = toGrip.clone().invert();
+    const local = axis
+      .clone()
+      .applyMatrix3(new T.Matrix3().setFromMatrix4(back));
+    const weights = new Float32Array(rest.count);
+    let count = 0;
+    for (let i = 0; i < rest.count; i++) {
+      const y = v.fromBufferAttribute(rest, i).applyMatrix4(toGrip).y;
+      const t = clamp((Math.abs(y) - 0.13 * scale) / (span - 0.13 * scale));
+      weights[i] = Math.sign(y) * t * t;
+      if (t > 0) count++;
+    }
+    if (!count) return [];
+    // A mixed bow and string already received its private copy above.
+    if (m.geometry === g) m.geometry = g.clone();
+    const out = m.geometry.attributes.position as T.BufferAttribute;
+    out.setUsage(T.DynamicDrawUsage);
+    return [
+      (bend: number, upper: number, lower: number) => {
+        for (let i = 0; i < rest.count; i++) {
+          const w = weights[i];
+          if (!w) continue;
+          v.fromBufferAttribute(rest, i).addScaledVector(
+            local,
+            Math.abs(w) * bend,
+          );
+          v.y -= w * (w > 0 ? upper : lower);
+          out.setXYZ(i, v.x, v.y, v.z);
+        }
+        out.needsUpdate = true;
+      },
+    ];
+  });
   const material = new T.MeshBasicMaterial({ color: 0xe9d5a5 });
   const cord = new T.CylinderGeometry(0.0025, 0.0025, 1, 5);
   const strings = [-1, 1].map((side) => {
@@ -163,7 +170,57 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
   return { flex, yaw, depth, restore };
 }
 
-function fletchedArrow() {
+// The elbow guides keep each full draw distinct when hand IK takes over.
+// Keep the nock, string lengths and point of impact in the same units.
+const elvenDraws: Partial<
+  Record<
+    number,
+    {
+      shelf: number;
+      bowElbow: number;
+      drawElbow: number;
+      tilt: number;
+      feather: number;
+      tip: number;
+    }
+  >
+> = {
+  19: {
+    shelf: 0.335,
+    bowElbow: -1,
+    drawElbow: 0.05,
+    tilt: -0.07,
+    feather: 0x9eca50,
+    tip: 0xbbce91,
+  },
+  24: {
+    shelf: 0.374,
+    bowElbow: -0.5,
+    drawElbow: 0.69,
+    tilt: 0.04,
+    feather: 0xffbb39,
+    tip: 0xe7bd65,
+  },
+  27: {
+    shelf: 0.404,
+    bowElbow: -0.68,
+    drawElbow: 0.27,
+    tilt: 0.08,
+    feather: 0x9fe5ff,
+    tip: 0xc3eeff,
+  },
+  50: {
+    shelf: 0.354,
+    bowElbow: -0.36,
+    drawElbow: 0.87,
+    tilt: -0.1,
+    feather: 0xd83926,
+    tip: 0xffcb76,
+  },
+};
+
+function fletchedArrow(id: number) {
+  const style = elvenDraws[id];
   const arrow = new T.Group();
   arrow.name = "RowanArrow";
   const shaft = new T.Mesh(
@@ -175,7 +232,7 @@ function fletchedArrow() {
   const point = new T.Mesh(
     new T.ConeGeometry(0.029, 0.092, 4),
     new T.MeshStandardMaterial({
-      color: 0xe4dec2,
+      color: style?.tip ?? 0xe4dec2,
       metalness: 0.65,
       roughness: 0.27,
     }),
@@ -185,7 +242,7 @@ function fletchedArrow() {
   arrow.add(shaft, point);
   const feather = new T.Mesh(
     new T.OctahedronGeometry(1),
-    new T.MeshStandardMaterial({ color: 0xece7c9 }),
+    new T.MeshStandardMaterial({ color: style?.feather ?? 0xece7c9 }),
   );
   feather.scale.set(0.026, 0.005, 0.079);
   feather.position.z = 0.112;
@@ -209,7 +266,8 @@ export function archery(k: Knight, volley = false) {
   const arrowLength = 0.828 * scale;
   const bow = bowFrame(left.hand, scale, drawLength);
   if (!bow) return;
-  const arrow = fletchedArrow();
+  const style = elvenDraws[k.rest.id];
+  const arrow = fletchedArrow(k.rest.id);
   arrow.scale.setScalar(scale);
   const arrows = [arrow];
   if (volley) for (let i = 1; i < 5; i++) arrows.push(arrow.clone());
@@ -253,13 +311,23 @@ export function archery(k: Knight, volley = false) {
     k.body.rotation.x += (0.032 - k.body.rotation.x) * aim;
     k.head.rotation.y += (1.04 - k.head.rotation.y) * aim;
     k.head.rotation.x += (-0.03 - k.head.rotation.x) * aim;
-    k.head.rotation.z += (0.025 - k.head.rotation.z) * aim;
+    k.head.rotation.z += ((style?.tilt ?? 0.025) - k.head.rotation.z) * aim;
     inverse.copy(k.hips.quaternion).multiply(k.body.quaternion).invert();
     goal
-      .set(-0.028, 0.371, 0.52 + 0.219 * tension)
+      .set(-0.028, style?.shelf ?? 0.371, 0.52 + 0.219 * tension)
       .multiplyScalar(scale)
       .applyQuaternion(inverse);
-    pole.set(1, -0.8, -0.25).applyQuaternion(inverse);
+    if (style) {
+      // Work from the cheek in spine space. Otherwise a heavy lean or
+      // tilted stance can leave the drawing hand well in front of the jaw.
+      const anchor = direction
+        .set(-0.066, style.shelf - 0.47, 0.662)
+        .multiplyScalar(scale)
+        .applyQuaternion(inverse)
+        .add(k.head.position);
+      goal.lerp(anchor, tension);
+    }
+    pole.set(1, style?.bowElbow ?? -0.8, -0.25).applyQuaternion(inverse);
     // Cant the riser just enough to pass the shaft beside the leather grip.
     const depth = bow.depth + (drawLength - bow.depth) * tension * (1 - relax);
     wrist
@@ -287,7 +355,7 @@ export function archery(k: Knight, volley = false) {
           )
           .applyQuaternion(inverse),
       );
-    pole.set(-1, 0.35, -1).applyQuaternion(inverse);
+    pole.set(-1, style?.drawElbow ?? 0.35, -1).applyQuaternion(inverse);
     wrist.copy(inverse).multiply(q.setFromAxisAngle(forward, 1.26));
     solve(right, aim * (1 - smooth((p - 0.256) / 0.28)));
     if (p < 0.098 || p >= impact) return;

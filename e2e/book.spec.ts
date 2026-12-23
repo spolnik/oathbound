@@ -131,7 +131,12 @@ for (const mobile of [false, true]) {
             await model.press("ArrowRight");
             await model.screenshot({ path: info.outputPath(name + ".jpg") });
             const flight = name === "Ashwing" || name === "Vesperwing";
-            if (flight || [5, 6, 7, 8, 11, 18].includes(names.indexOf(name))) {
+            const elf = [19, 24, 27, 50].includes(names.indexOf(name));
+            if (
+              elf ||
+              flight ||
+              [5, 6, 7, 8, 11, 18].includes(names.indexOf(name))
+            ) {
               await button("Skills").click();
               const skill = flight
                 ? name === "Ashwing"
@@ -141,7 +146,7 @@ for (const mobile of [false, true]) {
               await button("Preview " + skill).click();
               await expect(model).toHaveAttribute("data-skill", skill);
               await expect(model).toHaveAttribute("data-performing", "true");
-              await page.waitForTimeout(760);
+              await page.waitForTimeout(elf ? 310 : 760);
               await model.screenshot({
                 path: info.outputPath(
                   name + (flight ? "-flight.jpg" : "-skill.jpg"),

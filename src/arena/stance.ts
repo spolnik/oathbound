@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { proportions, drake } from "../game";
+import { proportions, drake, realmUnit } from "../game";
 import { impact } from "../battleAudio";
 import { twoHandedAxe } from "./company";
 import { smooth } from "./effects";
@@ -233,6 +233,8 @@ export function battleStance(
   const ranger = k.role === "Ranger",
     caster = k.role === "Cleric" || k.role === "Mage",
     reaver = k.role === "Reaver";
+  const elvenBow =
+    ranger && "drawClip" in k && k.drawClip && realmUnit(id)?.race === "Elf";
   const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
   const flex =
     k.role === "Mage"
@@ -253,6 +255,14 @@ export function battleStance(
     const lead = i ? 1 : -1;
     // A long robe limits the forward stride. Keep both knees inside
     // the fabric while still setting the left foot ahead of the right.
+    // The elven bows have long lower limbs. Spread the feet sideways
+    // and soften the back knee so the rear heel stays down through release.
+    if (elvenBow && !squareLanding) {
+      thigh.rotation.x -= (flex + 0.14 * lead) * weight;
+      thigh.rotation.z += lead * 0.24 * weight;
+      knee.rotation.x += (i ? 1.68 : 1.16) * flex * weight;
+      return;
+    }
     const stride = squareLanding ? 0.045 : k.role === "Mage" ? 0.095 : 0.29;
     thigh.rotation.x -= (flex + stride * lead) * weight;
     thigh.rotation.z += lead * (k.role === "Mage" ? 0.11 : 0.16) * weight;

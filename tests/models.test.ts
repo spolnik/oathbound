@@ -102,8 +102,8 @@ async function scene(path: string, board = false) {
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
   const sourceModels = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 38, 54,
-    56, 58, 64,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 24,
+    27, 38, 50, 54, 56, 58, 64,
   ];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
@@ -119,6 +119,16 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     const full = meshes(original).map((m) => m.geometry);
     const first = meshes(a),
       second = meshes(b);
+    const elvenBow = [19, 24, 27, 50].includes(id);
+    if (elvenBow) {
+      for (const trim of ["Laurel", "Crystal"]) {
+        const ornament = first.find(
+          (m) => m.name === "Mantle" + trim + names[id],
+        );
+        expect(ornament).toBeInstanceOf(SkinnedMesh);
+        expect((ornament as SkinnedMesh).skeleton.bones).toHaveLength(4);
+      }
+    }
     if (id === 56)
       for (const key of [
         "MantleIron",
@@ -158,8 +168,8 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     }
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
-    if ([4, 9, 17].includes(id)) {
-      expect(capeTriangles).toBeGreaterThan(25000);
+    if (elvenBow || [4, 9, 17].includes(id)) {
+      expect(capeTriangles).toBeGreaterThan(elvenBow ? 24000 : 25000);
       expect(capeSavings / capeTriangles).toBeGreaterThan(0.54);
     } else if (id !== 16 && id !== 64 && sourceModels.includes(id))
       expect(capeSavings).toBeGreaterThan(
@@ -1982,9 +1992,20 @@ function checkRangerDraw(
   const target = new Vector3(3.5, 0, -1);
   root.position.set(-1.5, 0, -1);
   root.rotation.y = Math.PI / 2;
-  const sample = (p: number, fire = true) => {
+  const elvenBow = [19, 24, 27, 50].includes(id);
+  const sample = (
+    p: number,
+    fire = true,
+    skill?: ReturnType<typeof kit>[number],
+  ) => {
     animateRecruit(rig, 2, 0, 0, 0, 0);
-    perform(rig, id, p);
+    perform(
+      rig,
+      id,
+      p,
+      skill && !skill.effect ? (skill.cooldown ? 0.64 : 0.42) : 1,
+      skill,
+    );
     battleStance(rig, id, p, 0, 0, 2);
     feet(0, 0, p, 0);
     shot.pose(p, fire ? target : undefined);
@@ -1992,6 +2013,20 @@ function checkRangerDraw(
     const soles = rig.legs.map(
       ({ knee }) => new Box3().setFromObject(knee, true).min.y,
     );
+    if (elvenBow && fire && p === release) {
+      for (const { knee } of rig.legs)
+        expect(
+          Math.abs(knee.getWorldDirection(new Vector3()).y),
+          skill?.name,
+        ).toBeLessThan(Math.sin(Math.PI / 12));
+      const nock = shot.arrow.getWorldPosition(new Vector3());
+      expect(
+        nock.distanceTo(bone("Head").getWorldPosition(new Vector3())),
+      ).toBeLessThan(0.23 * scale);
+      expect(
+        nock.distanceTo(bone("GripR").getWorldPosition(new Vector3())),
+      ).toBeLessThan(0.06 * scale);
+    }
     // Both vaults leave the ground after release and land by 72%.
     for (const y of soles) {
       if ((id === 4 || id === 17) && p > 0.267 && p < 0.717) {
@@ -2001,6 +2036,12 @@ function checkRangerDraw(
       } else expect(Math.abs(y)).toBeLessThan(0.008);
     }
   };
+  if (elvenBow)
+    for (const skill of kit(id)) {
+      sample(release, true, skill);
+      sample(impact, true, skill);
+      sample(0.73, true, skill);
+    }
   for (const p of [0, 0.28, 0.47, 0.55, 0.72, 1]) sample(p);
   const top = root.getObjectByName("UpperString")!;
   const rest = top.position.clone();
@@ -2029,7 +2070,7 @@ function checkRangerDraw(
     const grip = bone("GripR").getWorldPosition(new Vector3());
     expect(grip.distanceTo(nock)).toBeLessThan(0.06 * scale);
     const bow = bone("GripL").getWorldPosition(new Vector3());
-    if ([4, 9, 17, 56].includes(id))
+    if ([4, 9, 17, 19, 24, 27, 50, 56].includes(id))
       for (const name of ["LowerString", "UpperString"]) {
         const string = root.getObjectByName(name)!;
         const toTip = string.localToWorld(new Vector3(0, 0.5, 0)).sub(nock);
@@ -2093,7 +2134,7 @@ function checkRangerDraw(
   return shot;
 }
 
-for (const id of [1, 4, 9, 12, 17, 56])
+for (const id of [1, 4, 9, 12, 17, 19, 24, 27, 50, 56])
   test(
     names[id] +
       " releases from the nock and resets without deforming another bow",
@@ -2195,7 +2236,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             expect(glow.position.distanceTo(expected)).toBeLessThan(1e-6);
           }
         }
-        if (gear.weapon === "bow" && id === 9) {
+        if (gear.weapon === "bow" && [9, 19, 24, 27].includes(id)) {
           const preview = copySkeleton(root);
           const show = previewEquipment(preview, id, [gear]);
           for (const equipped of [true, false, true]) {
@@ -2224,7 +2265,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             regalia === "The First Spring" ? 0.615 : 0.55,
             id,
           );
-        if (gear.weapon === "bow" && [1, 4, 9, 17].includes(id))
+        if (gear.weapon === "bow" && [1, 4, 9, 17, 19, 24, 27].includes(id))
           checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations, id);
         const label = regalia + " on " + names[id];
         const node = root.getObjectByName(

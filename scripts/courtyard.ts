@@ -56,11 +56,15 @@ if (dragon) {
 }
 save.team = [0, 1, 2, 9];
 save.roster.push(9);
-const rangers = query.has("rangers") && !dragon && !mage && region < 0;
+const elves = query.has("elves") && !dragon && !mage && region < 0;
+const rangers =
+  elves || (query.has("rangers") && !dragon && !mage && region < 0);
 if (rangers) {
-  save.team = [4, 9, 17, 1];
+  save.team = elves ? [19, 24, 27, 20] : [4, 9, 17, 1];
   save.roster = [...save.team];
-  document.querySelector("h1")!.textContent = "The archers’ range";
+  document.querySelector("h1")!.textContent = elves
+    ? "Ambush in Lethwyn"
+    : "The archers’ range";
 }
 const company =
   query.has("company") && !rangers && !dragon && !mage && region < 0;
@@ -123,17 +127,19 @@ const fight = vault
   ? vaultTrial(() => 0.42)
   : createBattle(save, 9, () => 0.42, mode, route, {
       rival,
-      foes: company
-        ? [8, 18, 14, 12]
-        : rival
-          ? rival.team
-          : dragon
-            ? [16]
-            : mage
-              ? [64, 60, 64]
-              : region >= 0 && region < 9
-                ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
-                : [55, 12, 15, 14],
+      foes: elves
+        ? [51, 49, 14, 50]
+        : company
+          ? [8, 18, 14, 12]
+          : rival
+            ? rival.team
+            : dragon
+              ? [16]
+              : mage
+                ? [64, 60, 64]
+                : region >= 0 && region < 9
+                  ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
+                  : [55, 12, 15, 14],
       lv: 12,
       boss: true,
       initialHealth: company

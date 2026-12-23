@@ -38,6 +38,11 @@ def bind_cloth(collection, anchor, cloth):
     trims = [obj for obj in anchor.children
              if obj.name.split(".")[0] in borders
              and min(v.co.z for v in obj.data.vertices) < -cutoff * length]
+    # The elf laurel and its inlaid crystal sit high on the brocade.
+    # They do not reach the hem but must deform with the panel underneath.
+    name = cloth.name.removeprefix("MantleBrocade")
+    trims.extend(obj for obj in anchor.children
+                 if obj.name in ("MantleLaurel" + name, "MantleCrystal" + name))
     if not trims:
         raise ValueError(f"No moving border found for {cloth.name}")
     for panel in (cloth, *trims):
@@ -973,3 +978,153 @@ def axe_style(clips, fighter):
     cut["ArmL"] = cast((-18,0,5),(-41,-7,11),(-29,-4,8),(21,6,20),
                        (31,13,22),(19,6,12),(6,0,4))
     clips["AxeRecover"]["ArmL"] = beat((8,2,11),(-9,0,7),(-5,0,2))
+
+
+def elf_ranger(rig, fighter):
+    """Keep the arrow on the shelf while weight and shoulders tell the shot apart.
+
+    The real-time solver takes both hands at full draw. Hold the last two
+    draw keys as it takes over, then ease the free wrist out past the ear.
+    """
+    def stride(a, b, c, d):
+        return [a, b, c, d, a]
+
+    def aim(a, b, anchor):
+        return [(0,0,0), a, b, anchor, anchor]
+
+    if fighter == 19:
+        # Lethiel scouts from a crouch. Drop the leading shoulder, fire
+        # along the opening and slip back behind the bow.
+        march = {
+            "Hips": stride((0,5,-2),(0,1,0),(0,-5,2),(0,-1,0)),
+            "Spine": stride((7,-9,3),(10,-1,1),(6,9,-3),(9,2,-1)),
+            "Head": stride((-5,7,0),(-7,1,0),(-4,-7,0),(-7,-2,0)),
+            "ArmR": stride((16,0,-6),(-6,0,-7),(-32,-2,-3),(-7,0,-4)),
+            "ElbowR": stride((-26,0,0),(-18,0,0),(-8,0,0),(-17,0,0)),
+            "ArmL": stride((-19,2,8),(-12,0,5),(2,0,4),(-9,0,5)),
+        }
+        guard = {
+            "Spine": beat((3,4,0),(6,6,-2),(3,-1,-1)),
+            "Head": beat((-1,-9,-1),(-5,-12,2),(-2,5,0)),
+            "ElbowR": beat((-4,1,0),(-10,3,0),(-6,0,0)),
+            "ArmL": beat((-4,1,3),(-7,1,6),(-1,0,2)),
+        }
+        wind = {
+            "Hips": aim((0,-5,0),(0,-9,0),(0,-12,0)),
+            "ThighL": aim((-4,1,0),(-8,4,1),(-10,5,1)),
+            "KneeL": aim((5,0,0),(9,0,0),(10,0,0)),
+            "Spine": aim((7,-6,-2),(10,-15,-5),(7,-23,-6)),
+            "Head": aim((-5,7,0),(-7,17,3),(-6,25,4)),
+            "ArmL": aim((-5,0,6),(-11,0,9),(-18,2,12)),
+            "ArmR": aim((-11,0,-4),(-24,1,-8),(-23,1,-13)),
+        }
+        loose = {
+            "Spine": beat((5,-9,-4),(9,-5,-3),(4,5,1)),
+            "Head": beat((-4,9,3),(-5,5,1),(-2,-4,-1)),
+            "ArmR": beat((4,-9,-19),(17,-8,-14),(9,-4,-6)),
+            "ElbowR": beat((-12,-9,0),(-25,-4,0),(-11,0,0)),
+            "ArmL": beat((4,1,4),(17,4,9),(7,0,4)),
+        }
+    elif fighter == 24:
+        # Faelar strides under the bow, opens the ribs and pulls the elbow
+        # out in a broad arc. The bow arm drops late.
+        march = {
+            "Hips": stride((0,6,-1),(0,0,0),(0,-6,1),(0,0,0)),
+            "Spine": stride((1,-9,3),(4,0,2),(1,9,-3),(4,0,-2)),
+            "ArmR": stride((24,3,-6),(0,0,-5),(-28,-4,-1),(-3,1,-4)),
+            "ElbowR": stride((-18,0,0),(-10,0,0),(-6,0,0),(-12,0,0)),
+            "ArmL": stride((-9,0,4),(-3,1,3),(5,1,2),(-2,0,3)),
+        }
+        guard = {
+            "Spine": beat((-2,4,1),(-3,5,2),(1,-3,1)),
+            "Head": beat((2,-5,-1),(4,-8,-2),(0,6,0)),
+            "ArmR": beat((-4,1,-3),(-6,0,-5),(1,0,-2)),
+            "ArmL": beat((-3,-2,2),(-11,-1,4),(-4,2,2)),
+        }
+        wind = {
+            "Hips": aim((0,-4,0),(0,-11,0),(0,-16,0)),
+            "ThighR": aim((-4,0,0),(-7,-4,0),(-6,-6,0)),
+            "KneeR": aim((6,0,0),(11,0,0),(9,0,0)),
+            "Spine": aim((2,-9,4),(-3,-18,5),(-6,-26,3)),
+            "Head": aim((-2,10,-3),(2,18,-3),(4,31,-2)),
+            "ArmL": aim((-9,1,11),(-17,0,15),(-25,0,11)),
+            "ArmR": aim((-9,-3,-9),(-14,0,-18),(-23,0,-26)),
+        }
+        loose = {
+            "Spine": beat((-3,-6,3),(-5,-11,6),(-2,-5,3)),
+            "Head": beat((2,6,-2),(4,10,-4),(2,4,-2)),
+            "ArmR": beat((1,-13,-30),(12,-19,-37),(6,-8,-15)),
+            "ElbowR": beat((-8,-14,0),(-16,-11,0),(-6,-3,0)),
+            "ArmL": beat((-5,0,2),(5,4,4),(9,2,4)),
+        }
+    elif fighter == 27:
+        # Vaelis holds the high line after release and watches the flight.
+        march = {
+            "Hips": stride((0,2,0),(0,0,0),(0,-2,0),(0,0,0)),
+            "Spine": stride((-3,-4,1),(-1,0,0),(-3,4,-1),(-1,0,0)),
+            "Head": stride((1,2,0),(0,0,0),(1,-2,0),(0,0,0)),
+            "ArmR": stride((9,0,-4),(-4,0,-3),(-18,1,-2),(-4,0,-3)),
+            "ElbowR": stride((-12,0,0),(-9,0,0),(-4,0,0),(-7,0,0)),
+            "ArmL": stride((-13,0,6),(-9,0,5),(-6,0,4),(-8,0,5)),
+        }
+        guard = {
+            "Spine": beat((-1,-2,-1),(-3,-2,-1),(-2,1,0)),
+            "Head": beat((-4,6,1),(-6,3,1),(-2,-4,0)),
+            "ArmL": beat((-6,0,3),(-9,1,4),(-5,0,2)),
+            "ElbowR": beat((-2,1,0),(4,-3,0),(2,-2,0)),
+        }
+        wind = {
+            "Hips": aim((0,-2,0),(0,-6,0),(0,-9,0)),
+            "ThighL": aim((-2,2,0),(-3,3,0),(-4,6,0)),
+            "KneeL": aim((3,0,0),(4,0,0),(6,0,0)),
+            "Spine": aim((-6,-6,-1),(-10,-16,-2),(-8,-27,-2)),
+            "Head": aim((1,6,1),(2,19,1),(5,29,2)),
+            "ArmL": aim((-20,0,7),(-31,0,9),(-32,0,8)),
+            "ArmR": aim((-17,2,-8),(-24,2,-14),(-25,0,-20)),
+        }
+        loose = {
+            "Spine": beat((-6,-5,-2),(-8,-6,-3),(-5,-4,-1)),
+            "Head": beat((-2,3,2),(-4,3,1),(-2,1,0)),
+            "ArmR": beat((-6,-7,-24),(-8,-9,-29),(-5,-4,-16)),
+            "ElbowR": beat((-5,-13,0),(-11,-11,0),(-7,-3,0)),
+            "ArmL": beat((-9,0,3),(-18,0,6),(-10,0,3)),
+        }
+    elif fighter == 50:
+        # Aelthorn leans into the draw. Pull the upper limb across the
+        # body after firing, then return to a narrow watch.
+        march = {
+            "Hips": stride((0,4,-2),(0,0,0),(0,-4,2),(0,0,0)),
+            "Spine": stride((4,-7,2),(7,0,1),(4,7,-2),(6,0,-1)),
+            "ArmR": stride((13,1,-7),(-9,0,-4),(-26,0,-8),(-8,1,-4)),
+            "ElbowR": stride((-23,0,0),(-14,0,0),(-7,0,0),(-12,0,0)),
+            "ArmL": stride((-16,3,10),(-13,2,7),(-1,0,4),(-9,1,8)),
+        }
+        guard = {
+            "Spine": beat((2,-4,-1),(5,-7,-2),(2,2,0)),
+            "Head": beat((1,7,1),(-2,11,2),(0,-5,0)),
+            "ArmR": beat((-3,2,-2),(-6,3,-6),(-2,0,-1)),
+            "ArmL": beat((-8,0,6),(-12,0,9),(-3,1,4)),
+        }
+        wind = {
+            "Hips": aim((0,-6,0),(0,-13,0),(0,-18,0)),
+            "ThighR": aim((-6,-2,0),(-9,-4,0),(-10,-5,0)),
+            "KneeR": aim((9,0,0),(14,0,0),(17,0,0)),
+            "Spine": aim((8,-12,4),(6,-21,6),(4,-25,6)),
+            "Head": aim((-6,13,-3),(-4,23,-4),(-3,29,-5)),
+            "ArmL": aim((-12,1,8),(-20,1,13),(-24,0,15)),
+            "ArmR": aim((-8,-1,-11),(-18,-1,-21),(-26,0,-25)),
+        }
+        loose = {
+            "Spine": beat((4,-8,3),(7,-14,6),(4,-5,3)),
+            "Head": beat((-3,7,-2),(-5,11,-4),(-2,4,-2)),
+            "ArmR": beat((8,-12,-29),(20,-8,-21),(11,-2,-7)),
+            "ElbowR": beat((-4,-9,0),(-13,-6,0),(-4,-3,0)),
+            "ArmL": beat((6,-4,2),(15,-12,1),(11,-6,1)),
+        }
+    else:
+        raise ValueError(f"No elven bow style for {fighter}")
+
+    actions(rig, {
+        "RangerMarch": march, "RangerGuard": guard,
+        "RangerDraw": wind, "RangerRelease": loose,
+    })

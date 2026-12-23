@@ -294,3 +294,12 @@ Reopened all six individual Blender scenes. Each has two armatures and packed im
 - Darius (8) leads with the shield and brings the sword down to the target. His cropped hair and beard remain rigid.
 - Seraph (11) spreads the wings of the staff and rises for the cast. Export the independent helmet before binding the body. The summon relic matched the previous file byte for byte.
 - Malrec (18) opens the elbow to separate the witchfire and the hood. The gold border stays readable on the rear folds. The cowl still turns as one piece with the head.
+
+### Elven archers
+
+Reopened all four packed scenes in Blender, each with two armatures and seven actions. Reviewed all five turntable sheets per character with `npm run turntable -- 19 24 27 50`, including face, rear and both profiles. Compare the three phases of the [draw](visual-quality.md#elven-archers) from the same angle. The face meshes are unchanged. Fingers still grip as a group.
+
+- Lethiel (19) crouches low behind a green arrow. Follow the raised leaf on her cloak as the lower folds swing outward. Her red plait still turns with her head.
+- Faelar (24) opens his elbow up and out. Check the amber arrow beneath the temple and the outside shoulder at release. The locks remain rigid.
+- Vaelis (27) holds the bow high and follows the blue arrow. Leave space above the top limb in the full-length stance.
+- Aelthorn (50) leans into the draw and pulls the elbow back past the ear. Compare his red fletching and forward silhouette with Vaelis at board distance. The two pale braids still look similar from behind.

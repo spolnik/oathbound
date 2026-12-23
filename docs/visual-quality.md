@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 322,053,824 bytes](#the-original-company) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [26 BC7 maps](#the-original-company) across 24 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation) [three more archers](#company-archers) and [six original fighters](#the-original-company) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check elf archers at a distance and on overhead terrain. |
-| 5 | Authored clips | 177 clips across 24 characters | Check the next set of bows for string clearance and clean release. |
+| 2 | Meshopt | [68 built files, 319,981,604 bytes](#elven-archers) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [30 BC7 maps](#elven-archers) across 28 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company) and [four elven archers](#elven-archers) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the remaining elven infantry, including shield reach and grip clearance. |
+| 5 | Authored clips | 205 clips across 28 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -737,3 +737,26 @@ The six packed Blender scenes add twelve skins and 47 clips. Each has a body rig
 These totals exclude transport compression and shared plates. Devices without BC7 use 17,009,256 bytes of PNGs in place of the BC7 set. Animation coverage increased with essentially flat combined file size. Test memory and frame times on physical devices separately.
 
 For the next staff, measure the centre of its gem from GripL. Use the same point for the glow and the start of the bolt. Check the original and a replacement in the fitting room. Keep Seraph’s lift relative to the measured soles and check both land together after the spell. For right-handed shield users check the direction of the shield face and the position of the free hand. In combat, layering a second generic taunt over Osric’s lunge used to tip the shield past its target.
+
+### Elven archers
+
+Play `/scripts/courtyard.html?elves` in development. Lethiel crouches, Faelar draws wide, Vaelis aims high and Aelthorn leans into the arrow. Leave Aelthorn in the last slot of the opposing party so he survives the opening volley. Pause and rewind each shot and compare with the Gallery skill preview in battle stance. The [turntable notes](model-review.md#elven-archers) cover the remaining rigid hair and finger motion.
+
+Each scene has four body actions and three cloak actions. The raised laurel and crystal follow the cloak weights. Use the head position for the hand anchor and keep the string and nock together when a fitted bow replaces the original. The solver now retains a single private copy of a mixed bow and string mesh. Check two simultaneous users and toggle heirloom equipment before replay.
+
+Rear boot tilt in degrees at release during development, measured from the elevation of the lower leg mesh’s forward axis after stance and foot planting, with default weapons. These compare the first and final versions of the new rig.
+
+| Archer | First pose | Wider stance |
+| --- | ---: | ---: |
+| Lethiel | 29 | 5 |
+| Faelar | 25 | 8 |
+| Vaelis | 23 | 6 |
+| Aelthorn | 29 | 12 |
+
+The production audit counted 54 skins and 205 clips on 28 characters. All 68 GLBs retain Meshopt and overhead geometry. Combined GLBs and BC7 maps increased by 26,660 bytes. The PNG fallback set is 19,464,605 bytes. These are file sizes before transfer compression.
+
+| Files | Previous bytes | Current bytes |
+| --- | ---: | ---: |
+| 68 GLBs | 322,053,824 | 319,981,604 |
+| Optional BC7 textures | 15,390,400 | 17,489,280 |
+| GLBs plus BC7 | 337,444,224 | 337,470,884 |

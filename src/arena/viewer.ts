@@ -418,7 +418,15 @@ export function viewer(
     // frames, even if the player started it from the resting pose.
     const raisedAxe =
       model.role === "Reaver" && !!plant && (acting || ready) && zoom === 1;
-    const axeCenter = raisedAxe ? (id === 15 ? 0.13 : 0.055) : 0;
+    // In a side-on draw the upper limb can pass above the archer's head.
+    const raisedBow = ranger && ready && zoom === 1;
+    const weaponCenter = raisedAxe
+      ? id === 15
+        ? 0.13
+        : 0.055
+      : raisedBow
+        ? 0.11
+        : 0;
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
     if (!drake(id))
@@ -514,7 +522,7 @@ export function viewer(
           (ready || raisedAxe
             ? id === 15
               ? 1.32
-              : model.role === "Reaver"
+              : model.role === "Reaver" || raisedBow
                 ? 1.19
                 : 1.09
             : 1)) /
@@ -525,7 +533,7 @@ export function viewer(
         (zoom === 1 ? 0.985 : 1.69) * body +
           (short ? 0.07 : 0) +
           (maul && zoom === 1 ? 0.07 : 0) +
-          axeCenter,
+          weaponCenter,
         0,
         false,
       );
@@ -555,7 +563,7 @@ export function viewer(
         body * 0.985 +
           (short ? 0.07 : 0) +
           (maul && zoom === 1 ? 0.07 : 0) +
-          axeCenter +
+          weaponCenter +
           swingRoom * 0.16 +
           rise * (raisedAxe ? 0.1 : 0.18) +
           salute * 0.16 +
