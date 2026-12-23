@@ -999,7 +999,13 @@ export function battlefield(
           unit.arms[0].arm.rotation.x -= 0.62 * power;
           unit.arms[0].hand.rotation.x += 0.66 * power;
         }
-        if (multi && fight.ids[i] !== 67)
+        // A two-handed cleave is already wound through the hips. Spinning
+        // just the spine would drive the haft back through the shoulders.
+        if (
+          multi &&
+          fight.ids[i] !== 67 &&
+          !("cleaveClip" in unit && unit.cleaveClip)
+        )
           unit.body.rotation.y += smooth((p - 0.32) / 0.34) * pi * 2;
       }
       battleStance(

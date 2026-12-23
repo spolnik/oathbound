@@ -52,10 +52,25 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   const follow = smooth((p - impact) / 0.13) * (1 - smooth((p - 0.66) / 0.29));
   // +Z is the attack direction. Turn the cutting edge from forward
   // to downward as the haft swings through the impact plane.
-  const angle = 0.49 - 0.88 * load + 1.01 * strike + 0.6 * follow + 1.24 * down;
   const authored = "chopClip" in k && k.chopClip;
+  // Read the two shoulder keys before solving the wrists. Their average
+  // raises and banks the haft. Square the cutting edge on the damage frame.
+  const guided = two && authored && !down;
+  const lift = guided ? -(right.arm.rotation.x + left.arm.rotation.x) * 0.5 : 0;
+  const bank = guided ? (right.arm.rotation.z + left.arm.rotation.z) * 0.5 : 0;
+  const angle =
+    0.49 -
+    0.88 * load +
+    1.01 * strike +
+    (guided && scale < 1 ? 0.44 : 0.6) * follow +
+    1.24 * down -
+    lift * 0.37 * (1 - strike);
   const shaft = new Vector3(
-    authored ? -0.24 - 0.36 * load : (two ? 0.59 : -0.24) * (1 - strike),
+    two
+      ? (0.59 + bank * 1.35) * (1 - strike)
+      : authored
+        ? -0.24 - 0.36 * load
+        : -0.24 * (1 - strike),
     Math.cos(angle),
     Math.sin(angle),
   ).normalize();
@@ -92,9 +107,10 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
     left.hand.position.y = right.hand.position.y - gap;
     left.hand.position.z = right.hand.position.z;
     const mid = new Vector3(
-      -0.052 * load,
-      (0.07 + 0.33 * load + 0.06 * strike - 0.16 * follow) * scale,
-      0.54 + 0.13 * strike - 0.05 * load,
+      -0.052 * load + 0.4 * bank * (1 - strike),
+      (0.07 + 0.33 * load + 0.06 * strike - 0.16 * follow + lift * 0.13) *
+        scale,
+      0.54 + 0.13 * strike - 0.05 * load + lift * 0.04,
     );
     const delta = shaft.applyQuaternion(toSpine).multiplyScalar(gap * 0.5);
     // Pull the shared midpoint in when the leading wrist reaches full

@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 329,883,084 bytes](#roster-delivery) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [Eleven BC7 maps](#ashwing-and-party-textures) across ten characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes) and [Elara](#elaras-staff) plus five Cinder trail guards have two skins apiece | Fit a two-handed weapon. Review Ashwing’s separate wing and tail requirements. |
-| 5 | Authored clips | 67 clips across nine characters | Check movement between tiles, interruptions and weapon handling on a two-handed axe. |
+| 2 | Meshopt | [68 built files, 328,042,112 bytes](#two-handed-axe-animation) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [Fifteen BC7 maps](#two-handed-axe-animation) across fourteen characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards and [four axe fighters](#two-handed-axe-animation) have two skins apiece | Review Ashwing’s separate wing and tail requirements. |
+| 5 | Authored clips | 99 clips across thirteen characters | Review takeoff, banking, airborne strikes and landings. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -65,9 +65,9 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
-| Meshopt geometry | Blender 5.3 export and a local decoder for Aldric. A lossless post-export packer covers the other four vault models. | Verify each silhouette, material and socket before widening. Compare cold decode time and bytes per character. |
-| KTX2 textures | Six opaque sRGB maps use native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
-| Levels of detail | Terrain and five characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
+| Meshopt geometry | All 68 GLBs are packed for local play and deployment. | Check equipped models after export. Compare cold decode time and bytes per character. |
+| KTX2 textures | Fifteen opaque sRGB maps support native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
+| Levels of detail | Terrain and all 68 characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
 | Shared materials and geometry | Templates share meshes and sheets. Skinned duplicates have independent bones and retain shared geometry. | Measure draw calls, memory after repeated battles and isolation of equipped armor. |
@@ -513,3 +513,20 @@ The Meshopt exponential filter uses a shared grid per attribute across all eligi
 Run `npm run build`, then `node scripts/check-knight-delivery.mjs`. It checks every published GLB against the source, including attribute errors, rigs, clips, triangle winding, both detail levels and the worker manifest. Run `$env:OATHBOUND_BUILT='1'` in a fresh PowerShell session and then `node_modules/.bin/vitest.cmd run tests/models.test.ts` to exercise the exported models in the game loader. Use `node scripts/check-art-cache.mjs` to interrupt Gareth’s transfer and check recovery, corrupt data and repeat entry.
 
 A local Edge rehearsal delayed just Gareth’s model by one second per decimal MB. Two source runs reached the fully visible actor at 10.43 and 10.25 seconds. The two delivered runs took 7.33 and 7.29 seconds. Other resources used the local server. These four samples include browser work and concurrent tests. They do not predict a production network or physical phone. The painted portrait stays interactive. A failed transfer or lost WebGL context offers **Retry 3D** without discarding the decision.
+
+## Two-handed axe animation
+
+Edric, the Dread King, Thorek and Vorn each add five body actions (guard, march, chop, cleave and recovery) and three mantle actions. Each Blender scene reopened with two armatures and eight actions. Shoulder keys drive the lift and tilt of the axe, the wrists reach for two points on one shaft and the feet stay planted. Heavy skills wind up farther than the basic chop. The blade points down at 53% of the action. The torso follows the keyed cleave even on a multi-target skill.
+
+| Character | Built GLB bytes | Brocade PNG bytes | BC7 bytes | Lowest sampled axe clearance |
+| --- | ---: | ---: | ---: | ---: |
+| Edric | 5,857,740 | 615,281 | 524,720 | 26.3 cm |
+| Dread King | 3,243,156 | 530,789 | 524,720 | 16.5 cm |
+| Thorek | 5,150,332 | 620,501 | 524,720 | 9.4 cm |
+| Vorn | 5,114,924 | 568,014 | 524,720 | 6.3 cm |
+
+The stationary swing probe sampled the default weapon and boots every five percent and at impact. Both soles stayed within 2.4 mm of the floor. The earlier follow-through took Vorn's blade below the floor. Both dwarf rigs now stop earlier. The gallery adjusts its framing for the raised guard and wind-up. The [turntable review](model-review.md#two-handed-axes) covers the four models with and without helmets.
+
+Across all 68 built GLBs, the audit counts 328,042,112 bytes, 26 skins, 99 clips, 16,695,202 full-detail triangles and 9,373,412 board triangles. Separate files for 15 maps across 14 models total 8,744,640 bytes in BC7 or 9,581,294 bytes as PNG. Count the selected textures as well as geometry when estimating a download. This does not measure frame rate.
+
+`e2e/greatAxes.spec.ts` puts all four in a WebGL 2 field battle and takes Edric and Thorek through all three Ashwing waves on WebGPU. These are separate encounters. Use matched teams, maps and camera paths for renderer performance comparisons.

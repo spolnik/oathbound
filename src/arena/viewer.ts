@@ -27,6 +27,7 @@ import { obsidian } from "./company";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
+import { footwork } from "./footwork";
 import { disposeScene, lightRig } from "./forge";
 
 import { hallWindows } from "./hallWindows";
@@ -171,6 +172,8 @@ export function viewer(
   });
   pose(model, 0);
   const footprint = plinth(scene, model.root, drake(id));
+  const plant =
+    "cleaveClip" in model && model.cleaveClip ? footwork(model, id) : undefined;
   // The original portraits were painted from below the chin. Keep a
   // separate offset for each framing so inspecting a face doesn't tip
   // the base when returning to the full figure.
@@ -380,6 +383,7 @@ export function viewer(
         0,
         ready && !still ? t : undefined,
       );
+    if (acting || ready) plant?.(0, 0, acting ? p : 0, 0);
     // Lift Seraph's free hand clear of her embroidered skirt for the close-up.
     if (id === 11 && !ready && detail?.name === "Jewel7")
       model.arms[0].arm.rotation.z -= 0.16;
@@ -387,6 +391,10 @@ export function viewer(
     if (acting) canvas.dataset.performing = "true";
     else if (canvas.dataset.performing) delete canvas.dataset.performing;
     const portrait = canvas.dataset.framing === "portrait";
+    // A skill preview also assumes the raised guard at its first and last
+    // frames, even if the player started it from the resting pose.
+    const raisedAxe = !!plant && (acting || ready) && zoom === 1;
+    const axeCenter = raisedAxe ? (id === 15 ? 0.13 : 0.055) : 0;
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
     if (!drake(id))
@@ -479,7 +487,7 @@ export function viewer(
                 ? 1.115
                 : 1.067
               : 1) *
-          (ready
+          (ready || raisedAxe
             ? id === 15
               ? 1.32
               : model.role === "Reaver"
@@ -492,7 +500,8 @@ export function viewer(
         0,
         (zoom === 1 ? 0.985 : 1.69) * body +
           (short ? 0.07 : 0) +
-          (maul && zoom === 1 ? 0.07 : 0),
+          (maul && zoom === 1 ? 0.07 : 0) +
+          axeCenter,
         0,
         false,
       );
@@ -508,13 +517,20 @@ export function viewer(
           : 0;
       // Veyr lifts his staff above his flame crown at the top of the leap.
       const staff = id === veyr ? rise : 0;
-      camera.position.z += rise * 1.24 + salute * 0.84 + staff * 0.52;
+      const swingRoom = raisedAxe
+        ? Math.sin(Math.PI * Math.min(1, p / 0.84)) ** 2 * (short ? 0.36 : 0.74)
+        : 0;
+      camera.position.z += raisedAxe
+        ? rise * 0.85 + swingRoom
+        : rise * 1.24 + salute * 0.84 + staff * 0.52;
       camera.lookAt(
         0,
         body * 0.985 +
           (short ? 0.07 : 0) +
           (maul && zoom === 1 ? 0.07 : 0) +
-          rise * 0.18 +
+          axeCenter +
+          swingRoom * 0.16 +
+          rise * (raisedAxe ? 0.1 : 0.18) +
           salute * 0.16 +
           staff * 0.24,
         0,

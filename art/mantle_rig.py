@@ -29,9 +29,15 @@ def bind_cloth(collection, anchor, cloth):
     # Bind the embroidered border and its backing to the same fold weights.
     # Elara has a brass clasp and a gold hem. Only the border reaches the hem.
     # The Skulker has a raised brass sun and a separate iron border.
+    borders = {"MantleBrass", "MantleGold", "MantleOnyx", "MantleIron"}
+    cutoff = .8
+    if cloth.name.startswith("MantleBrocadeDread King"):
+        # The scorched lining, ash seams and trailing strips end at unequal heights.
+        borders.update({"MantleCinder", "MantleCowlDread", "MantleMantling"})
+        cutoff = .7
     trims = [obj for obj in anchor.children
-             if obj.name.split(".")[0] in ("MantleBrass", "MantleGold", "MantleOnyx", "MantleIron")
-             and min(v.co.z for v in obj.data.vertices) < -.8 * length]
+             if obj.name.split(".")[0] in borders
+             and min(v.co.z for v in obj.data.vertices) < -cutoff * length]
     if not trims:
         raise ValueError(f"No moving border found for {cloth.name}")
     for panel in (cloth, *trims):
@@ -650,3 +656,64 @@ def actions(rig, clips):
         for bone in rig.pose.bones:
             bone.rotation_quaternion.identity()
     bpy.context.scene.frame_set(1)
+
+
+def great_axe_actions(rig, fighter):
+    """The rear foot bears the lift, the front knee catches the head.
+    Both shoulders guide a single haft. Runtime IK closes the two grips
+    after the additive body keys have blended with stance and foot planting.
+    """
+    # Turn at the shoulders, lift, depth of crouch, side, recovery lean.
+    turn, raise_by, dip, side, drag = {
+        10: (22, 55, 14, 1, 8),    # Edric lifts high then stands his ground.
+        15: (36, 44, 11, -1, 15),  # The Dread King reaps from the opposite side.
+        38: (17, 40, 23, 1, 6),    # Thorek drives up from a low, wide stance.
+        54: (30, 50, 19, -1, 11),  # Vorn rolls through, leading with the shoulder.
+    }[fighter]
+    rest = (0,0,0)
+
+    def cut(heavy):
+        # Frame 25 is the damage sample. Hold just before dropping the edge.
+        t = side * turn * (1 if heavy else .65)
+        lift = raise_by * (1.13 if heavy else .78)
+        depth = dip * (1.12 if heavy else .77)
+        stop = drag * (1.25 if heavy else .65)
+        arc = [0,.28,.91,1,.47,.14,.08,.04,0]
+        tracks = {
+            "Hips": [rest,(0,-.15*t,0),(0,-.41*t,0),(0,-.22*t,0),(0,.31*t,0),(0,.44*t,0),(0,.22*t,0),(0,.06*t,0),rest],
+            "Spine": [rest,(-4,-.33*t,-side*2),(-12,-t,-side*6),(-16,-.74*t,-side*4),(10,.26*t,side*3),(11+stop,.52*t,side*6),(stop,.37*t,side*4),(2,.08*t,0),rest],
+            "Head": [rest,(2,.36*t,0),(9,1.08*t,side*4),(10,.77*t,side*3),(-7,-.41*t,-side*2),(-7-stop*.6,-.69*t,-side*5),(-stop*.6,-.49*t,-side*2),(-1,-.09*t,0),rest],
+            "ThighR": [rest,(-.35*depth,0,0),(-depth,.18*t,-3),(-.74*depth,.1*t,-2),(-3,-.17*t,0),(1,-.24*t,0),(0,-.08*t,0),rest,rest],
+            "KneeR": [(depth*v,0,0) for v in (0,.55,1.6,1.17,.25,.08,0,0,0)],
+            "ThighL": [rest,(-2,0,0),(-3,.26*t,1),(-6,.22*t,1),(-depth,-.2*t,2),(-1.22*depth,-.22*t,3),(-.68*depth,-.12*t,2),(-.18*depth,0,0),rest],
+            "KneeL": [(depth*v,0,0) for v in (0,.18,.3,.64,1.57,1.85,1.15,.22,0)],
+        }
+        for arm, sign in (("R",-1),("L",1)):
+            tracks["Arm"+arm] = [(-lift*v,0,(sign*9-.42*t)*v) for v in arc]
+            tracks["Elbow"+arm] = [(-.42*lift*v,0,sign*8*v) for v in arc]
+        return tracks
+
+    sway = side * turn / 6
+    actions(rig, {
+        "AxeMarch": {
+            "Hips": [(0,4,-1),rest,(0,-4,1),rest,(0,4,-1)],
+            "Spine": [(1,-7,sway),(4,0,1),(1,7,-sway),(4,0,-1),(1,-7,sway)],
+            "Head": [(-1,4,-sway),(-2,0,0),(-1,-4,sway),(-2,0,0),(-1,4,-sway)],
+            "ArmR": [(-9,0,-4),(-4,0,0),(-11,0,4),(-4,0,0),(-9,0,-4)],
+            "ArmL": [(-11,0,-4),(-4,0,0),(-9,0,4),(-4,0,0),(-11,0,-4)],
+        },
+        "AxeGuard": {
+            "Spine": [rest,(-2,sway,1),(-1,1.5*sway,0),(1,-sway,-1),rest],
+            "Head": [rest,(2,-2*sway,-1),(1,-2*sway,0),(-1,sway,1),rest],
+            "ArmR": [rest,(-5,0,2),(-7,0,4),(-2,0,2),rest],
+            "ArmL": [rest,(-5,0,2),(-7,0,4),(-2,0,2),rest],
+        },
+        "AxeChop": cut(False),
+        "GreatCleave": cut(True),
+        "AxeRecover": {
+            "Hips": [rest,(0,side*3,0),(0,side*2,0),rest,rest],
+            "Spine": [rest,(drag*.3,side*3,1),(-4,-side*4,-1),(-2,0,0),rest],
+            "ArmR": [rest,(6,0,0),(-10,0,side*6),(-5,0,side*3),rest],
+            "ArmL": [rest,(6,0,0),(-10,0,side*6),(-5,0,side*3),rest],
+        },
+    })

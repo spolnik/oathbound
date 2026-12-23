@@ -298,7 +298,7 @@ function build(id) {
   writeFileSync(dest + "/" + id + ".glb", encoded);
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const supported = [0, 1, 2, 3, 12, 13, 14, 16, 56, 58];
+  const supported = [0, 1, 2, 3, 10, 12, 13, 14, 15, 16, 38, 54, 56, 58];
   const ids = process.argv
     .slice(2)
     .filter((arg) => arg !== "--write")

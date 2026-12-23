@@ -405,6 +405,7 @@ export function axeMotion(root: T.Object3D, clips: T.AnimationClip[]) {
     marchClip: posture(root, clips, "AxeMarch"),
     guardClip: posture(root, clips, "AxeGuard"),
     chopClip: posture(root, clips, "AxeChop"),
+    cleaveClip: posture(root, clips, "GreatCleave"),
     recoverClip: posture(root, clips, "AxeRecover"),
   };
 }

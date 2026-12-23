@@ -125,7 +125,8 @@ export function perform(
   }
   if ("chopClip" in k && k.chopClip) {
     // The haft must reach the same contact plane even on basic attacks.
-    k.chopClip(contactPhase(p), 1);
+    const attack = skill?.cooldown && k.cleaveClip ? k.cleaveClip : k.chopClip;
+    attack(contactPhase(p), 1);
     if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), intensity);
     const m = motif(id, skill);
     // The full generic flourish would turn the wrist through the haft

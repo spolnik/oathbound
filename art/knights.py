@@ -7247,9 +7247,13 @@ BODY_ACTIONS = {
     1: mantle_rig.ranger_actions,
     2: mantle_rig.axe_actions,
     3: mantle_rig.cleric_actions,
+    10: lambda rig: mantle_rig.great_axe_actions(rig, 10),
     12: mantle_rig.outlaw_actions,
     13: mantle_rig.raider_actions,
     14: mantle_rig.blackguard_actions,
+    15: lambda rig: mantle_rig.great_axe_actions(rig, 15),
+    38: lambda rig: mantle_rig.great_axe_actions(rig, 38),
+    54: lambda rig: mantle_rig.great_axe_actions(rig, 54),
     56: mantle_rig.skulker_actions,
     58: mantle_rig.vorga_actions,
 }

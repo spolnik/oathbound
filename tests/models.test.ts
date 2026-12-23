@@ -97,7 +97,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = [0, 1, 2, 3, 12, 13, 14, 16, 56, 58];
+  const sourceModels = [0, 1, 2, 3, 10, 12, 13, 14, 15, 16, 38, 54, 56, 58];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
@@ -150,7 +150,9 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
     if (id !== 16 && sourceModels.includes(id))
-      expect(capeSavings).toBeGreaterThan(id === 13 ? 11000 : 14000);
+      expect(capeSavings).toBeGreaterThan(
+        id === 13 || id === 15 ? 11000 : 14000,
+      );
     expect(control.update(115, 0, 0)).toBe("board");
     expect(control.update(130, 0, 0)).toBe("full");
     expect(control.update(115, 0, 0)).toBe("full");
@@ -769,6 +771,7 @@ test("every summon lands on the dais and keeps its two-handed grip", async () =>
   for (const id of heroes) {
     const root = await scene("knights/" + id);
     const { rig } = motionRig(root, id);
+    if (twoHandedAxe(id)) Object.assign(rig, axeMotion(root, root.animations));
     const settle = landing(rig, id);
     for (const since of [-0.56, -0.21, 0, 0.14, 0.45, 0.93, 2.52]) {
       const air = settle(2.94 + since, since);
@@ -959,6 +962,8 @@ test("all four dungeon weapons fit every eligible grip without replacing fingers
         if (o.userData.rigJoint) o.name = o.userData.rigJoint;
       });
       const { rig, bone } = motionRig(root, id);
+      if (twoHandedAxe(id))
+        Object.assign(rig, axeMotion(root, root.animations));
       const joint =
         kind === "bow" || kind === "clericStaff" ? "GripL" : "GripR";
       const grip = bone(joint);
@@ -2076,7 +2081,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           if (o.userData.rigJoint) o.name = o.userData.rigJoint;
         });
         const { rig, bone } = motionRig(root, id);
-        if (id === 2)
+        if (id === 2 || twoHandedAxe(id))
           Object.assign(rig, axeMotion(root, bodies.get(id)!.animations));
         dress(
           root,
@@ -2495,3 +2500,91 @@ test("Elara raises the staff for healing and points it at the enemy for Light bo
   expect(staffFlight(impact)).toBe(1);
   checkStaffCast(model, model.animations);
 });
+
+for (const id of [10, 15, 38, 54])
+  test(
+    names[id] + " keeps both hands on the axe and strikes edge down",
+    async () => {
+      const model = await scene("knights/" + id);
+      const { rig: base, bone } = motionRig(model, id);
+      const rig = {
+        ...base,
+        ...axeMotion(model, model.animations),
+        cloth: mantleMotion(model, model.animations),
+      };
+      const plant = footwork(rig, id)!;
+      expect(model.animations).toHaveLength(8);
+      for (const clip of [
+        rig.guardClip,
+        rig.marchClip,
+        rig.chopClip,
+        rig.cleaveClip,
+        rig.recoverClip,
+        rig.cloth,
+      ])
+        expect(clip).toBeTypeOf("function");
+      const grip = bone("GripR");
+      const sample = (p: number, skill: ReturnType<typeof kit>[number]) => {
+        animateRecruit(rig, 2, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+        perform(
+          rig,
+          id,
+          p,
+          skill.effect ? 1 : skill.cooldown ? 0.64 : 0.42,
+          skill,
+        );
+        battleStance(rig, id, p, 0, 0, 2);
+        plant(0, 0, p, 0);
+        model.updateMatrixWorld(true);
+        const right = grip.getWorldPosition(new Vector3());
+        const axis = grip
+          .localToWorld(new Vector3(0, -1, 0))
+          .sub(right)
+          .normalize();
+        const left = bone("GripL").getWorldPosition(new Vector3());
+        const expected = right
+          .clone()
+          .addScaledVector(axis, 53 * 0.00265 * proportions(id).body);
+        expect(left.distanceTo(expected), skill.name + " at " + p).toBeLessThan(
+          0.0001,
+        );
+        if (p === impact) {
+          expect(axis.z).toBeGreaterThan(0.94);
+          expect(
+            grip
+              .localToWorld(new Vector3(-1, 0, 0))
+              .sub(right)
+              .normalize().y,
+          ).toBeLessThan(-0.94);
+        }
+        for (const { knee } of rig.legs)
+          expect(
+            Math.abs(new Box3().setFromObject(knee, true).min.y),
+          ).toBeLessThan(0.012);
+        expect(new Box3().setFromObject(grip, true).min.y).toBeGreaterThan(0);
+        return axis;
+      };
+      const [basic, heavy] = kit(id);
+      const start = sample(0.31, basic);
+      for (const skill of kit(id))
+        for (const p of [
+          0.03,
+          0.18,
+          0.27,
+          0.31,
+          0.38,
+          0.45,
+          impact,
+          0.58,
+          0.62,
+          0.65,
+          0.67,
+          0.75,
+          0.86,
+          0.98,
+        ])
+          sample(p, skill);
+      expect(sample(0.31, heavy).z).toBeLessThan(start.z - 0.03);
+      expect(sample(0.31, basic).distanceTo(start)).toBeLessThan(0.00001);
+    },
+  );
