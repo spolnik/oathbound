@@ -40,7 +40,17 @@ async function download(path) {
   const [size, digest] = artwork[path];
   for (let attempt = 0; ; attempt++) {
     const abort = new AbortController();
-    const timeout = setTimeout(() => abort.abort(), 90000);
+    // A long download is fine while bytes are arriving. Allow a slower
+    // connection more time to start on each retry, without holding one of
+    // the two model slots for 90 seconds after a connection goes silent.
+    const idle = [10000, 18000, 30000][attempt];
+    let last = performance.now();
+    function check() {
+      const remaining = idle - (performance.now() - last);
+      if (remaining > 0) timeout = setTimeout(check, remaining);
+      else abort.abort();
+    }
+    let timeout = setTimeout(check, idle);
     try {
       const response = await fetch(path, {
         cache: attempt ? "reload" : "default",
@@ -49,8 +59,21 @@ async function download(path) {
       if (response.status !== 200) throw Error("Art unavailable");
       // A stream can break after a 200 response. Do not expose partial bytes
       // to WebGL, the image decoder or a later play session.
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength !== size) throw Error("Incomplete file");
+      const reader = response.body.getReader();
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      last = performance.now();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value.byteLength) continue;
+        last = performance.now();
+        if (offset + value.byteLength > size) throw Error("Oversized file");
+        bytes.set(value, offset);
+        offset += value.byteLength;
+      }
+      clearTimeout(timeout);
+      if (offset !== size) throw Error("Incomplete file");
       const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
       if (
         Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") !==
@@ -65,6 +88,7 @@ async function download(path) {
         },
       });
     } catch (error) {
+      abort.abort();
       if (attempt === 2) throw error;
       await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
     } finally {

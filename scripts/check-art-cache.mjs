@@ -39,6 +39,20 @@ const server = createServer(async (req, res) => {
     }[extname(file)] || "application/octet-stream",
   );
   res.setHeader("Cache-Control", "no-store");
+  if (name === "/knights/23.glb" && n === 1) {
+    // Successful headers and a partial body, then no more bytes.
+    res.setHeader("Content-Length", data.length);
+    res.write(data.subarray(0, 20000));
+    return;
+  }
+  if (name === "/knights/24.glb" && n === 1) {
+    res.setHeader("Content-Length", data.length);
+    res.write(data.subarray(0, 20000));
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    res.write(data.subarray(20000, 40000));
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    return res.end(data.subarray(40000));
+  }
   if (name === "/knights/2.glb" && n === 1) {
     res.setHeader("Content-Length", data.length);
     res.write(data.subarray(0, 20000));
@@ -106,6 +120,30 @@ try {
   await expect(ready).toBeVisible({ timeout: 30000 });
   assert.deepEqual(models(), first);
   assert.equal(hits.get("/arts-of-war.png"), 2);
+  const started = Date.now();
+  const lengths = await page.evaluate(async () =>
+    Promise.all(
+      [23, 24, 23].map(async (id) => {
+        const response = await fetch("/knights/" + id + ".glb", {
+          signal: AbortSignal.timeout(25000),
+        });
+        return (await response.arrayBuffer()).byteLength;
+      }),
+    ),
+  );
+  for (const [i, id] of [23, 24, 23].entries()) {
+    assert.equal(
+      lengths[i],
+      (await readFile("dist/knights/" + id + ".glb")).length,
+    );
+  }
+  assert.equal(hits.get("/knights/23.glb"), 2);
+  assert.equal(hits.get("/knights/24.glb"), 1);
+  console.log(
+    "Stalled, slow and shared models ready in",
+    Date.now() - started,
+    "ms",
+  );
   assert.ok(peak <= 2);
   assert.deepEqual(errors, []);
   console.log(

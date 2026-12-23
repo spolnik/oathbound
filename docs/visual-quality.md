@@ -760,3 +760,9 @@ The production audit counted 54 skins and 205 clips on 28 characters. All 68 GLB
 | 68 GLBs | 322,053,824 | 319,981,604 |
 | Optional BC7 textures | 15,390,400 | 17,489,280 |
 | GLBs plus BC7 | 337,444,224 | 337,470,884 |
+
+### Stalled Gallery downloads
+
+A hosted Gallery run waited more than 35 seconds on Eirwen. A fresh browser loaded the same model successfully. The cause of the initial stall remains uncertain. The worker now retries after 10, 18 and 30 seconds of inactivity on successive attempts. Incoming bytes reset the clock, so a large model can take longer. The expected size bounds the read buffer. Only complete files that match the release digest are served and cached. The Gallery keeps the illustration available and offers **Retry 3D** after a failure.
+
+After a build, run `node scripts/check-art-cache.mjs` on a disposable origin. It checks a stream that stops after 20 KB, a 12-second stream with progress at six seconds, two simultaneous requests for Eirwen, corruption, HTTP failures, a broken connection and repeat visits. Run the separate Gallery retry test against the dev server to exercise the button without the worker's automatic retries.

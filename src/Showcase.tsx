@@ -89,7 +89,8 @@ export function Showcase({
     }
   }
   const [rotating, rotate] = useState(false);
-  const [error, warn] = useState(false);
+  const [failedId, warn] = useState<number>();
+  const error = failedId === id;
   const [pending, setPending] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const request = useRef<number | null>(null);
@@ -128,13 +129,16 @@ export function Showcase({
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     if (!mode) return;
+    warn(undefined);
     if (compare) dialog.current?.showModal();
     let disposed = false;
     let stop = () => {};
     setPending(true);
     import("./arena/viewer")
       .then(async ({ viewer, prepareKnights }) => {
-        await prepareKnights([id], gear);
+        if (disposed) return;
+        if (!(await prepareKnights([id], gear)))
+          throw Error("Model unavailable: " + names[id]);
         if (!disposed) {
           stop = viewer(canvas.current!, id, undefined, black, gear);
           setPending(false);
@@ -145,7 +149,8 @@ export function Showcase({
       .catch((e) => {
         console.warn(e);
         if (!disposed) {
-          warn(true);
+          setPending(false);
+          warn(id);
           change(false);
           expand(false);
         }
@@ -226,13 +231,9 @@ export function Showcase({
             className="huntArt"
           />
         )}
-        <button
-          className="huntToggle"
-          onClick={() => change(!mode)}
-          disabled={error}
-        >
+        <button className="huntToggle" onClick={() => change(!mode)}>
           {mode ? <Image size={16} /> : <Box size={16} />}
-          {error ? "3D unavailable" : mode ? "Artwork" : "3D model"}
+          {error ? "Retry 3D" : mode ? "Artwork" : "3D model"}
         </button>
       </div>
     );
@@ -264,12 +265,8 @@ export function Showcase({
         >
           <Image size={15} /> Artwork
         </button>
-        <button
-          aria-pressed={mode}
-          disabled={error}
-          onClick={() => change(true)}
-        >
-          <Box size={15} /> 3D model
+        <button aria-pressed={mode} onClick={() => change(true)}>
+          <Box size={15} /> {error ? "Retry 3D" : "3D model"}
         </button>
         {!mode && (
           <button
@@ -365,7 +362,7 @@ export function Showcase({
           {reset}
         </div>
       )}
-      {error && <em>3D requires WebGL 2.</em>}
+      {error && <em role="status">Couldn’t load {names[id]} in 3D.</em>}
       {compare && (
         <dialog
           ref={dialog}

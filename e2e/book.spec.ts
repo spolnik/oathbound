@@ -168,3 +168,27 @@ for (const mobile of [false, true]) {
     }
   });
 }
+
+test("Gallery keeps the artwork and retries a failed knight without a reload", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await page.route("**/knights/23.glb", (route) => route.abort("failed"));
+  await page.goto("/");
+  await button("Gallery").click();
+  await button("Chapter II · Elves").click();
+  await page.getByLabel("Search gallery").fill("Eirwen");
+  await button("3D model").click();
+  await expect(page.locator(".showcase .artPreview")).toBeVisible();
+  await expect(page.locator(".showcase")).toContainText(
+    "Couldn’t load Eirwen in 3D.",
+  );
+  await page.unroute("**/knights/23.glb");
+  await button("Retry 3D").click();
+  await expect(page.locator(".showcase canvas")).toHaveAttribute(
+    "data-model",
+    "blender",
+  );
+  await expect(page.locator(".showcase")).not.toContainText("Couldn’t load");
+});
