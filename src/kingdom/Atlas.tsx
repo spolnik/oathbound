@@ -186,14 +186,20 @@ function fog(
   }
 }
 function Rider({
+  ready,
   rival,
   node,
 }: {
+  ready: boolean;
   rival: boolean;
   node: React.RefObject<HTMLDivElement | null>;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    // Keep the flag and travel anchor live while the survey is painting.
+    // Early switches to the valley never need the offscreen horse renderer.
+    const marker = node.current;
+    if (!ready || !marker) return;
     let live = true,
       frame = 0,
       last = 0;
@@ -243,9 +249,10 @@ function Rider({
         canvas.oncontextlost = null;
         canvas.oncontextrestored = null;
       }
+      delete marker.dataset.mounted;
       model?.dispose();
     };
-  }, [rival, node]);
+  }, [ready, rival, node]);
   return (
     <div
       ref={node}
@@ -259,12 +266,14 @@ function Rider({
 }
 
 function Stationed({
+  ready,
   army,
   rival,
   x,
   y,
   act,
 }: {
+  ready: boolean;
   army: Army;
   rival: boolean;
   x: number;
@@ -277,7 +286,7 @@ function Stationed({
       className={"stationed" + (rival ? " hostile" : "")}
       style={{ left: x, top: y }}
     >
-      <Rider node={ref} rival={rival} />
+      <Rider node={ref} rival={rival} ready={ready} />
       <button
         data-site={army.position}
         aria-label={
@@ -364,6 +373,7 @@ export function Atlas({
   const opponent = reach.find((r) => r.a.position === selected)?.report;
   const p = player.position,
     enemy = rival.position;
+  const rivalInSight = !hidden(rival) && observed(w, 0, enemy);
   const box = useRef<HTMLDivElement>(null),
     stage = useRef<HTMLDivElement>(null);
   const detail = useRef<ReturnType<typeof atlasDetail> | null>(null),
@@ -680,7 +690,7 @@ export function Atlas({
     };
     place(our.current!, p);
     place(their.current!, enemy);
-    their.current!.hidden = hidden(rival) || !observed(w, 0, enemy);
+    their.current!.hidden = !rivalInSight;
     camera();
     if (!mini.current) return;
     const g = mini.current.getContext("2d")!;
@@ -1636,8 +1646,12 @@ export function Atlas({
               Hidden
             </span>
           )}
-          <Rider node={our} rival={false} />
-          <Rider node={their} rival={true} />
+          <Rider node={our} rival={false} ready={loaded} />
+          <Rider
+            node={their}
+            rival={true}
+            ready={loaded && (rivalInSight || journey?.side === 1)}
+          />
           {[player, rival].flatMap((lord, side) =>
             (lord.companies ?? []).map((army) => {
               if (
@@ -1661,6 +1675,7 @@ export function Atlas({
                       : 46;
               return (
                 <Stationed
+                  ready={loaded}
                   key={side + "-" + army.id}
                   army={army}
                   rival={!!side}
