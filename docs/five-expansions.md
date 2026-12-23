@@ -333,6 +333,26 @@ $traces = foreach ($chapter in 'ironhold','blackwood','winter','emerald','karth'
 node scripts/report-recovery.mjs $traces
 ```
 
+#### Retaking lost estates
+
+Open **War chronicle** on the map after an estate changes hands. Urgent decisions stay above the list. Each estate shows its base output with a supply line, the day it fell and a comparison of the deployed companies. Selecting a captain switches command and inspects the destination without spending MP. For a blocked road the date and MP refer to the first obstacle or scouting stop. The map explains how to proceed. No unseen enemy roster is disclosed. A new optional `Place.lostOn` records a western loss and clears on recapture. Old saves start recording future losses from the next transfer.
+
+The six scripts above snapshot each side's productive holdings immediately before its first field defeat. Count each of those sites once if lost on that day or within the following seven dawns. Count the first recapture during the rest of the war, even if the site falls again. Rival marches may finish by advancing the day, so the trace uses the date when the banner changed. Medians include successful recaptures only. The remaining sites were still lost at the end of observation. A war can end before a company has time to return.
+
+| Campaign | Trials | West retaken / lost | Median days | Rival retaken / lost | Median days |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ironhold | 16 | 24/38 | 2 | 20/45 | 5 |
+| Blackwood | 8 | 1/11 | 1 | 0/3 | — |
+| Frozen Pass | 8 | 16/23 | 9 | 11/20 | 5 |
+| Emerald | 8 | 5/21 | 4 | 19/26 | 3 |
+| Karth | 8 | 18/27 | 7 | 49/60 | 5 |
+| Cinder | 8 | 32/41 | 4 | 25/30 | 6 |
+| All | 56 | 96/161 | 4 | 124/184 | 5 |
+
+The western script won 23 wars, including 9 of 28 after losing the first field fight. Five of Blackwood's ten outstanding western losses had at least seven days left to respond. Compare a diversion to reclaim a site against the choice to pursue the chapter victory. These scripts do not use the comparison screen. A player study remains open.
+
+For the long siege check, `node scripts/karth-balance.mjs 1 3 --extended --trace-recovery` raises the cap to 180 turns. On Seam3 Veteran Breach, the earlier day 119 rival win did not recur. The western side lost Middle Ridge on day 35, reclaimed it on day 66, repelled two sieges and won on day 93 on its fifth assault. The four extra wars are excluded from the table. The two runs matched on field combat histories, winners and ending days across all 60 cases.
+
 ### Karth relief columns
 
 After a rout, Karth commanders check the road to their reinforcement orders for three dawns. A visible army can intercept from the verge even if the destination looks empty. If the risk is too high, the commander tries an ordinary objective instead. If that march also runs into a dangerous guard, the company regroups. Another company can still advance. An army in contact must still fight. The forecast grants no warning of an ambush or an army outside sight.
