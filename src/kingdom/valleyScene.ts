@@ -620,7 +620,10 @@ export function valleyScene(
       );
       sun.target.position.set(x, 0, z);
     }
-    if (changed) showLandmarks(camera, sun);
+    if (changed) {
+      showLandmarks(camera, sun);
+      ground.project(camera, sun);
+    }
     ground.flow(t);
     air?.(t);
     crews(t, cam);

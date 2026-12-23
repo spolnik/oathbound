@@ -530,3 +530,16 @@ The stationary swing probe sampled the default weapon and boots every five perce
 Across all 68 built GLBs, the audit counts 328,042,112 bytes, 26 skins, 99 clips, 16,695,202 full-detail triangles and 9,373,412 board triangles. Separate files for 15 maps across 14 models total 8,744,640 bytes in BC7 or 9,581,294 bytes as PNG. Count the selected textures as well as geometry when estimating a download. This does not measure frame rate.
 
 `e2e/greatAxes.spec.ts` puts all four in a WebGL 2 field battle and takes Edric and Thorek through all three Ashwing waves on WebGPU. These are separate encounters. Use matched teams, maps and camera paths for renderer performance comparisons.
+
+## Ironhold countryside
+
+Local Edge, Balanced graphics, 1536 × 900. Open the painted map, switch to 3D, keep the initial camera and wait for settling. Counts include the WebGL 2 shadow pass. The two samples use different seeds and weather. Compare each row with its own earlier build.
+
+| King's Road scene | Previous draws | New draws | Previous triangles | New triangles | Click to ready, three new runs |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Epic · Irongate, all sites known | 235 | 191 | 787,933 | 717,234 | 1,284 / 1,278 / 1,298 ms |
+| Grand · Gatehouse, day three, rain | 218 | 183 | 719,774 | 694,796 | 1,094 / 1,125 / 1,048 ms |
+
+The first unbatched Epic pass reached 319 draws. After grouping scenery, the last 20 settled frames averaged 33.36 ms across both maps, close to the map’s idle frame limit. Initial earlier entry samples were 963 ms and 832 ms respectively. Entry appears slower and needs profiling. Buffer allocation requests through first view went from 12.92 to 13.20 MB on Epic and from 10.91 to 11.14 MB on Grand. These counts exclude textures and browser overhead. They do not measure retained memory or mobile performance.
+
+Checked label-free views of all six openings and the North Crossing. Desktop and narrow browser scenarios toggled labels and captured the gold mine. The automated checks also cover unseen village borders, repeat tile visits, windmill phase, disposal and preservation of terrain IDs and movement costs across map sizes. Next, measure cold entry, long pans, repeated transitions and memory on physical devices.

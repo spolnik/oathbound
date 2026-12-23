@@ -20,6 +20,14 @@ for (const scale of ["classic", "grand", "epic"] as const)
           if (view.hit(x, z) !== (nav.allowed[k] ? id : undefined)) invalid++;
           if (!Number.isFinite(view.deck(x, z))) invalid++;
           const shade = view.shelter(x, z);
+          const crop = view.harvest(x, z);
+          if (
+            crop < 0 ||
+            crop > 1 ||
+            (crop > 0 &&
+              (!nav.allowed[k] || !["grass", "heath"].includes(b.surface[k])))
+          )
+            invalid++;
           if (
             !Number.isFinite(shade) ||
             shade < 0 ||

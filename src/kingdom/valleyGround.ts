@@ -37,12 +37,34 @@ export function valleyGround(w: World, nav: Chart) {
       kind === "water" || kind === "bridge"
         ? -0.38
         : kind === "rock"
-          ? 1.5 + Math.abs(n) * 0.56 + Math.sin(k * 57) * 0.32
+          ? 1.28 +
+            Math.abs(n) * 0.68 +
+            Math.sin(k * 57) * 0.26 +
+            0.84 *
+              smooth(clamp(0.5 + noise(x * 0.52, z * 0.52, seed + 13) * 0.31))
           : kind === "wall"
             ? 0.95
             : kind === "wood"
               ? low + 0.39
               : Math.max(0.11, low + (kind === "heath" ? 0.09 : 0));
+    // Cut a gorge below the high banks. The bridge approaches and
+    // settlements retain their original grade and movement costs.
+    if (
+      kind === "grass" ||
+      kind === "heath" ||
+      kind === "wood" ||
+      kind === "rock"
+    ) {
+      const bank = banks(b.chapter, z, cols);
+      const rim = Math.abs(bank.center - x) - bank.width;
+      if (rim > 0 && rim < 3.3) {
+        const clear = b.crossings.every((row) => Math.abs(row - z) > 1);
+        if (clear)
+          heights[k] +=
+            smooth(clamp(1.42 - rim * 0.47)) *
+            (0.77 + 0.34 * Math.cos(z * 0.75));
+      }
+    }
     tracks[k] = Number(kind === "road" || kind === "bridge");
     light[k] = lit[k] ? 1 : 0.45;
   }
@@ -73,7 +95,7 @@ export function valleyGround(w: World, nav: Chart) {
     for (const p of near)
       dist = Math.min(dist, (p.x - x) ** 2 + (p.y - z) ** 2);
     return Math.max(
-      0.39 * base,
+      0.72 * base,
       Math.min(base * 1.65, 1.27 - Math.sqrt(dist) * 1.81),
     );
   }
@@ -167,6 +189,29 @@ export function valleyGround(w: World, nav: Chart) {
       : height(x, z);
   };
   const sights = [...nav.sites.keys()].filter((id) => known(b.at(id)));
+  // Only surveyed seats cultivate the surrounding land. Do not query
+  // hidden sites, even for the edge of a field in a neighbouring chunk.
+  const crops = new Float32Array(ids.length);
+  for (const id of sights) {
+    if (!nav.allowed[b.at(id)]) continue;
+    const kind = nav.sites.get(id)?.kind;
+    if (kind !== "C" && kind !== "V") continue;
+    const { x, z } = coordinate(b, id);
+    const reach = kind === "C" ? 10 : 6;
+    for (let dz = -reach; dz <= reach; dz++)
+      for (let dx = -reach; dx <= reach; dx++) {
+        const k = cell(x + dx, z + dz);
+        if (
+          k < 0 ||
+          !known(k) ||
+          (surface[k] !== "grass" && surface[k] !== "heath")
+        )
+          continue;
+        const d = Math.hypot(dx, dz);
+        const edge = noise((x + dx) * 0.82, (z + dz) * 0.82, seed + 7);
+        crops[k] = Math.max(crops[k], smooth(clamp((reach - d + edge) * 0.45)));
+      }
+  }
   const chests = [...b.finds].filter(
     (id) => nav.allowed[b.at(id)] && !w.taken?.includes(id),
   );
@@ -240,6 +285,7 @@ export function valleyGround(w: World, nav: Chart) {
     known,
     seed,
     track: road,
+    harvest: (x: number, z: number) => sample(crops, x, z),
     shelter: (x: number, z: number) => sample(shade, x, z),
     light: (x: number, z: number) => sample(light, x, z),
   };

@@ -265,3 +265,8 @@
     600 12px Inter,
     sans-serif;
 }
+
+/* Keep army and convoy controls usable when touring the landscape. */
+.valleyWindow[data-names="off"] .valleyPin:is([data-kind], .valleyChest) {
+  display: none;
+}

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { valleyBatches, type Placement } from "./valleyBatches";
 import { noise, randomFor } from "./land";
 import {
   clamp,
@@ -9,6 +10,13 @@ import {
 } from "./valleyGround";
 import { estateYard, extractionSite } from "./estateYard";
 import { landmark } from "./valleyBuildings";
+import {
+  broadleaf,
+  windSails,
+  outcrop,
+  countryside,
+  cropland,
+} from "./countryside";
 import { home } from "./realms";
 import { disposeScene } from "../arena/forge";
 
@@ -92,9 +100,17 @@ function courses(roof: boolean) {
 }
 
 // Batch the many small, differently tinted details by silhouette.
-export function pieces(parent: T.Object3D, wind?: { value: number }) {
+export function pieces(
+  parent: T.Object3D,
+  wind?: { value: number },
+  grain?: T.Texture,
+  stream?: ReturnType<typeof valleyBatches>,
+) {
   const shapes = {
     pine,
+    oak: broadleaf,
+    cliff: outcrop,
+    sails: windSails,
     tuft: () => {
       const a: number[] = [];
       for (let j = 0; j < 7; j++) {
@@ -127,7 +143,7 @@ export function pieces(parent: T.Object3D, wind?: { value: number }) {
     hall: () => new T.BoxGeometry(),
   };
   type Shape = keyof typeof shapes;
-  const groups = new Map<Shape, { m: T.Matrix4; c: T.Color }[]>();
+  const groups = new Map<Shape, Placement[]>();
   const o = new T.Object3D();
   function place(
     kind: Shape,
@@ -148,31 +164,34 @@ export function pieces(parent: T.Object3D, wind?: { value: number }) {
     if (!groups.has(kind)) groups.set(kind, []);
     groups.get(kind)!.push({ m: o.matrix.clone(), c: new T.Color(tint) });
   }
-  function finish() {
-    for (const [kind, batch] of groups) {
-      const geo = shapes[kind]();
-      const material = new T.MeshStandardMaterial({
-        roughness: 0.93,
-        map:
-          kind === "masonry" || kind === "hall"
-            ? courses(false)
-            : kind === "roof" || kind === "spire"
-              ? courses(true)
-              : null,
-        vertexColors: kind === "pine",
-        flatShading: true,
-        side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
-      });
-      // Bend crowns in world space after instance rotation. The base stays
-      // planted and the same gust travels across streamed tile boundaries.
-      if (wind && (kind === "pine" || kind === "tuft")) {
-        material.onBeforeCompile = (shader) => {
-          shader.uniforms.windTime = wind;
-          shader.vertexShader =
-            "uniform float windTime;\n" +
-            shader.vertexShader.replace(
-              "#include <project_vertex>",
-              `
+  function prototypeFor(kind: Shape) {
+    const geo = shapes[kind]();
+    const material = new T.MeshStandardMaterial({
+      roughness: 0.93,
+      map:
+        kind === "masonry" || kind === "hall"
+          ? courses(false)
+          : kind === "roof" || kind === "spire"
+            ? courses(true)
+            : null,
+      vertexColors:
+        kind === "pine" ||
+        kind === "oak" ||
+        kind === "cliff" ||
+        kind === "sails",
+      flatShading: true,
+      side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
+    });
+    // Bend crowns in world space after instance rotation. The base stays
+    // planted and the same gust travels across streamed tile boundaries.
+    if (wind && (kind === "pine" || kind === "oak" || kind === "tuft")) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.windTime = wind;
+        shader.vertexShader =
+          "uniform float windTime;\n" +
+          shader.vertexShader.replace(
+            "#include <project_vertex>",
+            `
         vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
         vec2 grove=instanceMatrix[3].xz;
         float gust=sin(dot(grove,vec2(.62,.27))-windTime*1.65);
@@ -182,10 +201,69 @@ export function pieces(parent: T.Object3D, wind?: { value: number }) {
         mvPosition=modelViewMatrix*mvPosition;
         gl_Position=projectionMatrix*mvPosition;
         `,
-            );
-        };
+          );
+      };
+    }
+    // Borrow the terrain grain. The landscape owns it across tile changes.
+    if (
+      grain &&
+      (kind === "oak" ||
+        kind === "pine" ||
+        kind === "cliff" ||
+        kind === "block")
+    ) {
+      const shade = material.onBeforeCompile.bind(material);
+      const rock = kind === "cliff",
+        building = kind === "block";
+      material.customProgramCacheKey = () => "valley-" + kind;
+      material.onBeforeCompile = (shader, renderer) => {
+        shade(shader, renderer);
+        shader.uniforms.surfaceGrain = { value: grain };
+        shader.vertexShader =
+          "varying vec3 natural;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\nnatural=position;",
+          );
+        shader.fragmentShader =
+          "uniform sampler2D surfaceGrain;varying vec3 natural;\n" +
+          shader.fragmentShader.replace(
+            "#include <map_fragment>",
+            `
+            vec2 grainUV=natural.xz+natural.y*vec2(.31,.77);
+            float coarse=texture2D(surfaceGrain,grainUV*.091).r;
+            float speck=texture2D(surfaceGrain,grainUV*.29).r;
+            ${
+              rock
+                ? `
+              float split=fract(natural.y*9.+natural.x*.72+natural.z*.48+coarse*.52);
+              float crack=1.-.42*smoothstep(.71,.99,split);
+              diffuseColor.rgb*=crack*(.24+coarse*.7+speck*.56);
+              diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.98,.79),smoothstep(.38,.57,natural.y)*smoothstep(.45,.8,coarse));`
+                : building
+                  ? `
+              float seam=fract((natural.x+natural.y+natural.z)*9.);
+              diffuseColor.rgb*=(.73+.37*speck)*(1.-.19*smoothstep(.79,.99,seam));`
+                  : `
+              float fleck=smoothstep(.56,.86,coarse*.74+.26*speck);
+              diffuseColor.rgb*=mix(vec3(.49,.57,.60),vec3(1.67,1.49,1.17),fleck);
+              diffuseColor.rgb+=vec3(.016,.012,.002)*fleck;
+            `
+            }
+          `,
+          );
+      };
+    }
+    return new T.Mesh(geo, material);
+  }
+  function finish() {
+    for (const [kind, batch] of groups) {
+      if (stream && parent instanceof T.Group) {
+        stream.add(kind, parent, batch, () => prototypeFor(kind));
+        continue;
       }
-      const mesh = new T.InstancedMesh(geo, material, batch.length);
+      const { geometry, material } = prototypeFor(kind);
+      const mesh = new T.InstancedMesh(geometry, material, batch.length);
       batch.forEach((v, i) => {
         mesh.setMatrixAt(i, v.m);
         mesh.setColorAt(i, v.c);
@@ -223,6 +301,7 @@ function hills(
   detail: boolean,
   grain: T.Texture,
   daylight: { value: number },
+  stream: ReturnType<typeof valleyBatches>,
 ) {
   const { b, seed } = v;
   const group = new T.Group();
@@ -230,13 +309,14 @@ function hills(
     snow =
       b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
     burnt = b.chapter === 5;
-  const { place, finish } = pieces(group, daylight);
+  const { place, finish } = pieces(group, daylight, grain, stream);
   const steps = detail ? 8 : 4;
   const n = range * steps;
   const geo = new T.PlaneGeometry(range, range, n, n);
   const pos = geo.attributes.position,
     uv = geo.attributes.uv;
   const colours = new Float32Array(pos.count * 3);
+  const country = new Float32Array(pos.count * 2);
   const meadow = colour(
       snow
         ? 0xb7d2dc
@@ -279,7 +359,9 @@ function hills(
       c.lerp(mud, clamp((0.14 - y) * 6))
         .lerp(crag, clamp((g - 0.52) * 1.8))
         .lerp(high, clamp((g - 1.6) * 1.7 + wobble * 0.32));
-      const rut = track + wobble * 0.055;
+      country[2 * k] = v.harvest(x, z) * (1 - smooth(clamp(track * 2.7)));
+      country[2 * k + 1] = g;
+      const rut = track + wobble * 0.047;
       c.lerp(mud, smooth(clamp((rut - 0.41) * 4))).lerp(
         path,
         smooth(clamp((rut - 0.63) * 4)),
@@ -297,6 +379,7 @@ function hills(
       c.lerp(dark, 1 - smooth(a));
       c.toArray(colours, k * 3);
     }
+  geo.setAttribute("countryData", new T.BufferAttribute(country, 2));
   geo.setAttribute("color", new T.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
   const earth = new T.Mesh(
@@ -309,7 +392,16 @@ function hills(
   );
   earth.material.onBeforeCompile = (shader) => {
     shader.uniforms.daylight = daylight;
-    shader.fragmentShader = "uniform float daylight;\n" + shader.fragmentShader;
+    shader.uniforms.winter = { value: snow ? 1 : 0 };
+    shader.vertexShader =
+      "attribute vec2 countryData; varying vec2 country;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncountry=countryData;",
+      );
+    shader.fragmentShader =
+      "uniform float daylight, winter; varying vec2 country;\n" +
+      shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
@@ -321,6 +413,7 @@ function hills(
        float shade=smoothstep(.03,.94,cloud+.21*sin(wind.y*3.+wind.x*1.45));
        vec3 sky=mix(vec3(1.055,1.02,1.),vec3(.55,.65,.82),shade);
        diffuseColor.rgb*=t*(.53+tufts*.65)*sky;
+       ${cropland}
      `,
     );
   };
@@ -330,6 +423,7 @@ function hills(
     autumn && !snow
       ? [0x9f4d24, 0xb57926, 0xd19331, 0x6a5421, 0x274938, 0x774524]
       : [0x1d4838, 0x235b46, 0x426e45, 0x536731, 0x274938, 0x456349];
+  const verge = countryside(v, place, detail, snow, autumn);
   for (let z = z0; z < z0 + range; z++)
     for (let x = x0; x < x0 + range; x++) {
       const k = v.cell(x, z);
@@ -337,22 +431,28 @@ function hills(
       const kind = b.surface[k],
         y = v.height(x, z);
       const light = v.light(x, z);
+      verge(k, x, z, light);
       if (kind === "water" || kind === "bridge") wet = true;
       if (kind === "wood") {
-        const trees = detail ? 4 : 1;
+        const trees = detail ? 5 : 2;
         for (let i = 0; i < trees; i++) {
           const a = x + (r() - 0.5) * 0.88,
             d = z + (r() - 0.5) * 0.88;
-          const h = (0.61 + r() * 0.91) * (detail ? 1 : 1.28);
+          const h = (0.74 + r() * 1.08) * (detail ? 1 : 1.17);
+          const broad =
+            !snow &&
+            (Math.sin(x * 0.71 + z * 0.55) + Math.cos(x * 0.46 - z * 0.5) > 0 ||
+              i === 2);
           const l = v.height(a, d);
           const shade = colour(
             wood[Math.floor(r() * wood.length)],
           ).multiplyScalar(light);
           if (snow) shade.lerp(high, 0.36 + r() * 0.24);
-          if (detail)
+          if (broad) shade.lerp(colour(autumn ? 0xd69426 : 0x739331), 0.49);
+          else if (detail)
             place("tower", a, l + 0.1, d, 0.072, 0.46, 0.072, 0x392615);
           place(
-            "pine",
+            broad ? "oak" : "pine",
             a,
             l - 0.04,
             d,
@@ -364,23 +464,29 @@ function hills(
           );
         }
       } else if (kind === "rock") {
-        for (let i = 0; i < (detail ? 5 : 1); i++) {
+        for (let i = 0; i < (detail ? 3 : 1); i++) {
           const a = x + r() - 0.5,
             d = z + r() - 0.5;
-          const h = 0.31 + r() * 0.86;
+          const h = 0.79 + r() * 0.76;
           place(
-            "stone",
+            "cliff",
             a,
             v.height(a, d) - 0.12,
             d,
             h * 0.81,
-            h * 1.45,
-            h * 0.91,
-            colour(snow ? 0xacbfcc : 0x777368).multiplyScalar(
-              (0.54 + r() * 0.72) * light,
-            ),
+            h * 1.72,
+            h * 0.97,
+            colour(
+              snow
+                ? 0xbdccd8
+                : burnt
+                  ? 0x674139
+                  : b.chapter === 4
+                    ? 0x926b53
+                    : 0x777368,
+            ).multiplyScalar((0.54 + r() * 0.72) * light),
             r() * tau,
-            r() - 0.5,
+            (r() - 0.5) * 0.49,
           );
         }
       } else if (kind === "bridge") {
@@ -428,6 +534,49 @@ function hills(
           );
         }
         for (const s of [-1, 1]) {
+          if (b.surface[k - 1] !== "bridge" || b.surface[k + 1] !== "bridge") {
+            const bank = x + (b.surface[k - 1] !== "bridge" ? -0.37 : 0.37);
+            place(
+              "tower",
+              bank,
+              level + 0.31,
+              z + s * 0.43,
+              0.24,
+              0.92,
+              0.24,
+              0x918475,
+            );
+            place(
+              "tower",
+              bank,
+              level + 0.78,
+              z + s * 0.43,
+              0.31,
+              0.095,
+              0.31,
+              0xc0ad8e,
+            );
+            place(
+              "block",
+              bank,
+              level + 0.92,
+              z + s * 0.43,
+              0.107,
+              0.22,
+              0.107,
+              0xffbd49,
+            );
+            place(
+              "block",
+              bank,
+              level + 1.04,
+              z + s * 0.43,
+              0.17,
+              0.052,
+              0.17,
+              0x453123,
+            );
+          }
           place(
             "block",
             x,
@@ -486,8 +635,8 @@ function hills(
             );
           }
         }
-      } else if (detail && kind !== "wall") {
-        for (let i = 0; i < 5; i++) {
+      } else if (detail && kind !== "wall" && v.harvest(x, z) < 0.54) {
+        for (let i = 0; i < 2; i++) {
           const a = x + r() - 0.5,
             d = z + r() - 0.5;
           const h = 0.014 + r() * 0.053;
@@ -507,7 +656,7 @@ function hills(
         }
         const density = noise(x * 1.35, z * 1.35, seed + 21);
         if (!snow && kind !== "road" && density > -0.48) {
-          for (let j = 0; j < 9; j++) {
+          for (let j = 0; j < 6; j++) {
             const u = x + r() - 0.5,
               t = z + r() - 0.5;
             const h = 0.048 + 0.065 * r() + 0.04 * density;
@@ -604,6 +753,7 @@ function hills(
 }
 export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   const grain = grainTexture();
+  const batches = valleyBatches(scene);
   const daylight = { value: 0 };
   const tiles = new Map<string, ReturnType<typeof hills>>();
   const { b } = v;
@@ -618,6 +768,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   function drop(key: string) {
     const tile = tiles.get(key)!;
     tile.earth.material.map = null;
+    batches.drop(tile.group);
     scene.remove(tile.group);
     tile.group.children.forEach((t) => {
       if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial)
@@ -637,7 +788,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
       const key = at + ":" + near;
       keys.add(key);
       if (!tiles.has(key)) {
-        const tile = hills(v, x0, z0, near, grain, daylight);
+        const tile = hills(v, x0, z0, near, grain, daylight, batches);
         tiles.set(key, tile);
         scene.add(tile.group);
         tile.group.children.forEach((t) => {
@@ -652,13 +803,16 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   }
   return {
     view,
+    project: batches.project,
     flow(t: number) {
       daylight.value = t;
+      batches.turn(t);
       water.forEach((m) => (m.uniforms.time.value = t));
     },
     targets: () => [...tiles.values()].map((t) => t.earth),
     dispose() {
       for (const key of tiles.keys()) drop(key);
+      batches.dispose();
       grain.dispose();
     },
   };
@@ -912,8 +1066,88 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
       }
     } else if (custom) {
       // A venue can occupy a regional seat. The pennant still reflects the estate.
-    } else if (kind === "T" || kind === "F" || kind === "H") {
+    } else if (kind === "B") {
+      // Dyed canvas, split palisade and an open approach to the field camp.
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 7; j++) {
+          const a = side * (0.42 + 0.335 * Math.sin(j * 0.48)),
+            d = j * 0.185 - 0.57;
+          place("tower", x + a, y + 0.19, z + d, 0.088, 0.48, 0.088, 0x603422);
+          place("spire", x + a, y + 0.47, z + d, 0.093, 0.122, 0.093, 0xcca05b);
+        }
+        place(
+          "block",
+          x + side * 0.404,
+          y + 0.135,
+          z + 0.273,
+          0.32,
+          0.31,
+          0.39,
+          0x963329,
+        );
+        place(
+          "roof",
+          x + side * 0.404,
+          y + 0.397,
+          z + 0.273,
+          0.466,
+          0.26,
+          0.56,
+          0xdfb574,
+        );
+      }
+      place("tower", x, y + 0.209, z - 0.236, 0.92, 0.452, 0.92, 0xb63b23);
+      place("spire", x, y + 0.75, z - 0.236, 1.08, 0.69, 1.08, 0xbb3821);
+      place("spire", x, y + 0.972, z - 0.236, 0.577, 0.33, 0.577, 0xf2bc59);
+      place("block", x, y + 0.193, z + 0.222, 0.231, 0.379, 0.07, 0x260d0a);
+    } else if (kind === "H") {
+      place("tower", x, y + 0.077, z, 1.27, 0.176, 1.27, 0xd3c297);
+      for (let j = 0; j < 7; j++) {
+        const a = (j * 2 * Math.PI) / 7;
+        place(
+          "masonry",
+          x + 0.5 * Math.sin(a),
+          y + 0.51,
+          z + 0.5 * Math.cos(a),
+          0.124,
+          0.83,
+          0.124,
+          0xe5d6b3,
+        );
+      }
+      place("tower", x, y + 0.953, z, 1.32, 0.128, 1.32, 0xcda969);
+      place("spire", x, y + 1.164, z, 1.47, 0.394, 1.47, 0x348784);
+      place("spire", x, y + 1.413, z, 0.151, 0.277, 0.151, 0xffd77e);
+      place("stone", x, y + 0.493, z, 0.39, 0.612, 0.39, 0x85eae8);
+    } else if (kind === "T" || kind === "F") {
       tower(x, z, kind === "T" ? 1.5 : 1.04, 0.6);
+      if (kind === "T")
+        for (const side of [-1, 1]) {
+          place(
+            "spire",
+            x + side * 0.485,
+            y + 0.963,
+            z,
+            0.41,
+            1.174,
+            0.41,
+            0x46c9cc,
+            0,
+            -side * 0.22,
+          );
+          place(
+            "spire",
+            x + side * 0.307,
+            y + 1.183,
+            z + 0.308,
+            0.24,
+            1.234,
+            0.24,
+            0x79f6fc,
+            0,
+            -side * 0.135,
+          );
+        }
       for (const s of [-1, 1]) tower(x + 0.41 * s, z + 0.21, 0.58, 0.23);
     } else if (kind === "G" || kind === "O" || kind === "S") {
       extractionSite(place, kind, x, y, z);
@@ -968,7 +1202,49 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
             0,
             Math.PI / 2,
           );
-      else house(x - 0.26, z - 0.43, 0.31);
+      else if (kind === "V") {
+        // A dovecote above the byres distinguishes villages from isolated farms.
+        place(
+          "masonry",
+          x - 0.22,
+          y + 0.399,
+          z - 0.451,
+          0.481,
+          0.96,
+          0.481,
+          0xe1ceb2,
+        );
+        place(
+          "tower",
+          x - 0.22,
+          y + 0.842,
+          z - 0.451,
+          0.53,
+          0.112,
+          0.53,
+          0x674529,
+        );
+        place(
+          "spire",
+          x - 0.22,
+          y + 1.136,
+          z - 0.451,
+          0.692,
+          0.562,
+          0.692,
+          roof,
+        );
+        place(
+          "block",
+          x - 0.22,
+          y + 0.69,
+          z - 0.207,
+          0.092,
+          0.146,
+          0.039,
+          0x321f11,
+        );
+      } else house(x - 0.26, z - 0.43, 0.31);
     }
     if (!placeInfo.wonder) estateYard(place, placeInfo, kind, x, y, z, roof);
     const poleX =
@@ -979,9 +1255,26 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
   for (const id of v.chests) {
     const { x, z } = coordinate(v.b, id),
       y = v.deck(x, z);
-    place("block", x, y + 0.13, z, 0.44, 0.28, 0.31, 0x79301d);
-    for (const a of [-0.16, 0, 0.16])
-      place("block", x + a, y + 0.13, z, 0.045, 0.3, 0.34, 0xffc743);
+    place("tower", x, y + 0.035, z, 0.8, 0.084, 0.79, 0x51483c);
+    place("block", x, y + 0.196, z, 0.56, 0.27, 0.39, 0x862313);
+    place("tower", x, y + 0.321, z, 0.39, 0.56, 0.39, 0x932e11, 0, Math.PI / 2);
+    for (const a of [-0.21, 0.21]) {
+      place(
+        "tower",
+        x + a,
+        y + 0.326,
+        z,
+        0.411,
+        0.059,
+        0.414,
+        0xffc64a,
+        0,
+        Math.PI / 2,
+      );
+      place("block", x + a, y + 0.19, z, 0.059, 0.27, 0.42, 0xffb232);
+    }
+    place("block", x, y + 0.3, z, 0.58, 0.044, 0.427, 0xffd252);
+    place("block", x, y + 0.27, z + 0.21, 0.126, 0.159, 0.06, 0xffda73);
   }
   finish();
 }

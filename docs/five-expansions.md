@@ -154,6 +154,14 @@ Choose **Try forging** from the main menu or enter the [royal forge](http://loca
 
 ## 31 · A living 3D continent
 
+### Countryside and landmarks
+
+Use the eye button (**Map labels**) to inspect the 3D landscape without location and chest pins. Company, caravan and route controls remain available. Click buildings to select their gates. The fields around explored capitals and villages, windmills and cottages are scenery. The harvest follows the campaign's season. Farms yield no extra resources, and scenery never changes road costs or collision rules.
+
+Look for a round canvas pavilion at a war camp, an open colonnade at a shrine, a dovecote above a village and cyan spires beside a gem tower. Special campaign sites and damaged estates keep their own buildings. Bridge ends have lantern posts. Broken arches and disused lean-tos sit at the edge of country roads. The high banks recede near the crossings.
+
+The renderer groups streamed scenery by shape. It tests four-cell sections against the view and shadow cameras. Visible instances share a draw buffer per shape. The turning sails update independently from the static buildings. Dropping a tile removes its references. Leaving the map releases the buffers, materials and shared grain texture. See [measurements](visual-quality.md#ironhold-countryside).
+
 ### Ride through the valley
 
 Open [Kingdoms](http://localhost:5180/), start or resume a campaign and select **3D** on the map toolbar. Drag to pan, pinch or scroll to zoom, and use the curved arrows to turn the camera. Select a piece of ground, building or label to preview the route. Green arrows use today's movement and gold arrows continue on later days. Tap again or choose **Confirm** to ride.

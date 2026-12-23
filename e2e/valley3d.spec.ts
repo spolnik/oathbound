@@ -51,6 +51,18 @@ for (const width of [1366, 390])
       mode === "Cinematic" ? "3072" : "1536",
     );
     await shot("Start");
+    const names = page.getByRole("button", { name: "Map labels", exact: true });
+    const home = page
+      .locator('.valleyPin[data-kind="C"][data-owner="0"]')
+      .first();
+    await expect(home).toBeVisible();
+    await names.click();
+    await expect(names).toHaveAttribute("aria-pressed", "false");
+    await expect(home).toBeHidden();
+    await expect(page.locator(".valleyChest:visible")).toHaveCount(0);
+    await shot("Scenery");
+    await names.click();
+    await expect(home).toBeVisible();
     await click("Find home castle");
     await shot("City");
     await click("Turn right");

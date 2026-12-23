@@ -1,0 +1,380 @@
+import * as T from "three";
+import { noise, randomFor } from "./land";
+import type { pieces } from "./valleyArt";
+import type { ValleyGround } from "./valleyGround";
+
+type Place = ReturnType<typeof pieces>["place"];
+
+// Layer the foliage from dark branches to sunlit tips. The crown and trunk
+// share one instance, including at the far camera.
+export function broadleaf() {
+  const pos: number[] = [],
+    colors: number[] = [];
+  const r = randomFor(203);
+  const ball = new T.IcosahedronGeometry(1, 0).getAttribute("position");
+  for (let i = 0; i < 6; i++) {
+    const t = i * 2.39,
+      a = i === 0 ? 0 : 0.24,
+      h = i === 0 ? 0.81 : 0.58 + r() * 0.13;
+    for (let n = 0; n < ball.count; n++) {
+      const u = ball.getX(n),
+        v = ball.getY(n),
+        w = ball.getZ(n);
+      const x = a * Math.cos(t) + u * 0.31,
+        z = a * Math.sin(t) + w * 0.31,
+        y = h + v * (i ? 0.27 : 0.31);
+      const l = 0.47 + (y - 0.45) * 1.48 + Math.sin(17 * x + 12 * z) * 0.12;
+      pos.push(x, y, z);
+      colors.push(l * (0.57 + 0.52 * y), l, l * 0.72);
+    }
+  }
+  const trunk = new T.CylinderGeometry(0.047, 0.079, 0.62, 5, 1, true)
+    .toNonIndexed()
+    .getAttribute("position");
+  for (let i = 0; i < trunk.count; i++) {
+    pos.push(trunk.getX(i), trunk.getY(i) + 0.29, trunk.getZ(i));
+    colors.push(0.61, 0.21, 0.08);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// A single hub-centred mesh lets all four sails turn together and cast
+// the same moving silhouette without a separate shader for shadows.
+export function windSails() {
+  const positions: number[] = [],
+    colors: number[] = [];
+  const box = new T.BoxGeometry().toNonIndexed(),
+    p = box.attributes.position;
+  function plank(
+    angle: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    l: number,
+    hex: number,
+  ) {
+    const color = new T.Color(hex);
+    for (let j = 0; j < p.count; j++) {
+      const a = x + p.getX(j) * w,
+        b = y + p.getY(j) * h;
+      positions.push(
+        a * Math.cos(angle) - b * Math.sin(angle),
+        a * Math.sin(angle) + b * Math.cos(angle),
+        z + l * p.getZ(j),
+      );
+      colors.push(color.r, color.g, color.b);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+    plank(angle, 0, 0.406, 0, 0.045, 0.838, 0.057, 0x542a10);
+    plank(angle, 0.082, 0.508, -0.022, 0.177, 0.578, 0.024, 0xf6e3b4);
+    for (const at of [0.24, 0.49, 0.79])
+      plank(angle, 0.087, at, 0, 0.19, 0.018, 0.02, 0x864127);
+  }
+  plank(0, 0, 0, 0, 0.145, 0.145, 0.168, 0xa47439);
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Broken, stepped strata. The cap is paler than the recessed seam.
+export function outcrop() {
+  const p: number[] = [],
+    c: number[] = [];
+  const ring = (i: number, j: number) => {
+    const a = (2 * Math.PI * (i % 7)) / 7;
+    const r =
+      [0.59, 0.48, 0.41, 0.475, 0.38][j] * (1 + 0.17 * Math.sin(a * 3 + 1));
+    return [
+      Math.sin(a) * r + 0.03 * j,
+      [-0.6, 0.12, 0.15, 0.18, 0.51][j] +
+        0.073 * Math.cos(a * 2) +
+        0.074 * Math.sin(a),
+      Math.cos(a) * r,
+    ];
+  };
+  for (let i = 0; i < 7; i++) {
+    for (let j = 0; j < 4; j++) {
+      const a = ring(i, j),
+        b = ring(i + 1, j),
+        d = ring(i, j + 1),
+        e = ring(i + 1, j + 1);
+      p.push(...a, ...b, ...e, ...a, ...e, ...d);
+      const l = [0.76, 0.49, 0.42, 1.04][j] + 0.11 * Math.sin(2 * i);
+      for (let m = 0; m < 6; m++) c.push(l, l, l * 1.03);
+    }
+    p.push(...ring(i, 4), ...ring(i + 1, 4), 0.11, 0.59, 0);
+    for (let m = 0; m < 3; m++) c.push(1.34, 1.36, 1.21);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+// All parcels use world coordinates. Boundaries, drainage and furrows stay
+// aligned when adjacent chunks have different terrain resolutions.
+export const cropland = `
+vec2 land=q/.45;
+vec2 survey=mat2(.978,-.208,.208,.978)*land;
+survey+=.055*sin(survey.yx*1.72)+.11*sin(survey.yx*.72);
+vec2 lots=survey/vec2(2.93,2.1);
+lots.x+=floor(lots.y)*.43;
+vec2 edge=abs(fract(lots)-.5);
+float strip=max(edge.x,edge.y*1.01);
+float crop=fract(dot(floor(lots),vec2(.61803,.3829))+.081);
+float managed=smoothstep(.22,.91,country.x+.14*(tufts-.65));
+float drill=mix(survey.x,survey.y,step(.56,crop));
+float row=drill*6.4;
+float ridges=.5+.5*cos(row*6.28318);
+ridges=mix(ridges,.5,smoothstep(.22,.75,fwidth(row)));
+vec3 cropTint=crop<.18?vec3(.86,.43,.22):crop<.48?vec3(2.19,1.12,.36):crop<.72?vec3(.54,.89,.35):vec3(1.37,1.12,.47);
+cropTint=mix(cropTint,vec3(.78,.78,.85),winter*.89);
+vec3 field=cropTint*(.79+.36*ridges+.26*(tufts-.65));
+field=mix(field,vec3(.27,.38,.27),smoothstep(.436,.485,strip));
+field=mix(field,vec3(1.04,.83,.57),smoothstep(.477,.498,strip));
+diffuseColor.rgb*=mix(vec3(1.),field,managed);
+float grass=sin(land.x*1.62+sin(land.y*2.1))*cos(land.y*2.63+land.x*.89);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.97,.94),smoothstep(-.8,.74,grass)*(1.-managed));
+float strata=smoothstep(.48,.73,fract(country.y*3.4+.12*sin(land.x*2.)+.13*tufts));
+diffuseColor.rgb*=1.-.26*strata*smoothstep(.77,1.4,country.y);
+`;
+
+export function countryside(
+  v: ValleyGround,
+  place: Place,
+  detail: boolean,
+  snow: boolean,
+  autumn: boolean,
+) {
+  const { b, seed } = v;
+  const roofs = [0x90391e, 0x714523, 0x46647a, 0x466048, 0xa44b24, 0x632720];
+  const timber = 0x5d351e;
+  return (k: number, x: number, z: number, shade: number) => {
+    const kind = b.surface[k];
+    if (kind !== "grass" && kind !== "heath") return;
+    if (b.finds.has(b.ids[k]) || v.places.has(b.ids[k])) return;
+    const rand = randomFor((Math.imul(k, 2654435761) ^ seed) >>> 0);
+    const roll = rand(),
+      farms = v.harvest(x, z);
+    const near = (dx: number, dz: number) => {
+      const q = v.cell(x + dx, z + dz);
+      return q >= 0 && v.known(q) ? b.surface[q] : undefined;
+    };
+    const adj = [near(-1, 0), near(1, 0), near(0, -1), near(0, 1)];
+    const verge = adj.includes("road"),
+      forest = adj.includes("wood");
+    const r = rand(),
+      sign = r > 0.5 ? 1 : -1;
+    const a = x + sign * 0.255,
+      d = z + (rand() - 0.5) * 0.57;
+    if (v.track(a, d) > 0.32) return;
+    const y = v.height(a, d);
+    const tint = (hex: number) => new T.Color(hex).multiplyScalar(shade);
+    const tree = (u: number, t: number, h: number) => {
+      if (v.track(u, t) > 0.26) return;
+      const hue = snow
+        ? 0x9caeaa
+        : autumn
+          ? roll < 0.4
+            ? 0xb75c22
+            : 0xdfa637
+          : b.chapter === 5
+            ? 0x835628
+            : rand() > 0.42
+              ? 0x769037
+              : 0x425e25;
+      place(
+        "oak",
+        u,
+        v.height(u, t) - 0.025,
+        t,
+        h * 0.84,
+        h,
+        h * 0.81,
+        tint(hue).multiplyScalar(0.79 + 0.33 * rand()),
+        rand() * 6.28,
+      );
+    };
+    if (forest || adj.includes("rock")) {
+      if (roll < 0.81) tree(a, d, 0.42 + 0.64 * r);
+      if (roll < 0.52) tree(x - sign * 0.32, z + 0.33, 0.34 + rand() * 0.28);
+      return;
+    }
+    if (adj.includes("wall") && farms < 0.15) return;
+    const scale = 0.74 + 0.38 * rand();
+    const mill = verge && farms > 0.53 && roll < 0.023;
+    const turn = mill
+      ? (rand() - 0.5) * 1.12
+      : (rand() - 0.5) * 0.49 +
+        (adj[0] === "road"
+          ? -1.42
+          : adj[1] === "road"
+            ? 1.42
+            : adj[3] === "road"
+              ? 0
+              : Math.PI);
+    const sin = Math.sin(turn),
+      cos = Math.cos(turn);
+    const part: Place = (shape, dx, dy, dz, w, h, l, c, yaw = 0, tilt) =>
+      place(
+        shape,
+        a + (cos * dx + sin * dz) * scale,
+        y + dy * scale,
+        d + (cos * dz - sin * dx) * scale,
+        w * scale,
+        h * scale,
+        l * scale,
+        new T.Color(c).multiplyScalar(shade),
+        yaw + turn,
+        tilt,
+      );
+    if (verge && farms > 0.53 && roll < 0.245) {
+      // Timber cottages and barns. Leave the gap in the fence facing the lane.
+      const roof = snow
+        ? 0xb1bdba
+        : rand() > 0.4
+          ? roofs[b.chapter]
+          : rand() > 0.5
+            ? 0x9b6a36
+            : 0x5b4741;
+      if (mill) {
+        part("tower", 0, 0.48, 0, 0.51, 1.18, 0.51, 0xe6c893);
+        part("tower", 0, 0.147, 0, 0.56, 0.31, 0.56, 0x947d61);
+        part("tower", 0, 0.72, 0, 0.59, 0.068, 0.59, timber);
+        part("tower", 0, 1.08, 0, 0.6, 0.095, 0.6, timber);
+        part("spire", 0, 1.358, 0, 0.734, 0.53, 0.734, roof);
+        part("block", 0, 0.16, 0.27, 0.17, 0.34, 0.06, 0x48301c);
+        part("block", 0, 0.957, 0.25, 0.115, 0.115, 0.31, timber);
+        part("sails", 0, 0.957, 0.414, 1, 1, 1, 0xffffff, 0, 0.61);
+        return;
+      }
+      part("block", 0, 0.125, 0, 0.64, 0.39, 0.45, 0xe3c187);
+      part("block", 0, 0.14, 0.23, 0.14, 0.29, 0.04, timber);
+      part("block", -0.19, 0.21, 0.23, 0.083, 0.087, 0.042, 0xffdb72);
+      part("block", 0.21, 0.51, -0.08, 0.085, 0.38, 0.087, 0x694331);
+      for (const side of [-1, 1]) {
+        part(
+          "block",
+          0,
+          0.43,
+          side * 0.14,
+          0.42,
+          0.065,
+          0.75,
+          roof,
+          Math.PI / 2,
+          side * 0.74,
+        );
+        part("block", side * 0.29, 0.16, 0.23, 0.038, 0.36, 0.04, timber);
+      }
+      part(
+        "block",
+        0,
+        0.355,
+        0,
+        0.31,
+        0.31,
+        0.62,
+        0xc7995b,
+        Math.PI / 2,
+        Math.PI / 4,
+      );
+      part("block", 0, 0.574, 0, 0.77, 0.046, 0.054, timber);
+      if (roll < 0.137) {
+        part("block", -0.12, 0.415, 0.128, 0.145, 0.12, 0.17, 0xe2c893);
+        part("block", -0.12, 0.482, 0.114, 0.19, 0.04, 0.22, roof);
+        part("block", -0.12, 0.424, 0.218, 0.084, 0.093, 0.017, 0x462715);
+      }
+      for (let j = 0; j < 3; j++)
+        part(
+          "block",
+          -0.43,
+          0.085,
+          j * 0.31 - 0.31,
+          0.034,
+          0.24,
+          0.037,
+          timber,
+        );
+      part("block", -0.43, 0.13, 0, 0.04, 0.047, 0.71, timber);
+      tree(x - sign * 0.37, z - 0.29, 0.54 + 0.31 * r);
+      return;
+    }
+    if (verge && farms < 0.35 && roll < 0.088) {
+      if (r > 0.5) {
+        // A collapsed wayside arch and a fallen lintel.
+        for (const side of [-1, 1]) {
+          const h = side < 0 ? 0.84 : 0.43;
+          part("block", side * 0.28, h * 0.4, 0, 0.22, h, 0.24, 0x918879);
+          part("block", side * 0.28, h * 0.9, 0, 0.28, 0.11, 0.29, 0xb6ab91);
+        }
+        part("block", -0.18, 0.84, 0, 0.38, 0.17, 0.24, 0x9e9579, 0, 0.31);
+        part("block", 0.1, 0.09, 0.28, 0.61, 0.16, 0.18, 0x928571, -0.26, 0.14);
+        tree(x - sign * 0.34, z + 0.36, 0.49);
+      } else {
+        // A weathered lean-to, cold hearth and two logs.
+        for (const side of [-1, 1])
+          part(
+            "block",
+            side * 0.14,
+            0.21,
+            0,
+            0.5,
+            0.04,
+            0.6,
+            0xb18a57,
+            0,
+            -side * 0.98,
+          );
+        part("block", 0, 0.4, 0, 0.045, 0.045, 0.69, timber);
+        for (let j = 0; j < 6; j++)
+          part(
+            "stone",
+            0.37 + 0.12 * Math.cos(j * 1.05),
+            0.04,
+            0.26 + 0.12 * Math.sin(j * 1.05),
+            0.09,
+            0.088,
+            0.09,
+            0x514539,
+          );
+        for (const side of [-1, 1])
+          part("block", -0.37, 0.07, side * 0.15, 0.1, 0.1, 0.38, timber, 0.45);
+      }
+      return;
+    }
+    if (farms > 0.52 && roll < 0.11) {
+      if (roll < 0.034) {
+        part("tower", 0, 0.124, 0, 0.33, 0.32, 0.33, 0xc6932f);
+        part("spire", 0, 0.37, 0, 0.41, 0.31, 0.41, 0xe0b44e);
+        part("block", 0, 0.49, 0, 0.026, 0.26, 0.022, timber);
+      } else tree(a, d, 0.48 + 0.4 * r);
+    } else if (
+      farms < 0.45 &&
+      (roll < 0.044 ||
+        (roll < 0.39 && noise(x * 0.84, z * 0.84, seed + 31) > 0.98))
+    ) {
+      tree(a, d, 0.51 + r * 0.6);
+      if (roll < 0.22) tree(x - sign * 0.34, z - 0.24, 0.41 + rand() * 0.32);
+    } else if (detail && verge && roll > 0.68) {
+      for (let j = -1; j < 2; j++) {
+        const u =
+          x + (adj[0] === "road" ? 0.33 : adj[1] === "road" ? -0.33 : j * 0.27);
+        const t =
+          z + (adj[2] === "road" ? 0.33 : adj[3] === "road" ? -0.33 : j * 0.27);
+        tree(u, t, 0.17 + rand() * 0.18);
+      }
+    }
+  };
+}

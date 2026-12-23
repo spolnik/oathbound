@@ -491,6 +491,16 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 - [ ] Measure the six asset improvements from cold download through repeat battles. Check skinning, compressed geometry, texture fidelity, memory and fallback behavior.
 - [ ] Profile further [Epic entry](docs/visual-quality.md#direct-3d-campaign-entry) improvements in viewport painting, rider initialization and the first shader compilation. Check cold entry over slow connections. Measure sustained GPU load and transparent overdraw on physical phones. Test recovery on hardware. Check peak memory and frame times over repeated transitions between overhead and full geometry. Protect close views and hair silhouettes. Keep WebGPU opt-in pending performance tests on a wider range of devices.
 
+### Player review · priorities across the five expansions
+
+- [ ] 1 · **Strategic world** · Compare matching camera views with labels hidden in Classic, Grand and Epic. Add agricultural fields, outlying hamlets, irregular dense woods, cliffs and ravines, roadside ruins, abandoned camps and distinctive bridges. Review castle surroundings, building silhouettes and valuable destinations at normal zoom across the six realms. Preserve exploration, hit tests and frame pacing.
+- [ ] 2 · **Campaign balance and recovery** · Reproduce an early field loss, a late defeat with equipment stolen and a failed siege. Measure how long it takes to regain a fighting team and contest land against each ruler. Check both player and rival recoveries across openings, seeds and difficulty levels.
+- [ ] 3 · **Skeletal animation** · 13 of 68 characters have authored rigs. Next are Ashwing and Vesperwing. Carry the remaining 53 through class-specific poses, attack, movement, recovery, accessories and visual review in battle and gallery.
+- [ ] 4 · **Battlefield readability** · Reduce the area occupied by yellow movement cues while preserving the chosen route. Separate simultaneous damage numbers, status stacks and health bars. Improve team and class silhouettes at normal distance. Review group attacks, manual targeting, Auto, and narrow layouts at 1× and 4×.
+- [ ] 5 · **Physical devices** · Record actual phone and mainstream laptop model, GPU, browser, power mode, time to first order, frame-time percentiles and stability after extended play. Keep emulated viewports separate.
+- [ ] 6 · **WebGPU startup** · Compare cold and warm starts, upload and pipeline work through first order, wave changes and first cast. Keep the WebGL 2 recovery path playable.
+- [ ] 7 · **Long sessions** · Repeat map, town, gallery and combat transitions. Check memory after warm-up, GPU resources, detached listeners, eviction, cancellation and renderer teardown.
+
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
 - [ ] Phase 30 · Review recovery and roaming dragons on additional seeds. Check the rival’s five wins in six Fairwater campaigns using other western openings. Check frame timing and battle entry on physical phones. After the [status badge change](docs/visual-quality.md#status-badges-on-narrow-screens), trace the remaining 83 ms gap in round six of Ashwing’s 4× Auto replay on the narrow layout.

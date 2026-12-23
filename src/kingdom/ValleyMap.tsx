@@ -2,6 +2,8 @@ import { wonderCut } from "./wonders";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  Eye,
+  EyeOff,
   Unlink,
   Flame,
   Hammer,
@@ -54,6 +56,7 @@ export function ValleyMap(
   },
 ) {
   const [guide, showGuide] = useState(false);
+  const [labels, setLabels] = useState(true);
   const {
     w,
     selected,
@@ -225,7 +228,10 @@ export function ValleyMap(
       data-paused={!playing || undefined}
       data-travel={journey ? (journey.side ? "rival" : "company") : undefined}
     >
-      <div className="valleyWindow">
+      <div
+        className="valleyWindow"
+        data-names={labels || planning ? undefined : "off"}
+      >
         <canvas
           tabIndex={0}
           aria-label="Explore the realm in 3D"
@@ -441,6 +447,14 @@ export function ValleyMap(
               onClick={() => showGuide(true)}
             >
               <BookOpen />
+            </button>
+            <button
+              aria-label="Map labels"
+              title={labels ? "Hide map labels" : "Show map labels"}
+              aria-pressed={labels}
+              onClick={() => setLabels(!labels)}
+            >
+              {labels ? <Eye /> : <EyeOff />}
             </button>
             <button
               aria-label="Painted map"
