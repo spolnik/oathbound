@@ -156,3 +156,24 @@ The siege checks above also report losses in consecutive clashes on one tile aga
 The longest losing streak on one tile fell from six to three. Total losses increased from 910 to 945. The Veteran Highroad4 Raider finished on day 44 with four losses without fighting at Middle Bank. The cautious Veteran Highroad3 Blockader lost three times at Rainfell. Earlier decisions diverge, so a change in outcome does not establish how the original fight would play out. The direct Normal Highroad3 Blockader lost 55 times in 121 days. The cautious Veteran Highroad7 Raider lost 51 times in 135 days. Review these wars for repeated losses across multiple sites.
 
 The in-memory rehearsal at `/scripts/siege-review.html?counter=ours` shows the opportunity at Middle Bank. Use `?counter=rival` to try the change of command. Neither rehearsal writes to the chronicle.
+
+## Scouting a withdrawal
+
+Select your company or a destination on either map. The interception warning estimates the danger at today's stopping point. It checks which home guard holds the ground, which captain can use a countermarch and whether reserves are close enough for a rematch. With several visible rivals in reach, the warning prioritizes an outmatched fight, then an even rematch without support, then other even fights. The strongest rival breaks ties in each group. Click the captain's name to inspect their current location. The forecast there can differ.
+
+**Preview shorter ride** stops before contact. If the company is already in reach and no shorter stop helps, **Preview withdrawal** selects the first stop on today's road home outside all visible threats with no known encounter. Both previews preserve MP until confirmation. Hidden companies and newly discovered encounters can still interrupt the ride. Rival commanders also consider unsupported rematches when comparing optional approaches.
+
+### Ironhold rematches
+
+Use the paired siege commands above with commit `f6e4ae7` and the new game. Run the new `scripts/field-report.mjs` on all four traces. The new `repeatCompany` count follows a player's company across the map. A defeat counts again if that company lost less than seven days earlier without an intervening field win. This differs from `repeatGround`, which follows a specific site and captain.
+
+| 32 wars per row | Field defeats | Repeat company defeats | Wins | Median finishing day |
+| --- | ---: | ---: | ---: | ---: |
+| Direct Normal | 151 → 144 | 58 → 55 | 19 → 18 | 44 → 42 |
+| Direct Veteran | 96 → 88 | 25 → 24 | 13 → 14 | 40 → 40 |
+| Cautious Normal | 196 → 114 | 64 → 28 | 14 → 14 | 42.5 → 41 |
+| Cautious Veteran | 90 → 89 | 18 → 19 | 12 → 12 | 40 → 40 |
+
+Every war finished. Of 165 repeat defeats before the change, 158 occurred at a different site and 137 were on defense. Afterwards, 121 of 126 were at a different site and 112 on defense. The cautious script considers approach risk. Neither script clicks the withdrawal preview. These simulations measure changes in decisions on both sides, not human win rates or the effect of clicking the button.
+
+The two earlier extreme cases had already changed by the baseline. Direct Normal Highroad3 Blockader took four losses and cautious Veteran Highroad7 Raider took six in both builds. Cautious Normal Highroad3 Builder fell from 43 defeats to 30. Direct Normal Highroad4 Diplomat rose from 20 to 29. Wins after losing the first field fight fell from 12/41 to 10/42. These samples do not demonstrate better recovery odds.
