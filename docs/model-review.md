@@ -334,3 +334,20 @@ Reopened twelve individual packed scenes in Blender. Reviewed five sheets for ea
 - Rune Warden (52) holds his rectangular shield square for a short stab. The helmet and red beard make a distinct profile. The helmet still looks cleaner than the painting.
 - Haldra (53) draws the violet flame inward before spreading her arms. Check the bright hair against the crystal in profile.
 - King Durgrim (55) pauses at the top of the axe arc and keeps his crown level. Check the pommel against both beard and forearm through Mountain wrath.
+
+### Cinderclan companies
+
+Reopened twelve individual packed Blender scenes and reviewed five turntable sheets per character with `npm run turntable -- 39 40 41 42 43 44 45 46 47 48 57 59`. See [Cinderclan guards](#cinderclan-guards) for the other two. The [three rehearsals](visual-quality.md#cinderclan-companies) use both sides. Ears, tusks, hair and the braids still follow the head as a unit. The fingers remain in a fixed grip.
+
+- Pik (39) drops low for a short draw. The brass tip leaves the string before his hop. His yellow mantle stands out from behind. The scarf in his painting is much thicker than his collar.
+- Rakka (40) brings the hooked blade around the shoulder and pulls back. Check the right wrist and the red cape from the side.
+- Mizzi (41) casts with a sharp flick and an open hand to heal. Check her white hair against the green crystal in profile.
+- Korr (42) leans into the shield at impact and answers with a short chop. Check the shield against the throat and lower ribs.
+- Nix (43) steps to the side and draws beside her red braid. The lower string needs to clear the gold rings. Check how far she leans at release.
+- Ghor (44) grips the short axe diagonally and drives it forward below his wolf pelt. Check the cutting edge with the fitted axe as well.
+- Zetha (45) lifts her shield like a roof, then brings the rim inward. The blue brocade and white hair are easy to tell apart from the rear.
+- Grib (46) stirs a low circle before extending his hand. Check the orange crystal and the narrow ferrule under the robe.
+- Veska (47) holds her golden crest high after release. Her white hair still obscures the upper cape when viewed from behind.
+- Rhaz (48) raises his free arm like a standard. Watch the grip and elbow as the axe drops in front of the red coat.
+- Skrit (57) draws his free hand toward his chest. The bone mask and beads keep a distinct silhouette from the rear.
+- King Mardok (59) turns through Cinder crown with his sword clear of the sun shield. The crest of the shield covers most of his face on a full block.

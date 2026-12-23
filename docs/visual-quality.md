@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 309,535,100 bytes](#karth-companies) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [51 BC7 maps](#karth-companies) across 49 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company), [four elven archers](#elven-archers), [nine elven courtiers](#elven-court) and [twelve more dwarves](#karth-companies) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check bow and staff clearance for the remaining goblins and foot placement on the taller hobgoblins. |
-| 5 | Authored clips | 366 clips across 49 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
+| 2 | Meshopt | [68 built files, 303,448,116 bytes](#cinderclan-companies) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [63 BC7 maps](#cinderclan-companies) across 61 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company), [four elven archers](#elven-archers), [nine elven courtiers](#elven-court), [twelve more dwarves](#karth-companies) and [twelve Cinderclan fighters](#cinderclan-companies) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the four elemental mages’ palms and orbs throughout each cast, then the three remaining bosses. |
+| 5 | Authored clips | 456 clips across 61 characters | Check that the windup, release and recovery read clearly for each element at battle distance. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -892,3 +892,13 @@ Svala and Keld lift the bow wide, then turn the torso as the string pulls back. 
 The local build has 96 skins and 366 clips across 49 characters. The 68 GLBs total 309,535,100 bytes. The 51 KTX2 maps total 28,508,400 bytes. Together they grew by 458,752 bytes since the elven court, before transfer compression and excluding PNG fallbacks. Overhead geometry uses 9,391,975 of 16,711,602 triangles. The full suite passed 1,186 tests. All 102 model tests also passed against built files.
 
 Four passes through all 14 dwarves in Gallery battle stance on desktop Edge loaded 56 Blender views with no page errors. V8 backing storage remained at 79.1 MiB after each forced collection. Heap use went from 18.8 to 19.1 MiB and fell to 17.4 MiB on returning to artwork. This measures a short desktop run and excludes GPU memory.
+
+### Cinderclan companies
+
+Twelve more fighters join Vorga and the Bog Skulker. Each has a body and mantle rig. Review [the individual turntables and remaining limitations](model-review.md#cinderclan-companies). Rewind [The reed marsh](http://localhost:5181/scripts/courtyard.html?court=marsh), [The last ferry](http://localhost:5181/scripts/courtyard.html?court=ferry) and [The basalt throne](http://localhost:5181/scripts/courtyard.html?court=basalt) to see the attack from each side.
+
+Pik clears the string before he jumps. Nix and Lethiel now keep their balance through the sidestep and draw. Sample both halves of each string at 14 points with the original bows and heirlooms. Ghor angles his short handle across his body. The axe tests follow the grip through 101 points per skill. Korr, Zetha and King Mardok bring their shields across the body. Check coverage at 15 points from throat to ribs and test blade clearance on each skill.
+
+The local build has 120 skins and 456 clips across 61 characters. The 68 GLBs total 303,448,116 bytes. The 63 KTX2 maps total 34,805,040 bytes. Together they grew by 209,656 bytes since Karth, before transfer compression and excluding PNG fallbacks. Overhead geometry uses 9,398,039 of 16,717,746 triangles. All 1,198 tests, 114 built-model checks and ten browser rehearsals passed.
+
+Four passes through all 14 Cinderclan fighters in Gallery battle stance on desktop Edge loaded 56 Blender views without page errors. After forced collections, V8 backing storage held at 64.2 MiB. Heap use went from 18.8 to 19.2 MiB, peaked at 19.5 MiB and fell to 17.4 MiB on returning to artwork. This short desktop run excludes GPU memory and physical mobile devices.
