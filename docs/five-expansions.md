@@ -572,6 +572,29 @@ Returning knights reclaim their old positions if there is room. Otherwise they j
 
 The dialogue uses local voice recordings and the existing 3D characters with their helmets off. The painted portrait remains available during loading and with reduced motion. You can mute, pause or replay the lines or make a decision immediately.
 
+### The lantern road
+
+[Rehearse Elara’s decision](http://localhost:5180/#elara) in an unsaved Ironhold campaign. The rehearsal starts on day three, with the raiders already confronted. In Grand and Epic Ironhold, win three battles with Rowan and Elara together before the uprising, then grant safe passage. From the first dawn after departure until the end of day three of their absence, open Elara’s council. The original mill settlement remains available until you choose the longer road.
+
+- **Take the lantern road.** The riders keep their gear and take the sick to Lower Vale by way of the mill and the payroll road. You forgo the mill settlement. Elara’s portrait follows the cart on the map. No extra wood or gold is needed.
+- **Light the watchfire.** Secure Lower Vale, station a field company there and open the council on the fourth through seventh day after departure. Keep the same command there under your banner until the next dawn. In rehearsal, light the fire on day six through nine. A broken watch can be attempted again before the deadline.
+- **The house of lamps.** Gain six loyalty and welcome both riders back with their equipment. A wounded company stationed in the village at dawn recovers fully, including its movement allowance for that day. Treatment is free, with seven days between uses. Empty beds do not spend a charge. Losing the village suspends treatment until you retake it. Win Ironhold and carry Rowan’s new letter into Blackwood to hear the chapel’s reply.
+- **An empty loft.** If the watch fails, the riders return on the eighth dawn and bar the west gate. Pay reparations or fight. Passage cannot be repeated.
+
+The route, watch, opening date and last treatment live in optional `oak.road.lantern` data. Existing four-day marches remain on their original timetable. The court uses the same local speaker recordings, replay controls and portrait fallback as the other companion chapters.
+
+Run `node scripts/lantern-road.mjs 12` to repeat 168 scripted runs. Each starting company already has the required shared victories and follows the charted route without recruiting reinforcements. The rehearsals use the three heirlooms from Rowan’s original trial. These figures measure route access and recovery under the script. Human difficulty and the hospital’s long-term value remain open.
+
+| Difficulty and starting gear | Level | Opened on day 7 | Opened on day 10 | Returned to gate |
+| --- | ---: | ---: | ---: | ---: |
+| Normal, unequipped | 1 | 23 | 1 | 0 |
+| Normal, unequipped | 4 | 24 | 0 | 0 |
+| Normal, heirlooms | 1 | 23 | 1 | 0 |
+| Normal, heirlooms | 4 | 23 | 1 | 0 |
+| Normal, heirlooms | 7 | 24 | 0 | 0 |
+| Veteran, unequipped | 1 | 11 | 0 | 13 |
+| Veteran, unequipped | 4 | 21 | 2 | 1 |
+
 ### The false milestone
 
 [Rehearse Gareth’s council](http://localhost:5180/#gareth) with a level-seven company. The rehearsal is separate from local saves. In a regular Grand or Epic Frozen Pass campaign, look for Gareth on the map from day two. You can postpone the petition. If a rival holds one of the three sites, the council points to the occupied road first.
@@ -589,7 +612,7 @@ With a level-seven company and a fixed combat roll, both branches finished on da
 ### Remaining companion work
 
 - Introduce distinct convictions, loyalties, ambition, friendships, rivalries and romances. Give companions personal quests and reactions to decisions. Track defections, stolen gear, rebellions, optional permanent death and succession across saved campaigns.
-- Extend the four-day route into longer campaigns with changing allegiances and destinations. Give other companions their own convictions, routes and lasting consequences.
+- The abbey company now has a second destination with an eight-day return. Add defections that change allegiance and a companion chapter outside the first three realms. Check how players weigh a hospital against the mill and the length of the riders’ absence.
 - Stage branching chapters at the castle, including 3D conversations, councils, coronations, funerals and celebrations. Voice dialogue and narration locally, with subtitles, skip, replay and choices that carry into later campaigns. Verify each branch, older saves and silent playback.
 
 ## Art and sound throughout
