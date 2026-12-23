@@ -206,3 +206,18 @@ foreach ($map in "Irongate", "Fairwater") {
   }
 }
 ```
+
+## Defending the river works
+
+The [river expedition protocol](#epic-river-expeditions) above was repeated on the local lantern road build `e5f97a5` and the court defense build `65e858a`. Each uses the same 36 starts across six chapters, two maps and three preparation policies. The older 30 interruptions in 33 projects came from a different version of the game.
+
+| Build | Battles | Wars with a bid | Projects | Lost | Repeat sites | Court wins | West wins | Rival wins | Unresolved |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lantern road | 43,780 | 11 | 26 | 24 | 13 | 1 | 19 | 15 | 1 |
+| Court defense | 43,407 | 11 | 17 | 14 | 2 | 3 | 19 | 14 | 0 |
+
+A repeat is another payment by the same court on a previously lost estate in one war. The earlier run ended one war with a bid still underway and reached the 240-turn limit in Fairwater VI with free preparation. That run failed the simulation's victory assertion. Eleven projects there went to site 40 alone. The new rules leave a defeated court's treasury intact while its company recovers before paying for supplied works. They avoid each recently lost site for 14 days while keeping other sites open. Courts can spend their real stores on walls. Of 17 projects, 14 had fortifications at payment. Courts delayed five otherwise eligible orders for recovery and six because every supplied site had fallen recently.
+
+An intermediate run remembered only the latest defeat and let an intervening capture reopen the first estate too early. The final Fairwater VI free run lost site 40 on day 144 and site 31 on day 153. The court paid again on days 158 and 171 respectively and finished on day 179. A focused replay verified the dates at capture, since the next observation after rival orders can be one day late. The same chapter with paid links ended on day 151 with a court victory. The third court win on Fairwater IV was present in both builds.
+
+The story rival held the site after all 14 interruptions. All four Irongate bids still failed. These scripts support the change in repeat spending. Both extra victories came from one chapter and the rules changed together, so other seeds and human play are still needed to judge balance. Check deployment and road security on Irongate before raising defenses.
