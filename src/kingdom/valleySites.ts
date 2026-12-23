@@ -490,11 +490,15 @@ export const heightOf = (s: Sight) =>
     : s.town?.hall
       ? 2.52
       : s.building === "tower"
-        ? 3.49
-        : s.building === "oak"
-          ? 2.42
-          : s.building === "beacon" ||
-              s.building === "belfry" ||
-              s.building === "cathedral"
-            ? 2.21
-            : 1.55;
+        ? 3.62
+        : s.building === "lair"
+          ? 2.35
+          : s.building === "forge"
+            ? 2.02
+            : s.building === "oak"
+              ? 2.42
+              : s.building === "beacon" ||
+                  s.building === "belfry" ||
+                  s.building === "cathedral"
+                ? 2.21
+                : 1.55;

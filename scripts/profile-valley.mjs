@@ -97,6 +97,14 @@ try {
   const epic = repairs || process.argv.includes("--epic");
   const direct = process.argv.includes("--direct");
   const tours = process.argv.includes("--travel");
+  const chapterArg = process.argv.find((a) => a.startsWith("--chapter="));
+  const chapter =
+    chapterArg === undefined ? 0 : Number(chapterArg.split("=")[1]);
+  if (
+    chapterArg !== undefined &&
+    (!tours || !/^--chapter=[0-5]$/.test(chapterArg))
+  )
+    throw Error("Use --chapter=0 through --chapter=5 with --epic --travel");
   if (tours) {
     if (!epic || repairs || direct)
       throw Error("Use --travel with --epic and no other scenario");
@@ -114,13 +122,13 @@ try {
     // calendar for all four samples so weather and neighbours stay fixed.
     await page.getByRole("button", { name: "Kingdoms", exact: true }).waitFor();
     await page.evaluate(
-      async ({ epic, repairs }) => {
+      async ({ epic, repairs, chapter }) => {
         const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
         const { emptyBook } = await import("/src/kingdom/world.ts");
         const { writeKingdoms } = await import("/src/storage.ts");
         const book = emptyBook(),
           w = epic
-            ? newCampaign(0, "epic", false, "Irongate", "story")
+            ? newCampaign(chapter, "epic", false, "Irongate", "story")
             : newCampaign(0, "grand", false, "Gatehouse");
         w.seenScenes = [0, 1, 2];
         if (epic) w.sides[0].seen = w.map.map((_, i) => i);
@@ -139,11 +147,11 @@ try {
           Object.assign(w.map[15], { owner: 0, repairsUntil: 3 });
           Object.assign(w.map[28], { owner: 0, repairsUntil: 2 });
         }
-        book.games[0] = w;
-        book.last = 0;
+        book.games[chapter] = w;
+        book.last = chapter;
         await writeKingdoms(book);
       },
-      { epic, repairs },
+      { epic, repairs, chapter },
     );
     if (direct)
       await page.evaluate(() =>
@@ -238,6 +246,11 @@ try {
   }
   const rows = [];
   if (tours) {
+    console.log(
+      "Epic journey",
+      chapter,
+      await canvas.getAttribute("data-city"),
+    );
     await travel(page, canvas, click, Number(process.env.TOURS ?? 5));
   } else if (repairs) {
     for (const [index, stage] of [

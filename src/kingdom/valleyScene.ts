@@ -157,7 +157,7 @@ export function valleyScene(
       : riverAir(scene, v, dark, storm || cold);
   const towns = new T.Group();
   scene.add(towns);
-  landmarks(towns, v, nav);
+  const buildings = landmarks(towns, v, nav, ground.grain);
   const showLandmarks = landmarkVisibility(towns);
   const mount = mountedUnits();
   const traffic = valleyTraffic(scene, w, v, previousCargo, mount);
@@ -528,6 +528,8 @@ export function valleyScene(
         id = site.id;
       }
     }
+    const gate = buildings.gateAt(ray);
+    if (gate && gate.distance ** 2 < distance) id = gate.id;
     // Clicking the floes orders a crossing from the near shore.
     for (const { west, east } of nav.ice) {
       const a = pos(west),
@@ -649,6 +651,7 @@ export function valleyScene(
       ground.project(camera, sun);
     }
     ground.flow(t);
+    buildings.flow(t);
     air?.(t);
     crews(t, cam);
     const { loaded, herd } = traffic(t, cam, dist, playing);

@@ -9,6 +9,7 @@ import {
   type Chart,
 } from "./valleyGround";
 import { estateYard, extractionSite } from "./estateYard";
+import { dragonGate, furnace } from "./dragonGate";
 import { landmark } from "./valleyBuildings";
 import {
   broadleaf,
@@ -16,6 +17,7 @@ import {
   outcrop,
   countryside,
   cropland,
+  highway,
 } from "./countryside";
 import {
   fogRidge,
@@ -116,6 +118,7 @@ export function pieces(
 ) {
   const shapes = {
     pine,
+    dragonGate,
     oak: broadleaf,
     cliff: outcrop,
     sails: windSails,
@@ -186,10 +189,12 @@ export function pieces(
         kind === "pine" ||
         kind === "oak" ||
         kind === "cliff" ||
-        kind === "sails",
+        kind === "sails" ||
+        kind === "dragonGate",
       flatShading: true,
       side: kind === "pine" || kind === "tuft" ? T.DoubleSide : T.FrontSide,
     });
+    if (kind === "dragonGate") furnace(material, wind ?? { value: 0 }, grain);
     // Bend crowns in world space after instance rotation. The base stays
     // planted and the same gust travels across streamed tile boundaries.
     if (wind && (kind === "pine" || kind === "oak" || kind === "tuft")) {
@@ -272,6 +277,7 @@ export function pieces(
       }
       const { geometry, material } = prototypeFor(kind);
       const mesh = new T.InstancedMesh(geometry, material, batch.length);
+      mesh.name = kind;
       batch.forEach((v, i) => {
         mesh.setMatrixAt(i, v.m);
         mesh.setColorAt(i, v.c);
@@ -333,7 +339,10 @@ function hills(
   const pos = geo.attributes.position,
     uv = geo.attributes.uv;
   const colours = new Float32Array(pos.count * 3);
-  const country = new Float32Array(pos.count * 2);
+  // Keep the original eight bytes per vertex and one upload. Ground
+  // elevation fits ±8 cells, track intensity 0–1.27. Decode in the vertex
+  // shader before interpolating, including across detail boundaries.
+  const country = new Int16Array(pos.count * 4);
   const meadow = colour(
       snow
         ? 0xb7d2dc
@@ -365,6 +374,7 @@ function hills(
         ground: base,
         river,
         track,
+        approach,
         harvest,
         shelter,
       } = readVertex(x, z);
@@ -384,11 +394,14 @@ function hills(
       c.lerp(mud, clamp((0.14 - y) * 6))
         .lerp(crag, clamp((g - 0.52) * 1.8))
         .lerp(high, clamp((g - 1.6) * 1.7 + wobble * 0.32));
-      country[2 * k] =
+      const field =
         a < 0.44
           ? -smooth(1 - a / 0.44)
           : harvest * (1 - smooth(clamp(track * 2.7)));
-      country[2 * k + 1] = g;
+      country[4 * k] = field * 32767;
+      country[4 * k + 1] = clamp(g, -8, 8) * (32767 / 8);
+      country[4 * k + 2] = track * (32767 / 2);
+      country[4 * k + 3] = approach * 32767;
       const rut = track + wobble * 0.047;
       c.lerp(mud, smooth(clamp((rut - 0.41) * 4))).lerp(
         path,
@@ -413,7 +426,7 @@ function hills(
     joinEdge(pos, 0, nx + 1, nz, steps / 2);
     joinEdge(pos, nx, nx + 1, nz, steps / 2);
   }
-  geo.setAttribute("countryData", new T.BufferAttribute(country, 2));
+  geo.setAttribute("countryData", new T.BufferAttribute(country, 4, true));
   geo.setAttribute("color", new T.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
   const earth = new T.Mesh(
@@ -428,14 +441,14 @@ function hills(
     shader.uniforms.daylight = daylight;
     shader.uniforms.winter = { value: snow ? 1 : 0 };
     shader.vertexShader =
-      "attribute vec2 countryData; varying vec2 country;\n" +
+      "attribute vec4 countryData; varying vec4 country;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\ncountry=countryData;",
+        "#include <begin_vertex>\ncountry=countryData*vec4(1.,8.,2.,1.);",
       );
     shader.fragmentShader =
       veilShader +
-      "uniform float daylight, winter; varying vec2 country;\n" +
+      "uniform float daylight, winter; varying vec4 country;\n" +
       shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -450,6 +463,7 @@ function hills(
        vec3 sky=mix(vec3(1.055,1.02,1.),vec3(.55,.65,.82),shade);
        diffuseColor.rgb*=t*(.53+tufts*.65)*sky;
        ${cropland}
+       ${highway}
      `,
       )
       .replace(
@@ -859,6 +873,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   }
   return {
     view,
+    grain,
     project: batches.project,
     flow(t: number) {
       daylight.value = t;
@@ -876,8 +891,15 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   };
 }
 
-export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
-  const { place, finish } = pieces(parent);
+export function landmarks(
+  parent: T.Group,
+  v: ValleyGround,
+  nav: Chart,
+  grain?: T.Texture,
+) {
+  const time = { value: 0 };
+  const setback = 1.04;
+  const { place, finish } = pieces(parent, time, grain);
   for (const ice of nav.ice) {
     const l = coordinate(v.b, ice.west),
       r = coordinate(v.b, ice.east);
@@ -934,7 +956,7 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
   for (const id of v.sights) {
     const { kind, owner } = nav.sites.get(id)!;
     const { x, z: gate } = coordinate(v.b, id),
-      z = gate - (kind === "C" ? 2.24 : kind === "P" ? 0 : 1.04),
+      z = gate - (kind === "C" ? 2.24 : kind === "P" ? 0 : setback),
       y = v.deck(x, gate);
     if (id === home[0]) continue;
     const roof = owner === 0 ? 0x305674 : owner === 1 ? 0x993822 : 0x63372a;
@@ -1306,7 +1328,14 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
     }
     if (!placeInfo.wonder) estateYard(place, placeInfo, kind, x, y, z, roof);
     const poleX =
-      x + (kind === "C" ? 1.01 : placeInfo.town?.hall ? 0.79 : 0.64);
+      x +
+      (kind === "C"
+        ? 1.01
+        : placeInfo.building === "lair"
+          ? 1.16
+          : placeInfo.town?.hall
+            ? 0.79
+            : 0.64);
     place("tower", poleX, y + 0.55, z + 0.44, 0.03, 1.24, 0.03, 0x6a4621);
     place("block", poleX + 0.19, y + 1.07, z + 0.44, 0.39, 0.2, 0.043, banner);
   }
@@ -1335,4 +1364,24 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
     place("block", x, y + 0.27, z + 0.21, 0.126, 0.159, 0.06, 0xffda73);
   }
   finish();
+  const gates = parent.getObjectByName("dragonGate");
+  return {
+    flow(t: number) {
+      time.value = t;
+    },
+    // The crags jut out beyond the usual footprint. Intersect the actual
+    // surface without widening the box over the surrounding road. District
+    // culling can reorder instances, so read the current transform.
+    gateAt(ray: T.Raycaster) {
+      if (!(gates instanceof T.InstancedMesh)) return;
+      const hit = ray.intersectObject(gates, false)[0];
+      if (hit?.instanceId === undefined) return;
+      const transform = new T.Matrix4();
+      gates.getMatrixAt(hit.instanceId, transform);
+      const e = transform.elements;
+      const id = v.hit(e[12], e[14] + setback);
+      if (id === undefined || v.places.get(id)?.building !== "lair") return;
+      return { id, distance: hit.distance };
+    },
+  };
 }

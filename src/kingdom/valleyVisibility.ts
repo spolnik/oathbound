@@ -9,7 +9,7 @@ export function landmarkVisibility(towns: T.Group) {
     if (
       !(mesh instanceof T.InstancedMesh) ||
       !mesh.instanceColor ||
-      mesh.count < 64
+      (mesh.count < 64 && mesh.name !== "dragonGate")
     )
       return [];
     const cells = new Map<number, Cell>();

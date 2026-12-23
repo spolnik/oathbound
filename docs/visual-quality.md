@@ -632,3 +632,33 @@ Each of the three new scenes adds four body actions and three cape actions. The 
 | Flamus | 230,694 | 122,850 | 4,293,820 | 524,720 | 622,741 |
 
 Run the [release checks](#checking-a-release) and `npx playwright test e2e/courtyard.spec.ts e2e/knightPaint.spec.ts`. Check the arrow at impact, scrub back to release and replay at 4×. The browser test allows fewer than one pixel in a thousand to change after rewind because the background can vary between identical poses. Model tests measure the actual hand, string, arrow and boots and check that switching gear releases the old bow without changing another archer. See the [turntable review](model-review.md#finn-isolde-and-flamus). Narrow browser checks do not measure physical phone performance.
+
+### Roads and entrances
+
+Hide map labels and follow the wheel tracks. On surveyed roads, cobbles lead into keeps and special venues. Scorched stone leads into the mouth of a dragon skull. The approach follows the same road cells as the campaign and stops at bridges and unseen cells. An isolated site never paints an unrelated road alongside it. See the [landmark guide](five-expansions.md#countryside-and-landmarks).
+
+The terrain packs crops or fog, elevation, wheel track intensity and the approach into four normalized signed 16-bit components. This preserves the previous eight-byte attribute. The first prototype had two extra bytes and a separate buffer per patch. Packing brought the active buffer count at the end of the Ironhold journey from 346 to 339. The test samples both terrain detail levels. The lair uses one shared mesh and the terrain grain. The eyes and magma follow the map clock, which stops in dialogs and with reduced motion. The picking ray also checks the actual skull and its outer rocks. It reads the live instance transform after culling so a returning player gets the correct gate. At 1024 × 666, four clicks on the rock beyond the original footprint now selected the lair, and the next point beyond the rock still selected the ground. Cull the skulls by district even when the map has fewer than 64 of them. Otherwise a single visible skull can submit every lair on the map in the color and shadow passes.
+
+Compared ten shots with identical settings and hidden labels in Edge. In the 1024 × 666 Grand Ironhold opening, reported triangles changed from 724,764 to 725,276 with the same 188 draws. The Briarwatch lair close view changed from 496,740 to 501,768 triangles and 34 to 36 draws. Before district culling that shot used 521,412 triangles. The opening and lair respectively used 16 and 9 textures in both versions.
+
+Run `npx vitest run tests/valleyRoads.test.ts tests/valleyGround.test.ts` and `npx playwright test e2e/valley3d.spec.ts e2e/estateYard.spec.ts`. For a camera journey in each campaign, run the following in PowerShell with the development server on port 5181.
+
+```powershell
+$env:TOURS = "1"
+foreach ($chapter in 0..5) {
+  node scripts/profile-valley.mjs Balanced 1536 900 --epic --travel "--chapter=$chapter"
+}
+```
+
+One fresh Edge profile per campaign, Epic Irongate, Balanced at 1536 × 900. Continue includes the painted atlas and the automated click on Explore in 3D. Travel measures the interval between frame submissions while moving to gate 26 and back to 18. Times are milliseconds. These single runs cannot establish a stable speed ranking.
+
+| Capital | Continue to first 3D frame | Explore to first 3D frame | Travel p95 | Longest interval |
+| --- | ---: | ---: | ---: | ---: |
+| Ironhold | 3,482 | 561 | 53 | 105 |
+| Briarwatch | 3,466 | 567 | 38 | 97 |
+| Frosthaven | 3,497 | 624 | 40 | 68 |
+| Starfall | 3,455 | 567 | 56 | 80 |
+| Copperhall | 3,590 | 546 | 43 | 84 |
+| Emberfen | 3,505 | 553 | 42 | 94 |
+
+All six detached contexts closed with zero tracked GL objects. A separate three-journey Ironhold run recorded 43, 46 and 42 ms p95. The listener count stayed at 847. Heap after collection rose from 46.6 to 48.7 MiB. Check longer sessions, repeat Starfall on additional seeds and measure actual phone and laptop hardware. The comparison still needs player recognition checks with labels hidden.

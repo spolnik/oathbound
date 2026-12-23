@@ -193,6 +193,7 @@ export function valleyGround(w: World, nav: Chart) {
       track: 0,
       harvest: 0,
       shelter: 0,
+      approach: 0,
     };
     return (x: number, z: number) => {
       seek(x, z);
@@ -200,6 +201,7 @@ export function valleyGround(w: World, nav: Chart) {
       vertex.ground = read(heights);
       vertex.river = river(x, z);
       vertex.track = road(x, z, read(tracks));
+      vertex.approach = vertex.track > 0 ? read(approaches) : 0;
       vertex.harvest = read(crops);
       vertex.shelter = read(shade);
       return vertex;
@@ -232,6 +234,38 @@ export function valleyGround(w: World, nav: Chart) {
       : height(x, z);
   };
   const sights = [...nav.sites.keys()].filter((id) => known(b.at(id)));
+  const places = valleySites(w, nav, sights, lit);
+  // Positive values pave the road. Negative values mark scorched earth.
+  // Stop at the first unsurveyed cell, even for the rival capital.
+  const approaches = new Float32Array(ids.length);
+  b.trackEnds.forEach((ends, index) => {
+    const cells = b.roads[index];
+    for (const [side, id] of ends.entries()) {
+      const site = places.get(id);
+      if (!site || !nav.allowed[b.at(id)]) continue;
+      const capital = nav.sites.get(id)?.kind === "C";
+      const lair = site.building === "lair";
+      if (
+        !capital &&
+        !lair &&
+        !site.hunt &&
+        site.venue === undefined &&
+        site.building !== "fort"
+      )
+        continue;
+      const radius = capital ? 5 : 3;
+      const { x, z } = coordinate(b, id);
+      for (let j = 0; j < cells.length; j++) {
+        const k = cells[side ? cells.length - j - 1 : j];
+        if (!nav.allowed[k] || surface[k] !== "road") break;
+        const distance = Math.hypot((k % cols) - x, Math.floor(k / cols) - z);
+        if (distance > radius + 0.6) break;
+        const strength = smooth(clamp((radius + 0.6 - distance) * 0.65));
+        if (strength > Math.abs(approaches[k]))
+          approaches[k] = lair ? -strength : strength;
+      }
+    }
+  });
   // Only surveyed seats cultivate the surrounding land. Do not query
   // hidden sites, even for the edge of a field in a neighbouring chunk.
   const crops = new Float32Array(ids.length);
@@ -322,7 +356,7 @@ export function valleyGround(w: World, nav: Chart) {
     height,
     deck,
     sights,
-    places: valleySites(w, nav, sights, lit),
+    places,
     chests,
     enemies,
     known,

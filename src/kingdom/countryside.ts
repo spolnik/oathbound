@@ -378,3 +378,40 @@ export function countryside(
     }
   };
 }
+
+// Track intensity follows the surveyed road curves through every terrain
+// tile. Keep the two wheel ruts in the dirt and fade individual stones out
+// when a course would cover less than two pixels.
+export const highway = `
+float track=country.z;
+float paving=country.w;
+float daub=tufts-.65;
+float lane=track+daub*.16;
+float laneWidth=max(.045,fwidth(lane)*.54);
+float lod=1.-smoothstep(.06,.17,fwidth(land.x)+fwidth(land.y));
+if(track>.32) {
+  float visibleRoad=smoothstep(.42,.82,lane);
+  float verge=1.-smoothstep(.025,.12+laneWidth,abs(lane-.61));
+  float wheel=1.-smoothstep(.025,.055+laneWidth,abs(lane-.876));
+  float crown=smoothstep(.92,1.12,lane);
+  float ash=smoothstep(.07,.80,-paving);
+  float flags=smoothstep(.12,.83,paving);
+  float cart=(1.-flags)*(.5+.5*lod);
+  diffuseColor.rgb*=1.-.33*verge+cart*(.12*crown-.36*wheel);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.69,.46,.39),visibleRoad*ash);
+  if(flags>0. || ash>0.){
+    vec2 grid=mat2(.966,.259,-.259,.966)*land*vec2(3.55,5.1);
+    grid+=daub*vec2(.26,.41)+.04*sin(land.yx*6.);
+    grid.x+=floor(grid.y)*.5;
+    vec2 p=fract(grid)-.5;
+    float hue=fract(dot(floor(grid),vec2(.5381,.3481)));
+    float rim=max(abs(p.x),abs(p.y))+.19*min(abs(p.x),abs(p.y));
+    float crack=smoothstep(.44,.55,rim);
+    float lip=(1.-crack)*smoothstep(.32,.44,rim)*sign(p.x-p.y);
+    float block=1.+lod*(.38*(hue-.5)-.45*crack+.18*lip);
+    vec3 stone=vec3(.88,1.12,1.47)*block;
+    diffuseColor.rgb*=mix(vec3(1.),stone,flags*visibleRoad);
+    diffuseColor.rgb+=vec3(.43,.044,.002)*ash*visibleRoad*crack*lod*smoothstep(.36,.79,hue);
+  }
+}
+`;

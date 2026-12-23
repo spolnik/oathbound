@@ -160,6 +160,8 @@ Use the eye button (**Map labels**) to inspect the 3D landscape without location
 
 Look for a round canvas pavilion at a war camp, an open colonnade at a shrine, a dovecote above a village and cyan spires beside a gem tower. Special campaign sites and damaged estates keep their own buildings. Bridge ends have lantern posts. Broken arches and disused lean-tos sit at the edge of country roads. The high banks recede near the crossings.
 
+Look for wheel tracks on the rural roads. Near keeps, equipment halls and adventures, worn stone paving marks the approach. A blackened road with red cracks leads to the fanged skull over Ashwing’s stair. The red and blue stands with crossed swords mark the arena. The spiral climb has a blue crown and four smaller turrets. The twin chimneys and brass anvil belong to the forge. These [roads and entrances](visual-quality.md#roads-and-entrances) only dress surveyed ground. A distant lair off the highway has no road leading to it.
+
 The renderer groups streamed scenery by shape. It tests four-cell sections against the view and shadow cameras. Visible instances share a draw buffer per shape. The turning sails update independently from the static buildings. Dropping a tile removes its references. Leaving the map releases the buffers, materials and shared grain texture. See [measurements](visual-quality.md#ironhold-countryside).
 
 The [living coastlines](visual-quality.md#living-coastlines) continue beyond the outer cliffs. Watch the river meet the sea, foam break around the rocks and mist roll across unexplored headlands. The coast adds no travel tiles, hidden objectives or save fields.
