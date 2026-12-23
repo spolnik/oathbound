@@ -1,3 +1,4 @@
+import { issueGear, type SmithOrder } from "./quartermaster";
 import { kit } from "../abilities";
 import { extraStats } from "../antiquity";
 import {
@@ -217,9 +218,15 @@ export function outfit(s: Save, orders: OutfitOrders = freeOrders) {
     ) + Number(paid);
   return { next, members, rune, changes, valid: !orders.rune || paid };
 }
-export function applyOutfit(s: Save, orders: OutfitOrders) {
+export function applyOutfit(s: Save, orders: OutfitOrders, smith?: SmithOrder) {
   const plan = outfit(s, orders);
-  if (!plan.valid || !plan.changes) return false;
+  if (!plan.valid || (!plan.changes && !smith)) return false;
+  if (
+    smith &&
+    (!plan.members.some((m) => m.id === smith.id) ||
+      !issueGear(plan.next, smith))
+  )
+    return false;
   const { gear, builds, ore, gold } = plan.next;
   Object.assign(s, { gear, builds, ore, gold });
   return true;

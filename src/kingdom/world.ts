@@ -47,7 +47,7 @@ import {
   type LostBanner,
 } from "./lostBanners";
 import { awardJewel } from "../gems";
-import { awardHoard, isRing } from "../game";
+import { awardHoard } from "../game";
 import {
   campaignFor,
   canRatify,
@@ -164,12 +164,9 @@ import {
 import {
   attributes,
   awardPartyXp,
-  canEquip,
   drop,
   enhance,
-  equip,
   fresh,
-  weaponFor,
   knightLevel,
   names,
   ranks,
@@ -182,7 +179,7 @@ import { approach as approachRooms } from "../routes";
 import { dungeons, spoils, type Mode } from "../modes";
 import { prepare } from "./tactics";
 import { createBattle, type LiveBattle, type Field } from "../combat";
-import { craft } from "../forge";
+import { armyStores } from "./quartermaster";
 import { learn } from "../mastery";
 import {
   campaign,
@@ -3039,31 +3036,11 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
   )
     fortify(w, s, exposed[0]);
   const duty = assigned(p);
+  const issue = armyStores(save, duty);
+  const house = readSociety(w, s).house;
   for (const id of duty) {
     train(save, id);
-    if ((save.ore ?? 0) >= 12 && save.gold >= 600) {
-      const empty = [2, 0, 3, 1, 4, 5, 6].find(
-        (slot) => !save.gear.some((g) => g.owner === id && g.slot === slot),
-      );
-      if (empty !== undefined) craft(save, 1, empty, 0, weaponFor(id));
-    }
-    const chosenRings = new Set<string>();
-    for (const slot of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-      const best = save.gear
-        .filter(
-          (g) =>
-            (g.owner === null || g.owner === id || !duty.includes(g.owner)) &&
-            (isRing(slot)
-              ? isRing(g.slot) && !chosenRings.has(g.id)
-              : g.slot === slot) &&
-            canEquip(g, id),
-        )
-        .sort((a, b) => b.rank + b.tier + b.plus - a.rank - a.tier - a.plus)[0];
-      if (best) {
-        equip(save, best, id, slot);
-        if (isRing(slot)) chosenRings.add(best.id);
-      }
-    }
+    issue(id, house);
     if (w.day > 5 || w.veteran) learn(save, id, 0);
   }
   trainRival(p);

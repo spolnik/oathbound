@@ -432,3 +432,25 @@ The first six-map study after the siege priority fix used 49 ordered faction pai
 | Watchtower | 11471 | Scouting and hunt | 158 | 136 | 0 | 172/212 |
 
 The sole long war was Hobgoblin against Dwarf on Briarwatch. Extending the same run past the cutoff produced a western wonder victory at dawn on day 95. The first field winner often went on to win the war. That association includes differences in army strength before contact. With rolls held at 11471 and the same objective policy, Ironhold fell from 38 western wins to 5 on Watchtower, while Starfall rose from 12 to 33. At Ironhold’s first meeting the west averaged 28 equipped pieces versus 20.5 on the default map and 18.3 versus 19.8 on Watchtower. Follow up on opening geography, training and first access to equipment before changing faction powers. These simulations do not estimate human win rates.
+
+### Faction forge
+
+Open **Prepare company → Faction forge**. Pick a knight and one or two pieces to fill empty slots after the free fittings. The order shows the wearer, slots, set effect and combined price with any rune link. Each three-star Rare item costs 200 gold and 12 ore. The smith rolls the affixes and equips the items only after confirmation. The default skips forging. Closing the panel spends nothing.
+
+| Ruler | Set | Two-piece effect |
+| --- | --- | --- |
+| Human | Aegis | Start with a shield |
+| Elf | Viper | 25% chance to poison on hit |
+| Dwarf | Vanguard | +15% defense |
+| Goblin | Inferno | 25% chance to burn on hit |
+| Hobgoblin | Marauder | +15% attack |
+| Undead | Bloodmoon | Heal for 12% of strike damage |
+| Elemental | Hoarfrost | 20% chance to freeze on a critical hit |
+
+These are existing sets available through the normal Forge. Choosing the ruling court determines which set the field smith offers, regardless of the homeland. Losing an item in battle transfers the actual piece with its rolled stats. A second pair of the same special effect gives no additional stack.
+
+The governor first checks spare gear and idle reserves. It skips absent wearers, other deployed knights’ equipment, locked items and corrupted pieces. When a slot remains empty, the governor can commission one piece per knight while retaining 400 gold. Both sides pay the usual price. In the previous long Briarwatch replay the rival bought 324 pieces, including 150 for slots with compatible spares. Its opponent took 657 pieces in 43 encounters. All 1,089 items in the western inventory had distinct IDs. On the revised rules the same opening finished on day 24 by conquest with 110 western items. Both the changed purchases and the resulting changes to the random roll sequence affect this outcome.
+
+A local Node check compared the previous inner fitting loop with the new slot index. Sixteen assigned wearers, 1,089 ordinary pieces, no purchases, six warmups and 30 timed fittings per version gave the same owners. Median fitting time fell from 4.13 ms to 0.51 ms. This excludes cloning, combat, AI route selection, rendering and saves.
+
+With the smith enabled, three 294-war trials used roll seed 11471. The default objective opening finished 110 western victories to 184 rival victories. The default hunt opening finished 131 to 162, with one game still open after 90 turns. Extending that Hobgoblin versus Goblin run produced a Mechanical Colossus victory for the rival on day 96 with 1,014 items in the western inventory. The Watchtower scouting and hunt opening finished 159 to 135. The purchasing fix leaves long wars with large stores and the map-specific opening imbalance remains.

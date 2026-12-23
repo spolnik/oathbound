@@ -1692,7 +1692,11 @@ export function Realm({
                     </div>
                     <Readiness w={w} side={0} team={save.team} />
                     {!pending && !journey && !turn && !w.depths?.party && (
-                      <PrepareCompany save={save} update={update} />
+                      <PrepareCompany
+                        save={save}
+                        house={readSociety(w, 0).house}
+                        update={update}
+                      />
                     )}
                     {save.team.some((id) => wounded(w, 0, id)) && (
                       <p className="risk">

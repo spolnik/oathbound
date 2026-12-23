@@ -130,3 +130,63 @@ test("Scouting compares a visible rival with the active company after fitting", 
   await page.getByRole("button", { name: "Apply for free" }).click();
   await expect(rows.first().locator("td")).toHaveText(["4", "3", "0"]);
 });
+
+for (const width of [1366, 390])
+  test(
+    "Faction forge previews a matched set and confirms one charge at " + width,
+    async ({ page }) => {
+      const w = startWorld(0, false, false, "goblin"),
+        book = emptyBook();
+      book.games[0] = w;
+      const s = w.sides[0].save;
+      s.gold = 500;
+      s.ore = 24;
+      await page.setViewportSize({ width, height: 844 });
+      await seedWorld(page, book);
+      const click = async (name: string) =>
+        page.getByRole("button", { name, exact: true }).first().click();
+      const open = page.getByRole("button", { name: /Prepare company/ });
+      const resume = async () => {
+        await click("Kingdoms");
+        await click("Resume · Day 1");
+      };
+      await resume();
+      await open.click();
+      const dialog = page.getByRole("dialog", { name: "Prepare company" });
+      const forge = dialog.getByRole("region", { name: "Faction forge" });
+      const input = dialog.getByLabel("Faction forge order");
+      await click("Faction forge");
+      await expect(input).toBeFocused();
+      await expect(forge).toContainText("Inferno");
+      await expect(forge).toContainText("Burn");
+      await input.selectOption({ index: 2 });
+      await expect(forge).toContainText("Aldric · Chestplate + Helm");
+      await expect(forge).toContainText("Completes a pair");
+      await expect(
+        dialog.getByRole("button", { name: "Apply · 400 gold · 24 ore" }),
+      ).toBeEnabled();
+      await forge.scrollIntoViewIfNeeded();
+      expect(
+        await dialog
+          .locator(".outfitBody")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: ".cache/faction-forge-" + width + ".jpg" });
+      await page.keyboard.press("Escape");
+      await expect(open).toContainText("0/40");
+      await open.click();
+      await expect(input).toHaveValue("");
+      await input.selectOption({ index: 2 });
+      await click("Apply · 400 gold · 24 ore");
+      await expect(open).toContainText("2/40");
+      await page.reload();
+      await resume();
+      await expect(open).toContainText("2/40");
+      await open.click();
+      await input.selectOption({ index: 1 });
+      await expect(dialog).toContainText("100 gold · 0 ore");
+      await expect(
+        dialog.getByRole("button", { name: "Apply · 200 gold · 12 ore" }),
+      ).toBeDisabled();
+    },
+  );

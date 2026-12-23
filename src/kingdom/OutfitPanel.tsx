@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Gem, GitFork, Link2, ShieldCheck, X } from "lucide-react";
+import { seals, scenes } from "./banners";
+import { houses, type House } from "./economy";
+import { houseSets, smithOffer, smithPrice } from "./quartermaster";
+import { recipes, setText } from "../forge";
 import { kit } from "../abilities";
 import { forks, readBuild, schools, stones } from "../builds";
 import {
@@ -9,6 +13,10 @@ import {
   mainValue,
   gearName,
   gearSlots,
+  sets,
+  weaponSlot,
+  weaponFor,
+  weaponNames,
   names,
   rarity,
   roles,
@@ -17,7 +25,7 @@ import {
   type Save,
 } from "../game";
 import { activeOn, patterns } from "../runework";
-import { Face, GearArt, type Update } from "../ui";
+import { Face, GearArt, EquipmentArt, type Update } from "../ui";
 import {
   applyOutfit,
   freeOrders,
@@ -28,9 +36,11 @@ import {
 import "./outfit.css";
 
 export function PrepareCompany({
+  house,
   save,
   update,
 }: {
+  house: House;
   save: Save;
   update: Update;
 }) {
@@ -48,7 +58,12 @@ export function PrepareCompany({
       </button>
       {open &&
         createPortal(
-          <OutfitPanel save={save} close={() => show(false)} update={update} />,
+          <OutfitPanel
+            house={house}
+            save={save}
+            close={() => show(false)}
+            update={update}
+          />,
           document.body,
         )}
     </>
@@ -56,10 +71,12 @@ export function PrepareCompany({
 }
 
 function OutfitPanel({
+  house,
   save,
   close,
   update,
 }: {
+  house: House;
   save: Save;
   close: () => void;
   update: Update;
@@ -67,6 +84,10 @@ function OutfitPanel({
   const ref = useRef<HTMLDialogElement>(null);
   const [toggles, toggle] = useState(freeOrders);
   const [choice, select] = useState("");
+  const [order, commission] = useState("");
+  const forgeSelect = useRef<HTMLSelectElement>(null);
+  const Seal = seals[house];
+  const set = houseSets[house];
   const [exclude, omit] = useState<number[]>([]);
   const [gear, inspect] = useState<string>();
   const preview = useMemo(
@@ -81,9 +102,35 @@ function OutfitPanel({
     }),
   );
   const selected = offers.find((o) => o.key === choice);
-  const { gold, ore } = selected?.offer ?? { gold: 0, ore: 0 };
+  const issues = members.flatMap(({ id }) => {
+    const offer = smithOffer(next, id, house);
+    if (!offer) return [];
+    return offer.slots.map((_, i) => {
+      const slots = offer.slots.slice(0, i + 1);
+      const pair = (offer.existing + slots.length) % 2 === 0;
+      const label = slots
+        .map((slot) =>
+          slot === weaponSlot ? weaponNames[weaponFor(id)!] : gearSlots[slot],
+        )
+        .join(" + ");
+      return {
+        id,
+        house,
+        slots,
+        pair,
+        active: offer.existing >= 2 && set >= 8,
+        label,
+        key: id + "-" + slots.join("-"),
+        ...smithPrice(slots),
+      };
+    });
+  });
+  const piece = issues.find((o) => o.key === order);
+  const gold = (selected?.offer.gold ?? 0) + (piece?.gold ?? 0);
+  const ore = (selected?.offer.ore ?? 0) + (piece?.ore ?? 0);
   const affordable = save.gold >= gold && (save.ore ?? 0) >= ore;
-  const changes = preview.changes + Number(!!selected);
+  const changes =
+    preview.changes + Number(!!selected) + (piece?.slots.length ?? 0);
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -96,7 +143,7 @@ function OutfitPanel({
       exclude,
       rune: selected && { id: selected.id, pattern: selected.pattern },
     };
-    update((s) => applyOutfit(s, orders));
+    update((s) => applyOutfit(s, orders, piece));
     close();
   }
   return (
@@ -134,12 +181,25 @@ function OutfitPanel({
               onClick={() => {
                 toggle({ ...toggles, [key]: !toggles[key] });
                 select("");
+                commission("");
               }}
             >
               <i>{toggles[key] && <Check size={14} />}</i>
               {title}
             </button>
           ))}
+          {!!issues.length && (
+            <button
+              className="jumpSmith"
+              onClick={() => {
+                forgeSelect.current?.scrollIntoView({ block: "center" });
+                forgeSelect.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Seal size={15} />
+              Faction forge
+            </button>
+          )}
         </div>
         <section className="outfitMembers">
           {save.team.map((id) => {
@@ -166,6 +226,7 @@ function OutfitPanel({
                     aria-pressed={included}
                     onClick={() => {
                       select("");
+                      commission("");
                       omit(
                         included
                           ? [...exclude, id]
@@ -288,6 +349,68 @@ function OutfitPanel({
             );
           })}
         </section>
+        {!!issues.length && (
+          <section
+            className="outfitSmith outfitRune"
+            aria-label="Faction forge"
+            style={{
+              backgroundImage:
+                "linear-gradient(95deg,#0b141efe 10%,#0b141ed9 60%,#0b141e70),url(/" +
+                scenes[house] +
+                ".webp)",
+            }}
+          >
+            <small>
+              <Seal size={16} /> {houses[house].name} · Faction forge
+            </small>
+            <h3>{sets[set]}</h3>
+            <p>Two pieces · {setText(set)}</p>
+            <p>
+              {recipes[0].gold} gold · {recipes[0].ore} ore per piece
+            </p>
+            <label>
+              <select
+                ref={forgeSelect}
+                aria-label="Faction forge order"
+                value={piece?.key ?? ""}
+                onChange={(e) => commission(e.target.value)}
+              >
+                <option value="">Skip forging · Free</option>
+                {issues.map((o) => (
+                  <option key={o.key} value={o.key}>
+                    {names[o.id]} · {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {piece && (
+              <div className="smithPreview">
+                <Face id={piece.id} save={save} />
+                {piece.slots.map((slot) => (
+                  <span className="smithPart" key={slot}>
+                    <EquipmentArt slot={slot} weapon={weaponFor(piece.id)} />
+                  </span>
+                ))}
+                <div>
+                  <b>
+                    {names[piece.id]} · {piece.label}
+                  </b>
+                  <p>
+                    {rarity[recipes[0].rank]} · {recipes[0].tier}★ · Random
+                    rolls on confirmation
+                  </p>
+                  <strong>
+                    {piece.active
+                      ? "Set power already active · No extra stack"
+                      : piece.pair
+                        ? "Completes a pair"
+                        : "One more piece for the pair"}
+                  </strong>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
         {offers.length > 0 && (
           <section className="outfitRune">
             <label>
@@ -328,7 +451,7 @@ function OutfitPanel({
             : changes
               ? changes + (changes === 1 ? " change" : " changes")
               : "No changes"}
-          {selected && (
+          {(piece || selected) && (
             <small>
               Available · {save.gold} gold · {save.ore ?? 0} ore
             </small>
@@ -339,7 +462,7 @@ function OutfitPanel({
           onClick={apply}
           disabled={!changes || !affordable}
         >
-          {selected
+          {piece || selected
             ? "Apply · " + gold + " gold · " + ore + " ore"
             : "Apply for free"}
         </button>
