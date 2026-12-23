@@ -783,24 +783,30 @@ export function valleyScene(
       if (close) {
         const site = v.places.get(id);
         const castle = nav.sites.get(id)?.kind === "C";
-        view.zoom = castle
-          ? 7.6
-          : site?.wonder
-            ? 8.6
-            : site?.town?.hall ||
-                site?.building === "fort" ||
-                site?.building === "council"
+        const kind = site?.building;
+        if (castle || site?.wonder) {
+          view.zoom = castle ? 7.6 : 8.6;
+          view.z -= castle ? 1.95 : 2.64;
+        } else if (kind === "tower" || kind === "lair") {
+          // Leave room for the crown or horns above the entrance. The
+          // travel card also covers the bottom of short phone canvases.
+          const lair = kind === "lair";
+          const framing = height < 560 ? 1.18 : 1;
+          view.z -= lair ? 2.16 : 2.48;
+          view.zoom = Math.min(
+            46,
+            Math.max(
+              (lair ? 8.6 : 10.1) * framing,
+              (lair ? 5.8 : 4.7) / camera.aspect,
+            ),
+          );
+        } else {
+          view.zoom =
+            site?.town?.hall || kind === "fort" || kind === "council"
               ? 7.15
-              : site?.building === "tower"
-                ? 8.5
-                : 6.4;
-        view.z -= castle
-          ? 1.95
-          : site?.wonder
-            ? 2.64
-            : site?.building === "pass"
-              ? 0.37
-              : 1.55;
+              : 6.4;
+          view.z -= kind === "pass" ? 0.37 : 1.55;
+        }
         view.yaw = 0.21;
       }
     },

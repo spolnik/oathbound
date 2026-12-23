@@ -6169,6 +6169,8 @@ test("3D guide previews the tower and council without spending MP", async ({
   await expect(status).toContainText("Spiral Tower");
   await expect(meter).toHaveText(mp);
   await page.waitForTimeout(900);
+  const towerPin = page.locator('.valleyPin[data-landmark="tower"]');
+  await expect(towerPin).toBeInViewport();
   await page.screenshot({ path: info.outputPath("tower.jpg") });
   await status.getByRole("button", { name: "Spiral Tower" }).click();
   await expect(
