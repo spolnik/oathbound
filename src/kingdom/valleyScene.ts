@@ -799,8 +799,13 @@ export function valleyScene(
         const castle = nav.sites.get(id)?.kind === "C";
         const kind = site?.building;
         if (castle || site?.wonder) {
-          view.zoom = castle ? 7.6 : 8.6;
-          view.z -= castle ? 1.95 : 2.64;
+          if (castle && id !== home[0]) {
+            view.zoom = Math.max(9.2, 5.2 / camera.aspect);
+            view.z -= 2.57;
+          } else {
+            view.zoom = castle ? 7.6 : 8.6;
+            view.z -= castle ? 1.95 : 2.64;
+          }
         } else if (kind === "tower" || kind === "lair") {
           // Leave room for the crown or horns above the entrance. The
           // travel card also covers the bottom of short phone canvases.

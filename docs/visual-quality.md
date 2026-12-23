@@ -702,3 +702,22 @@ Repeated the [two Starfall journeys](#starfall-camera-pacing) with the same four
 All eight detached contexts released their tracked GL objects. Heap after collection from the first to last trip went from 46.3 to 48.2 MiB and 45.7 to 47.9 MiB. On a separate 1366 × 820 paused, fully surveyed map with zoom set to 46, the two trips finished restoring terrain by about 0.6 seconds instead of 2.3–2.5 seconds with one distant tile per draw.
 
 Compared six stopped views across Ironhold, Frosthaven and Starfall, covering both ends of a crossing with limited and full exploration. Draw and triangle counts matched. At most 36 pixels of a 1050 × 670 frame changed by more than ten channel values. Run `npx vitest run tests/valleyTravel.test.ts` to check the restored vertex buffers, target identity, work budget, fog and cancelling a flight. Check slower devices and longer journeys separately.
+
+### Rival citadels
+
+The six campaign opponents have [distinct keeps](five-expansions.md#countryside-and-landmarks) with a drawbridge, dressed stone, a rear guardhouse and lit windows. Reuse the map's instanced shapes and add an unlit batch for the lights. The local capital still uses its own building and repair system. The enemy keep uses only the visible site's repair flag. The right tower and banner leave with the wall, then return after repairs. A remembered but unobserved keep shows the undamaged silhouette.
+
+Inspect the opposing keep from the Travel guide on a scouted Grand map, turn the camera to the rear and change Map labels. Check all six chapters, then check Lethwyn at 390 × 844 and 1366 × 850. The old close framing cut off the peak. The comparison below includes a wider camera above the rival capital, so its counts include the extra ground in view.
+
+| Grand, Briarleaf, 920 × 720 | Previous draws → new | Previous triangles → new |
+| --- | --- | --- |
+| Highcastle | 34 → 41 | 315,065 → 363,607 |
+| Briar Hold | 34 → 43 | 378,768 → 387,824 |
+| Winter Throne | 29 → 38 | 344,568 → 390,986 |
+| Lethwyn Palace | 35 → 42 | 326,866 → 356,000 |
+| Durgrim’s Keep | 34 → 39 | 274,269 → 307,359 |
+| Basalt Citadel | 29 → 34 | 248,419 → 264,201 |
+
+The number of textures in these views stayed at nine or ten. A repeat of the eight Starfall Epic journeys with the new citadels measured a 34 ms p95 interval on each trip, with the largest single interval at 43 ms. The longest wait from the guide click to the first submission was 70 ms. That sample includes a cold entry where the home kit was still loading at the first valley frame. All eight detached contexts released their tracked GL resources. These desktop runs do not establish phone performance.
+
+Run `npx vitest run tests/rivalCitadel.test.ts tests/capitalRepairs.test.ts` to compare uncoloured silhouettes and check a damaged wall through both dawns and the end of repairs.

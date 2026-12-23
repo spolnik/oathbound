@@ -10,6 +10,7 @@ import {
 } from "./valleyGround";
 import { estateYard, extractionSite } from "./estateYard";
 import { dragonGate, furnace } from "./dragonGate";
+import { rivalCitadel } from "./rivalCitadel";
 import { landmark } from "./valleyBuildings";
 import {
   broadleaf,
@@ -147,6 +148,7 @@ export function pieces(
     },
     stone: () => new T.DodecahedronGeometry(0.55, 0),
     block: () => new T.BoxGeometry(),
+    pane: () => new T.BoxGeometry(),
     roof: () => new T.ConeGeometry(0.74, 1, 4, 1, false, Math.PI / 4),
     spire: () => new T.ConeGeometry(0.5, 1, 8),
     tower: () => new T.CylinderGeometry(0.5, 0.53, 1, 10),
@@ -177,6 +179,8 @@ export function pieces(
   }
   function prototypeFor(kind: Shape) {
     const geo = shapes[kind]();
+    if (kind === "pane")
+      return new T.Mesh(geo, new T.MeshBasicMaterial({ toneMapped: false }));
     const material = new T.MeshStandardMaterial({
       roughness: 0.93,
       map:
@@ -1084,121 +1088,67 @@ export function landmarks(
     const custom =
       kind !== "C" && landmark(place, placeInfo, x, y, z, roof, banner);
     if (kind === "C") {
-      for (const a of [-1, 1])
-        for (const d of [-1, 1]) {
-          if (a === 1 && d === 1 && placeInfo.wallRepair) {
-            const framing = placeInfo.wallRepair === 1;
-            for (let i = 0; i < 7; i++) {
-              place(
-                "block",
-                x + 0.42 + i * 0.15,
-                y + 0.05,
-                z + 1.23 + 0.086 * Math.sin(i),
-                0.17,
-                framing ? 0.34 : 0.14,
-                0.22,
-                framing ? stone : 0x49332e,
-                i * 0.38,
-              );
-              place(
-                "block",
-                x + 1.27,
-                y + 0.06,
-                z + 0.16 * i,
-                0.18,
-                0.31,
-                0.16,
-                0x806a56,
-              );
-            }
-            if (framing) {
-              for (const post of [0.43, 0.86, 1.29])
-                place(
-                  "block",
-                  x + post,
-                  y + 0.4,
-                  z + 1.33,
-                  0.06,
-                  0.8,
-                  0.06,
-                  0x62381d,
-                );
-              for (const rail of [0.36, 0.69])
-                place(
-                  "block",
-                  x + 0.86,
-                  y + rail,
-                  z + 1.33,
-                  1.03,
-                  0.064,
-                  0.12,
-                  0xdb9947,
-                );
-            } else
-              place(
-                "block",
-                x + 1.19,
-                y + 0.15,
-                z + 1.21,
-                0.43,
-                0.31,
-                0.44,
-                0x44332f,
-                0.45,
-              );
-            continue;
-          }
-          tower(x + a * 1.27, z + d * 1.23, 0.57, 0.34);
+      rivalCitadel(place, v.b.chapter, x, y, z, banner, !!placeInfo.wallRepair);
+      if (placeInfo.wallRepair) {
+        const framing = placeInfo.wallRepair === 1;
+        for (let i = 0; i < 7; i++) {
           place(
             "block",
-            x + a * 1.27,
-            y + 0.15,
-            z + d * 0.58,
+            x + 0.42 + i * 0.15,
+            y + 0.205,
+            z + 1.23 + 0.086 * Math.sin(i),
             0.17,
-            0.51,
-            1.22,
-            0x887863,
+            framing ? 0.34 : 0.14,
+            0.22,
+            framing ? stone : 0x49332e,
+            i * 0.38,
           );
           place(
             "block",
-            x + a * 0.81,
-            y + 0.15,
-            z + d * 1.23,
-            0.94,
-            0.51,
-            0.17,
-            0x887863,
+            x + 1.27,
+            y + 0.185,
+            z + 0.16 * i,
+            0.18,
+            0.31,
+            0.16,
+            0x806a56,
           );
-          for (let i = 0; i < 5; i++) {
+        }
+        if (framing) {
+          for (const post of [0.43, 0.86, 1.29])
             place(
               "block",
-              x + a * (0.35 + i * 0.2),
-              y + 0.45,
-              z + d * 1.23,
-              0.115,
-              0.13,
-              0.16,
-              stone,
+              x + post,
+              y + 0.4,
+              z + 1.33,
+              0.06,
+              0.8,
+              0.06,
+              0x62381d,
             );
+          for (const rail of [0.36, 0.69])
             place(
               "block",
-              x + a * 1.27,
-              y + 0.45,
-              z + d * (0.06 + i * 0.22),
-              0.15,
-              0.13,
-              0.13,
-              stone,
+              x + 0.86,
+              y + rail,
+              z + 1.33,
+              1.03,
+              0.064,
+              0.12,
+              0xdb9947,
             );
-          }
-        }
-      place("tower", x, y - 0.105, z, 3.54, 0.21, 3.54, 0x948367, Math.PI / 8);
-      if (id !== home[0]) {
-        tower(x, z, 1.85, 0.94);
-        for (const a of [-1, 1]) {
-          tower(x + a * 0.54, z + 0.33, 1.08, 0.42);
-          house(x + a * 0.62, z - 0.66, 0.48);
-        }
+        } else
+          place(
+            "block",
+            x + 1.19,
+            y + 0.276,
+            z + 1.21,
+            0.43,
+            0.31,
+            0.44,
+            0x44332f,
+            0.45,
+          );
       }
     } else if (custom) {
       // A venue can occupy a regional seat. The pennant still reflects the estate.
