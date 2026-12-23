@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 315,372,988 bytes](#elven-court) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [39 BC7 maps](#elven-court) across 37 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company) [four elven archers](#elven-archers) and [nine elven courtiers](#elven-court) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the remaining dwarves, including their lower stance, beard clearance and weapon reach. |
-| 5 | Authored clips | 275 clips across 37 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
+| 2 | Meshopt | [68 built files, 309,535,100 bytes](#karth-companies) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [51 BC7 maps](#karth-companies) across 49 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation), [three more archers](#company-archers), [six original fighters](#the-original-company), [four elven archers](#elven-archers), [nine elven courtiers](#elven-court) and [twelve more dwarves](#karth-companies) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check bow and staff clearance for the remaining goblins and foot placement on the taller hobgoblins. |
+| 5 | Authored clips | 366 clips across 49 characters | Check sword travel, shield angle and cloak movement on the next defenders. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -882,3 +882,13 @@ Run the game on 5181 and open [Elm Guard](http://localhost:5181/scripts/courtyar
 The local build includes 72 skins and 275 animation clips in 37 of the 68 characters. The 68 Meshopt GLBs occupy 315,372,988 bytes and the 39 KTX2 maps occupy another 22,211,760 bytes. The overhead meshes use 9,385,886 of 16,705,458 triangles across the roster. All 90 model tests passed against the built files.
 
 On desktop Edge, four passes through all 13 elves in Gallery battle stance loaded the Blender canvas 52 times with no page errors. After forced collections, V8 backing storage was 69.7 MiB at the end of each pass. Heap use rose from 19.0 to 19.8 MiB over four passes and fell to 17.4 MiB on returning to artwork. This short run measures browser memory, excluding GPU allocations. Physical device and long-session checks remain open.
+
+### Karth companies
+
+Twelve more dwarves join Thorek and Vorn. The new rigs add 91 clips across four shield fighters, three staff users, three one-handed axe fighters and two archers. Each has a separate body and mantle. Check the [individual notes](model-review.md#karth-companies) and use the selector in [The first furnace](http://localhost:5181/scripts/courtyard.html?court=forge), [The ice door](http://localhost:5181/scripts/courtyard.html?court=gate) and [The garnet crown](http://localhost:5181/scripts/courtyard.html?court=crown) to rewind to the damage frame.
+
+Svala and Keld lift the bow wide, then turn the torso as the string pulls back. Sample both halves of the string against the head and braids at 14 points from lift through release with the original bows and the heirlooms. Measure cheek distance using the head scale and grip reach using the arm scale. Keep both heels down. Durgan, Runa and Durgrim carry the pommel out as the axe rises, allowing for their broad shoulders. Their tests check the handle, wrist angle and both boots at 101 points per skill. Brynja’s salute now gives way to the keyed turn at contact. The three clerics use the dwarf body height when placing the spell origin at the crystal.
+
+The local build has 96 skins and 366 clips across 49 characters. The 68 GLBs total 309,535,100 bytes. The 51 KTX2 maps total 28,508,400 bytes. Together they grew by 458,752 bytes since the elven court, before transfer compression and excluding PNG fallbacks. Overhead geometry uses 9,391,975 of 16,711,602 triangles. The full suite passed 1,186 tests. All 102 model tests also passed against built files.
+
+Four passes through all 14 dwarves in Gallery battle stance on desktop Edge loaded 56 Blender views with no page errors. V8 backing storage remained at 79.1 MiB after each forced collection. Heap use went from 18.8 to 19.1 MiB and fell to 17.4 MiB on returning to artwork. This measures a short desktop run and excludes GPU memory.

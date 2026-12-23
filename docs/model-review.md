@@ -317,3 +317,20 @@ Reviewed the full turntables, including both face profiles and the backs of the 
 - Caladren (28) raises the blade before striking down. Check the space between the hilt and the head.
 - Naeris (49) snaps the wand forward and draws the other arm inward. Check her spell origin from both sides.
 - King Aurelion (51) sweeps the blade across his body with the crown held level. Watch the laurel and crystal on the rear cloak in both camera modes.
+
+### Karth companies
+
+Reopened twelve individual packed scenes in Blender. Reviewed five sheets for each dwarf with `npm run turntable -- 29 30 31 32 33 34 35 36 37 52 53 55`. The two earlier great axe rigs complete the fourteen characters in [three court rehearsals](visual-quality.md#karth-companies). The heads, hair and beard meshes retain their existing construction. Long braids still move as a unit with the head.
+
+- Borin (29) steps into a low strike behind his dented shield. Check the right wrist and the lower edge of the red beard from the side.
+- Svala (30) dips her shoulder before release. Watch the lower string as it passes the brass braid clasp, especially just before full draw.
+- Durgan (31) stretches his free arm out and brings the square axe down. Compare his compact finish with Runa’s.
+- Helvi (32) raises the blue lantern. Watch the light above the hand and the ferrule against the leading foot.
+- Runa (33) cuts diagonally from outside the shoulder. Her hair still has a heavy silhouette when viewed from behind.
+- Keld (34) starts with the bow out to one side to let the lower string clear the blond beard. Check the right glove against the nock.
+- Magna (35) lifts the shield under the white pelt and chops over its rim. Check the space around her sword hand.
+- Ormund (36) leans into the brazier thrust. Check the flame against the forward tip and the red brocade behind his robe.
+- Brynja (37) turns the garnet out before striking. Check Hearth oath from profile with both the salute and the keyed swing active.
+- Rune Warden (52) holds his rectangular shield square for a short stab. The helmet and red beard make a distinct profile. The helmet still looks cleaner than the painting.
+- Haldra (53) draws the violet flame inward before spreading her arms. Check the bright hair against the crystal in profile.
+- King Durgrim (55) pauses at the top of the axe arc and keeps his crown level. Check the pommel against both beard and forearm through Mountain wrath.
