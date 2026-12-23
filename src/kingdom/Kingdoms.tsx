@@ -1427,17 +1427,17 @@ export function Realm({
                       open={() => petition(true)}
                     />
                   )}
+                  {tab === "Map" && !journey && !turn && (
+                    <WarNews w={w} edit={edit} locate={locateCompany} />
+                  )}
                   {w.renown && tab === "Map" && !journey && !turn && (
-                    <>
-                      <WarNews w={w} edit={edit} locate={locateCompany} />
-                      <RenownPanel
-                        openPage={renownPage}
-                        w={w}
-                        edit={edit}
-                        selected={selected}
-                        locate={locateCompany}
-                      />
-                    </>
+                    <RenownPanel
+                      openPage={renownPage}
+                      w={w}
+                      edit={edit}
+                      selected={selected}
+                      locate={locateCompany}
+                    />
                   )}
                   {w.marches && !journey && (
                     <FrontierPanel

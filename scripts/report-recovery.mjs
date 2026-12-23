@@ -48,7 +48,23 @@ function summarize(wars, side) {
     const mid = Math.floor(a.length / 2);
     return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
   }
+  const records = wars.flatMap((war) => war.estates?.[side] ?? []);
+  const fallen = records.flatMap((r) => r.fallen);
+  const recaptured = fallen.filter((f) => f.retaken !== undefined);
+  const complete = wars.every(
+    (war) => !war.clashes.some((c) => c.winner !== side) || war.estates?.[side],
+  );
   return {
+    ...(complete && {
+      land: {
+        warsWithDefeat: records.length,
+        warsWithLoss: records.filter((r) => r.fallen.length).length,
+        lost: fallen.length,
+        recovered: recaptured.length,
+        medianDaysToRetake: median(recaptured.map((f) => f.retaken - f.lost)),
+        stillLost: fallen.length - recaptured.length,
+      },
+    }),
     losses,
     next: returns.length,
     thin: returns.filter((p) => p.worn < 8).length,

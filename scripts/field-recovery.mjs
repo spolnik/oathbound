@@ -26,3 +26,37 @@ export function recordClash(stats, w, q, fight) {
     }),
   });
 }
+
+// Snapshot immediately before the first defeat, then after each resolved order.
+// Only count the first fall of each holding owned at defeat within seven dawns.
+// A missing retake means still lost at the last observation, never zero days.
+export function recordEstateChanges(stats, w, production) {
+  if (!trace || !stats.clashes.length) return;
+  stats.estates ??= [null, null];
+  for (const side of [0, 1]) {
+    if (!stats.estates[side]) {
+      const loss = stats.clashes.find((c) => c.winner !== side);
+      if (!loss) continue;
+      stats.estates[side] = {
+        day: loss.day,
+        held: w.map.flatMap((v, i) =>
+          production[v.kind] && v.owner === side ? [i] : [],
+        ),
+        fallen: [],
+      };
+    }
+    const { day, held, fallen } = stats.estates[side];
+    for (const at of held) {
+      const v = w.map[at];
+      const event = fallen.find((e) => e.at === at);
+      // A rival march can advance to the next dawn before returning control.
+      // Use the actual capture date from the banner in that case.
+      const changed = v.owner === 1 ? (v.lostOn ?? w.day) : w.day;
+      if (event) {
+        if (v.owner === side) event.retaken ??= changed;
+      } else if (changed <= day + 7 && v.owner !== side) {
+        fallen.push({ at, kind: v.kind, lost: changed });
+      }
+    }
+  }
+}

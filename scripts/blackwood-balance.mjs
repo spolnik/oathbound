@@ -1,6 +1,10 @@
 // Paired Blackwood campaigns. No prepared levels, equipment, map knowledge
 // or free movement. One script attempts the bell and the other the siege.
-import { recordClash, recoveryTrace } from "./field-recovery.mjs";
+import {
+  recordClash,
+  recoveryTrace,
+  recordEstateChanges,
+} from "./field-recovery.mjs";
 import { createServer } from "vite";
 const v = await createServer({
   configFile: false,
@@ -59,8 +63,10 @@ function trial(seed, veteran, silence) {
       }
       stats.battles++;
       recordClash(stats, w, q, f);
+      recordEstateChanges(stats, w, production);
       world.finishBattle(w, f);
     }
+    recordEstateChanges(stats, w, production);
   }
   function act() {
     if (w.pending || w.winner !== undefined) return;

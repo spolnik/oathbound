@@ -186,6 +186,7 @@ import {
   home,
   sites,
   production,
+  takeEstate,
   weekly,
   type Side,
   type Place,
@@ -1834,7 +1835,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
     // Income still follows the road network from the moment of capture.
     if (cleared && v.owner !== null) v.repairsUntil = w.day + 2;
     delete v.trap;
-    v.owner = s;
+    takeEstate(v, s, w.day);
     contestWonder(w);
     winterCamp(w, i);
     protection(w);

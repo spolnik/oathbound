@@ -160,6 +160,7 @@ export const campaign = [
 }>;
 
 export type Place = {
+  lostOn?: number; // Last day the western banner fell, cleared on recapture.
   repairsUntil?: number; // First morning without the reconstruction crew.
   scorchedOn?: number; // The last dragon raid leaves a scar after repairs.
   fortified?: boolean;
@@ -174,6 +175,11 @@ export type Place = {
   owner: number | null;
   next: number; // 0 is an undefeated site
 };
+export function takeEstate(place: Place, side: number, day: number) {
+  if (side === 0) delete place.lostOn;
+  else if (place.owner === 0) place.lostOn = day;
+  place.owner = side;
+}
 export const columns = 9,
   rows = 5;
 export const river = (chapter: number, z: number) =>

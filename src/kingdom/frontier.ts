@@ -11,7 +11,7 @@ import {
 import type { World, Challenge, Spoils } from "./world";
 import { commandOrders } from "./counterclaim";
 import { prepare } from "./tactics";
-import { production } from "./realms";
+import { production, takeEstate } from "./realms";
 import { createBattle, type LiveBattle, type Field } from "../combat";
 import { drop, awardPartyXp, canEquip, equip, knightLevel } from "../game";
 import { careerBonus, careerOrders, shareVictory, trainRival } from "./legacy";
@@ -114,7 +114,7 @@ function seize(w: World, side: number, id: number, notify: Announce) {
       nameOf(w, side) + " took the capital of " + nameOf(w, previous) + ".",
     );
   }
-  v.owner = side;
+  takeEstate(v, side, w.day);
   contestWonder(w);
   delete v.trap;
   delete v.fortified;

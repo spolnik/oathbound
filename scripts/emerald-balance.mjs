@@ -1,5 +1,9 @@
 // Race both strategies from an unmodified starting army against the same rival.
-import { recordClash, recoveryTrace } from "./field-recovery.mjs";
+import {
+  recordClash,
+  recoveryTrace,
+  recordEstateChanges,
+} from "./field-recovery.mjs";
 import { createServer } from "vite";
 const v = await createServer({
   configFile: false,
@@ -54,8 +58,10 @@ function trial(seed, veteran, peace) {
       }
       stats.battles++;
       recordClash(stats, w, q, f);
+      recordEstateChanges(stats, w, production);
       world.finishBattle(w, f);
     }
+    recordEstateChanges(stats, w, production);
   }
   function act() {
     if (w.pending || w.winner !== undefined) return;
