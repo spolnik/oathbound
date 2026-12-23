@@ -1,5 +1,6 @@
 // Paired Blackwood campaigns. No prepared levels, equipment, map knowledge
 // or free movement. One script attempts the bell and the other the siege.
+import { recordClash, recoveryTrace } from "./field-recovery.mjs";
 import { createServer } from "vite";
 const v = await createServer({
   configFile: false,
@@ -30,6 +31,7 @@ function trial(seed, veteran, silence) {
   const p = w.sides[0],
     b = w.bells;
   const stats = {
+    ...recoveryTrace(),
     seed,
     veteran,
     route: silence ? "Silence" : "Coalition",
@@ -56,6 +58,7 @@ function trial(seed, veteran, silence) {
         failed.set(q.at, w.day);
       }
       stats.battles++;
+      recordClash(stats, w, q, f);
       world.finishBattle(w, f);
     }
   }
@@ -208,7 +211,9 @@ function trial(seed, veteran, silence) {
 }
 try {
   const count = Number(process.argv[2] ?? 4),
-    first = Number(process.argv[3] ?? 0);
+    first = Number(
+      process.argv[3]?.startsWith("--") ? 0 : (process.argv[3] ?? 0),
+    );
   for (let seed = first; seed < first + count; seed++)
     for (const veteran of [false, true])
       for (const silence of [true, false])

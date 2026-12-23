@@ -1,3 +1,4 @@
+import { rearmCompany } from "./rearm";
 import { heal } from "./injuries";
 import type { World } from "./world";
 import type { Side } from "./realms";
@@ -31,6 +32,8 @@ export type Retreat = {
     day: number;
     against: number;
     captain: number;
+    post?: { at: number; squad: number[] };
+    rearmed?: { count: number; gold: number; ore?: number };
     field?: { allies: number; remaining: number };
   };
   order?: Treatment;
@@ -66,7 +69,10 @@ export function recordRetreat(
   };
   // Only courts with a rally order create a time-limited treatment offer.
   if (!allowsRally(w)) {
-    (p.fieldLosses ??= {})[activeId(p)] = lost;
+    (p.fieldLosses ??= {})[activeId(p)] = {
+      ...lost,
+      post: { at: p.position, squad: [...p.save.team] },
+    };
     return;
   }
   (p.retreats ??= {})[activeId(p)] = {
@@ -147,7 +153,7 @@ export function rallyField(
 }
 export function planRecovery(w: World, s: Side) {
   const p = w.sides[s];
-  if (!p.retreats) return;
+  if (!p.retreats && !p.fieldLosses) return;
   for (const a of armies(p)) {
     const o = rallyOptions(w, s, a.id);
     if (!o) continue;
@@ -159,4 +165,5 @@ export function planRecovery(w: World, s: Side) {
     if (emergency && o.can("surgeons")) rally(w, s, a.id, "surgeons");
     else if (o.can("drill")) rally(w, s, a.id, "drill");
   }
+  for (const a of armies(p)) rearmCompany(w, s, a.id);
 }

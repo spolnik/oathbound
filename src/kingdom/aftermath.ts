@@ -8,6 +8,7 @@ import {
   names,
   ranks,
   weaponFor,
+  weaponOf,
   weaponSlot,
 } from "../game";
 import { armies, companyAt, reserves } from "./armies";
@@ -37,11 +38,24 @@ export function refit(w: World, side: Side, stripped: Set<number>) {
     save = p.save;
   let fitted = 0;
   for (const id of stripped) {
+    if (!save.roster.includes(id) || save.away?.includes(id)) continue;
     const issued = p.levy?.includes(id);
     for (const slot of [weaponSlot, 2, 0, 1, 3, 4, 5]) {
-      if (slot === weaponSlot && !weaponFor(id)) continue;
+      if (
+        (slot === weaponSlot && !weaponFor(id)) ||
+        save.gear.some((g) => g.owner === id && g.slot === slot)
+      )
+        continue;
       const spare = save.gear
-        .filter((g) => g.owner === null && g.slot === slot && canEquip(g, id))
+        .filter(
+          (g) =>
+            g.owner === null &&
+            !g.locked &&
+            !g.corruption &&
+            g.slot === slot &&
+            (slot !== weaponSlot || weaponOf(g)) &&
+            canEquip(g, id),
+        )
         .sort(
           (a, b) => b.tier - a.tier || b.rank - a.rank || b.plus - a.plus,
         )[0];

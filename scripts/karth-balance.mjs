@@ -1,4 +1,5 @@
 // Race both strategies from an unmodified starting army against the same rival.
+import { recordClash, recoveryTrace } from "./field-recovery.mjs";
 import { createServer } from "vite";
 const v = await createServer({
   configFile: false,
@@ -33,6 +34,7 @@ function trial(seed, veteran, peace) {
   const initial = new Set(p.save.roster);
   const deployed = new Set();
   const stats = {
+    ...recoveryTrace(),
     travelOnly: 0,
     multipleCompanies: 0,
     fieldDefeats: 0,
@@ -75,6 +77,7 @@ function trial(seed, veteran, peace) {
         failed.set(q.at, w.day);
       }
       stats.battles++;
+      recordClash(stats, w, q, f);
       world.finishBattle(w, f);
     }
   }
@@ -283,7 +286,9 @@ function trial(seed, veteran, peace) {
 }
 try {
   const count = Number(process.argv[2] ?? 4),
-    first = Number(process.argv[3] ?? 0);
+    first = Number(
+      process.argv[3]?.startsWith("--") ? 0 : (process.argv[3] ?? 0),
+    );
   for (let seed = first; seed < first + count; seed++)
     for (const veteran of [false, true])
       for (const peace of [true, false])

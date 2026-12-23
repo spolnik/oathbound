@@ -6342,3 +6342,122 @@ for (const width of [390, 1366])
       await expect(page.getByLabel("Gold 0")).toBeVisible();
     },
   );
+
+for (const width of [390, 1366])
+  test(
+    "Kingdoms rearmament · review, buy and reload at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const w = newCampaign(0, "renown", false, "Ridge");
+      const book = emptyBook(),
+        p = w.sides[0];
+      const initial = 12000;
+      p.save.gold = initial;
+      p.save.ore = 1;
+      p.save.gear = [];
+      p.retreats = {
+        0: {
+          at: p.position,
+          until: w.day + 2,
+          squad: [...p.save.team],
+          lost: { day: w.day, against: 0, captain: w.sides[1].save.team[0] },
+        },
+      };
+      book.games[0] = w;
+      await seedWorld(page, book);
+      const resume = async () => {
+        await button(page, "Kingdoms").click();
+        await button(page, "Resume · Day 1").click();
+      };
+      await resume();
+      const open = button(page, /Rearm Company I/);
+      const panel = page.getByRole("dialog", { name: "Rearm Company I" });
+      await open.click();
+      await expect(panel).toBeVisible();
+      await expect(panel.locator(".face")).toHaveCount(4);
+      await expect(panel.locator(".gearArt")).toHaveCount(8);
+      await expect(panel).toContainText("Buy 96 ore");
+      await panel.getByRole("button", { name: /Four per knight/ }).click();
+      await expect(panel.locator(".gearArt")).toHaveCount(16);
+      await expect(panel).toContainText("Buy 192 ore");
+      expect(
+        await panel
+          .locator(".rearmBody")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThan(2);
+      await page.screenshot({
+        path: ".cache/relief-" + width + ".jpg",
+        quality: 94,
+      });
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByLabel("Gold " + initial, { exact: true }),
+      ).toBeVisible();
+      await open.click();
+      const confirm = panel.getByRole("button", { name: /Forge & equip/ });
+      const cost = Number((await confirm.innerText()).replace(/[^0-9]/g, ""));
+      expect(cost).toBeGreaterThan(1600);
+      await confirm.click();
+      await expect(open).toHaveCount(0);
+      await expect(
+        page.getByText("Company I rearmed", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByLabel("Gold " + (initial - cost), { exact: true }),
+      ).toBeVisible();
+      await expect(button(page, /Hire surgeons/)).toBeVisible();
+      await page.reload();
+      await resume();
+      await expect(
+        page.getByText("Company I rearmed", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByLabel("Gold " + (initial - cost), { exact: true }),
+      ).toBeVisible();
+      await expect(open).toHaveCount(0);
+    },
+  );
+
+test("Kingdoms rearmament · sell surplus ore only on confirmation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const w = startWorld(4, false, false, undefined, "River", 2, true);
+  const p = w.sides[0],
+    book = emptyBook();
+  p.save.gold = 401;
+  p.save.ore = 729;
+  p.save.gear = [];
+  p.fieldLosses = {
+    0: {
+      day: 1,
+      against: 0,
+      captain: w.sides[1].save.team[0],
+      post: { at: p.position, squad: [...p.save.team] },
+    },
+  };
+  book.last = 4;
+  book.games[4] = w;
+  await seedWorld(page, book);
+  await button(page, "Kingdoms").click();
+  await page.locator(".paintedRealms button").nth(4).click();
+  await button(page, "Resume · Day 1").click();
+  await button(page, /Rearm Company I/).click();
+  const panel = page.getByRole("dialog", { name: "Rearm Company I" });
+  const confirm = panel.getByRole("button", { name: /Forge & equip/ });
+  await expect(confirm).toBeDisabled();
+  await panel.getByRole("checkbox", { name: /Sell .*surplus ore/ }).check();
+  await expect(confirm).toBeEnabled();
+  await page.screenshot({ path: ".cache/relief-ore.jpg", quality: 94 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Gold 401", { exact: true })).toBeVisible();
+  await button(page, /Rearm Company I/).click();
+  await expect(confirm).toBeDisabled();
+  await panel.getByRole("checkbox", { name: /Sell .*surplus ore/ }).check();
+  await confirm.click();
+  await expect(
+    page.getByText("Company I rearmed", { exact: true }),
+  ).toBeVisible();
+  await expect(button(page, /Hire surgeons/)).toHaveCount(0);
+});

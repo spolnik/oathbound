@@ -252,7 +252,7 @@ These are single desktop runs. Physical phone timing and player discovery remain
 
 In Wars of Renown, Grand and Epic, both sides lose their equipped gear to the victor. The quartermaster draws compatible spares from the defeated kingdom’s armory, then supplies a basic weapon and chestplate if needed. Each stripped knight gets this emergency issue once per campaign. Classic keeps its original rules.
 
-Return to the refuge to decide within two days. The two paid choices share one weekly rally across the kingdom. Each heals the wounded from that company and grants two opening turns of support in its next field battle within five days. The watch grants Shield and Attack up. Surgeons grant Speed up and Regeneration. Save your resources by letting injuries heal naturally.
+Where a weekly rally is available, return to the refuge to decide within two days. The two treatments share one weekly rally across the kingdom. Each heals the wounded from that company and grants two opening turns of support in its next field battle within five days. The watch grants Shield and Attack up. Surgeons grant Speed up and Regeneration. Save your resources by letting injuries heal naturally.
 
 | After a day-one loss with the starting company | Cost | Day 2 MP after payment | First full march |
 | --- | --- | ---: | --- |
@@ -291,6 +291,39 @@ Open **Realm** to preview both paths. The first confirmed choice lasts for the c
 For a Redmarch opening, seize a guarded estate and fortify it. Victory grants 2 glory and the capture grants 3. At dawn the fort grants another 1 and 15 extra gold. Spend 6 glory on War drums to weaken enemies for the first two turns of fights over the next three days, or save it for research.
 
 The main rival uses the same costs, district gates and rank limits. Older campaigns with no specialization can choose either path. Faction orders draw from existing heroes. New exclusive characters and independent court victories remain open.
+
+### Rearming a routed company
+
+In all six campaigns, look for **Rearm Company** on the results screen or the map after a field defeat in Wars of Renown, Grand or Epic. Stay at the refuge or return by the end of the second day after the loss. Another field battle ends the offer. Classic keeps its original rules. A paid order works independently of the weekly rally.
+
+Choose a minimum of two or four equipped pieces per returning knight. The quartermaster counts weapons and armor already worn and leaves jewelry alone. Only members of the routed squad still serving in that company can receive gear. Free refits leave locked items, corrupted gear and unbound weapons in storage. The paid order fills empty slots, starting with weapons and chestplates. It works toward the ruling court’s two-piece bonus first, then Vitality. Inspect the recipients and the exact bill before ordering. Closing the window spends nothing.
+
+Each three-star Rare item costs the standard forge price of 200 gold and 12 ore. The quote includes any shortfall bought at today's market price in lots of three. If you have surplus ore you can opt into selling whole lots to reduce the bill. The order never sells ore needed for crafting. The market trade, forging and fitting happen together. A receipt survives reload. These are ordinary items and the winner of the next field battle can capture them. No equipment is returned from the victor’s stores.
+
+The governor uses the same prices and offers, retaining 400 gold and committing at most half its treasury to the larger order. It considers selling excess ore if the order would break that reserve. Earlier saves without a recorded refuge and routed squad start qualifying on the next field loss.
+
+#### Recovery in complete campaigns
+
+The trial uses the six existing Grand campaign scripts with two seeds, Normal and Veteran, four western openings at Ironhold and two in each other chapter. That gives 56 wars per version. Both sides use their normal governors. A return counts only the next field battle involving the same company after a rout, regardless of site, opponent or changes to its roster. Depleted means fewer than eight equipped items in that company at contact. Long wars can contribute many returns.
+
+| Rules | Depleted returns | Returned and won | Western campaign wins | Rival wins | Open at limit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before this change | 121/520 | 116/520 | 20 | 35 | 1 |
+| New orders without selling surplus | 92/495 | 115/495 | 22 | 33 | 1 |
+| Orders with optional ore sales | 68/505 | 121/505 | 22 | 33 | 1 |
+
+The largest remaining concentration is Karth. In the final sample the rival fought 36 of its 107 returns there with fewer than eight items. Western wars won after losing the first field battle stayed at eight of 28 across all three versions. The extra purchases change subsequent random rolls. These are scripted comparisons, and the difference in equipment coverage does not demonstrate a higher human comeback rate.
+
+Run the following from the development checkout to reproduce the current trial. The report counts paid orders still attached to returning companies. Companies that never meet the opposing army again do not enter that count.
+
+```powershell
+$traces = foreach ($chapter in 'ironhold','blackwood','winter','emerald','karth','cinder') {
+  $trace = ".cache/return-$chapter.jsonl"
+  node "scripts/$chapter-balance.mjs" 2 0 --trace-recovery > $trace
+  $trace
+}
+node scripts/report-recovery.mjs $traces
+```
 
 ### Faction orders
 

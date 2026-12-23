@@ -1,3 +1,4 @@
+import { RearmPanel } from "./RearmPanel";
 import { ShieldCheck } from "lucide-react";
 import { EffectIcon } from "../BattleEffects";
 import { names } from "../game";
@@ -26,10 +27,18 @@ export function RallyPanel({
   edit: (fn: (draft: World) => void) => void;
 }) {
   const p = w.sides[0];
-  if (!p.retreats || w.pending || w.winner !== undefined || w.depths?.party)
+  if (
+    (!p.retreats && !p.fieldLosses) ||
+    w.pending ||
+    w.winner !== undefined ||
+    w.depths?.party
+  )
     return null;
   return (
     <>
+      {armies(p).map((a) => (
+        <RearmPanel key={a.id} w={w} company={a.id} edit={edit} />
+      ))}
       {armies(p).map((a) => {
         const ready = rallyOrder(w, 0, a.id),
           o = rallyOptions(w, 0, a.id);

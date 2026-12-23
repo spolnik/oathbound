@@ -1,5 +1,6 @@
 // Compare four opening strategies on identical maps and random streams.
 // Use normal game rules, including losses, fog, available funds and rival turns.
+import { recordClash, recoveryTrace } from "./field-recovery.mjs";
 import { createServer } from "vite";
 const v = await createServer({
   configFile: false,
@@ -70,6 +71,7 @@ function trial(seed, veteran, strategy) {
     c = w.road,
     o = w.opening;
   const stats = {
+    ...recoveryTrace(),
     seed,
     strategy,
     veteran,
@@ -333,6 +335,7 @@ function trial(seed, veteran, strategy) {
       }
       if (q.type === "field") stats.contact ??= day;
       if (q.attacker === 1) stats.invasion ??= day;
+      recordClash(stats, w, q, f);
       world.finishBattle(w, f);
     }
     decisions();
