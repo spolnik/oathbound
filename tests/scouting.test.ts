@@ -178,3 +178,27 @@ for (const s of [0, 1] as const) {
     },
   );
 }
+
+import { marchRisk, scoutReach } from "../src/kingdom/exposure";
+
+it("Classic forecasts a visible interception without spending movement or exposing an ambush", () => {
+  const w = startWorld(0);
+  const [player, rival] = w.sides;
+  rival.position = 2273;
+  rival.save.xp.fill(10000);
+  const before = structuredClone(w);
+  const nav = navigation(w, 0);
+  const reach = scoutReach(w, 0, nav);
+  const risk = marchRisk(w, nav, reach, nav.plan(9));
+  expect(risk?.threat.report.risk).toBe("Outmatched");
+  expect(avoidClash(w, 0, rival.position)).toBe(true);
+  expect(risk?.shorter).toBeDefined();
+  const shorter = nav.plan(risk!.shorter!)!;
+  expect(shorter.cost).toBeLessThan(nav.plan(9)!.cost);
+  expect(marchRisk(w, nav, reach, shorter)).toBeUndefined();
+  expect(left(player)).toBe(left(before.sides[0]));
+  expect(w.pending).toBeUndefined();
+  rival.ambushes = [0];
+  expect(scoutReach(w, 0, navigation(w, 0))).toEqual([]);
+  expect(scoutClash(w, 0, rival.position)).toBeUndefined();
+});

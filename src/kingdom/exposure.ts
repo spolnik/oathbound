@@ -1,3 +1,4 @@
+import { classicWar } from "./wonders";
 import { planAt } from "./countermarch";
 import { allowance, armies } from "./armies";
 import { hostile } from "./diplomacy";
@@ -15,7 +16,7 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
   const opponent = w.sides[enemy],
     b = nav.board;
   if (
-    !w.grand ||
+    (!w.grand && !classicWar(w)) ||
     w.pending ||
     w.winner !== undefined ||
     !hostile(w, side, enemy)

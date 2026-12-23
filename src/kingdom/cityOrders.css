@@ -197,8 +197,7 @@
 }
 .valleyMap[data-planning] .valleyPin,
 .valleyMap[data-planning] .mapStatus,
-.valleyMap[data-planning] .rideMeter,
-.valleyMap[data-planning] .valleyRisk {
+.valleyMap[data-planning] .rideMeter {
   display: none;
 }
 @container (max-width:820px) {

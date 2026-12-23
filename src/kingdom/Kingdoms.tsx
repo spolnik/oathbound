@@ -161,7 +161,7 @@ import { laborCost, hireBuilders } from "./world";
 import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
 import { WonderClock } from "./WonderPanel";
-import { wonderOf } from "./wonders";
+import { classicWar, wonderOf } from "./wonders";
 import { OrderHall } from "./OrderHall";
 import { RealmCouncil } from "./RealmCouncil";
 import { houses, readSociety } from "./economy";
@@ -2006,9 +2006,13 @@ function Scouting({
                 ? "Rest the wounded or send a fresh company."
                 : report.ours.gear < report.theirs.gear
                   ? "Use Prepare company to fill empty slots before attacking."
-                  : "Bring a second company within seven tiles for support."
+                  : classicWar(w)
+                    ? "Train at a nearby camp or take a safer road."
+                    : "Bring a second company within seven tiles for support."
               : "Skills, formation and nearby allies can turn the fight."}{" "}
-        The winner takes all equipped gear.
+        {classicWar(w)
+          ? "Win to take their equipped gear. Your knights keep theirs on defeat."
+          : "The winner takes all equipped gear."}
       </p>
       {(rematch || report.plan || report.risk === "Outmatched") && (
         <Pursuit w={w} at={at} focus={lead} alternatives />

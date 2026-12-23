@@ -1,3 +1,4 @@
+import { InterceptionRisk } from "./InterceptionRisk";
 import { wonderCut } from "./wonders";
 import { crises, activeCrisis, estateChange } from "./crises";
 import { lostBanner, banners } from "./lostBanners";
@@ -359,6 +360,7 @@ export function Atlas({
       ? risk
       : undefined;
   const contact = review && scoutClash(w, 0, selected);
+  const opponent = reach.find((r) => r.a.position === selected)?.report;
   const p = player.position,
     enemy = rival.position;
   const box = useRef<HTMLDivElement>(null),
@@ -1777,46 +1779,14 @@ export function Atlas({
         data-exposed={watch && !locked && !contact ? true : undefined}
       >
         {watch && !locked && !contact && (
-          <div
-            className="marchExposure"
-            role="status"
-            aria-label="Interception risk"
-          >
-            <button
-              title="Inspect rival company"
-              onClick={() => {
-                const at = watch.threat.a.position;
-                select(at);
-                focus(at);
-              }}
-            >
-              <Swords size={16} />{" "}
-              {watch.threat.report.risk === "Outmatched"
-                ? "Outmatched by"
-                : watch.threat.report.risk === "Advantage"
-                  ? "Advantage over"
-                  : "Even match with"}{" "}
-              {names[watch.threat.a.team[0]]}
-            </button>
-            <span>
-              {watch.threat.report.plan
-                ? (watch.threat.report.plan.victor === 1 ? "Your" : "Rival") +
-                  " countermarch if intercepted"
-                : watch.at === p
-                  ? "Rival may reach you next turn"
-                  : "Rival may reach today’s stop"}
-            </span>
-            {watch.shorter !== undefined && (
-              <button
-                onClick={() => {
-                  select(watch.shorter!);
-                  focus(watch.shorter!);
-                }}
-              >
-                Preview shorter ride
-              </button>
-            )}
-          </div>
+          <InterceptionRisk
+            watch={watch}
+            position={p}
+            preview={(id) => {
+              select(id);
+              focus(id);
+            }}
+          />
         )}
         {journey ? (
           <>
@@ -1835,6 +1805,12 @@ export function Atlas({
           <span>{locked}</span>
         ) : selected !== p && path ? (
           <>
+            {opponent && (
+              <span className="matchForecast" data-risk={opponent.risk}>
+                <Swords size={14} />
+                {opponent.risk}
+              </span>
+            )}
             <span className="dayRoute">
               {tunnelTravel
                 ? "Underkeep · "

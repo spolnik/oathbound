@@ -1453,7 +1453,7 @@ export function scoutClash(w: World, s: Side, at: number, ground = at) {
   const d = other(s),
     enemy = companyAt(w.sides[d], at);
   if (
-    (!w.grand && !w.mandate) ||
+    (!w.grand && !w.mandate && !classicWar(w)) ||
     !enemy ||
     hidden(w.sides[d], enemy.id) ||
     !observed(w, s, at) ||
@@ -1986,14 +1986,15 @@ export function march(
   revealArmy(p);
   if (s === 1 && engageGuard(w, nav, p.position, trace)) return true;
   const budget = left(p);
-  const ahead = w.grand
-    ? route.steps.find(
-        (id) =>
-          companyAt(w.sides[other(s)], id) &&
-          !observed(w, s, id) &&
-          encounterAt(w, s, id) === "field",
-      )
-    : undefined;
+  const ahead =
+    w.grand || classicWar(w)
+      ? route.steps.find(
+          (id) =>
+            companyAt(w.sides[other(s)], id) &&
+            !observed(w, s, id) &&
+            encounterAt(w, s, id) === "field",
+        )
+      : undefined;
   p.moves = (budget - route.spent) / stride;
   let walked = 0;
   for (const i of route.steps) {
@@ -3392,6 +3393,18 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (w.map[at]?.owner === 0 && activeId(p) !== 0) return 21;
     return 0;
   };
+  // A first clear unlocks repeat hunts without spending movement. A company
+  // trailing the battle quota pace can catch up without taking a long detour.
+  const seekGear =
+    classic &&
+    !pressing &&
+    !w.wonder &&
+    p.wins < w.day - 1 &&
+    p.wins < siegeWins(w, 1) &&
+    !gearSites(w, 1).length &&
+    p.save.gear.filter((g) => g.owner !== null && p.save.team.includes(g.owner))
+      .length <
+      3 * p.save.team.length;
   const candidates = [...pathsTo]
     .filter(
       ([at, path]) =>
@@ -3433,6 +3446,8 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
       // A town seal is little help if the army has no battle experience.
       // Favor an attainable fight this turn while still short of the siege quota.
       const closeFight = skirmish && nav.dist[nav.board.at(at)] <= left(p);
+      const firstHunt =
+        seekGear && closeFight && !tough && (v.kind === "D" || v.kind === "F");
       const training = closeFight
         ? p.wins < siegeWins(w, 1) && p.wins <= w.sides[0].wins && !tough
           ? 65
@@ -3454,6 +3469,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
                   ? 28
                   : 3
             : (goal ? 38 : 0) +
+              (firstHunt ? 32 : 0) +
               (unclaimed ? 14 : 0) +
               (v.owner === 0 ? 8 : 0) +
               (type ? 10 : 0) +
@@ -3486,6 +3502,12 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     .sort((a, b) => b.value - a.value);
   if (
     reachRisk.length &&
+    // An immediate siege takes precedence over detouring around a field army.
+    !(
+      pressing &&
+      candidates[0]?.at === home[0] &&
+      nav.plan(home[0])?.days === 0
+    ) &&
     !w.wonder &&
     !challenge &&
     !relief &&

@@ -20,8 +20,7 @@
   pointer-events: none;
   box-shadow: inset 0 0 9cqw #08131d9e;
 }
-.valleyWindow .valleyPin,
-.valleyRisk {
+.valleyWindow .valleyPin {
   position: absolute;
   top: 0;
   left: 0;
@@ -44,8 +43,7 @@
   background: #0b283ef2;
   border-color: #82c3ec;
 }
-.valleyWindow .valleyPin[data-owner="1"],
-.valleyRisk {
+.valleyWindow .valleyPin[data-owner="1"] {
   color: #ffe7c0;
   background: #451810f2;
   border-color: #ec8663;
@@ -71,10 +69,6 @@
 .valleyMap[data-travel] .surveyTools {
   pointer-events: none;
   opacity: 0.5;
-}
-.valleyRisk {
-  top: 64px;
-  left: 18px;
 }
 .valleyMap .mapStatus {
   flex-wrap: wrap;
@@ -103,12 +97,6 @@
 .valleyMap .surveyTools {
   max-height: calc(100% - 88px);
   overflow-y: auto;
-}
-@container (max-width:600px) {
-  .valleyMap .valleyRisk {
-    top: 89px;
-    left: 10px;
-  }
 }
 
 .valleyWindow .valleyPin span {

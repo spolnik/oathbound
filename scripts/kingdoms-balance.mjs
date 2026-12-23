@@ -4,7 +4,7 @@ import { createServer } from "vite";
 const server = await createServer({
   configFile: false,
   optimizeDeps: { noDiscovery: true },
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   appType: "custom",
 });
 const original = Math.random;
@@ -13,28 +13,58 @@ try {
   const { campaign } = await server.ssrLoadModule("/src/kingdom/realms.ts");
   const { negotiate } = await server.ssrLoadModule("/src/kingdom/diplomacy.ts");
   const { randomFor } = await server.ssrLoadModule("/src/kingdom/land.ts");
+  const { scoutReach, exposedApproach } = await server.ssrLoadModule(
+    "/src/kingdom/exposure.ts",
+  );
+  const option = (key) =>
+    process.argv
+      .find((arg) => arg.startsWith("--" + key + "="))
+      ?.slice(key.length + 3);
+  const seed = option("map-seed") ?? "";
+  const rolls = Number(option("roll-seed") ?? 8112);
+  if (!Number.isSafeInteger(rolls)) throw Error("Use an integer --roll-seed");
+  const cautious = process.argv.includes("--cautious");
+  const meetings = new WeakMap();
   function fight(w, finals) {
     while (w.pending) {
       if (w.pending.type === "last") finals[w.pending.attacker]++;
       const f = world.makeBattle(w, w.pending);
       while (f.turn) f.advance();
+      // In field battles the western company occupies the friendly slots
+      // whichever side initiated. Record gear before the spoils transfer.
+      if (w.pending.type === "field" && !meetings.has(w)) {
+        const [west, east] = w.sides.map(
+          ({ save }) =>
+            save.gear.filter(
+              (g) => g.owner !== null && save.team.includes(g.owner),
+            ).length,
+        );
+        meetings.set(w, { day: w.day, won: f.won ? 0 : 1, west, east });
+      }
       world.finishBattle(w, f);
     }
   }
   function advance(w, finals) {
     const p = w.sides[0];
     const routes = world.navigation(w, 0);
+    const reach = cautious ? scoutReach(w, 0, routes) : [];
     let best = -Infinity,
       target;
-    for (const [at, path] of world.paths(w, 0)) {
+    for (const [at, path] of world.paths(w, 0, routes)) {
       if (!path.length) continue;
       const v = w.map[at],
-        kind = world.encounterAt(w, 0, at);
+        kind = world.encounterAt(w, 0, at, cautious);
       const goal =
         v?.kind === campaign[w.chapter].aim &&
         v.next <= w.day &&
         !p.seals.includes(at);
+      const unsafe =
+        cautious &&
+        kind !== "gate" &&
+        (world.scoutClash(w, 0, at)?.risk === "Outmatched" ||
+          exposedApproach(routes, reach, 0, at));
       const priority =
+        (unsafe ? -100 : 0) +
         (kind === "gate" ? 500 : 0) +
         (world.ready(w, 0) ? (at % 9) * 13 : 0) +
         (goal ? 33 : 0) +
@@ -68,7 +98,7 @@ try {
       false,
       false,
       house,
-      count > 2 ? "Forest" + trial : "",
+      seed || (count > 2 ? "Forest" + trial : ""),
       count,
       false,
       undefined,
@@ -97,6 +127,7 @@ try {
       if (day === 10) tenth = w.sides.slice(0, 2).map((p) => p.wins);
     }
     return {
+      first: meetings.get(w),
       ready,
       finals,
       tenth,
@@ -124,7 +155,7 @@ try {
           ? campaign.keys()
           : [(i + j) % campaign.length]) {
           Math.random = randomFor(
-            8112 + chapter * 61 + Math.min(i, j) * 7 + Math.max(i, j),
+            rolls + chapter * 61 + Math.min(i, j) * 7 + Math.max(i, j),
           );
           const game = run(chapter, 2, 0, house, other);
           rows.push({ house, other, chapter, ...game });
@@ -169,6 +200,7 @@ try {
     });
     console.log("Classic Normal · 90 days maximum · " + rows.length + " wars");
     console.log("Player marches per day:", actions);
+    console.log({ map: seed || "default", rolls, cautious });
     console.table(report);
     console.log(
       "Player victories",
@@ -197,6 +229,29 @@ try {
           median: days[Math.floor(days.length / 2)],
           latest: days.at(-1),
         };
+      }),
+    );
+    console.table(
+      campaign.flatMap(({ homeland }, chapter) => {
+        const sample = rows.filter((g) => g.chapter === chapter && g.first);
+        if (!sample.length) return [];
+        const mean = (key) =>
+          Number(
+            (
+              sample.reduce((n, g) => n + g.first[key], 0) / sample.length
+            ).toFixed(1),
+          );
+        return [
+          {
+            homeland,
+            firstClashes: sample.length,
+            westWonFirst: sample.filter((g) => g.first.won === 0).length,
+            sameWinner: sample.filter((g) => g.first.won === g.won).length,
+            meanDay: mean("day"),
+            westGear: mean("west"),
+            eastGear: mean("east"),
+          },
+        ];
       }),
     );
     if (process.argv.includes("--wars")) {

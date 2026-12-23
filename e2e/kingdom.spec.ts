@@ -6163,3 +6163,48 @@ test("3D guide previews the tower and council without spending MP", async ({
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const valley of [false, true]) {
+  test(
+    "Classic scouts preview a shorter ride in " + (valley ? "3D" : "the atlas"),
+    async ({ page }) => {
+      const w = startWorld(0),
+        book = emptyBook();
+      w.sides[1].position = 2273;
+      w.sides[1].save.xp.fill(10000);
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      if (valley) {
+        await button(page, "Explore in 3D").click();
+        await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+          "data-valley",
+          "ready",
+          { timeout: 13000 },
+        );
+      }
+      const target = page
+        .locator(
+          valley
+            ? 'button.valleyPin[data-valley-pin="9"]'
+            : '.mapPlace[data-site="9"]',
+        )
+        .first();
+      await target.press("Enter");
+      const warning = page.getByLabel("Interception risk");
+      await expect(warning).toContainText("Outmatched");
+      await button(page, "Preview shorter ride").click();
+      await expect(warning).toHaveCount(0);
+      await expect(button(page, /Lead army 1/)).toContainText("250 MP");
+      await target.press("Enter");
+      await warning.getByTitle("Inspect rival company").click();
+      await expect(page.getByLabel("Scouting report")).toContainText(
+        "Outmatched",
+      );
+      await expect(page.locator(".mapStatus .matchForecast")).toContainText(
+        "Outmatched",
+      );
+    },
+  );
+}

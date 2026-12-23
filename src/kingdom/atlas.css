@@ -785,7 +785,20 @@
     padding: 6px;
   }
 }
-.atlas .mapStatus[data-exposed] {
+.mapStatus .matchForecast {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffe19b;
+  font-weight: 600;
+}
+.mapStatus .matchForecast[data-risk="Outmatched"] {
+  color: #ffa18d;
+}
+.mapStatus .matchForecast[data-risk="Advantage"] {
+  color: #9ceac4;
+}
+:is(.atlas, .valleyMap) .mapStatus[data-exposed] {
   border-color: #d39767;
   flex-wrap: wrap;
   justify-content: center;
@@ -819,7 +832,7 @@
   filter: drop-shadow(0 3px 4px #000b);
 }
 @container (max-width:760px) {
-  .atlas .mapStatus[data-exposed] {
+  :is(.atlas, .valleyMap) .mapStatus[data-exposed] {
     max-width: 96%;
     padding: 7px;
     gap: 6px;

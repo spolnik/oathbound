@@ -34,6 +34,7 @@ import { navigation, locationName, observed } from "./world";
 import { pickDestination, type MapProps } from "./Atlas";
 import { coordinate, valleyGround } from "./valleyGround";
 import type { valleyScene, Vista } from "./valleyScene";
+import { InterceptionRisk } from "./InterceptionRisk";
 import { marchRisk, scoutReach } from "./exposure";
 import { names } from "../game";
 import "./valleyMap.css";
@@ -75,6 +76,14 @@ export function ValleyMap(
   const path = useMemo(() => nav.plan(selected), [nav, selected]);
   const reach = useMemo(() => scoutReach(w, 0, nav), [w, nav]);
   const risk = marchRisk(w, nav, reach, path);
+  const opponent = reach.find((r) => r.a.position === selected)?.report;
+  const watch =
+    !journey &&
+    !review &&
+    !planning &&
+    (selected === at || !!path?.today.length)
+      ? risk
+      : undefined;
   const lastCargo = useRef<CargoSnapshot | undefined>(undefined);
   const [playing, play] = useState(
     () =>
@@ -513,7 +522,24 @@ export function ValleyMap(
           <RotateCw />
         </button>
       </div>
-      <div className="mapStatus" aria-live="polite">
+      <div
+        className="mapStatus"
+        aria-live="polite"
+        data-exposed={watch ? true : undefined}
+      >
+        {watch && (
+          <InterceptionRisk
+            watch={watch}
+            position={at}
+            preview={(id) => focus(id)}
+          />
+        )}
+        {!journey && opponent && (
+          <span className="matchForecast" data-risk={opponent.risk}>
+            <Swords size={14} />
+            {opponent.risk}
+          </span>
+        )}
         {journey ? (
           journey.side ? (
             "Rival marching"
@@ -527,7 +553,7 @@ export function ValleyMap(
         ) : (
           <>
             {selected === at ? (
-              <span>Drag to pan · Select a destination</span>
+              !watch && <span>Drag to pan · Select a destination</span>
             ) : (
               <>
                 <span>
@@ -610,14 +636,6 @@ export function ValleyMap(
           </>
         )}
       </div>
-      {risk && !journey && (
-        <button
-          className="valleyRisk"
-          onClick={() => focus(risk.threat.a.position)}
-        >
-          Interception risk · {names[risk.threat.a.team[0]]}
-        </button>
-      )}
     </div>
   );
 }
