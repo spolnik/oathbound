@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { DistrictChoice } from "./DistrictChoice";
 import { academyId } from "./academy";
+import { repairHint } from "./capitalRepairs";
 import { capitalPlots, keepPlot } from "./capital";
 import { cityOrder, type CityPlan, type PlanChange } from "./cityPlan";
 import { build, hireBuilders, laborCost, type World } from "./world";
@@ -52,13 +53,15 @@ export function CityPins({ w, plan, change }: Planning) {
       {[...capitalPlots(w), keepPlot(w)].map((lot) => {
         const title = lot.id === keepId ? tierNames[lot.level] : lot.name;
         const Icon = icons[lot.id];
-        const state = lot.active
-          ? "work"
-          : canBuild(w.sides[0], lot.id)
-            ? "ready"
-            : lot.complete
-              ? "built"
-              : "vacant";
+        const state = lot.repair
+          ? "repair"
+          : lot.active
+            ? "work"
+            : canBuild(w.sides[0], lot.id)
+              ? "ready"
+              : lot.complete
+                ? "built"
+                : "vacant";
         return (
           <button
             key={lot.id}
@@ -68,12 +71,14 @@ export function CityPins({ w, plan, change }: Planning) {
             data-status={state}
             aria-label={"Inspect plot · " + title}
             aria-pressed={lot.id === plan.id}
-            title={title}
+            title={lot.repair ? title + " · " + repairHint(lot.repair) : title}
             onClick={() => change({ id: lot.id, close: true })}
           >
             <Icon size={15} />
             <span>{title}</span>
-            {lot.active ? (
+            {lot.repair ? (
+              <b>⚒ {lot.repair}d</b>
+            ) : lot.active ? (
               <b>{lot.days}d</b>
             ) : state === "ready" ? (
               <Plus size={12} />
@@ -159,6 +164,9 @@ export function CityOrders({
         />
       )}
       <div className="cityBenefits">
+        {!!lot.repair && (
+          <span className="siegeStatus">{repairHint(lot.repair)}</span>
+        )}
         {!keep && lot.complete && lot.available && (
           <span>
             Tier {tiers[lot.level]} · {buildingBenefit(id, lot.level)}

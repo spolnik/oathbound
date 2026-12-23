@@ -1,3 +1,4 @@
+import { repairDays, repairHint } from "./capitalRepairs";
 import { SceneLoading } from "../SceneLoading";
 import { CapitalPainting } from "./CapitalPainting";
 import { DistrictChoice } from "./DistrictChoice";
@@ -59,6 +60,7 @@ export function CastleView({
   const target = plots[selected];
   const extra = target && regionalBenefit(w, target.id, target.target);
   const lord = w.sides[0];
+  const gateDays = repairDays(lord, w.day, keepId);
   const missing =
     target?.available && !target.active ? shortfalls(w, target) : [];
   const ghost = preview && target?.available && !target.active ? selected : -1;
@@ -187,28 +189,50 @@ export function CastleView({
         />
       )}
       {!ready && <SceneLoading chapter={w.chapter} castle />}
+      {!!gateDays && selected === -1 && (
+        <span className="gateRecovery">Keep gate · Repairs {gateDays}d</span>
+      )}
       <div className="plotTags" ref={tags} hidden={!ready}>
         {plots.map((p) => (
           <button
             key={p.id}
             data-plot={p.id}
-            data-state={p.active ? "building" : p.complete ? "built" : "empty"}
-            hidden={selected !== -1 || (!plans && !p.active && p.complete)}
-            title={p.name}
-            aria-label={p.active ? p.name + " · " + p.days + "d" : p.name}
-            className={plans || p.active ? "" : "plotPin"}
+            data-state={
+              p.repair
+                ? "repair"
+                : p.active
+                  ? "building"
+                  : p.complete
+                    ? "built"
+                    : "empty"
+            }
+            hidden={
+              selected !== -1 ||
+              (!plans && !p.active && !p.repair && p.complete)
+            }
+            title={p.repair ? repairHint(p.repair) : p.name}
+            aria-label={
+              p.repair
+                ? p.name + " · Repairs " + p.repair + "d"
+                : p.active
+                  ? p.name + " · " + p.days + "d"
+                  : p.name
+            }
+            className={plans || p.active || p.repair ? "" : "plotPin"}
             data-affordable={canBuild(lord, p.id)}
             onClick={() => focus(p.id)}
           >
-            {p.active ? (
+            {p.active || p.repair ? (
               <Hammer size={15} />
             ) : p.complete ? (
               "✓"
             ) : (
               <Plus size={14} />
             )}{" "}
-            {(plans || p.active) && p.name}
-            {p.active && " · " + p.days + "d"}
+            {(plans || p.active || !!p.repair) && p.name}
+            {p.repair
+              ? " · " + p.repair + "d"
+              : p.active && " · " + p.days + "d"}
           </button>
         ))}
       </div>
@@ -285,6 +309,9 @@ export function CastleView({
                   : "Vacant plot"}
             </small>
             <h3>{target.name}</h3>
+            {!!target.repair && (
+              <span className="siegeStatus">{repairHint(target.repair)}</span>
+            )}
             {target.complete && target.available && (
               <span className="currentGain">
                 Tier {tiers[target.level]} ·{" "}

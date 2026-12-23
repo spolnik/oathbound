@@ -71,7 +71,8 @@ try {
     requestAnimationFrame(tick);
   }, preset);
   const town = process.argv.includes("--town");
-  const epic = process.argv.includes("--epic");
+  const repairs = process.argv.includes("--repairs");
+  const epic = repairs || process.argv.includes("--epic");
   const direct = process.argv.includes("--direct");
   if (direct && !epic) throw Error("--direct requires --epic");
   if (town && epic) throw Error("Choose one valley scenario");
@@ -84,25 +85,38 @@ try {
     // Playwright launches a fresh browser profile. Use the same town and
     // calendar for all four samples so weather and neighbours stay fixed.
     await page.getByRole("button", { name: "Kingdoms", exact: true }).waitFor();
-    await page.evaluate(async (epic) => {
-      const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
-      const { emptyBook } = await import("/src/kingdom/world.ts");
-      const { writeKingdoms } = await import("/src/storage.ts");
-      const book = emptyBook(),
-        w = epic
-          ? newCampaign(0, "epic", false, "Irongate", "story")
-          : newCampaign(0, "grand", false, "Gatehouse");
-      w.seenScenes = [0, 1, 2];
-      if (epic) w.sides[0].seen = w.map.map((_, i) => i);
-      else {
-        w.sides[0].seen.push(15);
-        w.map[15].owner = 0;
-        w.day = 3;
-      }
-      book.games[0] = w;
-      book.last = 0;
-      await writeKingdoms(book);
-    }, epic);
+    await page.evaluate(
+      async ({ epic, repairs }) => {
+        const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
+        const { emptyBook } = await import("/src/kingdom/world.ts");
+        const { writeKingdoms } = await import("/src/storage.ts");
+        const book = emptyBook(),
+          w = epic
+            ? newCampaign(0, "epic", false, "Irongate", "story")
+            : newCampaign(0, "grand", false, "Gatehouse");
+        w.seenScenes = [0, 1, 2];
+        if (epic) w.sides[0].seen = w.map.map((_, i) => i);
+        else {
+          w.sides[0].seen.push(15);
+          w.map[15].owner = 0;
+          w.day = 3;
+        }
+        if (repairs) {
+          const { repairCapital } =
+            await import("/src/kingdom/capitalRepairs.ts");
+          w.sides[0].built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+          w.sides[0].castleTier = 3;
+          w.sides[0].upgrades = { 6: 3, 8: 2 };
+          repairCapital(w, 0);
+          Object.assign(w.map[15], { owner: 0, repairsUntil: 3 });
+          Object.assign(w.map[28], { owner: 0, repairsUntil: 2 });
+        }
+        book.games[0] = w;
+        book.last = 0;
+        await writeKingdoms(book);
+      },
+      { epic, repairs },
+    );
     if (direct)
       await page.evaluate(() =>
         localStorage.setItem("oathbound.campaignView", "valley"),
@@ -194,7 +208,28 @@ try {
     };
   }
   const rows = [];
-  if (epic) {
+  if (repairs) {
+    for (const [index, stage] of [
+      "Ruins",
+      "Scaffolding",
+      "Restored",
+    ].entries()) {
+      if (index) await click("End turn");
+      const state =
+        index === 2
+          ? ":not([data-repair])"
+          : '[data-repair="' + (2 - index) + '"]';
+      await page
+        .locator('.valleyPin[data-kind="C"][data-owner="0"]' + state)
+        .first()
+        .waitFor({ state: "attached", timeout: 18000 });
+      await canvas.waitFor();
+      await click("Find home castle");
+      const result = await sample(stage);
+      if (!result.frames) throw Error("No valley frames during " + stage);
+      rows.push(result);
+    }
+  } else if (epic) {
     rows.push(await sample("Epic river"));
     await page.getByRole("button", { name: /Diplomacy · 6/ }).click();
     await page.locator(".embassies .keepTerms").first().waitFor();

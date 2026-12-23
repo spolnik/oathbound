@@ -31,7 +31,9 @@ export function capitalDistrict(
   function update(lots: Plot[], show = -1) {
     for (const lot of lots) {
       const preview = show === lot.id && !lot.active && lot.available;
-      const p = preview ? { ...lot, level: lot.target, complete: true } : lot;
+      const p = preview
+        ? { ...lot, level: lot.target, complete: true, repair: 0 as const }
+        : lot;
       const old = sites.get(p.id);
       const stage = p.active
         ? p.level * 2 + 1 + p.progress
@@ -42,6 +44,7 @@ export function capitalDistrict(
         old &&
         old.stage === stage &&
         old.preview === preview &&
+        old.plot.repair === p.repair &&
         old.plot.district === p.district
       )
         continue;
@@ -59,15 +62,25 @@ export function capitalDistrict(
       if (!p.complete && !p.active) continue;
       const root = joint(scene, p.x, 0, p.z),
         motions: Animation[] = [];
-      root.name = p.name + (p.active ? " worksite" : "");
+      root.name =
+        p.name +
+        (p.repair === 2
+          ? " ruins"
+          : p.repair === 1
+            ? " repairs"
+            : p.active
+              ? " worksite"
+              : "");
       if (p.id === keepId) {
-        keep(root, city, wall, motions, p.level);
+        keep(root, city, wall, motions, p.level, p.repair);
         skyline(root, house, motions, city);
       } else if (p.complete) buildPlot(root, p, city, wall, motions);
-      if (p.active) {
+      if (p.active || p.repair === 1) {
         const scaffold =
-          p.id === keepId ? joint(root, -1.7, 0.1, -0.67) : joint(root);
-        worksite(scaffold, p, motions);
+          p.id === keepId
+            ? joint(root, p.repair ? 1.7 : -1.7, 0.1, -0.67)
+            : joint(root);
+        worksite(scaffold, p.active ? p : { ...p, progress: 0.5 }, motions);
       }
       if (preview) blueprint(root);
       else foundation(root, p.id);

@@ -796,6 +796,68 @@ export function landmarks(parent: T.Group, v: ValleyGround, nav: Chart) {
     if (kind === "C") {
       for (const a of [-1, 1])
         for (const d of [-1, 1]) {
+          if (a === 1 && d === 1 && placeInfo.wallRepair) {
+            const framing = placeInfo.wallRepair === 1;
+            for (let i = 0; i < 7; i++) {
+              place(
+                "block",
+                x + 0.42 + i * 0.15,
+                y + 0.05,
+                z + 1.23 + 0.086 * Math.sin(i),
+                0.17,
+                framing ? 0.34 : 0.14,
+                0.22,
+                framing ? stone : 0x49332e,
+                i * 0.38,
+              );
+              place(
+                "block",
+                x + 1.27,
+                y + 0.06,
+                z + 0.16 * i,
+                0.18,
+                0.31,
+                0.16,
+                0x806a56,
+              );
+            }
+            if (framing) {
+              for (const post of [0.43, 0.86, 1.29])
+                place(
+                  "block",
+                  x + post,
+                  y + 0.4,
+                  z + 1.33,
+                  0.06,
+                  0.8,
+                  0.06,
+                  0x62381d,
+                );
+              for (const rail of [0.36, 0.69])
+                place(
+                  "block",
+                  x + 0.86,
+                  y + rail,
+                  z + 1.33,
+                  1.03,
+                  0.064,
+                  0.12,
+                  0xdb9947,
+                );
+            } else
+              place(
+                "block",
+                x + 1.19,
+                y + 0.15,
+                z + 1.21,
+                0.43,
+                0.31,
+                0.44,
+                0x44332f,
+                0.45,
+              );
+            continue;
+          }
           tower(x + a * 1.27, z + d * 1.23, 0.57, 0.34);
           place(
             "block",

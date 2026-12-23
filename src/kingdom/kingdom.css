@@ -912,6 +912,29 @@
   box-shadow: 0 0 18px #ffa52ba6;
   z-index: 2;
 }
+.gateRecovery,
+.plotTags button[data-state="repair"],
+.valleyWindow .cityPin[data-status="repair"] {
+  border: 1px solid #fe995a;
+  color: #ffdfb4;
+  background: #482117f5;
+  box-shadow: 0 2px 12px #310e05a8;
+}
+.gateRecovery {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  left: 10px;
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.cityOrders .cityBenefits .siegeStatus,
+.plotInfo .plotDetails .siegeStatus {
+  color: #ffc088;
+  font-size: 13px;
+}
 .plotTags button:hover {
   background: #71501f;
 }

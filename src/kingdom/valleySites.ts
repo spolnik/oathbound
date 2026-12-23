@@ -4,6 +4,8 @@ import { names } from "../game";
 import { halls } from "../modes";
 import { hallIndex } from "./land";
 import { localYield } from "./supply";
+import { keepId } from "./buildingLevel";
+import { repairDays, repairReport } from "./capitalRepairs";
 import { home, sites, campaign, production } from "./realms";
 import type { World, navigation } from "./world";
 import { roadBadge, ferryFare, ferryStatus } from "./ironhold";
@@ -66,6 +68,7 @@ export const dedications = [
   "Each household brought one coal to the square. By nightfall every hearth in town was burning again.",
 ];
 export type Sight = {
+  wallRepair?: number;
   town?: { hall: boolean; memorial: (typeof memorials)[number] };
   wonder?: { house: House; stage: number; fort: boolean };
   id: number;
@@ -321,6 +324,21 @@ export function valleySites(
           " ore",
       );
       info.urgent = true;
+    }
+    if (
+      kind === "C" &&
+      (id === home[0] || (id === home[1] && lit?.[b.at(id)]))
+    ) {
+      const lord = w.sides[id === home[0] ? 0 : 1];
+      const report = repairReport(lord, w.day);
+      if (report) {
+        notes.unshift(report);
+        info.wallRepair = Math.max(
+          repairDays(lord, w.day, 6),
+          repairDays(lord, w.day, keepId),
+        );
+        info.urgent = true;
+      }
     }
     if (id === home[0] && p.work) {
       notes.unshift("Building · " + (p.work.ready - w.day) + "d left");

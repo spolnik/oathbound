@@ -731,6 +731,13 @@ export function valleyScene(
   }
   frame = requestAnimationFrame(draw);
   return {
+    // The memorial tour steps through the siege without moving the camera,
+    // reloading the city kit or advancing a live campaign.
+    previewRepairs(day: number) {
+      const shown = { ...w, day };
+      district.update([...capitalPlots(shown), keepPlot(shown)]);
+      invalidate();
+    },
     manage(plan: Parameters<typeof survey.set>[0]) {
       invalidate();
       survey.set(plan);

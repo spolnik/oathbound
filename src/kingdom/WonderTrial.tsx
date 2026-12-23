@@ -6,7 +6,9 @@ import type { World } from "./world";
 
 export default function WonderTrial({ leave }: { leave: () => void }) {
   const [game, play] = useState<{ w: World; builder: TrialBuilder }>();
-  const [towns, visit] = useState(() => location.hash === "#memorials");
+  const [towns, visit] = useState(() =>
+    ["#memorials", "#repairs"].includes(location.hash),
+  );
   function switchTour(toTowns: boolean) {
     history.replaceState(
       null,

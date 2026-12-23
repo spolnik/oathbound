@@ -1,3 +1,4 @@
+import { repairCapital } from "./capitalRepairs";
 import { omenFor } from "../hunt";
 import type { Path as DistrictPath } from "./traditions";
 import { academies, academyId, commissionDistrict } from "./academy";
@@ -314,6 +315,7 @@ import {
   resolveFrontier,
 } from "./frontier";
 export type Lord = {
+  repairUntil?: Partial<Record<number, number>>;
   drillDay?: number;
   drilledCompany?: number;
   recalledWeek?: number;
@@ -2435,6 +2437,7 @@ function resolveBattle(
     );
   }
   if (!attackingWin && (type === "gate" || type === "last")) {
+    note(w, v.name + " · " + repairCapital(w, other(attacker)));
     crackKeep(w, other(attacker));
     if (w.road) {
       const repulses = (w.road.repulses ??= [0, 0]);

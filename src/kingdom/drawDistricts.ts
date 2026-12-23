@@ -26,6 +26,11 @@ export function drawDistricts(
   // Composite from the ridge to the outer gate.
   for (const id of [keepId, 4, 1, 0, 5, 2, 3, 8, 7, 6]) {
     const p = lots[id];
+    const battered = p.repair && ghost !== id;
+    if (battered) {
+      context.save();
+      context.filter = "sepia(0.75) brightness(0.57)";
+    }
     if (p.district && sheet.academy) {
       const [x, y] = centers[id];
       const level = ghost === id ? p.target : p.level;
@@ -47,7 +52,8 @@ export function drawDistricts(
       tile(id + "-" + p.target);
       context.globalAlpha = 1;
     } else if (p.complete) tile(id + "-" + p.level);
-    if (p.active) {
+    if (battered) context.restore();
+    if (p.active || (battered && p.repair === 1)) {
       const [px, py] = centers[id];
       tile(
         "work-" + (id === 6 || id === keepId ? id : 0),

@@ -525,12 +525,129 @@ class Mason {
   }
 }
 
+// Broken courses share the district's material batch. Only the hot ruins
+// need transparent smoke, which is gone when the carpenters arrive.
+function breach(
+  root: T.Group,
+  f: Forge,
+  animate: Animation[],
+  days: number,
+  x: number,
+  z: number,
+  wood: boolean,
+  hall = false,
+) {
+  const framing = days === 1;
+  const depth = hall ? 1.48 : 0.48;
+  const stone = wood ? 0x794329 : 0xa99982;
+  f.box(0x392c2a, x, 0.045, z, 2.34, 0.09, depth + 0.48);
+  for (const side of [-1, 1]) {
+    for (let i = -3; i <= 3; i++) {
+      const rows =
+        (framing ? 3 : 1) + Math.max(0, Math.abs(i) - 1) + (i === -3 ? 1 : 0);
+      if (hall && side === 1 && Math.abs(i) <= 1) continue;
+      for (let j = 0; j < rows; j++)
+        f.box(
+          (i + j) % 3 ? stone : 0x64493c,
+          x + i * 0.308 + (j % 2) * 0.041,
+          0.16 + j * 0.145,
+          z + side * (depth / 2 - 0.09),
+          0.296,
+          0.14,
+          0.198,
+        );
+    }
+    if (hall) {
+      f.box(0x47312b, x + side * 0.98, 0.41, z, 0.17, 0.75, depth);
+      f.rod(
+        0x372222,
+        [x + side * 0.94, 0.64, z - 0.4],
+        [x + side * 0.41, 1.1, z - 0.4],
+        0.074,
+      );
+    }
+  }
+  for (let i = 0; i < (framing ? 6 : 23); i++) {
+    const a = i * 2.39,
+      r = 0.36 + (i % 6) * 0.14;
+    f.box(
+      [0x55403a, stone, 0x92745d, 0x312726][i % 4],
+      x + Math.cos(a) * r,
+      0.14 + (i % 3) * 0.042,
+      z + 0.12 + Math.sin(a) * r * 0.75,
+      0.26,
+      0.16,
+      0.18,
+      a,
+      0.4,
+      0.21,
+    );
+  }
+  if (framing) return;
+  for (const s of [-1, 1])
+    f.box(
+      0x36211c,
+      x + 0.32 * s,
+      0.43,
+      z + depth * 0.49,
+      1.04,
+      0.093,
+      0.12,
+      0,
+      0,
+      s * 0.69,
+    );
+  // A ragged, soft edge reads against both dark roofs and pale masonry.
+  const soot = texture(128, (ctx) => {
+    for (let i = 0; i < 38; i++) {
+      const radius = 12 + ((i * 7) % 21),
+        offset = 8 + ((i * 13) % 26);
+      const a = 64 + offset * Math.cos(i * 2.39),
+        b = 64 + offset * Math.sin(i * 2.39);
+      const cloud = ctx.createRadialGradient(a, b, 0, a, b, radius);
+      cloud.addColorStop(0, i % 3 ? "#ebded19c" : "#6f606090");
+      cloud.addColorStop(1, "#e3dbd400");
+      ctx.fillStyle = cloud;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+  });
+  const ember = glow(root, haze(), 0xff6818, 1.9);
+  ember.position.set(x, 0.51, z + depth / 2);
+  animate.push((t) => {
+    ember.material.opacity = 0.81 + 0.17 * Math.sin(t * 7);
+    ember.scale.y = 1.86 + 0.38 * Math.sin(t * 9 + x);
+  });
+  for (let i = 0; i < 5; i++) {
+    const smoke = new T.Sprite(
+      new T.SpriteMaterial({
+        map: soot,
+        color: 0xbeb1ac,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    root.add(smoke);
+    animate.push((t) => {
+      const a = (t * 0.38 + i / 5) % 1;
+      smoke.position.set(
+        x + 1.16 * a * a + 0.12 * Math.sin(a * 7 + t),
+        0.41 + a * 2.85,
+        z + 0.12 * Math.sin(t + i),
+      );
+      smoke.scale.setScalar(0.83 + 1.46 * a);
+      smoke.material.rotation = i + 0.8 * a;
+      smoke.material.opacity = Math.min(1, a * 10) * (1 - a) * 0.86;
+    });
+  }
+}
+
 export function keep(
   root: T.Group,
   chapter: number,
   map: T.Texture,
   animate: Animation[],
   level: number,
+  repair = 0,
 ) {
   const m = new Mason(chapter, level),
     f = m.f;
@@ -573,6 +690,10 @@ export function keep(
       m.tower(side * 2.35, -4.43, 0.44, 3.64, 1.29);
       m.banner(side * 1.17, 2.46, -1.37);
     }
+    if (repair && side === 1) {
+      breach(root, f, animate, repair, 1.7, -0.53, level === 1);
+      continue;
+    }
     if (level >= 2) m.tower(2.2 * side, -0.84, 0.4, 1.89, 0.95);
     m.wall.box(m.stone, side * 1.65, 0.94, -0.66, 1.5, 1.1, 0.46);
     for (let i = 0; i < 5; i++)
@@ -609,13 +730,21 @@ export function keep(
 
 export function buildPlot(
   root: T.Group,
-  p: Pick<Plot, "id" | "level" | "district">,
+  p: Pick<Plot, "id" | "level" | "district"> & { repair?: number },
   chapter: number,
   map: T.Texture,
   animate: Animation[],
 ) {
   const m = new Mason(chapter, p.level),
     f = m.f;
+  if (p.repair && p.id !== 6) {
+    breach(root, f, animate, p.repair, 0, 0, p.level === 1, true);
+    f.mesh(
+      root,
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.87 }),
+    );
+    return;
+  }
   switch (p.id) {
     case 0: // Town hall, clock and open belfry
       m.house(0, 0, 2.5, 1.31, 1.37);
@@ -799,6 +928,18 @@ export function buildPlot(
       break;
     case 6: // Outer defenses framing the existing road
       for (const s of [-1, 1]) {
+        if (s === 1 && p.repair) {
+          for (const x of [1.71, 5.37]) {
+            m.wall.box(m.stone, x, 0.48, 0, 1.37, 0.96, 0.46);
+            f.box(trim, x, 0.98, 0, 1.38, 0.085, 0.54);
+            for (const dx of [-0.48, 0, 0.48])
+              f.box(ledge, x + dx, 1.13, 0, 0.21, 0.25, 0.49);
+          }
+          breach(root, f, animate, p.repair, 3.54, 0, p.level === 1);
+          m.tower(6.11, 0, 0.48, 1.48, 0);
+          m.tower(1, 0, 0.41, 1.61, 0.82);
+          continue;
+        }
         if (p.level === 2)
           m.base.box(stones[chapter], s * 3.54, 0.28, 0, 5.05, 0.56, 0.52);
         if (p.level === 1) {

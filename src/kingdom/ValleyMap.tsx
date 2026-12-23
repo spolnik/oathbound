@@ -289,6 +289,7 @@ export function ValleyMap(
                         : heightOf(info)
                   }
                   data-landmark={info.building}
+                  data-repair={info.wallRepair}
                   data-estate={info.estate?.stage}
                   data-supply={info.estate?.supply}
                   data-kind={site.kind}
@@ -297,9 +298,10 @@ export function ValleyMap(
                   aria-label={label + " · " + locationName(w, id)}
                   onClick={() => pick(id)}
                 >
-                  {info.estate?.stage === "ruins" ? (
+                  {info.wallRepair === 2 || info.estate?.stage === "ruins" ? (
                     <Flame size={14} />
-                  ) : info.estate?.stage === "framing" ? (
+                  ) : info.wallRepair === 1 ||
+                    info.estate?.stage === "framing" ? (
                     <Hammer size={14} />
                   ) : info.estate?.supply === "cut" ? (
                     <Unlink size={14} />

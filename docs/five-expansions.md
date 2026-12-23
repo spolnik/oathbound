@@ -209,11 +209,30 @@ In a campaign, win a siege at a castle town or defend the road back to a village
 
 Villages with a quest building or arena keep the landmark and raise the memorial by the road. Active wonders occupy their entire plot. Scouts need current sight to report on foreign repairs.
 
+### After the siege
+
+Open [After the siege](http://localhost:5180/#repairs) or choose **Wonders → Explore town memorials → Capital repairs**. Choose one of six capitals and inspect three fortification tiers. Rotate the camera toward the damaged wall and switch between **Ruins**, **Scaffolding** and **Restored**. The preview keeps the same camera and city kit while changing the stage. It never writes to campaign saves.
+
+In a campaign, repel the enemy at the gate or in the last stand. The east rampart collapses, or the keep gate takes the hit if there are no ramparts. Shots also strike a completed building behind the wall, starting with the stables if available. A second assault can strike a different district while crews finish the first. Winning the gate fight as the attacker leaves the last stand to resolve first.
+
+- On the day of the siege, look for embers and fallen beams. Inspect the damaged plot in **Castle** or **Build here** to see how long repairs will take.
+- On the first dawn, crews raise scaffolding and haul new blocks into place. On the second dawn the original buildings return at their current tiers. Upgrades and services continue throughout. Repairs cost no resources and never cancel a construction order.
+- Capital repairs restore the structures. Permanent campaign penalties to defending HP still apply. The other capital follows the same schedule. Scouts need current sight to report its repairs on the valley map.
+
+For a repeatable performance check, run `node scripts/profile-valley.mjs Balanced 1366 840 --repairs --direct` and `node scripts/profile-valley.mjs Performance 390 844 --repairs --direct` against the development server. The isolated Edge profile loads a fully explored Epic map with a damaged capital and two villages on different repair schedules. It counts WebGL drawing frames for 2.5 seconds at each stage after settling, excluding end-turn transitions. Inactive map movement uses a 31 ms minimum frame interval.
+
+| Desktop Edge viewport | Continue to ready | Draws per frame for ruins / scaffolding / restored | p95 frame interval |
+| --- | ---: | --- | --- |
+| Balanced 1366 × 840 | 2.01 s | 282 / 289 / 281 | 33.5 ms at all stages |
+| Performance 390 × 844 | 1.62 s | 199 / 196 / 191 | 33.5 / 33.4 / 33.5 ms |
+
+These are single desktop runs. Physical phone timing and player discovery remain open.
+
 ### Remaining work
 
 - Extend the traversable valley to cover the special sites and mechanics of all six realms. Improve silhouettes, relief, waterfalls, forests and mounted movement. Stream local assets at several levels of detail and measure performance during long marches.
 - Expand settlement activity and seasonal discoveries. Test longer routes under changing weather, shifting blockades and multiple simultaneous caravans.
-- Extend reconstruction to capital walls and district buildings after repelled sieges. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
+- Check whether players notice and distinguish structural repairs from permanent combat damage. Check pathfinding against displayed terrain, visibility, performance on physical devices and recovery on graphics loss.
 
 ## 32 · Six civilizations
 

@@ -7,7 +7,9 @@ import { Sound } from "../Sound";
 import { listen } from "../music";
 import { Story } from "./Story";
 import { banners, houses, type House } from "./economy";
-import { campaign, production } from "./realms";
+import { repairCapital } from "./capitalRepairs";
+import { styles } from "./wardStyle";
+import { campaign, production, home } from "./realms";
 import { castleTown } from "./citadels";
 import { dedications, memorials } from "./valleySites";
 import { navigation, siegeWins, startWorld, type World } from "./world";
@@ -160,16 +162,22 @@ function ValleyExhibit({
   name,
   town = false,
   trial = false,
+  repairDay,
 }: {
   w: World;
   at: number;
   name: string;
   town?: boolean;
   trial?: boolean;
+  repairDay?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof valleyScene> | undefined>(undefined);
   const [error, warn] = useState(false);
+  function center(scene: ReturnType<typeof valleyScene>) {
+    scene.focus(at, true);
+    if (at === home[0]) scene.zoom(1.13);
+  }
   useEffect(() => {
     if (error) return;
     const nav = navigation(w, 0),
@@ -191,13 +199,16 @@ function ValleyExhibit({
       warn(true);
       return;
     }
-    scene.focus(at, true);
+    center(scene);
     engine.current = scene;
     return () => {
       engine.current = undefined;
       scene.dispose();
     };
   }, [w, at, error]);
+  useEffect(() => {
+    if (repairDay !== undefined) engine.current?.previewRepairs(repairDay);
+  }, [w, repairDay]);
   return (
     <section>
       <canvas
@@ -229,7 +240,7 @@ function ValleyExhibit({
           </button>
           <button
             aria-label={town ? "Center town" : "Center wonder"}
-            onClick={() => engine.current?.focus(at, true)}
+            onClick={() => engine.current && center(engine.current)}
           >
             <Focus />
           </button>
@@ -259,27 +270,60 @@ export function MemorialTour({
   back: () => void;
 }) {
   const [chapter, travel] = useState(0),
-    [stage, show] = useState(2);
+    [capital, switchSite] = useState(() => location.hash === "#repairs"),
+    [stage, show] = useState(capital ? 0 : 2),
+    [tier, fortify] = useState(3);
+  function visitCapital(next: boolean) {
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + (next ? "#repairs" : "#memorials"),
+    );
+    switchSite(next);
+    show(next ? 0 : 2);
+  }
+  const townDay = capital ? 1 : stage + 1;
   const { w, at } = useMemo(() => {
-    const w = startWorld(chapter);
+    const w = startWorld(
+      chapter,
+      false,
+      false,
+      capital ? styles[chapter].house : undefined,
+    );
+    if (capital) {
+      const lord = w.sides[0];
+      lord.built = tier === 1 ? [0, 2, 3, 5] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      lord.castleTier = tier;
+      lord.upgrades = Object.fromEntries(lord.built.map((id) => [id, tier]));
+      repairCapital(w, 0);
+      return { w, at: home[0] };
+    }
     const at = w.map.findIndex((_, i) => castleTown(chapter, i));
     w.sides[0].seen = w.map.map((_, i) => i);
     w.map[at].owner = 0;
     w.map[at].repairsUntil = 3;
-    w.day = stage + 1;
+    w.day = townDay;
     return { w, at };
-  }, [chapter, stage]);
-  const name = memorials[chapter];
+  }, [chapter, townDay, capital, tier]);
+  const name = capital ? w.map[at].name : memorials[chapter];
   return (
-    <main className="wonderTour">
+    <main className="wonderTour" data-repairs={capital || undefined}>
       <aside>
         <button className="link" onClick={leave}>
           ← Main menu
         </button>
-        <h1>Town memorials</h1>
-        <button className="link townSwitch" onClick={back}>
-          Wonders of the river →
-        </button>
+        <h1>{capital ? "After the siege" : "Town memorials"}</h1>
+        <div className="tourLinks">
+          <button
+            className="link townSwitch"
+            onClick={() => visitCapital(!capital)}
+          >
+            {capital ? "Town memorials →" : "Capital repairs →"}
+          </button>
+          <button className="link townSwitch" onClick={back}>
+            Wonders of the river →
+          </button>
+        </div>
         <div className="tourHouses">
           {memorials.map((title, i) => (
             <button
@@ -287,13 +331,29 @@ export function MemorialTour({
               aria-pressed={i === chapter}
               onClick={() => travel(i)}
             >
-              {title}
-              <span>{campaign[i].homeland}</span>
+              {capital ? campaign[i].homeland : title}
+              {!capital && <span>{campaign[i].homeland}</span>}
             </button>
           ))}
         </div>
+        {capital && (
+          <div className="townStages" role="group" aria-label="Fortifications">
+            {["Timber", "Reinforced", "Stone"].map((label, i) => (
+              <button
+                key={label}
+                aria-pressed={i + 1 === tier}
+                onClick={() => fortify(i + 1)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <small>
-          {campaign[chapter].homeland} · {w.map[at].name}
+          {campaign[chapter].homeland} ·{" "}
+          {capital
+            ? ["Siege day", "First dawn", "Second dawn"][stage]
+            : w.map[at].name}
         </small>
         <div className="townStages" role="group" aria-label="Reconstruction">
           {["Ruins", "Scaffolding", "Restored"].map((label, i) => (
@@ -307,18 +367,32 @@ export function MemorialTour({
           ))}
         </div>
         <p aria-live="polite">
-          {stage === 2
-            ? dedications[chapter]
-            : stage === 1
-              ? "One dawn after the siege. The masons lift new blocks to the watchtower while the roofers lay the ridge beam."
-              : "The siege is over. The stair turret still stands. Builders clear the road for the first supply wagons."}
+          {capital
+            ? stage === 0
+              ? tier === 1
+                ? "The gate held. The barracks lost its roof."
+                : "A shot tore through the east wall and struck the stables."
+              : stage === 1
+                ? "At first light the crews lift new beams into place. Other construction continues."
+                : "Two dawns later, the watch takes its posts again. The captain hangs the old gate key above the new lintel."
+            : stage === 2
+              ? dedications[chapter]
+              : stage === 1
+                ? "One dawn after the siege. The masons lift new blocks to the watchtower while the roofers lay the ridge beam."
+                : "The siege is over. The stair turret still stands. Builders clear the road for the first supply wagons."}
         </p>
         <p>
-          Find rebuilt towns in the 3D travel guide. This preview leaves your
-          campaign saves untouched.
+          {!capital && "Find rebuilt towns in the 3D travel guide. "}This
+          preview leaves your campaign saves untouched.
         </p>
       </aside>
-      <ValleyExhibit w={w} at={at} name={name} town />
+      <ValleyExhibit
+        w={w}
+        at={at}
+        name={name}
+        town
+        repairDay={capital ? stage + 1 : undefined}
+      />
     </main>
   );
 }

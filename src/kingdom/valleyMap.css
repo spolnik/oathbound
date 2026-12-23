@@ -250,9 +250,11 @@
   }
 }
 
+.valleyPin[data-repair="2"] svg:first-child,
 .valleyPin[data-estate="ruins"] svg:first-child {
   color: #ff9158;
 }
+.valleyPin[data-repair="1"] svg:first-child,
 .valleyPin[data-estate="framing"] svg:first-child {
   color: #ffd37e;
 }

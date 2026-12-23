@@ -1,3 +1,4 @@
+import { repairDays } from "./capitalRepairs";
 import { academyId } from "./academy";
 import { boardFor, range } from "./land";
 import { sites } from "./realms";
@@ -30,6 +31,7 @@ function plot(w: World, id: number, x: number, z: number) {
     z,
     ...detail,
     district: id === academyId ? lord.society?.district : undefined,
+    repair: repairDays(lord, w.day, id),
     complete,
     active,
     days,
