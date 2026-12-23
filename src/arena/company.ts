@@ -395,6 +395,13 @@ export function staffJewel(id: number): [number, number, number] {
       return [0, 0.61215, 0.02385];
     case 18:
       return [0, 0.5989, 0];
+    // Grip heights in art/realms.py, crystal centres in art/weapons.py.
+    case 21:
+      return [0, (334 - 83) * 0.00265, 0];
+    case 26:
+      return [0, (329 - 94) * 0.00265, 0];
+    case 49:
+      return [0, (334 - 81) * 0.00265, 0];
     default:
       return [0, 0.4134, 0.08745];
   }

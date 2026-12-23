@@ -206,6 +206,27 @@ for (const [mode, title, cast] of [
     ],
   ],
   [
+    "court=elm",
+    "the elm guard rehearse sword, axe and spell against the king",
+    [
+      [20, "Oryn"],
+      [22, "Talan"],
+      [21, "Nimue"],
+      [23, "Eirwen"],
+      [51, "King Aurelion"],
+      [49, "Naeris"],
+    ],
+  ],
+  [
+    "court=sun",
+    "the sun court rehearse each weapon and rewind to contact",
+    [
+      [28, "Caladren"],
+      [25, "Sylra"],
+      [26, "Ithil"],
+    ],
+  ],
+  [
     "company",
     "the original company strikes, casts and rewinds on both sides",
     [
@@ -234,7 +255,9 @@ for (const [mode, title, cast] of [
     for (const [id, name] of cast) {
       expect(models.has(id + ".glb")).toBe(true);
       expect(
-        ["png", "ktx2"].some((ext) => models.has("Brocade" + name + "." + ext)),
+        ["png", "ktx2"].some((ext) =>
+          models.has("Brocade" + name.replaceAll(" ", "") + "." + ext),
+        ),
       ).toBe(true);
       const option = page
         .locator("#step option")

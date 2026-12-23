@@ -67,12 +67,29 @@ if (rangers) {
     ? "Ambush in Lethwyn"
     : "The archers’ range";
 }
+const court = query.get("court");
+const grove = court === "elm" || court === "sun";
 const company =
-  query.has("company") && !rangers && !dragon && !mage && region < 0;
+  (query.has("company") || grove) && !rangers && !dragon && !mage && region < 0;
 if (company) {
-  save.team = [5, 6, 7, 11];
+  save.team =
+    court === "elm"
+      ? [20, 22, 21, 23]
+      : court === "sun"
+        ? [28, 25, 26, 19]
+        : [5, 6, 7, 11];
   save.roster = [...save.team];
-  document.querySelector("h1")!.textContent = "The broken oath";
+  document.querySelector("h1")!.textContent = grove
+    ? court === "elm"
+      ? "The elm guard"
+      : "The sun court"
+    : "The broken oath";
+  if (grove) {
+    const link = document.createElement("a");
+    link.href = court === "elm" ? "?court=sun" : "?court=elm";
+    link.textContent = court === "elm" ? "The sun court" : "The elm guard";
+    document.querySelector("#lands")!.prepend(link);
+  }
 }
 const route = !vault && query.has("route") ? approach(mode) : null;
 save.xp.fill(xpAtLevel(save, route ? 36 : 12));
@@ -131,7 +148,9 @@ const fight = vault
       foes: elves
         ? [51, 49, 14, 50]
         : company
-          ? [8, 18, 14, 12]
+          ? grove
+            ? [51, 49, 50, 14]
+            : [8, 18, 14, 12]
           : rival
             ? rival.team
             : dragon

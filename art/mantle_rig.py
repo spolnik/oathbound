@@ -865,6 +865,9 @@ def cleric_style(clips, fighter):
     """Keep the contact keys and planted legs. Shape each spell around the free hand."""
     walk, guard, bolt, heal, choir = (clips["Cleric" + key] for key in
                                       ("March", "Guard", "Bolt", "Blessing", "Chorus"))
+    if fighter in (21, 26, 49):
+        # Carry the long ferrule clear of the leading foot on the downstep.
+        walk["ElbowL"] = [(-13,0,0),(-19,0,0),(-18,0,0),(-16,0,0),(-13,0,0)]
     if fighter == 6:
         # Imani catches the rain in her palm and sweeps it down across the line.
         walk["ArmR"] = [(11,0,-8),(-8,0,-6),(-22,3,-4),(-6,0,-5),(11,0,-8)]
@@ -920,6 +923,47 @@ def cleric_style(clips, fighter):
                               (-6,-9,3),(2,-4,2),(5,0,0))
         choir["ArmR"] = cast((-17,4,-8),(-38,0,-16),(-58,2,-28),(-19,-34,-76),
                              (-29,0,-68),(-25,0,-40),(-8,0,-16))
+    elif fighter == 21:
+        # Nimue floats the lotus up from the hip and scatters dew from her fingers.
+        walk["ArmR"] = [(10,0,-6),(-2,0,-8),(-14,0,-10),(-1,0,-7),(10,0,-6)]
+        guard["ArmL"] = beat((-5,0,3),(-10,1,7),(-3,0,2))
+        guard["Head"] = beat((4,3,-4),(6,2,-5),(0,-5,2))
+        bolt["ArmR"] = cast((-34,3,-12),(-57,4,-21),(-44,3,-33),(-19,0,-49),
+                            (-2,0,-32),(4,1,-17),(2,0,-7))
+        bolt["Spine"] = cast((-6,14,2),(7,-11,-4),(8,-16,-4),(2,-9,-3),
+                             (-1,-5,-1),(-2,-3,0),(-1,1,0))
+        heal["ArmR"] = cast((-8,4,-4),(-61,4,-18),(-66,3,-34),(-47,3,-56),
+                            (-29,0,-47),(-12,0,-28),(-6,0,-10))
+        choir["ArmR"] = cast((-13,4,-12),(-50,4,-39),(-58,3,-61),(-37,1,-83),
+                             (-26,0,-64),(-8,0,-37),(-4,0,-15))
+    elif fighter == 26:
+        # Ithil sends the current forward, then follows the receding tide back.
+        walk["Spine"] = [(6,-3,2),(5,0,0),(6,3,-2),(5,0,0),(6,-3,2)]
+        guard["Spine"] = beat((3,4,0),(5,7,2),(3,3,1))
+        guard["ElbowR"] = beat((-9,0,0),(-16,4,0),(-9,0,0))
+        bolt["ArmR"] = cast((-12,0,-8),(-48,9,-14),(-54,8,-17),(-42,2,-21),
+                            (-18,0,-15),(-4,0,-10),(3,0,-4))
+        bolt["Spine"] = cast((-10,10,1),(14,-16,-4),(17,-17,-3),(8,-17,-2),
+                             (2,-6,-2),(-2,-1,0),(-3,1,0))
+        heal["ArmR"] = cast((-20,4,-12),(-42,3,-54),(-58,0,-46),(-71,2,-28),
+                            (-44,0,-16),(-28,0,-10),(-14,0,-3))
+        choir["ArmR"] = cast((-10,2,-8),(-5,2,-38),(-8,1,-62),(-16,1,-72),
+                             (-37,1,-51),(-32,0,-23),(-11,0,-7))
+    elif fighter == 49:
+        # Naeris snaps out the thorn wand and closes her free arm like a snare.
+        walk["ArmL"] = [(-12,0,4),(-8,0,2),(-3,0,1),(-9,0,2),(-12,0,4)]
+        guard["Head"] = beat((4,-6,3),(7,-10,5),(2,-4,1))
+        guard["ArmR"] = beat((-5,0,-4),(-12,4,-10),(-6,1,-5))
+        bolt["ArmR"] = cast((-13,0,-23),(7,0,-40),(22,0,-33),(8,1,-20),
+                            (-15,3,-14),(-24,2,-12),(-7,1,-5))
+        bolt["Spine"] = cast((-7,17,5),(12,-23,-5),(15,-26,-6),(9,-14,-2),
+                             (1,-7,-1),(-3,0,0),(-1,4,0))
+        heal["ArmR"] = cast((-27,0,-7),(-48,0,-48),(-47,0,-31),(-40,4,-17),
+                            (-27,3,-14),(-13,0,-8),(-4,0,-3))
+        heal["ElbowR"] = cast((-5,0,0),(-9,2,1),(-15,8,6),(-39,8,7),
+                              (-43,12,10),(-28,5,4),(-9,3,2))
+        choir["ArmR"] = cast((-22,0,-18),(-39,2,-63),(-20,0,-87),(-13,1,-72),
+                             (-30,3,-48),(-24,4,-23),(-8,1,-11))
     else:
         raise ValueError(f"No staff style for {fighter}")
 
@@ -957,11 +1001,80 @@ def knight_style(clips, fighter):
         strike["Spine"] = beat((-6,-16,-7),(8,13,5),(6,17,5))
         brace["ArmL"] = beat((-17,0,6),(-8,-3,9),(-14,1,6))
         reset["Spine"] = beat((7,9,3),(4,6,2),(-2,-3,-1))
+    elif fighter == 20:
+        # Oryn stays behind the elm shield, then steps into a short low cut.
+        walk["ArmL"] = [(-12,0,4),(-8,0,3),(-9,0,4),(-14,0,4),(-12,0,4)]
+        guard["Spine"] = beat((4,2,2),(6,3,1),(3,-3,1))
+        guard["ArmL"] = beat((-10,0,4),(-17,2,7),(-8,1,6))
+        strike["ArmL"] = beat((-19,1,5),(-8,-9,16),(-12,-4,9))
+        strike["ArmR"] = beat((4,-10,-15),(25,8,-3),(12,11,4))
+        strike["Spine"] = beat((3,-8,-2),(12,10,2),(8,12,4))
+        brace["ElbowL"] = beat((-8,0,0),(-18,1,3),(-7,1,0))
+        reset["ArmL"] = beat((-8,-2,4),(-15,0,5),(-6,1,2))
+    elif fighter == 23:
+        # Eirwen turns the shield aside like a mirror and answers across its rim.
+        walk["Spine"] = [(0,-6,1),(1,0,0),(0,6,-1),(1,0,0),(0,-6,1)]
+        guard["Head"] = beat((-1,6,-2),(2,9,-3),(2,-3,1))
+        guard["ArmL"] = beat((-5,-9,7),(-9,-12,6),(-3,4,0))
+        strike["ArmR"] = beat((-25,-8,-23),(16,14,-4),(11,19,6))
+        strike["ElbowR"] = beat((-18,3,0),(30,1,4),(-7,5,0))
+        strike["Spine"] = beat((-9,-15,-6),(5,14,4),(1,19,3))
+        brace["ArmL"] = beat((-14,3,9),(3,-11,6),(-7,0,5))
+        reset["Spine"] = beat((1,12,3),(-4,5,-2),(-2,-5,-1))
+    elif fighter == 28:
+        # Caladren raises the blade in challenge before the descending stroke.
+        walk["ArmR"] = [(-3,2,-11),(-14,-4,-7),(-26,-6,-9),(-12,-3,-9),(-3,2,-11)]
+        guard["ArmR"] = beat((-6,-3,-4),(-15,2,-7),(-8,5,-3))
+        guard["Head"] = beat((-4,-5,2),(-7,-8,3),(-3,3,1))
+        strike["ArmR"] = beat((-37,-7,-9),(30,2,4),(20,13,9))
+        strike["ElbowR"] = beat((-32,-3,3),(16,0,1),(8,0,0))
+        strike["Spine"] = beat((-9,-7,-4),(9,7,5),(10,12,2))
+        brace["Spine"] = beat((2,0,0),(-9,-8,1),(-4,1,0))
+        reset["ArmR"] = beat((10,7,2),(-8,-1,-5),(-11,-3,-4))
+    elif fighter == 51:
+        # Aurelion carries the crown level. The shoulders drive the wide sweep.
+        walk["Spine"] = [(0,-3,1),(-2,0,0),(0,3,-1),(-2,0,0),(0,-3,1)]
+        guard["Spine"] = beat((-2,4,0),(-4,7,1),(-1,5,0))
+        guard["ArmL"] = beat((-5,0,6),(-6,-4,9),(-3,1,6))
+        strike["Spine"] = beat((-5,-19,-3),(4,16,2),(4,22,2))
+        strike["Head"] = beat((4,16,2),(-4,-17,-1),(-3,-19,-1))
+        strike["ArmL"] = beat((-13,-3,9),(4,-11,17),(-5,0,11))
+        strike["ArmR"] = beat((-12,-21,-28),(33,14,-2),(10,22,9))
+        brace["ArmL"] = beat((-9,0,4),(-3,0,7),(-11,-1,2))
+        reset["Spine"] = beat((2,13,2),(0,7,0),(-3,-4,0))
     else:
         raise ValueError(f"No shield style for {fighter}")
 
 
 def axe_style(clips, fighter):
+    if fighter in (22, 25):
+        walk, guard, cut, reset = (clips["Axe" + key] for key in
+                                   ("March", "Guard", "Chop", "Recover"))
+        if fighter == 22:
+            # Talan draws the crescent in a tight arc and catches it on the lead leg.
+            walk["ArmR"] = [(4,0,-8),(-7,0,-6),(-16,2,-7),(-8,0,-6),(4,0,-8)]
+            guard["Head"] = beat((3,4,-1),(5,7,-2),(0,-5,1))
+            guard["ArmR"] = beat((-5,0,-1),(-12,3,-4),(-4,-2,-2))
+            cut["ArmR"] = cast((-17,-2,-8),(-65,-6,-15),(-85,-4,-16),(-65,1,-11),
+                               (-33,6,-6),(-13,5,-2),(-5,0,0))
+            cut["Spine"] = cast((-5,-6,-1),(-9,-12,-4),(-6,-9,-3),(12,11,3),
+                                (14,17,5),(5,7,3),(2,0,1))
+            cut["ArmL"] = cast((-11,-2,6),(-27,-3,15),(-20,-2,8),(20,6,9),
+                               (24,10,14),(12,6,4),(1,0,0))
+            reset["Spine"] = beat((3,7,1),(-1,-5,-3),(-3,-4,0))
+        else:
+            # Sylra feints high and whips the blade down from outside the shoulder.
+            walk["ArmL"] = [(-19,0,8),(-2,0,6),(17,0,8),(1,0,7),(-19,0,8)]
+            guard["Spine"] = beat((3,-6,2),(4,-11,4),(-1,-2,1))
+            guard["ArmL"] = beat((-7,2,6),(-15,-3,14),(-7,0,7))
+            cut["ArmR"] = cast((-18,-2,-7),(-53,-8,-11),(-76,-4,-20),(-67,0,-12),
+                               (-37,5,-4),(-19,1,1),(-7,0,0))
+            cut["Spine"] = cast((-7,-12,-4),(-9,-18,-5),(-8,-14,-4),(14,12,5),
+                                (17,24,7),(8,15,4),(4,5,2))
+            cut["ArmL"] = cast((-25,0,9),(-32,-12,19),(-14,-4,12),(30,6,19),
+                               (40,14,23),(17,8,13),(4,0,6))
+            reset["ArmL"] = beat((14,2,12),(-8,-2,9),(-12,0,3))
+        return
     if fighter != 7:
         raise ValueError(f"No axe style for {fighter}")
     # Corvin's straight grip allows a broad outside hook across the target.

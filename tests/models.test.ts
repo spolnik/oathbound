@@ -102,8 +102,8 @@ async function scene(path: string, board = false) {
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
   const sourceModels = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 24,
-    27, 38, 50, 54, 56, 58, 64,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    21, 22, 23, 24, 25, 26, 27, 28, 38, 49, 50, 51, 54, 56, 58, 64,
   ];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
@@ -119,11 +119,11 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     const full = meshes(original).map((m) => m.geometry);
     const first = meshes(a),
       second = meshes(b);
-    const elvenBow = [19, 24, 27, 50].includes(id);
-    if (elvenBow) {
+    const elf = realmUnit(id)?.race === "Elf";
+    if (elf) {
       for (const trim of ["Laurel", "Crystal"]) {
         const ornament = first.find(
-          (m) => m.name === "Mantle" + trim + names[id],
+          (m) => m.name.replaceAll("_", " ") === "Mantle" + trim + names[id],
         );
         expect(ornament).toBeInstanceOf(SkinnedMesh);
         expect((ornament as SkinnedMesh).skeleton.bones).toHaveLength(4);
@@ -168,8 +168,8 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     }
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
-    if (elvenBow || [4, 9, 17].includes(id)) {
-      expect(capeTriangles).toBeGreaterThan(elvenBow ? 24000 : 25000);
+    if (elf || [4, 9, 17].includes(id)) {
+      expect(capeTriangles).toBeGreaterThan(elf ? 24000 : 25000);
       expect(capeSavings / capeTriangles).toBeGreaterThan(0.54);
     } else if (id !== 16 && id !== 64 && sourceModels.includes(id))
       expect(capeSavings).toBeGreaterThan(
@@ -2397,7 +2397,7 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-for (const id of [0, 8, 14, 58])
+for (const id of [0, 8, 14, 20, 23, 28, 51, 58])
   test(
     names[id] +
       " reaches the same grounded contact from a normal or accelerated swing",
@@ -2488,7 +2488,7 @@ for (const id of [0, 8, 14, 58])
       sample(0.25, 0, 0);
       const strike = sample(impact, 0, 0);
       expect(strike.z).toBeGreaterThan(0.86);
-      if (id === 58 || id === 8)
+      if (id === 58 || id === 8 || realmUnit(id)?.race === "Elf")
         for (const skill of kit(id)) {
           const reach = sample(impact, 0, 0, false, skill);
           expect(reach.z, skill.name).toBeGreaterThan(0.86);
@@ -2572,9 +2572,9 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
   }
 });
 
-for (const id of [2, 7, 13])
+for (const id of [2, 7, 13, 22, 25])
   test(
-    names[id] + " plants both boots and clears his wrist through the axe swing",
+    names[id] + " plants both boots and clears the wrist through the axe swing",
     async () => {
       const model = await scene("knights/" + id);
       const { rig: base, bone } = motionRig(model, id);
@@ -2606,7 +2606,7 @@ for (const id of [2, 7, 13])
           .localToWorld(
             id === 13
               ? new Vector3(0.32, -0.94, 0)
-              : id === 7
+              : id !== 2
                 ? new Vector3(0, -1, 0)
                 : new Vector3(0.93, -0.36, 0),
           )
@@ -2638,8 +2638,17 @@ for (const id of [2, 7, 13])
         expect(windup.y).toBeGreaterThan(hit.center.y + 0.17);
       } else expect(windup.y).toBeGreaterThan(hit.center.y + 0.26);
       expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4);
-      for (const skill of kit(id))
-        for (let i = 0; i <= 100; i++) sample(i / 100, skill);
+      for (const skill of kit(id)) {
+        let last: Vector3 | undefined;
+        for (let i = 0; i <= 100; i++) {
+          const { shaft } = sample(i / 100, skill);
+          if (last && (id === 22 || id === 25))
+            expect(shaft.angleTo(last), skill.name + " " + i).toBeLessThan(
+              0.27,
+            );
+          last = shaft;
+        }
+      }
       sample(0.11);
       sample(0.37);
       expect(sample(impact).center.distanceTo(hit.center)).toBeLessThan(1e-5);
@@ -2667,7 +2676,15 @@ function checkStaffCast(
     const jewel = source().clone();
     const center = grip.getWorldPosition(new Vector3());
     const bottom = grip.localToWorld(
-      new Vector3(0, id === 18 ? -1.31704 : -1.30379, 0),
+      new Vector3(
+        0,
+        id === 18
+          ? -1.31704
+          : id >= 19
+            ? ((id === 26 ? 329 : 334) - 836) * 0.00265
+            : -1.30379,
+        0,
+      ),
     );
     const sole = rig.legs.map(
       (l) => new Box3().setFromObject(l.knee, true).min.y,
@@ -2686,6 +2703,19 @@ function checkStaffCast(
     if (focus) {
       const mount = grip.children.find((n) => n.userData.staffFocus)!;
       expect(mount.worldToLocal(jewel.clone()).y).toBeCloseTo(focus);
+    } else if (id >= 19) {
+      // The highest crystal vertex sits one half-length above the spell origin.
+      const crystal = grip.getObjectByName("GripLCrystal" + names[id]) as Mesh;
+      const geometry = crystal.geometry;
+      geometry.computeBoundingBox();
+      const cut = id === 21 ? 41 : id === 26 ? 50 : 55;
+      expect(
+        grip
+          .worldToLocal(jewel.clone())
+          .distanceTo(
+            new Vector3(0, geometry.boundingBox!.max.y - cut * 0.00265, 0),
+          ),
+      ).toBeLessThan(1e-5);
     } else
       expect(
         grip
@@ -2715,15 +2745,18 @@ function checkStaffCast(
 
   expect(shot.jewel.z).toBeGreaterThan(0.9);
   expect(heal.jewel.y).toBeGreaterThan(shot.jewel.y + 0.55);
-  if (kit(id)[2]?.healing) {
-    const party = cast(impact, 2);
-    expect(party.free.distanceTo(party.center)).toBeGreaterThan(1.15);
+  for (const [i, skill] of kit(id).entries()) {
+    if (!skill.healing) continue;
+    const gesture = cast(impact, i);
+    const spread = gesture.free.distanceTo(gesture.center);
+    if (skill.group) expect(spread).toBeGreaterThan(1.15);
+    else expect(spread).toBeGreaterThan(0.45);
   }
   cast(0, 0, 1);
   expect(cast(release, 0).jewel.distanceTo(shot.jewel)).toBeLessThan(1e-5);
 }
 
-for (const id of [6, 11, 18]) {
+for (const id of [6, 11, 18, 21, 26, 49]) {
   test(
     names[id] + " keeps the release on the staff and lands on both feet",
     async () => {

@@ -58,8 +58,10 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   const guided = two && authored && !down;
   const lift = guided ? -(right.arm.rotation.x + left.arm.rotation.x) * 0.5 : 0;
   const bank = guided ? (right.arm.rotation.z + left.arm.rotation.z) * 0.5 : 0;
+  const leafAxe = authored && (id === 22 || id === 25);
   const angle =
     0.49 -
+    (leafAxe ? 0.55 * load : 0) -
     0.88 * load +
     1.01 * strike +
     (guided && scale < 1 ? 0.44 : 0.6) * follow +
@@ -140,6 +142,12 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       right.arm.rotation.x -= 0.19;
       right.arm.rotation.z -= 0.19;
       right.elbow.rotation.x -= 0.54;
+      if (leafAxe) {
+        const extend =
+          smooth((p - 0.3) / 0.115) * (1 - smooth((p - 0.415) / 0.105));
+        right.elbow.rotation.x += 0.24 * extend;
+        right.arm.rotation.y -= 0.15 * extend;
+      }
     } else {
       right.arm.rotation.x =
         -0.19 - 0.71 * load - 0.39 * strike + 0.54 * follow;
@@ -153,6 +161,21 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       .multiply(right.elbow.quaternion)
       .invert()
       .multiply(q);
+    if (leafAxe && !down) {
+      // Solve inside the elbow's local frame. Keep the pommel clear of
+      // the forearm when a skill twists the shoulders across the cut.
+      const forearm = right.hand.position.clone().normalize();
+      const direction = new Vector3(0, -1, 0).applyQuaternion(
+        right.hand.quaternion,
+      );
+      const bend = forearm.angleTo(direction);
+      if (bend < 0.91) {
+        const axis = forearm.cross(direction).normalize();
+        right.hand.quaternion.premultiply(
+          new Quaternion().setFromAxisAngle(axis, 0.91 - bend),
+        );
+      }
+    }
   }
 }
 
