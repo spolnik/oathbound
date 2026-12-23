@@ -411,3 +411,24 @@ Run `node scripts/kingdoms-balance.mjs --factions --all-maps --wars` for all 49 
 | Emberfen | 12 | 37 |
 
 Without `--all-maps`, the script rotates campaigns by matchup. The standard and `--single-move` variants both ended 26–23, with two wonder endings and one respectively. This is the closest repeat of the earlier 96–0 comparison. The campaigns have changed since that baseline. Player testing and a wider range of seeds are still needed.
+
+### Scouted hunts and the first clash
+
+Open **Gear hunts** beside End turn and select **Scouted**. Each known lair and dungeon you have yet to defeat shows its guard level, equipment sets, ore, XP and the estimated cost of getting there. When a road is blocked, look for the guarding site or the reputation threshold. **Show on map** selects the destination on the atlas or the 3D valley. Previewing a road leaves your marching orders, movement and attack points intact. Win on the map once to move that site into **Cleared** for remote replays.
+
+Expand the relic row to inspect the available pieces. A dragon has four choices and the Frozen Cathedral has two. Selecting an illustration previews the power. Press **Target** to choose which relic will drop next from that boss type. The counter applies to all sites of that type. Changing targets keeps wins and misses, including after reload. **Return to automatic** favors missing pieces.
+
+The scripted player can try this opening with `node scripts/kingdoms-balance.mjs --factions --all-maps --roll-seed=11471 --hunt-opening`. It gives a 45-point preference to the first known hunt reachable today, provided the company is healthy, its average level meets the guard level, there is no visible interception forecast at the stop and the siege requirements are still unmet. The simulation has no special inventory or extra actions. Both rulers begin with no equipment. The player script makes up to three marches per day.
+
+The first six-map study after the siege priority fix used 49 ordered faction pairs per campaign. Each row represents 294 Classic Normal wars. Use `--map-seed=Watchtower` for the alternate layout. Scouting uses `--cautious` and hunt uses `--hunt-opening`. The last column counts wars won by the winner of the first field battle, among wars with a field battle.
+
+| Map | Rolls | Opening | West | Rival | Still open after 90 turns | Same winner |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Default | 8112 | Objectives | 117 | 177 | 0 | 197/236 |
+| Default | 11471 | Objectives | 127 | 167 | 0 | 202/235 |
+| Default | 11471 | Hunt | 125 | 168 | 1 | 187/221 |
+| Watchtower | 11471 | Objectives | 131 | 163 | 0 | 179/220 |
+| Watchtower | 11471 | Scouting | 136 | 158 | 0 | 168/207 |
+| Watchtower | 11471 | Scouting and hunt | 158 | 136 | 0 | 172/212 |
+
+The sole long war was Hobgoblin against Dwarf on Briarwatch. Extending the same run past the cutoff produced a western wonder victory at dawn on day 95. The first field winner often went on to win the war. That association includes differences in army strength before contact. With rolls held at 11471 and the same objective policy, Ironhold fell from 38 western wins to 5 on Watchtower, while Starfall rose from 12 to 33. At Ironhold’s first meeting the west averaged 28 equipped pieces versus 20.5 on the default map and 18.3 versus 19.8 on Watchtower. Follow up on opening geography, training and first access to equipment before changing faction powers. These simulations do not estimate human win rates.

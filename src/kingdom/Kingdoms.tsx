@@ -1758,7 +1758,14 @@ export function Realm({
                       : "Movement"}
                   </small>
                 </button>
-                <GearHunts w={w} apply={commit} />
+                <GearHunts
+                  w={w}
+                  apply={commit}
+                  preview={(at) => {
+                    changePlan(undefined);
+                    locateCompany(at);
+                  }}
+                />
                 {recall === w && !turn && !journey ? (
                   <div className="recallConfirm">
                     <strong>Teleport to {w.map[home[0]].name}?</strong>

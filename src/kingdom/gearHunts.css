@@ -6,7 +6,6 @@
   width: min(690px, 95vw);
   max-height: 88dvh;
   overflow: auto;
-  background: linear-gradient(150deg, #222330, #0e121a 43%);
   padding: clamp(16px, 3vw, 30px);
   color: var(--color, #f6eadb);
   border: 1px solid #af814d;
@@ -111,4 +110,217 @@ button.huntAgain:disabled {
 
 .huntBook .huntOptions .huntAgain {
   width: 100%;
+}
+
+.huntBook {
+  background:
+    radial-gradient(ellipse at 92% -12%, #403125, transparent 48%),
+    linear-gradient(140deg, #172332, #090f19 60%);
+  scrollbar-color: #967346 #101722;
+  overscroll-behavior: contain;
+}
+.huntTabs,
+.huntRoute,
+.huntRoute button,
+.huntPin,
+.huntChoices,
+.huntRelic summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.huntTabs {
+  border-bottom: 1px solid #c2975d66;
+  margin-bottom: 14px;
+}
+.huntTabs button {
+  flex: 1;
+  background: none;
+  padding: 12px 4px;
+  color: #c8c0b9;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.huntTabs button[aria-pressed="true"] {
+  border-color: #ffd58c;
+  background: linear-gradient(transparent, #f7bc5e22);
+  color: #ffe0a6;
+}
+.huntRoad {
+  overflow: hidden;
+  margin-top: 14px;
+  background: #0b121ded;
+  border: 1px solid #b8945f66;
+  border-radius: 5px;
+}
+.huntPicture {
+  padding: 19px;
+  background-position: center 38%;
+  background-size: cover;
+  text-shadow: 0 2px 3px #000;
+}
+.huntPicture p {
+  margin: 2px 0;
+  max-width: 80%;
+}
+.huntPicture h3 {
+  color: #fff3d4;
+  font-size: 23px;
+}
+.huntRoute {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, #1d2735, #121925);
+  border-top: 1px solid #d5b99733;
+}
+.huntRoute strong {
+  font-size: 14px;
+  color: #edce9c;
+}
+.huntRoute strong[data-ready="true"] {
+  color: #96e7c2;
+}
+.huntRoute span {
+  display: block;
+  color: #c7c9cd;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.huntRoute button,
+.huntPin {
+  justify-content: center;
+  font-weight: 600;
+  color: #ffdfaa;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: linear-gradient(#553822, #301e14);
+  border: 1px solid #b08853;
+  border-radius: 4px;
+}
+.huntRoute button:hover,
+.huntPin:hover,
+.huntChoices button:hover {
+  border-color: #ffda8b;
+  filter: brightness(1.17);
+}
+.huntRoad .huntRelic {
+  padding: 0 18px;
+  border-top: 1px solid #d5b99733;
+}
+.huntRelic {
+  background: #0b121dcc;
+}
+.huntRelic[open] {
+  padding-bottom: 12px;
+}
+.huntBook .huntRelic summary img,
+.huntBook .huntChoices img {
+  background: radial-gradient(ellipse, #d7973830, transparent 71%);
+}
+.huntBook article .huntRelic {
+  padding: 0 8px;
+  border: 1px solid #cb9d5244;
+  border-radius: 4px;
+  margin: 6px 0;
+}
+.huntRelic summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 7px 0;
+  gap: 12px;
+}
+.huntRelic summary::-webkit-details-marker {
+  display: none;
+}
+.huntRelic summary::after {
+  content: "";
+  margin-left: auto;
+  margin-right: 5px;
+  width: 7px;
+  height: 7px;
+  border: solid #d2ae76;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+.huntRelic[open] summary::after {
+  transform: rotate(225deg);
+}
+.huntRelic img {
+  display: block;
+  object-fit: contain;
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 3px 5px #000);
+}
+.huntRelic summary b {
+  display: block;
+  color: #fce5b5;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.huntRelic p {
+  margin: 6px 0;
+}
+.huntRelic p b {
+  color: #eac48b;
+}
+.huntChoices {
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.huntChoices button {
+  position: relative;
+  padding: 2px;
+  border-radius: 4px;
+  background: #1a212d;
+  border: 1px solid #946d42aa;
+}
+.huntChoices button[aria-pressed="true"] {
+  border-color: #ffd58c;
+  background: radial-gradient(#92521a80, #281d14);
+}
+.huntChoices svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #0e392a;
+  color: #a6f6ce;
+}
+.huntPin {
+  margin: 10px 0;
+  font-size: 14px;
+}
+@media (max-width: 550px) {
+  .huntPicture,
+  .huntRoute {
+    padding: 14px;
+  }
+  .huntRoad .huntRelic {
+    padding-inline: 13px;
+  }
+  .huntRoute button,
+  .huntPin {
+    width: 100%;
+  }
+  .huntBook article {
+    padding: 12px;
+  }
+  .huntSquad .face {
+    width: 36px;
+    height: 36px;
+  }
+  .huntBook header {
+    gap: 5px;
+  }
+  .huntBook header strong {
+    font-size: 13px;
+  }
+  .huntBook header h2 {
+    font-size: 23px;
+  }
+  .huntBook header button {
+    padding: 8px;
+  }
 }

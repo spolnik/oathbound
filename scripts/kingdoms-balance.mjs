@@ -24,6 +24,8 @@ try {
   const rolls = Number(option("roll-seed") ?? 8112);
   if (!Number.isSafeInteger(rolls)) throw Error("Use an integer --roll-seed");
   const cautious = process.argv.includes("--cautious");
+  const huntOpening = process.argv.includes("--hunt-opening");
+  const { huntRoads } = await server.ssrLoadModule("/src/kingdom/huntRoads.ts");
   const meetings = new WeakMap();
   function fight(w, finals) {
     while (w.pending) {
@@ -47,7 +49,11 @@ try {
   function advance(w, finals) {
     const p = w.sides[0];
     const routes = world.navigation(w, 0);
-    const reach = cautious ? scoutReach(w, 0, routes) : [];
+    const reach = cautious || huntOpening ? scoutReach(w, 0, routes) : [];
+    const hunt =
+      huntOpening && !world.gearSites(w).length && !world.ready(w, 0)
+        ? huntRoads(w, routes, reach).find((road) => road.ready)?.at
+        : undefined;
     let best = -Infinity,
       target;
     for (const [at, path] of world.paths(w, 0, routes)) {
@@ -64,6 +70,7 @@ try {
         (world.scoutClash(w, 0, at)?.risk === "Outmatched" ||
           exposedApproach(routes, reach, 0, at));
       const priority =
+        (at === hunt ? 45 : 0) +
         (unsafe ? -100 : 0) +
         (kind === "gate" ? 500 : 0) +
         (world.ready(w, 0) ? (at % 9) * 13 : 0) +
@@ -200,7 +207,7 @@ try {
     });
     console.log("Classic Normal · 90 days maximum · " + rows.length + " wars");
     console.log("Player marches per day:", actions);
-    console.log({ map: seed || "default", rolls, cautious });
+    console.log({ map: seed || "default", rolls, cautious, huntOpening });
     console.table(report);
     console.log(
       "Player victories",

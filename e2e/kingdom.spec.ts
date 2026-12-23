@@ -6208,3 +6208,85 @@ for (const valley of [false, true]) {
     },
   );
 }
+
+for (const valley of [false, true])
+  test(
+    "Gear hunt roads preview a first clear without spending AP or MP in " +
+      (valley ? "3D" : "the atlas"),
+    async ({ page }) => {
+      const w = startWorld(0),
+        book = emptyBook();
+      book.games[0] = w;
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 1").click();
+      if (valley) {
+        await button(page, "Explore in 3D").click();
+        await expect(page.locator(".valleyWindow canvas")).toHaveAttribute(
+          "data-valley",
+          "ready",
+          { timeout: 13000 },
+        );
+      }
+      await button(page, /Gear hunts · 1 of 1/).click();
+      const panel = page.getByRole("dialog", { name: "Gear hunts" });
+      await expect(panel.locator(".huntRoad")).toHaveCount(1);
+      await expect(panel).toContainText("318 MP · Arrival day 2");
+      await expect(panel).toContainText("Sunderspark · next victory");
+      await expect(panel.getByRole("button", { name: /Replay/ })).toHaveCount(
+        0,
+      );
+      await page.screenshot({ path: ".cache/road-" + valley + ".jpg" });
+      await button(page, "Show West Ancient Forge on map").click();
+      await expect(panel).not.toBeVisible();
+      await expect(page.locator(".warOrders .destination")).toContainText(
+        "West Ancient Forge",
+      );
+      await expect(button(page, /Gear hunts · 1 of 1/)).toBeVisible();
+      await expect(page.locator(".turnDock")).toContainText("250 MP");
+    },
+  );
+
+test("Gear hunt roads pin a dragon relic across reloads without resetting the guarantee", async ({
+  page,
+}) => {
+  const w = startWorld(0),
+    book = emptyBook(),
+    p = w.sides[0];
+  const lair = w.map.findIndex((v) => v.kind === "D");
+  p.firstClears = [lair];
+  p.save.hoard = { wins: 4, misses: 3 };
+  book.games[0] = w;
+  await seedWorld(page, book);
+  const resume = async () => {
+    await button(page, "Kingdoms").click();
+    await button(page, "Resume · Day 1").click();
+    await button(page, /Gear hunts · 1 of 1/).click();
+  };
+  await resume();
+  const panel = page.getByRole("dialog", { name: "Gear hunts" });
+  const summary = panel.locator(".huntRelic summary");
+  await expect(summary).toContainText("Cinder Signet · within 5 wins");
+  await summary.click();
+  await button(page, "Coalheart").click();
+  await expect(summary).toContainText("Cinder Signet");
+  await button(page, "Target Coalheart").click();
+  await expect(summary).toContainText("Coalheart · within 5 wins");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => panel.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  await summary.scrollIntoViewIfNeeded();
+  const images = panel.locator(".huntRelic img");
+  await expect(images).toHaveCount(5);
+  await images.evaluateAll((nodes) =>
+    Promise.all(nodes.map((el) => (el as HTMLImageElement).decode())),
+  );
+  await page.screenshot({ path: ".cache/road-pin.jpg" });
+  await page.reload();
+  await resume();
+  await expect(summary).toContainText("Coalheart · within 5 wins");
+  await summary.click();
+  await button(page, "Return to automatic").click();
+  await expect(summary).toContainText("Cinder Signet · within 5 wins");
+});
