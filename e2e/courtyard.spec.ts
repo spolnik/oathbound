@@ -259,6 +259,38 @@ for (const [mode, title, cast] of [
     ],
   ],
   [
+    "court=marsh",
+    "the reed marsh rehearses the marsh scouts and all four Cinderclan defenders",
+    [
+      [42, "Korr"],
+      [40, "Rakka"],
+      [41, "Mizzi"],
+      [39, "Pik"],
+      [59, "King Mardok"],
+      [58, "Vorga"],
+      [57, "Skrit"],
+      [56, "Bog Skulker"],
+    ],
+  ],
+  [
+    "court=ferry",
+    "the last ferry rehearses Ghor’s diagonal grip and Nix’s draw",
+    [
+      [45, "Zetha"],
+      [44, "Ghor"],
+      [46, "Grib"],
+      [43, "Nix"],
+    ],
+  ],
+  [
+    "court=basalt",
+    "the basalt throne rehearses Rhaz and Veska at contact",
+    [
+      [48, "Rhaz"],
+      [47, "Veska"],
+    ],
+  ],
+  [
     "company",
     "the original company strikes, casts and rewinds on both sides",
     [

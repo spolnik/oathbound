@@ -101,11 +101,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 49,
-    50, 51, 52, 53, 54, 55, 56, 58, 64,
-  ];
+  const sourceModels = [...Array.from({ length: 60 }, (_, id) => id), 64];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
@@ -1010,8 +1006,7 @@ test("all four dungeon weapons fit every eligible grip without replacing fingers
         if (o.userData.rigJoint) o.name = o.userData.rigJoint;
       });
       const { rig, bone } = motionRig(root, id);
-      if (twoHandedAxe(id))
-        Object.assign(rig, axeMotion(root, root.animations));
+      if (kind === "axe") Object.assign(rig, axeMotion(root, root.animations));
       const joint =
         kind === "bow" || kind === "clericStaff" ? "GripL" : "GripR";
       const grip = bone(joint);
@@ -1020,7 +1015,7 @@ test("all four dungeon weapons fit every eligible grip without replacing fingers
       ) as Mesh;
       const original = glove.geometry;
       const weapon = mountRelic(root, id, key, source)!;
-      if ([3, 6, 11, 18].includes(id))
+      if (kind === "clericStaff")
         checkStaffCast(copySkeleton(root), root.animations, 0.55, id);
       expect(weapon.parent, names[id]).toBe(grip);
       expect(glove.visible).toBe(true);
@@ -1993,8 +1988,8 @@ function checkRangerDraw(
   const target = new Vector3(3.5, 0, -1);
   root.position.set(-1.5, 0, -1);
   root.rotation.y = Math.PI / 2;
-  const dwarf = realmUnit(id)?.race === "Dwarf";
-  const fittedDraw = [19, 24, 27, 30, 34, 50].includes(id);
+  const shortDraw = scale < 1;
+  const fittedDraw = [19, 24, 27, 30, 34, 39, 43, 47, 50].includes(id);
   const sample = (
     p: number,
     fire = true,
@@ -2016,6 +2011,12 @@ function checkRangerDraw(
       ({ knee }) => new Box3().setFromObject(knee, true).min.y,
     );
     if (fittedDraw && fire && p === release) {
+      // The torso should stay over the feet even when a skill adds a sidestep.
+      const lean = rig.head
+        .getWorldPosition(new Vector3())
+        .sub(rig.body.getWorldPosition(new Vector3()))
+        .normalize();
+      expect(lean.y, skill?.name).toBeGreaterThan(Math.cos(Math.PI / 8));
       for (const { knee } of rig.legs)
         expect(
           Math.abs(knee.getWorldDirection(new Vector3()).y),
@@ -2024,17 +2025,18 @@ function checkRangerDraw(
       const nock = shot.arrow.getWorldPosition(new Vector3());
       expect(
         nock.distanceTo(bone("Head").getWorldPosition(new Vector3())),
-      ).toBeLessThan(dwarf ? 0.21 * proportions(id).head : 0.23 * scale);
+      ).toBeLessThan(shortDraw ? 0.21 * proportions(id).head : 0.23 * scale);
       expect(
         nock.distanceTo(bone("GripR").getWorldPosition(new Vector3())),
       ).toBeLessThan(0.06 * scale);
     }
-    // Both vaults leave the ground after release and land by 72%.
+    // Vaults leave the ground after release and land by 72%.
     for (const y of soles) {
-      if ((id === 4 || id === 17) && p > 0.267 && p < 0.717) {
+      if ((id === 4 || id === 17 || id === 39) && p > 0.267 && p < 0.717) {
         expect(y).toBeGreaterThan(-0.008);
-        expect(y).toBeLessThan(id === 4 ? 0.15 : 0.32);
-        if (p === 0.47) expect(y).toBeGreaterThan(id === 4 ? 0.12 : 0.29);
+        expect(y).toBeLessThan((id === 4 ? 0.15 : 0.32) * scale);
+        if (p === 0.47)
+          expect(y).toBeGreaterThan((id === 4 ? 0.12 : 0.29) * scale);
       } else expect(Math.abs(y)).toBeLessThan(0.008);
     }
   };
@@ -2051,15 +2053,16 @@ function checkRangerDraw(
     (n) => root.getObjectByName(n)!.scale.y,
   );
   // Check the whole draw past the braids, including the last frame before release.
-  const points = dwarf
-    ? [
-        ...Array.from(
-          { length: Math.round(release * 100) - 10 },
-          (_, i) => (10 + i) / 100,
-        ),
-        release,
-      ]
-    : [0.1, 0.16, release];
+  const points =
+    shortDraw && fittedDraw
+      ? [
+          ...Array.from(
+            { length: Math.round(release * 100) - 10 },
+            (_, i) => (10 + i) / 100,
+          ),
+          release,
+        ]
+      : [0.1, 0.16, release];
   for (const p of points) {
     sample(p);
     // A boot can touch the floor yet balance on its toe. Keep the lead
@@ -2084,7 +2087,7 @@ function checkRangerDraw(
       0.06 * scale,
     );
     const bow = bone("GripL").getWorldPosition(new Vector3());
-    if ([4, 9, 17, 19, 24, 27, 30, 34, 50, 56].includes(id))
+    if ([4, 9, 17, 19, 24, 27, 30, 34, 39, 43, 47, 50, 56].includes(id))
       for (const name of ["LowerString", "UpperString"]) {
         const string = root.getObjectByName(name)!;
         const toTip = string.localToWorld(new Vector3(0, 0.5, 0)).sub(nock);
@@ -2149,7 +2152,7 @@ function checkRangerDraw(
   return shot;
 }
 
-for (const id of [1, 4, 9, 12, 17, 19, 24, 27, 30, 34, 50, 56])
+for (const id of [1, 4, 9, 12, 17, 19, 24, 27, 30, 34, 39, 43, 47, 50, 56])
   test(
     names[id] +
       " releases from the nock and resets without deforming another bow",
@@ -2231,9 +2234,9 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           if (o.userData.rigJoint) o.name = o.userData.rigJoint;
         });
         const { rig, bone } = motionRig(root, id);
-        if (id === 2 || id === 7 || twoHandedAxe(id))
+        if (gear.weapon === "axe")
           Object.assign(rig, axeMotion(root, bodies.get(id)!.animations));
-        if (gear.weapon === "clericStaff" && [6, 11].includes(id)) {
+        if (gear.weapon === "clericStaff") {
           const preview = copySkeleton(root);
           const glow = new Bone();
           glow.name = "StaffGlow";
@@ -2251,7 +2254,10 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             expect(glow.position.distanceTo(expected)).toBeLessThan(1e-6);
           }
         }
-        if (gear.weapon === "bow" && [9, 19, 24, 27, 30, 34].includes(id)) {
+        if (
+          gear.weapon === "bow" &&
+          [9, 19, 24, 27, 30, 34, 39, 43, 47].includes(id)
+        ) {
           const preview = copySkeleton(root);
           const show = previewEquipment(preview, id, [gear]);
           for (const equipped of [true, false, true]) {
@@ -2273,7 +2279,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           id,
           gear.slot === 7 ? [gear, { ...gear, slot: 8 }] : [gear],
         );
-        if ([3, 6, 11, 18].includes(id) && gear.weapon === "clericStaff")
+        if (gear.weapon === "clericStaff")
           checkStaffCast(
             copySkeleton(root),
             bodies.get(id)!.animations,
@@ -2282,7 +2288,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           );
         if (
           gear.weapon === "bow" &&
-          [1, 4, 9, 17, 19, 24, 27, 30, 34].includes(id)
+          [1, 4, 9, 17, 19, 24, 27, 30, 34, 39, 43, 47].includes(id)
         )
           checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations, id);
         const label = regalia + " on " + names[id];
@@ -2415,7 +2421,7 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-for (const id of [0, 8, 14, 20, 23, 28, 29, 35, 37, 51, 52, 58])
+for (const id of [0, 8, 14, 20, 23, 28, 29, 35, 37, 42, 45, 51, 52, 58, 59])
   test(
     names[id] +
       " reaches the same grounded contact from a normal or accelerated swing",
@@ -2474,22 +2480,24 @@ for (const id of [0, 8, 14, 20, 23, 28, 29, 35, 37, 51, 52, 58])
         const blade = bone("GripR");
         const hand = blade.getWorldPosition(new Vector3());
         const reach = blade.localToWorld(new Vector3(0, -1.15, 0)).sub(hand);
-        if ((id === 14 || id === 58) && p === impact) {
+        if ([14, 42, 45, 58, 59].includes(id) && p === impact) {
           const shield = bone("GripL").children.find(
             (m) => m instanceof Mesh && m.material.name === "Plate",
           )!;
           if (block) {
             // Incoming strikes from the throat to the lower ribs must hit the shield first.
             const neck = rig.head.getWorldPosition(new Vector3());
-            for (const drop of [0, 0.12, 0.24, 0.36, 0.48]) {
-              const ray = new Raycaster(
-                new Vector3(neck.x, neck.y - drop, 3),
-                new Vector3(0, 0, -1),
-                0,
-                3 - neck.z,
-              );
-              expect(ray.intersectObject(shield).length).toBeGreaterThan(0);
-            }
+            const offsets = [42, 45, 59].includes(id) ? [-0.08, 0, 0.08] : [0];
+            for (const dx of offsets)
+              for (const drop of [0, 0.12, 0.24, 0.36, 0.48]) {
+                const ray = new Raycaster(
+                  new Vector3(neck.x + dx, neck.y - drop, 3),
+                  new Vector3(0, 0, -1),
+                  0,
+                  3 - neck.z,
+                );
+                expect(ray.intersectObject(shield).length).toBeGreaterThan(0);
+              }
           } else {
             const ray = new Raycaster(
               hand,
@@ -2590,7 +2598,7 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
   }
 });
 
-for (const id of [2, 7, 13, 22, 25, 31, 33, 55])
+for (const id of [2, 7, 13, 22, 25, 31, 33, 40, 44, 48, 55])
   test(
     names[id] + " plants both boots and clears the wrist through the axe swing",
     async () => {
@@ -2624,9 +2632,11 @@ for (const id of [2, 7, 13, 22, 25, 31, 33, 55])
           .localToWorld(
             id === 13
               ? new Vector3(0.32, -0.94, 0)
-              : id !== 2
-                ? new Vector3(0, -1, 0)
-                : new Vector3(0.93, -0.36, 0),
+              : id === 44
+                ? new Vector3(0.93 * 1.07, -0.36 * proportions(id).body, 0)
+                : id !== 2
+                  ? new Vector3(0, -1, 0)
+                  : new Vector3(0.93, -0.36, 0),
           )
           .sub(center)
           .normalize();
@@ -2688,6 +2698,9 @@ function checkStaffCast(
     [26, 50],
     [32, 47],
     [36, 55],
+    [41, 40],
+    [46, 31],
+    [57, 48],
     [49, 55],
     [53, 44],
   ]);
@@ -2711,7 +2724,9 @@ function checkStaffCast(
         id === 18
           ? -1.31704
           : id >= 19
-            ? ((id === 26 || id === 36 ? 329 : 334) - 836) * 0.00265 * height
+            ? (([26, 36, 46, 57].includes(id) ? 329 : 334) - 836) *
+              0.00265 *
+              height
             : -1.30379,
         0,
       ),
@@ -2790,7 +2805,7 @@ function checkStaffCast(
   expect(cast(release, 0).jewel.distanceTo(shot.jewel)).toBeLessThan(1e-5);
 }
 
-for (const id of [6, 11, 18, 21, 26, 32, 36, 49, 53]) {
+for (const id of [6, 11, 18, 21, 26, 32, 36, 41, 46, 49, 53, 57]) {
   test(
     names[id] + " keeps the release on the staff and lands on both feet",
     async () => {

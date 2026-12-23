@@ -7281,6 +7281,16 @@ BODY_ACTIONS = {
     36: lambda rig: mantle_rig.cleric_actions(rig, 36),
     37: lambda rig: mantle_rig.knight_actions(rig, 37),
     38: lambda rig: mantle_rig.great_axe_actions(rig, 38),
+    39: lambda rig: mantle_rig.cinder_ranger(rig, 39),
+    40: lambda rig: mantle_rig.axe_actions(rig, 40),
+    41: lambda rig: mantle_rig.cleric_actions(rig, 41),
+    42: lambda rig: mantle_rig.knight_actions(rig, 42),
+    43: lambda rig: mantle_rig.cinder_ranger(rig, 43),
+    44: lambda rig: mantle_rig.axe_actions(rig, 44),
+    45: lambda rig: mantle_rig.knight_actions(rig, 45),
+    46: lambda rig: mantle_rig.cleric_actions(rig, 46),
+    47: lambda rig: mantle_rig.cinder_ranger(rig, 47),
+    48: lambda rig: mantle_rig.axe_actions(rig, 48),
     49: lambda rig: mantle_rig.cleric_actions(rig, 49),
     50: lambda rig: mantle_rig.elf_ranger(rig, 50),
     51: lambda rig: mantle_rig.knight_actions(rig, 51),
@@ -7289,7 +7299,9 @@ BODY_ACTIONS = {
     54: lambda rig: mantle_rig.great_axe_actions(rig, 54),
     55: lambda rig: mantle_rig.axe_actions(rig, 55),
     56: mantle_rig.skulker_actions,
+    57: lambda rig: mantle_rig.cleric_actions(rig, 57),
     58: mantle_rig.vorga_actions,
+    59: lambda rig: mantle_rig.knight_actions(rig, 59),
 }
 
 

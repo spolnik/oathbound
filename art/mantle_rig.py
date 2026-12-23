@@ -865,7 +865,7 @@ def cleric_style(clips, fighter):
     """Keep the contact keys and planted legs. Shape each spell around the free hand."""
     walk, guard, bolt, heal, choir = (clips["Cleric" + key] for key in
                                       ("March", "Guard", "Bolt", "Blessing", "Chorus"))
-    if fighter in (21, 26, 32, 36, 49, 53):
+    if fighter in (21, 26, 32, 36, 41, 46, 49, 53, 57):
         # Carry the long ferrule clear of the leading foot on the downstep.
         walk["ElbowL"] = [(-13,0,0),(-19,0,0),(-18,0,0),(-16,0,0),(-13,0,0)]
     if fighter == 6:
@@ -1003,6 +1003,45 @@ def cleric_style(clips, fighter):
                             (-19,1,-37),(-11,0,-26),(-2,0,-11))
         choir["ArmR"] = cast((-33,1,-44),(-56,5,-28),(-49,3,-56),(-24,1,-91),
                              (-16,0,-71),(-8,0,-41),(-2,0,-19))
+    elif fighter == 41:
+        # Mizzi flicks venom off her fingers, then opens the healing palm.
+        walk["Spine"] = [(7,-10,3),(10,-2,2),(5,9,-3),(9,2,-1),(7,-10,3)]
+        guard["Head"] = beat((3,8,-4),(-4,-12,6),(4,-4,3))
+        guard["ArmR"] = beat((-10,0,-12),(-20,5,-18),(-7,1,-9))
+        bolt["ArmR"] = cast((-32,-4,-12),(-51,2,-48),(-22,5,-66),(-5,1,-42),
+                            (1,0,-21),(-5,0,-11),(-3,0,-6))
+        bolt["Spine"] = cast((-5,12,4),(12,-12,-6),(10,-20,-6),(4,-14,-4),
+                             (1,-5,-2),(0,1,1),(-1,3,2))
+        heal["ArmR"] = cast((-7,0,-6),(-38,6,-13),(-59,8,-25),(-60,4,-47),
+                            (-28,0,-43),(-9,0,-22),(-4,0,-8))
+        choir["ArmR"] = cast((-15,0,-17),(-54,5,-42),(-60,3,-73),(-38,0,-97),
+                             (-26,0,-64),(-19,0,-42),(-6,0,-22))
+    elif fighter == 46:
+        # Grib stirs the embers with a round, low sweep before the reach.
+        walk["ArmR"] = [(14,0,-11),(-5,0,-8),(-34,3,-6),(-8,0,-7),(14,0,-11)]
+        guard["Spine"] = beat((6,-4,3),(11,-8,6),(4,6,2))
+        guard["ElbowR"] = beat((-11,0,0),(-27,4,-3),(-7,1,-2))
+        bolt["ArmR"] = cast((-14,2,-18),(-6,4,-34),(12,4,-54),(16,2,-31),
+                            (7,0,-16),(1,0,-8),(-3,0,-5))
+        bolt["Spine"] = cast((4,16,2),(15,-9,-3),(17,-16,-4),(11,-11,-3),
+                             (7,-6,-2),(3,-1,0),(2,2,1))
+        heal["ArmR"] = cast((6,0,-29),(-19,3,-41),(-46,6,-39),(-58,2,-24),
+                            (-39,0,-18),(-17,0,-11),(-6,0,-6))
+        choir["ArmR"] = cast((-3,0,-24),(-21,4,-51),(-36,6,-72),(-53,2,-88),
+                             (-40,0,-61),(-21,0,-38),(-8,0,-16))
+    elif fighter == 57:
+        # Skrit calls up the drowned, then draws a fist toward his chest.
+        walk["Spine"] = [(4,-7,-3),(6,-1,-1),(3,7,3),(5,0,1),(4,-7,-3)]
+        guard["ArmL"] = beat((-8,1,5),(-15,3,12),(-10,1,6))
+        guard["Head"] = beat((-3,-9,4),(-6,-14,6),(4,7,-2))
+        bolt["ArmR"] = cast((-44,-5,-11),(-32,-2,-51),(-11,1,-64),(4,1,-39),
+                            (8,0,-24),(3,0,-17),(-3,0,-9))
+        bolt["Spine"] = cast((-7,16,4),(9,-14,-4),(12,-17,-5),(8,-9,-3),
+                             (2,-6,-1),(1,-1,0),(-1,3,1))
+        heal["ArmR"] = cast((-13,0,-22),(-53,4,-47),(-75,5,-41),(-54,3,-23),
+                            (-46,0,-15),(-28,0,-9),(-16,0,-5))
+        choir["ArmR"] = cast((-12,2,-37),(-32,3,-69),(-56,4,-96),(-31,0,-91),
+                             (-37,0,-54),(-29,0,-29),(-14,0,-13))
     else:
         raise ValueError(f"No staff style for {fighter}")
 
@@ -1121,11 +1160,85 @@ def knight_style(clips, fighter):
         strike["ArmL"] = beat((-17,1,3),(-12,-5,11),(-18,2,5))
         strike["Spine"] = beat((-2,-6,-1),(16,10,0),(5,5,1))
         reset["ArmL"] = beat((-13,-1,2),(-17,0,4),(-6,0,2))
+    elif fighter == 42:
+        # Korr sets the shield like a ferry ramp. Short returning chop.
+        walk["Spine"] = [(7,-7,4),(10,1,1),(6,7,-4),(9,-1,-1),(7,-7,4)]
+        guard["ArmL"] = beat((-12,2,4),(-19,3,7),(-8,0,3))
+        guard["Head"] = beat((3,8,2),(5,12,4),(-2,-6,-2))
+        guard["Spine"] = beat((2,6,2),(6,9,3),(3,2,1))
+        strike["ArmL"] = beat((-18,1,4),(-4,-4,14),(-11,1,5))
+        strike["ArmR"] = beat((-12,-12,-15),(25,8,-2),(8,15,6))
+        strike["Spine"] = beat((-4,-13,-3),(8,9,4),(9,14,6))
+        brace["ArmL"] = beat((5,-2,-4),(28,-6,-14),(9,-1,-5))
+        brace["ElbowL"] = beat((-8,0,0),(-17,2,0),(-12,0,0))
+        reset["ArmR"] = beat((7,13,5),(-8,3,-4),(-5,0,-2))
+    elif fighter == 45:
+        # Zetha lifts the rim like a canopy before a raking cut.
+        walk["ArmL"] = [(-19,1,6),(-12,0,3),(-7,1,4),(-15,0,5),(-19,1,6)]
+        guard["ArmL"] = beat((-7,2,3),(-14,4,11),(-11,1,7))
+        guard["Head"] = beat((-3,-7,2),(-5,-10,5),(2,6,-1))
+        strike["Spine"] = beat((2,-15,-6),(11,12,5),(7,22,6))
+        strike["ArmR"] = beat((3,-16,-23),(28,10,-3),(17,19,7))
+        strike["ArmL"] = beat((-24,-2,7),(-12,-9,21),(-16,1,8))
+        brace["ArmL"] = beat((-11,0,4),(9,6,-10),(-8,0,2))
+        reset["Spine"] = beat((6,12,4),(-1,4,1),(-4,-8,-2))
+    elif fighter == 59:
+        # Mardok draws the blade high. The iron crown stays almost level.
+        walk["ArmR"] = [(8,0,-9),(-5,0,-6),(-20,1,-7),(-8,0,-8),(8,0,-9)]
+        guard["Spine"] = beat((1,-3,-1),(4,-6,-2),(1,4,1))
+        guard["Head"] = beat((-2,5,1),(-6,11,2),(-1,-6,-1))
+        strike["ArmR"] = beat((-19,-6,-21),(24,7,0),(12,11,4))
+        strike["ArmL"] = beat((-8,0,4),(-1,-7,13),(-9,-5,9))
+        strike["Spine"] = beat((-7,-12,-3),(14,22,3),(8,19,4))
+        strike["Head"] = beat((6,8,2),(-10,-19,-3),(-5,-13,-3))
+        brace["ArmL"] = beat((-8,0,3),(6,3,-6),(-7,0,5))
+        reset["Spine"] = beat((5,8,2),(-3,-8,-3),(-2,-4,-1))
     else:
         raise ValueError(f"No shield style for {fighter}")
 
 
 def axe_style(clips, fighter):
+    if fighter in (40, 44, 48):
+        walk, guard, cut, reset = (clips["Axe" + key] for key in
+                                   ("March", "Guard", "Chop", "Recover"))
+        if fighter == 40:
+            # Rakka hooks across the outside shoulder, snatching the axe back.
+            walk["ArmR"] = [(7,0,-13),(-4,1,-9),(-19,4,-6),(-6,1,-8),(7,0,-13)]
+            guard["ArmL"] = beat((-5,-2,6),(-17,-8,14),(-10,1,7))
+            guard["Spine"] = beat((3,-8,2),(7,-14,6),(4,-4,2))
+            cut["ArmR"] = cast((-17,-4,-10),(-52,-9,-18),(-77,-7,-24),(-65,2,-11),
+                               (-34,8,-4),(-21,3,1),(-7,1,-1))
+            cut["Spine"] = cast((-6,-13,-5),(-8,-21,-8),(-7,-16,-6),(13,15,4),
+                                (15,27,6),(7,14,4),(2,5,1))
+            cut["ArmL"] = cast((-19,1,9),(-29,-10,18),(-15,-6,9),(31,8,17),
+                               (44,14,26),(21,9,13),(6,3,6))
+            reset["ArmR"] = beat((11,5,-4),(-11,-3,-9),(-8,-3,-4))
+        elif fighter == 44:
+            # Ghor grips the short axe diagonally. Drop the wolf pelt forward
+            # over the lead knee, then pull the other elbow against the ribs.
+            walk["Spine"] = [(9,-11,5),(12,-1,2),(7,11,-4),(11,2,-2),(9,-11,5)]
+            guard["Head"] = beat((5,7,3),(10,9,4),(3,-5,1))
+            guard["ArmR"] = beat((-5,-3,-6),(-11,1,-11),(-3,1,-5))
+            cut["ArmR"] = cast((-22,-4,-12),(-61,-9,-24),(-81,-6,-27),(-72,0,-13),
+                               (-44,4,-6),(-18,1,-3),(-7,0,-2))
+            cut["Spine"] = cast((-3,-7,-2),(-9,-16,-4),(-6,-12,-4),(17,12,4),
+                                (24,17,7),(14,7,2),(5,3,1))
+            cut["ArmL"] = cast((-14,0,6),(-30,-9,10),(-22,-7,8),(23,6,12),
+                               (34,10,16),(15,5,8),(4,1,3))
+            reset["ElbowL"] = beat((-11,0,0),(-24,4,0),(-15,1,0))
+        else:
+            # Rhaz lifts a standard with the free hand before the descending cut.
+            walk["ArmL"] = [(-21,1,11),(-7,0,8),(14,1,10),(-6,0,9),(-21,1,11)]
+            guard["Spine"] = beat((2,6,-2),(5,9,-3),(1,-4,-1))
+            guard["ArmL"] = beat((-12,2,10),(-26,5,18),(-14,2,13))
+            cut["ArmR"] = cast((-26,-3,-10),(-70,-5,-16),(-86,-4,-18),(-67,1,-12),
+                               (-32,5,-9),(-16,3,-4),(-7,0,-2))
+            cut["Spine"] = cast((-6,-11,-4),(-11,-14,-5),(-7,-9,-3),(13,12,4),
+                                (17,20,6),(8,9,4),(3,2,1))
+            cut["ArmL"] = cast((-33,0,12),(-57,-6,21),(-29,-6,11),(20,6,11),
+                               (32,9,13),(12,6,7),(3,1,3))
+            reset["Spine"] = beat((4,9,2),(-3,-8,-2),(-1,-6,-1))
+        return
     if fighter in (31, 33, 55):
         walk, guard, cut, reset = (clips["Axe" + key] for key in
                                    ("March", "Guard", "Chop", "Recover"))
@@ -1438,6 +1551,120 @@ def karth_ranger(rig, fighter):
         }
     else:
         raise ValueError(f"No Karth bow style for {fighter}")
+    actions(rig, {
+        "RangerMarch": march, "RangerGuard": guard,
+        "RangerDraw": draw, "RangerRelease": loose,
+    })
+
+
+def cinder_ranger(rig, fighter):
+    """Hold the last two draw keys for hand IK. The flight arc starts after recoil."""
+    def stride(a, b, c, d):
+        return [a, b, c, d, a]
+
+    def aim(a, b, c):
+        return [(0,0,0), a, b, c, c]
+
+    if fighter == 39:
+        # Pik winds up low, then lets the recoil carry him into a hop.
+        march = {
+            "Hips": stride((0,8,-3),(0,0,0),(0,-8,3),(0,0,0)),
+            "Spine": stride((11,-14,4),(16,-3,2),(9,14,-4),(14,3,-2)),
+            "Head": stride((-7,8,-2),(-12,2,-1),(-6,-9,2),(-10,1,1)),
+            "ArmR": stride((24,0,-13),(1,0,-8),(-34,4,-11),(1,0,-7)),
+            "ElbowR": stride((-19,0,-4),(-26,0,-3),(-32,0,-2),(-22,0,-2)),
+            "ArmL": stride((-21,1,14),(-12,1,10),(4,1,8),(-8,1,11)),
+        }
+        guard = {
+            "Spine": beat((3,7,3),(8,-8,-2),(5,-4,1)),
+            "Head": beat((-4,-13,-2),(-5,17,3),(-2,6,2)),
+            "ThighL": beat((-5,0,0),(-8,0,0),(-4,0,0)),
+            "KneeL": beat((9,0,0),(15,0,0),(7,0,0)),
+            "ArmR": beat((-6,3,-10),(-13,-3,-16),(-7,1,-7)),
+        }
+        draw = {
+            "Hips": aim((0,-6,0),(0,-13,0),(0,-17,0)),
+            "ThighL": aim((-6,2,0),(-11,6,1),(-13,9,1)),
+            "KneeL": aim((7,0,0),(12,0,0),(13,0,0)),
+            "Spine": aim((11,-12,-4),(15,-20,-6),(10,-24,-5)),
+            "Head": aim((-9,10,3),(-13,18,3),(-8,22,4)),
+            "ArmR": aim((-17,0,-11),(-31,0,-18),(-38,1,-22)),
+            "ArmL": aim((-9,2,8),(-18,1,12),(-24,1,14)),
+        }
+        loose = {
+            "Spine": beat((-6,-12,-3),(4,-3,2),(11,6,4)),
+            "Head": beat((3,9,2),(-2,2,-1),(-8,-4,-3)),
+            "ArmR": beat((7,-12,-39),(22,-6,-27),(13,2,-12)),
+            "ElbowR": beat((-22,-11,0),(-19,-5,0),(-10,1,0)),
+            "ArmL": beat((-8,2,14),(6,3,17),(14,2,8)),
+        }
+    elif fighter == 43:
+        # Nix slips to the side and folds the drawing hand under her ear.
+        march = {
+            "Hips": stride((0,6,-3),(0,1,-1),(0,-6,3),(0,-1,1)),
+            "Spine": stride((7,-10,5),(12,-4,2),(9,9,-4),(12,4,-2)),
+            "Head": stride((-5,6,-4),(-9,2,-1),(-6,-5,2),(-8,-2,1)),
+            "ArmR": stride((13,-2,-9),(-7,1,-11),(-26,2,-7),(-8,0,-10)),
+            "ElbowR": stride((-24,0,-2),(-16,0,0),(-8,0,0),(-14,0,-2)),
+            "ArmL": stride((-24,1,9),(-14,0,7),(-3,1,8),(-16,0,8)),
+        }
+        guard = {
+            "Spine": beat((4,-6,4),(8,-13,6),(4,3,2)),
+            "Head": beat((-3,10,-4),(-5,18,-6),(-2,-6,-1)),
+            "ArmR": beat((-8,2,-8),(-17,5,-12),(-7,2,-4)),
+            "ElbowR": beat((-12,2,-3),(-24,5,-4),(-8,1,-2)),
+            "ArmL": beat((-8,2,4),(-17,4,9),(-9,0,4)),
+        }
+        draw = {
+            "Hips": aim((0,-4,0),(0,-10,0),(0,-14,0)),
+            "ThighL": aim((-3,1,0),(-6,4,1),(-9,6,1)),
+            "KneeL": aim((4,0,0),(7,0,0),(9,0,0)),
+            "Spine": aim((6,-14,4),(8,-19,8),(5,-28,9)),
+            "Head": aim((-4,11,-3),(-6,17,-6),(-4,24,-7)),
+            "ArmR": aim((-11,-2,-8),(-23,-5,-14),(-31,-7,-18)),
+            "ArmL": aim((-8,2,5),(-15,3,11),(-21,2,14)),
+        }
+        loose = {
+            "Spine": beat((6,-16,9),(12,-7,7),(7,5,3)),
+            "Head": beat((-5,13,-7),(-9,7,-4),(-4,-3,-1)),
+            "ArmR": beat((2,-9,-18),(13,-7,-12),(6,-3,-7)),
+            "ElbowR": beat((-22,-8,-4),(-33,-6,-5),(-14,0,-2)),
+            "ArmL": beat((4,2,8),(18,6,11),(9,2,6)),
+        }
+    elif fighter == 47:
+        # Veska keeps her golden crest high and holds the bow up after release.
+        march = {
+            "Hips": stride((0,4,-2),(0,0,0),(0,-4,2),(0,0,0)),
+            "Spine": stride((2,-8,1),(4,-1,0),(3,7,-2),(6,1,-1)),
+            "Head": stride((-1,6,0),(-3,1,0),(-2,-5,1),(-4,0,1)),
+            "ArmR": stride((12,0,-10),(-4,0,-7),(-21,1,-6),(-4,0,-7)),
+            "ElbowR": stride((-19,0,0),(-11,0,0),(-4,0,0),(-10,0,0)),
+            "ArmL": stride((-19,2,11),(-9,1,9),(-3,0,7),(-10,1,8)),
+        }
+        guard = {
+            "Spine": beat((1,4,1),(3,9,2),(2,-3,-1)),
+            "Head": beat((-2,-7,1),(-4,-13,-2),(1,6,0)),
+            "ArmL": beat((-9,0,6),(-16,2,12),(-12,0,8)),
+            "ElbowR": beat((-6,2,-2),(-14,4,-3),(-9,1,-2)),
+        }
+        draw = {
+            "Hips": aim((0,-3,0),(0,-8,0),(0,-11,0)),
+            "ThighL": aim((-2,2,0),(-5,3,1),(-7,4,1)),
+            "KneeL": aim((3,0,0),(6,0,0),(7,0,0)),
+            "Spine": aim((1,-9,-2),(-2,-17,-3),(-4,-23,-4)),
+            "Head": aim((-1,7,1),(2,15,2),(4,21,3)),
+            "ArmR": aim((-9,-3,-8),(-21,-4,-15),(-27,-5,-23)),
+            "ArmL": aim((-8,1,7),(-17,0,12),(-23,2,16)),
+        }
+        loose = {
+            "Spine": beat((-3,-18,-4),(1,-12,-2),(4,-2,1)),
+            "Head": beat((3,14,2),(1,9,2),(-2,1,0)),
+            "ArmR": beat((4,-13,-27),(21,-9,-22),(14,-3,-11)),
+            "ElbowR": beat((-10,-7,-2),(-16,-4,0),(-7,-1,0)),
+            "ArmL": beat((-10,1,8),(-6,2,6),(7,2,5)),
+        }
+    else:
+        raise ValueError(f"No Cinderclan bow style for {fighter}")
     actions(rig, {
         "RangerMarch": march, "RangerGuard": guard,
         "RangerDraw": draw, "RangerRelease": loose,

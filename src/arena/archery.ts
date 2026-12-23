@@ -1,5 +1,6 @@
 import * as T from "three";
-import { proportions } from "../game";
+import { proportions, realmUnit } from "../game";
+import { drawStyles } from "./drawStyles";
 import { impact, release, stringRecoil } from "../battleAudio";
 import { smooth, clamp } from "./effects";
 import type { Knight } from "./knight";
@@ -170,71 +171,6 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
   return { flex, yaw, depth, restore };
 }
 
-// The elbow guides keep each full draw distinct when hand IK takes over.
-// Keep the nock, string lengths and point of impact in the same units.
-const drawStyles: Partial<
-  Record<
-    number,
-    {
-      shelf: number;
-      bowElbow: number;
-      drawElbow: number;
-      tilt: number;
-      feather: number;
-      tip: number;
-    }
-  >
-> = {
-  19: {
-    shelf: 0.335,
-    bowElbow: -1,
-    drawElbow: 0.05,
-    tilt: -0.07,
-    feather: 0x9eca50,
-    tip: 0xbbce91,
-  },
-  24: {
-    shelf: 0.374,
-    bowElbow: -0.5,
-    drawElbow: 0.69,
-    tilt: 0.04,
-    feather: 0xffbb39,
-    tip: 0xe7bd65,
-  },
-  27: {
-    shelf: 0.404,
-    bowElbow: -0.68,
-    drawElbow: 0.27,
-    tilt: 0.08,
-    feather: 0x9fe5ff,
-    tip: 0xc3eeff,
-  },
-  30: {
-    shelf: 0.368,
-    bowElbow: -0.91,
-    drawElbow: 0.15,
-    tilt: -0.08,
-    feather: 0x7ad4ed,
-    tip: 0xd7e9f2,
-  },
-  34: {
-    shelf: 0.401,
-    bowElbow: -0.48,
-    drawElbow: 0.78,
-    tilt: 0.06,
-    feather: 0xe7a444,
-    tip: 0xffc781,
-  },
-  50: {
-    shelf: 0.354,
-    bowElbow: -0.36,
-    drawElbow: 0.87,
-    tilt: -0.1,
-    feather: 0xd83926,
-    tip: 0xffcb76,
-  },
-};
-
 function fletchedArrow(id: number) {
   const style = drawStyles[id];
   const arrow = new T.Group();
@@ -284,6 +220,11 @@ export function archery(k: Knight, volley = false) {
   if (!bow) return;
   const style = drawStyles[k.rest.id];
   const shortDraw = scale < 1 && !!style;
+  // The string must pass outside the ear and braid before the elbow opens.
+  const goblin = shortDraw && realmUnit(k.rest.id)?.race === "Goblin";
+  const liftX = goblin ? -0.52 : shortDraw ? -0.365 : -0.028;
+  const cheekX = goblin ? -0.232 : shortDraw ? -0.233 : -0.066;
+  const cheekZ = goblin ? 0.607 : shortDraw ? 0.648 : 0.662;
   const arrow = fletchedArrow(k.rest.id);
   arrow.scale.setScalar(scale);
   const arrows = [arrow];
@@ -329,13 +270,16 @@ export function archery(k: Knight, volley = false) {
     const turn = shortDraw ? -0.38 - 0.68 * tension : -1.06;
     k.body.rotation.y += (turn - k.hips.rotation.y - k.body.rotation.y) * aim;
     k.body.rotation.x += (0.032 - k.body.rotation.x) * aim;
+    // A sidestep and a keyed draw can both bank the spine. Ease the
+    // combined roll back over the planted feet before solving the hands.
+    if (style) k.body.rotation.z *= 1 - 0.8 * aim;
     k.head.rotation.y += (-turn - 0.02 - k.head.rotation.y) * aim;
     k.head.rotation.x += (-0.03 - k.head.rotation.x) * aim;
     k.head.rotation.z += ((style?.tilt ?? 0.025) - k.head.rotation.z) * aim;
     inverse.copy(k.hips.quaternion).multiply(k.body.quaternion).invert();
     goal
       .set(
-        shortDraw ? -0.365 : -0.028,
+        liftX,
         style?.shelf ?? 0.371,
         (shortDraw ? 0.58 : 0.52) + 0.219 * tension,
       )
@@ -345,11 +289,7 @@ export function archery(k: Knight, volley = false) {
       // Work from the cheek in spine space. Otherwise a heavy lean or
       // tilted stance can leave the drawing hand well in front of the jaw.
       const anchor = direction
-        .set(
-          shortDraw ? -0.233 : -0.066,
-          style.shelf - 0.47,
-          shortDraw ? 0.648 : 0.662,
-        )
+        .set(cheekX, style.shelf - 0.47, cheekZ)
         .multiplyScalar(scale)
         .applyQuaternion(inverse)
         .add(k.head.position);

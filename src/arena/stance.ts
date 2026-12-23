@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { proportions, drake, realmUnit } from "../game";
+import { proportions, drake } from "../game";
+import { drawStyles } from "./drawStyles";
 import { impact } from "../battleAudio";
 import { twoHandedAxe } from "./company";
 import { smooth } from "./effects";
@@ -42,6 +43,8 @@ export function reach(
 }
 
 const zAxis = new Vector3(0, 0, 1);
+// One-handed realm axes need extra clearance at the top of the swing.
+const outsideSwing = new Set([22, 25, 31, 33, 40, 44, 48, 55]);
 function readyAxe(k: Knight, id: number, p: number, down: number) {
   const two = twoHandedAxe(id);
   const [right, left] = k.arms;
@@ -58,8 +61,7 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   const guided = two && authored && !down;
   const lift = guided ? -(right.arm.rotation.x + left.arm.rotation.x) * 0.5 : 0;
   const bank = guided ? (right.arm.rotation.z + left.arm.rotation.z) * 0.5 : 0;
-  const longHaft =
-    authored && (id === 22 || id === 25 || id === 31 || id === 33 || id === 55);
+  const longHaft = authored && outsideSwing.has(id);
   const angle =
     0.49 -
     (longHaft ? 0.55 * load : 0) -
@@ -97,11 +99,13 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   );
   // Gareth, Ghor and the Raider have a diagonal grip in the painting.
   const cant =
-    id === 2 || id === 44
-      ? Math.atan2(0.93, 0.36)
-      : id === 13
-        ? Math.atan2(0.32, 0.94)
-        : 0;
+    id === 44
+      ? Math.atan2(0.93 * 1.07, 0.36 * scale)
+      : id === 2
+        ? Math.atan2(0.93, 0.36)
+        : id === 13
+          ? Math.atan2(0.32, 0.94)
+          : 0;
   q.multiply(new Quaternion().setFromAxisAngle(zAxis, -cant));
   q.premultiply(toSpine);
   if (two) {
@@ -171,9 +175,11 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       // Solve inside the elbow's local frame. Keep the pommel clear of
       // the forearm when a skill twists the shoulders across the cut.
       const forearm = right.hand.position.clone().normalize();
-      const direction = new Vector3(0, -1, 0).applyQuaternion(
-        right.hand.quaternion,
-      );
+      const direction = new Vector3(
+        Math.sin(cant),
+        -Math.cos(cant),
+        0,
+      ).applyQuaternion(right.hand.quaternion);
       const bend = forearm.angleTo(direction);
       if (bend < 0.91) {
         const axis = forearm.cross(direction).normalize();
@@ -263,10 +269,7 @@ export function battleStance(
     caster = k.role === "Cleric" || k.role === "Mage",
     reaver = k.role === "Reaver";
   const wideDraw =
-    ranger &&
-    "drawClip" in k &&
-    k.drawClip &&
-    (realmUnit(id)?.race === "Elf" || realmUnit(id)?.race === "Dwarf");
+    ranger && "drawClip" in k && k.drawClip && drawStyles[id] !== undefined;
   const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
   const flex =
     k.role === "Mage"

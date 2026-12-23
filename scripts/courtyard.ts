@@ -69,7 +69,35 @@ if (rangers) {
 }
 const elvenGuard = [51, 49, 50, 14];
 const karthGuard = [52, 55, 53, 54];
+const cinderGuard = [59, 58, 57, 56];
 const courts = new Map([
+  [
+    "marsh",
+    {
+      title: "The reed marsh",
+      team: [42, 40, 41, 39],
+      next: "ferry",
+      foes: cinderGuard,
+    },
+  ],
+  [
+    "ferry",
+    {
+      title: "The last ferry",
+      team: [45, 44, 46, 43],
+      next: "basalt",
+      foes: cinderGuard,
+    },
+  ],
+  [
+    "basalt",
+    {
+      title: "The basalt throne",
+      team: [48, 42, 41, 47],
+      next: "marsh",
+      foes: cinderGuard,
+    },
+  ],
   [
     "elm",
     {

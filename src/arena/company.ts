@@ -386,8 +386,26 @@ export function axeMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+// Height of each realm crystal in art/weapons.py, in portrait units.
+const staffCrowns: Partial<Record<number, number>> = {
+  21: 83,
+  26: 94,
+  32: 89,
+  36: 99,
+  41: 118,
+  46: 113,
+  49: 81,
+  53: 87,
+  57: 96,
+};
+
 // GripL local jewel centres, matching staff() in art/knights.py.
 export function staffJewel(id: number): [number, number, number] {
+  const crown = staffCrowns[id];
+  if (crown !== undefined) {
+    const grip = realmUnit(id)?.stance === "seraph" ? 334 : 329;
+    return [0, (grip - crown) * 0.00265 * proportions(id).body, 0];
+  }
   switch (id) {
     case 6:
       return [0, 0.61215, 0.00795];
@@ -395,19 +413,6 @@ export function staffJewel(id: number): [number, number, number] {
       return [0, 0.61215, 0.02385];
     case 18:
       return [0, 0.5989, 0];
-    // Grip heights in art/realms.py, crystal centres in art/weapons.py.
-    case 21:
-      return [0, (334 - 83) * 0.00265, 0];
-    case 26:
-      return [0, (329 - 94) * 0.00265, 0];
-    case 32:
-      return [0, (334 - 89) * 0.00265 * proportions(id).body, 0];
-    case 36:
-      return [0, (329 - 99) * 0.00265 * proportions(id).body, 0];
-    case 53:
-      return [0, (334 - 87) * 0.00265 * proportions(id).body, 0];
-    case 49:
-      return [0, (334 - 81) * 0.00265, 0];
     default:
       return [0, 0.4134, 0.08745];
   }
