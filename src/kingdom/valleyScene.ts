@@ -30,6 +30,7 @@ import {
   clamp,
   mix,
   coordinate,
+  homeSetback,
   type ValleyGround,
   type Chart,
 } from "./valleyGround";
@@ -632,6 +633,7 @@ export function valleyScene(
         z,
         dist * Math.max(1.13, camera.aspect * 0.59),
         remaining > 5 || ground.pending() > 0,
+        width < 590,
       );
       lastTile = boundary;
       // Keep the shadow texel size stable while panning and tighten
@@ -752,31 +754,81 @@ export function valleyScene(
             ? 16
             : 21
           : 0;
+      // The hoist and dovecote stand behind their projected entrance.
+      const headroom =
+        clearance +
+        ((pin.dataset.kind === "W" || pin.dataset.kind === "V") &&
+        !pin.dataset.landmark
+          ? small
+            ? 6
+            : 10
+          : 0);
       const vertical = clamp(
-        ((1 - clip.y) * height) / 2 - clearance,
+        ((1 - clip.y) * height) / 2 - headroom,
         20,
         height - 20,
       );
-      const cx = clamp(
-        ((clip.x + 1) * width) / 2,
-        half + 5,
-        width - half - (vertical < 450 ? (small ? 54 : 69) : 6),
-      );
-      const overlaps = (cy: number) =>
-        cy < 16 ||
-        cy > height - 16 ||
-        (cy < (small ? 97 : 65) && cx - half < 155) ||
-        (cy < 65 && Math.abs(cx - width / 2) < 110 + half) ||
-        (cy > height - 69 && Math.abs(cx - width / 2) < width * 0.35 + half) ||
+      const anchor = ((clip.x + 1) * width) / 2;
+      const left = half + 5;
+      const right = width - half - (vertical < 450 ? (small ? 54 : 69) : 6);
+      let cx = clamp(anchor, left, right),
+        cy = vertical;
+      const step = small ? 26 : 32;
+      const overlaps = (x: number, y: number) =>
+        y < 16 ||
+        y > height - 16 ||
+        x < left ||
+        x > right ||
+        (y < (small ? 99 : 118) && x - half < (small ? 180 : 254)) ||
+        (y > height - 69 && Math.abs(x - width / 2) < width * 0.35 + half) ||
         used.some(
           (o) =>
-            Math.abs(o.cx - cx) < o.half + half &&
-            Math.abs(o.cy - cy) < (small ? 25 : 31),
+            Math.abs(o.cx - x) < o.half + half && Math.abs(o.cy - y) < step,
         );
-      const cy =
-        [0, 1, -1, 2, -2]
-          .map((n) => vertical + n * (small ? 26 : 32))
-          .find((y) => !overlaps(y)) ?? vertical;
+      let side = "";
+      const clippedRoof =
+        pin.dataset.kind &&
+        !mobile &&
+        ((1 - clip.y) * height) / 2 < 20 + headroom;
+      if (overlaps(cx, cy) || clippedRoof) {
+        // Prefer the sky or a short side callout near the map controls
+        // before laying a building name over its own entrance.
+        if (pin.dataset.kind && !mobile) {
+          if (!overlaps(cx, vertical - step)) cy = vertical - step;
+          else {
+            const gap = Math.min(
+              width * 0.17,
+              Math.max(small ? 28 : 40, (height / cam.zoom) * 1.28),
+            );
+            const offset = half + gap;
+            const sign = anchor < width / 2 && !small ? -1 : 1;
+            search: for (const y of [
+              vertical + step,
+              vertical,
+              vertical + step * 2,
+            ]) {
+              for (const dir of [sign, -sign]) {
+                const x = anchor + dir * offset;
+                if (!overlaps(x, y)) {
+                  cx = x;
+                  cy = y;
+                  side = dir > 0 ? "right" : "left";
+                  break search;
+                }
+              }
+            }
+          }
+        }
+        if (overlaps(cx, cy)) {
+          cy =
+            [1, -1, 2, -2, 3]
+              .map((n) => vertical + n * step)
+              .find((y) => !overlaps(cx, y)) ?? vertical;
+        }
+      }
+      if (side) {
+        if (pin.dataset.callout !== side) pin.dataset.callout = side;
+      } else if (pin.dataset.callout) delete pin.dataset.callout;
       used.push({ cx, cy, half });
       if (pin.hidden) pin.hidden = false;
       const transform =
@@ -805,6 +857,7 @@ export function valleyScene(
     focus(id: number, close = false) {
       Object.assign(view, pos(id));
       if (!close && view.zoom < 12) view.zoom = 18;
+      if (!close && id === home[0]) view.z -= homeSetback;
       if (close) {
         const site = v.places.get(id);
         const castle = nav.sites.get(id)?.kind === "C";

@@ -287,6 +287,31 @@ export function streets(
   const paving = masonry(paths, scene, court);
   if (approach < 10) paving.position.y = 0.019;
   for (const s of [-1, 1]) {
+    // Ironhold's paired oak standards bracket the highway outside
+    // the building plots. Leave the gate and the central path open.
+    if (chapter === 0) {
+      const x = s * 3.19,
+        z = 5.34,
+        gold = 0xe6a348,
+        wood = 0x66371c;
+      garden.box(0x706455, x, 0.16, z, 0.62, 0.38, 0.63);
+      garden.box(0xb4986c, x, 0.41, z, 0.72, 0.125, 0.72);
+      garden.box(wood, x, 1.52, z, 0.194, 2.18, 0.21);
+      garden.box(wood, x, 2.26, z, 1.51, 0.124, 0.14);
+      garden.plate(gold, x, 2.79, z, 0.012, 0.157, 0.41, 1, 0, 0, 6);
+      for (const a of [-1, 1]) {
+        garden.rod(wood, [x, 1.69, z], [x + a * 0.54, 2.24, z], 0.05);
+        garden.box(gold, x + a * 0.71, 2.26, z, 0.08, 0.17, 0.18);
+      }
+      for (const h of [0.59, 1.65, 2.446])
+        garden.box(gold, x, h, z, 0.239, 0.083, 0.237);
+      garden.box(0x153768, x, 1.54, z + 0.147, 1.095, 1.38, 0.05);
+      for (const a of [-1, 1])
+        garden.box(gold, x + a * 0.492, 1.54, z + 0.15, 0.046, 1.38, 0.063);
+      garden.box(gold, x, 1.54, z + 0.15, 0.086, 0.847, 0.085);
+      garden.box(gold, x, 1.757, z + 0.15, 0.51, 0.077, 0.089);
+      garden.box(gold, x, 1.034, z + 0.15, 0.205, 0.205, 0.085, 0, 0, pi / 4);
+    }
     for (const z of [1.32, 2.34, 4.76]) {
       const x = s * 1.08;
       garden.plate(0x645542, x, 0.28, z, 0.092, 0.147, 0.56);

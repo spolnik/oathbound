@@ -7,6 +7,17 @@
   overflow: hidden;
   touch-action: none;
 }
+.worldMap.valleyMap .almanac {
+  left: 17px;
+  top: 63px;
+  transform: none;
+}
+@container (max-width:600px) {
+  .worldMap.valleyMap .almanac {
+    left: 10px;
+    top: 52px;
+  }
+}
 .valleyWindow canvas {
   cursor: grab;
 }
@@ -37,6 +48,23 @@
   border-radius: 4px;
   box-shadow: 0 3px 8px #0008;
   font: 600 clamp(10px, 1.35cqw, 13px) Cinzel;
+}
+.valleyPin[data-callout]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  background: #e6c283;
+  box-shadow: 0 0 4px #251208;
+  pointer-events: none;
+}
+.valleyPin[data-callout="left"]::before {
+  right: -5px;
+}
+.valleyPin[data-callout="right"]::before {
+  left: -5px;
 }
 .valleyWindow .valleyPin[data-owner="0"] {
   color: #d8f6ff;

@@ -1,3 +1,4 @@
+import { timberYard } from "./timberYard";
 import * as T from "three";
 import { valleyBatches, type Placement } from "./valleyBatches";
 import { noise, randomFor } from "./land";
@@ -437,6 +438,7 @@ function hills(
   stream: ReturnType<typeof valleyBatches>,
   unseen: boolean,
   preview: boolean,
+  compact: boolean,
 ) {
   const { b, seed } = v;
   const group = new T.Group();
@@ -578,6 +580,12 @@ function hills(
             d = z + r() - 0.5;
           const h = 0.76 + r() * 0.76,
             peak = i === 0;
+          // Omit one shoulder on narrow views. Consume the same samples
+          // so resizing never moves trees or changes the remaining crags.
+          const shade = 0.54 + r() * 0.72,
+            turn = r() * tau,
+            lean = (r() - 0.5) * 0.49;
+          if (compact && i === 2) continue;
           place(
             "cliff",
             a,
@@ -594,9 +602,9 @@ function hills(
                   : b.chapter === 4
                     ? 0x926b53
                     : 0x777368,
-            ).multiplyScalar((0.54 + r() * 0.72) * light),
-            r() * tau,
-            (r() - 0.5) * 0.49,
+            ).multiplyScalar(shade * light),
+            turn,
+            lean,
           );
         }
       } else if (kind === "bridge") {
@@ -907,7 +915,13 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
     disposeScene(tile.group);
     tiles.delete(key);
   }
-  function view(x: number, z: number, radius: number, preview = false) {
+  function view(
+    x: number,
+    z: number,
+    radius: number,
+    preview = false,
+    compact = false,
+  ) {
     sea.view(x, z, radius);
     const keys = new Set<string>();
     const minX = Math.max(0, Math.floor((x - radius - range) / range));
@@ -928,7 +942,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
         const d = Math.hypot(x0 + range / 2 - x, z0 + range / 2 - z);
         if (d > radius + range) continue;
         const near = known.has(at) && d < 19 && radius < 45;
-        const key = at + ":" + near;
+        const key = at + ":" + (near && compact ? "compact" : near);
         keys.add(key);
         if (!tiles.has(key)) {
           const tile = hills(
@@ -941,6 +955,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
             batches,
             !known.has(at),
             preview,
+            compact,
           );
           if (preview && !tile.unseen) pending.add(tile);
           tiles.set(key, tile);
@@ -1304,24 +1319,20 @@ export function landmarks(
           );
         place("block", x, y + 0.48, z + 0.7, 0.8, 0.099, 0.12, 0x976438);
       }
+    } else if (kind === "W") {
+      if (!placeInfo.estate) house(x - 0.56, z + 0.16, 0.44, 0);
+      timberYard(
+        (shape, a, h, d, ...args) => place(shape, x + a, y + h, z + d, ...args),
+        placeInfo.estate,
+        v.b.chapter,
+        v.b.chapter === 2 ||
+          v.sky.season === "Winter" ||
+          v.sky.weather === "Snow",
+      );
     } else if (kind !== "P") {
       if (!placeInfo.estate) house(x - 0.24, z + 0.16, 0.44, 0);
       house(x + 0.36, z - 0.21, 0.47, 1);
-      if (kind === "W")
-        for (let j = 0; j < 4; j++)
-          place(
-            "tower",
-            x + 0.42,
-            y + 0.066,
-            z + 0.13 + 0.13 * j,
-            0.12,
-            0.6,
-            0.12,
-            0x815338,
-            0,
-            Math.PI / 2,
-          );
-      else if (kind === "V") {
+      if (kind === "V") {
         // A dovecote above the byres distinguishes villages from isolated farms.
         place(
           "masonry",

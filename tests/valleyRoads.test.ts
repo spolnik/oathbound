@@ -5,6 +5,8 @@ import { coordinate, valleyGround } from "../src/kingdom/valleyGround";
 import { navigation } from "../src/kingdom/world";
 import { home } from "../src/kingdom/realms";
 import { landmarks, terrain } from "../src/kingdom/valleyArt";
+import { timberYard } from "../src/kingdom/timberYard";
+import type { Sight } from "../src/kingdom/valleySites";
 import { dragonGate } from "../src/kingdom/dragonGate";
 import { landmarkVisibility } from "../src/kingdom/valleyVisibility";
 
@@ -187,4 +189,64 @@ test("clicking the dragon crags resolves to the current lair after culling witho
     expect(buildings.gateAt(down(1.02))?.id).toBe(gate.id);
     expect(buildings.gateAt(down(1.85))).toBeUndefined();
   }
+});
+
+test("sawmills regain their hoist after the scaffold and retain road clearance", () => {
+  function build(stage: NonNullable<Sight["estate"]>["stage"]) {
+    const parts: number[][] = [];
+    timberYard(
+      (_shape, x, y, z, w, h, d, color, ...angle) => {
+        expect(z + Math.max(w, h, d) / 2).toBeLessThan(1.04);
+        parts.push([x, y, z, w, h, d, Number(color), ...angle.map(Number)]);
+      },
+      { stage, supply: "linked", fortified: false },
+      0,
+      false,
+    );
+    return parts;
+  }
+  const ruins = build("ruins"),
+    frame = build("framing"),
+    full = build("intact");
+  expect(ruins.length).toBeLessThan(frame.length);
+  expect(frame.length).toBeLessThan(full.length);
+  expect(frame.some(([x]) => x > 1)).toBe(false);
+  expect(full.some(([x]) => x > 1)).toBe(true);
+  expect(full).toEqual(build("restored"));
+  expect(full.length).toBeLessThan(90);
+});
+
+test("compact valleys shed cliff shoulders without moving peaks or trees on resize", () => {
+  const w = newCampaign(0, "classic", false, "Briarleaf");
+  const nav = navigation(w, 0);
+  nav.allowed.fill(1);
+  const v = valleyGround(w, nav),
+    scene = new T.Scene(),
+    map = terrain(scene, v);
+  const { x, z } = coordinate(v.b, home[0]);
+  const camera = new T.OrthographicCamera(-16, 16, 16, -16, 0.01, 80);
+  camera.position.set(x, 35, z);
+  camera.lookAt(x, 0, z);
+  camera.updateMatrixWorld();
+  function sample(compact: boolean) {
+    map.view(x, z, 17, false, compact);
+    map.project(camera, new T.DirectionalLight());
+    const transforms = (kind: string) => {
+      const mesh = scene.getObjectByName("Valley " + kind) as T.InstancedMesh;
+      const items = Array.from({ length: mesh.count }, (_, i) =>
+        mesh.instanceMatrix.array.slice(i * 16, (i + 1) * 16).join(","),
+      );
+      return items.sort();
+    };
+    return { cliffs: transforms("cliff"), trees: transforms("pine") };
+  }
+  const wide = sample(false),
+    narrow = sample(true);
+  expect(narrow.cliffs.length).toBeGreaterThan(0);
+  expect(narrow.cliffs.length).toBeLessThan(wide.cliffs.length);
+  const mountains = new Set(wide.cliffs);
+  expect(narrow.cliffs.every((k) => mountains.has(k))).toBe(true);
+  expect(narrow.trees).toEqual(wide.trees);
+  expect(sample(false)).toEqual(wide);
+  map.dispose();
 });

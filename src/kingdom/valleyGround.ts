@@ -15,6 +15,9 @@ export function coordinate(b: Land, id: number) {
   const k = b.at(id);
   return { x: k % b.cols, z: Math.floor(k / b.cols) };
 }
+// Centre the opening view over the keep, leaving the rider on the
+// approach and the northern junction visible above the roof.
+export const homeSetback = 2.55;
 // Coordinates are cell centres. Never convert a terrain index to a save ID
 // arithmetically: towns replace normal cell IDs and some roads are portals.
 export function valleyGround(w: World, nav: Chart) {

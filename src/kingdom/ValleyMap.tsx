@@ -34,7 +34,7 @@ import { home, sites } from "./realms";
 import { left, allowance } from "./armies";
 import { navigation, locationName, observed } from "./world";
 import { pickDestination, type MapProps } from "./Atlas";
-import { coordinate, valleyGround } from "./valleyGround";
+import { coordinate, homeSetback, valleyGround } from "./valleyGround";
 import type { valleyScene, valleySurface, Vista } from "./valleyScene";
 import { InterceptionRisk } from "./InterceptionRisk";
 import { marchRisk, scoutReach } from "./exposure";
@@ -96,9 +96,11 @@ export function ValleyMap(
   const canvas = useRef<HTMLCanvasElement>(null),
     surface = useRef<ReturnType<typeof valleySurface> | null>(null),
     engine = useRef<ReturnType<typeof valleyScene> | null>(null);
+  const origin = coordinate(b, at);
   const view = useRef<Vista>({
-    ...coordinate(b, at),
-    zoom: window.innerWidth < 650 ? 17 : 24,
+    x: origin.x,
+    z: origin.z - (at === home[0] ? homeSetback : 0),
+    zoom: window.innerWidth < 650 ? (at === home[0] ? 19 : 17) : 24,
     yaw: 0.21,
   });
   const [ready, setReady] = useState(false),

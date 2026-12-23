@@ -51,6 +51,22 @@ for (const width of [1366, 390])
       mode === "Cinematic" ? "3072" : "1536",
     );
     await shot("Start");
+    const sawmill = page.locator('.valleyPin[data-kind="W"]:visible').first();
+    await expect(sawmill).toBeVisible();
+    const pin = (await sawmill.boundingBox())!;
+    for (const selector of [".almanac", ".rideMeter", ".surveyTools"]) {
+      const control = (await page
+        .locator(".valleyMap " + selector)
+        .boundingBox())!;
+      expect(
+        pin.x + pin.width <= control.x ||
+          control.x + control.width <= pin.x ||
+          pin.y + pin.height <= control.y ||
+          control.y + control.height <= pin.y,
+        selector,
+      ).toBe(true);
+    }
+    await sawmill.click({ trial: true });
     const names = page.getByRole("button", { name: "Map labels", exact: true });
     const home = page
       .locator('.valleyPin[data-kind="C"][data-owner="0"]')

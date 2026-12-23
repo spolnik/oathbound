@@ -11,6 +11,7 @@ const timber = 0x784226,
 export function yardOffset(s: Sight, kind: Kind) {
   // Leave the road and the entrance to a shared adventure or mine accessible.
   if (s.town?.hall) return { a: -0.78, d: 0.62, scale: 0.76 };
+  if (!s.building && kind === "W") return { a: -0.55, d: 0.18, scale: 1.12 };
   return s.building || (kind !== "V" && kind !== "W")
     ? { a: -0.75, d: 0.54, scale: 0.81 }
     : { a: -0.29, d: 0.18, scale: 1.12 };
