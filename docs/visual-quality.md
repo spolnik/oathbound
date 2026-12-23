@@ -823,3 +823,33 @@ Fixed views of six Grand Briarleaf campaigns at 920 × 720, all land revealed, r
 | VI | 187 → 187 | 670615 → 710397 |
 
 Small and large layouts reserve another 16 and 21 pixels respectively above the projected roof for the label. Site buttons retain their hit area. A desktop Edge sample of Epic Irongate after this change (`node scripts/profile-valley.mjs Balanced 1366 840 --epic`) measured 33.5 ms at the 95th percentile over 75 frames. Diplomacy stopped the map completely and returning to it held the WebGL buffer upload counter at 12.41 MiB. This cold start with motion enabled took 3233 ms from Continue including the automated wait for the click, and 544 ms from the 3D click. First visits and physical device testing remain open.
+
+### Rider startup on the painted map
+
+The painted map keeps a flag and travel anchor for each company through survey loading. It waits for the map to be painted before importing the rider module. Only visible companies or a travelling rival need the shared offscreen context. On an early switch to the valley, the painted map can unmount before this happens.
+
+Three fresh local Edge launches per map and revision at 1366 × 840 on Balanced, normal motion. Continue from Grand Gatehouse on day three and fully explored Epic Irongate. Click Explore in 3D at the earliest opportunity. Times include Playwright click delivery and end at the first ready attribute of the 3D canvas.
+
+| World | Before, ms | Deferred riders, ms | Median before → after |
+| --- | --- | --- | --- |
+| Grand | 2948, 2854, 2915 | 1364, 1417, 1423 | 2915 → 1417 |
+| Epic | 1523, 3365, 3445 | 1587, 1583, 1622 | 3365 → 1587 |
+
+The fast Epic baseline shows the race between the click and graphics startup. This measures early switches, not how long someone staying on the painted map waits for the first animated horse. The permanent 3D preference is unaffected. Reproduce the resource check with `e2e/atlasMounts.spec.ts`. Hold wilds.webp back and confirm that all three flags can mount without starting an offscreen context, then verify one shared renderer with the lead company, visible rival and reserve.
+
+### Farms of the six realms
+
+Each province draws from three local building types. Crofts, barns, raised granaries, timber lodges, tiered lofts and kilns use existing instance batches. The same models appear beside the lanes and as smaller buildings at destination sites. Workshops and crops are scenery. Their placement and colour have no effect on a holding's production, claims, repair stage or movement cost.
+
+Parcel coordinates select between ploughed soil, standing barley, planted beds, cut hay and clover. The existing grain texture supplies variation in colour and growth. Distance fades the fine pattern and winter softens the field colours. The same coordinates work across neighbouring chunks at different detail levels.
+
+Grand Briarleaf, day three. Desktop Edge, reduced motion at 920 × 720, zoom 14, yaw 0.21, camera 2.75 cells south of the western gate. Renderer totals include the entire visible scene. Texture counters stayed at 16 in all twelve samples.
+
+| Chapter | Calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| I | 174 → 174 | 601936 → 606656 |
+| II | 176 → 176 | 657291 → 661483 |
+| III | 165 → 167 | 578242 → 582242 |
+| IV | 174 → 176 | 647410 → 652058 |
+| V | 165 → 167 | 541107 → 553555 |
+| VI | 177 → 179 | 545884 → 558884 |
