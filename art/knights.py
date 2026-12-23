@@ -7248,13 +7248,19 @@ BODY_ACTIONS = {
     2: mantle_rig.axe_actions,
     3: mantle_rig.cleric_actions,
     4: lambda rig: mantle_rig.company_ranger(rig, 4),
+    5: lambda rig: mantle_rig.knight_actions(rig, 5),
+    6: lambda rig: mantle_rig.cleric_actions(rig, 6),
+    7: lambda rig: mantle_rig.axe_actions(rig, 7),
+    8: lambda rig: mantle_rig.knight_actions(rig, 8),
     9: lambda rig: mantle_rig.company_ranger(rig, 9),
     17: lambda rig: mantle_rig.company_ranger(rig, 17),
     10: lambda rig: mantle_rig.great_axe_actions(rig, 10),
+    11: lambda rig: mantle_rig.cleric_actions(rig, 11),
     12: mantle_rig.outlaw_actions,
     13: mantle_rig.raider_actions,
     14: mantle_rig.blackguard_actions,
     15: lambda rig: mantle_rig.great_axe_actions(rig, 15),
+    18: lambda rig: mantle_rig.cleric_actions(rig, 18),
     38: lambda rig: mantle_rig.great_axe_actions(rig, 38),
     54: lambda rig: mantle_rig.great_axe_actions(rig, 54),
     56: mantle_rig.skulker_actions,
@@ -7398,15 +7404,9 @@ if __name__ == "__main__":
         if dawn_fit() and idx != 11:
             fit_rig(offset_stance)
         build_meshes()
-        if idx in BODY_ACTIONS:
-            mantle_rig.bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocade" + title])
-            lining = materials["Chainmail" if idx in (0, 4, 13, 14) else "Leather"]
-            rig = mantle_rig.bind_body(collection, bones, lining)
-            BODY_ACTIONS[idx](rig)
-        export(OUT / f"{idx}.glb", collection.objects)
         if idx == 11:
             # Keep each shard's geometry in head coordinates but recenter the
-            # independent relic at cheek level for the explosion and turntable.
+            # independent relic at cheek level for the ceremony and turntable.
             relic = [ob for ob in collection.objects if ob.name.startswith("Helm")]
             for ob in relic:
                 ob.parent = None
@@ -7415,6 +7415,12 @@ if __name__ == "__main__":
             for ob in relic:
                 ob.parent = bones["Head"][0]
                 ob.location.z = 0
+        if idx in BODY_ACTIONS:
+            mantle_rig.bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocade" + title])
+            lining = materials["Chainmail" if idx in (0, 4, 7, 13, 14) else "Leather"]
+            rig = mantle_rig.bind_body(collection, bones, lining)
+            BODY_ACTIONS[idx](rig)
+        export(OUT / f"{idx}.glb", collection.objects)
         # Link the same texture plates locally for Blender's material preview.
         # Shared GLB textures are resolved once per sheet by the browser.
         image = bpy.data.images.load(

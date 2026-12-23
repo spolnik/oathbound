@@ -1,4 +1,5 @@
 import { faction, factions } from "../src/factions";
+import { kit } from "../src/abilities";
 import { names } from "../src/game";
 import { test, expect } from "@playwright/test";
 for (const width of [1366, 390]) {
@@ -129,16 +130,22 @@ for (const mobile of [false, true]) {
             await expect(model).toHaveAttribute("data-stance", "true");
             await model.press("ArrowRight");
             await model.screenshot({ path: info.outputPath(name + ".jpg") });
-            if (name === "Ashwing" || name === "Vesperwing") {
+            const flight = name === "Ashwing" || name === "Vesperwing";
+            if (flight || [5, 6, 7, 8, 11, 18].includes(names.indexOf(name))) {
               await button("Skills").click();
-              const skill =
-                name === "Ashwing" ? "Scorching gale" : "Acid spray";
+              const skill = flight
+                ? name === "Ashwing"
+                  ? "Scorching gale"
+                  : "Acid spray"
+                : kit(names.indexOf(name))[name === "Seraph" ? 2 : 1].name;
               await button("Preview " + skill).click();
               await expect(model).toHaveAttribute("data-skill", skill);
               await expect(model).toHaveAttribute("data-performing", "true");
               await page.waitForTimeout(760);
               await model.screenshot({
-                path: info.outputPath(name + "-flight.jpg"),
+                path: info.outputPath(
+                  name + (flight ? "-flight.jpg" : "-skill.jpg"),
+                ),
               });
               await expect(model).not.toHaveAttribute(
                 "data-performing",

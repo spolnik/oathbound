@@ -231,7 +231,7 @@ def sleeves(collection, rig, pivots, material, width):
     obj.modifiers.new(name="Mail skin", type="ARMATURE").object = rig
 
 
-def knight_actions(rig):
+def knight_actions(rig, fighter=0):
     """Additive body motion. Keep the two weapon sockets rigid.
     Angles use game axes. Contact is frame 13 of the 25-frame guard strike.
     """
@@ -277,6 +277,8 @@ def knight_actions(rig):
             "ArmL": [(0,0,0),(-13,2,6),(3,-6,9),(-4,0,3),(0,0,0)],
         },
     }
+    if fighter != 0:
+        knight_style(clips, fighter)
     actions(rig, clips)
 
 
@@ -316,11 +318,11 @@ def ranger_actions(rig):
     })
 
 
-def axe_actions(rig):
+def axe_actions(rig, fighter=2):
     """Gareth coils on the back foot, leads with his elbow, then arrests
     the chop with the front knee. The wrist follows the fitted axe in game.
     """
-    actions(rig, {
+    clips = {
         "AxeMarch": {
             "Hips": [(0,4,-1),(0,0,0),(0,-4,1),(0,0,0),(0,4,-1)],
             "Spine": [(1,-8,3),(4,0,1),(1,8,-3),(4,0,-1),(1,-8,3)],
@@ -353,7 +355,10 @@ def axe_actions(rig):
             "ArmL": [(0,0,0),(4,2,6),(-6,0,4),(-3,0,1),(0,0,0)],
             "ElbowR": [(0,0,0),(3,0,0),(-10,0,0),(-8,0,0),(0,0,0)],
         },
-    })
+    }
+    if fighter != 2:
+        axe_style(clips, fighter)
+    actions(rig, clips)
 
 
 def outlaw_actions(rig):
@@ -495,11 +500,11 @@ def raider_actions(rig):
     })
 
 
-def cleric_actions(rig):
+def cleric_actions(rig, fighter=3):
     """Elara keeps the sun staff in her left hand. The second beat is release,
     the fourth beat is contact, then the gesture unwinds to the standing pose.
     """
-    actions(rig, {
+    clips = {
         "ClericMarch": {
             "Hips": [(0,3,-1),(0,0,0),(0,-3,1),(0,0,0),(0,3,-1)],
             "Spine": [(0,-6,2),(2,0,1),(0,6,-2),(2,0,-1),(0,-6,2)],
@@ -543,7 +548,10 @@ def cleric_actions(rig):
             "ElbowR": [(0,0,0),(-30,20,18),(-18,10,0),(-22,5,0),(-26,5,0),(-19,3,0),(-10,0,0),(-3,0,0),(0,0,0)],
             "GripR": [(0,0,0),(-4,0,0),(-12,0,-23),(-16,0,-34),(-12,0,-38),(-8,0,-27),(-4,0,-9),(0,0,0),(0,0,0)],
         },
-    })
+    }
+    if fighter != 3:
+        cleric_style(clips, fighter)
+    actions(rig, clips)
 
 
 def skulker_actions(rig):
@@ -838,3 +846,130 @@ def company_ranger(rig, fighter):
         "RangerMarch": march, "RangerGuard": guard,
         "RangerDraw": wind, "RangerRelease": loose,
     })
+
+
+def beat(a, b, c):
+    return [(0,0,0), a, b, c, (0,0,0)]
+
+
+def cast(load, release, reach, peak, fall, draw, settle):
+    return [(0,0,0), load, release, reach, peak, fall, draw, settle, (0,0,0)]
+
+
+def cleric_style(clips, fighter):
+    """Keep the contact keys and planted legs. Shape each spell around the free hand."""
+    walk, guard, bolt, heal, choir = (clips["Cleric" + key] for key in
+                                      ("March", "Guard", "Bolt", "Blessing", "Chorus"))
+    if fighter == 6:
+        # Imani catches the rain in her palm and sweeps it down across the line.
+        walk["ArmR"] = [(11,0,-8),(-8,0,-6),(-22,3,-4),(-6,0,-5),(11,0,-8)]
+        guard["ArmR"] = beat((-5,0,-3),(-9,5,-6),(-3,1,-2))
+        guard["Head"] = beat((3,4,0),(6,2,-3),(-2,-6,0))
+        bolt["ArmR"] = cast((-24,12,-7),(-42,14,-38),(-34,3,-45),(-18,0,-44),
+                            (1,0,-28),(5,0,-14),(3,0,-6))
+        bolt["ArmL"] = cast((-13,-9,16),(-42,2,17),(-40,4,16),(-29,4,11),
+                            (-17,0,7),(-9,0,4),(-4,0,2))
+        heal["ArmR"] = cast((-16,10,-7),(-69,6,-34),(-83,0,-26),(-69,2,-13),
+                            (-41,0,-10),(-13,0,-5),(-3,0,-3))
+        heal["Head"] = cast((4,1,1),(-17,11,-4),(-17,7,-4),(-2,3,-1),
+                            (7,-2,0),(6,-6,0),(2,-2,0))
+        choir["ArmR"] = cast((-36,8,-9),(-67,2,-21),(-58,0,-42),(-34,-6,-64),
+                             (-17,-4,-57),(-6,-3,-35),(-2,0,-12))
+    elif fighter == 11:
+        # Seraph opens both arms like wings, holding the high point through contact.
+        walk["Spine"] = [(-3,-4,1),(0,0,0),(-3,4,-1),(0,0,0),(-3,-4,1)]
+        guard["ArmL"] = beat((-4,1,4),(-8,1,7),(-6,0,3))
+        guard["Head"] = beat((-4,-5,1),(-6,-3,1),(-2,5,0))
+        bolt["ArmR"] = cast((-8,0,-26),(8,0,-59),(14,0,-54),(9,2,-47),
+                            (6,2,-32),(2,0,-17),(0,0,-5))
+        bolt["Spine"] = cast((-12,7,0),(6,-12,-2),(7,-14,-2),(4,-10,-1),
+                             (2,-6,0),(-1,-3,0),(-2,0,0))
+        heal["ArmL"] = cast((-19,0,10),(-90,0,31),(-97,0,34),(-92,0,35),
+                            (-72,0,31),(-38,0,22),(-11,0,10))
+        heal["ArmR"] = cast((-7,2,-15),(-29,0,-50),(-38,0,-57),(-44,2,-53),
+                            (-31,0,-39),(-14,0,-20),(-4,0,-8))
+        choir["ArmR"] = cast((-11,0,-9),(-18,4,-66),(-20,0,-87),(-15,-4,-94),
+                             (-13,-5,-78),(-12,-2,-49),(-7,0,-19))
+        choir["ArmL"] = cast((-11,0,9),(-18,21,52),(-20,31,69),(-15,36,77),
+                             (-13,32,63),(-12,21,41),(-7,7,15))
+    elif fighter == 18:
+        # Malrec hooks the witchfire back to his chest before returning it to an ally.
+        walk["Spine"] = [(8,-7,3),(10,0,2),(7,7,-2),(10,0,0),(8,-7,3)]
+        guard["Spine"] = beat((4,3,1),(6,6,2),(3,1,2))
+        guard["ElbowR"] = beat((-12,0,0),(-21,0,0),(-16,0,0))
+        bolt["Spine"] = cast((1,15,4),(16,-20,-6),(18,-22,-5),(14,-17,-4),
+                             (9,-12,-2),(4,-6,-1),(2,0,0))
+        bolt["ArmR"] = cast((-36,4,-11),(26,4,-22),(35,1,-19),(21,0,-10),
+                            (8,0,-5),(-5,0,-3),(-4,0,0))
+        heal["ArmR"] = cast((-23,4,-23),(-72,8,-17),(-66,5,-15),(-38,12,-11),
+                            (-22,12,-7),(-13,5,-3),(-4,0,-1))
+        heal["ElbowR"] = cast((-10,0,0),(-8,5,0),(-23,9,0),(-54,24,18),
+                              (-61,26,19),(-42,18,9),(-18,7,0))
+        heal["Spine"] = cast((9,4,0),(7,16,6),(3,16,5),(-8,11,3),
+                             (-9,4,0),(-3,0,0),(3,-3,0))
+        # The palm is sculpted cupped around a flame. Unfold the elbow
+        # on the downbeat to clear the hood without turning the palm over.
+        choir["ElbowR"] = cast((-16,10,5),(-12,5,0),(7,0,0),(25,0,0),
+                               (15,0,-3),(5,0,-2),(-2,0,0))
+        choir["Spine"] = cast((11,9,0),(14,2,-3),(7,-8,-2),(-5,-14,3),
+                              (-6,-9,3),(2,-4,2),(5,0,0))
+        choir["ArmR"] = cast((-17,4,-8),(-38,0,-16),(-58,2,-28),(-19,-34,-76),
+                             (-29,0,-68),(-25,0,-40),(-8,0,-16))
+    else:
+        raise ValueError(f"No staff style for {fighter}")
+
+
+def knight_style(clips, fighter):
+    walk, guard, strike, brace, reset = (clips["Shield" + key] for key in
+                                        ("March", "Guard", "Strike", "Brace", "Recover"))
+    if fighter == 5:
+        # Osric carries his only weapon on the right. Drive the boss straight
+        # through contact and keep its face vertical as the shoulder extends.
+        walk["ArmR"] = [(-6,0,-5),(-12,0,-7),(-19,0,-8),(-10,0,-7),(-6,0,-5)]
+        walk["ArmL"] = [(-23,2,4),(-4,0,5),(21,0,3),(1,0,5),(-23,2,4)]
+        guard["ArmR"] = beat((-5,0,-2),(-10,0,-4),(-6,0,-2))
+        guard["Spine"] = beat((3,4,0),(5,8,2),(2,3,1))
+        strike["Spine"] = beat((-4,-13,-5),(13,19,6),(6,11,3))
+        strike["Head"] = beat((2,12,2),(-8,-20,-4),(-4,-13,-2))
+        strike["ArmR"] = beat((13,-12,-14),(-53,7,-7),(-24,4,-4))
+        strike["ElbowR"] = beat((-24,0,0),(-5,0,0),(-15,0,0))
+        strike["GripR"] = beat((15,2,0),(45,-15,0),(33,-6,0))
+        strike["ArmL"] = beat((-20,0,6),(33,0,14),(12,0,8))
+        for joint in ["Arm", "Elbow", "Thigh", "Knee"]:
+            side = "L" if joint in ("Arm", "Elbow") else "R"
+            opposite = "R" if side == "L" else "L"
+            brace[joint + opposite] = [(x,-y,-z) for x,y,z in brace.pop(joint + side)]
+        brace["Spine"] = beat((5,4,0),(-5,10,-3),(-2,-2,0))
+        reset["ArmR"] = beat((-7,2,-3),(-13,0,-5),(-7,0,-4))
+    elif fighter == 8:
+        # Darius presents the shield, then cuts over its rim with the sword.
+        walk["ArmL"] = [(-17,0,7),(-12,0,6),(-6,0,5),(-11,0,6),(-17,0,7)]
+        guard["ArmL"] = beat((-9,-3,3),(-14,-4,4),(-6,-2,2))
+        guard["Head"] = beat((2,-5,-1),(0,-9,0),(-3,4,0))
+        strike["ArmL"] = beat((-26,-4,6),(6,-11,15),(-11,-3,9))
+        strike["ArmR"] = beat((-23,-13,-19),(21,12,-2),(14,18,8))
+        strike["ElbowR"] = beat((-24,0,0),(19,0,0),(-4,0,0))
+        strike["Spine"] = beat((-6,-16,-7),(8,13,5),(6,17,5))
+        brace["ArmL"] = beat((-17,0,6),(-8,-3,9),(-14,1,6))
+        reset["Spine"] = beat((7,9,3),(4,6,2),(-2,-3,-1))
+    else:
+        raise ValueError(f"No shield style for {fighter}")
+
+
+def axe_style(clips, fighter):
+    if fighter != 7:
+        raise ValueError(f"No axe style for {fighter}")
+    # Corvin's straight grip allows a broad outside hook across the target.
+    clips["AxeMarch"]["ArmR"] = [(7,0,-7),(-3,0,-6),(-20,0,-5),(-4,0,-6),(7,0,-7)]
+    clips["AxeGuard"]["ArmL"] = beat((-7,0,6),(-11,0,10),(-5,0,6))
+    clips["AxeGuard"]["Head"] = beat((3,-8,-2),(4,-4,-1),(-2,6,1))
+    cut = clips["AxeChop"]
+    cut["ArmR"] = cast((-13,-4,-18),(-47,-14,-44),(-68,-5,-38),(-68,0,-10),
+                       (-44,8,-7),(-8,4,-12),(-6,0,-3))
+    cut["Spine"] = cast((-4,-12,-2),(-10,-23,-5),(-6,-18,-4),(13,13,4),
+                        (20,22,6),(9,14,4),(4,5,2))
+    cut["ElbowR"] = cast((-12,0,0),(-24,8,7),(-20.4,14.4,13.4),(6,23,20),
+                         (16,10,14),(21,5,11),(4,0,0))
+    cut["ArmL"] = cast((-18,0,5),(-41,-7,11),(-29,-4,8),(21,6,20),
+                       (31,13,22),(19,6,12),(6,0,4))
+    clips["AxeRecover"]["ArmL"] = beat((8,2,11),(-9,0,7),(-5,0,2))

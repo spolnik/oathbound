@@ -988,13 +988,19 @@ export function battlefield(
         aura.material.opacity = 1 - after;
       }
       if (active && !ranged) {
-        if (unit.role === "Guardian" && frame.skill?.taunt) {
+        const shieldBash =
+          fight.ids[i] === 5 && "strikeClip" in unit && unit.strikeClip;
+        if (unit.role === "Guardian" && frame.skill?.taunt && !shieldBash) {
           const shield =
             unit.arms["rest" in unit && unit.rest.id === 5 ? 0 : 1];
           shield.arm.rotation.x -= 0.83 * power;
           shield.hand.rotation.x += 0.83 * power;
         }
-        if (fight.ids[i] !== 67 && !("chopClip" in unit && unit.chopClip))
+        if (
+          fight.ids[i] !== 67 &&
+          !shieldBash &&
+          !("chopClip" in unit && unit.chopClip)
+        )
           unit.body.rotation.y -= power * 0.81;
         // Blender weapons hang point down at rest. Bring the blade
         // forward at contact, keeping both hands on the long axes.

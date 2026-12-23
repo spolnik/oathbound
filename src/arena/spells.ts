@@ -4,6 +4,7 @@ import type { Frame } from "../combat";
 import { clamp, smooth, glow, texture, sparks } from "./effects";
 import { impact, release } from "../battleAudio";
 import type { Knight } from "./knight";
+import { staffJewel } from "./company";
 import { motions } from "./motion";
 
 const tau = Math.PI * 2;
@@ -453,7 +454,7 @@ export function spells(scene: T.Scene, halo: T.Texture) {
   };
 }
 // Bind once after dressing. Each clone keeps its own scratch position and
-// follows either Elara's sun disc or the gem of the staff mounted on GripL.
+// follows the natural or fitted staff mounted on GripL.
 export function staffSource(unit: Knight) {
   if (!("boltClip" in unit && unit.boltClip)) return;
   const hand = unit.arms[1].hand;
@@ -461,10 +462,11 @@ export function staffSource(unit: Knight) {
     (o) => typeof o.userData.staffFocus === "number",
   );
   const point = new T.Vector3();
+  const jewel = staffJewel(unit.rest.id);
   return () =>
     staff
       ? staff.localToWorld(point.set(0, staff.userData.staffFocus, 0))
-      : hand.localToWorld(point.set(0, 0.4134, 0.08745));
+      : hand.localToWorld(point.set(...jewel));
 }
 
 export function staffFlight(p: number) {

@@ -382,6 +382,20 @@ export function axeMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+// GripL local jewel centres, matching staff() in art/knights.py.
+export function staffJewel(id: number): [number, number, number] {
+  switch (id) {
+    case 6:
+      return [0, 0.61215, 0.00795];
+    case 11:
+      return [0, 0.61215, 0.02385];
+    case 18:
+      return [0, 0.5989, 0];
+    default:
+      return [0, 0.4134, 0.08745];
+  }
+}
+
 export function clericMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   return {
     marchClip: posture(root, clips, "ClericMarch"),
@@ -463,13 +477,14 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
           [0.04, -0.28, 0.04],
           [-0.064, -0.57, -0.06],
         ]
-      : [[0, 0.6, 0]]) {
+      : [staffJewel(id)]) {
       const halo = glow(
         arms[1].hand,
         map,
         flame ? 0xff580e : 0x89ff2d,
         flame ? 0.39 : 0.57,
       );
+      if (!flame) halo.name = "StaffGlow";
       halo.position.set(x, y, z);
       halo.material.opacity = 0.8;
     }
@@ -481,7 +496,8 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
       id === 11 ? 0xffbe53 : 0x42dacc,
       0.31,
     );
-    halo.position.set(0, 0.599, 0.055);
+    halo.name = "StaffGlow";
+    halo.position.set(...staffJewel(id));
     halo.material.opacity = id === 11 ? 0.94 : 0.43;
   }
   const hips = bone("Hips"),
@@ -568,7 +584,7 @@ export function animateRecruit(
     return;
   }
   // Full-body attacks replace the generic swing after the cape reacts.
-  if (k.chopClip || k.boltClip) swing = 0;
+  if (k.chopClip || k.boltClip || (id === 5 && k.strikeClip)) swing = 0;
   const fall = (down * Math.PI) / 2;
   const buckle = Math.sin(Math.PI * down);
   k.hips.position.y =

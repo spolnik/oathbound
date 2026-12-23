@@ -62,6 +62,13 @@ if (rangers) {
   save.roster = [...save.team];
   document.querySelector("h1")!.textContent = "The archers’ range";
 }
+const company =
+  query.has("company") && !rangers && !dragon && !mage && region < 0;
+if (company) {
+  save.team = [5, 6, 7, 11];
+  save.roster = [...save.team];
+  document.querySelector("h1")!.textContent = "The broken oath";
+}
 const route = !vault && query.has("route") ? approach(mode) : null;
 save.xp.fill(xpAtLevel(save, route ? 36 : 12));
 const rival =
@@ -116,18 +123,24 @@ const fight = vault
   ? vaultTrial(() => 0.42)
   : createBattle(save, 9, () => 0.42, mode, route, {
       rival,
-      foes: rival
-        ? rival.team
-        : dragon
-          ? [16]
-          : mage
-            ? [64, 60, 64]
-            : region >= 0 && region < 9
-              ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
-              : [55, 12, 15, 14],
+      foes: company
+        ? [8, 18, 14, 12]
+        : rival
+          ? rival.team
+          : dragon
+            ? [16]
+            : mage
+              ? [64, 60, 64]
+              : region >= 0 && region < 9
+                ? encounter(save, mode, region < 6 ? region * 5 + 4 : 0).foes
+                : [55, 12, 15, 14],
       lv: 12,
       boss: true,
-      initialHealth: awake ? [1, 1, 0.04, 0.65, 1, 1, 1, 1] : undefined,
+      initialHealth: company
+        ? [0.6, 1, 0.8, 1, 0.6, 1, 0.8, 1]
+        : awake
+          ? [1, 1, 0.04, 0.65, 1, 1, 1, 1]
+          : undefined,
       bonus: (_, friendly) => ({
         health: awake ? (friendly ? 1.2 : 3) : 1,
         attack: 1,
@@ -207,7 +220,7 @@ if (awake) {
   const volley = fight.frames.findIndex((frame) => frame.volleyTargets);
   if (volley >= 0) step.value = String(volley);
 }
-if (rangers) {
+if (rangers || company) {
   const opening = fight.frames.findIndex(
     (frame) =>
       !frame.tick &&
@@ -256,7 +269,15 @@ async function start() {
   }
   const lens = { diagonal: false, zoom: 0, action: dragon || finale, speed: 1 };
   let clock = 0,
-    p = vault ? impact : awake ? 0.425 : rangers ? release : 0,
+    p = vault
+      ? impact
+      : awake
+        ? 0.425
+        : rangers
+          ? release
+          : company
+            ? impact
+            : 0,
     speed = 1,
     playing = false,
     previous = performance.now();

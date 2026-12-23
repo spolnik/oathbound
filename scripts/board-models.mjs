@@ -299,7 +299,8 @@ function build(id) {
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const supported = [
-    0, 1, 2, 3, 4, 9, 10, 12, 13, 14, 15, 16, 17, 38, 54, 56, 58, 64,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 38, 54,
+    56, 58, 64,
   ];
   const ids = process.argv
     .slice(2)

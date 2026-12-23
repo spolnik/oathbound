@@ -135,6 +135,13 @@ export function perform(
     return;
   }
   if ("strikeClip" in k) {
+    // Osric drives a right-handed shield. The clip includes the whole
+    // lunge and counterbalance, including the free hand.
+    if (id === 5 && k.strikeClip) {
+      k.strikeClip(contactPhase(p), skill?.taunt ? 1 : 0.88);
+      if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), 1);
+      return;
+    }
     const weight = 0.6 + 0.4 * intensity;
     k.strikeClip?.(contactPhase(p), weight);
     if (p > impact) k.recoverClip?.((p - impact) / (1 - impact), weight);

@@ -65,6 +65,13 @@ export function mountRelic(
   if (weapon === "clericStaff") {
     // Centre of the flame, bell, winged crystal or suspended opal, in model space.
     model.userData.staffFocus = title === "The First Spring" ? 0.615 : 0.55;
+    const glow = grip.getObjectByName("StaffGlow");
+    if (glow) {
+      model.updateMatrix();
+      glow.position
+        .set(0, model.userData.staffFocus, 0)
+        .applyMatrix4(model.matrix);
+    }
   }
   if (weapon === "shield") model.rotation.y = -0.16;
   model.traverse((o) => {

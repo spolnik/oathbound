@@ -72,7 +72,7 @@ export function footwork(rig: Knight, id: number) {
   const step = strideLength(rig, id);
   const march = rig.marchClip;
   const planted =
-    rig.drawClip || rig.chopClip || rig.boltClip
+    rig.drawClip || rig.chopClip || rig.boltClip || (id === 5 && rig.strikeClip)
       ? boots.map(() => new Vector3())
       : undefined;
   const axis = new Vector3(),
@@ -143,6 +143,15 @@ export function footwork(rig: Knight, id: number) {
         rig.body.quaternion.copy(rig.hips.quaternion).invert().multiply(chest);
         floor = contacts(down);
       }
+    }
+    // Seraph rises from the measured floor, even when a fast replay skips
+    // directly to the top of the arc. The old ascend gesture is bypassed.
+    if (rig.boltClip && motions[id][0] === "ascend") {
+      const t = clamp((progress - 0.08) / 0.84);
+      const height = 0.46 * Math.sin(Math.PI * t) ** 2;
+      rig.hips.position.y +=
+        (height - floor - rig.hips.position.y) * (1 - smooth(down * 4));
+      return;
     }
     // A fitted bow needs a stable launch through string recoil. Apply the
     // jump *above* the measured ground so the landing cannot bury a boot.

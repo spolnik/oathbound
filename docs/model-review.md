@@ -283,3 +283,14 @@ For a new two-handed Reaver, key both shoulders in `great_axe_actions`. The two 
 Reviewed all five turntable sheets per archer with `npm run turntable -- 4 9 17`, including both profiles, face crops against the illustration, rear neckline, cape and standing grip. Checked their [shots](visual-quality.md#company-archers) in the Gallery and on the board. The low elbow and quick step distinguish Finn from Isolde’s high anchor and Flamus’s broad sweep. Isolde’s earring remains visible in profile. The short curls expose a colour change under Finn’s jaw. Flamus’s hair still moves as one piece at the nape, and the fingers remain rigid around the grip. Keep these on the next sculpt and secondary motion review. No change to the face scores.
 
 For the next ranger, author a separate guard, march, draw and release. Keep the arrow attached to the string through the draw. Test against the default bow and heirlooms and toggle equipment mid-shot before replaying. Check for duplicate cords and stale arrows, and reopen the saved Blender scene to verify packed images and both armatures.
+
+### Completing the original company
+
+Reopened all six individual Blender scenes. Each has two armatures and packed images. Checked the five Gallery sheets per character with `npm run turntable -- 5 6 7 8 11 18`. Compared front, profile and rear silhouettes, face or visor close-ups and attack poses in the [company rehearsal](visual-quality.md#the-original-company). The head sculpts are unchanged, so the existing face scores stand.
+
+- Osric (5) keeps the wolf boss facing forward. His white beard and brown shoulder fur still overlap in profile.
+- Imani (6) carries the turquoise sun clear of her curls. The embroidered cape is easy to recognize from behind. Her raised fingers still move together.
+- Corvin (7) hooks the axe around the right side of the pointed helm. Check the pommel at 42% of the swing and the cuff during recovery on Scaffold chains.
+- Darius (8) leads with the shield and brings the sword down to the target. His cropped hair and beard remain rigid.
+- Seraph (11) spreads the wings of the staff and rises for the cast. Export the independent helmet before binding the body. The summon relic matched the previous file byte for byte.
+- Malrec (18) opens the elbow to separate the witchfire and the hood. The gold border stays readable on the rear folds. The cowl still turns as one piece with the head.

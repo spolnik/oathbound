@@ -230,8 +230,14 @@ export function previewEquipment(root: T.Object3D, id: number, gear: Gear[]) {
   root.traverse((node) => {
     if (node instanceof T.Mesh) base.set(node, appearance(node));
   });
+  const glow = root.getObjectByName("StaffGlow");
+  const original = glow?.position.clone();
   dress(root, id, gear);
   const changes: ((show: boolean) => void)[] = [];
+  if (glow && original && !glow.position.equals(original)) {
+    const fitted = glow.position.clone();
+    changes.push((show) => glow.position.copy(show ? fitted : original));
+  }
   root.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
     const before = base.get(node);

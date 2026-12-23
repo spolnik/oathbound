@@ -33,6 +33,7 @@ import {
   twoHandedAxe,
   posture,
   shieldMotion,
+  staffJewel,
   rangerMotion,
   axeMotion,
   clericMotion,
@@ -101,7 +102,8 @@ async function scene(path: string, board = false) {
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
   const sourceModels = [
-    0, 1, 2, 3, 4, 9, 10, 12, 13, 14, 15, 16, 17, 38, 54, 56, 58, 64,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 38, 54,
+    56, 58, 64,
   ];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
@@ -1007,7 +1009,8 @@ test("all four dungeon weapons fit every eligible grip without replacing fingers
       ) as Mesh;
       const original = glove.geometry;
       const weapon = mountRelic(root, id, key, source)!;
-      if (id === 3) checkStaffCast(copySkeleton(root), root.animations, 0.55);
+      if ([3, 6, 11, 18].includes(id))
+        checkStaffCast(copySkeleton(root), root.animations, 0.55, id);
       expect(weapon.parent, names[id]).toBe(grip);
       expect(glove.visible).toBe(true);
       expect(glove.geometry).toBe(original);
@@ -2172,8 +2175,26 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           if (o.userData.rigJoint) o.name = o.userData.rigJoint;
         });
         const { rig, bone } = motionRig(root, id);
-        if (id === 2 || twoHandedAxe(id))
+        if (id === 2 || id === 7 || twoHandedAxe(id))
           Object.assign(rig, axeMotion(root, bodies.get(id)!.animations));
+        if (gear.weapon === "clericStaff" && [6, 11].includes(id)) {
+          const preview = copySkeleton(root);
+          const glow = new Bone();
+          glow.name = "StaffGlow";
+          glow.position.set(...staffJewel(id));
+          preview.getObjectByName("GripL")!.add(glow);
+          const show = previewEquipment(preview, id, [gear]);
+          const mount = preview.getObjectByName(regalia)!;
+          for (const equipped of [true, false, true]) {
+            show(equipped);
+            const expected = equipped
+              ? new Vector3(0, mount.userData.staffFocus, 0).applyMatrix4(
+                  mount.matrix,
+                )
+              : new Vector3(...staffJewel(id));
+            expect(glow.position.distanceTo(expected)).toBeLessThan(1e-6);
+          }
+        }
         if (gear.weapon === "bow" && id === 9) {
           const preview = copySkeleton(root);
           const show = previewEquipment(preview, id, [gear]);
@@ -2196,11 +2217,12 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
           id,
           gear.slot === 7 ? [gear, { ...gear, slot: 8 }] : [gear],
         );
-        if (id === 3)
+        if ([3, 6, 11, 18].includes(id) && gear.weapon === "clericStaff")
           checkStaffCast(
             copySkeleton(root),
             bodies.get(id)!.animations,
             regalia === "The First Spring" ? 0.615 : 0.55,
+            id,
           );
         if (gear.weapon === "bow" && [1, 4, 9, 17].includes(id))
           checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations, id);
@@ -2334,7 +2356,7 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-for (const id of [0, 14, 58])
+for (const id of [0, 8, 14, 58])
   test(
     names[id] +
       " reaches the same grounded contact from a normal or accelerated swing",
@@ -2425,7 +2447,7 @@ for (const id of [0, 14, 58])
       sample(0.25, 0, 0);
       const strike = sample(impact, 0, 0);
       expect(strike.z).toBeGreaterThan(0.86);
-      if (id === 58)
+      if (id === 58 || id === 8)
         for (const skill of kit(id)) {
           const reach = sample(impact, 0, 0, false, skill);
           expect(reach.z, skill.name).toBeGreaterThan(0.86);
@@ -2437,6 +2459,42 @@ for (const id of [0, 14, 58])
       expect(sample(impact, 0, 0).distanceTo(strike)).toBeLessThan(1e-6);
     },
   );
+
+test("Osric drives the face of his right-hand shield forward on contact", async () => {
+  const model = await scene("knights/5");
+  const { rig: base, bone } = motionRig(model, 5);
+  const rig = { ...base, ...shieldMotion(model, model.animations) };
+  expect(model.animations).toHaveLength(8);
+  const feet = footwork(rig, 5)!;
+  const grip = bone("GripR");
+  const sample = (p: number, skill: ReturnType<typeof kit>[number]) => {
+    animateRecruit(rig, 2, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+    perform(rig, 5, p, 1, skill);
+    battleStance(rig, 5, p, 0, 0, 2);
+    feet(0, 0, p, 0);
+    model.updateMatrixWorld(true);
+    for (const { knee } of rig.legs)
+      expect(Math.abs(new Box3().setFromObject(knee, true).min.y)).toBeLessThan(
+        0.012,
+      );
+    const center = grip.getWorldPosition(new Vector3());
+    if (p === impact) {
+      expect(grip.getWorldDirection(new Vector3()).z).toBeGreaterThan(0.85);
+      expect(center.z).toBeGreaterThan(
+        bone("GripL").getWorldPosition(new Vector3()).z,
+      );
+    }
+    return center;
+  };
+  for (const skill of kit(5)) {
+    const load = sample(0.26, skill);
+    const bash = sample(impact, skill);
+    expect(bash.z - load.z).toBeGreaterThan(0.35);
+    sample(0.76, skill);
+    sample(0.1, skill);
+    expect(sample(impact, skill).distanceTo(bash)).toBeLessThan(1e-6);
+  }
+});
 
 test("Aldric blends cloth and combat poses without moving a duplicate or its grips", async () => {
   const source = await scene("knights/0");
@@ -2473,7 +2531,7 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
   }
 });
 
-for (const id of [2, 13])
+for (const id of [2, 7, 13])
   test(
     names[id] + " plants both boots and clears his wrist through the axe swing",
     async () => {
@@ -2507,7 +2565,9 @@ for (const id of [2, 13])
           .localToWorld(
             id === 13
               ? new Vector3(0.32, -0.94, 0)
-              : new Vector3(0.93, -0.36, 0),
+              : id === 7
+                ? new Vector3(0, -1, 0)
+                : new Vector3(0.93, -0.36, 0),
           )
           .sub(center)
           .normalize();
@@ -2521,6 +2581,7 @@ for (const id of [2, 13])
         const pommel = center.clone().addScaledVector(shaft, -0.19);
         expect(
           pommel.distanceTo(bone("Head").getWorldPosition(new Vector3())),
+          skill?.name + " pommel " + p,
         ).toBeGreaterThan(0.27);
         expect(angle, skill?.name + " at " + p).toBeGreaterThan(0.84);
         for (const sole of boots) expect(Math.abs(sole)).toBeLessThan(0.012);
@@ -2548,28 +2609,39 @@ function checkStaffCast(
   root: Object3D,
   clips: Object3D["animations"],
   focus?: number,
+  id = 3,
 ) {
-  const { rig: base, bone } = motionRig(root, 3);
+  const { rig: base, bone } = motionRig(root, id);
   const rig = { ...base, ...clericMotion(root, clips) };
-  const feet = footwork(rig, 3)!;
+  const feet = footwork(rig, id)!;
   const grip = bone("GripL");
   const source = staffSource(rig)!;
   expect(source).toBeTypeOf("function");
   const cast = (p: number, index: number, move = 0) => {
     animateRecruit(rig, 2, move, Math.sin(p * Math.PI) ** 2, 0, 0);
-    perform(rig, 3, p, 1, kit(3)[index]);
-    battleStance(rig, 3, p, move, 0, 2);
+    perform(rig, id, p, 1, kit(id)[index]);
+    battleStance(rig, id, p, move, 0, 2);
     feet(0.24, move, p, 0);
     root.updateMatrixWorld(true);
     const jewel = source().clone();
     const center = grip.getWorldPosition(new Vector3());
-    const bottom = grip.localToWorld(new Vector3(0, -1.3, 0));
+    const bottom = grip.localToWorld(
+      new Vector3(0, id === 18 ? -1.31704 : -1.30379, 0),
+    );
     const sole = rig.legs.map(
       (l) => new Box3().setFromObject(l.knee, true).min.y,
     );
-    expect(bottom.y).toBeGreaterThan(0);
-    if (!move)
-      for (const height of sole) expect(Math.abs(height)).toBeLessThan(0.012);
+    expect(bottom.y, names[id] + " floor " + p + " " + index).toBeGreaterThan(
+      0,
+    );
+    if (!move) {
+      const rise =
+        id === 11 && p > 0.08 && p < 0.92
+          ? 0.46 * Math.sin((Math.PI * (p - 0.08)) / 0.84) ** 2
+          : 0;
+      for (const height of sole)
+        expect(Math.abs(height - rise)).toBeLessThan(0.012);
+    }
     if (focus) {
       const mount = grip.children.find((n) => n.userData.staffFocus)!;
       expect(mount.worldToLocal(jewel.clone()).y).toBeCloseTo(focus);
@@ -2577,7 +2649,15 @@ function checkStaffCast(
       expect(
         grip
           .worldToLocal(jewel.clone())
-          .distanceTo(new Vector3(0, 0.4134, 0.08745)),
+          .distanceTo(
+            id === 6
+              ? new Vector3(0, 0.61215, 0.00795)
+              : id === 11
+                ? new Vector3(0, 0.61215, 0.02385)
+                : id === 18
+                  ? new Vector3(0, 0.5989, 0)
+                  : new Vector3(0, 0.4134, 0.08745),
+          ),
       ).toBeLessThan(1e-5);
     return {
       jewel,
@@ -2585,18 +2665,32 @@ function checkStaffCast(
       free: bone("GripR").getWorldPosition(new Vector3()),
     };
   };
-  for (let i = 0; i < kit(3).length; i++) {
+  for (let i = 0; i < kit(id).length; i++) {
     for (let j = 0; j <= 100; j += focus ? 10 : 1) cast(j / 100, i);
     cast(release, i);
   }
   const shot = cast(release, 0);
   const heal = cast(release, 1);
-  const party = cast(impact, 2);
+
   expect(shot.jewel.z).toBeGreaterThan(0.9);
   expect(heal.jewel.y).toBeGreaterThan(shot.jewel.y + 0.55);
-  expect(party.free.distanceTo(party.center)).toBeGreaterThan(1.15);
+  if (kit(id)[2]?.healing) {
+    const party = cast(impact, 2);
+    expect(party.free.distanceTo(party.center)).toBeGreaterThan(1.15);
+  }
   cast(0, 0, 1);
   expect(cast(release, 0).jewel.distanceTo(shot.jewel)).toBeLessThan(1e-5);
+}
+
+for (const id of [6, 11, 18]) {
+  test(
+    names[id] + " keeps the release on the staff and lands on both feet",
+    async () => {
+      const model = await scene("knights/" + id);
+      expect(model.animations).toHaveLength(8);
+      checkStaffCast(model, model.animations, undefined, id);
+    },
+  );
 }
 
 test("Elara raises the staff for healing and points it at the enemy for Light bolt", async () => {

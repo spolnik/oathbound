@@ -179,9 +179,7 @@ export function viewer(
   pose(model, 0);
   const footprint = plinth(scene, model.root, drake(id));
   const plant =
-    ranger || ("cleaveClip" in model && model.cleaveClip)
-      ? footwork(model, id)
-      : undefined;
+    "marchClip" in model && model.marchClip ? footwork(model, id) : undefined;
   // The original portraits were painted from below the chin. Keep a
   // separate offset for each framing so inspecting a face doesn't tip
   // the base when returning to the full figure.
@@ -418,7 +416,8 @@ export function viewer(
     const portrait = canvas.dataset.framing === "portrait";
     // A skill preview also assumes the raised guard at its first and last
     // frames, even if the player started it from the resting pose.
-    const raisedAxe = !ranger && !!plant && (acting || ready) && zoom === 1;
+    const raisedAxe =
+      model.role === "Reaver" && !!plant && (acting || ready) && zoom === 1;
     const axeCenter = raisedAxe ? (id === 15 ? 0.13 : 0.055) : 0;
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
@@ -531,19 +530,22 @@ export function viewer(
         false,
       );
     }
-    if (acting && !portrait && !still && !drake(id)) {
-      // Give a leaping knight room above the head without moving the plinth.
-      const rise = Math.sin(p * Math.PI) ** 2;
+    if (acting && !portrait && !drake(id) && (!still || plant)) {
+      // Hold the widest shot throughout a reduced-motion preview. The
+      // weapon and Seraph's crest still rise even without camera tracking.
+      const rise = still ? 1 : Math.sin(p * Math.PI) ** 2;
       // The raised sword reaches its apex early in the shield salute.
       const salute =
         model.role === "Guardian" && id !== 5
-          ? Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2 *
+          ? (still ? 1 : Math.sin(Math.PI * Math.min(1, p / 0.8)) ** 2) *
             (short ? 1.75 : 1.25)
           : 0;
       // Veyr lifts his staff above his flame crown at the top of the leap.
-      const staff = id === veyr ? rise : 0;
+      const staff =
+        id === veyr || (id === 11 && signature.skill?.healing) ? rise : 0;
       const swingRoom = raisedAxe
-        ? Math.sin(Math.PI * Math.min(1, p / 0.84)) ** 2 * (short ? 0.36 : 0.74)
+        ? (still ? 1 : Math.sin(Math.PI * Math.min(1, p / 0.84)) ** 2) *
+          (short ? 0.36 : 0.74)
         : 0;
       camera.position.z += raisedAxe
         ? rise * 0.85 + swingRoom

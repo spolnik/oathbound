@@ -9,10 +9,10 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 325,203,692 bytes](#company-archers) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [Twenty BC7 maps](#company-archers) across eighteen characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation) and [three more archers](#company-archers) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the next staff users in the Gallery and on the board. |
-| 5 | Authored clips | 130 clips across eighteen characters | Check staff grips, hand separation and recovery from support actions. |
+| 2 | Meshopt | [68 built files, 322,053,824 bytes](#the-original-company) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [26 BC7 maps](#the-original-company) across 24 characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation) [three more archers](#company-archers) and [six original fighters](#the-original-company) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check elf archers at a distance and on overhead terrain. |
+| 5 | Authored clips | 177 clips across 24 characters | Check the next set of bows for string clearance and clean release. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -721,3 +721,19 @@ Inspect the opposing keep from the Travel guide on a scouted Grand map, turn the
 The number of textures in these views stayed at nine or ten. A repeat of the eight Starfall Epic journeys with the new citadels measured a 34 ms p95 interval on each trip, with the largest single interval at 43 ms. The longest wait from the guide click to the first submission was 70 ms. That sample includes a cold entry where the home kit was still loading at the first valley frame. All eight detached contexts released their tracked GL resources. These desktop runs do not establish phone performance.
 
 Run `npx vitest run tests/rivalCitadel.test.ts tests/capitalRepairs.test.ts` to compare uncoloured silhouettes and check a damaged wall through both dawns and the end of repairs.
+
+### The original company
+
+Every model from ID 0 through 18 now uses authored animation. In the [local rehearsal](http://localhost:5181/scripts/courtyard.html?company), look for Osric driving his right shield, Imani lifting a hand through Healing rain, Corvin swinging outside his visor, Darius cutting over his shield, Seraph rising and spreading her arms, and Malrec drawing witchfire towards his chest. Both companies start with two wounded fighters so the healers have targets. This fixture uses the regular battle renderer and never opens a campaign save.
+
+The six packed Blender scenes add twelve skins and 47 clips. Each has a body rig and a separate four-link cloak. Corvin has four body actions, the others have five, and each has three cloth clips. The 68 production models now contain 46 skins and 177 clips on 24 characters. All have Meshopt and overhead geometry. The audit counted 16,698,802 full-detail triangles and 9,379,196 board triangles. Only the six new brocades moved to external maps in this pass.
+
+| Files | Previous bytes | Current bytes |
+| --- | ---: | ---: |
+| 68 GLBs | 325,203,692 | 322,053,824 |
+| Optional BC7 textures | 12,242,080 | 15,390,400 |
+| GLBs plus BC7 | 337,445,772 | 337,444,224 |
+
+These totals exclude transport compression and shared plates. Devices without BC7 use 17,009,256 bytes of PNGs in place of the BC7 set. Animation coverage increased with essentially flat combined file size. Test memory and frame times on physical devices separately.
+
+For the next staff, measure the centre of its gem from GripL. Use the same point for the glow and the start of the bolt. Check the original and a replacement in the fitting room. Keep Seraph’s lift relative to the measured soles and check both land together after the spell. For right-handed shield users check the direction of the shield face and the position of the free hand. In combat, layering a second generic taunt over Osric’s lunge used to tip the shield past its target.
