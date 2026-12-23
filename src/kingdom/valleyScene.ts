@@ -38,8 +38,39 @@ import type { Journey } from "./Atlas";
 import type { Itinerary } from "./land";
 
 export type Vista = { x: number; z: number; zoom: number; yaw: number };
+// One renderer per mounted canvas. A new day or order replaces the world
+// snapshot and its meshes, while the context and shadow programs stay live.
+export function valleySurface(canvas: HTMLCanvasElement) {
+  const level = graphics();
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: level !== "Performance",
+    powerPreference: "high-performance",
+  });
+  const display = presentation(renderer, "castle", level);
+  renderer.toneMapping = T.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.07;
+  return {
+    canvas,
+    renderer,
+    display,
+    level,
+    dispose() {
+      display.dispose();
+      renderer.dispose();
+      // Effect cleanup may run while the canvas is still mounted. Never
+      // invalidate a context that a subsequent effect can draw into.
+      if (
+        !canvas.isConnected &&
+        !renderer.getContext().isContextLost() &&
+        renderer.extensions.has("WEBGL_lose_context")
+      )
+        renderer.forceContextLoss();
+    },
+  };
+}
 export function valleyScene(
-  canvas: HTMLCanvasElement,
+  target: ReturnType<typeof valleySurface>,
   w: World,
   nav: Chart,
   v: ValleyGround,
@@ -51,15 +82,8 @@ export function valleyScene(
   visit?: (id: number) => void,
 ) {
   const { b } = v;
-  const level = graphics();
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: level !== "Performance",
-    powerPreference: "high-performance",
-  });
-  const display = presentation(renderer, "castle", level);
-  renderer.toneMapping = T.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.07;
+  const { canvas, renderer, display, level } = target;
+  delete canvas.dataset.valley;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.08, 160);
   const { weather } = v.sky;
@@ -649,6 +673,10 @@ export function valleyScene(
     halo.scale.setScalar(company.root.scale.x * 2.15);
     halo.visible = company.root.visible;
     if (changed) projectPins();
+    // The first view creates the terrain, water and foliage materials.
+    // Queue their programs together before the first draw waits for a link.
+    // Keep shader diagnostics enabled and the ready signal after composition.
+    if (!canvas.dataset.valley) renderer.compile(scene, camera);
     renderer.render(scene, camera);
     display.finish();
     if (canvas.dataset.valley !== "ready") canvas.dataset.valley = "ready";
@@ -799,11 +827,6 @@ export function valleyScene(
       district.dispose();
       ground.dispose();
       disposeScene(scene);
-      display.dispose();
-      // The next world snapshot can reuse this canvas. Restore pixel unpack
-      // flags before Three initializes its 3D textures on the same context.
-      if (!renderer.getContext().isContextLost()) renderer.resetState();
-      renderer.dispose();
     },
   };
 }

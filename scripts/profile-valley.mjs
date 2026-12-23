@@ -1,6 +1,7 @@
 // Sample actual WebGL draws from the game's fully scouted Grand map.
 // Start the development server on 5181. This runs in an isolated profile.
 import { chromium } from "playwright";
+import { trackValley, travel } from "./valley-travel.mjs";
 const [preset = "Balanced", width = "1366", height = "840"] =
   process.argv.slice(2);
 if (!["Performance", "Balanced", "Cinematic"].includes(preset))
@@ -14,6 +15,25 @@ try {
   page.on("pageerror", (err) => errors.push(err.message));
   await page.addInitScript((mode) => {
     localStorage.setItem("oathbound.graphics", mode);
+    // Record the actual first composed frame. Locator polling can finish
+    // considerably later, especially during an animated camera transition.
+    const ready = new MutationObserver((changes) => {
+      if (
+        !changes.some(
+          (c) =>
+            c.target.dataset.valley === "ready" &&
+            c.target.closest(".valleyWindow"),
+        )
+      )
+        return;
+      window.firstValleyFrame = performance.now();
+      ready.disconnect();
+    });
+    ready.observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-valley"],
+    });
     const proto = WebGL2RenderingContext.prototype;
     const stats = (window.valleyProfile = {
       draws: 0,
@@ -61,6 +81,8 @@ try {
       if (stats.draws)
         stats.frames.push({
           t,
+          start: stats.start,
+          end: stats.end,
           draws: stats.draws,
           triangles: stats.triangles,
           span: stats.end - stats.start,
@@ -74,6 +96,12 @@ try {
   const repairs = process.argv.includes("--repairs");
   const epic = repairs || process.argv.includes("--epic");
   const direct = process.argv.includes("--direct");
+  const tours = process.argv.includes("--travel");
+  if (tours) {
+    if (!epic || repairs || direct)
+      throw Error("Use --travel with --epic and no other scenario");
+    await page.addInitScript(trackValley);
+  }
   if (direct && !epic) throw Error("--direct requires --epic");
   if (town && epic) throw Error("Choose one valley scenario");
   await page.goto("http://localhost:5181/" + (town || epic ? "" : "#wonders"));
@@ -157,7 +185,8 @@ try {
     width,
     height,
     await page.evaluate((direct) => {
-      const now = performance.now();
+      const now = window.firstValleyFrame;
+      if (!now) throw Error("No valley frame observed");
       const elapsed = window.resume
         ? { continueToReadyMs: Math.round(now - window.resume) }
         : {};
@@ -208,7 +237,9 @@ try {
     };
   }
   const rows = [];
-  if (repairs) {
+  if (tours) {
+    await travel(page, canvas, click, Number(process.env.TOURS ?? 5));
+  } else if (repairs) {
     for (const [index, stage] of [
       "Ruins",
       "Scaffolding",
@@ -287,7 +318,7 @@ try {
     await page.getByTitle("Play map effects").click();
     rows.push(await sample("Resumed"));
   }
-  console.table(rows);
+  if (rows.length) console.table(rows);
   if (errors.length) throw Error(errors.join("\n"));
 } finally {
   await browser.close();

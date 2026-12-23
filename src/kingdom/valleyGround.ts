@@ -87,9 +87,8 @@ export function valleyGround(w: World, nav: Chart) {
           curves.get(index)!.push(p);
         }
     }
-  function road(x: number, z: number) {
+  function road(x: number, z: number, base = sample(tracks, x, z)) {
     const near = curves.get(cell(x, z));
-    const base = sample(tracks, x, z);
     if (!near) return base;
     let dist = 1;
     for (const p of near)
@@ -152,32 +151,76 @@ export function valleyGround(w: World, nav: Chart) {
     const k = cell(x, z);
     if (k >= 0 && nav.allowed[k]) return ids[k];
   }
-  function sample(field: Float32Array, x: number, z: number) {
-    const u = Math.floor(x),
-      v = Math.floor(z),
-      fx = smooth(x - u),
+  // Vertex rows share the same four cell corners for height, fog, roads,
+  // shadow and crops. Reuse the weights without allocating per vertex.
+  function cursor() {
+    let a = 0,
+      c = 0,
+      top = 0,
+      bottom = 0,
+      fx = 0,
+      fz = 0;
+    function seek(x: number, z: number) {
+      const u = Math.floor(x),
+        v = Math.floor(z);
+      fx = smooth(x - u);
       fz = smooth(z - v);
-    const a = clamp(u, 0, cols - 1),
-      c = clamp(u + 1, 0, cols - 1),
-      top = clamp(v, 0, rows - 1) * cols,
+      a = clamp(u, 0, cols - 1);
+      c = clamp(u + 1, 0, cols - 1);
+      top = clamp(v, 0, rows - 1) * cols;
       bottom = clamp(v + 1, 0, rows - 1) * cols;
-    return mix(
-      mix(field[a + top], field[c + top], fx),
-      mix(field[a + bottom], field[c + bottom], fx),
-      fz,
-    );
+    }
+    function read(field: Float32Array) {
+      return mix(
+        mix(field[a + top], field[c + top], fx),
+        mix(field[a + bottom], field[c + bottom], fx),
+        fz,
+      );
+    }
+    return { seek, read };
+  }
+  const point = cursor();
+  function sample(field: Float32Array, x: number, z: number) {
+    point.seek(x, z);
+    return point.read(field);
+  }
+  function terrainSampler() {
+    const { seek, read } = cursor();
+    const vertex = {
+      light: 0,
+      ground: 0,
+      river: 0,
+      track: 0,
+      harvest: 0,
+      shelter: 0,
+    };
+    return (x: number, z: number) => {
+      seek(x, z);
+      vertex.light = read(light);
+      vertex.ground = read(heights);
+      vertex.river = river(x, z);
+      vertex.track = road(x, z, read(tracks));
+      vertex.harvest = read(crops);
+      vertex.shelter = read(shade);
+      return vertex;
+    };
   }
   // Descend at each rapid. Feather the terrace into dry ground away
   // from the river so towns and the strategic grid remain level.
+  let lastRow = NaN,
+    center = 0,
+    level = 0;
   function river(x: number, z: number) {
-    const dx = Math.abs(x - banks(b.chapter, z, cols).center);
-    if (dx > 9) return 0;
-    let drop = 0;
-    for (const row of b.crossings)
-      drop += smooth(clamp((z - row - 3.23) / 0.41));
-    return (
-      (0.5 * b.crossings.length - drop) * 0.65 * smooth(clamp((9 - dx) / 5))
-    );
+    if (z !== lastRow) {
+      lastRow = z;
+      center = banks(b.chapter, z, cols).center;
+      let drop = 0;
+      for (const row of b.crossings)
+        drop += smooth(clamp((z - row - 3.23) / 0.41));
+      level = (0.5 * b.crossings.length - drop) * 0.65;
+    }
+    const dx = Math.abs(x - center);
+    return dx > 9 ? 0 : level * smooth(clamp((9 - dx) / 5));
   }
   const height = (x: number, z: number) => sample(heights, x, z) + river(x, z);
   const deck = (x: number, z: number) => {
@@ -284,7 +327,8 @@ export function valleyGround(w: World, nav: Chart) {
     enemies,
     known,
     seed,
-    track: road,
+    terrainSampler,
+    track: (x: number, z: number) => road(x, z),
     harvest: (x: number, z: number) => sample(crops, x, z),
     shelter: (x: number, z: number) => sample(shade, x, z),
     light: (x: number, z: number) => sample(light, x, z),

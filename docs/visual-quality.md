@@ -544,6 +544,30 @@ The first unbatched Epic pass reached 319 draws. After grouping scenery, the las
 
 Checked label-free views of all six openings and the North Crossing. Desktop and narrow browser scenarios toggled labels and captured the gold mine. The automated checks also cover unseen village borders, repeat tile visits, windmill phase, disposal and preservation of terrain IDs and movement costs across map sizes. Next, measure cold entry, long pans, repeated transitions and memory on physical devices.
 
+### Valley entry and camera travel
+
+The countryside first appeared slower to enter. The bulk of the measured delay occurred when drawing each material for the first time. The WebGL 2 renderer now submits the assembled valley's programs together before its first draw. The same renderer survives new orders and turn changes on a mounted canvas. Leaving 3D releases the detached canvas context when the browser supports explicit release. Shader diagnostics, shadows, vegetation, mesh density and the painted fallback remain enabled.
+
+Balanced desktop Edge at 1536 × 900 on local Vite. Three fresh browser launches per row. The clock starts on the delivered **Explore in 3D** click and ends on the first composed frame's ready attribute. These measurements exclude the painted atlas opening, network delivery in production and display scanout. The earlier table used locator polling, so compare within this table.
+
+| Scene | Previous entry in ms | With program batching in ms | With batching and terrain sampling in ms | Settled draws | Settled triangles |
+| --- | --- | --- | --- | ---: | ---: |
+| Epic · Irongate | 1493, 1365, 1387 | 595, 590, 571 | 487, 451, 456 | 191 | 717,234 |
+| Grand · Gatehouse | 1214, 1191, 1282 | 529, 450, 433 | 333, 403, 336 | 183 | 694,796 |
+
+The sampler shares interpolation weights for five fields at each vertex and caches the river level along a row. A separate comparison against the previous terrain code checked 118,440 fractional coordinates per Grand chapter, including map edges. Elevation, river level, light, tracks, crops and shelter matched on all 710,640 readings. The sampler returns a reusable record. Consume its values before the next read.
+
+On Epic, each tour visits the rival capital and returns to Ironhold, then closes the valley. The travel guide pauses rendering. Only intervals within each flight count. The slower first draw of each pair took 112, 100 and 102 ms before the sampler and 106, 88, 93, 88 and 93 ms after. The five new p95 intervals between draw submissions ranged from 41 to 47 ms, with a worst interval of 83 ms. Smooth travel still needs work.
+
+All five contexts reported loss on exit. The count of tracked objects accounts for both explicit deletes and whole context release. After forced collection on the painted map, the JS heap measured 46.6, 47.8, 48.5, 48.6 and 48.8 MiB. The listener count was 847 across the five visits. This short desktop test does not measure driver memory, physical phones or a full play session.
+
+Run these in the development checkout with Vite serving port 5181. The travel test uses isolated browser storage. Set the TOURS environment variable to repeat more than five times.
+
+```powershell
+node scripts/profile-valley.mjs Balanced 1536 900 --epic --travel
+node scripts/profile-valley.mjs Balanced 1536 900 --town
+```
+
 ### Drake flight
 
 Open [Scorching gale](http://localhost:5181/scripts/courtyard.html?dragon), [Black Ashwing](http://localhost:5181/scripts/courtyard.html?obsidian) or [Acid spray](http://localhost:5181/scripts/courtyard.html?mage) on the development server. Drag the attack clock in both directions. Check the thumb hooks, tongue, bend of the trailing tail, timing of the hind legs and the other wyvern at rest. In [the vault](http://localhost:5180/#ashwing), compare both cameras and check that the breath follows the moving jaw.

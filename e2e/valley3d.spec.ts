@@ -94,6 +94,12 @@ for (const width of [1366, 390])
     const gold = page.locator('[data-valley-pin="19"]');
     await gold.click({ timeout: 6000 });
     await shot("Gold");
+    // A turn rebuilds the scene on this canvas. Only leaving 3D should
+    // release its context, even when the map gained an estate.
+    const surface = await canvas.evaluateHandle((node: HTMLCanvasElement) => {
+      const gl = node.getContext("webgl2")!;
+      return { node, gl, canRelease: !!gl.getExtension("WEBGL_lose_context") };
+    });
     await click("Confirm");
     await expect(page.locator(".valleyMap .rideMeter")).not.toContainText(
       "250 / 250",
@@ -108,7 +114,21 @@ for (const width of [1366, 390])
       timeout: 12000,
     });
     await expect(canvas).toHaveAttribute("data-valley", "ready");
+    expect(
+      await surface.evaluate(
+        ({ node, gl }) => node.isConnected && !gl.isContextLost(),
+      ),
+    ).toBe(true);
     await click("Painted map");
+    await expect
+      .poll(() =>
+        surface.evaluate(
+          ({ node, gl, canRelease }) =>
+            !node.isConnected && (!canRelease || gl.isContextLost()),
+        ),
+      )
+      .toBe(true);
+    await surface.dispose();
     await expect(
       page.locator(".atlasStage canvas[data-terrain=ready]"),
     ).toBeVisible({ timeout: 12000 });

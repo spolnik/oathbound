@@ -14,7 +14,7 @@ import { castleTown } from "./citadels";
 import { dedications, memorials } from "./valleySites";
 import { navigation, siegeWins, startWorld, type World } from "./world";
 import { wonderDawn, wonders, frontierEstate, raiseWonder } from "./wonders";
-import { valleyScene } from "./valleyScene";
+import { valleyScene, valleySurface } from "./valleyScene";
 import { coordinate, valleyGround } from "./valleyGround";
 
 function exhibit(house: House, chapter: number, stage: number) {
@@ -172,6 +172,7 @@ function ValleyExhibit({
   repairDay?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
+    surface = useRef<ReturnType<typeof valleySurface> | undefined>(undefined),
     engine = useRef<ReturnType<typeof valleyScene> | undefined>(undefined);
   const [error, warn] = useState(false);
   function center(scene: ReturnType<typeof valleyScene>) {
@@ -185,8 +186,9 @@ function ValleyExhibit({
     const view = { ...coordinate(nav.board, at), zoom: 8.6, yaw: 0.21 };
     let scene: ReturnType<typeof valleyScene>;
     try {
+      surface.current ??= valleySurface(canvas.current!);
       scene = valleyScene(
-        canvas.current!,
+        surface.current,
         w,
         nav,
         v,
@@ -206,6 +208,13 @@ function ValleyExhibit({
       scene.dispose();
     };
   }, [w, at, error]);
+  useEffect(
+    () => () => {
+      surface.current?.dispose();
+      surface.current = undefined;
+    },
+    [],
+  );
   useEffect(() => {
     if (repairDay !== undefined) engine.current?.previewRepairs(repairDay);
   }, [w, repairDay]);

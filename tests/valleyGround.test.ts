@@ -92,3 +92,38 @@ test("water stays below each crossing and runs downhill past its rapids", () => 
     }
   }
 });
+
+test("streamed vertices match scouting, road and water samples along fractional rows", () => {
+  for (let chapter = 0; chapter < 6; chapter++) {
+    const w = startWorld(chapter),
+      nav = navigation(w, 0);
+    const v = valleyGround(w, nav),
+      read = v.terrainSampler();
+    const bridge = coordinate(v.b, v.b.ids[v.b.surface.indexOf("bridge")]);
+    const castle = coordinate(v.b, home[0]);
+    const { cols, rows } = v.b;
+    let errors = 0;
+    for (const z of [
+      -0.125,
+      castle.z + 0.25,
+      bridge.z + 3.625,
+      rows + 0.25,
+      bridge.z + 3.25,
+      castle.z,
+    ]) {
+      for (let x = -0.25; x <= cols + 0.25; x += 0.125) {
+        const q = read(x, z);
+        if (
+          q.ground + q.river !== v.height(x, z) ||
+          q.river !== v.river(x, z) ||
+          q.harvest !== v.harvest(x, z) ||
+          q.light !== v.light(x, z) ||
+          q.shelter !== v.shelter(x, z) ||
+          q.track !== v.track(x, z)
+        )
+          errors++;
+      }
+    }
+    expect(errors).toBe(0);
+  }
+});

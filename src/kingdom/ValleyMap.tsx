@@ -35,7 +35,7 @@ import { left, allowance } from "./armies";
 import { navigation, locationName, observed } from "./world";
 import { pickDestination, type MapProps } from "./Atlas";
 import { coordinate, valleyGround } from "./valleyGround";
-import type { valleyScene, Vista } from "./valleyScene";
+import type { valleyScene, valleySurface, Vista } from "./valleyScene";
 import { InterceptionRisk } from "./InterceptionRisk";
 import { marchRisk, scoutReach } from "./exposure";
 import { names } from "../game";
@@ -94,6 +94,7 @@ export function ValleyMap(
       localStorage.getItem("oathbound-map-motion") !== "off",
   );
   const canvas = useRef<HTMLCanvasElement>(null),
+    surface = useRef<ReturnType<typeof valleySurface> | null>(null),
     engine = useRef<ReturnType<typeof valleyScene> | null>(null);
   const view = useRef<Vista>({
     ...coordinate(b, at),
@@ -121,10 +122,11 @@ export function ValleyMap(
       }
     }
     import("./valleyScene")
-      .then(({ valleyScene }) => {
+      .then(({ valleyScene, valleySurface }) => {
         if (!live) return;
+        surface.current ??= valleySurface(el);
         engine.current = valleyScene(
-          el,
+          surface.current,
           w,
           nav,
           v,
@@ -155,6 +157,13 @@ export function ValleyMap(
       engine.current = null;
     };
   }, [w, nav, v]);
+  useEffect(
+    () => () => {
+      surface.current?.dispose();
+      surface.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     engine.current?.manage(planning);
     if (!journey && !planning) engine.current?.route(selected, path);

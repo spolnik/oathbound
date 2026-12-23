@@ -336,19 +336,25 @@ function hills(
     dark = colour(0x182b3c);
   const c = new T.Color(),
     r = randomFor(seed + x0 * 31 + z0 * 933);
+  const readVertex = v.terrainSampler();
   let wet = false;
   for (let j = 0; j <= n; j++)
     for (let i = 0; i <= n; i++) {
       const x = x0 + i / steps,
         z = z0 + j / steps,
         k = i + j * (n + 1);
-      const a = v.light(x, z),
-        g = v.height(x, z) - v.river(x, z);
+      const {
+        light: a,
+        ground: g,
+        river,
+        track,
+        harvest,
+        shelter,
+      } = readVertex(x, z);
       const wobble = Math.sin(47 * x + 77 * z) * Math.cos(22 * x - 32 * z);
       const y = g + Math.max(0, g - 0.49) * 0.16 * wobble;
-      pos.setXYZ(k, x, y + v.river(x, z), z);
+      pos.setXYZ(k, x, y + river, z);
       uv.setXY(k, x * 0.45, z * 0.45);
-      const track = v.track(x, z);
       c.copy(meadow).lerp(
         leaf,
         clamp(
@@ -359,7 +365,7 @@ function hills(
       c.lerp(mud, clamp((0.14 - y) * 6))
         .lerp(crag, clamp((g - 0.52) * 1.8))
         .lerp(high, clamp((g - 1.6) * 1.7 + wobble * 0.32));
-      country[2 * k] = v.harvest(x, z) * (1 - smooth(clamp(track * 2.7)));
+      country[2 * k] = harvest * (1 - smooth(clamp(track * 2.7)));
       country[2 * k + 1] = g;
       const rut = track + wobble * 0.047;
       c.lerp(mud, smooth(clamp((rut - 0.41) * 4))).lerp(
@@ -372,7 +378,6 @@ function hills(
           wobble * 0.1 +
           Math.sin(2.4 * x + z) * 0.065,
       );
-      const shelter = v.shelter(x, z);
       c.r *= 1 - shelter;
       c.g *= 1 - shelter * 0.9;
       c.b *= 1 - shelter * 0.58;
