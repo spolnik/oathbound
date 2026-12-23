@@ -571,6 +571,7 @@ export function reach(map: Place[], start: number[], steps: number) {
     for (const i of [...found]) for (const j of map[i].links) found.add(j);
   return found;
 }
+export const holdingSight = 11;
 export function observed(w: World, s: Side, i: number) {
   const p = w.sides[s],
     board = boardFor(w),
@@ -581,7 +582,8 @@ export function observed(w: World, s: Side, i: number) {
       (a) => range(k, board.at(a.position), board.cols) <= sightRadius(p),
     ) ||
     w.map.some(
-      (v, j) => v.owner === s && range(board.points[j], k, board.cols) <= 11,
+      (v, j) =>
+        v.owner === s && range(board.points[j], k, board.cols) <= holdingSight,
     )
   );
 }

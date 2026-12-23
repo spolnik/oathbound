@@ -405,6 +405,30 @@ foreach ($first in 0,10) {
 }
 ```
 
+#### Guarding the Bell House
+
+After freeing Sarra and Orruk, open **Dragon bonds**. The four posts show the company actually on the site, missing pledges and lost holdings. Selecting one centers the map without spending movement. A warning names a hostile captain only while visible inside that holding’s sight radius. A hidden force, a departed report or a truce does not trigger it. Nearby forces may be across a river. The warning makes no prediction about their orders or travel time.
+
+On Veteran Ember12 the western company lost the Bell House at the dawn of day 58, when the third dawn should have secured the Chorus. Checking for threats at sworn halls while regrouping came too late. In the trial with an earlier order to defend the bells the west won on day 58.
+
+The following figures count western victories from ten scripted Veteran Chorus runs per cell. The first ten layouts informed the defensive order. The second ten were held out. The script prioritizes the Bell House for the first company once both drakes are free, at least two pledges are active and voices reach 145 of 162, or while the bells are ringing. Normal retreat and travel rules still apply.
+
+| Opening | Ember10–19 | Ember20–29 |
+| --- | ---: | ---: |
+| Advance | 9 | 6 |
+| Wait for gear | 6 | 7 |
+| Wait for gear and prioritize the bells | 7 | 5 |
+
+On Ember21 and Ember29 early defense turned wins into losses. Keep the decision with the player. These counts measure the scripted openings only.
+
+```powershell
+foreach ($first in 10,20) {
+  node scripts/cinder-balance.mjs 10 $first --veteran-chorus --skip-held --trace-recovery
+  node scripts/cinder-balance.mjs 10 $first --veteran-chorus --skip-held --trace-recovery --wait-for-gear
+  node scripts/cinder-balance.mjs 10 $first --veteran-chorus --skip-held --trace-recovery --wait-for-gear --guard-bell
+}
+```
+
 ### Faction orders
 
 Open **Kingdoms → Summon → Faction order**. Preview the knights and their passives at all three Hall of Vows tiers, including tiers you have yet to build. Each tier lets you recruit once per campaign. Select a knight or pay less for an equal chance at any of the unowned candidates in that tier. If only one remains, you get that knight for the lower price. If everyone has joined you, the order charges nothing and cannot be used.

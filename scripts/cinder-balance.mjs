@@ -20,6 +20,7 @@ const ash = await load("cinder");
 const skipHeld = process.argv.includes("--skip-held");
 const trace = process.argv.includes("--trace-recovery");
 const waitForGear = process.argv.includes("--wait-for-gear");
+const guardBell = process.argv.includes("--guard-bell");
 const original = Math.random;
 function trial(seed, veteran, peace) {
   Math.random = randomFor(272392 + seed * 9299);
@@ -40,6 +41,7 @@ function trial(seed, veteran, peace) {
     ...recoveryTrace(),
     ...(skipHeld && { skipHeld }),
     ...(waitForGear && { held: 0 }),
+    ...(guardBell && peace && { bellOrders: 0 }),
     travelOnly: 0,
     multipleCompanies: 0,
     fieldDefeats: 0,
@@ -124,7 +126,17 @@ function trial(seed, veteran, peace) {
     const level =
       p.save.team.reduce((t, id) => t + knightLevel(p.save, id), 0) /
       p.save.team.length;
-    if (b.rally && p.position === ash.belfry) return false;
+    // Test committing the first company before ringing. Preserve all
+    // normal scouting, forced battles and post-defeat restrictions.
+    const defend =
+      guardBell &&
+      peace &&
+      activeId(p) === 0 &&
+      (b.rally ||
+        (b.voices >= 145 &&
+          ash.freed(w) === 2 &&
+          ash.activeClans(w).length >= 2));
+    if ((defend || b.rally) && p.position === ash.belfry) return false;
     if (p.save.team.some((id) => p.defeatedOn?.[id]) && world.recallToCastle(w))
       return false;
     const pledged = ash.activeClans(w);
@@ -143,6 +155,10 @@ function trial(seed, veteran, peace) {
         if (!b.bonds[i].lure && p.wood >= 6)
           objectives.push(...pledged.map((i) => ash.clans[i].at));
       }
+    }
+    if (defend) {
+      objectives.splice(0, objectives.length, ash.belfry);
+      stats.bellOrders++;
     }
     if (!objectives.length) objectives.push(home[1]);
     const distance = (id) =>
@@ -288,9 +304,10 @@ try {
     first = Number(
       process.argv[3]?.startsWith("--") ? 0 : (process.argv[3] ?? 0),
     );
+  const focused = process.argv.includes("--veteran-chorus");
   for (let seed = first; seed < first + count; seed++)
-    for (const veteran of [false, true])
-      for (const peace of [true, false])
+    for (const veteran of focused ? [true] : [false, true])
+      for (const peace of focused ? [true] : [true, false])
         console.log(JSON.stringify(trial(seed, veteran, peace)));
 } finally {
   Math.random = original;

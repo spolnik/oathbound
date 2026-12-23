@@ -1,4 +1,5 @@
 import { writeDispatch } from "../src/kingdom/dispatch";
+import { chorusWatch } from "../src/kingdom/cinderWatch";
 import { ashGoal } from "../src/kingdom/cinder";
 import { test, expect } from "vitest";
 import { crackKeep, siegeHealth } from "../src/kingdom/citadels";
@@ -449,4 +450,36 @@ test("opening orders, highlighted sites and dispatches follow moving targets rat
   writeDispatch(w, []);
   expect(w.dispatches![0].target).toBe(belfry);
   expect(ashGoal(w, 3)).toBe(false);
+});
+
+test("the bell watch reports live scouts and companies without exposing hidden or departed enemies", () => {
+  const { w, c, p, sing } = setup();
+  expect(chorusWatch(w)).toBeUndefined();
+  sing();
+  p.position = clans[0].at;
+  const rival = w.sides[1];
+  const board = navigation(w, 0).board;
+  const near = board.ids[board.at(belfry) + 1];
+  rival.position = near;
+  const before = JSON.stringify(w);
+  const watch = chorusWatch(w)!;
+  expect(watch.halls).toBe(3);
+  expect(watch.posts[1].guard).toBe(p.save.team[0]);
+  expect(watch.danger?.at).toBe(belfry);
+  expect(watch.danger?.nearby[0].captain).toBe(rival.save.team[0]);
+  expect(JSON.stringify(w)).toBe(before);
+  w.sightings = [
+    { side: 1, company: 0, captain: rival.save.team[0], day: w.day, at: near },
+  ];
+  rival.ambushes = [0];
+  expect(chorusWatch(w)?.danger).toBeUndefined();
+  rival.position = home[1];
+  rival.ambushes = [];
+  expect(chorusWatch(w)?.posts[0].nearby).toHaveLength(0);
+  w.map[clans[1].at].owner = 1;
+  p.companies = [{ id: 1, position: belfry, moves: 1, team: [19] }];
+  expect(chorusWatch(w)?.posts[0].guard).toBe(19);
+  expect(chorusWatch(w)?.halls).toBe(2);
+  c.bonds[0].fate = "Slain";
+  expect(chorusWatch(w)).toBeUndefined();
 });

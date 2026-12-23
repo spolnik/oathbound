@@ -35,6 +35,7 @@ import {
   hunt,
   huntLevel,
 } from "./cinder";
+import { chorusWatch } from "./cinderWatch";
 import "./cinder.css";
 
 type Props = {
@@ -323,11 +324,14 @@ export function CinderCouncil({ w, edit, locate }: Props) {
     locate(id);
   };
   const gain = gains(w, w.day + 1),
-    forecast = ashForecast(w);
+    forecast = ashForecast(w),
+    watch = chorusWatch(w);
   return (
     <>
       <button
-        className="groveTrigger ashTrigger"
+        className={
+          "groveTrigger ashTrigger" + (watch?.danger ? " ashAlarm" : "")
+        }
         aria-label="Dragon bonds"
         onClick={() => {
           modal.current?.showModal();
@@ -338,11 +342,13 @@ export function CinderCouncil({ w, edit, locate }: Props) {
         <span>
           <b>Dragon bonds</b>
           <em>
-            {c.rally
-              ? "Hold until day " + c.rally
-              : offers.length
-                ? "A champion awaits"
-                : broken(w) + "/2 · " + c.voices + "/" + muster + " voices"}
+            {watch?.danger
+              ? "Enemy near " + watch.danger.name
+              : c.rally
+                ? "Hold until day " + c.rally
+                : offers.length
+                  ? "A champion awaits"
+                  : broken(w) + "/2 · " + c.voices + "/" + muster + " voices"}
           </em>
         </span>
         <ChevronRight size={17} />
@@ -365,8 +371,11 @@ export function CinderCouncil({ w, edit, locate }: Props) {
             <small>VI · The Cinder Throne · Day {w.day}</small>
             <h2>Dragon bonds</h2>
             <p>
-              Free both drakes to wake the children with song. Slaying a drake
-              grants 16 voices and siege strength, but rules out peace.
+              {watch
+                ? c.rally
+                  ? "The children are singing. Guard the bells until the last dawn."
+                  : "Sarra and Orruk fly free. Choose your posts before you ring the bells."
+                : "Free both drakes to wake the children with song. Slaying a drake grants 16 voices and siege strength, but rules out peace."}
             </p>
           </div>
         </header>
@@ -395,6 +404,58 @@ export function CinderCouncil({ w, edit, locate }: Props) {
               Map
             </button>
           </div>
+          {watch && (
+            <section className="ashWatch" aria-label="Chorus defenses">
+              <h3>
+                <Shield size={16} />{" "}
+                {c.rally
+                  ? "Hold until day " + c.rally
+                  : "Before the bells ring"}
+              </h3>
+              <p>
+                Keep the Bell House and two sworn halls for three dawns.{" "}
+                {watch.halls === 3
+                  ? "One hall can fall."
+                  : watch.halls === 2
+                    ? "Both remaining halls must stand."
+                    : "You need " + (2 - watch.halls) + " more."}
+              </p>
+              <div>
+                {watch.posts.map(
+                  ({ at, name, held, sworn, guard, nearby }, index) => (
+                    <button
+                      key={at}
+                      onClick={() => jump(at)}
+                      className={
+                        nearby.length ? "alarm" : !held || !sworn ? "lost" : ""
+                      }
+                    >
+                      <AshArt cell={index === 0 ? 1 : 2 + index} />
+                      <span>
+                        <MapPin size={13} />
+                        {name}
+                      </span>
+                      <small>
+                        {!held
+                          ? "Take control"
+                          : !sworn
+                            ? "Pledge needed"
+                            : guard === undefined
+                              ? "No company"
+                              : names[guard] + " on guard"}
+                      </small>
+                      {nearby.length > 0 && (
+                        <strong>
+                          {names[nearby[0].captain]} nearby
+                          {nearby.length > 1 ? " +" + (nearby.length - 1) : ""}
+                        </strong>
+                      )}
+                    </button>
+                  ),
+                )}
+              </div>
+            </section>
+          )}
           <div className="ashMeters">
             <div>
               <b>Clan voices</b> {c.voices}/{muster}{" "}

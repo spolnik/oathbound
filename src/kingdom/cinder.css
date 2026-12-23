@@ -503,3 +503,86 @@
 .ashOutlook span:first-child {
   color: #ebc997;
 }
+
+.warOrders .groveTrigger.ashTrigger.ashAlarm {
+  border-color: #ef9162;
+  background: linear-gradient(110deg, #772e1b, #38171a);
+}
+.ashWatch {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dcb06c42;
+}
+.ashWatch h3,
+.ashWatch button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffe1a0;
+  margin: 0;
+}
+.ashLedger .ashWatch p {
+  margin: 4px 0 10px;
+}
+.ashWatch > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ashWatch button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  background: linear-gradient(145deg, #29332f, #131c1c);
+  border-color: #76c0a866;
+  text-align: left;
+  padding: 9px;
+  color: #b6e4d3;
+}
+.ashWatch button.lost {
+  background: #231d1b;
+  border-color: #9f704550;
+  color: #dbb78c;
+}
+.ashWatch button.alarm {
+  border-color: #f3885f;
+  background: linear-gradient(135deg, #612d21, #2b1918);
+}
+.ashWatch small,
+.ashWatch strong {
+  font:
+    500 12px/1.35 Inter,
+    sans-serif;
+  color: inherit;
+}
+.ashWatch strong {
+  color: #ffba97;
+}
+@media (max-width: 760px) {
+  .ashWatch > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ashWatch button .ashArt {
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000c 80%);
+}
+@media (max-width: 760px) {
+  .ashWatch button .ashArt {
+    opacity: 0.45;
+  }
+}

@@ -4132,6 +4132,45 @@ for (const width of [390, 1366])
       expect(errors).toEqual([]);
     },
   );
+for (const width of [390, 1366])
+  test(
+    "Cinder Throne scouts the Bell House before the rally at " + width,
+    async ({ page }, info) => {
+      const { book, w, c, p } = cinderGame();
+      await page.setViewportSize({ width, height: 844 });
+      p.position = clans[0].at;
+      c.voices = clanVoices - 8;
+      c.sworn = [0, 1, 2];
+      c.bonds = [{ fate: "Freed" }, { fate: "Freed" }];
+      for (const id of [belfry, clans[0].at, clans[1].at]) w.map[id].owner = 0;
+      w.map[clans[2].at].owner = 1;
+      const board = navigation(w, 0).board;
+      w.sides[1].position = board.ids[board.at(belfry) + 1];
+      await seedWorld(page, book);
+      await button(page, "Kingdoms").click();
+      await button(page, "Resume · Day 8").click();
+      const open = button(page, "Dragon bonds");
+      await expect(open).toContainText("Enemy near Bell House");
+      await open.click();
+      const watch = page.getByRole("region", { name: "Chorus defenses" });
+      await expect(watch).toContainText("Both remaining halls must stand");
+      await expect(watch).toContainText("on guard");
+      await expect(watch).toContainText("Take control");
+      const bell = watch.getByRole("button", { name: /Bell House/ });
+      await expect(bell).toContainText("nearby");
+      await expect(bell).toContainText("No company");
+      expect(
+        await watch.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath("watch.jpg"),
+        animations: "disabled",
+      });
+      await bell.click();
+      await expect(watch).not.toBeVisible();
+      await expect(page.locator(".destination")).toContainText("Bell House");
+    },
+  );
 test("Cinder Throne holds a lure across reload and hunts the black drake", async ({
   page,
 }) => {
