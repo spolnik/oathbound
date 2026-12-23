@@ -560,3 +560,22 @@ The two GLBs together grew by 62,844 bytes. Vesperwing now also loads a separate
 The Gallery turntables cover both profiles, the nape, eye-level views, the full figures and the rear edge of each membrane. The side view still foreshortens the far wing and the static camera can crop the tail tip at the edge of a bank. Use the action camera for the widest pass. The original illustrations, combat timing, target selection and damage rules are unchanged.
 
 For both IDs run Blender 5.3 with the commands in the character skill, then `node scripts/board-models.mjs --write 16 64` and `node scripts/board-textures.mjs --write 16 64`. Check the editable scenes before copying from `.cache` into `art`. The external texture pass remaps both sparse index and value views when removing a PNG. Verify with `node scripts/turntable.mjs 16 64`, the built-model tests, `node scripts/check-knight-delivery.mjs`, and the Tower, courtyard and vault browser scenarios.
+
+### Readable battle overlays
+
+In [Ashwing’s vault](http://localhost:5180/#ashwing), pale blue outlines show movement. A small star means the unit can attack from that tile. A safe tile in attack range turns gold on hover or keyboard focus. Danger stays red, including when a strike is possible. The terrain marker stays in the corner.
+
+Health, then visible status rows, take priority over floating numbers. Calculate the incoming badge count at contact to cover the paint before React commits it. Reserve the full rise of each label, keep it in place through small changes of pose, and measure text on a font or content change. If a column fills up, a label can move sideways. In a fully occupied field the solver chooses a low-overlap position. Keep text for spells independent of the adventure blessing buttons.
+
+Edge desktop, seed 47, trial opening followed by Auto. Sample animation frames with visible impact text, including Elara’s four simultaneous effects. Compare floating text rectangles against each other and the HP and effect containers, counting intersections larger than two square CSS pixels. Container bounds include empty space. These figures measure screen layout, not frame rate or real phone performance.
+
+| Viewport and speed | Visible frames | Text crosses HUD | Text crosses text | HP or effects cross |
+|---|---:|---:|---:|---:|
+| Original 1440 × 900 at 4× | 229 | 64 | 0 | 2 |
+| Updated 1440 × 900 at 4× | 226 | 0 | 0 | 0 |
+| Original 390 × 844 at 4× | 230 | 60 | 34 | 25 |
+| Updated 390 × 844 at 4× | 230 | 0 | 0 | 0 |
+| Updated 1440 × 900 at 1× | 317 | 0 | 0 | 0 |
+| Updated 390 × 844 at 1× | 312 | 0 | 0 | 0 |
+
+Neither 1× run showed a label or bar moving more than 24 CSS pixels between consecutive sampled frames. Repeat the crowded cast with `e2e/overhead.spec.ts`, the geometry cases with `tests/overhead.test.ts` and the full WebGPU inferno and rematch with `e2e/vaultGPU.spec.ts`. Check team recognition at normal distance separately.

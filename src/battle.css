@@ -120,7 +120,18 @@
   left: 0;
   top: 0;
   will-change: transform;
-  font: bold clamp(18px, 2.4vw, 36px) Inter;
+  font:
+    700 18px/1.15 Inter,
+    sans-serif;
+  width: max-content;
+  white-space: nowrap;
+  padding: 1px 5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #120e17b5 20% 80%,
+    transparent
+  );
   color: #fff4d9;
   text-shadow:
     0 2px 3px #000,
@@ -292,6 +303,8 @@
   height: 100%;
 }
 .unitHud .effects {
+  width: max-content;
+  max-width: 92px;
   bottom: calc(100% + 3px);
   left: 50%;
   transform: translateX(-50%);
@@ -676,12 +689,14 @@ button.autoBattle[aria-checked="true"] i {
   transform: translateX(-50%);
 }
 @media (max-width: 600px) {
-  .unitHud .effects,
+  .unitHud .effects {
+    max-width: 69px;
+  }
   .classic .fighter .effects {
     width: 69px;
   }
   .unitHud .effects:has(> span:nth-child(4):last-child) {
-    width: 46px;
+    max-width: 46px;
   }
   .unitHud.marked:has(.effects > span:nth-child(4))::before {
     top: -55px;
@@ -759,9 +774,8 @@ button.autoBattle[aria-checked="true"] i {
     justify-content: center;
   }
 }
-.impactNumber.blessing {
-  font-size: clamp(11px, 1.1vw, 17px);
-  white-space: nowrap;
+.impactNumber.effectName {
+  text-shadow: 0 1px 3px #000;
 }
 
 .sixFoes .lineup.enemy {

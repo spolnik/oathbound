@@ -154,7 +154,24 @@
   opacity: 0;
 }
 .hexMount .hexTarget:is(:hover, :focus-visible) {
-  opacity: 0.6;
+  opacity: 0.84;
+}
+.hexMount
+  .hexTarget[data-reach="true"]:not([data-danger="true"]):is(
+    :hover,
+    :focus-visible
+  ) {
+  background: #ffe095;
+}
+.hexMount
+  .hexTarget[data-reach="true"]:not([data-danger="true"]):is(
+    :hover,
+    :focus-visible
+  )::before {
+  background: #61411bd9;
+}
+.hexMount .hexTarget[data-danger="true"]:is(:hover, :focus-visible)::before {
+  background: #77271be0;
 }
 .inVault.veil.theater {
   padding: 0;

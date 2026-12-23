@@ -89,7 +89,7 @@ function paint(
       : storm
         ? "#2d318ac4"
         : step && !red
-          ? "#0c89ae66"
+          ? "#10658743"
           : pit
             ? "#120a09"
             : red
@@ -98,10 +98,10 @@ function paint(
                 ? "#dca03636"
                 : "#050a1630";
     ctx.fill();
-    ctx.lineWidth = step ? 0.041 : red ? 0.037 : 0.018;
+    ctx.lineWidth = red ? 0.04 : step ? 0.027 : 0.018;
     ctx.strokeStyle =
       step && !red
-        ? "#72dce5"
+        ? "#86d9e29c"
         : pit
           ? "#ff620e"
           : red
@@ -125,13 +125,6 @@ function paint(
         ctx.stroke();
       }
       ctx.restore();
-    }
-    if (firing.has(c)) {
-      ctx.fillStyle = red ? "#971d1766" : "#b9790bb3";
-      ctx.fill();
-      ctx.strokeStyle = red ? "#ff674c" : "#ffe19b";
-      ctx.lineWidth = 0.066;
-      ctx.stroke();
     }
     if (wet) {
       ctx.save();
@@ -373,16 +366,25 @@ function paint(
     }
     if (firing.has(c)) {
       ctx.save();
+      // Keep terrain and threat colour visible. Only the destination
+      // under the cursor gets a full gold outline (see .hexMount).
       ctx.beginPath();
-      ctx.arc(0, 0, 0.33, 0, Math.PI * 2);
-      ctx.fillStyle = red ? "#720e0c" : "#3f2508";
-      ctx.fill();
-      ctx.strokeStyle = "#ffdc84";
-      ctx.lineWidth = 0.024;
+      for (let i = 0; i < 8; i++) {
+        const radius = i % 2 ? 0.074 : 0.234;
+        ctx.lineTo(
+          Math.cos((i * Math.PI) / 4) * radius,
+          Math.sin((i * Math.PI) / 4) * radius,
+        );
+      }
+      ctx.closePath();
+      ctx.lineWidth = 0.064;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#100c0bc9";
+      ctx.shadowColor = "#140b04";
+      ctx.shadowBlur = 5;
       ctx.stroke();
-      ctx.font = "bold .5px Georgia";
-      ctx.fillStyle = "#ffebae";
-      ctx.fillText("✦", 0, 0.04);
+      ctx.fillStyle = red ? "#fff6e3" : "#ffdf8d";
+      ctx.fill();
       ctx.restore();
       if (red || storm || sun || cover(v, c) || v.oil.includes(c)) {
         ctx.font = "bold .34px Georgia";

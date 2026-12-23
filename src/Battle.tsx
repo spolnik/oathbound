@@ -1194,7 +1194,7 @@ export function Battle({
                 (frame.change[i] > 0 || frame.skill?.healing
                   ? frame.change[i]
                     ? "healed"
-                    : "healed blessing"
+                    : "healed effectName"
                   : "")
               }
             >

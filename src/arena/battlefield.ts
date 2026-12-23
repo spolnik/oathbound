@@ -53,6 +53,7 @@ import {
   malrec,
 } from "../game";
 import { badges } from "../status";
+import { overheadBox, placeOverhead, type OverheadBox } from "./overhead";
 import type { LiveBattle } from "../combat";
 
 import { collapse, fallProgress, landingDust } from "./lastStrike";
@@ -302,8 +303,15 @@ export function battlefield(
       y: 0,
       above: 0,
       span: 0,
+      box: overheadBox(),
+      hit: overheadBox(),
+      floating: false,
+      hitStep: -1,
       frame: -1,
       count: 0,
+      text: "",
+      font: 0,
+      textWidth: 0,
       visible: false,
     }),
   );
@@ -546,6 +554,9 @@ export function battlefield(
   const labels = Array.from(
     canvas.parentElement!.querySelectorAll<HTMLElement>(".impactNumber"),
   );
+  const occupied: OverheadBox[] = [];
+  const narrow = matchMedia("(max-width: 600px)");
+  const measure = document.createElement("canvas").getContext("2d");
   function draw(
     step: number,
     p: number,
@@ -780,6 +791,8 @@ export function battlefield(
     if (canvas.dataset.detail !== level) canvas.dataset.detail = level;
     if (frame.vault && deciding) vault?.project(camera);
     const resolved = after >= 0 ? frame : previous;
+    occupied.length = 0;
+    let impacts = 0;
     // A fallen knight stays where the last fatal hit landed, even after a revive.
     for (let i = 0; i < rigs.length; i++) {
       const { unit, circle, flash, shadow, aura } = rigs[i];
@@ -793,6 +806,7 @@ export function battlefield(
         aura.visible = false;
         flash(-1, 0, 0, 0);
         hud[i].visible = false;
+        hud[i].floating = false;
         hud[i].el.style.visibility = "hidden";
         if (labels[i]) labels[i].style.opacity = "0";
         continue;
@@ -1081,17 +1095,25 @@ export function battlefield(
       screen.project(camera);
       const x = ((screen.x + 1) * fieldWidth) / 2;
       const y = ((1 - screen.y) * fieldHeight) / 2;
+      // React may commit the new effects one paint after contact. Allow
+      // room for the incoming stack while the old badges are still visible.
       const snapshot = after >= 0 ? step : Math.max(0, step - 1);
       if (bar.frame !== snapshot) {
         bar.frame = snapshot;
         bar.count = badges(resolved.statuses[i]).length;
       }
-      const count =
+      const rendered = bar.el.firstElementChild?.classList.contains("effects")
+        ? bar.el.firstElementChild.childElementCount
+        : 0;
+      const count = Math.max(
+        rendered,
         bar.count +
-        Number(resolved.round === frame.round && resolved.taunting.includes(i));
-      // Leave space for the actual icon rows, including stacked effects.
-      const columns = fieldWidth <= 600 ? (count === 4 ? 2 : 3) : 4;
-      bar.above = Math.ceil(count / columns) * 21;
+          Number(
+            resolved.round === frame.round && resolved.taunting.includes(i),
+          ),
+      );
+      const columns = narrow.matches ? (count === 4 ? 2 : 3) : 4;
+      bar.above = count ? 2 + Math.ceil(count / columns) * 20 : 0;
       bar.span = Math.max(bar.width, Math.min(columns, count) * 23);
       bar.visible =
         !!resolved.hp[i] &&
@@ -1102,28 +1124,21 @@ export function battlefield(
         y <= fieldHeight + 15 &&
         y >= -fieldHeight * 0.24;
       bar.el.style.visibility = bar.visible ? "visible" : "hidden";
-      const edge = bar.span / 2 + 4;
-      bar.x = Math.max(edge, Math.min(fieldWidth - edge, x));
-      const minY = bar.above + 4;
-      bar.y = Math.max(minY, Math.min(fieldHeight - 21, y - 22));
-      // Separate overlapping bars when a melee attacker closes the gap.
+      bar.x = x;
+      bar.y = y - 22;
       if (bar.visible) {
-        for (let j = 0; j < i; j++) {
-          const other = hud[j];
-          if (
-            !other.visible ||
-            Math.abs(bar.x - other.x) > (bar.span + other.span) / 2 + 3
-          )
-            continue;
-          const above = other.y - other.above - 20;
-          const below = other.y + 20 + bar.above;
-          if (bar.y > above && bar.y < below) {
-            bar.y =
-              above >= minY && (bar.y < other.y || below > fieldHeight - 21)
-                ? above
-                : below;
-          }
-        }
+        placeOverhead(
+          bar.box,
+          occupied,
+          fieldWidth,
+          fieldHeight,
+          x,
+          bar.y - bar.above,
+          bar.span,
+          bar.above + 12,
+        );
+        bar.x = bar.box.x;
+        bar.y = bar.box.top + bar.above;
         bar.el.style.transform =
           "translate3d(" +
           Math.round(bar.x - bar.width / 2) +
@@ -1131,33 +1146,59 @@ export function battlefield(
           Math.round(bar.y) +
           "px,0)";
       }
-      const label = labels[i];
-      if (label) {
-        const show = (hitNow || healed) && after >= 0;
-        label.style.opacity = show ? String(1 - after * after) : "0";
-        if (show) {
-          // Float clear of both the bar and its effect row. Use the
-          // body when there is too little space above the target.
-          const room = bar.y - bar.above;
-          const top =
-            room > 58
-              ? room - 8 - after * Math.min(42, room - 48)
-              : bar.y + 25 + after * 20;
-          // Anchor the entire label with a compositor transform. Moving left
-          // and top makes the browser lay out each number during the hit.
-          label.style.transform =
-            "translate3d(" +
-            Math.round(bar.x) +
-            "px," +
-            Math.round(top) +
-            "px,0) translate(-50%," +
-            (room > 58 ? "-100%" : "0") +
-            ") scale(" +
-            (1 + power * 0.23) +
-            ")";
-        }
-      }
+      bar.floating =
+        !!labels[i] && (hitNow || healed) && after >= 0 && after < 1;
+      if (bar.floating) impacts++;
+      else if (labels[i]) labels[i].style.opacity = "0";
     }
+    // Reserve every living unit's health and icons first. Group attacks
+    // use smaller text and a shorter rise to stay near each victim.
+    if (impacts)
+      for (let i = 0; i < hud.length; i++) {
+        const bar = hud[i];
+        if (!bar.floating) continue;
+        const label = labels[i];
+        const text = label.textContent || "";
+        const font = Math.round(
+          !frame.change[i]
+            ? Math.min(14, Math.max(11, fieldWidth * 0.012))
+            : impacts > 1
+              ? Math.min(24, Math.max(16, fieldWidth * 0.02))
+              : Math.min(31, Math.max(18, fieldWidth * 0.023)),
+        );
+        if (bar.text !== text || bar.font !== font) {
+          bar.text = text;
+          bar.font = font;
+          label.style.fontSize = font + "px";
+          if (measure) measure.font = "700 " + font + "px Inter, sans-serif";
+          bar.textWidth =
+            Math.ceil(measure?.measureText(text).width ?? font * text.length) +
+            14;
+        }
+        const height = Math.ceil(font * 1.15) + 2;
+        const rise = impacts > 1 ? 6 : 12;
+        const above = bar.y - bar.above - 6 - height - rise;
+        placeOverhead(
+          bar.hit,
+          occupied,
+          fieldWidth,
+          fieldHeight,
+          bar.x,
+          above >= 4 ? above : bar.y + 18,
+          bar.textWidth,
+          height + rise,
+          true,
+          bar.hitStep === step,
+        );
+        bar.hitStep = step;
+        label.style.opacity = String(1 - after * after);
+        label.style.transform =
+          "translate3d(" +
+          Math.round(bar.hit.x) +
+          "px," +
+          Math.round(bar.hit.top + rise * (1 - after)) +
+          "px,0) translateX(-50%)";
+      }
     const staff = casting?.();
     pulse.color.setHex(
       frame.tick === "freeze"
