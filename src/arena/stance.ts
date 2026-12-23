@@ -310,6 +310,37 @@ export function battleStance(
   }
   if (!("rest" in k)) return;
   const [right, left] = k.arms;
+  if (k.maulClip && !down) {
+    // The wrist track specifies the angle of the hammer in facing space.
+    // Keep that angle through the weight shift and the turn of the hips.
+    left.arm.rotation.x -= 0.4 * ready;
+    left.elbow.rotation.x -= 0.32 * ready;
+    left.arm.rotation.z += 0.25 * ready;
+    right.elbow.rotation.x -= 0.72 * ready;
+    right.arm.rotation.z -= 0.32 * ready;
+    left.hand.rotation.x += 0.23 * ready;
+    const chain = k.hips.quaternion
+      .clone()
+      .multiply(k.body.quaternion)
+      .multiply(left.arm.quaternion)
+      .multiply(left.elbow.quaternion);
+    // Carry the long pommel outside the body. Turn about the elbow so
+    // the forearm follows the edge without sliding the grip.
+    const tuck = smooth(p / 0.24) * (1 - smooth((p - 0.77) / 0.23));
+    if (tuck) {
+      const along = left.hand.position.clone().normalize();
+      const target = new Vector3(0.52, 0.6, 0.68)
+        .normalize()
+        .applyQuaternion(left.hand.quaternion)
+        .applyQuaternion(chain.clone().invert());
+      const correction = new Quaternion().setFromUnitVectors(along, target);
+      correction.slerp(new Quaternion(), 1 - tuck);
+      left.elbow.quaternion.multiply(correction);
+      chain.multiply(correction);
+    }
+    left.hand.quaternion.premultiply(chain.invert());
+    return;
+  }
   if (id === 67) {
     // Unlike the hanging axes, the titan holds an upright, left-handed maul.
     const wind = smooth((p - 0.04) / 0.28) * (1 - smooth((p - 0.32) / 0.21));

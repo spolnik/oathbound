@@ -444,17 +444,33 @@ export function mageMotion(root: T.Object3D, clips: T.AnimationClip[]) {
   };
 }
 
+export function maulMotion(root: T.Object3D, clips: T.AnimationClip[]) {
+  const strikes = ["Sledge", "Anvil", "Suns", "Shatter"].map((kind) =>
+    posture(root, clips, "Maul" + kind),
+  );
+  return {
+    marchClip: posture(root, clips, "MaulMarch"),
+    guardClip: posture(root, clips, "MaulGuard"),
+    maulClip: strikes.every(Boolean)
+      ? (index: number, phase: number) => strikes[index]!(phase, 1)
+      : undefined,
+  };
+}
+
 function combatMotion(
   root: T.Object3D,
   clips: T.AnimationClip[],
   role: string,
+  id: number,
 ): Partial<
   ReturnType<typeof shieldMotion> &
     ReturnType<typeof rangerMotion> &
     ReturnType<typeof axeMotion> &
+    ReturnType<typeof maulMotion> &
     ReturnType<typeof mageMotion> &
     ReturnType<typeof clericMotion>
 > {
+  if (id === 67) return maulMotion(root, clips);
   if (role === "Mage") return mageMotion(root, clips);
   if (role === "Cleric") return clericMotion(root, clips);
   if (role === "Reaver") return axeMotion(root, clips);
@@ -554,7 +570,7 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
     ...(template.animations.length && !drake(id)
       ? {
           cloth: mantleMotion(root, template.animations),
-          ...combatMotion(root, template.animations, roles[id]),
+          ...combatMotion(root, template.animations, roles[id], id),
         }
       : {}),
     ...(focus ? { focus } : {}),
@@ -624,7 +640,13 @@ export function animateRecruit(
     return;
   }
   // Full-body attacks replace the generic swing after the cape reacts.
-  if (k.mageClip || k.chopClip || k.boltClip || (id === 5 && k.strikeClip))
+  if (
+    k.maulClip ||
+    k.mageClip ||
+    k.chopClip ||
+    k.boltClip ||
+    (id === 5 && k.strikeClip)
+  )
     swing = 0;
   const fall = (down * Math.PI) / 2;
   const buckle = Math.sin(Math.PI * down);
@@ -658,8 +680,13 @@ export function animateRecruit(
       i ? 0.18 : -0.09,
       down * (i ? 0.26 : -0.12),
     );
-    knee.rotation.x =
-      Math.max(0, -gait) * 0.68 + buckle * 1.26 + down * (i ? 0.54 : 0.18);
+    // Reset all axes. A sampled quaternion can leave a residual twist on
+    // the knee after a seek, even when the keyed bend is only around X.
+    knee.rotation.set(
+      Math.max(0, -gait) * 0.68 + buckle * 1.26 + down * (i ? 0.54 : 0.18),
+      0,
+      0,
+    );
   });
   k.arms.forEach(({ arm, elbow, hand }, i) => {
     const s = i ? 1 : -1;

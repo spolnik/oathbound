@@ -74,6 +74,7 @@ export function footwork(rig: Knight, id: number) {
   const planted =
     rig.drawClip ||
     rig.chopClip ||
+    rig.maulClip ||
     rig.mageClip ||
     rig.boltClip ||
     (id === 5 && rig.strikeClip)

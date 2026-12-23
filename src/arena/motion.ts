@@ -115,6 +115,7 @@ export function palmCast(skill?: Skill) {
   return (
     mageCast(skill) === "bolt" ||
     skill?.effect === "freeze" ||
+    skill?.effect === "rot" ||
     skill?.effect === "shield"
   );
 }
@@ -129,6 +130,17 @@ export function perform(
   skill?: Skill,
 ) {
   if (p <= 0 || p >= 1) return;
+  if ("maulClip" in k && k.maulClip) {
+    const index = skill?.effect
+      ? 3
+      : !skill?.cooldown
+        ? 0
+        : skill.group
+          ? 1
+          : 2;
+    k.maulClip(index, contactPhase(p));
+    return;
+  }
   if ("mageClip" in k && k.mageClip) {
     const phase = castPhase(p);
     const kind = mageCast(skill);

@@ -139,7 +139,7 @@ export function boardGeometry(d, bin) {
     d.nodes.flatMap((node) =>
       node.skin !== undefined &&
       d.skins[node.skin].joints.length === 4 &&
-      /^Mantle(Brass|Gold|Onyx|Iron|Brocade)/.test(node.name)
+      /^(Mantle(Brass|Gold|Onyx|Iron|Brocade)|HipsBrocadeMagma Titan)/.test(node.name)
         ? d.meshes[node.mesh].primitives
         : [],
     ),
@@ -298,7 +298,7 @@ function build(id) {
   writeFileSync(dest + "/" + id + ".glb", encoded);
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const supported = Array.from({ length: 65 }, (_, id) => id);
+  const supported = Array.from({ length: 68 }, (_, id) => id);
   const ids = process.argv
     .slice(2)
     .filter((arg) => arg !== "--write")

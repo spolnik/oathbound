@@ -43,11 +43,12 @@ def bind_cloth(collection, anchor, cloth):
     name = cloth.name.removeprefix("MantleBrocade")
     trims.extend(obj for obj in anchor.children
                  if obj.name in ("MantleLaurel" + name, "MantleCrystal" + name))
-    if name in ("Veyr", "Nivara", "Orren", "Zephyra"):
+    pennants = cloth.name == "HipsBrocadeMagma Titan"
+    if name in ("Veyr", "Nivara", "Orren", "Zephyra", "Ice Queen", "Lich Emperor"):
         # The short enamel yoke, trailing vines and cut metal tips are all
         # modelled over the same pleats. Even the shortest trim must follow.
         trims = [obj for obj in anchor.children if obj.type == "MESH" and obj != cloth]
-    if not trims:
+    if not trims and not pennants:
         raise ValueError(f"No moving border found for {cloth.name}")
     for panel in (cloth, *trims):
         panel.parent = rig
@@ -68,6 +69,14 @@ def bind_cloth(collection, anchor, cloth):
         "MantleRun": [(6, 8, 3), (9, 5, 0), (6, 9, 5), (4, 7, 8), (6, 8, 3)],
         "MantleStrike": [(1, 2, 1), (5, 1, -2), (9, 7, 1), (4, 9, 9), (1, 2, 1)],
     }
+    if pennants:
+        # The paired split panels swing from the waist. Let the hem overtake
+        # the leg at contact, then settle back against the iron guards.
+        clips = {
+            "MantleRest": [(0,1,1),(1,2,1),(1,1,2),(0,-1,0),(0,1,1)],
+            "MantleRun": [(1,4,3),(-4,-2,2),(-2,-5,-3),(3,2,-1),(1,4,3)],
+            "MantleStrike": [(0,0,0),(2,5,4),(-4,-8,-5),(-1,-5,-8),(0,0,0)],
+        }
     anim = rig.animation_data_create()
     for title, keys in clips.items():
         action = bpy.data.actions.new(title)
@@ -106,7 +115,8 @@ def attach_cloth(path, foci):
             # Discard numerical noise from converting Blender's bone basis.
             if "rotation" in item and max(map(abs, item["rotation"][:3])) < 1e-6:
                 del item["rotation"]
-    anchor = next(n for n in nodes if n.get("extras", {}).get("rigJoint") == "Mantle")
+    socket = "Hips" if path.stem == "67" else "Mantle"
+    anchor = next(n for n in nodes if n.get("extras", {}).get("rigJoint") == socket)
     rig = next(nodes[i] for i in anchor["children"] if nodes[i]["name"].split(".")[0] == "MantleRig")
     panels = [i for i in rig["children"] if "skin" in nodes[i]]
     # MantleRig has the identity transform. The mesh remains skinned to its bones.
@@ -178,7 +188,10 @@ def bind_body(collection, controls, mail, width=1, height=1):
         for obj in list(controls[name][0].children):
             if obj.type == "EMPTY":
                 continue
-            if obj.name.split(".")[0] in ("HipsBrass", "HipsGold", "HipsOnyx", "HipsCloth", "HipsBrocadeGareth", "ThighLCloth", "ThighRCloth"):
+            # Keep the metallic trim and lining on the same weights as the
+            # two sovereigns' long brocade robes when the forward knee bends.
+            robe = name == "Hips" and collection.name in ("Ice Queen", "Lich Emperor")
+            if robe or obj.name.split(".")[0] in ("HipsBrass", "HipsGold", "HipsOnyx", "HipsCloth", "HipsBrocadeGareth", "ThighLCloth", "ThighRCloth"):
                 skin(obj, name)
                 continue
             obj.parent = rig
@@ -1709,6 +1722,24 @@ def mage_actions(rig, fighter):
         pierce = ((-6,-10,2, -49,12,5, -6,4,-21), (14,-13,-5, -29,28,8, -14,23,-11))
         wave = ((-4,7,6, -18,7,7, -44,14,-20), (7,-8,-5, -25,20,21, -12,16,-31))
         seal = ((12,3,0, -13,14,8, -12,13,-7), (-8,7,1, -12,7,9, -66,5,-11))
+    elif fighter == 65:
+        # The Queen holds a high sceptre and cuts down with the ice lance.
+        # Winter edict brings an open hand to shoulder height in judgement.
+        nod, scan, lift, sway = -5, 6, 9, -2
+        gather = (-4,7,3, -23,3,9, -11,-7,-9)
+        bolt = ((-3,6,2, -24,-4,12, -43,7,-9), (3,15,2, -19,0,8, -31,23,-7))
+        pierce = ((-7,-11,-4, -68,16,15, -13,5,-11), (8,-14,-2, -42,35,13, -5,9,-14))
+        wave = ((-9,-6,-2, -48,7,18, -33,1,-17), (2,7,1, -22,14,32, -25,8,-40))
+        seal = ((-8,-2,3, -59,-2,7, -9,-11,-12), (-3,5,2, -56,3,12, -42,8,-10))
+    elif fighter == 66:
+        # The Emperor gathers close, then opens both arms over the crypt.
+        # On Pale harvest he hooks the palm back toward his breastplate.
+        nod, scan, lift, sway = 9, 14, 8, 3
+        gather = (13,5,4, -9,9,5, -12,6,-5)
+        bolt = ((6,19,3, -11,9,6, -37,12,-8), (9,12,-2, -13,6,6, -21,8,-18))
+        pierce = ((6,-14,-7, -41,26,17, -17,11,-18), (14,-16,-4, -36,36,13, -11,2,-20))
+        wave = ((5,-1,2, -29,12,14, -25,8,-6), (-9,6,0, -43,-2,30, -40,9,-39))
+        seal = ((6,12,5, -18,13,13, -37,18,-22), (-8,-8,-5, -38,4,8, -8,-23,-5))
     else:
         # Zephyra banks into the arc, spreading her arms with the wing crests.
         nod, scan, lift, sway = -6, 16, 15, -6
@@ -1759,4 +1790,64 @@ def mage_actions(rig, fighter):
             tracks["ThighR"].append((-flex,0,0))
             tracks["KneeR"].append((2*flex,0,0))
         clips["Mage" + name] = tracks
+    actions(rig, clips)
+
+
+def titan_actions(rig):
+    """The maul hangs above the left fist. GripL keys specify the world-facing
+    haft pitch and bank. In battle the wrist removes the shoulder turn once
+    the ready pose has been applied. The fourth beat is always contact.
+    """
+    clips = {
+        "MaulMarch": {
+            "Hips": [(0,6,-3),(0,0,0),(0,-6,3),(0,0,0),(0,6,-3)],
+            "Spine": [(1,-8,3),(4,1,-1),(0,9,-3),(6,-1,1),(1,-8,3)],
+            "ArmL": [(-17,0,5),(-13,0,4),(-4,0,7),(-8,0,6),(-17,0,5)],
+            "ArmR": [(18,1,-6),(-7,0,-8),(-34,4,-5),(-8,0,-7),(18,1,-6)],
+            "ElbowR": [(-3,0,0),(-12,0,0),(-19,0,0),(-9,0,0),(-3,0,0)],
+        },
+        "MaulGuard": {
+            "Head": beat((3,-6,1),(7,-11,2),(-2,3,-2)),
+            "Spine": beat((3,4,0),(-3,9,-2),(0,-4,1)),
+            "ArmR": beat((-8,0,-3),(-17,0,-6),(-2,0,0)),
+            "ElbowL": beat((-6,0,0),(-11,0,0),(-2,0,0)),
+            "GripL": beat((-4,0,-3),(-9,0,-4),(2,0,2)),
+        },
+    }
+    # Torso pitch, turn, bank, leading shoulder and elbow, arm spread,
+    # shaft pitch, shaft bank, balancing fist and back knee.
+    for name, lift, mid, hit, follow in (
+        ("Sledge", (-6,12,2,-44,-6,13,-21,-8,-24,5),
+         (1,-5,0,-59,6,9,20,-7,-13,6),
+         (13,-20,-6,-44,27,6,90,3,7,10),
+         (14,-22,-7,-32,23,7,102,5,11,12)),
+        ("Anvil", (-5,24,7,-31,5,37,8,-13,-43,10),
+         (1,11,4,-52,17,32,55,-14,-23,10),
+         (8,-21,-6,-51,32,7,90,7,18,8),
+         (9,-32,-9,-39,23,5,94,17,23,11)),
+        ("Suns", (-14,9,4,-78,-8,18,-41,-3,-46,3),
+         (-6,3,5,-86,4,13,8,-3,-29,4),
+         (18,-14,-4,-42,25,11,90,1,16,15),
+         (21,-17,-6,-33,24,10,109,4,18,16)),
+        ("Shatter", (-8,17,3,-65,-4,26,-32,-16,-32,6),
+         (0,7,0,-70,8,22,32,-10,-14,8),
+         (15,-24,-9,-49,36,9,90,5,10,13),
+         (16,-28,-10,-34,29,8,101,12,17,14)),
+    ):
+        keys = [(0,)*10, (4,8,-2,-18,-8,8,-7,0,-20,8), lift, mid, hit, follow,
+                (8,-11,-4,-21,14,9,59,3,0,7), (0,3,1,-11,1,5,8,1,-9,2), (0,)*10]
+        tracks = {key: [] for key in ("Hips","Spine","Head","ArmL","ElbowL",
+                                      "GripL","ArmR","ElbowR","ThighR","KneeR")}
+        for lean, turn, bank, arm, elbow, spread, pitch, roll, fist, knee in keys:
+            tracks["Hips"].append((0,turn*.28,0))
+            tracks["Spine"].append((lean,turn*.72,bank))
+            tracks["Head"].append((-lean*.67,-turn*.82,-bank*.68))
+            tracks["ArmL"].append((arm,0,spread))
+            tracks["ElbowL"].append((elbow,0,0))
+            tracks["GripL"].append((pitch,0,roll))
+            tracks["ArmR"].append((fist,0,-spread*.76))
+            tracks["ElbowR"].append((-abs(fist)*.34,0,0))
+            tracks["ThighR"].append((-knee,0,0))
+            tracks["KneeR"].append((knee*2,0,0))
+        clips["Maul"+name] = tracks
     actions(rig, clips)

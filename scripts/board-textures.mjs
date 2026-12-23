@@ -78,6 +78,9 @@ const maps = new Map([
   [62, ["BrocadeOrren"]],
   [63, ["BrocadeZephyra"]],
   [64, ["VenomWing"]],
+  [65, ["BrocadeIceQueen"]],
+  [66, ["BrocadeLichEmperor"]],
+  [67, ["BrocadeMagmaTitan"]],
 ]);
 export function bake(id) {
   const dir = "public/knights",

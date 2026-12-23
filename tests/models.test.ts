@@ -36,6 +36,7 @@ import {
   staffJewel,
   rangerMotion,
   axeMotion,
+  maulMotion,
   mageMotion,
   clericMotion,
   mantleMotion,
@@ -102,9 +103,16 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = Array.from({ length: 65 }, (_, id) => id);
-  for (const id of built ? names.keys() : sourceModels) {
+  for (const id of names.keys()) {
     const original = await scene("knights/" + id, true);
+    // Every actor must load an authored movement set in both deliveries.
+    expect(original.animations.length, names[id]).toBeGreaterThanOrEqual(5);
+    expect(
+      original.animations.some(
+        (clip) => clip.tracks.length > 0 && clip.duration > 0,
+      ),
+      names[id],
+    ).toBe(true);
     const a = copySkeleton(original),
       b = copySkeleton(original);
     const meshes = (root: Object3D) => {
@@ -117,6 +125,12 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     const full = meshes(original).map((m) => m.geometry);
     const first = meshes(a),
       second = meshes(b);
+    expect(
+      first.some(
+        (m) => m instanceof SkinnedMesh && m.skeleton.bones.length > 4,
+      ),
+      names[id],
+    ).toBe(true);
     const elf = realmUnit(id)?.race === "Elf";
     if (elf) {
       for (const trim of ["Laurel", "Crystal"]) {
@@ -169,7 +183,11 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     if (elf || [4, 9, 17].includes(id)) {
       expect(capeTriangles).toBeGreaterThan(elf ? 24000 : 25000);
       expect(capeSavings / capeTriangles).toBeGreaterThan(0.54);
-    } else if (id !== 16 && id !== 64 && sourceModels.includes(id))
+    } else if (id === 67) {
+      // The Titan has a pair of short waist panels instead of a long cape.
+      expect(capeTriangles).toBe(4096);
+      expect(capeSavings).toBeGreaterThan(1800);
+    } else if (id !== 16 && id !== 64)
       expect(capeSavings).toBeGreaterThan(
         id === 13 || id === 15 ? 11000 : 14000,
       );
@@ -1160,6 +1178,7 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
   for (const id of names.keys()) {
     const root = await scene("knights/" + id);
     const { rig, joints } = motionRig(root, id);
+    if (id === 67) Object.assign(rig, maulMotion(root, root.animations));
     const { body } = rig;
     const sample = (p: number) => {
       animateRecruit(rig, 1, 0, 0.5, 0, 0);
@@ -1337,7 +1356,22 @@ test("each fighter has a distinct repeatable motion on the exported rig", async 
 });
 test("the Titan’s fire follows the forged head throughout his swing", async () => {
   const root = await scene("knights/67");
-  const { rig, bone } = motionRig(root, 67);
+  const { rig: base, bone } = motionRig(root, 67);
+  const rig = {
+    ...base,
+    ...maulMotion(root, root.animations),
+    cloth: mantleMotion(root, root.animations),
+  };
+  expect(
+    rig.guardClip && rig.maulClip && rig.marchClip && rig.cloth,
+  ).toBeTypeOf("function");
+  expect(root.animations).toHaveLength(9);
+  const panels = rig.hips.children.find((node) =>
+    node.name.startsWith("HipsBrocade"),
+  ) as SkinnedMesh;
+  expect(panels).toBeInstanceOf(SkinnedMesh);
+  expect(panels.skeleton.bones).toHaveLength(4);
+  const feet = footwork(rig, 67)!;
   const grip = bone("GripL");
   grip.name = "GripL";
   const heat = furnace(root, () => new Texture())!;
@@ -1350,18 +1384,88 @@ test("the Titan’s fire follows the forged head throughout his swing", async ()
   expect(blade.max.y).toBeGreaterThan(
     new Box3().setFromObject(steel, true).max.y + 0.05,
   );
-  for (const p of [0, 0.28, 0.53, 0.78, 1]) {
-    animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
-    perform(rig, 67, p);
-    battleStance(rig, 67, p);
-    root.updateMatrixWorld(true);
-    heat(2, p);
-    const center = new Box3().setFromObject(steel).getCenter(new Vector3());
-    expect(
-      center.distanceTo(fire.getWorldPosition(new Vector3())),
-    ).toBeLessThan(0.001);
-    expect(fire.visible).toBe(true);
+  const windups = new Set<string>();
+  for (const move of kit(67)) {
+    let worst = 0,
+      phase = 0;
+    const obstacles = [
+      "Head",
+      "Spine",
+      "Hips",
+      "KneeL",
+      "KneeR",
+      "ThighR",
+      "ThighL",
+      "ArmL",
+      "GripR",
+    ].flatMap((key) => bone(key).children.filter((o) => o instanceof Mesh));
+    const hits = new Set<string>();
+    for (let i = 0; i <= 100; i++) {
+      const p = i / 100;
+      animateRecruit(rig, 1, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+      perform(rig, 67, p, 1, move);
+      battleStance(rig, 67, p, 0, 0, 1);
+      feet(0, 0, p, 0);
+      root.updateMatrixWorld(true);
+      heat(2, p);
+      const center = new Box3().setFromObject(steel).getCenter(new Vector3());
+      expect(
+        center.distanceTo(fire.getWorldPosition(new Vector3())),
+      ).toBeLessThan(0.001);
+      expect(fire.visible).toBe(true);
+      const hand = grip.getWorldPosition(new Vector3());
+      const shaft = grip
+        .localToWorld(new Vector3(0, 1, 0))
+        .sub(hand)
+        .normalize();
+      const forearm = bone("ElbowL")
+        .getWorldPosition(new Vector3())
+        .sub(hand)
+        .normalize();
+      const dot = Math.abs(forearm.dot(shaft));
+      for (const x of [-0.034, 0, 0.034]) {
+        const ray = new Raycaster(
+          hand
+            .clone()
+            .addScaledVector(shaft, -0.79)
+            .add(new Vector3(x, 0, 0)),
+          shaft,
+          0,
+          1.3,
+        );
+        const contact = ray.intersectObjects(obstacles, false)[0];
+        if (contact) hits.add(contact.object.name + ":" + i);
+      }
+      if (dot > worst) {
+        worst = dot;
+        phase = p;
+      }
+      const soles = rig.legs.map(
+        (l) => new Box3().setFromObject(l.knee, true).min.y,
+      );
+      for (const y of soles) expect(Math.abs(y)).toBeLessThan(0.012);
+      if (i === 26)
+        windups.add(
+          center
+            .toArray()
+            .map((x) => x.toFixed(2))
+            .join(),
+        );
+      if (p === impact) {
+        expect(shaft.z).toBeGreaterThan(0.94);
+        expect(
+          grip
+            .localToWorld(new Vector3(0, 0, 1))
+            .sub(hand)
+            .normalize().y,
+        ).toBeLessThan(-0.94);
+        expect(center.z).toBeGreaterThan(0.85);
+      }
+    }
+    expect(hits, move.name).toEqual(new Set());
+    expect(worst, move.name + " at " + phase).toBeLessThan(0.78);
   }
+  expect(windups.size).toBe(4);
   heat(3, 0, 1);
   expect(fire.visible).toBe(false);
 });
@@ -1540,8 +1644,8 @@ test.each([...mages, ...sovereigns])(
   },
 );
 
-test.each(mages)(
-  "warden %i keeps the active orb, ferrule and boots aligned through all four casts",
+test.each([...mages, 65, 66])(
+  "caster %i keeps the active orb, ferrule and boots aligned through all four casts",
   async (id) => {
     const root = await scene("knights/" + id);
     const { bone, rig: base } = motionRig(root, id);
@@ -1599,7 +1703,8 @@ test.each(mages)(
       battleStance(rig, id, p, move, 0, 2);
       feet(0.21, move, p, 0);
       root.updateMatrixWorld(true);
-      const fromPalm = index === 0 || (index === 3 && (id === 61 || id === 62));
+      const fromPalm =
+        index === 0 || (index === 3 && (id === 61 || id === 62 || id === 66));
       const a = palm.localToWorld(palmCenter.clone()),
         b = staff.localToWorld(staffCenter.clone());
       expect(source(skill).distanceTo(fromPalm ? a : b)).toBeLessThan(0.0001);

@@ -1093,8 +1093,9 @@ class Fitting:
         k.idx = 1  # Crowns are fitted here rather than to Edric's hairstyle.
         k.build_meshes()
         if self.id in k.BODY_ACTIONS:
-            k.mantle_rig.bind_cloth(k.collection, k.bones["Mantle"][0],
-                                    k.collection.objects["MantleBrocade" + self.name])
+            anchor = "Hips" if self.id == 67 else "Mantle"
+            k.mantle_rig.bind_cloth(k.collection, k.bones[anchor][0],
+                                    k.collection.objects[anchor + "Brocade" + self.name])
             lining = k.materials["Leather" if self.small else k.chain_mail()]
             rig = k.mantle_rig.bind_body(k.collection, k.bones, lining, width, body)
             k.BODY_ACTIONS[self.id](rig)

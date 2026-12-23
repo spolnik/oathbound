@@ -7303,6 +7303,9 @@ BODY_ACTIONS = {
     58: mantle_rig.vorga_actions,
     59: lambda rig: mantle_rig.knight_actions(rig, 59),
     **{i: lambda rig, uid=i: mantle_rig.mage_actions(rig, uid) for i in range(60, 64)},
+    65: lambda rig: mantle_rig.mage_actions(rig, 65),
+    66: lambda rig: mantle_rig.mage_actions(rig, 66),
+    67: mantle_rig.titan_actions,
 }
 
 

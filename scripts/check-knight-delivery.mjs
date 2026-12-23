@@ -12,20 +12,39 @@ const manifest = JSON.parse(
 );
 const totals = { source: 0, shipped: 0, full: 0, board: 0 };
 const maxError = { POSITION: 0, NORMAL: 0, TEXCOORD_0: 0 };
+// External KTX2 maps and PNG fallbacks are separate worker entries. A valid
+// GLB alone cannot prove that the offline Gallery will render its cloth.
+function verifyEntry(path, bytes) {
+  assert.deepEqual(
+    manifest[path],
+    [bytes.length, createHash("sha256").update(bytes).digest("hex")],
+    path,
+  );
+}
 const files = rosterAudit();
+const textures = new Set();
 for (const { file } of files) {
   const path = "/knights/" + file;
   const src = readFileSync("public" + path);
   const out = readFileSync("dist" + path);
-  assert.deepEqual(
-    manifest[path],
-    [out.length, createHash("sha256").update(out).digest("hex")],
-    path,
-  );
+  verifyEntry(path, out);
   assert(out.length <= src.length, path);
   const { doc: a, bin: original } = readGLB(src);
   const { doc: b, bin: packed } = readGLB(out);
   assert(b.extensionsRequired.includes("EXT_meshopt_compression"), file);
+  assert(b.skins?.some((skin) => skin.joints.length > 4), file + " body rig");
+  assert(b.animations?.length >= 5, file + " action set");
+  const painted = b.images.filter((image) => image.extras?.bc7);
+  assert(painted.length, file + " compressed texture");
+  for (const { uri, extras } of painted) {
+    for (const name of [uri, extras.bc7]) {
+      const key = "/knights/" + name;
+      const bytes = readFileSync("dist" + key);
+      verifyEntry(key, bytes);
+      assert(bytes.equals(readFileSync("public" + key)), name);
+      textures.add(key);
+    }
+  }
   for (const key of [
     "nodes",
     "skins",
@@ -85,4 +104,5 @@ for (const { file } of files) {
   totals.full += full;
   totals.board += board;
 }
+console.log(textures.size, "verified external texture files");
 console.log(files.length, "verified characters", totals, maxError);
