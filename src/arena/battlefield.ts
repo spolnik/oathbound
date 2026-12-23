@@ -524,7 +524,15 @@ export function battlefield(
   // Include hidden cavalry, rubble and spell variants before the fight.
   // WebGPU primes its own shaders in the HDR pass.
   if (renderer instanceof T.WebGLRenderer) renderer.compile(scene, camera);
-  native?.prepare(scene, camera, display.mode, floor?.chambers);
+  native?.prepare(
+    scene,
+    camera,
+    display.mode,
+    floor?.chambers,
+    fight.route
+      ? rigs.filter((_, i) => waveOf(i) === 2).map(({ unit }) => unit.root)
+      : [],
+  );
   const observer = new ResizeObserver(() => {
     resize();
     redraw?.();

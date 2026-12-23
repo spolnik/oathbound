@@ -31,6 +31,7 @@ import {
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import type { Preset } from "../graphics";
 import { vaultFlame } from "./vaultFlame";
+import { renderGateEntrance } from "./gateEntrance";
 
 // Replace shader-only effects before the first frame. Keep the original
 // uniform objects so the combat clock, pause and seeking drive both renderers.
@@ -43,6 +44,7 @@ function effect(source: T.ShaderMaterial) {
     side: source.side,
     blending: source.blending,
   });
+  node.name = source.name;
   const time = uniform(0).onRenderUpdate(
     () => u.seconds?.value ?? u.time?.value ?? 0,
   );
@@ -389,14 +391,30 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
       await backend.device.queue.onSubmittedWorkDone();
       return !closed && !failed;
     },
-    prepare(scene: T.Scene, camera: T.Camera, mode: Preset, route?: Chambers) {
+    prepare(
+      scene: T.Scene,
+      camera: T.Camera,
+      mode: Preset,
+      route?: Chambers,
+      guards: T.Object3D[] = [],
+    ) {
       // Submit rare effect layouts once during first paint, in the real
       // lighting and bloom pass. These probes are beyond the far plane and
       // share the effect buffers, so they cannot appear or advance combat.
       const probes = new T.Group();
       probes.position.y = -1000;
-      function prime(mesh: T.Mesh) {
-        const sample = new T.Mesh(mesh.geometry, mesh.material);
+      function prime(mesh: T.Mesh | T.LineSegments) {
+        const sample =
+          mesh instanceof T.LineSegments
+            ? new T.LineSegments(mesh.geometry, mesh.material)
+            : mesh instanceof T.InstancedMesh
+              ? new T.InstancedMesh(mesh.geometry, mesh.material, 1)
+              : new T.Mesh(mesh.geometry, mesh.material);
+        if (
+          sample instanceof T.InstancedMesh &&
+          mesh instanceof T.InstancedMesh
+        )
+          sample.instanceMatrix = mesh.instanceMatrix;
         sample.frustumCulled = false;
         probes.add(sample);
       }
@@ -405,14 +423,18 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
         T.MeshStandardNodeMaterial
       >();
       const effects = new Map<T.ShaderMaterial, ReturnType<typeof effect>>();
+      const torches: T.Mesh[] = [];
       let dark = false;
       let stream: T.Points | undefined;
       const sprites: T.Points<T.BufferGeometry, T.PointsMaterial>[] = [];
       scene.traverse((obj) => {
+        if (obj instanceof T.LineSegments) prime(obj);
         if (!(obj instanceof T.Mesh || obj instanceof T.Points)) return;
         if (
           obj instanceof T.Mesh &&
-          (obj.name === "blade-trail" || obj.name === "basalt-chip")
+          (obj.name === "blade-trail" ||
+            obj.name === "basalt-chip" ||
+            obj.name === "spell-circle")
         )
           prime(obj);
         const m = obj.material;
@@ -425,10 +447,14 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
           }
           if (!effects.has(m)) effects.set(m, effect(m));
           obj.material = effects.get(m)!;
+          if (m.name === "spell-gem" && obj instanceof T.InstancedMesh)
+            prime(obj);
           if (m.name === "dragon-jet" && obj instanceof T.Mesh) {
             obj.geometry.instanceCount = 1;
             prime(obj);
           }
+          if (m.name === "torch-flame" && obj instanceof T.Mesh)
+            torches.push(obj);
           originals.add(m);
         } else if (
           m instanceof T.MeshStandardMaterial &&
@@ -473,8 +499,11 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
       halo.updateBeforeType = T.NodeUpdateType.RENDER;
       pipeline.outputNode = vec4(source.rgb.add(halo.rgb), 1);
       draw = () => {
-        pipeline.render();
-        probes.removeFromParent();
+        try {
+          renderGateEntrance(guards, torches, () => pipeline.render());
+        } finally {
+          probes.removeFromParent();
+        }
         draw = () => pipeline.render();
       };
       release = () => {

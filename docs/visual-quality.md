@@ -430,3 +430,20 @@ Measured on desktop Edge with the production build, Balanced, 1366 × 840, WebGP
 | Second repeat | 2,045 ms | Visible | Under 50 ms | 229 ms | 28 ms |
 
 Both repeats had a 16.7 ms median per wave. The change addresses the timing of the handoff to play. There is no measured reduction in time spent loading. Three new render pipelines appeared during the approach to Wyrm gate in both repeats. Check the cost of the new materials and geometry separately before choosing what to prepare earlier. The scripted delayed-queue check in `e2e/vaultGPU.spec.ts` holds the loading screen, releases the frame and issues the first manual order.
+
+### Wyrm gate crossing
+
+The first campaign draw prepares the four guards due at the second gate below the camera and outside the shadow view. It also includes the far torch, which has its own flame clock, and the first spell's gem, circle and lines. The first draw shares the battle's geometry and lighting. It never advances combat. The gate guards return to their hidden state before play, including when a device fails. Vault practice skips the guards. WebGL 2 uses its existing scene compilation.
+
+Desktop Edge, local production build, Balanced, WebGPU, 1366 × 840, 4× Auto, Ember Grand dragon hunt. Record the wall time on animation callbacks following a GPU submission in the same browser session as the hunt. Read the wave and loading overlay on each callback. These are individual runs on one desktop.
+
+| Preparation before play | First visible battle sample after page reload | Longest wave 2 interval | Longest wave 3 interval |
+| --- | ---: | ---: | ---: |
+| Previous build | 6.01 s | 211 ms | 32 ms |
+| Guard meshes | 6.25 s | 147 ms | 34 ms |
+| Guards and both torches | 6.37 s | 23 ms | 37 ms |
+| Guards, torches and spell effects | 6.51 s | 20 ms | 32 ms |
+
+The last run had a median interval of 16.7 ms per wave. The loader did more work up front. Initial GPU buffer requests grew from 51.45 MB to 61.68 MB. This counts requested buffer sizes, excluding textures, and does not measure resident memory. In the previous build one frame during the march requested 812 buffers totalling 7.04 MB. The new build requested no buffers in that part of the trace. The first wave still had a 58 ms gap after the overlay disappeared.
+
+Run the WebGPU Grand hunt in `e2e/vaultCampaign.spec.ts` to check the actual crossing for late torch compilation and buffer allocations over budget. The browser test checks submissions and resources, leaving frame timing to separate performance runs. Check `tests/gateEntrance.test.ts` for scene restoration on failure and the workshop test in `e2e/vaultGPU.spec.ts` for duplicate rendering. Repeat on physical mobile hardware before extrapolating these timings.

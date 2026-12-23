@@ -5,6 +5,14 @@ import { newCampaign } from "../src/kingdom/grandKingdoms";
 import { emptyBook } from "../src/kingdom/world";
 import { makeTreasure, xpAtLevel } from "../src/game";
 
+type GateTrace = {
+  crossing: boolean;
+  bytes: number;
+  lateFlames: number;
+  torches: number;
+};
+type GateWindow = Window & { gateTrace?: GateTrace };
+
 for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
   test(
     backend + " Grand dragon hunt · both gates, tactical wave and saved hoard",
@@ -59,6 +67,39 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
         await lighting.check();
         await page.getByRole("button", { name: "Done", exact: true }).click();
       }
+      if (backend === "WebGPU") {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.addInitScript(() => {
+          const trace: GateTrace = {
+            crossing: false,
+            bytes: 0,
+            lateFlames: 0,
+            torches: 0,
+          };
+          (window as GateWindow).gateTrace = trace;
+          const gate = () =>
+            document.querySelector('canvas[data-wave="2"][data-travel]');
+          const device = GPUDevice.prototype;
+          const buffer = device.createBuffer;
+          device.createBuffer = function (descriptor) {
+            if (gate()) trace.bytes += Number(descriptor.size);
+            return buffer.call(this, descriptor);
+          };
+          const pipeline = device.createRenderPipeline;
+          device.createRenderPipeline = function (descriptor) {
+            if (descriptor.label?.includes("torch-flame")) {
+              trace.torches++;
+              if (gate()) trace.lateFlames++;
+            }
+            return pipeline.call(this, descriptor);
+          };
+          const submit = GPUQueue.prototype.submit;
+          GPUQueue.prototype.submit = function (commands) {
+            if (gate()) trace.crossing = true;
+            return submit.call(this, commands);
+          };
+        });
+      }
       await page.reload();
       const go = async () =>
         await page
@@ -103,6 +144,16 @@ for (const backend of ["WebGL 2", "WebGPU", "Interrupted WebGPU"])
             path: ".cache/dragon-wave-" + wave + ".jpg",
             quality: 94,
           });
+      }
+      if (backend === "WebGPU") {
+        const trace = await page.evaluate(
+          () => (window as GateWindow).gateTrace!,
+        );
+        expect(trace.crossing).toBe(true);
+        expect(trace.torches).toBeGreaterThan(0);
+        expect(trace.lateFlames).toBe(0);
+        // Allow small dynamic buffers, but never upload the whole wave on the march.
+        expect(trace.bytes).toBeLessThan(1024 * 1024);
       }
       await expect(page.locator(".arena.inVault")).toBeVisible();
       await expect(page.locator(".result")).toContainText("Victory", {
