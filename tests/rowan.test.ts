@@ -327,3 +327,129 @@ it("The same route starts after a broken seal and can end on the final night", a
   delete w.oak!.road;
   await expect(restore(w)).rejects.toThrow();
 });
+
+import {
+  lanternOffer,
+  watchCompany,
+  hospitalReady,
+} from "../src/kingdom/rowan";
+import { injure } from "../src/kingdom/injuries";
+import { left } from "../src/kingdom/armies";
+
+function lampRoad(epic = false) {
+  const w = riders(epic);
+  expect(decideOak(w, "march")).toBe(true);
+  expect(decideOak(w, "lantern")).toBe(false);
+  endDay(w);
+  expect(lanternOffer(w)).toBe(true);
+  expect(decideOak(w, "lantern")).toBe(true);
+  expect(decideOak(w, "lantern")).toBe(false);
+  return w;
+}
+for (const epic of [false, true])
+  it(
+    "Elara can keep the last watch, recover the company and open a hospital. Epic = " +
+      epic,
+    async () => {
+      let w = await restore(lampRoad(epic));
+      const seat = w.road!.seats[0];
+      expect(returnDay(w)).toBe(10);
+      expect(roadBadge(w, w.opening!.abbey)).toBe("Elara");
+      const carried = w.oak!.road!.convoy!.gear;
+      expect(carried.length).toBe(2);
+      endDay(w);
+      expect(companyStop(w)).toBe(w.opening!.mill);
+      w.sides[0].position = w.opening!.mill;
+      w.map[w.opening!.mill].owner = 0;
+      w.sides[0].wood = 100;
+      expect(decideOak(w, "accord")).toBe(false);
+      endDay(w);
+      expect(companyStop(w)).toBe(w.opening!.payroll);
+      w.sides[0].position = seat;
+      w.map[seat].owner = 0;
+      expect(decideOak(w, "watch")).toBe(false);
+      endDay(w);
+      w = await restore(w);
+      expect(companyStop(w)).toBe(seat);
+      expect(watchCompany(w)?.id).toBe(0);
+      expect(decideOak(w, "watch")).toBe(true);
+      expect(decideOak(w, "watch")).toBe(false);
+      w.sides[0].position = w.opening!.mill;
+      endDay(w);
+      expect(w.oak?.state).toBe("march");
+      expect(w.oak?.road?.lantern?.watch).toBeUndefined();
+      for (let n = 0; n < 2; n++) endDay(w);
+      expect(w.day).toBe(9);
+      w.sides[0].position = seat;
+      w.map[seat].owner = 0;
+      injure(w.sides[0], 0, w.day, true, false);
+      expect(decideOak(w, "watch")).toBe(true);
+      w = await restore(w);
+      endDay(w);
+      expect(w.oak?.state).toBe("hospital");
+      expect(w.sides[0].save.gear).toEqual(expect.arrayContaining(carried));
+      expect(w.sides[0].save.away).toBeUndefined();
+      expect(w.sides[0].hurt[0]).toBeUndefined();
+      expect(w.sides[0].defeatedOn?.[0]).toBeUndefined();
+      expect(left(w.sides[0])).toBeGreaterThanOrEqual(250);
+      expect(hospitalReady(w)).toBe(17);
+      expect(roadBadge(w, seat)).toBe("Hospital");
+      w = await restore(w);
+      const p = w.sides[0];
+      w.day = 16;
+      injure(p, 2, 16, true, false);
+      oakDawn(w);
+      expect(p.hurt[2]).toBeGreaterThan(16);
+      w.day = 17;
+      w.map[seat].owner = 1;
+      oakDawn(w);
+      expect(p.hurt[2]).toBeGreaterThan(17);
+      w.map[seat].owner = 0;
+      w.day = 18;
+      oakDawn(w);
+      expect(p.hurt[2]).toBeUndefined();
+      expect(hospitalReady(w)).toBe(25);
+      w.winner = 0;
+      const next = newCampaign(1, "grand", false, "Ash");
+      expect(carryStory(next, w, next.sides[0].save.team[0])).toBe(true);
+      expect((await restore(next)).dynasty?.oak).toBe("hospital");
+    },
+  );
+it("the failed vigil returns the same two riders once without free treatment", async () => {
+  const w = lampRoad();
+  const seat = w.road!.seats[0];
+  w.day = 9;
+  w.map[seat].owner = 0;
+  w.sides[0].position = seat;
+  expect(decideOak(w, "watch")).toBe(true);
+  w.map[seat].owner = 1;
+  w.day++;
+  oakDawn(w);
+  oakDawn(w);
+  expect(w.oak?.state).toBe("return");
+  expect(hospitalReady(w)).toBeUndefined();
+  expect(w.sides[0].save.gear.length).toBe(2);
+  expect(decideOak(w, "march")).toBe(false);
+  expect(decideOak(w, "peace")).toBe(true);
+  expect((await restore(w)).oak?.state).toBe("peace");
+});
+it("rejects forged watch orders and cannot divert Rowan without Elara", async () => {
+  const w = start();
+  decideOak(w, "writ");
+  decideOak(w, "march");
+  endDay(w);
+  expect(lanternOffer(w)).toBe(false);
+  expect(decideOak(w, "lantern")).toBe(false);
+  const road = lampRoad();
+  for (const lantern of [
+    { opened: 2 },
+    { treated: 3 },
+    { watch: { command: 0, day: 3 } },
+    false,
+    [],
+  ]) {
+    const copy = structuredClone(road);
+    Object.assign(copy.oak!.road!, { lantern });
+    await expect(restore(copy)).rejects.toThrow();
+  }
+});

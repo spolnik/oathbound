@@ -2,10 +2,18 @@ import { useState } from "react";
 import { equip, makeTreasure, xpAtLevel } from "../game";
 import { Realm } from "./Kingdoms";
 import { newCampaign } from "./grandKingdoms";
+import { decideOak } from "./rowan";
+import { endDay } from "./world";
 import { shareVictory } from "./legacy";
 
 // A real, playable Ironhold map. Its commits live only in this component.
-export function RowanTrial({ leave }: { leave: () => void }) {
+export function RowanTrial({
+  leave,
+  lantern,
+}: {
+  leave: () => void;
+  lantern?: boolean;
+}) {
   const [w, set] = useState(() => {
     const world = newCampaign(0, "grand", false, "Greenwax");
     world.day = 2;
@@ -21,6 +29,11 @@ export function RowanTrial({ leave }: { leave: () => void }) {
       const g = makeTreasure(key, 3, () => 0.5);
       s.gear.push(g);
       equip(s, g, id);
+    }
+    if (lantern) {
+      decideOak(world, "writ");
+      decideOak(world, "march");
+      endDay(world);
     }
     return world;
   });

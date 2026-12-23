@@ -197,7 +197,8 @@ export function ferryPassage(w: World, s: Side, b: Land): Passage | undefined {
 export function roadBadge(w: World, id: number) {
   const o = w.opening;
   if (!o) return;
-  if (id === companyStop(w)) return "Rowan";
+  if (id === companyStop(w)) return w.oak?.road?.lantern ? "Elara" : "Rowan";
+  if (w.oak?.state === "hospital" && id === w.road?.seats[0]) return "Hospital";
   if (id === o.payroll && !o.purse) return "Payroll";
   if (o.purse === "escort" && id === w.road?.seats[0]) return "Deliver";
   if (id === o.mill && w.oak?.state === "pledge") return "Seal";

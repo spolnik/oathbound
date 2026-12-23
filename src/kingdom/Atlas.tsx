@@ -1388,13 +1388,20 @@ export function Atlas({
                   )
                 )}
                 {tag &&
-                  (tag === "Rowan" || !nav.supply.isolated.includes(id)) && (
+                  (tag === "Rowan" ||
+                    tag === "Elara" ||
+                    tag === "Hospital" ||
+                    !nav.supply.isolated.includes(id)) && (
                     <span
                       className={
-                        tag === "Rowan" ? "roadBadge greenCompany" : "roadBadge"
+                        tag === "Rowan" || tag === "Elara" || tag === "Hospital"
+                          ? "roadBadge greenCompany"
+                          : "roadBadge"
                       }
                     >
-                      {tag === "Rowan" ? (
+                      {tag === "Elara" || tag === "Hospital" ? (
+                        <Face id={3} />
+                      ) : tag === "Rowan" ? (
                         <Face id={1} />
                       ) : tag === "Seal" || tag === "Cache" ? (
                         <BookOpen size={13} />

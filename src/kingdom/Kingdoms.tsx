@@ -133,7 +133,7 @@ import { MusterRoll, RecruitOrders } from "./MusterRoll";
 import { GarethCourt, GarethNotice } from "./GarethCourt";
 import { garethAvailable } from "./gareth";
 import { RowanCourt, OakNotice } from "./RowanCourt";
-import { oakAvailable, blockade, companyStop } from "./rowan";
+import { oakAvailable, blockade, companyStop, hospitalReady } from "./rowan";
 import { Treasure } from "./TreasureCard";
 import { Story, StoryShelf, unlocked } from "./Story";
 import {
@@ -995,7 +995,8 @@ export function Realm({
     );
   const hasOak = oakAvailable(w) && w.winner === undefined;
   const meeting =
-    selected === w.opening?.mill &&
+    (selected === w.opening?.mill ||
+      (w.oak?.road?.lantern && selected === w.road?.seats[0])) &&
     selected === companyStop(w) &&
     p.position === selected;
   if (
@@ -2399,6 +2400,19 @@ function Destination({
                 : "Neutral"}
       </small>
       <h2>{v.name}</h2>
+      {w.oak?.state === "hospital" && selected === w.road?.seats[0] && (
+        <div className="loftNotice">
+          <Face id={3} />
+          <span>
+            <b>House of lamps</b>
+            {v.owner === 0
+              ? "Station a wounded company here overnight to heal in full. Next treatment from day " +
+                Math.max(w.day + 1, hospitalReady(w)!) +
+                "."
+              : "Recapture the village to restore free weekly treatment."}
+          </span>
+        </div>
+      )}
       {meetRowan && <OakNotice w={w} open={meetRowan} trial={false} />}
       {change && (
         <p>

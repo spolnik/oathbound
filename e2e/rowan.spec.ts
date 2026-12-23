@@ -198,7 +198,7 @@ test("Every local recording decodes and contains sound", async ({ page }) => {
       recording(text),
     ]),
   ];
-  expect(new Set(urls).size).toBe(34);
+  expect(new Set(urls).size).toBe(46);
   expect(
     await page.evaluate(async (urls) => {
       const ctx = new OfflineAudioContext(1, 44100, 44100);
@@ -390,5 +390,137 @@ test("A saved defection keeps Rowan out of Knights until the west gate reopens",
   await page.getByText("Return to map").click();
   await knights.click();
   await expect(page.locator(".rosterList")).toContainText("Rowan");
+  expect(errors).toEqual([]);
+});
+
+import { shareVictory } from "../src/kingdom/legacy";
+import { endDay } from "../src/kingdom/world";
+for (const width of [1440, 390])
+  test("Elara's lantern road and replay at " + width, async ({ page }) => {
+    const errors = errorsOn(page);
+    await page.setViewportSize({ width, height: 900 });
+    if (width === 390) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/#elara");
+    const council = page.locator(".oakCourt");
+    await expect(council.locator("h1")).toHaveText("The bell without a tongue");
+    await expect(council.locator(".oakName")).toContainText("Elara");
+    if (width === 1440)
+      await expect(council.locator("canvas")).toHaveAttribute(
+        "data-model",
+        "blender",
+        { timeout: 15000 },
+      );
+    else {
+      const portrait = council.locator(".oakPortrait");
+      await expect(portrait).toHaveCSS("background-image", /knights\.webp/);
+      const rect = await portrait.boundingBox();
+      expect(rect!.height).toBeCloseTo(rect!.width, 0);
+    }
+    await page.waitForTimeout(600);
+    await page.screenshot({
+      path: ".cache/lamps" + width + ".jpg",
+      fullPage: true,
+    });
+    await page.getByText("Take the lantern road").click();
+    await expect(council.locator("h1")).toHaveText("The lantern road");
+    await expect(council.locator(".oakRoute")).toContainText("Day 6–9");
+    await page
+      .getByRole("button", { name: "Replay The bell without a tongue" })
+      .click();
+    await expect(page.getByText("Take the lantern road")).toHaveCount(0);
+    await page.getByText("Back to council").click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThan(2);
+    await page.getByText("Show Lower Vale").click();
+    await expect(page.locator(".destination h2").first()).toHaveText(
+      "Lower Vale",
+    );
+    await expect(page.locator(".oakNotice")).toContainText("Returns day 10");
+    await expect(page.locator(".greenCompany")).toContainText("Elara");
+    expect(errors).toEqual([]);
+  });
+
+test("The overnight vigil survives a reload and opens the hospital only once", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const errors = errorsOn(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const w = newCampaign(0, "grand", false, "Ember");
+  w.day = 2;
+  const p = w.sides[0];
+  for (let n = 0; n < 3; n++) shareVictory(p, p.save.team);
+  decideOak(w, "writ");
+  decideOak(w, "march");
+  endDay(w);
+  decideOak(w, "lantern");
+  for (let n = 0; n < 3; n++) endDay(w);
+  p.position = w.road!.seats[0];
+  w.map[p.position].owner = 0;
+  w.seenScenes = [0, 1, 2];
+  await resume(page, w);
+  await page.locator(".oakNotice").click();
+  await page.getByText("Light the watchfire", { exact: true }).click();
+  await expect(page.locator(".oakCopy h1")).toHaveText("One night under arms");
+  await page.getByText("Back to map").click();
+  await expect(page.locator(".oakNotice")).toContainText("Stand until dawn");
+  await resume(page);
+  await expect(page.locator(".oakNotice")).toContainText("Stand until dawn");
+  await page.locator(".endTurn").click();
+  await expect(page.locator(".oakCopy h1")).toHaveText("The house of lamps", {
+    timeout: 17000,
+  });
+  await page.getByText("Show Lower Vale").click();
+  await expect(page.locator(".loftNotice")).toContainText("Next treatment");
+  await resume(page);
+  await expect(page.locator(".loftNotice")).toBeVisible();
+  await page.locator(".oakNotice").click();
+  await page
+    .getByRole("button", { name: "Replay One night under arms" })
+    .click();
+  await expect(
+    page.getByText("Light the watchfire", { exact: true }),
+  ).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("A missed Veteran watch brings Elara back to negotiate", async ({
+  page,
+}) => {
+  const errors = errorsOn(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const w = newCampaign(0, "grand", true, "Ember");
+  w.day = 2;
+  const p = w.sides[0];
+  p.save.gold = 900;
+  for (let n = 0; n < 3; n++) shareVictory(p, p.save.team);
+  decideOak(w, "writ");
+  await resume(page, w);
+  await expect(page.locator(".lampRisk")).toContainText("Check your reserves");
+  await page.getByText("Grant safe passage").click();
+  decideOak(w, "march");
+  endDay(w);
+  await resume(page, w);
+  await page.locator(".oakNotice").click();
+  await expect(page.locator(".lampRisk")).toContainText(
+    "without Rowan and Elara",
+  );
+  await page.getByText("Take the lantern road").click();
+  decideOak(w, "lantern");
+  w.day = 9;
+  await resume(page, w);
+  await page.locator(".endTurn").click();
+  await expect(page.locator(".oakCopy h1")).toHaveText("An empty loft", {
+    timeout: 15000,
+  });
+  await expect(page.getByText("Grant safe passage")).toHaveCount(0);
+  await expect(page.locator(".oakName")).toContainText("Elara");
+  await page.getByText(/Pay reparations/).click();
+  await expect(page.locator(".oakCopy h1")).toHaveText("Terms at the gate");
+  await page.getByText("Return to map").click();
+  await expect(page.locator(".oakNotice")).toContainText("Terms at the gate");
   expect(errors).toEqual([]);
 });

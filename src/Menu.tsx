@@ -92,7 +92,9 @@ export function Menu({ initial }: { initial: Library }) {
     ["#wonders", "#memorials", "#repairs"].includes(location.hash),
   );
   const [gareth, showGareth] = useState(() => location.hash === "#gareth");
-  const [rowan, showRowan] = useState(() => location.hash === "#rowan");
+  const [rowan, showRowan] = useState(() =>
+    ["#rowan", "#elara"].includes(location.hash),
+  );
   const [practice, trySummons] = useState(false);
   const [forge, tryForge] = useState(() =>
     ["#forge", "#runes"].includes(location.hash),
@@ -166,6 +168,7 @@ export function Menu({ initial }: { initial: Library }) {
   if (rowan)
     return (
       <RowanTrial
+        lantern={location.hash === "#elara"}
         leave={() => {
           history.replaceState(null, "", location.pathname + location.search);
           showRowan(false);

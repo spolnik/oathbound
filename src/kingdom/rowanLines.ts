@@ -42,6 +42,36 @@ export const rowanLines = {
     "We waited two nights by the mill. Now there’s a whole village at your gate. Will you hear them?",
     "Rowan lays a wheel from a broken cart across the threshold. No one steps over it.",
   ],
+  offer: [
+    3,
+    "The bell without a tongue",
+    "Hear that rattle? I took the tongue out of my bell. A little boy on the cart was trying to sleep. We need dry beds before the fever spreads.",
+    "Elara unrolls a ferryman’s chart. Across the river flats she has drawn a row of beds in an empty sail loft.",
+  ],
+  lantern: [
+    3,
+    "The lantern road",
+    "We can carry them as far as the loft. Lend me a watch for one night. The men who took the grain have been coming back for blankets.",
+    "Rowan takes the reins. A lamp swings from the axle, lighting a narrow path through the reeds.",
+  ],
+  vigil: [
+    3,
+    "One night under arms",
+    "Put two by the door. Let the others sleep in turns. If anyone asks, the boy in the blue coat is my son.",
+    "In the loft, the children take turns counting the boots that pass beneath the floorboards.",
+  ],
+  dark: [
+    3,
+    "An empty loft",
+    "I waited for your colours until the oil ran out. Then I woke them all and walked them here. Open the gate.",
+    "At the foot of the wall, Rowan lifts a sleeping child from the cart. The gate watch lowers its spears.",
+  ],
+  hospital: [
+    3,
+    "The house of lamps",
+    "He asked me to put the tongue back in the bell. He wants to ring it himself when the first cart comes in.",
+    "At sunrise, clean sailcloth hangs between the beds. The ferrymen set a lamp in every window.",
+  ],
   accord: [
     1,
     "Under one roof",
@@ -76,6 +106,11 @@ export const rowanLines = {
 export type RowanScene = keyof typeof rowanLines;
 
 export const oakLetters = {
+  hospital: [
+    "A bell tongue wrapped in blue",
+    "Elara sent the boy to me for his first archery lesson. He gave me this for your chapel. He says the bells ought to answer each other.",
+    "A faint note travels up the river. From the old sail loft, a second bell replies.",
+  ],
   accord: [
     "A beam from the mill",
     "The children asked me to send you this beam for the chapel. They’ve carved their names along the side that faces the sky.",

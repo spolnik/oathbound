@@ -51,6 +51,9 @@
   transition: opacity 0.42s;
 }
 .oakPortrait {
+  background: url(/knights.webp) 0 0/400% 400% no-repeat;
+  bottom: auto;
+  margin-inline: auto;
   aspect-ratio: 1;
   width: min(100%, 570px);
   height: auto;
@@ -401,4 +404,96 @@
   background: #101923ed;
   color: #ffdf9a;
   border-color: #b49763;
+}
+
+.oakCourt[data-lantern] .oakStage {
+  background:
+    radial-gradient(ellipse at 34% 68%, #ec903877, transparent 58%),
+    linear-gradient(180deg, #07153494, #140e0b87),
+    url(/road.webp) center/cover;
+}
+.oakCourt[data-lantern] .oakFrame {
+  border-color: #d69955a6;
+  box-shadow:
+    0 12px 110px #000b,
+    0 0 42px #f4a54d19;
+}
+.oakCourt[data-lantern] .oakRoute [aria-current] {
+  background: linear-gradient(#ba793649, transparent);
+  border-color: #ffbf65;
+}
+.oakActions .oakLamp {
+  background: linear-gradient(100deg, #62381bab, #291f1d);
+  border-color: #d89f53ac;
+  color: #ffe6ad;
+}
+.oakLamp svg {
+  vertical-align: middle;
+  fill: #d58632;
+}
+.oakCourt nav {
+  flex-wrap: wrap;
+}
+.loftNotice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: linear-gradient(110deg, #3b2b1d, #141b23);
+  border-left: 2px solid #eeb966;
+  margin: 12px 0;
+  color: #e4dacb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.loftNotice b {
+  display: block;
+  color: #ffda8d;
+}
+.loftNotice .face {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.oakActions .oakLocate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.oakCourt[data-lantern] h1 {
+  font-size: clamp(25px, 2.4vw, 36px);
+  margin: 14px 0;
+}
+@media (min-width: 761px) {
+  .oakCourt[data-lantern] {
+    padding-block: 12px;
+  }
+  .oakCourt[data-lantern] .oakCopy {
+    padding-block: 22px;
+  }
+  .oakCourt[data-lantern] .oakActions {
+    gap: 7px;
+  }
+}
+@media (max-width: 440px) {
+  .oakTop {
+    flex-wrap: wrap;
+  }
+  .oakTop > span {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .oakCourt .oakTop button {
+    padding: 8px 10px;
+  }
+}
+
+.oakActions button .lampRisk {
+  border-top: 1px solid #e4a86645;
+  padding-top: 6px;
+  color: #ffcb93;
 }

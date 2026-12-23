@@ -3,7 +3,7 @@ import { randomFor } from "./land";
 import { home } from "./realms";
 import { awardPartyXp, equip, type Gear, names } from "../game";
 import { armies, fieldTeam, limitMarch, reserves } from "./armies";
-import { injure, hpLoss } from "./injuries";
+import { heal, injure, hpLoss } from "./injuries";
 import { society, limit } from "./economy";
 import { fought } from "./legacy";
 import type { World } from "./world";
@@ -22,6 +22,11 @@ export type Oak = {
   road?: {
     departed: number;
     won?: boolean;
+    lantern?: {
+      watch?: { day: number; command: number };
+      opened?: number;
+      treated?: number;
+    };
     // Only present while the company is away.
     convoy?: { gear: Gear[]; posts: { command: number; slot: number }[] };
   };
@@ -74,6 +79,10 @@ function outcome(w: World, state: Outcome, loyalty: number) {
 }
 export function oakDawn(w: World) {
   const oath = w.oak;
+  if (oath?.state === "hospital") {
+    hospitalDawn(w);
+    return;
+  }
   if (oath?.state === "march") {
     advanceCompany(w);
     return;
@@ -117,6 +126,8 @@ export function oakArrival(w: World) {
 export type OakChoice =
   | "march"
   | "accord"
+  | "lantern"
+  | "watch"
   | "deliver"
   | "pledge"
   | "writ"
@@ -172,6 +183,29 @@ export function decideOak(w: World, choice: OakChoice) {
     !oath.acknowledged
   ) {
     oath.acknowledged = true;
+    return true;
+  }
+  if (choice === "lantern" && lanternOffer(w)) {
+    const at = w.road!.seats[0];
+    oath.road!.lantern = {};
+    if (!p.seen.includes(at)) p.seen.push(at);
+    tell(
+      w,
+      "Elara has taken the lantern road. Stand watch at " +
+        w.map[at].name +
+        " on day " +
+        (oath.road!.departed + 4) +
+        " through " +
+        (returnDay(w) - 1) +
+        ".",
+    );
+    return true;
+  }
+  if (choice === "watch") {
+    const guard = watchCompany(w);
+    if (!guard) return false;
+    oath.road!.lantern!.watch = { day: w.day, command: guard.id };
+    tell(w, "The watchfire is lit. Keep this company at the loft until dawn.");
     return true;
   }
   if (oath.state === "march" && choice === "accord") {
@@ -306,6 +340,7 @@ export function validOak(w: World) {
     ![
       "march",
       "accord",
+      "hospital",
       "return",
       "pledge",
       "writ",
@@ -368,17 +403,79 @@ export function validOak(w: World) {
   });
 }
 
-// The watch escorts the riders to the abbey on the first dawn. They spend
-// two nights at the mill before coming back to the gate on the fourth dawn.
-export const returnDay = (w: World) => (w.oak?.road?.departed ?? w.day) + 4;
+export const returnDay = (w: World) =>
+  (w.oak?.road?.departed ?? w.day) + (w.oak?.road?.lantern ? 8 : 4);
+
+export function lanternOffer(w: World) {
+  const o = w.oak,
+    road = o?.road;
+  const at = w.road?.seats[0];
+  return !!(
+    o?.state === "march" &&
+    o.companion &&
+    road &&
+    !road.lantern &&
+    road.won !== undefined &&
+    w.day > road.departed &&
+    w.day < returnDay(w) &&
+    at !== undefined &&
+    w.map[at]?.kind === "V"
+  );
+}
+function loftGuard(w: World, command?: number) {
+  const at = w.road?.seats[0];
+  if (at === undefined || w.map[at]?.owner !== 0) return;
+  return armies(w.sides[0]).find(
+    (a) => a.position === at && (command === undefined || a.id === command),
+  );
+}
+export function watchCompany(w: World) {
+  const road = w.oak?.road;
+  if (
+    w.oak?.state !== "march" ||
+    !road?.lantern ||
+    road.lantern.watch ||
+    w.day < road.departed + 4 ||
+    w.day >= returnDay(w)
+  )
+    return;
+  return loftGuard(w);
+}
+export function hospitalReady(w: World) {
+  const lamp = w.oak?.road?.lantern;
+  if (w.oak?.state !== "hospital" || !lamp?.opened) return;
+  return lamp.treated === undefined ? lamp.opened : lamp.treated + 7;
+}
+function hospitalDawn(w: World) {
+  const ready = hospitalReady(w);
+  if (!ready || ready > w.day || w.winner !== undefined) return;
+  const p = w.sides[0];
+  const wounded = loftGuard(w)?.team.filter((id) => p.hurt[id] > w.day);
+  if (!wounded?.length) return;
+  for (const id of wounded) heal(p, id);
+  w.oak!.road!.lantern!.treated = w.day;
+  tell(
+    w,
+    "The house of lamps treated " +
+      wounded.map((id) => names[id]).join(", ") +
+      ". Next treatment from day " +
+      (w.day + 7) +
+      ".",
+  );
+}
 export const companyStop = (w: World) => {
   if (w.oak?.state !== "march") return;
-  const left = returnDay(w) - w.day;
+  const road = w.oak.road!;
+  const elapsed = w.day - road.departed;
+  if (road.lantern && elapsed >= 3)
+    return elapsed === 3 ? w.opening!.payroll : w.road!.seats[0];
+  const left = road.departed + 4 - w.day;
   return left === 4 ? home[0] : left === 3 ? w.opening!.abbey : w.opening!.mill;
 };
 export const beamCost = (w: World) => (w.oak?.road?.won ? 6 : 10);
 export const meetCompany = (w: World) =>
   !!w.opening &&
+  !w.oak?.road?.lantern &&
   companyStop(w) === w.opening.mill &&
   w.map[w.opening.mill].owner === 0 &&
   armies(w.sides[0]).some((a) => a.position === w.opening!.mill);
@@ -479,6 +576,40 @@ function advanceCompany(w: World) {
         : "The green company lost its timber cart on the abbey road. Bring 10 wood to the mill.",
     );
   }
+  const lamp = road.lantern;
+  if (lamp) {
+    const watch = lamp.watch;
+    if (watch && watch.day < w.day) {
+      delete lamp.watch;
+      if (loftGuard(w, watch.command)) {
+        returnCompany(w);
+        lamp.opened = w.day;
+        outcome(w, "hospital", 6);
+        tell(
+          w,
+          "The watch held. Elara opened the house of lamps. +6 loyalty. Both riders returned with their gear.",
+        );
+        hospitalDawn(w);
+        return;
+      }
+      tell(
+        w,
+        "The watch was broken. The loft needs a company through the night.",
+      );
+    }
+    if (w.day < returnDay(w)) {
+      if (w.day === road.departed + 4)
+        tell(
+          w,
+          "Elara reached " +
+            w.map[w.road!.seats[0]].name +
+            ". Light the watchfire by day " +
+            (returnDay(w) - 1) +
+            ".",
+        );
+      return;
+    }
+  }
   if (w.day >= returnDay(w)) {
     returnCompany(w);
     o.state = "return";
@@ -502,7 +633,7 @@ function validCompany(w: World) {
     s = p.save;
   if (o.state !== "march" && s.away !== undefined) return false;
   if (road === undefined)
-    return o.state !== "march" && o.state !== "return" && o.state !== "accord";
+    return !["march", "return", "accord", "hospital"].includes(o.state);
   if (
     !road ||
     !Number.isInteger(road.departed) ||
@@ -513,6 +644,48 @@ function validCompany(w: World) {
       : typeof road.won !== "boolean")
   )
     return false;
+  const lamp = road.lantern;
+  if (lamp !== undefined) {
+    const at = w.road?.seats?.[0];
+    if (
+      !lamp ||
+      typeof lamp !== "object" ||
+      Array.isArray(lamp) ||
+      !o.companion ||
+      typeof road.won !== "boolean" ||
+      o.state === "accord" ||
+      at === undefined ||
+      w.map[at]?.kind !== "V" ||
+      !w.opening ||
+      w.day <= road.departed
+    )
+      return false;
+    const { watch, opened, treated } = lamp;
+    if (
+      watch !== undefined &&
+      (!watch ||
+        o.state !== "march" ||
+        watch.day !== w.day ||
+        w.day < road.departed + 4 ||
+        !Number.isInteger(watch.command) ||
+        watch.command < 0 ||
+        watch.command > 2)
+    )
+      return false;
+    if (o.state === "hospital") {
+      return (
+        !road.convoy &&
+        opened !== undefined &&
+        Number.isInteger(opened) &&
+        opened >= road.departed + 5 &&
+        opened <= returnDay(w) &&
+        opened <= w.day &&
+        (treated === undefined ||
+          (Number.isInteger(treated) && treated >= opened && treated <= w.day))
+      );
+    }
+    if (opened !== undefined || treated !== undefined) return false;
+  } else if (o.state === "hospital") return false;
   if (o.state !== "march") {
     return (
       road.convoy === undefined &&

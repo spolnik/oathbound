@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Flame,
   ChevronLeft,
   Feather,
   MapPin,
@@ -31,6 +32,9 @@ import {
   gateFight,
   gateForces,
   oakDue,
+  lanternOffer,
+  watchCompany,
+  hospitalReady,
   beamCost,
   canDepart,
   canRebuild,
@@ -43,6 +47,15 @@ import {
 import type { World } from "./world";
 import "./rowan.css";
 
+function roadScene(w: World): RowanScene {
+  const o = w.oak;
+  const lamp = o?.road?.lantern;
+  if (o?.state === "return" && lamp) return "dark";
+  if (o?.state === "march" && lamp) return lamp.watch ? "vigil" : "lantern";
+  if (lanternOffer(w)) return "offer";
+  return !o ? "petition" : o.state === "battle" ? "writ" : o.state;
+}
+
 export function OakNotice({
   w,
   open,
@@ -54,22 +67,28 @@ export function OakNotice({
 }) {
   const o = w.oak,
     stop = companyStop(w);
+  const [speaker, title] = rowanLines[roadScene(w)];
+  const lamp = o?.road?.lantern;
   return (
     <button className="oakNotice" onClick={open}>
-      <Face id={1} />
+      <Face id={speaker} />
       <span>
-        Rowan ·{" "}
+        {names[speaker]} ·{" "}
         {o?.cache?.length
           ? "Recover equipment"
           : o?.state === "pledge"
             ? "Bring the seal"
-            : o
-              ? rowanLines[o.state === "battle" ? "writ" : o.state][1]
-              : "The three notches"}
+            : title}
         <small>
           {trial ? "Rehearsal · Unsaved · " : ""}
           {stop !== undefined
-            ? (canRebuild(w) ? "Rebuild now" : w.map[stop].name) +
+            ? (lamp?.watch
+                ? "Stand until dawn"
+                : watchCompany(w)
+                  ? "Light watchfire"
+                  : canRebuild(w)
+                    ? "Rebuild now"
+                    : w.map[stop].name) +
               " · Returns day " +
               returnDay(w)
             : o?.state === "pledge"
@@ -259,7 +278,8 @@ export function RowanCourt({
   const current = o?.state ?? "petition";
   const stand = blockade(w);
   const witness = standsWithRowan(w);
-  const page = replay ?? (stand && friend ? "friend" : current);
+  const present = roadScene(w);
+  const page = replay ?? (stand && friend ? "friend" : present);
   const [id, title, quote, passage] = rowanLines[page];
   const p = w.sides[0],
     s = p.save;
@@ -270,6 +290,10 @@ export function RowanCourt({
   const ending = o && !stand && o.state !== "pledge" && o.state !== "march";
   const stop = companyStop(w),
     road = o?.road;
+  const lamp = road?.lantern;
+  const loft = w.road?.seats[0];
+  const village = loft !== undefined ? w.map[loft].name : "";
+  const guard = watchCompany(w);
   const riders = away.map((i) => names[i]).join(" and ");
   const pages: RowanScene[] = ["petition"];
   if (o) {
@@ -280,7 +304,13 @@ export function RowanCourt({
     }
     if (road) {
       pages.push("march");
-      if (current !== "march" && current !== "accord") pages.push("return");
+      if (lamp || lanternOffer(w)) pages.push("offer");
+      if (lamp) {
+        pages.push("lantern");
+        if (lamp.watch || lamp.opened) pages.push("vigil");
+        if (current !== "march" && current !== "hospital") pages.push("dark");
+      } else if (current !== "march" && current !== "accord")
+        pages.push("return");
     }
     if (ending) pages.push(current);
   }
@@ -298,6 +328,8 @@ export function RowanCourt({
     else close();
   }
   const terms = {
+    hospital:
+      "The loft is a field hospital. +6 loyalty. Rowan and Elara return with their gear. A wounded company stationed here at dawn heals in full, once every seven days while you hold the village.",
     accord:
       "The village has a roof. +8 loyalty. The riders return with their gear.",
     saved:
@@ -310,7 +342,11 @@ export function RowanCourt({
       "The villages govern the mill. −5 loyalty, −1 wood per day while you hold it. Your guard returns wounded.",
   };
   return (
-    <main className="oakCourt" data-stand={stand || undefined}>
+    <main
+      className="oakCourt"
+      data-stand={stand || undefined}
+      data-lantern={(id === 3 && page !== "friend") || undefined}
+    >
       <div className="oakFrame">
         <CouncilSpeaker id={id} gear={road?.convoy?.gear ?? s.gear} />
         <section className="oakCopy">
@@ -320,7 +356,7 @@ export function RowanCourt({
               {w.day}
             </span>
             {exit && <button onClick={exit}>Exit trial</button>}
-            {!stand && !trial && !ending && (
+            {!stand && (!trial || !!road) && !ending && (
               <button onClick={() => leave()}>Back to map</button>
             )}
           </div>
@@ -374,29 +410,55 @@ export function RowanCourt({
             </div>
           ) : road && stop !== undefined ? (
             <div className="oakActions">
-              <div className="oakRoute" aria-label="Company route">
-                {[
-                  "West gate",
-                  w.map[w.opening!.abbey].name,
-                  mill.name,
-                  "Return",
-                ].map((name, i) => (
-                  <span
-                    key={i}
-                    aria-current={
-                      i === Math.min(w.day - road.departed, 2)
-                        ? "step"
-                        : undefined
-                    }
-                  >
-                    <small>
-                      Day {road.departed + [0, 1, 2, 4][i]}
-                      {i === 2 ? "–" + (road.departed + 3) : ""}
-                    </small>
-                    {name}
-                  </span>
-                ))}
-              </div>
+              {lamp ? (
+                <div className="oakRoute" aria-label="Lantern road">
+                  {[
+                    w.map[w.opening!.abbey].name,
+                    mill.name,
+                    w.map[w.opening!.payroll].name,
+                    village,
+                  ].map((name, i) => (
+                    <span
+                      key={i}
+                      aria-current={
+                        Math.min(w.day - road.departed, 4) === i + 1
+                          ? "step"
+                          : undefined
+                      }
+                    >
+                      <small>
+                        Day {road.departed + i + 1}
+                        {i === 3 && "–" + (returnDay(w) - 1)}
+                      </small>
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="oakRoute" aria-label="Company route">
+                  {[
+                    "West gate",
+                    w.map[w.opening!.abbey].name,
+                    mill.name,
+                    "Return",
+                  ].map((name, i) => (
+                    <span
+                      key={i}
+                      aria-current={
+                        i === Math.min(w.day - road.departed, 2)
+                          ? "step"
+                          : undefined
+                      }
+                    >
+                      <small>
+                        Day {road.departed + [0, 1, 2, 4][i]}
+                        {i === 2 ? "–" + (road.departed + 3) : ""}
+                      </small>
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
               <strong>
                 {riders} ·{" "}
                 {road.won === undefined
@@ -406,16 +468,60 @@ export function RowanCourt({
                     : "Timber cart lost to raiders"}
               </strong>
               <Carried gear={company.gear} />
-              <button onClick={() => locate(stop)}>
-                <b>
-                  <MapPin size={16} /> Find {riders}
-                </b>
-                <span>
-                  Now at {w.map[stop].name}. The company returns to the gate on
-                  day {returnDay(w)}.
-                </span>
+              <button className="oakLocate" onClick={() => locate(stop)}>
+                <MapPin size={15} /> Find {riders} · {w.map[stop].name} ·
+                Returns day {returnDay(w)}
               </button>
-              {canRebuild(w) ? (
+              {lanternOffer(w) && (
+                <button className="oakLamp" onClick={() => act("lantern")}>
+                  <b>
+                    <Flame size={16} /> Take the lantern road
+                  </b>
+                  <span>
+                    Hold {village} overnight on days {road.departed + 4}–
+                    {road.departed + 7} for a field hospital and +6 loyalty.
+                    Miss the watch and both riders bar the gate on day{" "}
+                    {road.departed + 8}.
+                  </span>
+                  {w.veteran && (
+                    <span className="lampRisk">
+                      Veteran · Your company must fight without Rowan and Elara.
+                      Train the remaining knights or bring reserves before
+                      setting out.
+                    </span>
+                  )}
+                </button>
+              )}
+              {lamp ? (
+                <>
+                  {guard && (
+                    <button className="oakLamp" onClick={() => act("watch")}>
+                      <b>
+                        <Flame size={16} /> Light the watchfire
+                      </b>
+                      <span>
+                        Keep {names[guard.team[0]]}’s company at {village}{" "}
+                        through dawn. Open the hospital and bring the riders
+                        home with their gear.
+                      </span>
+                    </button>
+                  )}
+                  <button onClick={() => locate(loft)}>
+                    <b>Show {village}</b>
+                    <span>
+                      {lamp.watch
+                        ? "Watchfire lit. Hold the village with the same company until dawn."
+                        : "Hold this village with any company. Light the watchfire in council on day " +
+                          (road.departed + 4) +
+                          " through " +
+                          (returnDay(w) - 1) +
+                          "."}{" "}
+                      The hospital heals a stationed company at dawn once every
+                      seven days.
+                    </span>
+                  </button>
+                </>
+              ) : canRebuild(w) ? (
                 <button onClick={() => act("accord")}>
                   <b>Raise the roofs · {beamCost(w)} wood</b>
                   <span>
@@ -443,7 +549,7 @@ export function RowanCourt({
                 <span>Rebels · {away.map((i) => names[i]).join(", ")}</span>
               </div>
               <Carried gear={company.gear} />
-              {witness && (
+              {witness && !lamp && (
                 <button className="oakHear" onClick={() => hear(!friend)}>
                   {friend ? "Hear Rowan" : "Hear Elara"} · Three shared
                   victories
@@ -467,9 +573,18 @@ export function RowanCourt({
                         (w.day + 2) +
                         " or " +
                         (w.day + 3) +
-                        " for peace and 8 loyalty. Otherwise face them here again."
+                        " for peace and 8 loyalty. Otherwise face them here again." +
+                        (witness
+                          ? " Elara offers a longer route after the abbey."
+                          : "")
                       : "A field command would have no riders left."}
                   </span>
+                  {witness && canDepart(w) && w.veteran && (
+                    <span className="lampRisk">
+                      Veteran · Check your reserves. The guards on the way to{" "}
+                      {village} can overwhelm a small company.
+                    </span>
+                  )}
                 </button>
               )}
               <button onClick={() => act("battle")}>
@@ -488,6 +603,23 @@ export function RowanCourt({
           ) : (
             <div className="oakActions">
               <strong>{terms[o.state as keyof typeof terms]}</strong>
+              {o.state === "hospital" && (
+                <button
+                  onClick={() => {
+                    if (!o.acknowledged) act("acknowledge");
+                    locate(loft);
+                  }}
+                >
+                  <b>Show {village}</b>
+                  <span>
+                    {w.map[loft!].owner !== 0
+                      ? "Recapture the village to resume treatment."
+                      : "Next treatment from dawn on day " +
+                        Math.max(w.day + 1, hospitalReady(w)!) +
+                        "."}
+                  </span>
+                </button>
+              )}
               {o.cache?.length ? (
                 <>
                   <Carried gear={o.cache} />
@@ -523,7 +655,7 @@ export function RowanCourt({
                   aria-pressed={page === scene}
                   aria-label={"Replay " + rowanLines[scene][1]}
                   title={rowanLines[scene][1]}
-                  onClick={() => revisit(scene === current ? undefined : scene)}
+                  onClick={() => revisit(scene === present ? undefined : scene)}
                 >
                   {i + 1}
                 </button>
