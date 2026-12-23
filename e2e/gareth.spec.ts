@@ -198,3 +198,41 @@ test("Winning the Emerald Court delivers the drivers’ reply after the dynasty 
   await story.getByText("Close scene").click();
   await expect(story).toHaveCount(0);
 });
+
+test.describe("Interrupted council", () => {
+  test.use({ serviceWorkers: "block" });
+  test("the portrait stays playable and Retry 3D restores the same decision", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    let calls = 0;
+    await page.route("**/knights/2.glb", (route) =>
+      ++calls === 1 ? route.abort("failed") : route.continue(),
+    );
+    await page.goto("/#gareth");
+    const retry = page.getByRole("button", { name: "Retry 3D" });
+    await expect(retry).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".oakPortrait")).toBeVisible();
+    await page.getByText("Accept the truce").click();
+    await expect(retry).toBeVisible();
+    await expect(page.locator(".oakCopy h1")).toHaveText("The wolf’s nose");
+    await retry.click();
+    const actor = page.locator(".oakStage canvas");
+    await expect(actor).toHaveAttribute("data-model", "blender", {
+      timeout: 15000,
+    });
+    await expect(actor).toHaveCSS("opacity", "1");
+    await expect(retry).toHaveCount(0);
+    await page.getByText("The false milestone").click();
+    await page.getByText("Back to council").click();
+    await expect(page.getByText("Show Starbridge on map")).toBeVisible();
+    await actor.dispatchEvent("webglcontextlost");
+    await expect(retry).toBeVisible();
+    await retry.click();
+    await expect(actor).toHaveCSS("opacity", "1");
+    await expect(page.getByText("Show Starbridge on map")).toBeVisible();
+    expect(calls).toBe(2);
+    expect(errors).toEqual([]);
+  });
+});

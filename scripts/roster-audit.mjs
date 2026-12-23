@@ -1,5 +1,4 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-const root = "public/knights/";
 export function readGLB(data) {
   if (
     data.toString("utf8", 0, 4) !== "glTF" ||
@@ -13,7 +12,7 @@ export function readGLB(data) {
     bin: data.subarray(end + 8),
   };
 }
-export function rosterAudit() {
+export function rosterAudit(root = "public/knights/") {
   const rows = [];
   for (const file of readdirSync(root).filter((n) => n.endsWith(".glb"))) {
     const data = readFileSync(root + file),
@@ -48,7 +47,9 @@ export function rosterAudit() {
   return rows;
 }
 if (process.argv[1]?.endsWith("roster-audit.mjs")) {
-  const rows = rosterAudit();
+  const rows = rosterAudit(
+    process.argv.includes("--built") ? "dist/knights/" : undefined,
+  );
   console.table(rows);
   console.log(
     rows.length,

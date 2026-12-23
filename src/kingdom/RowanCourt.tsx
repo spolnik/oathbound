@@ -87,43 +87,66 @@ export function OakNotice({
 }
 
 export function CouncilSpeaker({ id, gear }: { id: number; gear: Gear[] }) {
+  // A decision clones the world. Keep the live camera and pose across pages
+  // unless this speaker or their visible equipment actually changed.
+  const worn = gear.filter((g) => g.owner === id && g.slot !== 0);
+  return <CouncilBust key={JSON.stringify([id, worn])} id={id} outfit={worn} />;
+}
+
+function CouncilBust({ id, outfit }: { id: number; outfit: Gear[] }) {
+  const [worn] = useState(outfit);
   const node = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<"portrait" | "ready" | "failed">(
+    "portrait",
+  );
+  const [attempt, retry] = useState(0);
+  const ready = status === "ready";
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let closed = false;
     let stop = () => {};
     const canvas = node.current!;
-    const worn = gear.filter((g) => g.owner === id && g.slot !== 0);
     function fallback() {
-      setReady(false);
+      if (!closed) setStatus("failed");
     }
     canvas.addEventListener("webglcontextlost", fallback);
     import("../arena/viewer")
       .then(async ({ viewer, prepareKnights }) => {
-        await prepareKnights([id], worn);
+        const loaded = await prepareKnights([id], worn);
         if (closed) return;
+        if (!loaded) return fallback();
         stop = viewer(canvas, id, undefined, false, worn);
-        setReady(canvas.dataset.model === "blender");
+        setStatus(canvas.dataset.model === "blender" ? "ready" : "failed");
       })
-      .catch(() => {
-        if (!closed) fallback();
-      });
+      .catch(fallback);
     return () => {
       closed = true;
       canvas.removeEventListener("webglcontextlost", fallback);
       stop();
     };
-  }, [gear, id]);
+  }, [worn, id, attempt]);
   return (
     <div className="oakStage">
       <div className="oakPortrait" style={portrait(id)} hidden={ready} />
       <canvas
+        key={attempt}
         ref={node}
         data-bust="true"
         aria-label={names[id] + " at the council"}
         style={{ opacity: ready ? 1 : 0 }}
       />
+      {status === "failed" && (
+        <button
+          className="councilRetry"
+          onClick={() => {
+            setStatus("portrait");
+            retry((n) => n + 1);
+          }}
+        >
+          <RotateCcw size={14} />
+          Retry 3D
+        </button>
+      )}
     </div>
   );
 }
@@ -289,11 +312,7 @@ export function RowanCourt({
   return (
     <main className="oakCourt" data-stand={stand || undefined}>
       <div className="oakFrame">
-        <CouncilSpeaker
-          key={id + ":" + current}
-          id={id}
-          gear={road?.convoy?.gear ?? s.gear}
-        />
+        <CouncilSpeaker id={id} gear={road?.convoy?.gear ?? s.gear} />
         <section className="oakCopy">
           <div className="oakTop">
             <span>

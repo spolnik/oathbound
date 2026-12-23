@@ -8,15 +8,15 @@ Use Ashwing’s party as the first comparison. The four heroes cover melee, rang
 
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
-| 1 | Character levels of detail | [Five packed characters](#ashwings-board-detail) | Extend to other classes and body shapes after checking silhouettes, movement and zoom. |
-| 2 | Meshopt | Aldric, Rowan, Gareth, Elara and Ashwing | Compare bytes and time to first order for the next group. Check a mounted encounter and equipped enemies. |
-| 3 | KTX2 textures | [Six BC7 maps](#ashwing-and-party-textures) across all five vault models | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes) and [Elara](#elaras-staff) each use two skins | Fit a two-handed weapon. Review Ashwing’s separate wing and tail requirements. |
-| 5 | Authored clips | Eight clips each on Aldric and Elara, seven each on Rowan and Gareth | Check movement between tiles, interruptions and weapon handling on a two-handed axe. |
+| 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
+| 2 | Meshopt | [68 built files, 329,883,084 bytes](#roster-delivery) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [Eleven BC7 maps](#ashwing-and-party-textures) across ten characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes) and [Elara](#elaras-staff) plus five Cinder trail guards have two skins apiece | Fit a two-handed weapon. Review Ashwing’s separate wing and tail requirements. |
+| 5 | Authored clips | 67 clips across nine characters | Check movement between tiles, interruptions and weapon handling on a two-handed axe. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
-Run `node scripts/roster-audit.mjs` to recheck the files. At `3739b06` the 68 character models total 556,762,360 bytes. The vault models for Aldric, Rowan, Gareth, Elara and Ashwing (files 0, 1, 2, 3 and 16) account for 43,539,540 bytes, including 11,010,046 bytes across their embedded image buffer views. Those are file sizes. Measure actual downloads, texture allocations and rendered triangles separately.
+Run `node scripts/roster-audit.mjs` for the source files and `node scripts/roster-audit.mjs --built` after `npm run build` for what players download. At `3739b06` the 68 character models total 556,762,360 bytes. The vault models for Aldric, Rowan, Gareth, Elara and Ashwing (files 0, 1, 2, 3 and 16) account for 43,539,540 bytes, including 11,010,046 bytes across their embedded image buffer views. Those are file sizes. Measure actual downloads, texture allocations and rendered triangles separately.
 
 For every step, compare time to first order, frame intervals at the 95th percentile, gaps above 50 ms, memory and recovery on the same hardware. Check both graphics presets in [the battle timing tests](#tactical-frame-timing). Keep a separate physical phone result. A narrow desktop window only checks layout and browser behavior.
 
@@ -491,3 +491,25 @@ Both production runs used Edge on the same desktop GPU with WebGPU and 4× Auto 
 | 390 × 844 Performance | 4.69 s | 17.7 / 17.4 / 17.4 | 21.2 / 40.5 |
 
 The desktop interval just after the first visible sample reached 49 ms. The largest narrow boss-wave interval coincided with 146 new buffers during the approach. Profile the remaining allocations on a phone. Narrow layout timings alone do not measure mobile performance.
+
+## Roster delivery
+
+The 68 source GLBs stay under `public/knights`. Both local play and Vercel run the same [packing pass](../scripts/deliver-knights.mjs). Production runs it once per build. Local Vite creates a model on request, reuses up to twelve recent results and checks the source timestamp on each request. The artwork worker hashes the final bytes for each path. The first visit after deploying a changed file needs a fresh download. Saves remain separate.
+
+| GLBs only | Source bytes | Delivered bytes |
+| --- | ---: | ---: |
+| Gareth | 7,451,196 | 5,882,784 |
+| Ashwing and the four vault knights | 28,128,992 | 22,661,072 |
+| Entire roster | 531,685,072 | 329,883,084 |
+
+The delivered files contain 67 clips and 18 skins across nine characters. Ten models refer to eleven external BC7 maps with PNG alternatives. Neither the external textures nor the shared paintings are included in these byte totals.
+
+Every character has an overhead triangle list. Counting one instance of each character gives 16,693,154 triangles at full detail and 9,371,365 at board distance. This is a geometry count. Actual frame time also depends on how many characters are visible, their effects, shadow passes and screen coverage. Close cameras and the gallery keep the full index lists. The overhead copies reuse the original vertex data.
+
+The Meshopt exponential filter uses a shared grid per attribute across all eligible meshes. The largest measured per-component differences were 0.00000191 metres for position, 0.00000191 in texture coordinates and 0.00003052 for normals. Face and helmet attributes keep the original precision, including the summoning relic match. The packer retains smaller source files such as Aldric’s existing Meshopt export.
+
+### Checking a release
+
+Run `npm run build`, then `node scripts/check-knight-delivery.mjs`. It checks every published GLB against the source, including attribute errors, rigs, clips, triangle winding, both detail levels and the worker manifest. Run `$env:OATHBOUND_BUILT='1'` in a fresh PowerShell session and then `node_modules/.bin/vitest.cmd run tests/models.test.ts` to exercise the exported models in the game loader. Use `node scripts/check-art-cache.mjs` to interrupt Gareth’s transfer and check recovery, corrupt data and repeat entry.
+
+A local Edge rehearsal delayed just Gareth’s model by one second per decimal MB. Two source runs reached the fully visible actor at 10.43 and 10.25 seconds. The two delivered runs took 7.33 and 7.29 seconds. Other resources used the local server. These four samples include browser work and concurrent tests. They do not predict a production network or physical phone. The painted portrait stays interactive. A failed transfer or lost WebGL context offers **Retry 3D** without discarding the decision.

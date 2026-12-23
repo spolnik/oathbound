@@ -18,7 +18,7 @@ await Promise.all([
 const ext = "EXT_meshopt_compression";
 const align = (n) => Math.ceil(n / 4) * 4;
 
-function unpack(view, bin) {
+export function unpack(view, bin) {
   const e = view.extensions?.[ext];
   if (!e)
     return bin.subarray(
@@ -38,7 +38,7 @@ function unpack(view, bin) {
   return bytes;
 }
 
-export function pack(doc, bin) {
+export function pack(doc, bin, replacements = new Map()) {
   const chunks = [];
   let length = 0,
     virtual = 0;
@@ -51,7 +51,8 @@ export function pack(doc, bin) {
   const accessors = new Map(doc.accessors.map((a) => [a.bufferView, a]));
   doc.bufferViews.forEach((v, i) => {
     const a = accessors.get(i);
-    const old = v.extensions?.[ext];
+    const replacement = replacements.get(i);
+    const old = !replacement && v.extensions?.[ext];
     if (!old && (!v.target || !a)) {
       v.byteOffset = add(unpack(v, bin));
       return;
@@ -61,7 +62,7 @@ export function pack(doc, bin) {
       const mode = v.target === 34963 ? "TRIANGLES" : "ATTRIBUTES";
       const stride = v.byteLength / a.count;
       const bytes = MeshoptEncoder.encodeGltfBuffer(
-        unpack(v, bin),
+        replacement?.bytes ?? unpack(v, bin),
         a.count,
         stride,
         mode,
@@ -74,6 +75,7 @@ export function pack(doc, bin) {
           byteStride: stride,
           count: a.count,
           mode,
+          ...(replacement && { filter: replacement.filter }),
         },
       };
     } else {
@@ -110,7 +112,7 @@ function indices(data, width) {
 }
 
 // Meshopt may rotate the three corners of a triangle, preserving winding.
-function verify(original, encoded) {
+export function verify(original, encoded) {
   const { doc, bin } = readGLB(encoded);
   original.forEach((raw, i) => {
     const view = doc.bufferViews[i],
@@ -128,10 +130,7 @@ function verify(original, encoded) {
   });
 }
 
-function build(id) {
-  const file = "public/knights/" + id + ".glb";
-  const source = readFileSync(file);
-  const { doc: d, bin } = readGLB(source);
+export function boardGeometry(d, bin) {
   const primitives = d.meshes.flatMap((m) => m.primitives);
   const packed = primitives.some((p) => p.extras?.boardIndex !== undefined);
   // Only reduce the four-link cape. Expand Blender's sparse joint slots
@@ -153,7 +152,6 @@ function build(id) {
         d.accessors[p.indices].count >= 9000,
     )
   ) {
-    console.log("Already packed", id);
     return;
   }
   const raw = d.bufferViews.map((v) => unpack(v, bin));
@@ -207,7 +205,7 @@ function build(id) {
       continue;
     if (
       !cape &&
-      !/^(Tresses|Pelt|Complexion|Brocade|Gold|Brass|Onyx|DrakeRuby|DrakeScute|WyrmCrest)/.test(
+      !/^(Tresses|Pelt|Complexion|Brocade|Gold|Brass|Onyx|Iron|Obsidian|Hematite|DrakeRuby|DrakeScute|WyrmCrest)/.test(
         name,
       )
     )
@@ -267,8 +265,20 @@ function build(id) {
     });
     after += reduced.length - base.length;
   }
-  assert(after < before);
-  const encoded = pack(d, Buffer.concat(chunks));
+  assert(after < before, "Missing board geometry");
+  return { raw, data: Buffer.concat(chunks), before, after };
+}
+
+function build(id) {
+  const source = readFileSync("public/knights/" + id + ".glb");
+  const { doc: d, bin } = readGLB(source);
+  const prepared = boardGeometry(d, bin);
+  if (!prepared) {
+    console.log("Already packed", id);
+    return;
+  }
+  const { raw, data, before, after } = prepared;
+  const encoded = pack(d, data);
   verify(raw, encoded);
   console.log(
     id,

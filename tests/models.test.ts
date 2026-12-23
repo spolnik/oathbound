@@ -47,9 +47,12 @@ import {
   realmUnits,
 } from "../src/game";
 
+// Run OATHBOUND_BUILT=1 after vite build to exercise the exact published files.
+const built = process.env.OATHBOUND_BUILT === "1";
+const modelRoot = built ? "../dist/" : "../public/";
 async function scene(path: string, board = false) {
   const bytes = await readFile(
-    new URL("../public/" + path + ".glb", import.meta.url),
+    new URL(modelRoot + path + ".glb", import.meta.url),
   );
   // Node has no image decoder. Check the packed PNG here and exercise
   // Three's real image decoding in the gallery browser test.
@@ -65,7 +68,7 @@ async function scene(path: string, board = false) {
           image.uri
             ? Uint8Array.from(
                 await readFile(
-                  new URL("../public/knights/" + image.uri, import.meta.url),
+                  new URL(modelRoot + "knights/" + image.uri, import.meta.url),
                 ),
               ).buffer
             : await parser.getDependency("bufferView", image.bufferView),
@@ -94,7 +97,8 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  for (const id of [0, 1, 2, 3, 12, 13, 14, 16, 56, 58]) {
+  const sourceModels = [0, 1, 2, 3, 12, 13, 14, 16, 56, 58];
+  for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
       b = copySkeleton(original);
@@ -145,7 +149,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     }
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
-    if (id !== 16)
+    if (id !== 16 && sourceModels.includes(id))
       expect(capeSavings).toBeGreaterThan(id === 13 ? 11000 : 14000);
     expect(control.update(115, 0, 0)).toBe("board");
     expect(control.update(130, 0, 0)).toBe("full");
@@ -161,7 +165,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     control.dispose();
     for (const [i, m] of second.entries()) expect(m.geometry).toBe(full[i]);
   }
-});
+}, 30000);
 test("all combatants have finite rest poses at game scale", async () => {
   for (const id of names.keys()) {
     const model = await scene("knights/" + id);

@@ -387,3 +387,18 @@
 .oakRelic .relicScene span {
   display: inline;
 }
+
+.oakStage .councilRetry {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  background: #101923ed;
+  color: #ffdf9a;
+  border-color: #b49763;
+}

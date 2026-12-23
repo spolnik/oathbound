@@ -265,3 +265,9 @@ Run Blender in background mode with factory settings and `--python-exit-code 1 -
 All 15 pivots on each character match the original exports. Sleeve widths and the belt and knee weights follow the baked proportions. Check the raised brass sun and iron edge moving together on the Skulker’s cape. His four scarf folds sit on the spine. From below and both profiles, check his ears, chin clearance and bowstring. In the draw the shelf, draw length and shaft scale with the body. The lead knee should bend once, with the boot nearly level when the arrow leaves. Compare Rowan and Outlaw with the same test. The gloves have a fixed finger pose.
 
 On Vorga, compare the amethyst circlet, earrings and swept hair from all five sheets. Check the tip of the sword at the damage frame for each skill, including Spite guard, and the sun shield on both sides. A second salute previously lifted the sword above the target. During a block the front of the shield must intercept five rays from throat to lower ribs.
+
+### Full roster delivery review
+
+All 68 [packed game models](visual-quality.md#roster-delivery) loaded in the gallery turntable. Each export produced body, intermediate-angle, head, level and close sheets. An automated comparison with the same camera on the source GLBs covered 340 sheet pairs. The highest sheet-wide mean absolute RGB difference was 0.69 on the 0–255 scale, on Edric’s intermediate angles. The sheets include the background and JPEG compression. A sheet average can hide a small local defect.
+
+Visually checked Gareth’s grip and fur from the front and back, Isolde’s jaw, Edric’s crown, Durgrim’s mantle, Zephyra’s winged helm and the Magma Titan’s hammer. Retain the full-precision face and helm exceptions. The initial rounded export broke cheek UV symmetry and the exact vertex match between Seraph’s visor and the summon relic. Both checks pass on the delivered files. These are delivery changes and leave the existing likeness ratings in place.

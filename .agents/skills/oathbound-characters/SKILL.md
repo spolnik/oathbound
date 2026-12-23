@@ -41,6 +41,8 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 
 After regenerating IDs 0, 1, 2, 3, 12, 13, 14, 16, 56 or 58, pass just the regenerated IDs to both packing scripts before the turntable. For the Raider, run `node scripts/board-models.mjs --write 13` then `node scripts/board-textures.mjs --write 13`. This packs the full model with a board triangle list. Keep the KTX2 textures and PNG fallbacks with the GLB. Register new humanoid action sets in `BODY_ACTIONS` in `art/knights.py`. For Bog Skulker and Vorga, run Blender with `art/realms.py` once per ID to save an individual editable scene. See [Cinderclan guards](../../../docs/model-review.md#cinderclan-guards) for scarf, string and grip checks. See [Rowan’s textures](../../../docs/model-review.md#rowans-compressed-textures) and [Ashwing’s overhead models](../../../docs/model-review.md#ashwings-overhead-models) for checks at both camera scales.
 
+All 68 IDs get Meshopt and overhead geometry in local play and in the production build. The delivered versions are derived files. Keep the original Blender and texture passes above. After a rebuild run `node scripts/check-knight-delivery.mjs` and the [built-file model tests](../../../docs/visual-quality.md#checking-a-release). Inspect material names on new units. The close camera needs the untouched face layout, and Seraph's helmet needs to match the summon relic. Confirm an actual reduction on the overhead camera before adding any new material to the simplification list.
+
 The generators write public/knights/{id}.glb and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
 
 ## Verify the exported game assets
