@@ -568,6 +568,21 @@ node scripts/profile-valley.mjs Balanced 1536 900 --epic --travel
 node scripts/profile-valley.mjs Balanced 1536 900 --town
 ```
 
+### Living coastlines
+
+The playable grid stops half a cell beyond each outer centre. Streamed sea panels meet that boundary at both terrain detail levels. A river keeps its level as it flows into the surf. Frosthaven has ice shelves, Emberfen has glowing rock and the six campaigns each have their own coastal palette. The mist uses a repeating field in the grain texture’s alpha channel. Dark tiles use a neutral silhouette derived from the map seed. Sea panels and unscouted land are excluded from picking.
+
+Seven focused checks in `tests/valleyCoast.test.ts` cover the three map sizes, the mouths of all six rivers, joins, navigation and disposal. Separate desktop Edge views checked corners, fog, multiple levels of detail and motion. The western sea changed between samples while playing, stopped with the pause overlay, resumed on dismissal and remained still with reduced motion.
+
+Local Balanced Edge at 1536 × 900, same method as [the entry trial](#valley-entry-and-camera-travel). Three launches per case. The new scenery has a cost. These runs include first use of shaders and terrain generation and do not isolate either cost.
+
+| Opening | Earlier median in ms | With coast in ms | Settled draws | Settled triangles |
+| --- | ---: | --- | ---: | ---: |
+| Epic · Irongate | 456 | 519, 573, 525 | 191 | 717,234 |
+| Grand · Gatehouse | 336 | 417, 466, 403 | 186 | 718,604 |
+
+The Epic opening is inland. Grand added three draws and 23,808 triangles. Four Epic camera tours recorded p95 frame submission intervals of 48, 42, 42 and 46 ms, with a worst interval of 117 ms. All four detached contexts closed with zero tracked GL objects remaining. Heap after forced collection went from 46.6 to 48.7 MiB and the listener count stayed at 847. Longer sessions and physical devices still need checking.
+
 ### Drake flight
 
 Open [Scorching gale](http://localhost:5181/scripts/courtyard.html?dragon), [Black Ashwing](http://localhost:5181/scripts/courtyard.html?obsidian) or [Acid spray](http://localhost:5181/scripts/courtyard.html?mage) on the development server. Drag the attack clock in both directions. Check the thumb hooks, tongue, bend of the trailing tail, timing of the hind legs and the other wyvern at rest. In [the vault](http://localhost:5180/#ashwing), compare both cameras and check that the breath follows the moving jaw.

@@ -17,6 +17,14 @@ import {
   countryside,
   cropland,
 } from "./countryside";
+import {
+  fogRidge,
+  joinEdge,
+  mistField,
+  veilShader,
+  riverShader,
+  outerSea,
+} from "./valleyCoast";
 import { home } from "./realms";
 import { disposeScene } from "../arena/forge";
 
@@ -279,11 +287,12 @@ export function pieces(
 function grainTexture() {
   const size = 256,
     data = new Uint8Array(size * size * 4),
-    r = randomFor(78);
+    r = randomFor(78),
+    cloud = mistField();
   for (let i = 0; i < size * size; i++) {
     const v = r() ** 2;
     const shade = 140 + 90 * r() + 25 * Math.sin((i / size) * 6.28 * 6) * v;
-    data.set([shade, shade, shade * 0.94, 255], i * 4);
+    data.set([shade, shade, shade * 0.94, cloud[i]], i * 4);
   }
   const t = new T.DataTexture(data, size, size);
   t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -302,6 +311,7 @@ function hills(
   grain: T.Texture,
   daylight: { value: number },
   stream: ReturnType<typeof valleyBatches>,
+  unseen = false,
 ) {
   const { b, seed } = v;
   const group = new T.Group();
@@ -310,9 +320,16 @@ function hills(
       b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
     burnt = b.chapter === 5;
   const { place, finish } = pieces(group, daylight, grain, stream);
-  const steps = detail ? 8 : 4;
-  const n = range * steps;
-  const geo = new T.PlaneGeometry(range, range, n, n);
+  const steps = unseen ? 2 : detail ? 8 : 4;
+  // Finish the final tile at the playable half-cell instead of extending
+  // a partial tile several cells into the sea.
+  const west = x0 === 0 ? -0.5 : x0,
+    north = z0 === 0 ? -0.5 : z0;
+  const width = Math.min(x0 + range, b.cols - 0.5) - west;
+  const depth = Math.min(z0 + range, b.rows - 0.5) - north;
+  const nx = width * steps,
+    nz = depth * steps;
+  const geo = new T.PlaneGeometry(width, depth, nx, nz);
   const pos = geo.attributes.position,
     uv = geo.attributes.uv;
   const colours = new Float32Array(pos.count * 3);
@@ -338,19 +355,21 @@ function hills(
     r = randomFor(seed + x0 * 31 + z0 * 933);
   const readVertex = v.terrainSampler();
   let wet = false;
-  for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= n; i++) {
-      const x = x0 + i / steps,
-        z = z0 + j / steps,
-        k = i + j * (n + 1);
+  for (let j = 0; j <= nz; j++)
+    for (let i = 0; i <= nx; i++) {
+      const x = west + i / steps,
+        z = north + j / steps,
+        k = i + j * (nx + 1);
       const {
         light: a,
-        ground: g,
+        ground: base,
         river,
         track,
         harvest,
         shelter,
       } = readVertex(x, z);
+      const ridge = fogRidge(v, x, z, a);
+      const g = base + ridge;
       const wobble = Math.sin(47 * x + 77 * z) * Math.cos(22 * x - 32 * z);
       const y = g + Math.max(0, g - 0.49) * 0.16 * wobble;
       pos.setXYZ(k, x, y + river, z);
@@ -365,7 +384,10 @@ function hills(
       c.lerp(mud, clamp((0.14 - y) * 6))
         .lerp(crag, clamp((g - 0.52) * 1.8))
         .lerp(high, clamp((g - 1.6) * 1.7 + wobble * 0.32));
-      country[2 * k] = harvest * (1 - smooth(clamp(track * 2.7)));
+      country[2 * k] =
+        a < 0.44
+          ? -smooth(1 - a / 0.44)
+          : harvest * (1 - smooth(clamp(track * 2.7)));
       country[2 * k + 1] = g;
       const rut = track + wobble * 0.047;
       c.lerp(mud, smooth(clamp((rut - 0.41) * 4))).lerp(
@@ -382,8 +404,15 @@ function hills(
       c.g *= 1 - shelter * 0.9;
       c.b *= 1 - shelter * 0.58;
       c.lerp(dark, 1 - smooth(a));
+      if (ridge > 0) c.lerp(crag, 0.11 * clamp(ridge));
       c.toArray(colours, k * 3);
     }
+  if (steps > 2) {
+    joinEdge(pos, 0, 1, nx, steps / 2);
+    joinEdge(pos, (nx + 1) * nz, 1, nx, steps / 2);
+    joinEdge(pos, 0, nx + 1, nz, steps / 2);
+    joinEdge(pos, nx, nx + 1, nz, steps / 2);
+  }
   geo.setAttribute("countryData", new T.BufferAttribute(country, 2));
   geo.setAttribute("color", new T.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
@@ -405,11 +434,13 @@ function hills(
         "#include <begin_vertex>\ncountry=countryData;",
       );
     shader.fragmentShader =
+      veilShader +
       "uniform float daylight, winter; varying vec2 country;\n" +
       shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <map_fragment>",
+        `
        vec2 q=vMapUv;
        vec3 t=texture2D(map,q).rgb;
        float tufts=texture2D(map,q*.28).r;
@@ -420,7 +451,13 @@ function hills(
        diffuseColor.rgb*=t*(.53+tufts*.65)*sky;
        ${cropland}
      `,
-    );
+      )
+      .replace(
+        "#include <tonemapping_fragment>",
+        `#include <tonemapping_fragment>
+     if(country.x<0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,mistBank(map,land,daylight),-.91*country.x);
+    `,
+      );
   };
   earth.receiveShadow = true;
   group.add(earth);
@@ -698,13 +735,18 @@ function hills(
     }
   finish();
   if (wet) {
-    const stream = new T.PlaneGeometry(range, range, range * 3, range * 8);
+    const stream = new T.PlaneGeometry(
+      width,
+      depth,
+      Math.ceil(width * 3),
+      depth * 8,
+    );
     const points = stream.attributes.position;
     const foam = new Float32Array(points.count),
       clarity = new Float32Array(points.count);
     for (let i = 0; i < points.count; i++) {
-      const x = x0 + range / 2 + points.getX(i),
-        z = z0 + range / 2 - points.getY(i);
+      const x = west + width / 2 + points.getX(i),
+        z = north + depth / 2 - points.getY(i);
       points.setZ(i, v.river(x, z));
       clarity[i] = v.light(x, z);
       for (const row of b.crossings)
@@ -723,43 +765,30 @@ function hills(
        varying vec3 p;attribute float foam;varying float falls;attribute float clarity;varying float sight;
        void main(){sight=clarity;falls=foam;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: `
+       ${veilShader}
        uniform float time,night;
        uniform sampler2D grain;
        varying float falls,sight;
        varying vec3 p;
-       float ripple(vec2 uv){
-        return texture2D(grain,uv).r;
-       }
+       ${riverShader}
        void main(){
-       vec2 flow=p.xz*vec2(.047,.079)-vec2(.003,.051)*time;
-       float eddy=sin(4.5*p.x+sin(p.z*3.1+time*.86))*.003;
-       float r=ripple(flow+eddy);
-       float foam=ripple(flow*2.7+vec2(.01*r,time*.033));
-       float wave=sin(p.z*11.+p.x*1.5+5.*r-time*4.);
-       float n=.70*r+.3*foam+.033*wave;
-       float sun=smoothstep(.839,.98,n);
-       vec3 c=mix(vec3(.008,.064,.092),vec3(.036,.246,.254),smoothstep(.51,.91,n));
-       c+=vec3(.54,.65,.58)*sun;
-       float streak=ripple(vec2(p.x*.095,p.z*.014-time*.07));
-       float plume=clamp((foam-.52)*2.1+(streak-.7)*2.+.14*wave,0.,1.);
-       c=mix(c,vec3(.70,.83,.80),falls*(.25+.71*plume));
-       c=mix(c,c*vec3(.29,.46,.74)+vec3(.26,.41,.62)*sun,night);
-       c=mix(vec3(.011,.022,.043),c,sight);
+       vec3 c=riverColour(falls,sight);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
        }`,
       }),
     );
     water.rotation.x = -Math.PI / 2;
-    water.position.set(x0 + range / 2, -0.035, z0 + range / 2);
+    water.position.set(west + width / 2, -0.035, north + depth / 2);
     group.add(water);
   }
-  return { group, earth };
+  return { group, earth, unseen };
 }
 export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   const grain = grainTexture();
   const batches = valleyBatches(scene);
   const daylight = { value: 0 };
+  const sea = outerSea(scene, v, grain, daylight, night);
   const tiles = new Map<string, ReturnType<typeof hills>>();
   const { b } = v;
   const known = new Set<number>();
@@ -783,27 +812,49 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
     tiles.delete(key);
   }
   function view(x: number, z: number, radius: number) {
+    sea.view(x, z, radius);
     const keys = new Set<string>();
-    for (const at of known) {
-      const x0 = (at % 100) * range,
-        z0 = Math.floor(at / 100) * range;
-      const d = Math.hypot(x0 + range / 2 - x, z0 + range / 2 - z);
-      if (d > radius + range) continue;
-      const near = d < 19 && radius < 45;
-      const key = at + ":" + near;
-      keys.add(key);
-      if (!tiles.has(key)) {
-        const tile = hills(v, x0, z0, near, grain, daylight, batches);
-        tiles.set(key, tile);
-        scene.add(tile.group);
-        tile.group.children.forEach((t) => {
-          if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial) {
-            t.material.uniforms.night = { value: night };
-            water.add(t.material);
-          }
-        });
+    const minX = Math.max(0, Math.floor((x - radius - range) / range));
+    const minZ = Math.max(0, Math.floor((z - radius - range) / range));
+    for (
+      let row = minZ;
+      row * range < Math.min(b.rows, z + radius + range);
+      row++
+    )
+      for (
+        let col = minX;
+        col * range < Math.min(b.cols, x + radius + range);
+        col++
+      ) {
+        const at = col + row * 100,
+          x0 = col * range,
+          z0 = row * range;
+        const d = Math.hypot(x0 + range / 2 - x, z0 + range / 2 - z);
+        if (d > radius + range) continue;
+        const near = known.has(at) && d < 19 && radius < 45;
+        const key = at + ":" + near;
+        keys.add(key);
+        if (!tiles.has(key)) {
+          const tile = hills(
+            v,
+            x0,
+            z0,
+            near,
+            grain,
+            daylight,
+            batches,
+            !known.has(at),
+          );
+          tiles.set(key, tile);
+          scene.add(tile.group);
+          tile.group.children.forEach((t) => {
+            if (t instanceof T.Mesh && t.material instanceof T.ShaderMaterial) {
+              t.material.uniforms.night = { value: night };
+              water.add(t.material);
+            }
+          });
+        }
       }
-    }
     for (const key of tiles.keys()) if (!keys.has(key)) drop(key);
   }
   return {
@@ -814,9 +865,11 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
       batches.turn(t);
       water.forEach((m) => (m.uniforms.time.value = t));
     },
-    targets: () => [...tiles.values()].map((t) => t.earth),
+    targets: () =>
+      [...tiles.values()].filter((t) => !t.unseen).map((t) => t.earth),
     dispose() {
       for (const key of tiles.keys()) drop(key);
+      sea.dispose();
       batches.dispose();
       grain.dispose();
     },
