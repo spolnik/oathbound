@@ -19,6 +19,10 @@ root = Path(__file__).resolve().parents[1]
 (root / "public/knights").mkdir(exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+sys.path.insert(0, str(root / "art"))
+import flight_rig
+
+fans = {}
 random = Random(311)
 wyvern = "--wyvern" in sys.argv
 
@@ -249,7 +253,7 @@ def membrane():
         rgb[:, :, 1] += 0.12 * light**2
     rgba = np.ones((768, 512, 4), dtype=np.float32)
     rgba[:, :, :3] = np.clip(rgb, 0, 1)
-    image = bpy.data.images.new(wing.name, width=512, height=768, alpha=False)
+    image = bpy.data.images.new("VenomWing" if wyvern else wing.name, width=512, height=768, alpha=False)
     image.pixels.foreach_set(rgba[::-1].copy().ravel())
     image.update()
     image.pack()
@@ -435,12 +439,11 @@ def plated(b, path, bands, count, depth=0.016, belly=False):
         return radial(i).lerp(radial(i + 1), k - i)
 
     if b == tail:
-        # Each overlapping shell belongs to one vertebra. Duplicate the
-        # edge of the hide inside the joint to leave no open ends on bends.
-        for i, segment in enumerate(vertebrae):
-            start = max(0, i * 3 - 1)
-            end = (i + 1) * 3 + 2
-            tube(segment, hide, *sections[start:end], n=14)
+        # One continuous skinned belly. Keep the original sequence of
+        # material samples for the plates, face and other limbs.
+        tube(tail, hide, *sections, n=14)
+        for _ in vertebrae[1:]:
+            random.choice(patches[hide])
     else:
         tube(b, hide, *sections, n=18)
     step = 2 * pi / count
@@ -1386,6 +1389,9 @@ for s in (-1, 1):
         bow = V((s * (0.12 - 0.021 * j), 0.135 - 0.05 * j, -0.079))
         return hub.lerp(V((s * x, y, z)), f) + bow * sin(f * pi)
 
+    fans[wrist.name] = [
+        [blender(rib(j, k / 24) - hub) for k in range(25)] for j in range(len(tips))
+    ]
     for j in range(len(tips)):
         major = j == 0 or j == len(tips) - 1
         tube(
@@ -1598,14 +1604,17 @@ for (b, m), (vertices, faces, coords) in parts.items():
             p.z = h * cos(a) + x * sin(a)
             p.y += 0.21 * a
 print("Ashwing", triangles, "triangles")
+rig, unwind = flight_rig.bind(base, origins, vertebrae, fans, hide, wyvern)
+path = root / ("public/knights/64.glb" if wyvern else "public/knights/16.glb")
 bpy.ops.export_scene.gltf(
-    filepath=str(
-        root / ("public/knights/64.glb" if wyvern else "public/knights/16.glb")
-    ),
+    filepath=str(path),
+    export_animation_mode="NLA_TRACKS",
+    export_optimize_animation_keep_anim_armature=False,
     export_format="GLB",
     export_extras=True,
     export_morph_normal=True,
 )
+flight_rig.attach(path, unwind)
 painting = bpy.data.images.load(
     str(root / ("public/wyvern.webp" if wyvern else "public/ashwing-gallery.png"))
 )
@@ -1659,7 +1668,7 @@ for pos, color, w in [
     light.data.size = 2
     aim(light, (0, 1, 0))
 # Simulate the bounce of the glowing lining onto the teeth and snout.
-jaw.rotation_euler.x = 0.046
+rig.pose.bones["GripL"].rotation_quaternion = Quaternion((1, 0, 0), 0.046)
 bpy.ops.object.light_add(type="POINT", location=blender((0, 1.666, 0.976)))
 throat = bpy.context.object
 throat.data.color = (1, 0.14, 0.024)
@@ -1679,6 +1688,8 @@ for name, size, pos, target, span in [
     cam.data.ortho_scale = span
     scene.render.resolution_x = scene.render.resolution_y = size
     scene.render.filepath = str(root / "public" / (name + ".webp"))
+    if "--rig-only" in sys.argv:
+        continue
     bpy.ops.render.render(write_still=True)
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(root / ".cache" / (name + ".png"))

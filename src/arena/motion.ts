@@ -154,14 +154,19 @@ export function perform(
   const sweep = arc(p, 0.08, 0.92) * intensity;
   if (style === "roar") {
     if (id === wyvern) {
-      k.head.rotation.z += 0.28 * (load - settle);
+      if (!("drake" in k && k.drake?.roar))
+        k.head.rotation.z += 0.28 * (load - settle);
       k.cape.rotation.y += 0.085 * (load - hit);
       k.hips.position.y += 0.46 * sweep;
     }
-    k.head.rotation.x += (id === wyvern ? 0.095 : 0.24) * hit - 0.34 * load;
-    k.head.rotation.y += 0.21 * (settle - load);
-    k.body.rotation.x -= 0.15 * load;
-    k.arms[1].hand.rotation.x += 0.18 * sweep;
+    if ("drake" in k && k.drake?.roar) {
+      k.drake.roar(p, Math.min(1, intensity));
+    } else {
+      k.head.rotation.x += (id === wyvern ? 0.095 : 0.24) * hit - 0.34 * load;
+      k.head.rotation.y += 0.21 * (settle - load);
+      k.body.rotation.x -= 0.15 * load;
+      k.arms[1].hand.rotation.x += 0.18 * sweep;
+    }
     k.arms.forEach(
       ({ arm }, i) => (arm.rotation.z += (i ? 1 : -1) * 0.153 * (load - hit)),
     );

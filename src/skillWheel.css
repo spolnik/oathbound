@@ -274,8 +274,15 @@
   position: relative;
   z-index: 3;
 }
+/* Two lines must occupy the same space as a single cast medal. Otherwise
+   the canvas resizes and the camera jumps on the very next status tick. */
 .theater:not(.manual) .castLine {
   min-height: 48px;
+}
+.theater:not(.manual) .castLine h2 {
+  font-size: clamp(16px, 1.7vw, 21px);
+  line-height: 24px;
+  text-wrap: balance;
 }
 .castLine {
   display: flex;

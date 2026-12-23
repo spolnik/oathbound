@@ -270,37 +270,46 @@ test("Mage battle at 4× keeps the party steady through consecutive damage ticks
   );
   const readout = await page.evaluate(
     () =>
-      new Promise<{ count: number; worst: number }>((resolve) => {
-        let count = 0,
-          worst = 0,
-          last = "",
-          previous: number[] = [];
-        const until = performance.now() + 22000;
-        const poll = () => {
-          const arena = document.querySelector<HTMLElement>(".arena");
-          const tick = arena?.dataset.tick;
-          const label = arena?.querySelector(".log h2")?.textContent ?? "";
-          if ((tick === "burn" || tick === "poison") && arena) {
-            const xs = Array.from(
-              arena.querySelectorAll<HTMLElement>(".unitHud.ally"),
-            ).map((e) => new DOMMatrix(e.style.transform).m41);
-            if (label === last) {
-              count++;
-              xs.forEach((v, i) => {
-                worst = Math.max(worst, Math.abs(v - previous[i]));
-              });
-            }
-            last = label;
-            previous = xs;
-          } else last = "";
-          if (count >= 12 || !arena || performance.now() >= until)
-            resolve({ count, worst });
-          else requestAnimationFrame(poll);
-        };
-        poll();
-      }),
+      new Promise<{ count: number; worst: number; resize: number }>(
+        (resolve) => {
+          let resize = 0,
+            priorHeight = 0;
+          let count = 0,
+            worst = 0,
+            last = "",
+            previous: number[] = [];
+          const until = performance.now() + 22000;
+          const poll = () => {
+            const arena = document.querySelector<HTMLElement>(".arena");
+            const tick = arena?.dataset.tick;
+            const height = arena?.querySelector("canvas")?.clientHeight ?? 0;
+            if (height && priorHeight && (tick === "burn" || tick === "poison"))
+              resize = Math.max(resize, Math.abs(height - priorHeight));
+            priorHeight = height;
+            const label = arena?.querySelector(".log h2")?.textContent ?? "";
+            if ((tick === "burn" || tick === "poison") && arena) {
+              const xs = Array.from(
+                arena.querySelectorAll<HTMLElement>(".unitHud.ally"),
+              ).map((e) => new DOMMatrix(e.style.transform).m41);
+              if (label === last) {
+                count++;
+                xs.forEach((v, i) => {
+                  worst = Math.max(worst, Math.abs(v - previous[i]));
+                });
+              }
+              last = label;
+              previous = xs;
+            } else last = "";
+            if (count >= 12 || !arena || performance.now() >= until)
+              resolve({ count, worst, resize });
+            else requestAnimationFrame(poll);
+          };
+          poll();
+        },
+      ),
   );
   expect(readout.count).toBeGreaterThan(0);
+  expect(readout.resize).toBe(0);
   expect(readout.worst).toBeLessThanOrEqual(2);
 });
 
@@ -348,4 +357,48 @@ test("Black Ashwing uses WebGPU through the trail, gates and obsidian lair on a 
     timeout: 55000,
   });
   expect(errors).toEqual([]);
+});
+
+test.describe("Vesperwing membranes", () => {
+  test.use({ serviceWorkers: "block" });
+  for (const damaged of [false, true])
+    test(
+      damaged
+        ? "the pair shares a PNG fallback"
+        : "the pair shares its wing texture",
+      async ({ page }) => {
+        const requests: string[] = [];
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        page.on("request", (r) => {
+          const file = new URL(r.url()).pathname.split("/").at(-1)!;
+          if (/^(VenomWing|WyrmWing)\./.test(file)) requests.push(file);
+        });
+        if (damaged)
+          await page.route("**/VenomWing.ktx2", (r) =>
+            r.fulfill({ body: "truncated" }),
+          );
+        await profile(page, 0, 9);
+        const compressed = await page.evaluate(
+          () =>
+            !!document
+              .createElement("canvas")
+              .getContext("webgl2")
+              ?.getExtension("EXT_texture_compression_bptc"),
+        );
+        await page.getByRole("button", { name: "Tower", exact: true }).click();
+        await page.getByRole("button", { name: "Begin battle" }).click();
+        await expect(page.locator(".arena canvas")).toHaveAttribute(
+          "data-arena",
+          "tower",
+          { timeout: 15000 },
+        );
+        await expect(page.locator(".unitHud")).toHaveCount(7);
+        expect(requests).toEqual([
+          ...(compressed ? ["VenomWing.ktx2"] : []),
+          ...(!compressed || damaged ? ["VenomWing.png"] : []),
+        ]);
+        expect(errors).toEqual([]);
+      },
+    );
 });

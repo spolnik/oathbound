@@ -543,3 +543,20 @@ Local Edge, Balanced graphics, 1536 × 900. Open the painted map, switch to 3D, 
 The first unbatched Epic pass reached 319 draws. After grouping scenery, the last 20 settled frames averaged 33.36 ms across both maps, close to the map’s idle frame limit. Initial earlier entry samples were 963 ms and 832 ms respectively. Entry appears slower and needs profiling. Buffer allocation requests through first view went from 12.92 to 13.20 MB on Epic and from 10.91 to 11.14 MB on Grand. These counts exclude textures and browser overhead. They do not measure retained memory or mobile performance.
 
 Checked label-free views of all six openings and the North Crossing. Desktop and narrow browser scenarios toggled labels and captured the gold mine. The automated checks also cover unseen village borders, repeat tile visits, windmill phase, disposal and preservation of terrain IDs and movement costs across map sizes. Next, measure cold entry, long pans, repeated transitions and memory on physical devices.
+
+### Drake flight
+
+Open [Scorching gale](http://localhost:5181/scripts/courtyard.html?dragon), [Black Ashwing](http://localhost:5181/scripts/courtyard.html?obsidian) or [Acid spray](http://localhost:5181/scripts/courtyard.html?mage) on the development server. Drag the attack clock in both directions. Check the thumb hooks, tongue, bend of the trailing tail, timing of the hind legs and the other wyvern at rest. In [the vault](http://localhost:5180/#ashwing), compare both cameras and check that the breath follows the moving jaw.
+
+The Blender source is `art/ashwing.py` with `art/flight_rig.py`. Each creature has one skeleton, seven rays per wing, a continuous belly over ten tail bones, rigid plates and a separate jaw. Ashwing has 39 bones including front claws. Vesperwing has 37. The Roost, Tuck, Wingbeat and Brake actions share a clock with FurnaceRoar or VenomSnap. Procedural aiming, lift, bank, tail extension and the Downstroke shape still work alongside the clips. A creature shares its bone matrices across its own skins. Two wyverns never share the pose.
+
+| Delivered model | Meshes before → after | GLB bytes before → after | Full → board triangles |
+| --- | ---: | ---: | ---: |
+| Ashwing and Black Ashwing | 109 → 73 | 4,093,644 → 4,426,252 | 199,070 → 177,172 |
+| Vesperwing | 112 → 69 | 4,482,412 → 4,212,648 | 192,904 → 168,259 |
+
+The two GLBs together grew by 62,844 bytes. Vesperwing now also loads a separate 524,720-byte BC7 membrane or 564,999-byte PNG on a cold visit. Both wyverns use one request. A corrupted compressed response retries as PNG. Ashwing already used its own external membrane. The build audit found 15 of 68 characters with authored skeletons, 109 clips and 16 BC7 maps across 15 characters. Mesh counts are asset measurements, not frame-rate estimates.
+
+The Gallery turntables cover both profiles, the nape, eye-level views, the full figures and the rear edge of each membrane. The side view still foreshortens the far wing and the static camera can crop the tail tip at the edge of a bank. Use the action camera for the widest pass. The original illustrations, combat timing, target selection and damage rules are unchanged.
+
+For both IDs run Blender 5.3 with the commands in the character skill, then `node scripts/board-models.mjs --write 16 64` and `node scripts/board-textures.mjs --write 16 64`. Check the editable scenes before copying from `.cache` into `art`. The external texture pass remaps both sparse index and value views when removing a PNG. Verify with `node scripts/turntable.mjs 16 64`, the built-model tests, `node scripts/check-knight-delivery.mjs`, and the Tower, courtyard and vault browser scenarios.

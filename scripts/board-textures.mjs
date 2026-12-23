@@ -27,6 +27,7 @@ const maps = new Map([
   [54, ["BrocadeVorn"]],
   [56, ["BrocadeBogSkulker"]],
   [58, ["BrocadeVorga"]],
+  [64, ["VenomWing"]],
 ]);
 export function bake(id) {
   const dir = "public/knights",
@@ -120,7 +121,12 @@ export function bake(id) {
       links.set(i, links.size);
       return true;
     });
-    for (const entry of [...d.accessors, ...d.images]) {
+    // Sparse morphs can follow the texture in the same binary. Rebase
+    // both halves of each target even when it has no base buffer view.
+    const sparse = d.accessors.flatMap(({ sparse }) =>
+      sparse ? [sparse.indices, sparse.values] : [],
+    );
+    for (const entry of [...d.accessors, ...d.images, ...sparse]) {
       if (entry.bufferView === undefined) continue;
       assert(links.has(entry.bufferView));
       entry.bufferView = links.get(entry.bufferView);

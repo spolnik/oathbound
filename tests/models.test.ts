@@ -29,6 +29,7 @@ import { perform, motions, contactPhase, castPhase } from "../src/arena/motion";
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import {
   animateRecruit,
+  cloneCompanyModel,
   twoHandedAxe,
   posture,
   shieldMotion,
@@ -75,7 +76,9 @@ async function scene(path: string, board = false) {
         );
         expect(data.getUint32(0)).toBe(0x89504e47);
         expect([data.getUint32(16), data.getUint32(20)]).toEqual(
-          image.name?.startsWith("Brocade") || image.name === "WyrmWing"
+          image.name?.startsWith("Brocade") ||
+            image.name === "WyrmWing" ||
+            image.name === "VenomWing"
             ? [512, 768]
             : /^Complexion(Rowan|Isolde)/.test(image.name)
               ? [1024, 1024]
@@ -97,7 +100,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = [0, 1, 2, 3, 10, 12, 13, 14, 15, 16, 38, 54, 56, 58];
+  const sourceModels = [0, 1, 2, 3, 10, 12, 13, 14, 15, 16, 38, 54, 56, 58, 64];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
@@ -149,7 +152,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     }
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
-    if (id !== 16 && sourceModels.includes(id))
+    if (id !== 16 && id !== 64 && sourceModels.includes(id))
       expect(capeSavings).toBeGreaterThan(
         id === 13 || id === 15 ? 11000 : 14000,
       );
@@ -509,7 +512,19 @@ test.each([16, 64])(
     expect(mouth.parent?.userData.rigJoint).toBe("GripL");
     expect(mouth.parent?.parent?.userData.rigJoint).toBe("Head");
     const tail = dragon.getObjectByName("Mantle")!;
-    expect(new Box3().setFromObject(tail).min.y).toBeGreaterThanOrEqual(0);
+    expect(tail).toBeInstanceOf(Bone);
+    const skins: SkinnedMesh[] = [];
+    dragon.traverse((o) => {
+      if (o instanceof SkinnedMesh) skins.push(o);
+    });
+    const tailParts = skins.filter((o) => o.name.startsWith("Caudal"));
+    expect(tailParts.length).toBeGreaterThanOrEqual(4);
+    dragon.updateMatrixWorld(true);
+    for (const piece of tailParts) {
+      const bounds = new Box3().setFromObject(piece, true);
+      expect(bounds.min.y).toBeGreaterThanOrEqual(-1e-6);
+      expect(bounds.isEmpty()).toBe(false);
+    }
     // A glow attached only to the skull separates from the tongue on attack.
     for (const parent of [mouth.parent!, mouth.parent!.parent!]) {
       expect(
@@ -522,11 +537,24 @@ test.each([16, 64])(
     for (const side of ["L", "R"]) {
       const wrist = dragon.getObjectByName("Elbow" + side)!;
       for (const layer of ["DrakeRuby", "WyrmWing"]) {
-        expect(
-          wrist.children.some(
-            (part) => part instanceof Mesh && part.material.name === layer,
-          ),
-        ).toBe(true);
+        const skin = skins.find(
+          (part) =>
+            part.name.startsWith(wrist.name) &&
+            !Array.isArray(part.material) &&
+            part.material.name === layer,
+        )!;
+        expect(skin, layer).toBeDefined();
+        const { skinIndex, skinWeight } = skin.geometry.attributes;
+        const weighted = new Set<Object3D>();
+        for (let i = 0; i < skinIndex.count; i++)
+          for (let j = 0; j < 4; j++)
+            if (skinWeight.getComponent(i, j) > 0)
+              weighted.add(skin.skeleton.bones[skinIndex.getComponent(i, j)]);
+        expect(weighted.has(wrist)).toBe(true);
+        for (let i = 0; i < 7; i++)
+          expect(weighted.has(wrist.getObjectByName("Ray" + side + i)!)).toBe(
+            true,
+          );
       }
     }
     const start = mouth.getWorldPosition(mouth.position.clone());
@@ -1778,6 +1806,48 @@ test("Gallery can restore every original mesh and reapply all ten gear slots wit
 });
 
 test.each([16, 64])(
+  "drake %i reuses one bone palette per instance through a rewound wingbeat",
+  async (id) => {
+    const original = await scene("knights/" + id);
+    const skins = (model: Object3D) => {
+      const palettes = new Set();
+      model.traverse((p) => {
+        if (p instanceof SkinnedMesh) palettes.add(p.skeleton);
+      });
+      expect(palettes.size).toBe(1);
+      return [...palettes][0];
+    };
+    const a = cloneCompanyModel(original),
+      b = cloneCompanyModel(original);
+    expect(skins(a)).not.toBe(skins(b));
+    expect(skins(a)).not.toBe(skins(original));
+    const { rig } = motionRig(a, id);
+    const drake = rig.drake!;
+    expect(drake.rays).toHaveLength(14);
+    for (const name of ["idle", "flap", "brake", "tuck", "roar"] as const)
+      expect(drake[name]).toBeTypeOf("function");
+    const sample = (p: number) => {
+      const height = Math.sin(Math.PI * p) ** 2;
+      animateRecruit(rig, 0, 0, height, 0, 0);
+      perform(rig, id, p, 1, kit(id).at(-1));
+      if (id === 16) flyover(rig, p, height);
+      a.updateMatrixWorld(true);
+      return drake.rays.map((n) => n.quaternion.clone());
+    };
+    const before = sample(0),
+      stroke = sample(0.46);
+    expect(stroke.every((q, i) => q.angleTo(before[i]) > 0.005)).toBe(true);
+    sample(0.91);
+    expect(sample(0.46)).toEqual(stroke);
+    expect(sample(0)).toEqual(before);
+    for (const ray of drake.rays)
+      expect(b.getObjectByName(ray.name)!.quaternion.toArray()).toEqual(
+        original.getObjectByName(ray.name)!.quaternion.toArray(),
+      );
+  },
+);
+
+test.each([16, 64])(
   "drake %i trails a gently bending tail in flight and curls it at rest",
   async (id) => {
     const root = await scene("knights/" + id);
@@ -1787,7 +1857,7 @@ test.each([16, 64])(
     expect(links).toHaveLength(10);
     expect(claws).toHaveLength(id === 16 ? 2 : 0);
     expect(sails.length).toBeGreaterThanOrEqual(8);
-    const second = drakeRig(root.clone());
+    const second = drakeRig(copySkeleton(root));
     for (let i = 0; i < links.length; i++) {
       expect(links[i].name).toBe(i === 0 ? "Mantle" : "Caudal" + i);
       if (i > 0) expect(links[i].parent).toBe(links[i - 1]);

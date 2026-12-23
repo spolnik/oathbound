@@ -1,3 +1,5 @@
+import { posture } from "./posture";
+export { posture };
 import { clone as copySkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { fitPaint, paintLoader, preparePaint } from "./knightPaint";
 import { readBoardDetail } from "./boardDetail";
@@ -328,36 +330,6 @@ export async function prepareKnights(
   return ids.every((id) => id >= names.length || templates.has(id));
 }
 
-// Sample authored rotation offsets against the combat phase. Position, grips
-// and planted feet stay under the tactical movement and IK solvers.
-export function posture(
-  root: T.Object3D,
-  clips: T.AnimationClip[],
-  name: string,
-) {
-  const clip = T.AnimationClip.findByName(clips, name);
-  if (!clip) return;
-  const tracks = clip.tracks.flatMap((track) => {
-    if (!(track instanceof T.QuaternionKeyframeTrack)) return [];
-    const node = root.getObjectByName(track.name.split(".")[0]);
-    if (!node) return [];
-    return [
-      {
-        node,
-        sample: new T.QuaternionLinearInterpolant(track.times, track.values, 4),
-      },
-    ];
-  });
-  const q = new T.Quaternion(),
-    delta = new T.Quaternion();
-  return (phase: number, weight: number) => {
-    if (weight <= 0) return;
-    for (const { node, sample } of tracks) {
-      q.fromArray(sample.evaluate(phase * clip.duration));
-      node.quaternion.multiply(delta.identity().slerp(q, Math.min(1, weight)));
-    }
-  };
-}
 // The combat clock supplies motion weights and phase. No wall-clock drift
 // when pausing, scrubbing a replay or switching to 4x.
 export function mantleMotion(root: T.Object3D, clips: T.AnimationClip[]) {
@@ -437,12 +409,31 @@ function combatMotion(
     : shieldMotion(root, clips);
 }
 
+// SkeletonUtils clones one skeleton per mesh. Consolidate only skins that
+// share the exact bind data and cloned bones inside this one combatant.
+export function cloneCompanyModel(template: T.Object3D) {
+  if (!template.animations.length) return template.clone();
+  const model = copySkeleton(template);
+  const frames = new Map<T.Matrix4[], T.Skeleton>();
+  model.traverse((part) => {
+    if (!(part instanceof T.SkinnedMesh)) return;
+    const { bones, boneInverses } = part.skeleton;
+    const frame = frames.get(boneInverses);
+    if (
+      frame &&
+      frame.bones.length === bones.length &&
+      bones.every((b, i) => frame.bones[i] === b)
+    )
+      part.skeleton = frame;
+    else frames.set(boneInverses, part.skeleton);
+  });
+  return model;
+}
+
 export function recruit(parent: T.Object3D, id: number, compressed = false) {
   const template = templates.get(id);
   if (!template) return;
-  const model = template.animations.length
-    ? copySkeleton(template)
-    : template.clone();
+  const model = cloneCompanyModel(template);
   if (externalPaint.has(template)) fitPaint(model, compressed);
   const root = model.getObjectByName("Root")!;
   const bone = (name: string) => root.getObjectByName(name)!;
@@ -504,14 +495,14 @@ export function recruit(parent: T.Object3D, id: number, compressed = false) {
     role: roles[id],
     head: bone("Head"),
     cape: bone("Mantle"),
-    ...(template.animations.length
+    ...(template.animations.length && !drake(id)
       ? {
           cloth: mantleMotion(root, template.animations),
           ...combatMotion(root, template.animations, roles[id]),
         }
       : {}),
     ...(focus ? { focus } : {}),
-    ...(drake(id) ? { drake: drakeRig(root) } : {}),
+    ...(drake(id) ? { drake: drakeRig(root, template.animations) } : {}),
     rest: { id, hip: hips.position.y, spine: body.position.y },
   };
 }
@@ -542,26 +533,38 @@ export function animateRecruit(
     const venom = id === wyvern;
     k.hips.position.y = hip - down * 0.39;
     for (const { thigh, knee } of k.legs) {
-      thigh.rotation.x = 0;
-      knee.rotation.x = 0;
+      thigh.quaternion.identity();
+      knee.quaternion.identity();
     }
-    k.body.rotation.x =
-      0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing;
+    k.body.rotation.set(
+      0.025 * breath + down * 0.62 - 0.22 * recoil + 0.13 * swing,
+      0,
+      0,
+    );
     k.head.rotation.set(
       (venom ? 0.235 : 0.061) - 0.04 * breath + (venom ? 0.08 : 0.14) * swing,
       0.16 + 0.065 * Math.sin(t * 1.6) - 0.16 * swing,
       0,
     );
     k.cape.rotation.y = 0;
-    if (k.drake) breathe(k.drake, t, swing, down, venom);
-    k.arms[1].hand.rotation.x =
-      (venom ? 0.234 : 0.05) + 0.019 * breath + 0.21 * swing;
+    k.arms[1].hand.rotation.set(
+      (venom ? 0.234 : 0.05) + 0.019 * breath + 0.21 * swing,
+      0,
+      0,
+    );
     k.arms.forEach(({ arm, elbow }, i) => {
-      arm.rotation.z =
-        (i ? 1 : -1) * (0.037 * breath - 0.075 * swing - 0.6 * down);
-      elbow.rotation.y =
-        (i ? 1 : -1) * (0.045 * Math.sin(t * beat - 0.8) - 0.085 * swing);
+      arm.rotation.set(
+        0,
+        0,
+        (i ? 1 : -1) * (0.037 * breath - 0.075 * swing - 0.6 * down),
+      );
+      elbow.rotation.set(
+        0,
+        (i ? 1 : -1) * (0.045 * Math.sin(t * beat - 0.8) - 0.085 * swing),
+        0,
+      );
     });
+    if (k.drake) breathe(k.drake, t, swing, down, venom);
     return;
   }
   // Full-body attacks replace the generic swing after the cape reacts.

@@ -1,15 +1,20 @@
+import { posture } from "./posture";
 import { smooth } from "./effects";
 import { Euler, Mesh, Quaternion, type Object3D, type Vector3 } from "three";
 import type { Knight } from "./knight";
 
 // Keep the shared GLB geometry immutable. Clones have their own joints and
 // morph weights, even when two wyverns attack on successive turns.
-export function drakeRig(root: Object3D) {
+export function drakeRig(root: Object3D, clips = root.animations) {
+  const rays: Object3D[] = [];
+  const wings: Object3D[] = [];
   const links: Object3D[] = [];
   const extended: Quaternion[] = [];
   const claws: Object3D[] = [];
   const sails: { weights: number[]; index: number }[] = [];
   root.traverse((part) => {
+    if (/^Ray[RL]\d$/.test(part.name)) rays.push(part);
+    if (/^(Arm|Elbow)[RL]$/.test(part.name)) wings.push(part);
     if (Array.isArray(part.userData.unwind)) {
       links.push(part);
       extended.push(
@@ -27,7 +32,20 @@ export function drakeRig(root: Object3D) {
   // orientations once so each segment can be aimed in the hip frame.
   const straight = new Quaternion();
   const axes = extended.map((q) => straight.multiply(q).clone());
-  return { links, axes, claws, sails };
+  const venom = claws.length === 0;
+  return {
+    links,
+    axes,
+    claws,
+    sails,
+    rays,
+    wings: wings.concat(rays),
+    idle: posture(root, clips, "Roost"),
+    flap: posture(root, clips, "Wingbeat"),
+    tuck: posture(root, clips, "Tuck"),
+    brake: posture(root, clips, "Brake"),
+    roar: posture(root, clips, venom ? "VenomSnap" : "FurnaceRoar"),
+  };
 }
 
 // Sample secondary motion from the same clock as the strike. Each tail
@@ -41,17 +59,22 @@ export function breathe(
 ) {
   const phase = t * (venom ? 2.8 : 1.94);
   const live = 1 - down;
-  rig.links.forEach((link, i) => {
-    const curl = (i / 9) ** 2;
-    link.rotation.set(
-      0,
-      live *
-        (0.008 + curl * (venom ? 0.079 : 0.052)) *
-        Math.sin(phase - 0.61 * i),
-      0,
-    );
-  });
-  for (const claw of rig.claws) claw.rotation.x = 0;
+  for (const ray of rig.rays) ray.quaternion.identity();
+  if (rig.idle) {
+    for (const link of rig.links) link.quaternion.identity();
+    rig.idle((phase / (2 * Math.PI)) % 1, live);
+  } else
+    rig.links.forEach((link, i) => {
+      const curl = (i / 9) ** 2;
+      link.rotation.set(
+        0,
+        live *
+          (0.008 + curl * (venom ? 0.079 : 0.052)) *
+          Math.sin(phase - 0.61 * i),
+        0,
+      );
+    });
+  for (const claw of rig.claws) claw.quaternion.identity();
   const open = live * (0.065 + 0.045 * Math.sin(phase - 0.71) + swing * 0.23);
   for (const { weights, index } of rig.sails) weights[index] = open;
 }
@@ -90,6 +113,8 @@ function streamTail(rig: ReturnType<typeof drakeRig>, p: number) {
   });
 }
 
+const neutral = new Quaternion();
+
 // A downstroke starts at the shoulder and runs to the trailing fingers.
 // In the dive, draw the feet up and uncoil the tail behind the torso.
 export function flyover(unit: Knight, p: number, altitude: number) {
@@ -99,16 +124,26 @@ export function flyover(unit: Knight, p: number, altitude: number) {
   const phase = (wyvern ? 8 : 10) * Math.PI * p;
   const beat = Math.sin(phase);
   const unfurl = 1 - (1 - altitude) ** 2;
-  for (const claw of claws) claw.rotation.x = unfurl * (1.17 + 0.06 * beat);
-  for (const { thigh, knee } of unit.legs) {
-    thigh.rotation.x = unfurl * (wyvern ? -0.24 : 0.53);
-    knee.rotation.x = unfurl * 0.43;
+  const { flap, tuck, brake, wings } = unit.drake;
+  if (flap && tuck) {
+    // Release the roost pose smoothly as the wing takes the load.
+    for (const joint of wings) joint.quaternion.slerp(neutral, unfurl);
+    flap((p * (wyvern ? 4 : 5)) % 1, unfurl);
+    tuck(unfurl, 1);
+    if (p > 0.69) brake?.((p - 0.69) / 0.31, Math.min(1, unfurl * 3));
+  } else {
+    for (const claw of claws) claw.rotation.x = unfurl * (1.17 + 0.06 * beat);
+    for (const { thigh, knee } of unit.legs) {
+      thigh.rotation.x = unfurl * (wyvern ? -0.24 : 0.53);
+      knee.rotation.x = unfurl * 0.43;
+    }
   }
   streamTail(unit.drake, p);
   for (const { weights, index } of sails) {
     const spread = 0.8 - 0.19 * Math.sin(phase - 0.74);
     weights[index] += (spread - weights[index]) * unfurl;
   }
+  if (flap && tuck) return;
   unit.arms.forEach(({ arm, elbow }, i) => {
     const side = i ? 1 : -1;
     const sweep = side * ((wyvern ? -0.27 : -0.39) + 0.39 * beat);
