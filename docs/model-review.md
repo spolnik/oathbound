@@ -360,3 +360,11 @@ Reopened the packed Elementals scene and checked both armatures, all nine clips 
 - Nivara (61) sweeps across the front for Winter flood. Still tide holds the open palm steady. Check the ferrule against the long silver locks on Glacial spike.
 - Orren (62) bends his knees and raises the palm for Bastion of roots. Watch the green vines on the staff in profile. The bronze antlers and leaf over the nape distinguish his rear silhouette.
 - Zephyra (63) banks under the wing crests on Cyclone. Tempest decree lifts the staff and fans both arms out. Her pale hair covers most of the upper mantle at rest.
+
+### Dungeon sovereigns
+
+Reopened all three collections in the packed Sovereigns scene. Each has two armatures and nine NLA tracks. Reviewed the full body, intermediate angles, mask, profiles and close views with `npm run turntable -- 65 66 67`. See [the three dungeon rehearsals](visual-quality.md#dungeon-sovereigns).
+
+- Ice Queen (65) holds the sceptre high for Winter edict. The ermine sits on the chest and shoulders. Individual tufts still move in groups. The rear ice pendant is visible between the shoulder pieces. Check the lowest point of the train when her forward knee bends.
+- Lich Emperor (66) sweeps his hand back in Pale harvest. The crown and shoulder skulls frame his narrow eye openings. The green head veil follows his skull while the long cloak follows the shoulders. The two fabrics are especially easy to compare in profile.
+- Magma Titan (67) carries a raised left-handed hammer and leads with the right fist for balance. The two waist panels move together. His thumb and fingers remain fixed on the grip. Watch the rear of the handle pass the outside of his thigh on Anvil song. The striking edge and flames obscure part of the face in a straight-on view at impact. Check from the side as well.
