@@ -517,6 +517,12 @@ export function nextTreasure(s: Save, hall = -1) {
     treasurePool(hall)[0]
   );
 }
+export function guaranteedTreasure(save: Save, hall = -1) {
+  const track = trackFor(save, hall);
+  return !track?.wins || track.misses + 1 >= hoardGuarantee(hall)
+    ? nextTreasure(save, hall)
+    : undefined;
+}
 export function hoardProgress(save: Save, hall = -1) {
   const track = trackFor(save, hall);
   const wins = track?.wins ? hoardGuarantee(hall) - track.misses : 1;
@@ -587,18 +593,15 @@ export function awardHoard(
   tier = hard ? 4 : 3,
 ) {
   const before = trackFor(s, hall) ?? { wins: 0, misses: 0 };
-  const key = nextTreasure(s, hall);
-  const won =
-    before.wins === 0 ||
-    before.misses + 1 >= hoardGuarantee(hall) ||
-    random() < hoardChance(hard, hall);
+  const guaranteed = guaranteedTreasure(s, hall);
+  const won = guaranteed !== undefined || random() < hoardChance(hard, hall);
   storeTrack(s, hall, {
     ...before,
     wins: before.wins + 1,
     misses: won ? 0 : before.misses + 1,
   });
   if (!won) return;
-  const bonus = makeTreasure(key, tier, random);
+  const bonus = makeTreasure(guaranteed ?? nextTreasure(s, hall), tier, random);
   s.gear.unshift(bonus);
   return bonus.id;
 }

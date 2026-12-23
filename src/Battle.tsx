@@ -135,6 +135,7 @@ type Props = {
   chapter: number;
   finish: () => void;
   vaultGPU?: boolean;
+  bossPreview?: React.ReactNode;
 };
 export function Battle({
   fight,
@@ -145,6 +146,7 @@ export function Battle({
   chapter,
   control,
   vaultGPU,
+  bossPreview,
 }: Props) {
   const { frames, ids } = fight;
   const nameAt = (i: number) => fighterName(ids, i, fight.labels);
@@ -828,6 +830,7 @@ export function Battle({
         (classic ? "classic" : "theater")
       }
     >
+      {frame.wave === 3 && bossPreview}
       {!ready && !classic && (
         <div
           className="battleLoading"

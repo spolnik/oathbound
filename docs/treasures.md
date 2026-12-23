@@ -273,3 +273,9 @@ Ordinary armour and weapons accept one mark each. Jewellery and named treasures 
 Rival rulers can carve one pair at a time from recipes they have found. They pay the same costs and keep ore and gold in reserve. Marks travel with captured equipment. You can wear a captured pair before learning its recipe. Check the equipment preview for links that would activate or break, and **Battle effects** for active pairs.
 
 In the [practice forge](http://localhost:5180/#runes), carve Dragonfire and Winterhold on Aldric’s four borrowed pieces. Choose **Test against Ashwing** to try both powers. Practice gives no rewards and leaves campaign saves untouched.
+
+### Guaranteed treasure previews
+
+In Kingdoms the first win at a dragon lair or equipment dungeon and the last win on its guarantee counter have a known target. When the party enters the boss wave, the browser can request the selected model at low priority while loading the inspection code and lighting. Performance mode skips the enhanced lighting module. The artwork, animation and sound stay on the results screen. The preview never advances the counter, chooses a random reward, adds inventory or changes a save. Losing the fight can leave an unused model in the browser cache.
+
+Use `tests/relics.test.ts` to check all four tracks across save restoration. The Grand hunt in `e2e/vaultCampaign.spec.ts` checks that the boss wave requests the correct model once and the reveal uses that same download. In a separate local Edge test, delaying the Cinder Signet response by 6.2 seconds still left 7.3 seconds before the victory dialog appeared. The 3D reveal reached its ready state 2.6 seconds after victory. This was a scripted WebGL 2 fight with the service worker disabled. Network speed, browser preload support and the duration of a fight can all affect the result.

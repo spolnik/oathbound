@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import {
   fresh,
   awardHoard,
+  guaranteedTreasure,
+  hoardGuarantee,
   equip,
   makeTreasure,
   treasurePool,
@@ -18,6 +20,28 @@ import { dungeons, victory, spoils } from "../src/modes";
 import { shieldHP } from "../src/status";
 const restore = (s: Save) => parseBackup(JSON.stringify(s));
 const high = () => 0.99999;
+
+test("a guaranteed boss preview follows the target without consuming rolls or changing saves", () => {
+  for (const hall of [-1, 0, 1, 2]) {
+    const save = fresh();
+    const target = treasurePool(hall).at(-1)!;
+    targetTreasure(save, target);
+    const before = JSON.stringify(save);
+    expect(guaranteedTreasure(save, hall)).toBe(target);
+    expect(JSON.stringify(save)).toBe(before);
+    awardHoard(save, false, high, hall);
+    expect(save.gear[0].treasure).toBe(target);
+    for (let i = 1; i < hoardGuarantee(hall); i++) {
+      expect(guaranteedTreasure(save, hall)).toBeUndefined();
+      expect(awardHoard(save, false, high, hall)).toBeUndefined();
+    }
+    const restored = restore(save);
+    expect(guaranteedTreasure(restored, hall)).toBe(target);
+    awardHoard(restored, false, high, hall);
+    expect(restored.gear[0].treasure).toBe(target);
+    expect(guaranteedTreasure(restored, hall)).toBeUndefined();
+  }
+});
 
 test("depth sets the star band and the extra chance without affecting Dragon", () => {
   for (const [stage, tier] of [2, 2, 2, 3, 3, 3, 3, 4, 4, 4].entries()) {

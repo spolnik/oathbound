@@ -2,6 +2,8 @@ import { heirloomIndex, heirlooms, modelFor } from "./kingdom/heirlooms";
 import { HeirloomArt } from "./ui";
 import { castings, type Casting } from "./gems";
 import { useState, useRef, useEffect } from "react";
+import { preload } from "react-dom";
+import { graphics } from "./graphics";
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,6 +32,22 @@ import { halls } from "./modes";
 import type { Update } from "./ui";
 
 import { pieces } from "./treasureLore";
+
+// Start these independent requests together during the boss wave. The
+// inspector still owns the model, renderer, sound and reveal animation.
+export function PrepareTreasure({ id }: { id: TreasureKey }) {
+  useEffect(() => {
+    preload("/hoard/" + id + ".glb", {
+      as: "fetch",
+      crossOrigin: "anonymous",
+      fetchPriority: "low",
+    });
+    void import("./arena/hoard").catch(() => undefined);
+    if (graphics() !== "Performance")
+      void import("./arena/relicLight").catch(() => undefined);
+  }, [id]);
+  return null;
+}
 
 export function SignetPreview() {
   return <Turntable classic piece={pieces[1]} />;

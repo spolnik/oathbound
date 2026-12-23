@@ -136,6 +136,7 @@ import {
   chapters,
   fresh,
   highestLevelFirst,
+  guaranteedTreasure,
   knightLevel,
   names,
   numerals,
@@ -239,7 +240,7 @@ import type { CityPlan } from "./cityPlan";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
 import { sets, gearName } from "../game";
-import { InspectTreasure } from "../Hoard";
+import { InspectTreasure, PrepareTreasure } from "../Hoard";
 import { boardFor, hallIndex } from "./land";
 
 import { AtEstate, RegionBook, RegionEnding } from "./ValleyBook";
@@ -1886,6 +1887,22 @@ function WarBattle({
   useEffect(() => {
     if (fight.venue === 1) return acclamation();
   }, [fight]);
+  const site =
+    q.type === "neutral" &&
+    q.attacker === 0 &&
+    !q.trial &&
+    !q.crisis &&
+    q.drake === undefined &&
+    q.underground === undefined
+      ? siteAt(w, q.at)
+      : undefined;
+  const preview =
+    site?.kind === "D" || site?.kind === "F"
+      ? guaranteedTreasure(
+          w.sides[0].save,
+          site.kind === "D" ? -1 : hallIndex(w.chapter, q.at, site),
+        )
+      : undefined;
   const stage = q.trial?.step;
   const chapter = q.crisis
     ? crises[activeCrisis(w)!.kind].ground
@@ -1910,6 +1927,7 @@ function WarBattle({
     <div className="game">
       <Battle
         {...{ fight, chapter, control }}
+        bossPreview={preview && <PrepareTreasure id={preview} />}
         mode={fight.mode === "Campaign" ? "Kingdoms" : fight.mode}
         title={battleTitle(w, q)}
         stage={(stage ?? w.day) - 1}

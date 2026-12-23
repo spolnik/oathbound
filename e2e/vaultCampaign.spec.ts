@@ -32,6 +32,8 @@ for (const variant of [
           localStorage.setItem("oathbound.graphics", "Performance"),
         );
       }
+      // The interrupted party already owns the first two treasures.
+      const reward = backend === "Interrupted WebGPU" ? "reliquary" : "signet";
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => {
@@ -121,6 +123,12 @@ for (const variant of [
         });
       }
       await page.reload();
+      // Graphics settings have their own signet preview before the reload.
+      let previews = 0;
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/hoard/" + reward + ".glb")
+          previews++;
+      });
       const go = async () =>
         await page
           .getByRole("button", { name: /^Continue ·/ })
@@ -182,11 +190,11 @@ for (const variant of [
         expect(trace.bytes).toBeLessThan(1024 * 1024);
       }
       await expect(page.locator(".arena.inVault")).toBeVisible();
+      await expect.poll(() => previews).toBe(1);
+      await expect(page.locator(".result")).toHaveCount(0);
       await expect(page.locator(".result")).toContainText("Victory", {
         timeout: 50000,
       });
-      // The interrupted party already owns the first two treasures.
-      const reward = backend === "Interrupted WebGPU" ? "reliquary" : "signet";
       await expect(
         page
           .getByRole("dialog", { name: "Battle results" })
@@ -202,6 +210,7 @@ for (const variant of [
       await expect(
         page.locator(".vaultDrop canvas[data-model=" + reward + "]"),
       ).toHaveAttribute("data-reveal", "ready", { timeout: 12000 });
+      expect(previews).toBe(1);
       await page.screenshot({ path: ".cache/vault-real-" + backend + ".jpg" });
       await page.getByRole("button", { name: "Return to map" }).click();
       await page.reload();
