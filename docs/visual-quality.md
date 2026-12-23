@@ -791,3 +791,35 @@ The previous build at `96ad4db` retained 456.2 MiB after one full pass and switc
 In a separate two-pass check of the 13 elves, desktop backing storage fell from 112.8 to 68.2 MiB, and at 390 pixels it fell from 112.8 to 53.2 MiB. Both returned to 39.1 MiB in artwork. The second pass took 7.9 instead of 6.2 seconds on desktop, and 7.9 instead of 6.8 seconds at 390 pixels. Those times include fixed waits in the test. Recreating distant models costs time even when their files are local.
 
 After a build, `node scripts/check-art-cache.mjs` verifies that an immediate revisit uses the decoded model and a later revisit works offline after eviction. A separate delayed-load check held Vaelis back for 4.6 seconds in a ten-pull, a WebGL field battle and a three-wave WebGPU Ashwing hunt. All ten recruits were available together, two remained after closing and both 4× battles reached victory.
+
+A longer diagnostic in Edge found 606, 621, 636, 651 and 666 nodes after five full passes using repeated search edits. At those same stops the detached HTML elements visible to JavaScript stayed at three images, six canvases and two audio elements. The buffer sample was 57.9 MiB every time. Three passes through the same models by clicking portrait cards produced 673 nodes and 363 listeners at all three stops. This narrows the difference to the search path or browser editing machinery. It does not identify a cause. Use `node scripts/check-gallery-memory.mjs --all --cards` for the navigation comparison. The script runs twice by default.
+
+### Entering 3D while the atlas loads
+
+The switch remains in its normal spot on the survey cover. The painted map controls appear after painting and a travelling company still locks the switch. Entering the valley early skips the expensive canvas pass if the atlas sheets finish after unmount. An in-flight image request can still finish. The permanent 3D preference bypasses that work entirely.
+
+Local Edge, Balanced, 1366 × 840, reduced motion. Starting at the delivered Continue click, click Explore in 3D as soon as possible. The end point is the first ready attribute on the 3D canvas. Each row uses one fresh browser context followed by three reloads of the same campaign. Times in milliseconds include browser automation and exclude display scanout.
+
+| Map | First before | First after | Median reload before | Median reload after |
+| --- | ---: | ---: | ---: | ---: |
+| Grand Gatehouse | 3145 | 2809 | 1332 | 536 |
+| Epic Irongate | 3005 | 877 | 1948 | 784 |
+
+These samples predate the new terrain below. In the first Grand run the button became available at 168 ms and rendering still took most of the wait. The single first runs are noisy. The repeatable check in `e2e/valley3d.spec.ts` holds wilds.webp back until after entering the 3D valley and returning to the painted map, then checks that the original map becomes usable. Both widths run in desktop Edge.
+
+### Fields, forests and ridgelines
+
+Fields bend with the terrain and their boundaries break up at the verge. Cottage doors and mill entrances lead to the nearest adjacent lane by small stepping stones. The mill cap turns independently of the entrance. Small estates and landmarks use entrance-relative scaling. Large wonders, hunting grounds, capitals and adventure venues keep their original scale. Six woodland mixes vary the height, width, tilt and colour of trees, and the broken cliff profiles have distinct ridges, shadowed faults and lower shoulders. The road renderer joins known diagonal corners behind Ironhold. The regression test also checks an unexplored map.
+
+Fixed views of six Grand Briarleaf campaigns at 920 × 720, all land revealed, reduced motion, day three. Zoom 22 near the western capitals and 9.2 at the rival capitals in chapters III and V. Renderer counters include the rest of the scene. The differences include animation and terrain culling.
+
+| Chapter | Calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| I | 180 → 180 | 733062 → 757404 |
+| II | 174 → 172 | 828465 → 852037 |
+| III | 38 → 38 | 390986 → 404954 |
+| IV | 183 → 185 | 787425 → 799187 |
+| V | 39 → 39 | 307359 → 330891 |
+| VI | 187 → 187 | 670615 → 710397 |
+
+Small and large layouts reserve another 16 and 21 pixels respectively above the projected roof for the label. Site buttons retain their hit area. A desktop Edge sample of Epic Irongate after this change (`node scripts/profile-valley.mjs Balanced 1366 840 --epic`) measured 33.5 ms at the 95th percentile over 75 frames. Diplomacy stopped the map completely and returning to it held the WebGL buffer upload counter at 12.41 MiB. This cold start with motion enabled took 3233 ms from Continue including the automated wait for the click, and 544 ms from the 3D click. First visits and physical device testing remain open.
