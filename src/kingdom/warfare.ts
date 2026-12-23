@@ -117,6 +117,7 @@ export function roadGuard(
   from: number,
   roads: Uint8Array,
   guarded?: Set<number>,
+  visible?: ReadonlySet<number>,
 ) {
   if (!hostile(w, 0, hostileSide)) return;
   const b = boardFor(w);
@@ -124,7 +125,10 @@ export function roadGuard(
   if (!roads[k]) return;
   const p = w.sides[0];
   const defenders = armies(p).filter(
-    (a) => a.position !== home[0] && !hidden(p, a.id),
+    (a) =>
+      a.position !== home[0] &&
+      !hidden(p, a.id) &&
+      (!visible || visible.has(a.position)),
   );
   return (
     defenders.find((a) => a.position === from) ??

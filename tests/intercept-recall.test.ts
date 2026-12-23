@@ -3,6 +3,8 @@ import {
   startWorld,
   recallToCastle,
   march,
+  scoutClash,
+  unsafeReturn,
   navigation,
   makeBattle,
   finishBattle,
@@ -13,6 +15,7 @@ import {
   encodeBookmark,
   readBookmark,
 } from "../src/kingdom/archives";
+import { xpAtLevel, maxLevel } from "../src/game";
 import { selectArmy } from "../src/kingdom/armies";
 import { home } from "../src/kingdom/realms";
 import { roadGuard } from "../src/kingdom/warfare";
@@ -27,6 +30,52 @@ function watch() {
   w.sides[0].position = 13978;
   return w;
 }
+function regroup() {
+  const w = startWorld(4, false, false, undefined, "", 2, true),
+    [player, rival] = w.sides;
+  rival.seen = w.map.map((_, i) => i);
+  w.map.forEach((v) => (v.next = 999));
+  player.position = 15662;
+  rival.position = 15032;
+  player.save.xp.fill(xpAtLevel(player.save, maxLevel));
+  rival.fieldLosses = {
+    0: { day: 1, against: 0, captain: player.save.team[0] },
+  };
+  w.day = 4;
+  const nav = navigation(w, 1),
+    path = nav.plan(16082)!.today;
+  return { w, player, rival, nav, path };
+}
+it("checks the visible guard on a reinforcement route even if the destination is safe", () => {
+  const { w, player, nav, path } = regroup();
+  expect(scoutClash(w, 1, player.position)?.risk).toBe("Outmatched");
+  expect(path).toContain(15452);
+  expect(path).not.toContain(player.position);
+  expect(unsafeReturn(w, nav, path.slice(0, path.indexOf(15452)))).toBe(false);
+  expect(unsafeReturn(w, nav, path)).toBe(true);
+  expect(w.pending).toBeUndefined();
+  expect(march(w, 1, 16082)).toBe(true);
+  expect(w.pending?.at).toBe(player.position);
+});
+it("limits caution to the defeated company and three dawns, with no warning for unseen guards", () => {
+  const { w, player, rival, nav, path } = regroup();
+  player.ambushes = [0];
+  expect(unsafeReturn(w, nav, path)).toBe(false);
+  delete player.ambushes;
+  rival.position = home[0];
+  w.map.forEach((v) => {
+    if (v.owner === 1) v.owner = null;
+  });
+  expect(scoutClash(w, 1, player.position)).toBeUndefined();
+  expect(unsafeReturn(w, nav, path)).toBe(false);
+  rival.position = 15032;
+  expect(unsafeReturn(w, nav, path)).toBe(true);
+  w.day++;
+  expect(unsafeReturn(w, nav, path)).toBe(false);
+  w.day--;
+  rival.fieldLosses = { 1: rival.fieldLosses![0] };
+  expect(unsafeReturn(w, nav, path)).toBe(false);
+});
 it("forces an incoming battle at the first walkable adjacent step, before reaching the target", async () => {
   const w = watch(),
     p = w.sides[0],

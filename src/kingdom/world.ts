@@ -3517,6 +3517,41 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   }
   return candidates[0];
 }
+// Karth relief columns can march straight through a stronger company's
+// guard line. During recovery try another order before committing to contact.
+// Never change the interception itself, or use guards outside current sight.
+export function unsafeReturn(
+  w: World,
+  nav: ReturnType<typeof navigation>,
+  path: readonly number[],
+) {
+  if (!w.karth) return false;
+  const loss = lastRout(w.sides[1]);
+  if (
+    !loss ||
+    w.day - loss.day > 3 ||
+    !path.length ||
+    !w.grand ||
+    w.wonder ||
+    w.road?.ceremony ||
+    cutRoads(w, 1).length
+  )
+    return false;
+  const visible = new Set(
+    armies(w.sides[0])
+      .filter((a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position))
+      .map((a) => a.position),
+  );
+  if (!visible.size) return false;
+  for (const at of path) {
+    const guard = roadGuard(w, 1, at, nav.roads, nav.areas, visible);
+    if (!guard || barred(w, 1, guard.position)) continue;
+    if (at !== guard.position && encounterAt(w, 1, at, true)) continue;
+    return avoidClash(w, 1, guard.position);
+  }
+  return false;
+}
+
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
   const before = w.log[0];
@@ -3546,6 +3581,7 @@ function moveRival(w: World, trace?: number[]) {
     if (
       tactic &&
       !avoidClash(w, 1, tactic.at) &&
+      !(w.karth && unsafeReturn(w, nav, nav.plan(tactic.at)?.today ?? [])) &&
       (p.position === tactic.at || march(w, 1, tactic.at, trace))
     ) {
       sighting(w, tactic.intent);
@@ -3572,6 +3608,10 @@ function moveRival(w: World, trace?: number[]) {
       }
     }
     const path = trip?.today ?? [];
+    if (unsafeReturn(w, nav, path)) {
+      sighting(w, "Regrouping behind the guard line");
+      break;
+    }
     // A second commander may wait beside a road while the main army advances.
     const threat = armies(w.sides[0]).find(
       (a) => !hidden(w.sides[0], a.id) && observed(w, 1, a.position),

@@ -312,7 +312,7 @@ The trial uses the six existing Grand campaign scripts with two seeds, Normal an
 | New orders without selling surplus | 92/495 | 115/495 | 22 | 33 | 1 |
 | Orders with optional ore sales | 68/505 | 121/505 | 22 | 33 | 1 |
 
-The largest remaining concentration is Karth. In the final sample the rival fought 36 of its 107 returns there with fewer than eight items. Western wars won after losing the first field battle stayed at eight of 28 across all three versions. The extra purchases change subsequent random rolls. These are scripted comparisons, and the difference in equipment coverage does not demonstrate a higher human comeback rate.
+With ore sales enabled, the largest concentration was Karth. The rival fought 36 of its 107 returns there with fewer than eight items. Western wars won after losing the first field battle stayed at eight of 28 across all three versions. The extra purchases change subsequent random rolls. These are scripted comparisons, and the difference in equipment coverage does not demonstrate a higher human comeback rate.
 
 Run the following from the development checkout to reproduce the current trial. The report counts paid orders still attached to returning companies. Companies that never meet the opposing army again do not enter that count.
 
@@ -324,6 +324,16 @@ $traces = foreach ($chapter in 'ironhold','blackwood','winter','emerald','karth'
 }
 node scripts/report-recovery.mjs $traces
 ```
+
+### Karth relief columns
+
+After a rout, Karth commanders check the road to their reinforcement orders for three dawns. A visible army can intercept from the verge even if the destination looks empty. If the risk is too high, the commander tries an ordinary objective instead. If that march also runs into a dangerous guard, the company regroups. Another company can still advance. An army in contact must still fight. The forecast grants no warning of an ambush or an army outside sight.
+
+On Karth seeds 0 and 1, all eight wars ended within 100 days. The Veteran Breach opening on seed 0 ended on day 81 with a rival victory. The rival took fewer than eight pieces into 11 of 66 returns, down from 36 of 107. Its longest field losing streak fell from 22 to 15. The western side had two depleted returns in 56, up from zero in 51.
+
+A separate check used `node scripts/karth-balance.mjs 4 2 --trace-recovery` on seeds 2–5. The western script won ten of 16 with either rule. The rival had three depleted returns in 83, previously four in 100. One Veteran Breach opening on seed 3 exceeded 100 days. Replaying with a 180-day cap produced a rival win on day 119.
+
+A trial of the same rule across all chapters made Cinder harder. On those four additional seeds the western script won one of 16 instead of three. It never recovered from losing the first encounter in either run (12 attempts each). The rule stays in Karth. Cinder still needs a separate review of its opening and recovery options.
 
 ### Faction orders
 
