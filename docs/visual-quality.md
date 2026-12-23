@@ -935,3 +935,22 @@ The local build has 134 skins and 519 clips across all 68 models. The 68 GLBs to
 Four passes through the three sovereigns in Gallery battle stance on desktop Edge held V8 backing storage at 43.2 MiB after forced collections. Heap use went from 17.5 to 18.9 MiB and fell to 16.5 MiB after returning to artwork. These figures exclude GPU memory. Physical mobile measurements are still open.
 
 All 31 browser scenarios passed. Gallery loaded the full roster in Battle stance on desktop and at 390 CSS pixels with emulated touch and reduced motion. The three dungeon runs each cleared both guard waves, fought the boss and equipped the reward. Rehearsals checked seeking between launch and contact. Separate checks exercised all twelve boss skills in the viewer, loaded both voice lines for each boss and opened all three Blender models in an isolated Gallery session on 5180.
+
+### Ironhold timber road
+
+In Classic chapter I, select Explore in 3D while the company is at Ironhold. The camera centres on the keep with the company between the blue standards below it. The northern fork has a timber hoist, a treadwheel under open rafters and a stack of cut logs. The weather control now sits below the movement meter. Near the upper edge the label can point sideways to keep the roof visible.
+
+Ordinary sawmills across the six campaigns share the frame with regional roofing and winter caps. A damaged site loses the hoist. Its supporting frame returns during construction and its roof and equipment return when repairs finish. The neighbouring freight house has its own scaffolding. Sites with a special landmark such as the river mill retain that landmark. The camera and artwork do not change navigation, fog of war, estate production or the save format.
+
+Fixed views in local Edge, day three, Briarleaf, reduced motion and fully scouted terrain. Counts include the entire visible scene. On canvases under 590 CSS pixels wide, close cliffs use a peak and one shoulder. A test compares the actual cliff and pine transforms across both directions of a resize.
+
+| View | Draw calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| Classic junction, 920 × 720 | 77 → 77 | 486546 → 489066 |
+| Classic castle road, 920 × 720 | 184 → 184 | 820886 → 825926 |
+| Grand timber yard, 920 × 720 | 33 → 33 | 436022 → 437910 |
+| Epic narrow view, 390 × 600 | 42 → 42 | 817435 → 813035 |
+
+One separate Epic river run with motion enabled on desktop Edge at 1366 × 840, Balanced, measured 33.5 ms at the 95th percentile over 75 frames before and after Diplomacy. Drawing stopped while Diplomacy was open. The buffer upload counter remained at 12.73 MiB. Continue to ready took 1746 ms and the 3D click to ready took 1085 ms. Repeat cold starts and physical phones remain to be checked.
+
+Reviewed the four stages of the junction in a local rehearsal. The 1366 and 390 wide browser checks verify the label is actionable and clear of the weather, movement and camera controls. They also hide and restore labels, open the castle and test destination selection. Keep the next regional approach distinct with labels hidden.
