@@ -41,6 +41,7 @@ import {
   acceptClan,
   ashOrders,
   ashPriority,
+  ashForecast,
 } from "../src/kingdom/cinder";
 import {
   readBookmark,
@@ -134,6 +135,36 @@ test("moving dragons change battle support and the forecast matches after a full
   advance(15);
   expect(sky(w, 0).at).toBe(11);
   expect(sky(w, 1).at).toBe(33);
+});
+test("clan projections match actual dawns across every wind phase and a lost pledge", () => {
+  for (let day = 1; day <= 9; day++) {
+    for (const secure of [undefined, 0, 1, 2]) {
+      const { w, c, pledge, advance } = setup();
+      pledge();
+      w.day = day;
+      c.voices = 37;
+      c.crown = 12;
+      c.sworn = [0, 1];
+      w.map[clans[1].at].owner = 1;
+      w.map[clans[2].at].owner = null;
+      const before = JSON.stringify(w);
+      const forecast = ashForecast(w, secure);
+      expect(JSON.stringify(w)).toBe(before);
+      if (secure !== undefined) {
+        w.map[clans[secure].at].owner = 0;
+        if (!c.sworn.includes(secure)) expect(swear(w, secure)).toBe(true);
+      }
+      let voicesDay = 0,
+        crownDay = 0;
+      for (let d = 0; d < muster && !(voicesDay && crownDay); d++) {
+        advance(1);
+        if (c.voices === muster) voicesDay ||= w.day;
+        if (c.crown === domination) crownDay ||= w.day;
+      }
+      expect(forecast).toEqual({ voicesDay, crownDay });
+      expect(ashForecast(w)).toEqual({ voicesDay: w.day, crownDay: w.day });
+    }
+  }
 });
 test("storms divert gold and halt trade through exposed halls while sworn traders keep moving", () => {
   const { w, p, advance } = setup();

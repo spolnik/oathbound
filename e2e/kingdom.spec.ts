@@ -4092,6 +4092,14 @@ for (const width of [390, 1366])
       await click("Dragon bonds");
       const modal = page.getByRole("dialog", { name: "Dragon bonds" });
       await expect(modal).toContainText("Ivory Tusk under ash");
+      await expect(modal.locator(".ashDue")).toHaveText([
+        "Full on day 163",
+        "Full on day 85",
+      ]);
+      await expect(modal.locator(".ashOutlook")).toHaveCount(3);
+      await expect(modal.locator(".ashOutlook").first()).toContainText(
+        "8 wood",
+      );
       await expect(modal).toContainText("Day 6 → North Cross");
       expect(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
         true,
@@ -4146,10 +4154,15 @@ test("Cinder Throne holds a lure across reload and hunts the black drake", async
   await click("Kingdoms");
   await click("Resume · Day 8");
   await click("Dragon bonds");
+  const beforePledge = await page.locator(".ashDue").first().innerText();
   await page
     .locator(".ashBook")
     .getByRole("button", { name: "Pledge · 8 wood" })
     .click();
+  await expect(page.locator(".ashDue").first()).not.toHaveText(beforePledge);
+  await expect(
+    page.locator(".ashHalls section").first().locator(".ashOutlook"),
+  ).toHaveCount(0);
   await page
     .locator(".ashDrake.wing1")
     .getByRole("button", { name: "Ivory Tusk · 6 wood" })

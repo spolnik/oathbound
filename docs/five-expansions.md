@@ -337,6 +337,29 @@ A separate check used `node scripts/karth-balance.mjs 4 2 --trace-recovery` on s
 
 A trial of the same rule across all chapters made Cinder harder. On those four additional seeds the western script won one of 16 instead of three. It never recovered from losing the first encounter in either run (12 attempts each). The rule stays in Karth. Cinder still needs a separate review of its opening and recovery options.
 
+### Cinder trade forecast
+
+In **The Cinder Throne → Dragon bonds**, the two dates project when voices and crown power will fill. They use the actual daily income rules and rotate the sheltered hall every three days. Borders and pledges stay fixed for this projection. A hunt, a new oath or a change of ownership can move the dates. Full crown power is one siege requirement. The other war goals still apply.
+
+Each hall is an independent comparison. Assume you take and pledge just that hall today, or retake a hall that has already sworn. Read how many dawns you save and how long Mardok's crown is delayed. Pledge prices are visible before you march. A recaptured sworn hall needs no new pledge. The comparisons don't spend resources, issue orders or predict the rival's movements.
+
+Checked the calculation against the campaign's actual dawns in 36 scenarios involving all nine wind phases, a captured pledged hall, an unclaimed hall and an already held pledge. Checked changing a pledge, both endings, hunting, reload and the two panel widths in Edge.
+
+#### Opening loss trials
+
+Run `node scripts/cinder-balance.mjs 10 0 --trace-recovery` for the live rules. Each seed runs both routes on Normal and Veteran with a 120-day cutoff. First contact means the first field battle between the two rulers.
+
+| Rule tested over 40 scripted wars | Chorus wins | Ashes wins | Western wins after losing first contact | Western field losses | Median final day | Latest day |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 9 | 6 | 3/22 | 563 | 72 | 90 |
+| Divert four tribute | 10 | 6 | 4/22 | 621 | 72 | 93 |
+| Divert eight tribute | 12 | 6 | 5/22 | 700 | 81 | 111 |
+| Clan patrols | 9 | 7 | 5/22 | 592 | 73.5 | 100 |
+
+Three experimental rules ran in isolation. Diverting tribute transferred up to four or eight crown points into voices on the first recapture of each sworn hall. Patrols granted two turns of support in each pledged district, even during occupation. Ivory Tusk granted guard and counter, Saffron Sail haste and might, Reed Crown shield and regeneration. All 160 wars resolved. Each change led to more field defeats across the sample. None of the three changes ships.
+
+The west already trailed in estates at the start of the first contact day in 15 of its 22 opening losses. On Veteran Ember2 it had six holdings versus 44 when the armies met on day 46. Compare exploration and expansion before the crossing on those seeds, then check whether human players find a viable route back. These scripts compare fixed policies and cannot estimate human win rates.
+
 ### Faction orders
 
 Open **Kingdoms → Summon → Faction order**. Preview the knights and their passives at all three Hall of Vows tiers, including tiers you have yet to build. Each tier lets you recruit once per campaign. Select a knight or pay less for an equal chance at any of the unowned candidates in that tier. If only one remains, you get that knight for the lower price. If everyone has joined you, the order charges nothing and cannot be used.

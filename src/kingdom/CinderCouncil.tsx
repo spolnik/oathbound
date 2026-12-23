@@ -19,6 +19,7 @@ import {
   muster,
   domination,
   gains,
+  ashForecast,
   sky,
   wind,
   broken,
@@ -103,6 +104,11 @@ export function AshMark({ w, id }: { w: World; id: number }) {
     </>
   );
 }
+function pledgePrice(h: (typeof clans)[number]) {
+  return [h.wood && h.wood + " wood", h.ore && h.ore + " ore"]
+    .filter(Boolean)
+    .join(" + ");
+}
 function Oath({ i, w, edit, locate }: Props & { i: number }) {
   const h = clans[i],
     owns = w.map[h.at].owner === 0,
@@ -120,11 +126,34 @@ function Oath({ i, w, edit, locate }: Props & { i: number }) {
       disabled={p.wood < h.wood || (p.save.ore ?? 0) < h.ore}
       onClick={() => edit((n) => swear(n, i))}
     >
-      Pledge ·{" "}
-      {[h.wood && h.wood + " wood", h.ore && h.ore + " ore"]
-        .filter(Boolean)
-        .join(" + ")}
+      Pledge · {pledgePrice(h)}
     </button>
+  );
+}
+function HallOutlook({
+  w,
+  i,
+  now,
+}: {
+  w: World;
+  i: number;
+  now: ReturnType<typeof ashForecast>;
+}) {
+  const sworn = w.cinder!.sworn.includes(i),
+    held = w.map[clans[i].at].owner === 0;
+  if (held && sworn) return null;
+  const after = ashForecast(w, i);
+  const ahead = now.voicesDay - after.voicesDay,
+    delay = after.crownDay - now.crownDay;
+  if (!ahead && !delay) return null;
+  return (
+    <div className="ashOutlook">
+      <span>
+        {sworn ? "If retaken" : held ? "If pledged" : pledgePrice(clans[i])}
+      </span>
+      {ahead > 0 && <span>Voices {ahead}d sooner</span>}
+      {delay > 0 && <span>Crown {delay}d later</span>}
+    </div>
   );
 }
 function Dragon({ i, w, edit, locate }: Props & { i: number }) {
@@ -293,7 +322,8 @@ export function CinderCouncil({ w, edit, locate }: Props) {
     modal.current?.close();
     locate(id);
   };
-  const gain = gains(w, w.day + 1);
+  const gain = gains(w, w.day + 1),
+    forecast = ashForecast(w);
   return (
     <>
       <button
@@ -374,6 +404,11 @@ export function CinderCouncil({ w, edit, locate }: Props) {
                 value={c.voices}
                 max={muster}
               />
+              <span className="ashDue">
+                {c.voices === muster
+                  ? "Voices gathered"
+                  : "Full on day " + forecast.voicesDay}
+              </span>
             </div>
             <div>
               <b>Mardok’s crown</b> {c.crown}/{domination}{" "}
@@ -383,8 +418,19 @@ export function CinderCouncil({ w, edit, locate }: Props) {
                 value={c.crown}
                 max={domination}
               />
+              <span className="ashDue">
+                {c.crown === domination
+                  ? ready(w, 1)
+                    ? "Mardok can besiege you"
+                    : "Crown full · War goals remain"
+                  : "Full on day " + forecast.crownDay}
+              </span>
             </div>
           </div>
+          <p className="ashAssumption">
+            Dates assume current borders and shifting winds. Each hall shows how
+            the dates change if you hold it with a pledge from today.
+          </p>
           {offers.length > 0 && (
             <div className="ashRecruit">
               <strong>Choose one ally</strong>
@@ -446,6 +492,7 @@ export function CinderCouncil({ w, edit, locate }: Props) {
                   </span>
                 </button>
                 <Oath i={i} w={w} edit={edit} locate={jump} />
+                <HallOutlook i={i} w={w} now={forecast} />
               </section>
             ))}
           </div>

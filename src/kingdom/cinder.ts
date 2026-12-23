@@ -94,12 +94,44 @@ export function ashGold(w: World, s: Side) {
     (owns(from) && diverted(w, s, from) ? 45 : 0)
   );
 }
-export function gains(w: World, day = w.day) {
-  const safe = w.map[clans[wind(day).shelter].at].owner;
+type HallOwner = World["map"][number]["owner"];
+function atDawn(pledges: number, safe: HallOwner) {
   return {
-    voices: 1 + activeClans(w).length + Number(safe === 0),
+    voices: 1 + pledges + Number(safe === 0),
     crown: 1 + Number(safe === 1),
   };
+}
+export function gains(w: World, day = w.day) {
+  return atDawn(
+    activeClans(w).length,
+    w.map[clans[wind(day).shelter].at].owner,
+  );
+}
+
+// Forecast the meters only. A full meter doesn't guarantee a siege.
+// The hypothetical hall changes hands before the next dawn.
+export function ashForecast(w: World, secure?: number) {
+  const c = w.cinder!;
+  const owners = clans.map((h, i) => (i === secure ? 0 : w.map[h.at].owner));
+  const pledged = owners.filter(
+    (owner, i) => owner === 0 && (i === secure || c.sworn.includes(i)),
+  ).length;
+  let voices = c.voices,
+    crown = c.crown;
+  let voicesDay = w.day,
+    crownDay = w.day;
+  for (let day = w.day + 1; voices < muster || crown < domination; day++) {
+    const gain = atDawn(pledged, owners[wind(day).shelter]);
+    if (voices < muster) {
+      voices += gain.voices;
+      voicesDay = day;
+    }
+    if (crown < domination) {
+      crown += gain.crown;
+      crownDay = day;
+    }
+  }
+  return { voicesDay, crownDay };
 }
 function log(w: World, t: string) {
   w.log.unshift("Day " + w.day + " · " + t);
