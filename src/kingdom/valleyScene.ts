@@ -561,13 +561,17 @@ export function valleyScene(
   function draw(now: number) {
     if (!alive) return;
     frame = requestAnimationFrame(draw);
-    if (
-      document.hidden ||
-      width === 0 ||
-      height === 0 ||
-      now - previous < (active ? 14 : 31)
-    )
-      return;
+    if (document.hidden || !width || !height) return;
+    // A guide flight or drag changes the view without starting a march.
+    // Match the rider's cadence only for the visible part of that pan.
+    // District views have their own target, independent of the map centre.
+    const panning =
+      !reduced &&
+      level !== "Performance" &&
+      width >= 800 &&
+      !survey.enabled() &&
+      Math.abs(cam.x - view.x) + Math.abs(cam.z - view.z) > 0.05;
+    if (now - previous < (active || panning ? 14 : 31)) return;
     const dt = clamp((now - previous) / 1000, 0, 0.1);
     previous = now;
     // Leave the last frame behind modal panels. Still finish marches and

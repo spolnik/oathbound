@@ -664,3 +664,26 @@ One fresh Edge profile per campaign, Epic Irongate, Balanced at 1536 × 900. Con
 | Emberfen | 3,505 | 553 | 42 | 94 |
 
 All six detached contexts closed with zero tracked GL objects. A separate three-journey Ironhold run recorded 43, 46 and 42 ms p95. The listener count stayed at 847. Heap after collection rose from 46.6 to 48.7 MiB. Check longer sessions, repeat Starfall on additional seeds and measure actual phone and laptop hardware. The comparison still needs player recognition checks with labels hidden.
+
+### Starfall camera pacing
+
+The guide moves the camera to a new map position without starting a march. The renderer previously kept its slower idle cadence even on a long flight. For a canvas at least 800 CSS pixels wide on Balanced or Cinematic, use the riding cadence while the distance remaining along the two horizontal axes exceeds 0.05 map units in total. Small residual corrections and stationary scenery return to the idle cadence. Castle survey mode, reduced motion, Performance and narrow maps retain their previous scheduling.
+
+Repeat this desktop Edge test on the development server. Use the same two seeds and resolutions when comparing changes. The default seed remains Irongate.
+
+```powershell
+$env:TOURS = "4"
+foreach ($s in "Stormwatch", "Briarleaf") {
+  $env:VALLEY_SEED = $s
+  node scripts/profile-valley.mjs Balanced 1536 900 --epic --travel --chapter=3
+}
+```
+
+Each trip measures two flights of 1.8 seconds and excludes the open guide. Intervals measure the time between the last WebGL submissions of successive frames, including time spent waiting for the next update. They do not measure display latency or GPU execution time.
+
+| Starfall seed | Previous p95 per trip (ms) | Updated p95 per trip (ms) | Frames per trip before → after | Longest interval before → after (ms) |
+| --- | --- | --- | --- | --- |
+| Stormwatch | 47, 48, 43, 47 | 35, 35, 34, 34 | 106–111 → 136–147 | 107 → 123 |
+| Briarleaf | 47, 43, 57, 56 | 34, 34, 34, 34 | 106–110 → 143–145 | 103 → 115 |
+
+Both maps drew more frames during flight with the same final draw and triangle counts. The longest single interval grew in both samples. Investigate terrain changes during travel and test power use on laptops before considering more devices. Each detached context released all tracked resources. After forced collection, heap usage from the first to the fourth trip grew from 46.2 to 48.2 MiB on Stormwatch and 45.9 to 47.8 MiB on Briarleaf. The last two readings were unchanged on each map. Longer sessions still need testing.

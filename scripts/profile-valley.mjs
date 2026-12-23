@@ -97,6 +97,7 @@ try {
   const epic = repairs || process.argv.includes("--epic");
   const direct = process.argv.includes("--direct");
   const tours = process.argv.includes("--travel");
+  const seed = tours ? process.env.VALLEY_SEED?.trim() || "Irongate" : "Irongate";
   const chapterArg = process.argv.find((a) => a.startsWith("--chapter="));
   const chapter =
     chapterArg === undefined ? 0 : Number(chapterArg.split("=")[1]);
@@ -122,13 +123,13 @@ try {
     // calendar for all four samples so weather and neighbours stay fixed.
     await page.getByRole("button", { name: "Kingdoms", exact: true }).waitFor();
     await page.evaluate(
-      async ({ epic, repairs, chapter }) => {
+      async ({ epic, repairs, chapter, seed }) => {
         const { newCampaign } = await import("/src/kingdom/grandKingdoms.ts");
         const { emptyBook } = await import("/src/kingdom/world.ts");
         const { writeKingdoms } = await import("/src/storage.ts");
         const book = emptyBook(),
           w = epic
-            ? newCampaign(chapter, "epic", false, "Irongate", "story")
+            ? newCampaign(chapter, "epic", false, seed, "story")
             : newCampaign(0, "grand", false, "Gatehouse");
         w.seenScenes = [0, 1, 2];
         if (epic) w.sides[0].seen = w.map.map((_, i) => i);
@@ -151,7 +152,7 @@ try {
         book.last = chapter;
         await writeKingdoms(book);
       },
-      { epic, repairs, chapter },
+      { epic, repairs, chapter, seed },
     );
     if (direct)
       await page.evaluate(() =>
@@ -248,6 +249,7 @@ try {
   if (tours) {
     console.log(
       "Epic journey",
+      seed,
       chapter,
       await canvas.getAttribute("data-city"),
     );
