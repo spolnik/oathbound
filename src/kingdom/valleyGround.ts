@@ -75,18 +75,40 @@ export function valleyGround(w: World, nav: Chart) {
   }
   // Paint smooth centre lines from the same curves used to create road cells.
   const curves = new Map<number, { x: number; y: number }[]>();
+  function addPoint(p: { x: number; y: number }) {
+    const k = cell(p.x, p.y);
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const index = k + dx + dz * cols;
+        if (!curves.has(index)) curves.set(index, []);
+        curves.get(index)!.push(p);
+      }
+  }
   for (const path of b.tracks)
     for (let i = 0; i < path.length; i += 2) {
-      const p = path[i],
-        k = cell(p.x, p.y);
-      if (!tracks[k]) continue;
-      for (let dz = -1; dz <= 1; dz++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const index = k + dx + dz * cols;
-          if (!curves.has(index)) curves.set(index, []);
-          curves.get(index)!.push(p);
-        }
+      const p = path[i];
+      if (tracks[cell(p.x, p.y)]) addPoint(p);
     }
+  // Gate footprints sometimes trim a curved approach to two diagonally
+  // touching road cells. Join those known corners without drawing over
+  // a hidden tile, or changing the movement grid.
+  for (let k = 0; k < tracks.length - cols; k++) {
+    if (!tracks[k] || surface[k] !== "road") continue;
+    const x = k % cols;
+    for (const dir of [-1, 1]) {
+      if (
+        x + dir < 0 ||
+        x + dir >= cols ||
+        !tracks[k + cols + dir] ||
+        surface[k + cols + dir] !== "road" ||
+        tracks[k + dir] ||
+        tracks[k + cols]
+      )
+        continue;
+      const z = Math.floor(k / cols);
+      for (const f of [0.25, 0.5, 0.75]) addPoint({ x: x + dir * f, y: z + f });
+    }
+  }
   function road(x: number, z: number, base = sample(tracks, x, z)) {
     const near = curves.get(cell(x, z));
     if (!near) return base;

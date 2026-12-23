@@ -741,8 +741,19 @@ export function valleyScene(
       const mobile =
         pin.dataset.movable !== undefined ||
         pin.classList.contains("valleyIce");
+      // Allow for the label's own half-height above a projected roof.
+      // Keep loose chests, armies and planned stops at their existing anchors.
+      const clearance = mobile
+        ? small
+          ? 25
+          : 34
+        : pin.dataset.kind
+          ? small
+            ? 16
+            : 21
+          : 0;
       const vertical = clamp(
-        ((1 - clip.y) * height) / 2 - (mobile ? (small ? 25 : 34) : 0),
+        ((1 - clip.y) * height) / 2 - clearance,
         20,
         height - 20,
       );

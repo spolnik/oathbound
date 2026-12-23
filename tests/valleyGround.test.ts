@@ -127,3 +127,23 @@ test("streamed vertices match scouting, road and water samples along fractional 
     expect(errors).toBe(0);
   }
 });
+
+test("Ironhold's diagonal approach keeps its track through both bends", () => {
+  const w = newCampaign(0, "grand", false, "Briarleaf");
+  const nav = navigation(w, 0);
+  nav.allowed.fill(1);
+  const view = valleyGround(w, nav);
+  const { x, z } = coordinate(nav.board, home[0]);
+  for (const [dx, dz] of [
+    [-4, -4],
+    [0, -7],
+  ]) {
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      expect(view.track(x + dx + t, z + dz - t)).toBeGreaterThan(0.61);
+    }
+  }
+  nav.allowed.fill(0);
+  const hidden = valleyGround(w, nav);
+  expect(hidden.track(x - 3.5, z - 4.5)).toBe(0);
+});

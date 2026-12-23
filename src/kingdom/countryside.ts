@@ -14,8 +14,8 @@ export function broadleaf() {
   const ball = new T.IcosahedronGeometry(1, 0).getAttribute("position");
   for (let i = 0; i < 6; i++) {
     const t = i * 2.39,
-      a = i === 0 ? 0 : 0.24,
-      h = i === 0 ? 0.81 : 0.58 + r() * 0.13;
+      a = i === 0 ? 0 : 0.16 + r() * 0.16,
+      h = i === 0 ? 0.82 : 0.49 + r() * 0.25;
     for (let n = 0; n < ball.count; n++) {
       const u = ball.getX(n),
         v = ball.getY(n),
@@ -86,34 +86,39 @@ export function windSails() {
   return g;
 }
 
-// Broken, stepped strata. The cap is paler than the recessed seam.
+// A broken ridge falls into a shadowed fault on one side and a brighter
+// scree slope on the other. The same profile serves broad bluffs and spires.
 export function outcrop() {
   const p: number[] = [],
     c: number[] = [];
+  const sides = 9;
   const ring = (i: number, j: number) => {
-    const a = (2 * Math.PI * (i % 7)) / 7;
+    const a = (2 * Math.PI * (i % sides)) / sides;
+    const seam = Math.sin(3 * a + 0.7),
+      ledge = Math.cos(2 * a - 0.4);
     const r =
-      [0.59, 0.48, 0.41, 0.475, 0.38][j] * (1 + 0.17 * Math.sin(a * 3 + 1));
+      [0.71, 0.51, 0.395, 0.43, 0.238][j] *
+      (1 + 0.21 * seam + 0.08 * Math.sin(5 * a + j * 0.9));
+    const rise = 0.106 * ledge + 0.088 * Math.sin(a + 0.57) + 0.051 * seam;
     return [
-      Math.sin(a) * r + 0.03 * j,
-      [-0.6, 0.12, 0.15, 0.18, 0.51][j] +
-        0.073 * Math.cos(a * 2) +
-        0.074 * Math.sin(a),
-      Math.cos(a) * r,
+      Math.sin(a) * r + 0.029 * j,
+      [-0.63, -0.028, 0.105, 0.148, 0.401][j] + rise * (j === 4 ? 1.18 : 0.78),
+      Math.cos(a) * r + 0.018 * j,
     ];
   };
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < sides; i++) {
     for (let j = 0; j < 4; j++) {
       const a = ring(i, j),
         b = ring(i + 1, j),
         d = ring(i, j + 1),
         e = ring(i + 1, j + 1);
       p.push(...a, ...b, ...e, ...a, ...e, ...d);
-      const l = [0.76, 0.49, 0.42, 1.04][j] + 0.11 * Math.sin(2 * i);
-      for (let m = 0; m < 6; m++) c.push(l, l, l * 1.03);
+      const l = [0.61, 0.82, 0.39, 0.98][j] + 0.14 * Math.sin(i * 1.93);
+      for (const f of [0.8, 0.84, 1.08, 0.8, 1.08, 1.02])
+        c.push(l * f, l * f, l * f * 1.04);
     }
-    p.push(...ring(i, 4), ...ring(i + 1, 4), 0.11, 0.59, 0);
-    for (let m = 0; m < 3; m++) c.push(1.34, 1.36, 1.21);
+    p.push(...ring(i, 4), ...ring(i + 1, 4), 0.15, 0.663, 0.089);
+    for (const l of [1.01, 1.14, 1.52]) c.push(l, l * 1.02, l * 0.95);
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
@@ -126,15 +131,19 @@ export function outcrop() {
 // aligned when adjacent chunks have different terrain resolutions.
 export const cropland = `
 vec2 land=q/.45;
+// Bend the survey around the slopes and offset every terrace independently.
+// Vary each strip's width without a cell search in the fragment shader.
 vec2 survey=mat2(.978,-.208,.208,.978)*land;
-survey+=.055*sin(survey.yx*1.72)+.11*sin(survey.yx*.72);
-vec2 lots=survey/vec2(2.93,2.1);
-lots.x+=floor(lots.y)*.43;
+survey+=.19*sin(survey.yx*1.12)+.41*sin(survey.yx*.57+survey*.31);
+survey.y+=.36*country.y+.08*(tufts-.65);
+vec2 lots=survey/vec2(2.84,2.25);
+float tier=floor(lots.y);
+lots.x+=tier*.437+.115*sin(survey.y*1.27+tier)+.069*sin(survey.x*1.06);
 vec2 edge=abs(fract(lots)-.5);
-float strip=max(edge.x,edge.y*1.01);
+float strip=max(edge.x,edge.y)+.018*smoothstep(.29,.50,min(edge.x,edge.y))+.058*(tufts-.65);
 float crop=fract(dot(floor(lots),vec2(.61803,.3829))+.081);
-float managed=smoothstep(.22,.91,country.x+.14*(tufts-.65));
-float drill=mix(survey.x,survey.y,step(.56,crop));
+float managed=smoothstep(.23,.89,country.x+.23*(tufts-.65));
+float drill=mix(survey.x,survey.y,step(.56,crop))+.19*crop*survey.y;
 float row=drill*6.4;
 float ridges=.5+.5*cos(row*6.28318);
 ridges=mix(ridges,.5,smoothstep(.22,.75,fwidth(row)));
@@ -199,9 +208,9 @@ export function countryside(
         u,
         v.height(u, t) - 0.025,
         t,
-        h * 0.84,
+        h * (0.73 + 0.23 * sign),
         h,
-        h * 0.81,
+        h * (0.81 + 0.19 * Math.sin(u + t)),
         tint(hue).multiplyScalar(0.79 + 0.33 * rand()),
         rand() * 6.28,
       );
@@ -214,16 +223,15 @@ export function countryside(
     if (adj.includes("wall") && farms < 0.15) return;
     const scale = 0.74 + 0.38 * rand();
     const mill = verge && farms > 0.53 && roll < 0.023;
-    const turn = mill
-      ? (rand() - 0.5) * 1.12
-      : (rand() - 0.5) * 0.49 +
-        (adj[0] === "road"
-          ? -1.42
-          : adj[1] === "road"
-            ? 1.42
-            : adj[3] === "road"
-              ? 0
-              : Math.PI);
+    const turn =
+      (rand() - 0.5) * 0.54 +
+      (adj[0] === "road"
+        ? -1.42
+        : adj[1] === "road"
+          ? 1.42
+          : adj[2] === "road"
+            ? Math.PI
+            : 0);
     const sin = Math.sin(turn),
       cos = Math.cos(turn);
     const part: Place = (shape, dx, dy, dz, w, h, l, c, yaw = 0, tilt) =>
@@ -240,6 +248,32 @@ export function countryside(
         tilt,
       );
     if (verge && farms > 0.53 && roll < 0.245) {
+      // The last few flagstones fan out into the lane. Sample the ground
+      // under each tread so a sloping verge doesn't leave a floating path.
+      const gate = adj.indexOf("road");
+      const dx = x + [-1, 1, 0, 0][gate] - a,
+        dz = z + [0, 0, -1, 1][gate] - d;
+      const start = (mill ? 0.29 : 0.25) * scale;
+      const dist = Math.hypot(dx - sin * start, dz - cos * start);
+      const steps = Math.max(2, Math.ceil(dist / 0.145));
+      for (let j = 0; j < steps; j++) {
+        const f = (j + 0.5) / steps,
+          bend = 0.075 * Math.sin(f * Math.PI) * sign;
+        const u = a + sin * start * (1 - f) + dx * f + cos * bend,
+          t = d + cos * start * (1 - f) + dz * f - sin * bend;
+        if (v.track(u, t) > 0.69) break;
+        place(
+          "stone",
+          u,
+          v.height(u, t) + 0.008,
+          t,
+          0.196 + 0.07 * f,
+          0.047,
+          0.18,
+          tint(j % 3 === 0 ? 0xb99968 : 0xc9ae7e),
+          turn + 0.37 * Math.sin(j),
+        );
+      }
       // Timber cottages and barns. Leave the gap in the fence facing the lane.
       const roof = snow
         ? 0xb1bdba
@@ -255,8 +289,33 @@ export function countryside(
         part("tower", 0, 1.08, 0, 0.6, 0.095, 0.6, timber);
         part("spire", 0, 1.358, 0, 0.734, 0.53, 0.734, roof);
         part("block", 0, 0.16, 0.27, 0.17, 0.34, 0.06, 0x48301c);
-        part("block", 0, 0.957, 0.25, 0.115, 0.115, 0.31, timber);
-        part("sails", 0, 0.957, 0.414, 1, 1, 1, 0xffffff, 0, 0.61);
+        // The rotating cap faces the prevailing wind independently of the door.
+        const yaw = (r - 0.5) * 1.12 - turn;
+        const u = Math.sin(yaw),
+          t = Math.cos(yaw);
+        part(
+          "block",
+          u * 0.25,
+          0.957,
+          t * 0.25,
+          0.115,
+          0.115,
+          0.31,
+          timber,
+          yaw,
+        );
+        part(
+          "sails",
+          u * 0.414,
+          0.957,
+          t * 0.414,
+          1,
+          1,
+          1,
+          0xffffff,
+          yaw,
+          0.61,
+        );
         return;
       }
       part("block", 0, 0.125, 0, 0.64, 0.39, 0.45, 0xe3c187);

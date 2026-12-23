@@ -253,8 +253,8 @@ export function pieces(
             ${
               rock
                 ? `
-              float split=fract(natural.y*9.+natural.x*.72+natural.z*.48+coarse*.52);
-              float crack=1.-.42*smoothstep(.71,.99,split);
+              float split=fract(natural.y*4.8+natural.x*1.72+natural.z*.48+coarse*1.07+speck*.22);
+              float crack=1.-.29*smoothstep(.74,.99,split);
               diffuseColor.rgb*=crack*(.24+coarse*.7+speck*.56);
               diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.98,.79),smoothstep(.38,.57,natural.y)*smoothstep(.45,.8,coarse));`
                 : building
@@ -507,6 +507,16 @@ function hills(
     autumn && !snow
       ? [0x9f4d24, 0xb57926, 0xd19331, 0x6a5421, 0x274938, 0x774524]
       : [0x1d4838, 0x235b46, 0x426e45, 0x536731, 0x274938, 0x456349];
+  // The same seed gives a different mix of trees in each realm.
+  // Starfall has high spreading crowns, Frosthaven spindly firs.
+  const forest = [
+    { oak: 0.03, reach: 1, hue: 0x84a640 },
+    { oak: -0.52, reach: 1.05, hue: 0x638962 },
+    { oak: -2, reach: 1.1, hue: 0x94afba },
+    { oak: 0.67, reach: 1.23, hue: 0x47ab86 },
+    { oak: -0.78, reach: 0.94, hue: 0xb7823c },
+    { oak: -0.19, reach: 0.85, hue: 0xc04919 },
+  ][b.chapter];
   const verge = countryside(v, place, detail, snow, autumn);
   for (let z = z0; z < z0 + range; z++)
     for (let x = x0; x < x0 + range; x++) {
@@ -522,44 +532,58 @@ function hills(
         for (let i = 0; i < trees; i++) {
           const a = x + (r() - 0.5) * 0.88,
             d = z + (r() - 0.5) * 0.88;
-          const h = (0.74 + r() * 1.08) * (detail ? 1 : 1.17);
-          const broad =
-            !snow &&
-            (Math.sin(x * 0.71 + z * 0.55) + Math.cos(x * 0.46 - z * 0.5) > 0 ||
-              i === 2);
+          const age = r(),
+            stand =
+              Math.sin(x * 0.71 + z * 0.55) + Math.cos(x * 0.46 - z * 0.5),
+            broad =
+              !snow &&
+              (stand + forest.oak > (i - 2) * 0.42 || (i === 2 && !burnt)),
+            h =
+              (0.63 + age * 1.16 + 0.19 * stand) *
+              (detail ? 1 : 1.17) *
+              forest.reach,
+            width =
+              (0.68 + 0.21 * Math.sin(a * 7 + d * 11) + (broad ? 0.12 : 0)) *
+              Math.sqrt(h);
           const l = v.height(a, d);
           const shade = colour(
             wood[Math.floor(r() * wood.length)],
           ).multiplyScalar(light);
-          if (snow) shade.lerp(high, 0.36 + r() * 0.24);
-          if (broad) shade.lerp(colour(autumn ? 0xd69426 : 0x739331), 0.49);
-          else if (detail)
+          if (snow) shade.lerp(high, 0.24 + r() * 0.49);
+          else if (broad || burnt)
+            shade.lerp(
+              colour(autumn ? 0xd69426 : forest.hue),
+              0.21 + 0.53 * age,
+            );
+          if (!broad && detail)
             place("tower", a, l + 0.1, d, 0.072, 0.46, 0.072, 0x392615);
           place(
             broad ? "oak" : "pine",
             a,
             l - 0.04,
             d,
-            h * 0.67,
+            width,
             h,
-            h * 0.67,
+            width * (0.77 + 0.3 * age),
             shade,
             r() * tau,
+            0.085 * Math.sin(2 * a + d),
           );
         }
       } else if (kind === "rock") {
         for (let i = 0; i < (detail ? 3 : 1); i++) {
           const a = x + r() - 0.5,
             d = z + r() - 0.5;
-          const h = 0.79 + r() * 0.76;
+          const h = 0.76 + r() * 0.76,
+            peak = i === 0;
           place(
             "cliff",
             a,
             v.height(a, d) - 0.12,
             d,
-            h * 0.81,
-            h * 1.72,
-            h * 0.97,
+            h * (peak ? 0.98 : 0.78),
+            h * (peak ? (snow ? 2.21 : 1.88) : 1.22),
+            h * (peak ? 1.18 : 0.92),
             colour(
               snow
                 ? 0xbdccd8
@@ -1013,12 +1037,41 @@ export function landmarks(
         );
       }
   }
+  const stamp = place;
   for (const id of v.sights) {
     const { kind, owner } = nav.sites.get(id)!;
     const { x, z: gate } = coordinate(v.b, id),
       z = gate - (kind === "C" ? 2.24 : kind === "P" ? 0 : setback),
       y = v.deck(x, gate);
     if (id === home[0]) continue;
+    // Scale smaller destinations around the entrance, including the flag
+    // and yard, so roads still reach them. Keep large sites at native size.
+    const placeInfo = v.places.get(id)!;
+    const size =
+      placeInfo.wonder ||
+      placeInfo.hunt ||
+      placeInfo.venue !== undefined ||
+      kind === "C" ||
+      kind === "P" ||
+      placeInfo.building === "lair"
+        ? 1
+        : placeInfo.building
+          ? 1.13
+          : 1.22;
+    const place: typeof stamp =
+      size === 1
+        ? stamp
+        : (shape, u, v, t, w, h, d, ...rest) =>
+            stamp(
+              shape,
+              x + (u - x) * size,
+              y + (v - y) * size,
+              gate + (t - gate) * size,
+              w * size,
+              h * size,
+              d * size,
+              ...rest,
+            );
     const roof = owner === 0 ? 0x305674 : owner === 1 ? 0x993822 : 0x63372a;
     const banner = owner === 0 ? 0x36aff1 : owner === 1 ? 0xdf3325 : 0xedb34e;
     const stone = 0xb3a38b;
@@ -1084,7 +1137,6 @@ export function landmarks(
         );
       }
     };
-    const placeInfo = v.places.get(id)!;
     const custom =
       kind !== "C" && landmark(place, placeInfo, x, y, z, roof, banner);
     if (kind === "C") {
