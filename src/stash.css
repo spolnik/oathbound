@@ -1,0 +1,130 @@
+.stashControls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.stashControls h3 span {
+  color: var(--muted);
+  font-size: 0.86em;
+}
+.stashControls .resetStash {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--gold);
+  font-size: 12px;
+}
+.stashSearch {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  border: 1px solid #96815a66;
+  border-radius: 4px;
+  background: #080d15a6;
+  color: #c6a674;
+}
+.stashSearch:focus-within {
+  border-color: var(--gold);
+}
+.stashSearch input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  border: 0;
+  outline: none;
+  min-height: 36px;
+  padding: 0;
+}
+.stashSearch input::placeholder {
+  color: #a7a5a2;
+}
+.stashOptions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.13fr);
+  gap: 6px;
+}
+.bag .stashOptions select,
+.bag .stashPages select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  padding-inline: 6px;
+}
+.stashControls .compatibleOnly {
+  margin: 0;
+  min-height: 24px;
+}
+.stashPages {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  background: linear-gradient(90deg, #ac825422, #0b1017, #ac825422);
+  border-block: 1px solid var(--border);
+}
+.bag .stashPages select {
+  border: none;
+  background-color: #10151b;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #f1d29f;
+  justify-self: center;
+  width: auto;
+  padding-inline: 10px;
+}
+.stashPages button {
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+}
+.stashPages button:disabled {
+  opacity: 0.3;
+}
+.stashPages button:hover:not(:disabled) {
+  background: #efbf6520;
+}
+.stash button .gearDelta,
+.gearCompare b {
+  font-size: 12px;
+  color: #81dfb7;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stash button .gearDelta[data-loss="true"],
+.gearCompare b[data-loss="true"] {
+  color: #ff9f91;
+}
+.stash button .gearDelta[data-flat="true"] {
+  color: #aa9e8e;
+}
+.gearCompare {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-inline-start: 2px solid #b2955f;
+  background: #080e1799;
+}
+.gearCompare span {
+  font-size: 12px;
+  color: #edce98;
+}
+@media (max-width: 620px) {
+  .bag .stashOptions select {
+    font-size: 12px;
+    padding-inline: 3px;
+    min-height: 38px;
+  }
+  .stashSearch input {
+    font-size: 16px;
+  }
+  .stashPages button {
+    min-height: 38px;
+  }
+}

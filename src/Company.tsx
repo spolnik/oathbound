@@ -14,7 +14,15 @@ import { setText, relic, protectedItem, sellGear } from "./forge";
 import { Mastery } from "./MasteryPanel";
 import { SkillBook } from "./SkillBook";
 import { portrait } from "./art";
-import { useState, useRef, useEffect } from "react";
+import {
+  allGear,
+  browseGear,
+  compareGear,
+  pageSize,
+  type StashFilter,
+} from "./stash";
+import { StashControls, StashPages } from "./StashControls";
+import { useState, useRef, useEffect, useMemo, useLayoutEffect } from "react";
 import {
   Check,
   BookOpen,
@@ -373,15 +381,20 @@ function EquipmentDetails({
   update,
   g,
   filter,
-}: Pick<Props, "save" | "knight" | "update"> & { g: Gear; filter: number }) {
+  chooseRing,
+}: Pick<Props, "save" | "knight" | "update"> & {
+  g: Gear;
+  filter: number;
+  chooseRing: (slot: number) => void;
+}) {
   const modelIndex = heirloomIndex(g.regalia);
   const [inspectId, inspect] = useState<string>();
   const mark = g.inscription && describeMark(g.inscription);
   const wearing = g.owner === knight;
   const compatible = canEquip(g, knight);
   const required = weaponNames[weaponFor(knight)!];
-  const [picked, pick] = useState<number>();
-  const seat = ringSeat(save, knight, g, picked ?? filter);
+  const seat = ringSeat(save, knight, g, filter);
+  const changes = compareGear(save, knight)(g, seat);
   const old = save.gear.find(
     (t) => t.owner === knight && t.slot === seat && t.id !== g.id,
   );
@@ -392,6 +405,24 @@ function EquipmentDetails({
   return (
     <div className="equipmentDetails">
       <Item g={g} />
+      {changes && (
+        <div className="gearCompare" aria-label="Equipment changes">
+          <span>
+            {names[knight]} · {slots[seat]}
+          </span>
+          {changes.some((n) => n !== 0) ? (
+            changes.map((n, i) =>
+              n === 0 ? null : (
+                <b key={i} data-loss={n < 0}>
+                  {stats[i]} {statText(i, n, true)}
+                </b>
+              ),
+            )
+          ) : (
+            <b>No stat change</b>
+          )}
+        </div>
+      )}
       <FinishDetail g={g} />
       <RuneDetail g={g} save={save} />
       {modelIndex >= 0 && (
@@ -467,7 +498,12 @@ function EquipmentDetails({
       )}
       {g.treasure && <p className="affix">{signature(g)}</p>}
       {isRing(g.slot) && !wearing && (
-        <RingPicker save={save} who={knight} value={seat} onChange={pick} />
+        <RingPicker
+          save={save}
+          who={knight}
+          value={seat}
+          onChange={chooseRing}
+        />
       )}
       {relic(g) && <p className="affix">{relic(g)}</p>}
       {!compatible && (
@@ -602,38 +638,57 @@ export function Company({
   const [showSkills, setSkills] = useState<boolean | "mastery" | "legacy">(
     false,
   );
-  const [fitsOnly, setFitsOnly] = useState(false);
-  const [group, setGroup] = useState(-1);
-  const [filter, filterBy] = useState(-1);
+  const [stash, setStash] = useState(allGear);
+  const filter = stash.slot;
+  const grid = useRef<HTMLDivElement>(null);
   const [item, select] = useState(initial);
   const content = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLElement>(null);
   const worn = save.gear.filter((g) => g.owner === knight);
-  const items = save.gear.filter(
-    (g) =>
-      (!fitsOnly || canEquip(g, knight)) &&
-      (filter === -1 ||
-        g.slot === filter ||
-        (isRing(g.slot) && isRing(filter))) &&
-      (group === -1 ||
-        (group === -3
-          ? !!g.jewel
-          : group === -2
-            ? !!g.treasure
-            : g.set === group)),
+  const { items, bonuses, counts } = useMemo(
+    () =>
+      inventory
+        ? browseGear(save, knight, stash)
+        : {
+            items: [] as Gear[],
+            bonuses: new Map<string, number>(),
+            counts: [] as number[],
+          },
+    [save, knight, stash, inventory],
   );
-  const current =
-    items.find((g) => g.id === item) ??
-    items.find(
-      (g) => g.owner === knight && (!isRing(filter) || g.slot === filter),
-    ) ??
-    items.find((g) => g.owner === null) ??
-    items[0];
+  const index = Math.max(
+    0,
+    items.findIndex((g) => g.id === item),
+  );
+  const current = items[index];
+  const page = Math.floor(index / pageSize);
+  useLayoutEffect(() => {
+    const list = grid.current;
+    if (!list) return;
+    const tile = list.querySelector<HTMLElement>("button[aria-pressed=true]");
+    if (!tile) return;
+    const bounds = list.getBoundingClientRect(),
+      selected = tile.getBoundingClientRect();
+    if (selected.top < bounds.top + 5 || selected.bottom > bounds.bottom - 5)
+      list.scrollTop += selected.top - bounds.top - 6;
+  }, [page, current?.id, index, inventory]);
+  function changeStash(next: Partial<StashFilter>) {
+    setStash({ ...stash, ...next });
+    select("");
+    grid.current?.scrollTo(0, 0);
+  }
   const values = attributes(save, knight);
-  function showGear(slot: number) {
-    filterBy(slot);
-    setGroup(-1);
-    select(worn.find((g) => g.slot === slot)?.id ?? "");
+  function showGear(slot: number, fromModel = false) {
+    setStash(
+      fromModel
+        ? { ...allGear, slot, fitsOnly: stash.fitsOnly }
+        : { ...stash, slot },
+    );
+    select(
+      !fromModel && stash.order >= 0
+        ? ""
+        : (worn.find((g) => g.slot === slot)?.id ?? ""),
+    );
     open(true);
     requestAnimationFrame(() =>
       tools.current?.scrollIntoView({ block: "nearest" }),
@@ -647,6 +702,7 @@ export function Company({
         knight={knight}
         choose={(id) => {
           choose(id);
+          if (stash.order >= 0) select("");
           content.current?.scrollTo(0, 0);
           tools.current?.scrollTo(0, 0);
         }}
@@ -715,7 +771,7 @@ export function Company({
                     aria-label={label + " · " + description}
                     title={label + " · " + description}
                     aria-pressed={inventory && i === filter}
-                    onClick={() => showGear(i)}
+                    onClick={() => showGear(i, true)}
                   >
                     <GearTile gear={g} slot={i} weapon={weapon} />
                     {label}
@@ -800,117 +856,105 @@ export function Company({
                   select(id);
                   open(true);
                   tools.current?.scrollTo(0, 0);
-                  setFitsOnly(false);
-                  filterBy(-1);
-                  setGroup(-1);
+                  setStash(allGear);
                 }}
               />
             )}
             {inventory ? (
               <section className="bag" aria-label="Equipment inventory">
-                <div className="between">
-                  <h3>Gear · {items.length}</h3>
-                  <select
-                    aria-label="Filter slot"
-                    value={filter}
-                    onChange={(e) => showGear(+e.target.value)}
-                  >
-                    <option value={-1}>All slots</option>
-                    {slots.map((slot, i) => (
-                      <option key={i} value={i}>
-                        {slot}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {save.gear.length > 0 && (
-                  <select
-                    className="gearFilter"
-                    aria-label="Filter equipment set"
-                    value={group}
-                    onChange={(e) => setGroup(+e.target.value)}
-                  >
-                    <option value="-1">All equipment sets</option>
-                    {save.gear.some((g) => g.jewel) && (
-                      <option value="-3">Goldsmith jewelry</option>
-                    )}
-                    {save.gear.some((g) => g.treasure) && (
-                      <option value="-2">Named treasures</option>
-                    )}
-                    {sets.map((set, i) => {
-                      const count = save.gear.filter((g) => g.set === i).length;
-                      return count ? (
-                        <option key={set} value={i}>
-                          {set} · {count}
-                        </option>
-                      ) : null;
-                    })}
-                  </select>
-                )}
-                {save.gear.some((g) => g.slot === weaponSlot) && (
-                  <label className="compatibleOnly">
-                    <input
-                      type="checkbox"
-                      checked={fitsOnly}
-                      onChange={(e) => setFitsOnly(e.target.checked)}
-                    />
-                    Only gear for {names[knight]} ·{" "}
-                    {weaponNames[weaponFor(knight)!]}
-                  </label>
-                )}
+                <StashControls
+                  filters={stash}
+                  change={changeStash}
+                  save={save}
+                  knight={knight}
+                  counts={counts}
+                  total={items.length}
+                  showSlot={showGear}
+                />
                 {items.length ? (
-                  <div className="stash">
-                    {items.map((g) => (
-                      <button
-                        key={g.id}
-                        aria-pressed={g === current}
-                        title={[finishLabel(g), family(g), gearName(g)]
-                          .filter(Boolean)
-                          .join(" ")}
-                        aria-label={[
-                          ...(finishLabel(g) ? [finishLabel(g)] : []),
-                          rarity[g.rank],
-                          family(g),
-                          gearName(g),
-                          "+" + g.plus,
-                          g.owner === null ? "Unequipped" : names[g.owner],
-                        ].join(" ")}
-                        onClick={() => select(g.id)}
-                      >
-                        <GearTile gear={g} slot={g.slot} />
-                        {g.owner !== null && (
-                          <span className="wearer">
-                            <span aria-hidden style={portrait(g.owner)} />
-                            {names[g.owner]}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <StashPages
+                      total={items.length}
+                      page={page}
+                      go={(n) => {
+                        grid.current?.scrollTo(0, 0);
+                        select(items[n * pageSize].id);
+                      }}
+                    />
+                    <div className="stash" ref={grid}>
+                      {items
+                        .slice(page * pageSize, (page + 1) * pageSize)
+                        .map((g) => (
+                          <button
+                            key={g.id}
+                            aria-pressed={g === current}
+                            title={[finishLabel(g), family(g), gearName(g)]
+                              .filter(Boolean)
+                              .join(" ")}
+                            aria-label={[
+                              ...(finishLabel(g) ? [finishLabel(g)] : []),
+                              rarity[g.rank],
+                              family(g),
+                              gearName(g),
+                              "+" + g.plus,
+                              g.owner === null ? "Unequipped" : names[g.owner],
+                              ...(bonuses.has(g.id)
+                                ? [
+                                    stats[stash.order],
+                                    statText(
+                                      stash.order,
+                                      bonuses.get(g.id)!,
+                                      true,
+                                    ) || "unchanged",
+                                  ]
+                                : []),
+                            ].join(" ")}
+                            onClick={() => select(g.id)}
+                          >
+                            <GearTile gear={g} slot={g.slot} />
+                            {bonuses.has(g.id) && (
+                              <span
+                                className="gearDelta"
+                                data-loss={bonuses.get(g.id)! < 0}
+                                data-flat={bonuses.get(g.id) === 0}
+                              >
+                                {statText(
+                                  stash.order,
+                                  bonuses.get(g.id)!,
+                                  true,
+                                ) || "—"}
+                              </span>
+                            )}
+                            {g.owner !== null && (
+                              <span className="wearer">
+                                <span aria-hidden style={portrait(g.owner)} />
+                                {names[g.owner]}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                    </div>
+                  </>
                 ) : (
                   <div className="noGear">
                     <Icon id={8} />
                     <h3>
                       {save.gear.length ? "No matching gear" : "No gear yet"}
                     </h3>
-                    <p>
-                      {kingdom
-                        ? "Craft gear in the Forge or win it in battles on the map."
-                        : "Craft gear in the Forge or win it in Dungeons."}
-                    </p>
-                    {(fitsOnly || filter !== -1 || group !== -1) &&
-                      save.gear.length > 0 && (
-                        <button
-                          className="secondary"
-                          onClick={() => {
-                            setFitsOnly(false);
-                            setGroup(-1);
-                            showGear(-1);
-                          }}
-                        >
-                          Show all gear
-                        </button>
-                      )}
+                    {save.gear.length ? (
+                      <button
+                        className="secondary"
+                        onClick={() => changeStash(allGear)}
+                      >
+                        Show all gear
+                      </button>
+                    ) : (
+                      <p>
+                        {kingdom
+                          ? "Craft gear in the Forge or win it in battles on the map."
+                          : "Craft gear in the Forge or win it in Dungeons."}
+                      </p>
+                    )}
                     <button className="primary" onClick={play}>
                       {kingdom ? "Explore map" : "Hunt Dragon"}
                     </button>
@@ -920,7 +964,15 @@ export function Company({
                   <EquipmentDetails
                     key={current.id + "-" + knight + "-" + filter}
                     filter={filter}
-                    {...{ save, knight, update }}
+                    chooseRing={(slot) => {
+                      select(current.id);
+                      setStash({ ...stash, slot, upgrades: false });
+                    }}
+                    {...{ save, knight }}
+                    update={(fn) => {
+                      select(current.id);
+                      update(fn);
+                    }}
                     g={current}
                   />
                 )}
