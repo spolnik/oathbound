@@ -7250,6 +7250,8 @@ BODY_ACTIONS = {
     12: mantle_rig.outlaw_actions,
     13: mantle_rig.raider_actions,
     14: mantle_rig.blackguard_actions,
+    56: mantle_rig.skulker_actions,
+    58: mantle_rig.vorga_actions,
 }
 
 

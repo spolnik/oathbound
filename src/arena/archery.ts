@@ -1,4 +1,5 @@
 import * as T from "three";
+import { proportions } from "../game";
 import { impact, release } from "../battleAudio";
 import { smooth, clamp } from "./effects";
 import type { Knight } from "./knight";
@@ -6,13 +7,11 @@ import { reach } from "./stance";
 
 const up = new T.Vector3(0, 1, 0);
 const forward = new T.Vector3(0, 0, 1);
-const drawLength = 0.486;
-const shelf = 0.098;
-const clearance = 0.044;
 
 // A replacement bow may join the string and inlay in one mesh. Only the
-// string has faces spanning more than half a metre along the local Y axis.
-function bowFrame(grip: T.Object3D) {
+// string has faces spanning more than half a metre at human scale.
+function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
+  const shelf = 0.098 * scale;
   const relic = grip.children.find((c) => c.userData.bow);
   const parts: T.Mesh[] = [];
   if (relic)
@@ -45,7 +44,7 @@ function bowFrame(grip: T.Object3D) {
       if (
         Math.max(pos.getY(a), pos.getY(b), pos.getY(c)) -
           Math.min(pos.getY(a), pos.getY(b), pos.getY(c)) <
-        0.5
+        0.5 * scale
       ) {
         keep.push(a, b, c);
         continue;
@@ -83,7 +82,7 @@ function bowFrame(grip: T.Object3D) {
       let count = 0;
       for (let i = 0; i < rest.count; i++) {
         const y = v.fromBufferAttribute(rest, i).applyMatrix4(toGrip).y;
-        const t = clamp((Math.abs(y) - 0.13) / (span - 0.13));
+        const t = clamp((Math.abs(y) - 0.13 * scale) / (span - 0.13 * scale));
         weights[i] = Math.sign(y) * t * t;
         if (t > 0) count++;
       }
@@ -189,9 +188,15 @@ function fletchedArrow() {
 export function archery(k: Knight, volley = false) {
   if (!("drawClip" in k) || !k.drawClip) return;
   const [right, left] = k.arms;
-  const bow = bowFrame(left.hand);
+  // Match the fitted arm and bow, independently of head size and scene zoom.
+  const scale = proportions(k.rest.id).body;
+  const drawLength = 0.486 * scale;
+  const clearance = 0.044 * scale;
+  const arrowLength = 0.828 * scale;
+  const bow = bowFrame(left.hand, scale, drawLength);
   if (!bow) return;
   const arrow = fletchedArrow();
+  arrow.scale.setScalar(scale);
   const arrows = [arrow];
   if (volley) for (let i = 1; i < 5; i++) arrows.push(arrow.clone());
   k.root.add(...arrows);
@@ -236,7 +241,10 @@ export function archery(k: Knight, volley = false) {
     k.head.rotation.x += (-0.03 - k.head.rotation.x) * aim;
     k.head.rotation.z += (0.025 - k.head.rotation.z) * aim;
     inverse.copy(k.hips.quaternion).multiply(k.body.quaternion).invert();
-    goal.set(-0.028, 0.371, 0.52 + 0.219 * tension).applyQuaternion(inverse);
+    goal
+      .set(-0.028, 0.371, 0.52 + 0.219 * tension)
+      .multiplyScalar(scale)
+      .applyQuaternion(inverse);
     pole.set(1, -0.8, -0.25).applyQuaternion(inverse);
     // Cant the riser just enough to pass the shaft beside the leather grip.
     const depth = bow.depth + (drawLength - bow.depth) * tension * (1 - relax);
@@ -258,7 +266,11 @@ export function archery(k: Knight, volley = false) {
       .copy(nock)
       .add(
         direction
-          .set(-0.042, 0.002, -(drawLength - bow.depth + 0.095) * relax)
+          .set(
+            -0.042 * scale,
+            0.002 * scale,
+            -(drawLength - bow.depth + 0.095 * scale) * relax,
+          )
           .applyQuaternion(inverse),
       );
     pole.set(-1, 0.35, -1).applyQuaternion(inverse);
@@ -290,18 +302,21 @@ export function archery(k: Knight, volley = false) {
           (spread ? i * 0.12 : 0);
         const fan = spread ? (i - 2) * 0.24 : 0;
         target.copy(destination).sub(nock);
-        target.z -= 0.828;
+        target.z -= arrowLength;
         const slope = Math.PI * Math.cos(Math.PI * f);
         target.y += rise * slope;
         target.x += fan * slope;
         direction.lerp(target.normalize(), smooth(f * 5)).normalize();
-        shaft.position.lerp(destination.addScaledVector(direction, -0.828), f);
+        shaft.position.lerp(
+          destination.addScaledVector(direction, -arrowLength),
+          f,
+        );
         shaft.position.x += fan * arc;
         shaft.position.y += rise * arc;
       }
       shaft.quaternion.setFromUnitVectors(forward, direction);
       if (!i) {
-        arrowTip.copy(shaft.position).addScaledVector(direction, 0.828);
+        arrowTip.copy(shaft.position).addScaledVector(direction, arrowLength);
         k.root.localToWorld(arrowTip);
       }
     }

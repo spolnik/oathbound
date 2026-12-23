@@ -94,7 +94,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  for (const id of [0, 1, 2, 3, 12, 13, 14, 16]) {
+  for (const id of [0, 1, 2, 3, 12, 13, 14, 16, 56, 58]) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
       b = copySkeleton(original);
@@ -108,6 +108,18 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     const full = meshes(original).map((m) => m.geometry);
     const first = meshes(a),
       second = meshes(b);
+    if (id === 56)
+      for (const key of [
+        "MantleIron",
+        "MantleBrass",
+        "MantleBrocadeBog_Skulker",
+      ]) {
+        const panel = first.find(
+          (m) => m.name.replaceAll("_", "") === key.replaceAll("_", ""),
+        );
+        expect(panel, key).toBeInstanceOf(SkinnedMesh);
+        expect((panel as SkinnedMesh).skeleton.bones).toHaveLength(4);
+      }
     const control = boardDetail([a, b]);
     expect(control.update(88, 0, 0)).toBe("board");
     let saved = 0,
@@ -1874,6 +1886,7 @@ function checkRangerDraw(
 ) {
   const { rig: base, bone } = motionRig(root, id);
   const rig = { ...base, ...rangerMotion(root, clips) };
+  const scale = proportions(id).body;
   const shot = archery(rig, true)!;
   expect(shot).toBeDefined();
   const feet = footwork(rig, id)!;
@@ -1900,6 +1913,12 @@ function checkRangerDraw(
   );
   for (const p of [0.1, 0.16, release]) {
     sample(p);
+    // A boot can touch the floor yet balance on its toe. Keep the lead
+    // foot near level when the bowstring is under full tension.
+    if (p === release)
+      expect(
+        Math.abs(bone("KneeL").getWorldDirection(new Vector3()).y),
+      ).toBeLessThan(Math.sin(Math.PI / 12));
     const nock = shot.arrow.getWorldPosition(new Vector3());
     for (const name of ["LowerString", "UpperString"]) {
       const string = root.getObjectByName(name)!;
@@ -1912,15 +1931,29 @@ function checkRangerDraw(
       ).toBeLessThan(0.0001);
     }
     const grip = bone("GripR").getWorldPosition(new Vector3());
-    expect(grip.distanceTo(nock)).toBeLessThan(0.06);
+    expect(grip.distanceTo(nock)).toBeLessThan(0.06 * scale);
     const bow = bone("GripL").getWorldPosition(new Vector3());
-    expect(nock.y - bow.y).toBeCloseTo(0.098, 3);
-    expect(nock.z - bow.z).toBeCloseTo(0.044, 3);
+    if (id === 56)
+      for (const name of ["LowerString", "UpperString"]) {
+        const string = root.getObjectByName(name)!;
+        const toTip = string.localToWorld(new Vector3(0, 0.5, 0)).sub(nock);
+        const ray = new Raycaster(
+          nock,
+          toTip.clone().normalize(),
+          0,
+          toTip.length(),
+        );
+        expect(
+          ray.intersectObject(bone("Head"), true).map((hit) => hit.object.name),
+        ).toEqual([]);
+      }
+    expect(nock.y - bow.y).toBeCloseTo(0.098 * scale, 3);
+    expect(nock.z - bow.z).toBeCloseTo(0.044 * scale, 3);
     const line = new Raycaster(
       nock,
       shot.arrowTip.clone().sub(nock).normalize(),
-      0.05,
-      0.82,
+      0.05 * scale,
+      0.82 * scale,
     );
     const hits = line
       .intersectObject(bone("GripL"), true)
@@ -1929,9 +1962,10 @@ function checkRangerDraw(
       );
     expect(hits.map((hit) => hit.object.name)).toEqual([]);
     expect(shot.arrowTip.x).toBeGreaterThan(bow.x);
-    if (p === release) expect(bow.x - nock.x).toBeCloseTo(0.484, 3);
+    expect(shot.arrowTip.distanceTo(nock)).toBeCloseTo(0.828 * scale, 4);
+    if (p === release) expect(bow.x - nock.x).toBeCloseTo(0.484 * scale, 3);
   }
-  expect(top.position.distanceTo(rest)).toBeGreaterThan(0.14);
+  expect(top.position.distanceTo(rest)).toBeGreaterThan(0.14 * scale);
   const full = shot.arrowTip.clone();
   sample(release + 0.08);
   expect(shot.arrowTip.x).toBeGreaterThan(full.x);
@@ -1962,7 +1996,7 @@ function checkRangerDraw(
   expect(top.position.distanceTo(rest)).toBeLessThan(0.00001);
 }
 
-for (const id of [1, 12])
+for (const id of [1, 12, 56])
   test(
     names[id] +
       " releases from the nock and resets without deforming another bow",
@@ -2183,7 +2217,7 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-for (const id of [0, 14])
+for (const id of [0, 14, 58])
   test(
     names[id] +
       " reaches the same grounded contact from a normal or accelerated swing",
@@ -2207,6 +2241,7 @@ for (const id of [0, 14])
         run: number,
         distance: number,
         block = false,
+        skill?: ReturnType<typeof kit>[number],
       ) => {
         animateRecruit(
           rig,
@@ -2217,7 +2252,19 @@ for (const id of [0, 14])
           0,
           stridePhase(rig, id, distance),
         );
-        if (!block) perform(rig, id, p, 1);
+        if (!block) {
+          perform(
+            rig,
+            id,
+            p,
+            !skill || skill.effect ? 1 : skill.cooldown ? 0.64 : 0.42,
+            skill,
+          );
+          if (skill?.taunt && p === impact) {
+            rig.arms[1].arm.rotation.x -= 0.83;
+            rig.arms[1].hand.rotation.x += 0.83;
+          }
+        }
         if (!block && p === impact) rig.body.rotation.y -= 0.81;
         battleStance(rig, id, block ? 0 : p, run, 0, 2);
         if (block) receiveBlow(rig, id, p, true, 0.8, 1, 0);
@@ -2229,7 +2276,7 @@ for (const id of [0, 14])
         const blade = bone("GripR");
         const hand = blade.getWorldPosition(new Vector3());
         const reach = blade.localToWorld(new Vector3(0, -1.15, 0)).sub(hand);
-        if (id === 14 && p === impact) {
+        if ((id === 14 || id === 58) && p === impact) {
           const shield = bone("GripL").children.find(
             (m) => m instanceof Mesh && m.material.name === "Plate",
           )!;
@@ -2261,6 +2308,11 @@ for (const id of [0, 14])
       sample(0.25, 0, 0);
       const strike = sample(impact, 0, 0);
       expect(strike.z).toBeGreaterThan(0.86);
+      if (id === 58)
+        for (const skill of kit(id)) {
+          const reach = sample(impact, 0, 0, false, skill);
+          expect(reach.z, skill.name).toBeGreaterThan(0.86);
+        }
       sample(0.76, 0, 0);
       sample(impact, 0, 0, true);
       sample(0, 0, 0);

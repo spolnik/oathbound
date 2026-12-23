@@ -169,7 +169,9 @@ export function perform(
   }
   const twist = coil * rad * (load - 0.56 * hit - 0.28 * settle);
   const roll = lean * rad * (load - 0.64 * settle);
-  const flex = bend * rad * load;
+  // RangerDraw already bends the lead knee. A second crouch would tip
+  // the front boot onto its toe just as the string becomes taut.
+  const flex = "drawClip" in k && k.drawClip ? 0 : bend * rad * load;
   const stride = step * rad;
   k.hips.position.y -= 0.88 * (1 - Math.cos(flex * 0.65));
   k.body.rotation.y += twist;
@@ -222,8 +224,12 @@ export function perform(
       k.body.rotation.x += flourish;
       break;
     case "salute":
-      right.arm.rotation.x -= 0.82 * sweep;
-      right.elbow.rotation.x -= 0.61 * load;
+      // A keyed sword cut already contains the overhead wind-up. Layering
+      // the salute on top leaves the point above the target at contact.
+      if (!("strikeClip" in k && k.strikeClip)) {
+        right.arm.rotation.x -= 0.82 * sweep;
+        right.elbow.rotation.x -= 0.61 * load;
+      }
       k.head.rotation.x += 0.25 * settle;
       break;
     case "weave":

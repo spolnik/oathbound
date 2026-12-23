@@ -98,15 +98,15 @@ for (const mode of ["WebGPU", "WebGL 2", "unsupported", "damaged"])
     expect(errors).toEqual([]);
   });
 
-for (const damaged of [false, true])
+for (const damaged of ["", "Raider", "BogSkulker", "Vorga"])
   test(
     damaged
-      ? "Grand hunt falls back only for the damaged Raider cloak"
+      ? `Grand hunt falls back only for the damaged ${damaged} cloak`
       : "Grand hunt uses the available texture format without Rowan",
     async ({ page }) => {
       test.setTimeout(80000);
       if (damaged)
-        await page.route("**/BrocadeRaider.ktx2", (r) =>
+        await page.route(`**/Brocade${damaged}.ktx2`, (r) =>
           r.fulfill({ body: "incomplete" }),
         );
       const world = newCampaign(0, "grand", false, "Ember");
@@ -140,14 +140,16 @@ for (const damaged of [false, true])
       const maps = [
         "BrocadeAldric",
         "BrocadeBlackguard",
+        "BrocadeBogSkulker",
         "BrocadeElara",
         "BrocadeGareth",
         "BrocadeOutlaw",
         "BrocadeRaider",
+        "BrocadeVorga",
         "WyrmWing",
       ];
       const expected = maps.map((m) => m + (bc7 ? ".ktx2" : ".png"));
-      if (bc7 && damaged) expected.push("BrocadeRaider.png");
+      if (bc7 && damaged) expected.push(`Brocade${damaged}.png`);
       expect(files.sort()).toEqual(expected.sort());
     },
   );

@@ -471,3 +471,23 @@ Local production build, desktop Edge, WebGPU, 4× Auto, Ember Grand hunt. Measur
 | 390 × 844 Performance | 5.44 s | 17.6 / 17.5 / 17.4 | 20.0 / 33.3 |
 
 Median time was 16.7 ms in each wave. Neither run showed an interval over 50 ms between visible combat frames. The earlier first-wave stall needs more samples. The narrow view ran on the same desktop GPU. Repeat on physical mobile hardware before setting a mobile budget.
+
+### Cinderclan on the dragon approach
+
+Bog Skulker fights in both guard waves and Vorga in the second. All five humanoid guards approaching Ashwing now have body and mantle animation. The wyvern still uses its procedural wing and tail controls. The [Cinderclan review](model-review.md#cinderclan-guards) covers the different body sizes, bowstring, sun shield and the Skulker’s scarf.
+
+| Guard | Old GLB bytes | New GLB plus BC7 cloak bytes | Full triangles | Overhead triangles | Animation clips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bog Skulker | 4,811,408 | 4,037,072 | 138,898 | 80,531 | 7 |
+| Vorga | 7,726,884 | 5,848,452 | 245,012 | 134,514 | 8 |
+
+The two models use 44% fewer triangles at board distance, and their combined files with BC7 cloaks are 21% smaller than the starting files before HTTP compression. PNG clients load 4,003,729 and 5,912,881 bytes. The Skulker’s PNG is the smaller transfer. BC7 reduces the decoded texture size in GPU memory. Across 68 characters, the export audit finds 18 skins, 67 clips, 10 Meshopt models with overhead detail and 11 KTX2 maps.
+
+Both production runs used Edge on the same desktop GPU with WebGPU and 4× Auto in an Ember Grand dragon hunt. Record the first visible sample after reload, then measure intervals between callbacks following GPU submissions. The median was 16.7 ms in each wave. These single runs include the normal variation in starting the browser and compiling shaders.
+
+| View | Reload to first visible battle sample | Wave 1 / 2 / 3 p95 in ms | Wave 2 / 3 peak in ms |
+| --- | ---: | --- | --- |
+| 1366 × 840 Balanced | 5.15 s | 17.6 / 17.5 / 17.4 | 18.3 / 24.9 |
+| 390 × 844 Performance | 4.69 s | 17.7 / 17.4 / 17.4 | 21.2 / 40.5 |
+
+The desktop interval just after the first visible sample reached 49 ms. The largest narrow boss-wave interval coincided with 146 new buffers during the approach. Profile the remaining allocations on a phone. Narrow layout timings alone do not measure mobile performance.

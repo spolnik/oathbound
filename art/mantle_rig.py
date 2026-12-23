@@ -28,10 +28,13 @@ def bind_cloth(collection, anchor, cloth):
     bpy.ops.object.mode_set(mode="OBJECT")
     # Bind the embroidered border and its backing to the same fold weights.
     # Elara has a brass clasp and a gold hem. Only the border reaches the hem.
-    trim = next(obj for obj in anchor.children
-                if obj.name.split(".")[0] in ("MantleBrass", "MantleGold", "MantleOnyx")
-                and min(v.co.z for v in obj.data.vertices) < -.8 * length)
-    for panel in (cloth, trim):
+    # The Skulker has a raised brass sun and a separate iron border.
+    trims = [obj for obj in anchor.children
+             if obj.name.split(".")[0] in ("MantleBrass", "MantleGold", "MantleOnyx", "MantleIron")
+             and min(v.co.z for v in obj.data.vertices) < -.8 * length]
+    if not trims:
+        raise ValueError(f"No moving border found for {cloth.name}")
+    for panel in (cloth, *trims):
         panel.parent = rig
         groups = [panel.vertex_groups.new(name=n) for n in names]
         for v in panel.data.vertices:
@@ -100,7 +103,7 @@ def attach_cloth(path):
     path.write_bytes(raw[:8] + struct.pack("<II", size, len(header)) + b"JSON" + header + raw[end:])
 
 
-def bind_body(collection, controls, mail):
+def bind_body(collection, controls, mail, width=1, height=1):
     """Turn the exact fitting pivots into bones, keeping rigid plate on sockets."""
     from mathutils import Matrix
 
@@ -131,17 +134,17 @@ def bind_body(collection, controls, mail):
         groups = {}
         for v in obj.data.vertices:
             x, _, z = v.co
-            depth = pivots[pivot].z - z
+            depth = (pivots[pivot].z - z) / height
             if pivot == "Hips":
                 # Belt pinned, moving from a shared centre pleat to either leg.
                 amount = .78 * min(1, max(0, (depth - .02) / .4))
-                left = min(1, max(0, .5 + x / .27))
+                left = min(1, max(0, .5 + (x - pivots[pivot].x) / (.27 * width)))
                 influences = {"Hips": 1 - amount, "ThighL": amount * left,
                               "ThighR": amount * (1 - left)}
             else:
                 knee = "Knee" + pivot[-1]
                 waist = .42 * min(1, max(0, (.11 - depth) / .16))
-                bend = .45 * min(1, max(0, (pivots[knee].z + .09 - z) / .11))
+                bend = .45 * min(1, max(0, ((pivots[knee].z - z) / height + .09) / .11))
                 influences = {pivot: 1 - waist - bend, "Hips": waist, knee: bend}
             for joint, weight in influences.items():
                 if weight > 0:
@@ -166,11 +169,11 @@ def bind_body(collection, controls, mail):
                 bone.matrix_local.to_3x3().inverted().to_4x4())
     for name in reversed(pivots):
         bpy.data.objects.remove(controls[name][0], do_unlink=True)
-    sleeves(collection, rig, pivots, mail)
+    sleeves(collection, rig, pivots, mail, width)
     return rig
 
 
-def sleeves(collection, rig, pivots, material):
+def sleeves(collection, rig, pivots, material, width):
     """Continuous mail under each rigid pauldron, elbow cup and gauntlet."""
     from math import tau, cos, sin
     vertices, faces, coords, weights = [], [], [], []
@@ -198,7 +201,7 @@ def sleeves(collection, rig, pivots, material):
             base = len(vertices)
             for i in range(sides + 1):
                 angle = tau * i / sides
-                vertices.append(centre + radius * (u * cos(angle) + v * sin(angle)))
+                vertices.append(centre + radius * width * (u * cos(angle) + v * sin(angle)))
                 coords.append((i / sides, j / 8))
                 weights.append({a: 1-t, b: t})
                 if j and i:
@@ -533,6 +536,98 @@ def cleric_actions(rig):
             "ArmR": [(0,0,0),(-5,13,-5),(-32,9,-26),(-45,6,-30),(-55,4,-21),(-44,0,-17),(-21,0,-9),(-5,0,-3),(0,0,0)],
             "ElbowR": [(0,0,0),(-30,20,18),(-18,10,0),(-22,5,0),(-26,5,0),(-19,3,0),(-10,0,0),(-3,0,0),(0,0,0)],
             "GripR": [(0,0,0),(-4,0,0),(-12,0,-23),(-16,0,-34),(-12,0,-38),(-8,0,-27),(-4,0,-9),(0,0,0),(0,0,0)],
+        },
+    })
+
+
+def skulker_actions(rig):
+    """Short steps with a low trailing hand. Snap to the cheek from a
+    side-on lean, then tuck the shoulder under the bow on recovery."""
+    actions(rig, {
+        "RangerMarch": {
+            "Hips": [(0,9,-4),(0,-2,-1),(0,-9,4),(0,1,1),(0,9,-4)],
+            "Spine": [(13,-15,2),(17,-8,4),(11,11,-4),(16,6,-3),(13,-15,2)],
+            "Head": [(-9,9,3),(-11,6,0),(-8,-8,-2),(-10,-5,1),(-9,9,3)],
+            "ArmR": [(34,-9,-11),(4,1,-7),(-31,5,-12),(6,-3,-9),(34,-9,-11)],
+            "ElbowR": [(-20,0,-8),(-34,3,-7),(-41,0,-4),(-26,0,-3),(-20,0,-8)],
+            "ArmL": [(-16,1,14),(-10,1,11),(6,2,7),(-9,1,9),(-16,1,14)],
+        },
+        "RangerGuard": {
+            "Spine": [(0,0,0),(6,11,3),(10,-9,4),(5,-4,1),(0,0,0)],
+            "Head": [(0,0,0),(-6,-19,-3),(-7,21,-4),(-3,6,1),(0,0,0)],
+            "ArmL": [(0,0,0),(-12,3,7),(-15,1,9),(-4,-2,3),(0,0,0)],
+            "ArmR": [(0,0,0),(6,9,-6),(11,11,-8),(3,3,-5),(0,0,0)],
+            "ElbowR": [(0,0,0),(-19,3,-3),(-29,4,-3),(-9,-1,-1),(0,0,0)],
+            "ThighL": [(0,0,0),(-7,0,0),(-11,3,0),(-4,1,0),(0,0,0)],
+            "KneeL": [(0,0,0),(14,0,0),(21,0,0),(7,0,0),(0,0,0)],
+        },
+        "RangerDraw": {
+            "Hips": [(0,0,0),(0,-5,1),(0,-19,1),(0,-21,0),(0,-21,0)],
+            "Spine": [(0,0,0),(8,-17,2),(5,-25,2),(3,-30,-1),(3,-30,-1)],
+            "Head": [(0,0,0),(-9,18,-2),(-6,29,-1),(-4,37,2),(-4,37,2)],
+            "ArmL": [(0,0,0),(-21,2,9),(-32,1,13),(-34,1,14),(-34,1,14)],
+            "ArmR": [(0,0,0),(-23,2,-14),(-36,-3,-22),(-42,-5,-26),(-42,-5,-26)],
+            "ThighL": [(0,0,0),(-9,4,0),(-17,11,0),(-19,13,0),(-19,13,0)],
+            "KneeL": [(0,0,0),(8,0,0),(16,0,0),(19,0,0),(19,0,0)],
+            "ThighR": [(0,0,0),(-4,1,-2),(-10,4,-3),(-13,6,-3),(-13,6,-3)],
+            "KneeR": [(0,0,0),(9,0,0),(19,0,0),(24,0,0),(24,0,0)],
+        },
+        "RangerRelease": {
+            "Spine": [(0,0,0),(-5,-9,-4),(6,8,2),(9,6,3),(0,0,0)],
+            "Head": [(0,0,0),(1,5,2),(-4,-4,-1),(-6,-5,-3),(0,0,0)],
+            "ArmR": [(0,0,0),(9,-14,-32),(19,6,-17),(11,5,-6),(0,0,0)],
+            "ElbowR": [(0,0,0),(-21,-12,0),(-17,-2,-4),(-9,3,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-3,1,6),(15,6,7),(9,1,2),(0,0,0)],
+        },
+    })
+
+
+def vorga_actions(rig):
+    """Hold the sun shield high, then pivot off the rear leg for a
+    descending cut. Absorb the counter with the shield close to the ribs."""
+    actions(rig, {
+        "ShieldMarch": {
+            "Hips": [(0,7,-2),(0,0,1),(0,-7,2),(0,-2,-1),(0,7,-2)],
+            "Spine": [(4,-11,2),(7,-4,1),(3,8,-2),(5,3,-1),(4,-11,2)],
+            "Head": [(-2,8,1),(-4,3,0),(-2,-6,0),(-3,-2,-1),(-2,8,1)],
+            "ArmR": [(21,0,-7),(4,-4,-4),(-15,-6,-4),(-2,-4,-5),(21,0,-7)],
+            "ElbowR": [(-11,-1,0),(-16,0,0),(-24,0,0),(-18,1,0),(-11,-1,0)],
+            "ArmL": [(-17,2,5),(-13,1,3),(-9,2,2),(-15,3,4),(-17,2,5)],
+        },
+        "ShieldGuard": {
+            "Spine": [(0,0,0),(1,6,-1),(3,-6,1),(1,-4,2),(0,0,0)],
+            "Head": [(0,0,0),(-3,-11,1),(-5,9,-1),(-1,6,-2),(0,0,0)],
+            "ArmL": [(0,0,0),(-3,-6,3),(-10,-8,4),(-4,-5,2),(0,0,0)],
+            "ElbowL": [(0,0,0),(-4,1,0),(-6,1,0),(-2,0,0),(0,0,0)],
+            "ArmR": [(0,0,0),(-7,5,-7),(-10,8,-9),(-3,4,-4),(0,0,0)],
+            "ElbowR": [(0,0,0),(-10,0,0),(-15,0,0),(-9,0,0),(0,0,0)],
+        },
+        "ShieldBrace": {
+            "Hips": [(0,0,0),(0,-4,0),(0,-7,0),(0,-3,0),(0,0,0)],
+            "Spine": [(0,0,0),(3,-4,-2),(-5,-6,2),(2,5,3),(0,0,0)],
+            "Head": [(0,0,0),(3,7,-1),(6,11,-2),(-2,-1,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-11,-2,3),(13,-2,4),(-8,-2,1),(0,0,0)],
+            "ElbowL": [(0,0,0),(-3,0,0),(-7,1,0),(-4,1,0),(0,0,0)],
+            "ThighL": [(0,0,0),(-7,1,0),(-13,3,0),(-5,0,0),(0,0,0)],
+            "KneeL": [(0,0,0),(11,0,0),(24,0,0),(10,0,0),(0,0,0)],
+        },
+        "ShieldStrike": {
+            "Hips": [(0,0,0),(0,-15,0),(0,13,0),(0,9,0),(0,0,0)],
+            "ThighL": [(0,0,0),(-7,4,2),(-20,-8,2),(-10,-4,1),(0,0,0)],
+            "KneeL": [(0,0,0),(14,0,0),(32,0,0),(19,0,0),(0,0,0)],
+            "ThighR": [(0,0,0),(-12,5,-3),(3,-5,0),(-3,-1,0),(0,0,0)],
+            "KneeR": [(0,0,0),(19,0,0),(-3,0,0),(4,0,0),(0,0,0)],
+            "Spine": [(0,0,0),(-9,-17,6),(11,5,-4),(12,17,-6),(0,0,0)],
+            "Head": [(0,0,0),(6,19,-3),(-5,-11,2),(-7,-16,3),(0,0,0)],
+            "ArmR": [(0,0,0),(-22,-17,-24),(19,7,-4),(14,15,2),(0,0,0)],
+            "ElbowR": [(0,0,0),(-32,0,0),(26,1,0),(7,0,0),(0,0,0)],
+            "ArmL": [(0,0,0),(-16,-4,4),(23,-11,8),(-5,-5,5),(0,0,0)],
+        },
+        "ShieldRecover": {
+            "Spine": [(0,0,0),(10,11,-5),(3,4,-3),(-4,-8,2),(0,0,0)],
+            "ArmR": [(0,0,0),(16,11,4),(9,-7,-6),(-3,-5,-2),(0,0,0)],
+            "ElbowR": [(0,0,0),(10,0,-2),(-4,0,-5),(-16,0,-4),(0,0,0)],
+            "ArmL": [(0,0,0),(-14,-4,3),(-18,0,2),(-9,-3,1),(0,0,0)],
         },
     })
 

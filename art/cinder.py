@@ -547,6 +547,37 @@ def mantle(unit, fold):
             k.cord(alloy, guide, [0.14 + 1.33 * sin(pi * i / 24) for i in range(25)], 5)
 
 
+def reed_scarf():
+    """Overlapping oiled linen wraps. Pin the knot high and pull the loose
+    end across the quiver shoulder, leaving room for the string at full draw."""
+    k.part = "Spine"
+    flax = k.surfaces.flax()
+    flax[:, :, :3] *= (0.32, 0.48, 0.64)
+    cloth = k.painted_material("HomespunMire", k.CLOTH, flax)
+    # Centre height, radii, vertical thickness, dip at the sternum, diagonal bias.
+    for i, (y, w, d, h, drop, tilt) in enumerate((
+        (177, 69, 58, 13, 45, 14),
+        (169, 61, 55, 13, 34, -9),
+        (158, 53, 49, 12, 21, 8),
+        (149, 45, 43, 9, 12, -3),
+    )):
+        rows = []
+        for j in range(11):
+            b = tau * j / 10
+            row = []
+            for n in range(65):
+                a = tau * (n / 64 - .5)
+                ripple = 1.6 * sin(4*a + i) + .93 * cos(9*a - i)
+                fold = 7 * cos(b) + ripple
+                front = max(0, cos(a))
+                row.append(((w + fold) * sin(a),
+                            y + h*sin(b) + tilt*sin(a) + drop*front**3 + ripple,
+                            (d + fold) * cos(a) + 6*front,
+                            1774*n/64, 887*(j/10*.57 + .11*i)))
+            rows.append(row)
+        k.surface(rows, cloth)
+
+
 def collar(unit):
     """Tribal pendants and the two shamans' boar-tusk necklaces."""
     k.part = "Spine"

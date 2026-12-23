@@ -21,6 +21,8 @@ const maps = new Map([
   [13, ["BrocadeRaider"]],
   [14, ["BrocadeBlackguard"]],
   [16, ["WyrmWing"]],
+  [56, ["BrocadeBogSkulker"]],
+  [58, ["BrocadeVorga"]],
 ]);
 export function bake(id) {
   const dir = "public/knights",
@@ -34,7 +36,7 @@ export function bake(id) {
   const skip = new Set(),
     sources = new Map();
   for (const name of names) {
-    const image = d.images.find((i) => i.name === name);
+    const image = d.images.find((i) => i.name?.replaceAll(" ", "") === name);
     assert(image, "Missing " + name);
     const v = d.bufferViews[image.bufferView];
     const png = v

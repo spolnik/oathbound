@@ -353,6 +353,8 @@ class Fitting:
             lethwyn.pauldrons(self)
         if self.id in (40, 42, 45, 48, 58, 59):
             cinder.shoulder(self)
+        if self.id == 56:
+            cinder.reed_scarf()
         if self.id in (41, 43, 46, 47, 57):
             cinder.collar(self)
 
@@ -1090,6 +1092,12 @@ class Fitting:
         k.fit_rig(transform)
         k.idx = 1  # Crowns are fitted here rather than to Edric's hairstyle.
         k.build_meshes()
+        if self.id in k.BODY_ACTIONS:
+            k.mantle_rig.bind_cloth(k.collection, k.bones["Mantle"][0],
+                                    k.collection.objects["MantleBrocade" + self.name])
+            lining = k.materials["Leather" if self.small else k.chain_mail()]
+            rig = k.mantle_rig.bind_body(k.collection, k.bones, lining, width, body)
+            k.BODY_ACTIONS[self.id](rig)
         k.export(k.OUT / f"{self.id}.glb", k.collection.objects)
         # Bind the corresponding full painting in Blender for editing.
         image = bpy.data.images.load(
@@ -1135,10 +1143,12 @@ if __name__ == "__main__":
             Fitting(u).build()
             k.bones["Root"][0].location.x = (j - (len(group) - 1) / 2) * 1.33
         # A complete faction selection is sufficient to rebuild its scene.
-        if len(group) == sum(u["race"] in races for u in roster):
+        solo = len(chosen) == 1 and group[0]["id"] in k.BODY_ACTIONS
+        if solo or len(group) == sum(u["race"] in races for u in roster):
+            scene_name = group[0]["name"] if solo else realm
             bpy.ops.file.pack_all()
             bpy.ops.wm.save_as_mainfile(
-                filepath=str(k.WORK / (realm + ".blend")), compress=True
+                filepath=str(k.WORK / (scene_name + ".blend")), compress=True
             )
         for obj in list(bpy.data.objects):
             bpy.data.objects.remove(obj, do_unlink=True)
