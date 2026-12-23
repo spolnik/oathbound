@@ -360,6 +360,22 @@ Three experimental rules ran in isolation. Diverting tribute transferred up to f
 
 The west already trailed in estates at the start of the first contact day in 15 of its 22 opening losses. On Veteran Ember2 it had six holdings versus 44 when the armies met on day 46. Compare exploration and expansion before the crossing on those seeds, then check whether human players find a viable route back. These scripts compare fixed policies and cannot estimate human win rates.
 
+#### Checking the western script
+
+On Veteran Ember2 the scripted player rode toward Alderfell, then turned back to already owned Middle Vale for exploration points. The cycle repeated while the rival expanded. With `--skip-held`, the script may still cross held sites, fight there or visit them for a drake, lure or forced march. It no longer selects an empty friendly stop as the destination just because nearby ground remains unscouted. The original policy remains available for comparison. Neither policy changes in-game movement or the rival.
+
+With the same 40 starts, changing only the western script raised western wins from 15 to 24 (14 Normal and 10 Veteran). Western field defeats dropped from 563 to 489. The west won five of 17 wars after losing first contact. The median ending stayed at day 72. The longest war lasted 114 days. One side still lost 20 field battles in a row.
+
+On Veteran Ember2, first contact came on day 30 with 19 western estates against 23 on Chorus, and day 34 with 18 against 26 on Ashes. Previously both met on day 46 with six against 44. Both Veteran attempts still lost. Retested the four Ember2 starts with both policies and matched all eight battle histories. Separate the effect of this movement policy from any future rules changes.
+
+```powershell
+node scripts/cinder-balance.mjs 10 0 --trace-recovery > .cache/wandering.jsonl
+node scripts/cinder-balance.mjs 10 0 --trace-recovery --skip-held > .cache/advance.jsonl
+node scripts/report-recovery.mjs .cache/wandering.jsonl .cache/advance.jsonl
+```
+
+Compare the two file rows independently. The final row pools both policies. Each trace records morning estates and company positions in `opening` through the first field contact.
+
 ### Faction orders
 
 Open **Kingdoms → Summon → Faction order**. Preview the knights and their passives at all three Hall of Vows tiers, including tiers you have yet to build. Each tier lets you recruit once per campaign. Select a knight or pay less for an equal chance at any of the unowned candidates in that tier. If only one remains, you get that knight for the lower price. If everyone has joined you, the order charges nothing and cannot be used.

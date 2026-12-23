@@ -16,6 +16,9 @@ const { rescue, enlist } = await load("tavern");
 const { keepTier } = await load("town");
 const { knightLevel, ranks } = await v.ssrLoadModule("/src/game.ts");
 const ash = await load("cinder");
+// Preserve the original wandering policy for comparisons with older trials.
+const skipHeld = process.argv.includes("--skip-held");
+const trace = process.argv.includes("--trace-recovery");
 const original = Math.random;
 function trial(seed, veteran, peace) {
   Math.random = randomFor(272392 + seed * 9299);
@@ -34,6 +37,7 @@ function trial(seed, veteran, peace) {
   const deployed = new Set();
   const stats = {
     ...recoveryTrace(),
+    ...(skipHeld && { skipHeld }),
     travelOnly: 0,
     multipleCompanies: 0,
     fieldDefeats: 0,
@@ -153,6 +157,17 @@ function trial(seed, veteran, peace) {
         (type === "field" && world.avoidClash(w, 0, id))
       )
         continue;
+      // A partly scouted frontier can make a friendly village score higher
+      // than finishing a multi-day march. Cross it freely, but don't turn
+      // back for it unless there's a fight, drake, lure or forced move.
+      if (
+        skipHeld &&
+        !type &&
+        site.owner === 0 &&
+        !objectives.includes(id) &&
+        nav.trappedBy !== id
+      )
+        continue;
       const kind = site.kind;
       const front =
         id < w.map.length
@@ -194,6 +209,12 @@ function trial(seed, veteran, peace) {
     const last = p.nextRally;
     world.govern(w, 0);
     if (p.nextRally !== last) stats.rallies++;
+    if (trace && !stats.contact)
+      (stats.opening ??= []).push({
+        day: w.day,
+        estates: [world.holdings(w, 0), world.holdings(w, 1)],
+        positions: armies(p).map((a) => [a.id, a.position]),
+      });
     const before = stats.battles;
     let active = 0,
       moved = false;
