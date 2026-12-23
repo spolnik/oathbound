@@ -98,39 +98,54 @@ for (const mode of ["WebGPU", "WebGL 2", "unsupported", "damaged"])
     expect(errors).toEqual([]);
   });
 
-test("Grand hunt uses the available texture format without Rowan", async ({
-  page,
-}) => {
-  const world = newCampaign(0, "grand", false, "Ember");
-  const side = world.sides[0];
-  side.save.team = [0, 4, 2, 3];
-  if (!side.save.roster.includes(4)) side.save.roster.push(4);
-  side.firstClears = [world.map.findIndex((v) => v.kind === "D")];
-  const book = emptyBook();
-  book.games[0] = world;
-  book.last = 0;
-  await seedWorld(page, book);
-  await page.reload();
-  const files: string[] = [];
-  page.on("request", (r) => {
-    const f = new URL(r.url()).pathname.split("/").at(-1)!;
-    if (/^(Brocade\w+|ComplexionRowan|WyrmWing)\./.test(f)) files.push(f);
-  });
-  const button = (name: RegExp) => page.getByRole("button", { name }).first();
-  await button(/^Continue ·/).click();
-  await button(/Gear hunts · 1 of 1/).click();
-  await button(/Replay · 1 AP · 0 MP/).click();
-  const canvas = page.locator('canvas[data-backend="WebGL 2"]');
-  await expect(canvas).toBeVisible({ timeout: 40000 });
-  const bc7 = await canvas.evaluate(
-    (node) =>
-      !!(node as HTMLCanvasElement)
-        .getContext("webgl2")
-        ?.getExtension("EXT_texture_compression_bptc"),
+for (const damaged of [false, true])
+  test(
+    damaged
+      ? "Grand hunt falls back only for the damaged Raider cloak"
+      : "Grand hunt uses the available texture format without Rowan",
+    async ({ page }) => {
+      test.setTimeout(80000);
+      if (damaged)
+        await page.route("**/BrocadeRaider.ktx2", (r) =>
+          r.fulfill({ body: "incomplete" }),
+        );
+      const world = newCampaign(0, "grand", false, "Ember");
+      const side = world.sides[0];
+      side.save.team = [0, 4, 2, 3];
+      if (!side.save.roster.includes(4)) side.save.roster.push(4);
+      side.firstClears = [world.map.findIndex((v) => v.kind === "D")];
+      const book = emptyBook();
+      book.games[0] = world;
+      book.last = 0;
+      await seedWorld(page, book);
+      await page.reload();
+      const files: string[] = [];
+      page.on("request", (r) => {
+        const f = new URL(r.url()).pathname.split("/").at(-1)!;
+        if (/^(Brocade\w+|ComplexionRowan|WyrmWing)\./.test(f)) files.push(f);
+      });
+      const button = (name: RegExp) =>
+        page.getByRole("button", { name }).first();
+      await button(/^Continue ·/).click();
+      await button(/Gear hunts · 1 of 1/).click();
+      await button(/Replay · 1 AP · 0 MP/).click();
+      const canvas = page.locator('canvas[data-backend="WebGL 2"]');
+      await expect(canvas).toBeVisible({ timeout: 40000 });
+      const bc7 = await canvas.evaluate(
+        (node) =>
+          !!(node as HTMLCanvasElement)
+            .getContext("webgl2")
+            ?.getExtension("EXT_texture_compression_bptc"),
+      );
+      const maps = [
+        "BrocadeAldric",
+        "BrocadeElara",
+        "BrocadeGareth",
+        "BrocadeRaider",
+        "WyrmWing",
+      ];
+      const expected = maps.map((m) => m + (bc7 ? ".ktx2" : ".png"));
+      if (bc7 && damaged) expected.push("BrocadeRaider.png");
+      expect(files.sort()).toEqual(expected.sort());
+    },
   );
-  expect(files.sort()).toEqual(
-    ["BrocadeAldric", "BrocadeElara", "BrocadeGareth", "WyrmWing"].map(
-      (m) => m + (bc7 ? ".ktx2" : ".png"),
-    ),
-  );
-});

@@ -17,6 +17,7 @@ const maps = new Map([
   [1, ["ComplexionRowan", "BrocadeRowan"]],
   [2, ["BrocadeGareth"]],
   [3, ["BrocadeElara"]],
+  [13, ["BrocadeRaider"]],
   [16, ["WyrmWing"]],
 ]);
 export function bake(id) {

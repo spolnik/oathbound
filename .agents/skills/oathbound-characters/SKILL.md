@@ -39,7 +39,7 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 & $blender --background --factory-startup --python-exit-code 1 --python art/ashwing.py
 ```
 
-After regenerating any of IDs 0, 1, 2, 3 or 16, run `node scripts/board-models.mjs --write` before the turntable. This packs the exported full model and a board triangle list together. For Rowan, follow with `node scripts/rowan-textures.mjs --write` and keep the PNG fallbacks with the GLB. See [Rowan’s textures](../../../docs/model-review.md#rowans-compressed-textures) and [Ashwing’s overhead models](../../../docs/model-review.md#ashwings-overhead-models) for checks at both camera scales.
+After regenerating IDs 0, 1, 2, 3, 13 or 16, pass just the regenerated IDs to both packing scripts before the turntable. For the Raider, run `node scripts/board-models.mjs --write 13` then `node scripts/board-textures.mjs --write 13`. This packs the full model with a board triangle list. Keep the KTX2 textures and PNG fallbacks with the GLB. Register new humanoid action sets in `BODY_ACTIONS` in `art/knights.py`. See [Rowan’s textures](../../../docs/model-review.md#rowans-compressed-textures) and [Ashwing’s overhead models](../../../docs/model-review.md#ashwings-overhead-models) for checks at both camera scales.
 
 The generators write public/knights/{id}.glb and packed scenes into .cache. The humanoid generator also writes public/helm.glb. Inspect logs and actual files before accepting a rebuild.
 

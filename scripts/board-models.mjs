@@ -286,5 +286,15 @@ function build(id) {
   mkdirSync(dest, { recursive: true });
   writeFileSync(dest + "/" + id + ".glb", encoded);
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
-  for (const id of [0, 1, 2, 3, 16]) build(id);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const supported = [0, 1, 2, 3, 13, 16];
+  const ids = process.argv
+    .slice(2)
+    .filter((arg) => arg !== "--write")
+    .map(Number);
+  assert(
+    ids.every((id) => supported.includes(id)),
+    "Unsupported board model",
+  );
+  for (const id of ids.length ? ids : supported) build(id);
+}

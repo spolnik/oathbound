@@ -7239,7 +7239,20 @@ def build_meshes():
         obj.parent = parent
 
 
+# A single registry keeps the editable .blend and the GLB export in sync.
+import mantle_rig
+
+BODY_ACTIONS = {
+    0: mantle_rig.knight_actions,
+    1: mantle_rig.ranger_actions,
+    2: mantle_rig.axe_actions,
+    3: mantle_rig.cleric_actions,
+    13: mantle_rig.raider_actions,
+}
+
+
 def export(path, objects):
+    animated = path.stem.isdecimal() and int(path.stem) in BODY_ACTIONS
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -7263,13 +7276,12 @@ def export(path, objects):
                 "export_optimize_animation_keep_anim_armature": False,
                 # Rowan's face needs the lossless board-models Meshopt pass.
                 "export_meshopt_compression_enable": path.stem == "0",
-            } if path.stem in ("0", "1", "2", "3") else {}),
+            } if animated else {}),
         )
         if "FINISHED" not in result or not staged.is_file():
             raise RuntimeError(f"GLB export failed for {path.name}")
-        if path.stem in ("0", "1", "2", "3"):
-            from mantle_rig import attach_cloth
-            attach_cloth(staged)
+        if animated:
+            mantle_rig.attach_cloth(staged)
         if not path.exists() or not cmp(staged, path, shallow=False):
             try:
                 staged.replace(path)
@@ -7303,6 +7315,7 @@ if __name__ == "__main__":
     )
     if not selected.issubset(i for i, name in enumerate(names) if name):
         raise ValueError("Expected IDs from the original company")
+    solo = len(selected) == 1 and selected.issubset(BODY_ACTIONS)
     for idx, title in enumerate(names):
         if title is None or (selected and idx not in selected):
             continue
@@ -7374,12 +7387,11 @@ if __name__ == "__main__":
         if dawn_fit() and idx != 11:
             fit_rig(offset_stance)
         build_meshes()
-        if idx in (0, 1, 2, 3):
-            from mantle_rig import bind_cloth, bind_body, knight_actions, ranger_actions, axe_actions, cleric_actions
-            bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocade" + title])
-            lining = materials["Chainmail" if idx == 0 else "Leather"]
-            rig = bind_body(collection, bones, lining)
-            (knight_actions, ranger_actions, axe_actions, cleric_actions)[idx](rig)
+        if idx in BODY_ACTIONS:
+            mantle_rig.bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocade" + title])
+            lining = materials["Chainmail" if idx in (0, 13) else "Leather"]
+            rig = mantle_rig.bind_body(collection, bones, lining)
+            BODY_ACTIONS[idx](rig)
         export(OUT / f"{idx}.glb", collection.objects)
         if idx == 11:
             # Keep each shard's geometry in head coordinates but recenter the
@@ -7411,7 +7423,7 @@ if __name__ == "__main__":
             for obj in collection.objects:
                 if obj.type == "MESH" and obj.active_material == materials[key]:
                     obj.active_material = mat
-        bones["Root"][0].location.x = 0 if selected in ({0}, {1}, {2}, {3}) else (idx - 9) * 1.32
+        bones["Root"][0].location.x = 0 if solo else (idx - 9) * 1.32
         print(
             title, sum(len(faces) * 2 for _, faces, _ in groups.values()), "triangles"
         )
@@ -7424,9 +7436,9 @@ if __name__ == "__main__":
             viewport.shading.type = "MATERIAL"
             viewport.region_3d.view_perspective = "ORTHO"
             viewport.region_3d.view_rotation = (sqrt(0.5), sqrt(0.5), 0, 0)
-            viewport.region_3d.view_distance = 3 if selected in ({0}, {1}, {2}, {3}) else 16
+            viewport.region_3d.view_distance = 3 if solo else 16
             viewport.region_3d.view_location = (0, 0, 1.1)
-    if not selected or selected in ({0}, {1}, {2}, {3}):
+    if not selected or solo:
         bpy.ops.file.pack_all()
         scene_name = (names[next(iter(selected))] if selected else "Company") + ".blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(WORK / scene_name), compress=True)

@@ -94,7 +94,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  for (const id of [0, 1, 2, 3, 16]) {
+  for (const id of [0, 1, 2, 3, 13, 16]) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
       b = copySkeleton(original);
@@ -132,7 +132,9 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
       saved += full[i].index!.count - g.index!.count;
     }
     expect(saved).toBeGreaterThan(30000);
-    if (id <= 3) expect(capeSavings).toBeGreaterThan(14000);
+    // The Raider's short mantle starts at 20,464 triangles.
+    if (id !== 16)
+      expect(capeSavings).toBeGreaterThan(id === 13 ? 11000 : 14000);
     expect(control.update(115, 0, 0)).toBe("board");
     expect(control.update(130, 0, 0)).toBe("full");
     expect(control.update(115, 0, 0)).toBe("full");
@@ -2257,63 +2259,76 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
   }
 });
 
-test("Gareth plants both boots and clears his wrist through the axe swing", async () => {
-  const model = await scene("knights/2");
-  const { rig: base, bone } = motionRig(model, 2);
-  const rig = { ...base, ...axeMotion(model, model.animations) };
-  const feet = footwork(rig, 2)!;
-  expect(model.animations).toHaveLength(7);
-  for (const clip of [
-    rig.marchClip,
-    rig.guardClip,
-    rig.chopClip,
-    rig.recoverClip,
-  ])
-    expect(clip).toBeTypeOf("function");
-  const grip = bone("GripR");
-  const sample = (p: number, skill?: ReturnType<typeof kit>[number]) => {
-    animateRecruit(rig, 2, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
-    perform(
-      rig,
-      2,
-      p,
-      skill?.effect ? 1 : skill?.cooldown ? 0.64 : 0.42,
-      skill,
-    );
-    battleStance(rig, 2, p, 0, 0, 2);
-    feet(0, 0, p, 0);
-    model.updateMatrixWorld(true);
-    const center = grip.getWorldPosition(new Vector3());
-    const shaft = grip
-      .localToWorld(new Vector3(0.93, -0.36, 0))
-      .sub(center)
-      .normalize();
-    const forearm = center
-      .clone()
-      .sub(bone("ElbowR").getWorldPosition(new Vector3()));
-    const boots = rig.legs.map(
-      (leg) => new Box3().setFromObject(leg.knee, true).min.y,
-    );
-    const angle = shaft.angleTo(forearm);
-    const pommel = center.clone().addScaledVector(shaft, -0.19);
-    expect(
-      pommel.distanceTo(bone("Head").getWorldPosition(new Vector3())),
-    ).toBeGreaterThan(0.27);
-    expect(angle, skill?.name + " at " + p).toBeGreaterThan(0.84);
-    for (const sole of boots) expect(Math.abs(sole)).toBeLessThan(0.012);
-    return { center, shaft };
-  };
-  const hit = sample(impact);
-  expect(hit.shaft.z).toBeGreaterThan(0.94);
-  expect(hit.center.z).toBeGreaterThan(0.65);
-  expect(sample(0.32).center.y).toBeGreaterThan(hit.center.y + 0.26);
-  expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4);
-  for (const skill of kit(2))
-    for (let i = 0; i <= 100; i++) sample(i / 100, skill);
-  sample(0.11);
-  sample(0.37);
-  expect(sample(impact).center.distanceTo(hit.center)).toBeLessThan(1e-5);
-});
+for (const id of [2, 13])
+  test(
+    names[id] + " plants both boots and clears his wrist through the axe swing",
+    async () => {
+      const model = await scene("knights/" + id);
+      const { rig: base, bone } = motionRig(model, id);
+      const rig = { ...base, ...axeMotion(model, model.animations) };
+      const feet = footwork(rig, id)!;
+      expect(model.animations).toHaveLength(7);
+      for (const clip of [
+        rig.marchClip,
+        rig.guardClip,
+        rig.chopClip,
+        rig.recoverClip,
+      ])
+        expect(clip).toBeTypeOf("function");
+      const grip = bone("GripR");
+      const sample = (p: number, skill?: ReturnType<typeof kit>[number]) => {
+        animateRecruit(rig, id, 0, Math.sin(p * Math.PI) ** 2, 0, 0);
+        perform(
+          rig,
+          id,
+          p,
+          skill?.effect ? 1 : skill?.cooldown ? 0.64 : 0.42,
+          skill,
+        );
+        battleStance(rig, id, p, 0, 0, 2);
+        feet(0, 0, p, 0);
+        model.updateMatrixWorld(true);
+        const center = grip.getWorldPosition(new Vector3());
+        const shaft = grip
+          .localToWorld(
+            id === 13
+              ? new Vector3(0.32, -0.94, 0)
+              : new Vector3(0.93, -0.36, 0),
+          )
+          .sub(center)
+          .normalize();
+        const forearm = center
+          .clone()
+          .sub(bone("ElbowR").getWorldPosition(new Vector3()));
+        const boots = rig.legs.map(
+          (leg) => new Box3().setFromObject(leg.knee, true).min.y,
+        );
+        const angle = shaft.angleTo(forearm);
+        const pommel = center.clone().addScaledVector(shaft, -0.19);
+        expect(
+          pommel.distanceTo(bone("Head").getWorldPosition(new Vector3())),
+        ).toBeGreaterThan(0.27);
+        expect(angle, skill?.name + " at " + p).toBeGreaterThan(0.84);
+        for (const sole of boots) expect(Math.abs(sole)).toBeLessThan(0.012);
+        return { center, shaft };
+      };
+      const hit = sample(impact);
+      expect(hit.shaft.z).toBeGreaterThan(0.94);
+      expect(hit.center.z).toBeGreaterThan(0.65);
+      const windup = sample(0.32).center;
+      // The Raider draws out around the fur collar. Gareth chops overhead.
+      if (id === 13) {
+        expect(hit.center.x - windup.x).toBeGreaterThan(0.45);
+        expect(windup.y).toBeGreaterThan(hit.center.y + 0.17);
+      } else expect(windup.y).toBeGreaterThan(hit.center.y + 0.26);
+      expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4);
+      for (const skill of kit(id))
+        for (let i = 0; i <= 100; i++) sample(i / 100, skill);
+      sample(0.11);
+      sample(0.37);
+      expect(sample(impact).center.distanceTo(hit.center)).toBeLessThan(1e-5);
+    },
+  );
 
 function checkStaffCast(
   root: Object3D,

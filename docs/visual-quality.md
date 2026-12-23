@@ -401,3 +401,18 @@ Desktop Edge, local WebGPU Ashwing replay, seed 0, speed 4×. The profiles use t
 | Performance 390 × 844 | 3.035 s | 16.7 ms | 16.8 ms | 50.0 ms | 753 | 1,696,768 | 39.6 MiB |
 
 Neither run created new pipelines during Auto. One desktop interval exceeded 50 ms. Peak tracked buffers increased by 0.7 MiB compared with Gareth’s build. These counters exclude texture memory. The narrow window still used the desktop GPU.
+
+### Raider on the Cinder trail
+
+The Raider appears in both guard waves on the way to Ashwing. His body and mantle use independent skeletons and seven clips. The [model review](model-review.md#raider--cinder-trail) covers the Blender source and grip checks. Practice at `#ashwing` goes straight to the dragon, so use a campaign dragon hunt to see him.
+
+| Raider | Before | With the new rig |
+| --- | ---: | ---: |
+| Full triangles | 264,958 | 265,470 |
+| Board triangles | 264,958 | 174,987 |
+| GLB plus the selected texture, BC7 | 9,388,092 B | 7,201,604 B |
+| GLB plus the selected texture, PNG | 9,388,092 B | 7,246,715 B |
+
+The new GLB is 6,676,884 bytes. The local BC7 cloak uses 524,720 bytes and its fallback uses 569,831 bytes. The board cuts 34.1% of the new full triangle count, including 11,258 triangles in the short cloak. These are geometry and file sizes. The effect on frame time varies with the rest of the scene.
+
+The campaign browser tests cover WebGL 2, WebGPU, device interruption and the narrow reduced-motion layout. The texture checks use a party without Rowan, including a corrupt Raider KTX2 response. Only the affected cloak requests a replacement PNG on a BC7 device.
