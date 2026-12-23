@@ -227,6 +227,38 @@ for (const [mode, title, cast] of [
     ],
   ],
   [
+    "court=forge",
+    "the first furnace rehearses both guards and the king of Karth",
+    [
+      [29, "Borin"],
+      [31, "Durgan"],
+      [32, "Helvi"],
+      [30, "Svala"],
+      [52, "Rune Warden"],
+      [55, "King Durgrim"],
+      [53, "Haldra"],
+      [54, "Vorn"],
+    ],
+  ],
+  [
+    "court=gate",
+    "the ice door rehearses the second dwarf company",
+    [
+      [35, "Magna"],
+      [33, "Runa"],
+      [36, "Ormund"],
+      [34, "Keld"],
+    ],
+  ],
+  [
+    "court=crown",
+    "the garnet crown rehearses the champions of Karth",
+    [
+      [37, "Brynja"],
+      [38, "Thorek"],
+    ],
+  ],
+  [
     "company",
     "the original company strikes, casts and rewinds on both sides",
     [

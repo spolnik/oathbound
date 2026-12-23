@@ -103,7 +103,8 @@ async function scene(path: string, board = false) {
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
   const sourceModels = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-    21, 22, 23, 24, 25, 26, 27, 28, 38, 49, 50, 51, 54, 56, 58, 64,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 49,
+    50, 51, 52, 53, 54, 55, 56, 58, 64,
   ];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
@@ -1992,7 +1993,8 @@ function checkRangerDraw(
   const target = new Vector3(3.5, 0, -1);
   root.position.set(-1.5, 0, -1);
   root.rotation.y = Math.PI / 2;
-  const elvenBow = [19, 24, 27, 50].includes(id);
+  const dwarf = realmUnit(id)?.race === "Dwarf";
+  const fittedDraw = [19, 24, 27, 30, 34, 50].includes(id);
   const sample = (
     p: number,
     fire = true,
@@ -2013,7 +2015,7 @@ function checkRangerDraw(
     const soles = rig.legs.map(
       ({ knee }) => new Box3().setFromObject(knee, true).min.y,
     );
-    if (elvenBow && fire && p === release) {
+    if (fittedDraw && fire && p === release) {
       for (const { knee } of rig.legs)
         expect(
           Math.abs(knee.getWorldDirection(new Vector3()).y),
@@ -2022,7 +2024,7 @@ function checkRangerDraw(
       const nock = shot.arrow.getWorldPosition(new Vector3());
       expect(
         nock.distanceTo(bone("Head").getWorldPosition(new Vector3())),
-      ).toBeLessThan(0.23 * scale);
+      ).toBeLessThan(dwarf ? 0.21 * proportions(id).head : 0.23 * scale);
       expect(
         nock.distanceTo(bone("GripR").getWorldPosition(new Vector3())),
       ).toBeLessThan(0.06 * scale);
@@ -2036,7 +2038,7 @@ function checkRangerDraw(
       } else expect(Math.abs(y)).toBeLessThan(0.008);
     }
   };
-  if (elvenBow)
+  if (fittedDraw)
     for (const skill of kit(id)) {
       sample(release, true, skill);
       sample(impact, true, skill);
@@ -2048,7 +2050,17 @@ function checkRangerDraw(
   const lengths = ["LowerString", "UpperString"].map(
     (n) => root.getObjectByName(n)!.scale.y,
   );
-  for (const p of [0.1, 0.16, release]) {
+  // Check the whole draw past the braids, including the last frame before release.
+  const points = dwarf
+    ? [
+        ...Array.from(
+          { length: Math.round(release * 100) - 10 },
+          (_, i) => (10 + i) / 100,
+        ),
+        release,
+      ]
+    : [0.1, 0.16, release];
+  for (const p of points) {
     sample(p);
     // A boot can touch the floor yet balance on its toe. Keep the lead
     // foot near level when the bowstring is under full tension.
@@ -2068,9 +2080,11 @@ function checkRangerDraw(
       ).toBeLessThan(0.0001);
     }
     const grip = bone("GripR").getWorldPosition(new Vector3());
-    expect(grip.distanceTo(nock)).toBeLessThan(0.06 * scale);
+    expect(grip.distanceTo(nock), names[id] + " draw " + p).toBeLessThan(
+      0.06 * scale,
+    );
     const bow = bone("GripL").getWorldPosition(new Vector3());
-    if ([4, 9, 17, 19, 24, 27, 50, 56].includes(id))
+    if ([4, 9, 17, 19, 24, 27, 30, 34, 50, 56].includes(id))
       for (const name of ["LowerString", "UpperString"]) {
         const string = root.getObjectByName(name)!;
         const toTip = string.localToWorld(new Vector3(0, 0.5, 0)).sub(nock);
@@ -2082,6 +2096,7 @@ function checkRangerDraw(
         );
         expect(
           ray.intersectObject(bone("Head"), true).map((hit) => hit.object.name),
+          names[id] + " " + name + " " + p,
         ).toEqual([]);
       }
     expect(nock.y - bow.y).toBeCloseTo(0.098 * scale, 3);
@@ -2134,7 +2149,7 @@ function checkRangerDraw(
   return shot;
 }
 
-for (const id of [1, 4, 9, 12, 17, 19, 24, 27, 50, 56])
+for (const id of [1, 4, 9, 12, 17, 19, 24, 27, 30, 34, 50, 56])
   test(
     names[id] +
       " releases from the nock and resets without deforming another bow",
@@ -2236,7 +2251,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             expect(glow.position.distanceTo(expected)).toBeLessThan(1e-6);
           }
         }
-        if (gear.weapon === "bow" && [9, 19, 24, 27].includes(id)) {
+        if (gear.weapon === "bow" && [9, 19, 24, 27, 30, 34].includes(id)) {
           const preview = copySkeleton(root);
           const show = previewEquipment(preview, id, [gear]);
           for (const equipped of [true, false, true]) {
@@ -2265,7 +2280,10 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             regalia === "The First Spring" ? 0.615 : 0.55,
             id,
           );
-        if (gear.weapon === "bow" && [1, 4, 9, 17, 19, 24, 27].includes(id))
+        if (
+          gear.weapon === "bow" &&
+          [1, 4, 9, 17, 19, 24, 27, 30, 34].includes(id)
+        )
           checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations, id);
         const label = regalia + " on " + names[id];
         const node = root.getObjectByName(
@@ -2397,7 +2415,7 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-for (const id of [0, 8, 14, 20, 23, 28, 51, 58])
+for (const id of [0, 8, 14, 20, 23, 28, 29, 35, 37, 51, 52, 58])
   test(
     names[id] +
       " reaches the same grounded contact from a normal or accelerated swing",
@@ -2488,7 +2506,7 @@ for (const id of [0, 8, 14, 20, 23, 28, 51, 58])
       sample(0.25, 0, 0);
       const strike = sample(impact, 0, 0);
       expect(strike.z).toBeGreaterThan(0.86);
-      if (id === 58 || id === 8 || realmUnit(id)?.race === "Elf")
+      if (id === 8 || realmUnit(id))
         for (const skill of kit(id)) {
           const reach = sample(impact, 0, 0, false, skill);
           expect(reach.z, skill.name).toBeGreaterThan(0.86);
@@ -2572,7 +2590,7 @@ test("Aldric blends cloth and combat poses without moving a duplicate or its gri
   }
 });
 
-for (const id of [2, 7, 13, 22, 25])
+for (const id of [2, 7, 13, 22, 25, 31, 33, 55])
   test(
     names[id] + " plants both boots and clears the wrist through the axe swing",
     async () => {
@@ -2619,7 +2637,9 @@ for (const id of [2, 7, 13, 22, 25])
           (leg) => new Box3().setFromObject(leg.knee, true).min.y,
         );
         const angle = shaft.angleTo(forearm);
-        const pommel = center.clone().addScaledVector(shaft, -0.19);
+        const dwarf = realmUnit(id)?.race === "Dwarf";
+        const length = dwarf ? 68 * 0.00265 * proportions(id).body : 0.19;
+        const pommel = center.clone().addScaledVector(shaft, -length);
         expect(
           pommel.distanceTo(bone("Head").getWorldPosition(new Vector3())),
           skill?.name + " pommel " + p,
@@ -2630,19 +2650,20 @@ for (const id of [2, 7, 13, 22, 25])
       };
       const hit = sample(impact);
       expect(hit.shaft.z).toBeGreaterThan(0.94);
-      expect(hit.center.z).toBeGreaterThan(0.65);
+      const height = proportions(id).body;
+      expect(hit.center.z).toBeGreaterThan(0.65 * height);
       const windup = sample(0.32).center;
       // The Raider draws out around the fur collar. Gareth chops overhead.
       if (id === 13) {
         expect(hit.center.x - windup.x).toBeGreaterThan(0.45);
         expect(windup.y).toBeGreaterThan(hit.center.y + 0.17);
-      } else expect(windup.y).toBeGreaterThan(hit.center.y + 0.26);
-      expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4);
+      } else expect(windup.y).toBeGreaterThan(hit.center.y + 0.26 * height);
+      expect(sample(0.67).center.y).toBeLessThan(hit.center.y - 0.4 * height);
       for (const skill of kit(id)) {
         let last: Vector3 | undefined;
         for (let i = 0; i <= 100; i++) {
           const { shaft } = sample(i / 100, skill);
-          if (last && (id === 22 || id === 25))
+          if (last && realmUnit(id))
             expect(shaft.angleTo(last), skill.name + " " + i).toBeLessThan(
               0.27,
             );
@@ -2661,6 +2682,15 @@ function checkStaffCast(
   focus?: number,
   id = 3,
 ) {
+  const height = proportions(id).body;
+  const cuts = new Map([
+    [21, 41],
+    [26, 50],
+    [32, 47],
+    [36, 55],
+    [49, 55],
+    [53, 44],
+  ]);
   const { rig: base, bone } = motionRig(root, id);
   const rig = { ...base, ...clericMotion(root, clips) };
   const feet = footwork(rig, id)!;
@@ -2681,7 +2711,7 @@ function checkStaffCast(
         id === 18
           ? -1.31704
           : id >= 19
-            ? ((id === 26 ? 329 : 334) - 836) * 0.00265
+            ? ((id === 26 || id === 36 ? 329 : 334) - 836) * 0.00265 * height
             : -1.30379,
         0,
       ),
@@ -2708,12 +2738,16 @@ function checkStaffCast(
       const crystal = grip.getObjectByName("GripLCrystal" + names[id]) as Mesh;
       const geometry = crystal.geometry;
       geometry.computeBoundingBox();
-      const cut = id === 21 ? 41 : id === 26 ? 50 : 55;
+      const cut = cuts.get(id)!;
       expect(
         grip
           .worldToLocal(jewel.clone())
           .distanceTo(
-            new Vector3(0, geometry.boundingBox!.max.y - cut * 0.00265, 0),
+            new Vector3(
+              0,
+              geometry.boundingBox!.max.y - cut * 0.00265 * height,
+              0,
+            ),
           ),
       ).toBeLessThan(1e-5);
     } else
@@ -2743,20 +2777,20 @@ function checkStaffCast(
   const shot = cast(release, 0);
   const heal = cast(release, 1);
 
-  expect(shot.jewel.z).toBeGreaterThan(0.9);
-  expect(heal.jewel.y).toBeGreaterThan(shot.jewel.y + 0.55);
+  expect(shot.jewel.z).toBeGreaterThan(0.9 * height);
+  expect(heal.jewel.y).toBeGreaterThan(shot.jewel.y + 0.55 * height);
   for (const [i, skill] of kit(id).entries()) {
     if (!skill.healing) continue;
     const gesture = cast(impact, i);
     const spread = gesture.free.distanceTo(gesture.center);
-    if (skill.group) expect(spread).toBeGreaterThan(1.15);
+    if (skill.group) expect(spread).toBeGreaterThan(1.15 * height);
     else expect(spread).toBeGreaterThan(0.45);
   }
   cast(0, 0, 1);
   expect(cast(release, 0).jewel.distanceTo(shot.jewel)).toBeLessThan(1e-5);
 }
 
-for (const id of [6, 11, 18, 21, 26, 49]) {
+for (const id of [6, 11, 18, 21, 26, 32, 36, 49, 53]) {
   test(
     names[id] + " keeps the release on the staff and lands on both feet",
     async () => {

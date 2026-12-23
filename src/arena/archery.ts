@@ -172,7 +172,7 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
 
 // The elbow guides keep each full draw distinct when hand IK takes over.
 // Keep the nock, string lengths and point of impact in the same units.
-const elvenDraws: Partial<
+const drawStyles: Partial<
   Record<
     number,
     {
@@ -209,6 +209,22 @@ const elvenDraws: Partial<
     feather: 0x9fe5ff,
     tip: 0xc3eeff,
   },
+  30: {
+    shelf: 0.368,
+    bowElbow: -0.91,
+    drawElbow: 0.15,
+    tilt: -0.08,
+    feather: 0x7ad4ed,
+    tip: 0xd7e9f2,
+  },
+  34: {
+    shelf: 0.401,
+    bowElbow: -0.48,
+    drawElbow: 0.78,
+    tilt: 0.06,
+    feather: 0xe7a444,
+    tip: 0xffc781,
+  },
   50: {
     shelf: 0.354,
     bowElbow: -0.36,
@@ -220,7 +236,7 @@ const elvenDraws: Partial<
 };
 
 function fletchedArrow(id: number) {
-  const style = elvenDraws[id];
+  const style = drawStyles[id];
   const arrow = new T.Group();
   arrow.name = "RowanArrow";
   const shaft = new T.Mesh(
@@ -266,7 +282,8 @@ export function archery(k: Knight, volley = false) {
   const arrowLength = 0.828 * scale;
   const bow = bowFrame(left.hand, scale, drawLength);
   if (!bow) return;
-  const style = elvenDraws[k.rest.id];
+  const style = drawStyles[k.rest.id];
+  const shortDraw = scale < 1 && !!style;
   const arrow = fletchedArrow(k.rest.id);
   arrow.scale.setScalar(scale);
   const arrows = [arrow];
@@ -307,21 +324,32 @@ export function archery(k: Knight, volley = false) {
     const hold = 1 - smooth((p - 0.3) / 0.45);
     const aim = lift * hold;
     // Stand side-on to put the left shoulder behind the bow, sight along +Z.
-    k.body.rotation.y += (-1.06 - k.hips.rotation.y - k.body.rotation.y) * aim;
+    // Short arms lift from outside the braid, then turn side-on as
+    // tension builds. Starting side-on strands the string hand.
+    const turn = shortDraw ? -0.38 - 0.68 * tension : -1.06;
+    k.body.rotation.y += (turn - k.hips.rotation.y - k.body.rotation.y) * aim;
     k.body.rotation.x += (0.032 - k.body.rotation.x) * aim;
-    k.head.rotation.y += (1.04 - k.head.rotation.y) * aim;
+    k.head.rotation.y += (-turn - 0.02 - k.head.rotation.y) * aim;
     k.head.rotation.x += (-0.03 - k.head.rotation.x) * aim;
     k.head.rotation.z += ((style?.tilt ?? 0.025) - k.head.rotation.z) * aim;
     inverse.copy(k.hips.quaternion).multiply(k.body.quaternion).invert();
     goal
-      .set(-0.028, style?.shelf ?? 0.371, 0.52 + 0.219 * tension)
+      .set(
+        shortDraw ? -0.365 : -0.028,
+        style?.shelf ?? 0.371,
+        (shortDraw ? 0.58 : 0.52) + 0.219 * tension,
+      )
       .multiplyScalar(scale)
       .applyQuaternion(inverse);
     if (style) {
       // Work from the cheek in spine space. Otherwise a heavy lean or
       // tilted stance can leave the drawing hand well in front of the jaw.
       const anchor = direction
-        .set(-0.066, style.shelf - 0.47, 0.662)
+        .set(
+          shortDraw ? -0.233 : -0.066,
+          style.shelf - 0.47,
+          shortDraw ? 0.648 : 0.662,
+        )
         .multiplyScalar(scale)
         .applyQuaternion(inverse)
         .add(k.head.position);

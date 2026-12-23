@@ -67,27 +67,70 @@ if (rangers) {
     ? "Ambush in Lethwyn"
     : "The archers’ range";
 }
-const court = query.get("court");
-const grove = court === "elm" || court === "sun";
+const elvenGuard = [51, 49, 50, 14];
+const karthGuard = [52, 55, 53, 54];
+const courts = new Map([
+  [
+    "elm",
+    {
+      title: "The elm guard",
+      team: [20, 22, 21, 23],
+      next: "sun",
+      foes: elvenGuard,
+    },
+  ],
+  [
+    "sun",
+    {
+      title: "The sun court",
+      team: [28, 25, 26, 19],
+      next: "elm",
+      foes: elvenGuard,
+    },
+  ],
+  [
+    "forge",
+    {
+      title: "The first furnace",
+      team: [29, 31, 32, 30],
+      next: "gate",
+      foes: karthGuard,
+    },
+  ],
+  [
+    "gate",
+    {
+      title: "The ice door",
+      team: [35, 33, 36, 34],
+      next: "crown",
+      foes: karthGuard,
+    },
+  ],
+  [
+    "crown",
+    {
+      title: "The garnet crown",
+      team: [37, 38, 30, 32],
+      next: "forge",
+      foes: karthGuard,
+    },
+  ],
+]);
+const court = courts.get(query.get("court") ?? "");
 const company =
-  (query.has("company") || grove) && !rangers && !dragon && !mage && region < 0;
+  (query.has("company") || !!court) &&
+  !rangers &&
+  !dragon &&
+  !mage &&
+  region < 0;
 if (company) {
-  save.team =
-    court === "elm"
-      ? [20, 22, 21, 23]
-      : court === "sun"
-        ? [28, 25, 26, 19]
-        : [5, 6, 7, 11];
+  save.team = court?.team ?? [5, 6, 7, 11];
   save.roster = [...save.team];
-  document.querySelector("h1")!.textContent = grove
-    ? court === "elm"
-      ? "The elm guard"
-      : "The sun court"
-    : "The broken oath";
-  if (grove) {
+  document.querySelector("h1")!.textContent = court?.title ?? "The broken oath";
+  if (court) {
     const link = document.createElement("a");
-    link.href = court === "elm" ? "?court=sun" : "?court=elm";
-    link.textContent = court === "elm" ? "The sun court" : "The elm guard";
+    link.href = "?court=" + court.next;
+    link.textContent = courts.get(court.next)!.title;
     document.querySelector("#lands")!.prepend(link);
   }
 }
@@ -148,9 +191,7 @@ const fight = vault
       foes: elves
         ? [51, 49, 14, 50]
         : company
-          ? grove
-            ? [51, 49, 50, 14]
-            : [8, 18, 14, 12]
+          ? (court?.foes ?? [8, 18, 14, 12])
           : rival
             ? rival.team
             : dragon

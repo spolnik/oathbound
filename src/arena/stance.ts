@@ -58,10 +58,11 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
   const guided = two && authored && !down;
   const lift = guided ? -(right.arm.rotation.x + left.arm.rotation.x) * 0.5 : 0;
   const bank = guided ? (right.arm.rotation.z + left.arm.rotation.z) * 0.5 : 0;
-  const leafAxe = authored && (id === 22 || id === 25);
+  const longHaft =
+    authored && (id === 22 || id === 25 || id === 31 || id === 33 || id === 55);
   const angle =
     0.49 -
-    (leafAxe ? 0.55 * load : 0) -
+    (longHaft ? 0.55 * load : 0) -
     0.88 * load +
     1.01 * strike +
     (guided && scale < 1 ? 0.44 : 0.6) * follow +
@@ -142,11 +143,16 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       right.arm.rotation.x -= 0.19;
       right.arm.rotation.z -= 0.19;
       right.elbow.rotation.x -= 0.54;
-      if (leafAxe) {
+      if (longHaft) {
         const extend =
           smooth((p - 0.3) / 0.115) * (1 - smooth((p - 0.415) / 0.105));
         right.elbow.rotation.x += 0.24 * extend;
         right.arm.rotation.y -= 0.15 * extend;
+        if (scale < 1) {
+          // Carry the rising pommel outside the beard and wide shoulder plates.
+          right.arm.rotation.y -= 0.12 * load;
+          right.arm.rotation.z -= 0.17 * (load + strike);
+        }
       }
     } else {
       right.arm.rotation.x =
@@ -161,7 +167,7 @@ function readyAxe(k: Knight, id: number, p: number, down: number) {
       .multiply(right.elbow.quaternion)
       .invert()
       .multiply(q);
-    if (leafAxe && !down) {
+    if (longHaft && !down) {
       // Solve inside the elbow's local frame. Keep the pommel clear of
       // the forearm when a skill twists the shoulders across the cut.
       const forearm = right.hand.position.clone().normalize();
@@ -256,8 +262,11 @@ export function battleStance(
   const ranger = k.role === "Ranger",
     caster = k.role === "Cleric" || k.role === "Mage",
     reaver = k.role === "Reaver";
-  const elvenBow =
-    ranger && "drawClip" in k && k.drawClip && realmUnit(id)?.race === "Elf";
+  const wideDraw =
+    ranger &&
+    "drawClip" in k &&
+    k.drawClip &&
+    (realmUnit(id)?.race === "Elf" || realmUnit(id)?.race === "Dwarf");
   const weight = (1 - run) * (1 - down) * (1 - 0.47 * action);
   const flex =
     k.role === "Mage"
@@ -278,9 +287,9 @@ export function battleStance(
     const lead = i ? 1 : -1;
     // A long robe limits the forward stride. Keep both knees inside
     // the fabric while still setting the left foot ahead of the right.
-    // The elven bows have long lower limbs. Spread the feet sideways
+    // Spread the feet sideways for long bows and short dwarf legs
     // and soften the back knee so the rear heel stays down through release.
-    if (elvenBow && !squareLanding) {
+    if (wideDraw && !squareLanding) {
       thigh.rotation.x -= (flex + 0.14 * lead) * weight;
       thigh.rotation.z += lead * 0.24 * weight;
       knee.rotation.x += (i ? 1.68 : 1.16) * flex * weight;

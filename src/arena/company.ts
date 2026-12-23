@@ -400,6 +400,12 @@ export function staffJewel(id: number): [number, number, number] {
       return [0, (334 - 83) * 0.00265, 0];
     case 26:
       return [0, (329 - 94) * 0.00265, 0];
+    case 32:
+      return [0, (334 - 89) * 0.00265 * proportions(id).body, 0];
+    case 36:
+      return [0, (329 - 99) * 0.00265 * proportions(id).body, 0];
+    case 53:
+      return [0, (334 - 87) * 0.00265 * proportions(id).body, 0];
     case 49:
       return [0, (334 - 81) * 0.00265, 0];
     default:

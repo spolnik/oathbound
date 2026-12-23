@@ -180,7 +180,11 @@ export function perform(
     if (id === wyvern) flyover(k, p, sweep);
     return;
   }
-  const twist = coil * rad * (load - 0.56 * hit - 0.28 * settle);
+  // Keep the salute during the wind-up. The keyed cut already supplies
+  // the turn through contact, so a second full twist misses the target.
+  const salute = style === "salute" && "strikeClip" in k && k.strikeClip;
+  const twist =
+    coil * rad * (load - (salute ? 0.1 : 0.56) * hit - 0.28 * settle);
   const roll = lean * rad * (load - 0.64 * settle);
   // RangerDraw already bends the lead knee. A second crouch would tip
   // the front boot onto its toe just as the string becomes taut.
