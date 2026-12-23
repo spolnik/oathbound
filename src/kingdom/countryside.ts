@@ -144,7 +144,10 @@ vec2 edge=abs(fract(lots)-.5);
 float strip=max(edge.x,edge.y)+.018*smoothstep(.29,.50,min(edge.x,edge.y))+.058*(tufts-.65);
 // Match crop placement across tiles, even on distant patches. Sample
 // the shared grain texture's cloud channel for uneven moisture and growth.
-float crop=fract(dot(floor(lots),vec2(.61803,.3829))+.081+province*.173);
+// Offset each terrace independently. Complementary x/z steps would put
+// the same crop in a continuous diagonal across the valley.
+vec2 parcel=floor(lots);
+float crop=fract(parcel.x*.61803+fract(parcel.y*.75488)*3.31+.081+province*.173);
 float managed=smoothstep(.23,.89,country.x+.23*(tufts-.65));
 float damp=texture2D(map,land*.58).a;
 float footprint=max(fwidth(land.x),fwidth(land.y));
@@ -156,30 +159,47 @@ if(managed>.001){
   float patchiness=smoothstep(.29,.72,damp+.29*speck);
   float smallRows=1.-smoothstep(.024,.068,footprint);
   vec3 field;
-  if(crop<.18){
+  if(crop<.14){
     // Broken plough furrows with a dark side and a sunlit lip.
     float clod=fract(drill.x*7.+.24*speck+.15*damp);
     field=mix(vec3(.64,.36,.19),vec3(1.37,.72,.36),patchiness);
     field*=1.+smallRows*(.54*clod-.27);
-  }else if(crop<.43){
+  }else if(crop<.347){
     // Standing barley, with broad drifts of ripening ears and wheel lanes.
     float track=abs(fract(drill.x*1.49)-.5);
     float rut=1.-smoothstep(.02,.068,abs(track-.115));
     field=mix(vec3(1.61,.94,.22),vec3(2.82,1.56,.54),patchiness);
     field*=1.+.82*speck-.34*rut*closeCrop;
-  }else if(crop<.65){
+  }else if(crop<.525){
     // Leafy strips, split into individual plants close to the camera.
-    vec2 plant=fract(drill*vec2(3.55,5.3)+.08*speck)-.5;
-    float row=1.-smoothstep(.19,.42,abs(plant.x)+.93*plant.y*plant.y+.21*speck);
+    vec2 bed=drill*vec2(3.55,6.1)+vec2(.13*damp,.33*speck);
+    bed.y+=floor(bed.x)*.416;
+    vec2 plant=fract(bed)-.5;
+    float row=1.-smoothstep(.16,.42,abs(plant.x)+.73*plant.y*plant.y+.32*speck);
     float crest=1.-smoothstep(.06,.3,length(plant+vec2(.088,.09)));
-    vec3 leaves=mix(vec3(.27,.65,.26),vec3(.78,1.27,.39),patchiness);
+    vec3 leaves=mix(vec3(.24,.56,.24),vec3(.73,1.08,.32),patchiness);
     leaves+=vec3(.57,.44,.11)*crest*smallRows;
-    field=mix(vec3(.82,.47,.235),leaves,mix(.64,row,closeCrop));
-  }else if(crop<.83){
+    vec3 soil=vec3(.83,.51,.28)*(.92+.65*speck);
+    field=mix(soil,leaves,mix(.64,row*(.5+.5*patchiness),closeCrop));
+  }else if(crop<.68){
     // Cut hay in narrow windrows, with gaps where the wagons have passed.
     float swath=abs(fract(drill.x*3.83+.24*damp+.24*speck)-.5);
     float straw=(1.-smoothstep(.08,.207,swath))*smoothstep(.13,.41,damp);
     field=mix(vec3(1.27,.90,.38),vec3(2.17,1.47,.56),mix(.23,straw,closeCrop));
+  }else if(crop<.81){
+    // Grape trellises, staggered patches of leaf and a dark track downhill.
+    vec2 trellis=fract(drill*vec2(2.17,3.8)+vec2(.12*speck,.32*damp))-.5;
+    float canopy=abs(trellis.x)+.62*trellis.y*trellis.y+.19*speck;
+    float vine=1.-smoothstep(.15,.31,canopy);
+    float shadow=1.-smoothstep(.14,.37,abs(trellis.x-.18));
+    vec3 earth=vec3(1.34,.88,.46)*(.69+.45*patchiness-.49*shadow);
+    vec3 leaf=mix(vec3(.26,.64,.19),vec3(.95,1.35,.32),patchiness-.86*trellis.x);
+    field=mix(vec3(.83,.82,.34),mix(earth,leaf,vine),closeCrop);
+  }else if(crop<.9){
+    // Blue flax flowers in broad beds with grassy tramlines between them.
+    float blooms=smoothstep(.22,.74,damp+.78*speck);
+    float bed=smoothstep(.045,.15,abs(fract(drill.x*1.65+.08*damp)-.5));
+    field=mix(vec3(.44,.81,.45),vec3(1.28,1.09,3.58),blooms*mix(.78,bed,closeCrop));
   }else{
     // Ungrazed clover between lighter patches of meadow.
     field=mix(vec3(.41,.78,.32),vec3(1.07,1.29,.52),patchiness);

@@ -4,12 +4,12 @@ type Place = ReturnType<typeof pieces>["place"];
 // Each province favours a local craft. Smaller workshops and houses
 // share the terrain's existing instance batches, including their roofs.
 const districts = [
-  ["croft", "barn", "granary"],
-  ["granary", "croft", "kiln"],
-  ["lodge", "barn", "granary"],
-  ["loft", "granary", "croft"],
-  ["kiln", "lodge", "barn"],
-  ["barn", "kiln", "loft"],
+  ["croft", "barn", "granary", "market", "dovecote"],
+  ["granary", "croft", "kiln", "press", "dovecote"],
+  ["lodge", "barn", "granary", "press", "market"],
+  ["loft", "granary", "croft", "dovecote", "market"],
+  ["kiln", "lodge", "barn", "market", "press"],
+  ["barn", "kiln", "loft", "press", "market"],
 ] as const;
 const plaster = [0xe8c692, 0xa39b81, 0xae7249, 0xc0c895, 0xbd9671, 0xc37948];
 const accents = [0x365985, 0x563453, 0x384657, 0x25736c, 0x994629, 0x8d2521];
@@ -21,7 +21,8 @@ export function farmstead(
   roof: number,
   snow: boolean,
 ) {
-  const type = districts[chapter][lot % 3];
+  const district = districts[chapter];
+  const type = district[lot % district.length];
   const wood = 0x5d331c,
     slate = 0x68594d,
     lime = plaster[chapter],
@@ -44,6 +45,84 @@ export function farmstead(
     block(x, top, z, w * 1.25, 0.056, w * 1.25, wood);
     block(x, top + 0.033, z, w * 0.73, 0.015, w * 0.73, shade);
   };
+  if (type === "market") {
+    // Open sides, coloured canvas running over the ridge and a produce stall.
+    const linen = snow ? 0xf2f2ed : 0xfce6b6;
+    block(0, 0.016, 0, 0.684, 0.137, 0.493, slate);
+    for (const s of [-1, 1]) {
+      block(0.27 * s, 0.305, 0, 0.034, 0.446, 0.046, wood);
+      for (const side of [-1, 1])
+        block(0.27 * s, 0.206, side * 0.21, 0.036, 0.376, 0.036, wood);
+      for (let i = -2; i <= 2; i++) {
+        const fabric = i % 2 ? linen : trim;
+        place(
+          "block",
+          i * 0.145,
+          0.44,
+          0.154 * s,
+          0.366,
+          0.032,
+          0.145,
+          fabric,
+          Math.PI / 2,
+          0.55 * s,
+        );
+        block(i * 0.145, 0.31, 0.307 * s, 0.145, 0.081, 0.024, fabric);
+      }
+    }
+    block(0, 0.544, 0, 0.824, 0.04, 0.043, wood);
+    block(0, 0.132, 0.182, 0.524, 0.122, 0.138, wood);
+    for (let i = 0; i < 3; i++)
+      block(
+        (i - 1) * 0.162,
+        0.198,
+        0.177,
+        0.143,
+        0.056,
+        0.105,
+        [0xca5527, 0xf6b33a, 0x93af41][i],
+      );
+    return;
+  }
+  if (type === "dovecote") {
+    // Limewashed square tower, projecting landing boards and a steep tiled cap.
+    block(0, 0.055, 0, 0.473, 0.216, 0.473, slate);
+    block(0, 0.382, 0, 0.405, 0.517, 0.405, 0xe3c691);
+    block(0, 0.396, 0, 0.527, 0.049, 0.527, wood);
+    block(0, 0.643, 0, 0.49, 0.061, 0.49, wood);
+    for (const s of [-1, 1]) {
+      block(0, 0.221, 0.201 * s, 0.128, 0.263, 0.021, wood);
+      for (const i of [-1, 0, 1]) {
+        block(0.204 * s, 0.496, i * 0.11, 0.02, 0.092, 0.057, shade);
+        block(i * 0.11, 0.496, 0.204 * s, 0.057, 0.092, 0.02, shade);
+      }
+    }
+    place("spire", 0, 0.878, 0, 0.749, 0.436, 0.749, roof);
+    place("tower", 0, 1.083, 0, 0.055, 0.174, 0.055, wood);
+    block(0.071, 1.135, 0, 0.157, 0.074, 0.02, trim);
+    return;
+  }
+  if (type === "press") {
+    // Wine press under a timber lean-to. Round vats stand clear of the doorway.
+    block(0, 0.038, 0, 0.677, 0.171, 0.457, slate);
+    block(-0.219, 0.28, 0, 0.205, 0.5, 0.428, wood);
+    for (const side of [-1, 1]) {
+      block(0.272, 0.225, side * 0.193, 0.052, 0.42, 0.05, wood);
+      block(0, 0.485, side * 0.193, 0.67, 0.06, 0.049, wood, -0.34);
+    }
+    block(0, 0.536, 0, 0.814, 0.064, 0.61, roof, -0.34);
+    block(-0.32, 0.662, 0, 0.051, 0.056, 0.623, trim);
+    block(0.088, 0.376, 0.105, 0.043, 0.188, 0.043, shade);
+    block(0.088, 0.336, 0.105, 0.24, 0.036, 0.036, wood);
+    for (const x of [-0.203, 0.088]) {
+      const z = x < 0 ? 0.332 : 0.105;
+      place("tower", x, 0.152, z, 0.218, 0.287, 0.218, 0xb36a33);
+      for (const h of [0.11, 0.251])
+        place("tower", x, h, z, 0.23, 0.034, 0.23, shade);
+      place("tower", x, 0.301, z, 0.179, 0.012, 0.179, 0x5d1b32);
+    }
+    return;
+  }
   if (type === "granary" || type === "loft") {
     const tall = type === "loft",
       h = tall ? 0.63 : 0.45;

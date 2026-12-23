@@ -140,10 +140,12 @@ test("Each province mixes distinct farm roofs in both directions along a lane", 
       );
       return parts.join("|");
     };
-    const district = [0, 1, 2].map((n) => parcel(n, false));
-    expect(new Set(district).size).toBe(3);
-    expect([0, 1, 2].map((n) => parcel(n, true))).toEqual(district);
+    const lots = [0, 1, 2, 3, 4];
+    const district = lots.map((n) => parcel(n, false));
+    expect(new Set(district).size).toBe(5);
+    expect(lots.map((n) => parcel(n, true))).toEqual(district);
+    expect(lots.map((n) => parcel(n + 5, false))).toEqual(district);
     district.forEach((d) => layouts.add(d));
   }
-  expect(layouts.size).toBe(6);
+  expect(layouts.size).toBe(9);
 });
