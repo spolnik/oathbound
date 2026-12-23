@@ -14,7 +14,7 @@ import { estateCrews } from "./estateCrews";
 import { castleLife } from "./castleLife";
 
 import { capitalKit } from "./capitalKit";
-import { capitalPlots, keepPlot } from "./capital";
+import { capitalPlots, keepPlot, roadSeals } from "./capital";
 import { readSociety } from "./economy";
 import { styleOf, styles } from "./wardStyle";
 import { valleyTraffic, type CargoSnapshot } from "./valleyTraffic";
@@ -200,7 +200,7 @@ export function valleyScene(
   const paving = new T.TextureLoader().load("/court.webp", invalidate);
   paving.wrapS = paving.wrapT = T.MirroredRepeatWrapping;
   paving.colorSpace = T.SRGBColorSpace;
-  streets(city, w.chapter, paving, 6.11);
+  streets(city, w.chapter, paving, 6.11)?.(roadSeals(w));
   const crowd = castleLife(city, w.chapter);
   crowd.assign(w.sides[0].built.length, w.sides[0].work?.id ?? -1);
   const lots = [...capitalPlots(w), keepPlot(w)];
@@ -790,6 +790,17 @@ export function valleyScene(
         pin.dataset.kind &&
         !mobile &&
         ((1 - clip.y) * height) / 2 < 20 + headroom;
+      // A centred castle pin can just graze the almanac in portrait
+      // view. Slide along the top edge before moving it down the roof.
+      if (
+        small &&
+        pin.dataset.kind === "C" &&
+        overlaps(cx, cy) &&
+        anchor >= 156 &&
+        anchor < 180 + half &&
+        !overlaps(180 + half, cy)
+      )
+        cx = 180 + half;
       if (overlaps(cx, cy) || clippedRoof) {
         // Prefer the sky or a short side callout near the map controls
         // before laying a building name over its own entrance.
@@ -867,7 +878,8 @@ export function valleyScene(
             view.zoom = Math.max(9.2, 5.2 / camera.aspect);
             view.z -= 2.57;
           } else {
-            view.zoom = castle ? 7.6 : 8.6;
+            // Give both roadside signs room beside the camera controls.
+            view.zoom = castle ? clamp(8.42 / camera.aspect, 7.6, 18) : 8.6;
             view.z -= castle ? 1.95 : 2.64;
           }
         } else if (kind === "tower" || kind === "lair") {

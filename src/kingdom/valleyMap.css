@@ -109,6 +109,12 @@
   .valleyMap .valleyPin {
     padding: 3px 5px;
   }
+  .valleyMap .mapStatus:has(.panHint) .placeNotes {
+    flex-basis: 100%;
+  }
+  .valleyMap .mapStatus:has(.placeNotes) .panHint {
+    display: none;
+  }
   .valleyMap .mapStatus {
     font-size: 11px;
     padding: 7px;

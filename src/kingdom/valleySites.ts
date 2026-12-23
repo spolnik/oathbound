@@ -1,3 +1,4 @@
+import { roadSeals } from "./capital";
 import { readSociety, type House } from "./economy";
 import { duration, wonderOf, wonderCut } from "./wonders";
 import { names } from "../game";
@@ -339,6 +340,13 @@ export function valleySites(
         );
         info.urgent = true;
       }
+    }
+    if (id === home[0] && w.chapter > 0) {
+      const total = campaign[w.chapter].target;
+      const task = w.cinder ? "Dragon bonds broken" : "Campaign seals";
+      notes.push(
+        `${task} · ${Math.min(total, roadSeals(w))}/${total} stones lit`,
+      );
     }
     if (id === home[0] && p.work) {
       notes.unshift("Building · " + (p.work.ready - w.day) + "d left");

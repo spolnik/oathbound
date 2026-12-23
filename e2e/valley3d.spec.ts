@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { seedWorld } from "./seedKingdom";
+import { emptyBook, startWorld } from "../src/kingdom/world";
 for (const width of [1366, 390])
   test("Ride through Ironhold in 3D at " + width, async ({ page }) => {
     test.setTimeout(80000);
@@ -297,5 +299,49 @@ for (const width of [1366, 390])
       } finally {
         release();
       }
+    },
+  );
+
+for (const width of [390, 1366])
+  test(
+    "Gate road counts a broken dragon bond after reload at " + width,
+    async ({ page }) => {
+      test.setTimeout(50000);
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      const book = emptyBook(),
+        w = startWorld(5, false, false, undefined, "", 2, true);
+      book.last = 5;
+      book.games[5] = w;
+      w.seenScenes = [0, 1, 2];
+      w.cinder!.bonds[0].fate = "Freed";
+      // A cleared lair is not itself a broken dragon bond.
+      w.sides[0].seals = w.map.flatMap((m, i) => (m.kind === "D" ? [i] : []));
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await seedWorld(page, book);
+      await page.reload();
+      const click = (name: string) =>
+        page
+          .getByRole("button", { name, exact: true })
+          .first()
+          .click({ timeout: 8000 });
+      await click("Kingdoms");
+      await click("Resume · Day 1");
+      await click("Explore in 3D");
+      await expect(page.locator("canvas[data-valley=ready]")).toBeVisible({
+        timeout: 14000,
+      });
+      const bar = page.locator(".valleyMap .mapStatus");
+      await expect(bar).toContainText("Dragon bonds broken · 1/2 stones lit");
+      await expect(
+        bar.getByRole("button", { name: "Build here" }),
+      ).toBeInViewport();
+      await click("Find home castle");
+      await expect(bar).toContainText("1/2 stones lit");
+      await page.screenshot({ path: ".cache/road-seals-" + width + ".jpg" });
+      await click("Enter castle");
+      await expect(page.locator(".keepVista")).toBeVisible();
+      expect(errors).toEqual([]);
     },
   );

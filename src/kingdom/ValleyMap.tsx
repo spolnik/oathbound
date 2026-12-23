@@ -578,7 +578,11 @@ export function ValleyMap(
         ) : (
           <>
             {selected === at ? (
-              !watch && <span>Drag to pan · Select a destination</span>
+              !watch && (
+                <span className="panHint">
+                  Drag to pan · Select a destination
+                </span>
+              )
             ) : (
               <>
                 <span>

@@ -1,9 +1,14 @@
+import { broken } from "./cinder";
 import { repairDays } from "./capitalRepairs";
 import { academyId } from "./academy";
 import { boardFor, range } from "./land";
 import { sites } from "./realms";
 import type { World } from "./world";
 import { buildings, keepId, project } from "./town";
+
+// The road inlays count the first campaign objective, not siege eligibility.
+export const roadSeals = (w: World) =>
+  w.cinder ? broken(w) : w.sides[0].seals.length;
 
 // Coordinates are keyed by the existing building IDs in each campaign save.
 export const plots = [

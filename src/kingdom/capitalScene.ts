@@ -6,7 +6,7 @@ import { readSociety } from "./economy";
 import { capitalDistrict } from "./capitalDistrict";
 import { styleOf, styles } from "./wardStyle";
 import { keepId } from "./town";
-import { capitalPlots, keepPlot, type Plot } from "./capital";
+import { capitalPlots, keepPlot, roadSeals, type Plot } from "./capital";
 import { capitalKit } from "./capitalKit";
 import { castleLife } from "./castleLife";
 import { grounds } from "./castleGround";
@@ -110,7 +110,13 @@ export function capitalScene(
   const wall = material("masonry"),
     paving = material("court");
   const turf = material("atlas/ground");
-  grounds(scene, chapter, paving, turf, material("atlas/wilds"));
+  const showSeals = grounds(
+    scene,
+    chapter,
+    paving,
+    turf,
+    material("atlas/wilds"),
+  );
   const life = castleLife(scene, chapter);
   const district = capitalDistrict(scene, city, house, wall);
   let disposed = false;
@@ -174,6 +180,7 @@ export function capitalScene(
   marker.visible = false;
   scene.add(marker);
   function update(next: World, show = -1) {
+    showSeals?.(roadSeals(next));
     layouts = capitalPlots(next);
     active = next.sides[0].work?.id ?? -1;
     life.assign(next.sides[0].built.length, active);

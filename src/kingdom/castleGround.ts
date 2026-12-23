@@ -4,6 +4,7 @@ import { randomFor, noise } from "./land";
 import { campaign } from "./realms";
 import { groveBelt } from "./capitalGrove";
 import { plots } from "./capital";
+import { roadside, sealRoad, verge } from "./capitalApproach";
 import { masonry } from "./architecture";
 
 export function grounds(
@@ -69,7 +70,7 @@ export function grounds(
   const ground = new T.Mesh(earth, grass);
   ground.receiveShadow = true;
   scene.add(ground);
-  streets(scene, chapter, court);
+  const showSeals = streets(scene, chapter, court);
   // Broken hills, fir belts and low bushes beyond the streets.
   const rock = new T.InstancedMesh(
     new T.DodecahedronGeometry(1, 1),
@@ -222,6 +223,7 @@ export function grounds(
     );
   }
   scene.add(bushes);
+  return showSeals;
 }
 
 export function streets(
@@ -234,7 +236,19 @@ export function streets(
     snow = chapter === 2;
   const paths = new Forge(),
     garden = new Forge();
-  paths.box(0xdac6a0, 0, -0.045, 0.31 + approach * 0.5, 1.66, 0.102, approach);
+  const showSeals = sealRoad(scene, garden, chapter);
+  const pavingTint = [
+    0xdac6a0, 0xacc3a0, 0xc0d9e8, 0xe2dfb6, 0xc9976b, 0xb1847c,
+  ][chapter];
+  paths.box(
+    pavingTint,
+    0,
+    -0.045,
+    0.31 + approach * 0.5,
+    1.66,
+    0.102,
+    approach,
+  );
   for (const side of [-1, 1]) {
     const x = side * 2.99;
     paths.box(0xd5c8b7, x, -0.052, -1.47, 0.74, 0.1, 8.48);
@@ -290,8 +304,8 @@ export function streets(
     // Ironhold's paired oak standards bracket the highway outside
     // the building plots. Leave the gate and the central path open.
     if (chapter === 0) {
-      const x = s * 3.19,
-        z = 5.34,
+      const x = s * 4.76,
+        z = 4.02,
         gold = 0xe6a348,
         wood = 0x66371c;
       garden.box(0x706455, x, 0.16, z, 0.62, 0.38, 0.63);
@@ -311,7 +325,7 @@ export function streets(
       garden.box(gold, x, 1.54, z + 0.15, 0.086, 0.847, 0.085);
       garden.box(gold, x, 1.757, z + 0.15, 0.51, 0.077, 0.089);
       garden.box(gold, x, 1.034, z + 0.15, 0.205, 0.205, 0.085, 0, 0, pi / 4);
-    }
+    } else roadside(garden, chapter, s);
     for (const z of [1.32, 2.34, 4.76]) {
       const x = s * 1.08;
       garden.plate(0x645542, x, 0.28, z, 0.092, 0.147, 0.56);
@@ -323,8 +337,11 @@ export function streets(
       [6.58, -2.61],
       [6.56, 0.54],
       [6.4, 2.72],
-      [4.56, 4.65],
     ]) {
+      if (chapter > 0) {
+        verge(garden, chapter, s * x, z);
+        continue;
+      }
       // Terracotta planters and layered, uneven branches share the garden batch.
       const trunk = s * x;
       garden.plate(0x65574b, trunk, 0.04, z, 0.405, 0.429, 0.083);
@@ -361,4 +378,5 @@ export function streets(
     }
   }
   garden.mesh(scene, new T.MeshStandardMaterial({ vertexColors: true }));
+  return showSeals;
 }

@@ -1,3 +1,4 @@
+import { roadSeals } from "./capital";
 import { RecipeFind } from "../RuneBench";
 import { gemHint } from "../builds";
 import { WarNews, Reckoning } from "./WarNews";
@@ -2833,7 +2834,7 @@ function Goals({ w }: { w: World }) {
       <p>
         {w.cinder ? "Break both dragon bonds" : objective(w.chapter)}{" "}
         <strong>
-          {w.cinder ? broken(w) : p.seals.length}/{c.target}
+          {roadSeals(w)}/{c.target}
         </strong>
       </p>
       {w.cinder && (
