@@ -379,6 +379,16 @@ export async function vaultGPU(canvas: HTMLCanvasElement, lost: () => void) {
   }
   return {
     renderer,
+    async firstFrameReady() {
+      if (closed || failed) return false;
+      // Three submits the initial materials and light probes with the first
+      // draw. Only wait here, never between animation frames.
+      const backend = renderer.backend as T.WebGPUBackend & {
+        device: { queue: { onSubmittedWorkDone(): Promise<void> } };
+      };
+      await backend.device.queue.onSubmittedWorkDone();
+      return !closed && !failed;
+    },
     prepare(scene: T.Scene, camera: T.Camera, mode: Preset, route?: Chambers) {
       // Submit rare effect layouts once during first paint, in the real
       // lighting and bloom pass. These probes are beyond the far plane and

@@ -35,6 +35,53 @@ async function start(page: Page) {
   return canvas;
 }
 
+test("The vault keeps its loading screen until the first GPU frame finishes", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const errors = monitor(page);
+  await page.addInitScript(() => {
+    if (!globalThis.GPUQueue) return;
+    const queue = GPUQueue.prototype;
+    const finish = queue.onSubmittedWorkDone;
+    queue.onSubmittedWorkDone = async function () {
+      await finish.call(this);
+      document.documentElement.dataset.queued = "true";
+      await new Promise<void>((resolve) =>
+        window.addEventListener("release-frame", () => resolve(), {
+          once: true,
+        }),
+      );
+      queue.onSubmittedWorkDone = finish;
+    };
+  });
+  await page.goto("/#ashwing");
+  test.skip(
+    !(await page.evaluate(() => !!navigator.gpu)),
+    "WebGPU unavailable",
+  );
+  await page.getByRole("checkbox", { name: /WebGPU lighting/ }).check();
+  await page.getByRole("button", { name: "Enter the vault" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-queued", "true", {
+    timeout: 35000,
+  });
+  const loading = page.getByRole("progressbar", {
+    name: "Loading battlefield",
+  });
+  await expect(loading).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-frame")));
+  await expect(loading).toBeHidden();
+  await expect(page.locator(".arena canvas")).toHaveAttribute(
+    "data-backend",
+    "WebGPU",
+  );
+  await page.getByRole("button", { name: /Move to D3/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Moved", exact: true }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("Native vault · issue an order and hold the forecast through the inferno", async ({
   page,
 }) => {

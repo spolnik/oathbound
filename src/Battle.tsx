@@ -476,7 +476,8 @@ export function Battle({
         }
         const c = clock.current;
         scene.current.draw(c.step, c.p, c.t, lens.current);
-        setReady(true);
+        if (gpu && !(await gpu.firstFrameReady())) return;
+        if (!disposed) setReady(true);
       })
       .catch(fallback);
     return () => {

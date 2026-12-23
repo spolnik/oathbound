@@ -416,3 +416,17 @@ The Raider appears in both guard waves on the way to Ashwing. His body and mantl
 The new GLB is 6,676,884 bytes. The local BC7 cloak uses 524,720 bytes and its fallback uses 569,831 bytes. The board cuts 34.1% of the new full triangle count, including 11,258 triangles in the short cloak. These are geometry and file sizes. The effect on frame time varies with the rest of the scene.
 
 The campaign browser tests cover WebGL 2, WebGPU, device interruption and the narrow reduced-motion layout. The texture checks use a party without Rowan, including a corrupt Raider KTX2 response. Only the affected cloak requests a replacement PNG on a BC7 device.
+
+### First WebGPU frame in dragon hunts
+
+The first scene draw submits materials, lights, shadows and effect probes. Returning from the draw can leave work in the GPU queue. The battle now keeps the loading screen up and the fight clock stopped until that first submission completes. It waits once per WebGPU battlefield. Portrait view, WebGL 2 and subsequent animation frames have no extra wait. The overlay still offers **Use portraits**. Device loss switches to the existing WebGL recovery path.
+
+Measured on desktop Edge with the production build, Balanced, 1366 × 840, WebGPU, 4× Auto, the Ember Grand hunt with a level 45 starting party from `e2e/vaultCampaign.spec.ts`. On each animation callback following a queue submission, record the wave, surface, presence of the loading overlay and elapsed wall time. These intervals include browser scheduling and are not GPU execution timings.
+
+| Run | Startup interval | Overlay at start of interval | Longest subsequent interval within wave 1 | Longest in wave 2 | Longest in wave 3 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Before | 2,088 ms | Hidden | 53 ms | 159 ms | 26 ms |
+| First repeat | 2,430 ms | Visible | 71 ms | 173 ms | 24 ms |
+| Second repeat | 2,045 ms | Visible | Under 50 ms | 229 ms | 28 ms |
+
+Both repeats had a 16.7 ms median per wave. The change addresses the timing of the handoff to play. There is no measured reduction in time spent loading. Three new render pipelines appeared during the approach to Wyrm gate in both repeats. Check the cost of the new materials and geometry separately before choosing what to prepare earlier. The scripted delayed-queue check in `e2e/vaultGPU.spec.ts` holds the loading screen, releases the frame and issues the first manual order.
