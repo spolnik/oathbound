@@ -7247,7 +7247,9 @@ BODY_ACTIONS = {
     1: mantle_rig.ranger_actions,
     2: mantle_rig.axe_actions,
     3: mantle_rig.cleric_actions,
+    12: mantle_rig.outlaw_actions,
     13: mantle_rig.raider_actions,
+    14: mantle_rig.blackguard_actions,
 }
 
 
@@ -7389,7 +7391,7 @@ if __name__ == "__main__":
         build_meshes()
         if idx in BODY_ACTIONS:
             mantle_rig.bind_cloth(collection, bones["Mantle"][0], collection.objects["MantleBrocade" + title])
-            lining = materials["Chainmail" if idx in (0, 13) else "Leather"]
+            lining = materials["Chainmail" if idx in (0, 13, 14) else "Leather"]
             rig = mantle_rig.bind_body(collection, bones, lining)
             BODY_ACTIONS[idx](rig)
         export(OUT / f"{idx}.glb", collection.objects)

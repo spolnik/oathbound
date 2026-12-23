@@ -94,7 +94,7 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  for (const id of [0, 1, 2, 3, 13, 16]) {
+  for (const id of [0, 1, 2, 3, 12, 13, 14, 16]) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
       b = copySkeleton(original);
@@ -1867,19 +1867,23 @@ test("rare castings leave room for the armored finger and meet the two chain anc
   }
 });
 
-function checkRowanDraw(root: Object3D, clips: Object3D["animations"]) {
-  const { rig: base, bone } = motionRig(root, 1);
+function checkRangerDraw(
+  root: Object3D,
+  clips: Object3D["animations"],
+  id = 1,
+) {
+  const { rig: base, bone } = motionRig(root, id);
   const rig = { ...base, ...rangerMotion(root, clips) };
   const shot = archery(rig, true)!;
   expect(shot).toBeDefined();
-  const feet = footwork(rig, 1)!;
+  const feet = footwork(rig, id)!;
   const target = new Vector3(3.5, 0, -1);
   root.position.set(-1.5, 0, -1);
   root.rotation.y = Math.PI / 2;
   const sample = (p: number, fire = true) => {
     animateRecruit(rig, 2, 0, 0, 0, 0);
-    perform(rig, 1, p);
-    battleStance(rig, 1, p, 0, 0, 2);
+    perform(rig, id, p);
+    battleStance(rig, id, p, 0, 0, 2);
     feet(0, 0, p, 0);
     shot.pose(p, fire ? target : undefined);
     root.updateMatrixWorld(true);
@@ -1958,28 +1962,33 @@ function checkRowanDraw(root: Object3D, clips: Object3D["animations"]) {
   expect(top.position.distanceTo(rest)).toBeLessThan(0.00001);
 }
 
-test("Rowan releases from the nock and resets without deforming another bow", async () => {
-  const model = await scene("knights/1");
-  const copy = copySkeleton(model);
-  const other = copySkeleton(model);
-  expect(model.animations.map((c) => c.name)).toEqual(
-    expect.arrayContaining([
-      "RangerDraw",
-      "RangerRelease",
-      "RangerMarch",
-      "RangerGuard",
-    ]),
+for (const id of [1, 12])
+  test(
+    names[id] +
+      " releases from the nock and resets without deforming another bow",
+    async () => {
+      const model = await scene("knights/" + id);
+      const copy = copySkeleton(model);
+      const other = copySkeleton(model);
+      expect(model.animations.map((c) => c.name)).toEqual(
+        expect.arrayContaining([
+          "RangerDraw",
+          "RangerRelease",
+          "RangerMarch",
+          "RangerGuard",
+        ]),
+      );
+      expect(
+        (copy.getObjectByName("MailSleeves") as SkinnedMesh).skeleton.bones,
+      ).toHaveLength(14);
+      checkRangerDraw(copy, model.animations, id);
+      expect(other.getObjectByName("UpperString")).toBeUndefined();
+      expect(other.getObjectByName("GripLIvory")!.visible).toBe(true);
+      expect((copy.getObjectByName("GripLLeather") as Mesh).geometry).not.toBe(
+        (other.getObjectByName("GripLLeather") as Mesh).geometry,
+      );
+    },
   );
-  expect(
-    (copy.getObjectByName("MailSleeves") as SkinnedMesh).skeleton.bones,
-  ).toHaveLength(14);
-  checkRowanDraw(copy, model.animations);
-  expect(other.getObjectByName("UpperString")).toBeUndefined();
-  expect(other.getObjectByName("GripLIvory")!.visible).toBe(true);
-  expect((copy.getObjectByName("GripLLeather") as Mesh).geometry).not.toBe(
-    (other.getObjectByName("GripLLeather") as Mesh).geometry,
-  );
-});
 
 test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", async () => {
   const { makeTreasure } = await import("../src/game");
@@ -2043,7 +2052,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             regalia === "The First Spring" ? 0.615 : 0.55,
           );
         if (gear.weapon === "bow" && id === 1)
-          checkRowanDraw(copySkeleton(root), bodies.get(id)!.animations);
+          checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations);
         const label = regalia + " on " + names[id];
         const node = root.getObjectByName(
           gear.weapon ? regalia : "Jewel" + gear.slot,
@@ -2174,55 +2183,91 @@ test("Aldric's tailoring follows his body and cape bones independently per recru
   }
 });
 
-test("Aldric reaches the same grounded contact from a normal or accelerated swing", async () => {
-  const model = await scene("knights/0");
-  const { rig: base, bone } = motionRig(model, 0);
-  const rig = { ...base, ...shieldMotion(model, model.animations) };
-  const feet = footwork(rig, 0)!;
-  expect(model.animations).toHaveLength(8);
-  expect(contactPhase(impact)).toBeCloseTo(0.5);
-  for (const clip of [
-    rig.guardClip,
-    rig.braceClip,
-    rig.recoverClip,
-    rig.marchClip,
-    rig.strikeClip,
-  ])
-    expect(clip).toBeTypeOf("function");
-  const sample = (p: number, run: number, distance: number, block = false) => {
-    animateRecruit(
-      rig,
-      2,
-      run,
-      p === impact && !block ? 1 : 0,
-      0,
-      0,
-      stridePhase(rig, 0, distance),
-    );
-    if (!block) perform(rig, 0, p, 1);
-    if (!block && p === impact) rig.body.rotation.y -= 0.81;
-    battleStance(rig, 0, block ? 0 : p, run, 0, 2);
-    if (block) receiveBlow(rig, 0, p, true, 0.8, 1, 0);
-    feet(distance, run, p, 0);
-    model.updateMatrixWorld(true);
-    const box = new Box3();
-    for (const leg of rig.legs) box.expandByObject(leg.knee, true);
-    expect(Math.abs(box.min.y)).toBeLessThan(0.012);
-    const blade = bone("GripR");
-    return blade
-      .localToWorld(new Vector3(0, -1.15, 0))
-      .sub(blade.getWorldPosition(new Vector3()));
-  };
-  sample(0, 1, 0.29);
-  sample(0.25, 0, 0);
-  const strike = sample(impact, 0, 0);
-  expect(strike.z).toBeGreaterThan(0.86);
-  sample(0.76, 0, 0);
-  sample(impact, 0, 0, true);
-  sample(0, 0, 0);
-  // Skip the intervening poses as a fast replay can do.
-  expect(sample(impact, 0, 0).distanceTo(strike)).toBeLessThan(1e-6);
-});
+for (const id of [0, 14])
+  test(
+    names[id] +
+      " reaches the same grounded contact from a normal or accelerated swing",
+    async () => {
+      const model = await scene("knights/" + id);
+      const { rig: base, bone } = motionRig(model, id);
+      const rig = { ...base, ...shieldMotion(model, model.animations) };
+      const feet = footwork(rig, id)!;
+      expect(model.animations).toHaveLength(8);
+      expect(contactPhase(impact)).toBeCloseTo(0.5);
+      for (const clip of [
+        rig.guardClip,
+        rig.braceClip,
+        rig.recoverClip,
+        rig.marchClip,
+        rig.strikeClip,
+      ])
+        expect(clip).toBeTypeOf("function");
+      const sample = (
+        p: number,
+        run: number,
+        distance: number,
+        block = false,
+      ) => {
+        animateRecruit(
+          rig,
+          2,
+          run,
+          p === impact && !block ? 1 : 0,
+          0,
+          0,
+          stridePhase(rig, id, distance),
+        );
+        if (!block) perform(rig, id, p, 1);
+        if (!block && p === impact) rig.body.rotation.y -= 0.81;
+        battleStance(rig, id, block ? 0 : p, run, 0, 2);
+        if (block) receiveBlow(rig, id, p, true, 0.8, 1, 0);
+        feet(distance, run, p, 0);
+        model.updateMatrixWorld(true);
+        const box = new Box3();
+        for (const leg of rig.legs) box.expandByObject(leg.knee, true);
+        expect(Math.abs(box.min.y)).toBeLessThan(0.012);
+        const blade = bone("GripR");
+        const hand = blade.getWorldPosition(new Vector3());
+        const reach = blade.localToWorld(new Vector3(0, -1.15, 0)).sub(hand);
+        if (id === 14 && p === impact) {
+          const shield = bone("GripL").children.find(
+            (m) => m instanceof Mesh && m.material.name === "Plate",
+          )!;
+          if (block) {
+            // Incoming strikes from the throat to the lower ribs must hit the shield first.
+            const neck = rig.head.getWorldPosition(new Vector3());
+            for (const drop of [0, 0.12, 0.24, 0.36, 0.48]) {
+              const ray = new Raycaster(
+                new Vector3(neck.x, neck.y - drop, 3),
+                new Vector3(0, 0, -1),
+                0,
+                3 - neck.z,
+              );
+              expect(ray.intersectObject(shield).length).toBeGreaterThan(0);
+            }
+          } else {
+            const ray = new Raycaster(
+              hand,
+              reach.clone().normalize(),
+              0,
+              reach.length(),
+            );
+            expect(ray.intersectObject(shield)).toHaveLength(0);
+          }
+        }
+        return reach;
+      };
+      sample(0, 1, 0.29);
+      sample(0.25, 0, 0);
+      const strike = sample(impact, 0, 0);
+      expect(strike.z).toBeGreaterThan(0.86);
+      sample(0.76, 0, 0);
+      sample(impact, 0, 0, true);
+      sample(0, 0, 0);
+      // Skip the intervening poses as a fast replay can do.
+      expect(sample(impact, 0, 0).distanceTo(strike)).toBeLessThan(1e-6);
+    },
+  );
 
 test("Aldric blends cloth and combat poses without moving a duplicate or its grips", async () => {
   const source = await scene("knights/0");

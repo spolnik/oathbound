@@ -451,3 +451,23 @@ Run the WebGPU Grand hunt in `e2e/vaultCampaign.spec.ts` to check the actual cro
 ### Wyrm gate in portrait
 
 In the 390 × 844 Performance layout, the smoke above the torch sits outside the opening view. It originally needed two more render pipelines during the march even after the flames were prepared. The first draw now includes the smoke too. In a separate pair of desktop Edge runs with the portrait layout, the longest wave-two interval changed from 254.6 ms to 22.1 ms. The first visible sample after reload moved from 5.51 s to 5.74 s. The median for all three waves stayed at 16.7 ms. The portrait and landscape WebGPU campaign tests now check both kinds of torch material and verify the saved reward. These measurements use a desktop GPU.
+
+### Outlaw and Blackguard at the first gate
+
+In a Kingdoms dragon hunt the Outlaw draws from a crouch while the Blackguard advances behind his shield. Watch the opening wave from the side for the release and from the front for the brace. Ashwing practice skips the guards. The [Blender review](model-review.md#outlaw-and-blackguard-on-the-cinder-trail) covers weapon contact, the cloth and all 15 existing pivots on each model.
+
+| Guard | Previous GLB bytes | New GLB plus BC7 cloak bytes | Full triangles | Overhead triangles | Animation clips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Outlaw | 5,863,124 | 4,677,188 | 148,196 | 96,342 | 7 |
+| Blackguard | 4,274,032 | 3,256,084 | 137,474 | 99,963 | 8 |
+
+These are file sizes before HTTP compression. Devices using a PNG for each cloak load 4,703,039 and 3,319,585 bytes respectively. The two guards together use 31% fewer triangles at board distance. The roster audit now counts seven characters with two skins each, 52 clips, eight Meshopt models with overhead detail and nine KTX2 maps across 68 GLBs.
+
+Local production build, desktop Edge, WebGPU, 4× Auto, Ember Grand hunt. Measure intervals between animation callbacks following GPU submissions. Timings below are single runs. The first interval that crosses from the loading overlay into combat includes scene preparation. It is excluded from in-play peak checks.
+
+| View | Reload to first visible battle sample | Wave 1 / 2 / 3 p95 in ms | Wave 2 / 3 peak in ms |
+| --- | ---: | --- | --- |
+| 1366 × 840 Balanced | 6.43 s | 17.7 / 17.5 / 17.5 | 34.6 / 32.6 |
+| 390 × 844 Performance | 5.44 s | 17.6 / 17.5 / 17.4 | 20.0 / 33.3 |
+
+Median time was 16.7 ms in each wave. Neither run showed an interval over 50 ms between visible combat frames. The earlier first-wave stall needs more samples. The narrow view ran on the same desktop GPU. Repeat on physical mobile hardware before setting a mobile budget.

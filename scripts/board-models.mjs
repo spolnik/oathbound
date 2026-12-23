@@ -140,7 +140,7 @@ function build(id) {
     d.nodes.flatMap((node) =>
       node.skin !== undefined &&
       d.skins[node.skin].joints.length === 4 &&
-      /^Mantle(Brass|Gold|Brocade)/.test(node.name)
+      /^Mantle(Brass|Gold|Onyx|Brocade)/.test(node.name)
         ? d.meshes[node.mesh].primitives
         : [],
     ),
@@ -206,7 +206,7 @@ function build(id) {
     )
       continue;
     if (
-      !/^(Tresses|Pelt|Complexion|Brocade|Gold|Brass|DrakeRuby|DrakeScute|WyrmCrest)/.test(
+      !/^(Tresses|Pelt|Complexion|Brocade|Gold|Brass|Onyx|DrakeRuby|DrakeScute|WyrmCrest)/.test(
         name,
       )
     )
@@ -287,7 +287,7 @@ function build(id) {
   writeFileSync(dest + "/" + id + ".glb", encoded);
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const supported = [0, 1, 2, 3, 13, 16];
+  const supported = [0, 1, 2, 3, 12, 13, 14, 16];
   const ids = process.argv
     .slice(2)
     .filter((arg) => arg !== "--write")

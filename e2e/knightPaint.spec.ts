@@ -139,8 +139,10 @@ for (const damaged of [false, true])
       );
       const maps = [
         "BrocadeAldric",
+        "BrocadeBlackguard",
         "BrocadeElara",
         "BrocadeGareth",
+        "BrocadeOutlaw",
         "BrocadeRaider",
         "WyrmWing",
       ];
