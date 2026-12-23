@@ -6,6 +6,7 @@ import { flamus, malrec, roles } from "./game";
 
 // Use the animation clock in both the 3D and portrait views.
 export const release = 0.23;
+export const stringRecoil = 0.037;
 export const impact = 0.53;
 // The floor contact is sampled from the same clock as the fall animation.
 export const groundContact = 0.891;

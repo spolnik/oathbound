@@ -1,5 +1,5 @@
 import { Mesh, Quaternion, Vector3 } from "three";
-import { impact } from "../battleAudio";
+import { impact, release, stringRecoil } from "../battleAudio";
 import { drake, proportions } from "../game";
 import type { Frame } from "../combat";
 import { shieldHP } from "../status";
@@ -143,6 +143,17 @@ export function footwork(rig: Knight, id: number) {
         rig.body.quaternion.copy(rig.hips.quaternion).invert().multiply(chest);
         floor = contacts(down);
       }
+    }
+    // A fitted bow needs a stable launch through string recoil. Apply the
+    // jump *above* the measured ground so the landing cannot bury a boot.
+    if (rig.drawClip && motions[id][0] === "vault") {
+      const t = clamp(
+        (progress - release - stringRecoil) / (id === 4 ? 0.34 : 0.45),
+      );
+      const height = 4 * t * (1 - t) * (id === 4 ? 0.14 : 0.31) * scale;
+      rig.hips.position.y +=
+        (height - floor - rig.hips.position.y) * (1 - smooth(down * 4));
+      return;
     }
     // Preserve intentional airtime on jumping attacks, not accidental drift
     // from combining a deep wind-up with the staggered ready pose.

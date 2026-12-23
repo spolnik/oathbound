@@ -56,6 +56,12 @@ if (dragon) {
 }
 save.team = [0, 1, 2, 9];
 save.roster.push(9);
+const rangers = query.has("rangers") && !dragon && !mage && region < 0;
+if (rangers) {
+  save.team = [4, 9, 17, 1];
+  save.roster = [...save.team];
+  document.querySelector("h1")!.textContent = "The archers’ range";
+}
 const route = !vault && query.has("route") ? approach(mode) : null;
 save.xp.fill(xpAtLevel(save, route ? 36 : 12));
 const rival =
@@ -201,6 +207,16 @@ if (awake) {
   const volley = fight.frames.findIndex((frame) => frame.volleyTargets);
   if (volley >= 0) step.value = String(volley);
 }
+if (rangers) {
+  const opening = fight.frames.findIndex(
+    (frame) =>
+      !frame.tick &&
+      frame.actor >= 0 &&
+      frame.actor < 4 &&
+      frame.change.some((value) => value < 0),
+  );
+  if (opening > 0) step.value = String(opening);
+}
 const veil = document.querySelector<HTMLElement>("#veil")!;
 async function start() {
   const [maps] = await Promise.all([
@@ -240,7 +256,7 @@ async function start() {
   }
   const lens = { diagonal: false, zoom: 0, action: dragon || finale, speed: 1 };
   let clock = 0,
-    p = vault ? impact : awake ? 0.425 : 0,
+    p = vault ? impact : awake ? 0.425 : rangers ? release : 0,
     speed = 1,
     playing = false,
     previous = performance.now();

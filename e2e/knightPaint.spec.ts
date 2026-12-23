@@ -98,7 +98,7 @@ for (const mode of ["WebGPU", "WebGL 2", "unsupported", "damaged"])
     expect(errors).toEqual([]);
   });
 
-for (const damaged of ["", "Raider", "BogSkulker", "Vorga"])
+for (const damaged of ["", "Raider", "BogSkulker", "Vorga", "Finn"])
   test(
     damaged
       ? `Grand hunt falls back only for the damaged ${damaged} cloak`
@@ -142,6 +142,7 @@ for (const damaged of ["", "Raider", "BogSkulker", "Vorga"])
         "BrocadeBlackguard",
         "BrocadeBogSkulker",
         "BrocadeElara",
+        "BrocadeFinn",
         "BrocadeGareth",
         "BrocadeOutlaw",
         "BrocadeRaider",

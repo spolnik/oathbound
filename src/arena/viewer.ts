@@ -27,6 +27,7 @@ import { obsidian } from "./company";
 import { knight, pose } from "./knight";
 import { galleryLight } from "./galleryLight";
 import { plinth } from "./plinth";
+import { archery } from "./archery";
 import { footwork } from "./footwork";
 import { disposeScene, lightRig } from "./forge";
 
@@ -117,9 +118,14 @@ export function viewer(
   const slots = gear.map((g) => g.slot).join(",");
   canvas.dataset.gear = slots;
   let hidden = false;
+  let bow: ReturnType<typeof archery>;
+  const mark = new T.Vector3();
+  const ranger = "drawClip" in model && !!model.drawClip;
   function syncGear() {
     if (!switchGear || hidden === (canvas.dataset.hideGear === "true")) return;
     hidden = !hidden;
+    bow?.detach();
+    bow = undefined;
     switchGear(!hidden);
     canvas.dataset.gear = hidden ? "" : slots;
   }
@@ -173,7 +179,9 @@ export function viewer(
   pose(model, 0);
   const footprint = plinth(scene, model.root, drake(id));
   const plant =
-    "cleaveClip" in model && model.cleaveClip ? footwork(model, id) : undefined;
+    ranger || ("cleaveClip" in model && model.cleaveClip)
+      ? footwork(model, id)
+      : undefined;
   // The original portraits were painted from below the chin. Keep a
   // separate offset for each framing so inspecting a face doesn't tip
   // the base when returning to the full figure.
@@ -357,7 +365,23 @@ export function viewer(
       (detail ? initialAngle : angle) + (ready ? 0 : 0.045 * Math.sin(t));
     const p = (ms - start) / 1850;
     const acting = p >= 0 && p < 1;
-    pose(model, t, 0, acting ? Math.sin(p * Math.PI) ** 2 : 0);
+    const shot =
+      acting &&
+      ranger &&
+      !signature.skill?.healing &&
+      canvas.dataset.framing !== "portrait" &&
+      !still;
+    if (shot) {
+      // Show the draw in three-quarter view. The practice target follows
+      // the turntable so the arrow still flies straight if the player drags.
+      model.root.rotation.y +=
+        0.83 *
+        T.MathUtils.smoothstep(p, 0, 0.16) *
+        (1 - T.MathUtils.smoothstep(p, 0.47, 1));
+      bow ??= archery(model);
+      model.root.localToWorld(mark.set(0, 0, 4.2));
+    }
+    pose(model, t, 0, acting && !shot ? Math.sin(p * Math.PI) ** 2 : 0);
     if (acting)
       perform(
         model,
@@ -384,6 +408,7 @@ export function viewer(
         ready && !still ? t : undefined,
       );
     if (acting || ready) plant?.(0, 0, acting ? p : 0, 0);
+    bow?.pose(p, shot ? mark : undefined);
     // Lift Seraph's free hand clear of her embroidered skirt for the close-up.
     if (id === 11 && !ready && detail?.name === "Jewel7")
       model.arms[0].arm.rotation.z -= 0.16;
@@ -393,7 +418,7 @@ export function viewer(
     const portrait = canvas.dataset.framing === "portrait";
     // A skill preview also assumes the raised guard at its first and last
     // frames, even if the player started it from the resting pose.
-    const raisedAxe = !!plant && (acting || ready) && zoom === 1;
+    const raisedAxe = !ranger && !!plant && (acting || ready) && zoom === 1;
     const axeCenter = raisedAxe ? (id === 15 ? 0.13 : 0.055) : 0;
     // Keep the grip-mounted weapons outside portrait comparisons.
     // The dragon uses its grip joints for the jaw and wing rig.
@@ -578,6 +603,7 @@ export function viewer(
     scene.environment?.dispose();
     previewCast.dispose();
     // Include the fitted materials and geometry in scene disposal.
+    bow?.detach();
     if (hidden) switchGear?.(true);
     disposeScene(scene);
     display.dispose();

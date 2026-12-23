@@ -100,7 +100,9 @@ async function scene(path: string, board = false) {
 }
 
 test("overhead detail reuses vertex data, keeps skins and restores full geometry on every zoom", async () => {
-  const sourceModels = [0, 1, 2, 3, 10, 12, 13, 14, 15, 16, 38, 54, 56, 58, 64];
+  const sourceModels = [
+    0, 1, 2, 3, 4, 9, 10, 12, 13, 14, 15, 16, 17, 38, 54, 56, 58, 64,
+  ];
   for (const id of built ? names.keys() : sourceModels) {
     const original = await scene("knights/" + id, true);
     const a = copySkeleton(original),
@@ -130,6 +132,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     const control = boardDetail([a, b]);
     expect(control.update(88, 0, 0)).toBe("board");
     let saved = 0,
+      capeTriangles = 0,
       capeSavings = 0;
     for (const [i, m] of first.entries()) {
       const g = m.geometry;
@@ -142,6 +145,7 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
       if (m instanceof SkinnedMesh) {
         expect(m.skeleton.bones).toHaveLength(4);
         expect(m.skeleton).not.toBe((second[i] as SkinnedMesh).skeleton);
+        capeTriangles += full[i].index!.count / 3;
         capeSavings += (full[i].index!.count - g.index!.count) / 3;
       }
       expect(Object.keys(full[i].morphAttributes)).toHaveLength(0);
@@ -152,7 +156,10 @@ test("overhead detail reuses vertex data, keeps skins and restores full geometry
     }
     expect(saved).toBeGreaterThan(30000);
     // The Raider's short mantle starts at 20,464 triangles.
-    if (id !== 16 && id !== 64 && sourceModels.includes(id))
+    if ([4, 9, 17].includes(id)) {
+      expect(capeTriangles).toBeGreaterThan(25000);
+      expect(capeSavings / capeTriangles).toBeGreaterThan(0.54);
+    } else if (id !== 16 && id !== 64 && sourceModels.includes(id))
       expect(capeSavings).toBeGreaterThan(
         id === 13 || id === 15 ? 11000 : 14000,
       );
@@ -1979,10 +1986,17 @@ function checkRangerDraw(
     feet(0, 0, p, 0);
     shot.pose(p, fire ? target : undefined);
     root.updateMatrixWorld(true);
-    for (const { knee } of rig.legs)
-      expect(Math.abs(new Box3().setFromObject(knee, true).min.y)).toBeLessThan(
-        0.008,
-      );
+    const soles = rig.legs.map(
+      ({ knee }) => new Box3().setFromObject(knee, true).min.y,
+    );
+    // Both vaults leave the ground after release and land by 72%.
+    for (const y of soles) {
+      if ((id === 4 || id === 17) && p > 0.267 && p < 0.717) {
+        expect(y).toBeGreaterThan(-0.008);
+        expect(y).toBeLessThan(id === 4 ? 0.15 : 0.32);
+        if (p === 0.47) expect(y).toBeGreaterThan(id === 4 ? 0.12 : 0.29);
+      } else expect(Math.abs(y)).toBeLessThan(0.008);
+    }
   };
   for (const p of [0, 0.28, 0.47, 0.55, 0.72, 1]) sample(p);
   const top = root.getObjectByName("UpperString")!;
@@ -2012,7 +2026,7 @@ function checkRangerDraw(
     const grip = bone("GripR").getWorldPosition(new Vector3());
     expect(grip.distanceTo(nock)).toBeLessThan(0.06 * scale);
     const bow = bone("GripL").getWorldPosition(new Vector3());
-    if (id === 56)
+    if ([4, 9, 17, 56].includes(id))
       for (const name of ["LowerString", "UpperString"]) {
         const string = root.getObjectByName(name)!;
         const toTip = string.localToWorld(new Vector3(0, 0.5, 0)).sub(nock);
@@ -2073,9 +2087,10 @@ function checkRangerDraw(
   expect(shafts.every((s) => !s.visible)).toBe(true);
   expect(shot.arrow.visible).toBe(false);
   expect(top.position.distanceTo(rest)).toBeLessThan(0.00001);
+  return shot;
 }
 
-for (const id of [1, 12, 56])
+for (const id of [1, 4, 9, 12, 17, 56])
   test(
     names[id] +
       " releases from the nock and resets without deforming another bow",
@@ -2094,10 +2109,16 @@ for (const id of [1, 12, 56])
       expect(
         (copy.getObjectByName("MailSleeves") as SkinnedMesh).skeleton.bones,
       ).toHaveLength(14);
-      checkRangerDraw(copy, model.animations, id);
+      const bow = checkRangerDraw(copy, model.animations, id);
       expect(other.getObjectByName("UpperString")).toBeUndefined();
       expect(other.getObjectByName("GripLIvory")!.visible).toBe(true);
       expect((copy.getObjectByName("GripLLeather") as Mesh).geometry).not.toBe(
+        (other.getObjectByName("GripLLeather") as Mesh).geometry,
+      );
+      bow.detach();
+      expect(copy.getObjectByName("UpperString")).toBeUndefined();
+      expect(copy.getObjectByName("RowanArrow")).toBeUndefined();
+      expect((copy.getObjectByName("GripLLeather") as Mesh).geometry).toBe(
         (other.getObjectByName("GripLLeather") as Mesh).geometry,
       );
     },
@@ -2108,7 +2129,7 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
   const { heirlooms, heirloomFor, modelFor } =
     await import("../src/kingdom/heirlooms");
   const { prepareWearables, wearable } = await import("../src/arena/wearables");
-  const { dress } = await import("../src/arena/equipment");
+  const { dress, previewEquipment } = await import("../src/arena/equipment");
   // Exercise the real glTF decoder, substituting a local file for the HTTP request.
   const loader = vi
     .spyOn(GLTFLoader.prototype, "loadAsync")
@@ -2153,6 +2174,23 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
         const { rig, bone } = motionRig(root, id);
         if (id === 2 || twoHandedAxe(id))
           Object.assign(rig, axeMotion(root, bodies.get(id)!.animations));
+        if (gear.weapon === "bow" && id === 9) {
+          const preview = copySkeleton(root);
+          const show = previewEquipment(preview, id, [gear]);
+          for (const equipped of [true, false, true]) {
+            show(equipped);
+            const shot = checkRangerDraw(
+              preview,
+              bodies.get(id)!.animations,
+              id,
+            );
+            shot.pose(release, new Vector3(3.5, 0, -1));
+            expect(shot.arrow.visible).toBe(true);
+            shot.detach();
+            expect(preview.getObjectByName("LowerString")).toBeUndefined();
+            expect(preview.getObjectByName("RowanArrow")).toBeUndefined();
+          }
+        }
         dress(
           root,
           id,
@@ -2164,8 +2202,8 @@ test("all 30 heirlooms load distinct meshes and follow their wearer's sockets", 
             bodies.get(id)!.animations,
             regalia === "The First Spring" ? 0.615 : 0.55,
           );
-        if (gear.weapon === "bow" && id === 1)
-          checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations);
+        if (gear.weapon === "bow" && [1, 4, 9, 17].includes(id))
+          checkRangerDraw(copySkeleton(root), bodies.get(id)!.animations, id);
         const label = regalia + " on " + names[id];
         const node = root.getObjectByName(
           gear.weapon ? regalia : "Jewel" + gear.slot,

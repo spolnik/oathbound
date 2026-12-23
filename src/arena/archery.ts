@@ -1,6 +1,6 @@
 import * as T from "three";
 import { proportions } from "../game";
-import { impact, release } from "../battleAudio";
+import { impact, release, stringRecoil } from "../battleAudio";
 import { smooth, clamp } from "./effects";
 import type { Knight } from "./knight";
 import { reach } from "./stance";
@@ -14,11 +14,12 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
   const shelf = 0.098 * scale;
   const relic = grip.children.find((c) => c.userData.bow);
   const parts: T.Mesh[] = [];
+  // A gallery fitting hides the meshes of a relic while its socket stays.
   if (relic)
-    relic.traverse((c) => {
+    relic.traverseVisible((c) => {
       if (c instanceof T.Mesh) parts.push(c);
     });
-  else
+  if (!parts.length)
     for (const child of grip.children)
       if (
         child instanceof T.Mesh &&
@@ -29,6 +30,7 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
 
   grip.updateWorldMatrix(true, true);
   const inverse = grip.matrixWorld.clone().invert();
+  const originals = parts.map((m) => m.geometry);
   const anchors = new T.Box3();
   const v = new T.Vector3();
   for (const part of parts) {
@@ -146,7 +148,19 @@ function bowFrame(grip: T.Object3D, scale: number, drawLength: number) {
     return nock;
   }
   flex(0);
-  return { flex, yaw, depth };
+  function restore() {
+    for (const { segment } of strings) segment.removeFromParent();
+    material.dispose();
+    cord.dispose();
+    parts.forEach((m, i) => {
+      m.visible = true;
+      if (m.geometry !== originals[i]) {
+        m.geometry.dispose();
+        m.geometry = originals[i];
+      }
+    });
+  }
+  return { flex, yaw, depth, restore };
 }
 
 function fletchedArrow() {
@@ -231,7 +245,7 @@ export function archery(k: Knight, volley = false) {
     }
     const lift = smooth(p / 0.1);
     const tension = smooth((p - 0.087) / 0.122);
-    const relax = smooth((p - release) / 0.037);
+    const relax = smooth((p - release) / stringRecoil);
     const hold = 1 - smooth((p - 0.3) / 0.45);
     const aim = lift * hold;
     // Stand side-on to put the left shoulder behind the bow, sight along +Z.
@@ -284,7 +298,9 @@ export function archery(k: Knight, volley = false) {
       .add(k.hips.position);
     // Stay on the string until it straightens. The tip reaches the target
     // at impact. An awakened volley fans out from this same launch point.
-    const f = clamp((p - release - 0.037) / (impact - release - 0.037));
+    const f = clamp(
+      (p - release - stringRecoil) / (impact - release - stringRecoil),
+    );
     const spread = targets && homes && f > 0;
     const count = spread ? Math.min(arrows.length, targets.length) : 1;
     const arc = Math.sin(Math.PI * f);
@@ -321,5 +337,18 @@ export function archery(k: Knight, volley = false) {
       }
     }
   };
-  return { pose, arrowTip, arrow };
+  // A fitting may switch bows in the middle of a shot. The copies in a
+  // volley share geometry and material, so release the prototype only once.
+  function detach() {
+    bow!.restore();
+    for (const shaft of arrows) shaft.removeFromParent();
+    const resources = new Set<T.BufferGeometry | T.Material>();
+    arrow.traverse((part) => {
+      if (!(part instanceof T.Mesh)) return;
+      resources.add(part.geometry);
+      resources.add(part.material);
+    });
+    resources.forEach((item) => item.dispose());
+  }
+  return { pose, arrowTip, arrow, detach };
 }

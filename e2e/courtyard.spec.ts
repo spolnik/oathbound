@@ -183,3 +183,80 @@ for (const [preset, width, reduced] of [
     },
   );
 }
+
+test("the four company archers draw, shoot and rewind on the same board", async ({
+  page,
+}, info) => {
+  test.setTimeout(80000);
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  const models = new Set<string>();
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (response.ok() && url.pathname.startsWith("/knights/"))
+      models.add(url.pathname.split("/").pop()!);
+  });
+  await page.goto("/scripts/courtyard.html?rangers");
+  await expect(page.locator("#veil")).toHaveCount(0, { timeout: 35000 });
+  const canvas = page.locator("canvas");
+  for (const [i, name] of ["Finn", "Isolde", "Flamus", "Rowan"].entries()) {
+    const id = [4, 9, 17, 1][i];
+    expect(models.has(id + ".glb")).toBe(true);
+    expect(
+      ["png", "ktx2"].some((ext) => models.has("Brocade" + name + "." + ext)),
+    ).toBe(true);
+    const option = page
+      .locator("#step option")
+      .filter({ hasText: " · " + name + " · " })
+      .first();
+    await page
+      .locator("#step")
+      .selectOption((await option.getAttribute("value"))!);
+    // Read immediately after each seek. The scene's embers can still vary
+    // slightly. tests/models.test.ts checks the actual pose and string.
+    const result = await canvas.evaluate((node) => {
+      const c = node as HTMLCanvasElement,
+        gl = c.getContext("webgl2")!,
+        slider = document.querySelector<HTMLInputElement>("input[type=range]")!;
+      function read(value: number) {
+        slider.value = String(value);
+        slider.dispatchEvent(new Event("input"));
+        const data = new Uint32Array(c.width * c.height);
+        gl.readPixels(
+          0,
+          0,
+          c.width,
+          c.height,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          new Uint8Array(data.buffer),
+        );
+        return data;
+      }
+      function changes(a: Uint32Array, b: Uint32Array) {
+        let changed = 0;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) changed++;
+        return changed / a.length;
+      }
+      const release = read(230),
+        impact = read(530),
+        rewind = read(230);
+      return {
+        motion: changes(release, impact),
+        rewind: changes(release, rewind),
+      };
+    });
+    expect(result.motion, name).toBeGreaterThan(0.01);
+    expect(result.rewind, name).toBeLessThan(0.001);
+    await canvas.screenshot({ path: info.outputPath(name + ".png") });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#speed").click();
+  await page.locator("#speed").click();
+  await expect(page.locator("#speed")).toHaveText("4×");
+  const current = await page.locator("#step").inputValue();
+  await page.locator("#play").click();
+  await expect(page.locator("#step")).not.toHaveValue(current);
+  await page.locator("#play").click();
+  expect(errors).toEqual([]);
+});

@@ -717,3 +717,124 @@ def great_axe_actions(rig, fighter):
             "ArmL": [rest,(6,0,0),(-10,0,side*6),(-5,0,side*3),rest],
         },
     })
+
+
+def company_ranger(rig, fighter):
+    """Finn ducks into the string, Isolde holds high, Flamus sweeps up from the hip.
+
+    Angles are in game axes. The string solver takes over both wrists as the
+    draw settles, then yields the right hand to the authored release.
+    """
+    rest = (0, 0, 0)
+
+    def cycle(a, b, c, d):
+        return [a, b, c, d, a]
+
+    def beat(a, b, c):
+        return cycle(rest, a, b, c)
+
+    def draw(a, b, anchor):
+        return [rest, a, b, anchor, anchor]
+
+    if fighter == 4:
+        # A low, quick stalk. Lead with the left foot and tuck the draw
+        # elbow back down beside the ribs as the arrow clears.
+        march = {
+            "Hips": cycle((0,5,-2),(0,0,0),(0,-5,2),(0,0,0)),
+            "Spine": cycle((5,-9,3),(8,0,1),(4,9,-3),(8,0,-1)),
+            "Head": cycle((-4,4,0),(-6,0,0),(-4,-4,0),(-6,0,0)),
+            "ArmR": cycle((18,0,-4),(-4,0,-5),(-27,-3,-1),(-2,0,-3)),
+            "ElbowR": cycle((-17,0,0),(-9,0,0),(-4,0,0),(-7,0,0)),
+            "ArmL": cycle((-14,1,6),(-9,0,4),(1,0,2),(-9,0,4)),
+        }
+        guard = {
+            "Spine": beat((3,4,1),(5,5,0),(2,-2,-1)),
+            "Head": beat((-3,-7,-1),(-4,-9,0),(-2,4,1)),
+            "ArmL": beat((-4,1,2),(-8,0,3),(-3,0,1)),
+            "ElbowR": beat((-3,-2,0),(-7,0,0),(-1,1,0)),
+        }
+        wind = {
+            "Hips": draw((0,-6,0),(0,-10,0),(0,-14,0)),
+            "Spine": draw((6,-11,2),(4,-22,2),(3,-27,1)),
+            "Head": draw((-4,9,-1),(-4,21,-1),(-3,31,-1)),
+            "ThighL": draw((-4,3,0),(-7,5,0),(-9,7,0)),
+            "KneeL": draw((5,0,0),(10,0,0),(14,0,0)),
+            "ArmL": draw((-7,0,4),(-12,0,7),(-20,0,9)),
+            "ArmR": draw((-10,-2,-4),(-23,-2,-9),(-26,0,-14)),
+        }
+        loose = {
+            "Spine": beat((3,-4,2),(5,-1,2),(2,2,1)),
+            "Head": beat((-2,3,0),(-3,1,-1),(-1,-1,0)),
+            "ArmR": beat((1,-14,-13),(14,-13,-10),(8,-4,-1)),
+            "ElbowR": beat((-11,-8,0),(-19,-7,0),(-6,-3,0)),
+            "ArmL": beat((3,1,3),(12,4,6),(4,1,3)),
+        }
+    elif fighter == 9:
+        # Isolde watches over a still bow. Lift the chin and open the
+        # chest before the shot. Leave the bow up after release.
+        march = {
+            "Hips": cycle((0,2,-1),(0,0,0),(0,-2,1),(0,0,0)),
+            "Spine": cycle((-1,-4,1),(1,0,0),(-1,4,-1),(1,0,0)),
+            "ArmR": cycle((12,2,-3),(-1,1,-2),(-16,0,-3),(-2,0,-1)),
+            "ElbowR": cycle((-11,0,0),(-5,0,0),(-2,0,0),(-6,0,0)),
+            "ArmL": cycle((-4,2,2),(-1,1,1),(4,0,1),(-1,1,1)),
+        }
+        guard = {
+            "Spine": beat((-1,-1,0),(-2,2,-1),(0,2,0)),
+            "Head": beat((-3,2,0),(-2,-6,1),(0,-3,0)),
+            "ArmL": beat((-2,0,0),(-5,0,2),(-4,0,1)),
+            "ElbowR": beat((2,0,0),(5,0,0),(1,0,0)),
+        }
+        wind = {
+            "Hips": draw((0,-3,0),(0,-7,0),(0,-11,0)),
+            "Spine": draw((-4,-5,-2),(-8,-17,-3),(-9,-25,-4)),
+            "Head": draw((1,6,0),(4,18,2),(7,28,4)),
+            "ThighL": draw((-1,2,0),(-2,4,0),(-3,6,0)),
+            "KneeL": draw((2,0,0),(4,0,0),(6,0,0)),
+            "ArmL": draw((-16,0,5),(-24,0,6),(-26,0,6)),
+            "ArmR": draw((-14,1,-8),(-20,1,-16),(-23,1,-23)),
+        }
+        loose = {
+            "Spine": beat((-3,-3,-1),(-4,-6,-2),(-2,-3,-1)),
+            "Head": beat((2,3,1),(3,5,1),(1,3,0)),
+            "ArmR": beat((1,-7,-22),(4,-10,-20),(2,-3,-6)),
+            "ElbowR": beat((-8,-14,0),(-9,-8,0),(-3,0,0)),
+            "ArmL": beat((-4,0,1),(-6,0,3),(-3,0,1)),
+        }
+    else:
+        assert fighter == 17
+        # Flamus drives through the rear leg, snaps the draw shoulder
+        # open and throws the free hand wide as the feathers fly.
+        march = {
+            "Hips": cycle((0,6,-2),(0,0,0),(0,-6,2),(0,0,0)),
+            "Spine": cycle((1,-8,3),(4,0,1),(2,8,-3),(4,0,-1)),
+            "ArmR": cycle((23,2,-5),(-6,0,-4),(-28,-3,-4),(-4,0,-4)),
+            "ElbowR": cycle((-20,0,0),(-7,0,0),(-4,0,0),(-7,0,0)),
+            "ArmL": cycle((-10,2,7),(-3,0,5),(6,0,3),(-5,1,4)),
+        }
+        guard = {
+            "Spine": beat((2,-4,1),(0,-5,2),(-2,3,-1)),
+            "Head": beat((-1,5,0),(2,7,-1),(1,-5,1)),
+            "ArmL": beat((3,0,1),(-6,0,4),(-3,0,2)),
+            "ArmR": beat((1,1,-2),(-5,2,-4),(-2,0,-2)),
+        }
+        wind = {
+            "Hips": draw((0,-2,0),(0,-8,0),(0,-16,0)),
+            "Spine": draw((4,-6,4),(-1,-19,1),(-6,-29,-3)),
+            "Head": draw((-2,8,-3),(1,20,-1),(4,32,2)),
+            "ThighR": draw((-5,-2,0),(-4,-5,0),(-2,-7,0)),
+            "KneeR": draw((8,0,0),(6,0,0),(3,0,0)),
+            "ArmL": draw((5,1,6),(-9,0,13),(-24,0,8)),
+            "ArmR": draw((-7,0,-4),(-16,0,-12),(-24,0,-27)),
+        }
+        loose = {
+            "Spine": beat((-4,-8,-3),(-2,-12,-4),(2,-3,-2)),
+            "Head": beat((3,7,2),(1,10,3),(-1,2,0)),
+            "ArmR": beat((0,-16,-33),(9,-14,-32),(6,-3,-11)),
+            "ElbowR": beat((-4,-10,0),(-3,-8,0),(-2,-2,0)),
+            "ArmL": beat((2,1,4),(9,3,6),(2,1,2)),
+        }
+    actions(rig, {
+        "RangerMarch": march, "RangerGuard": guard,
+        "RangerDraw": wind, "RangerRelease": loose,
+    })

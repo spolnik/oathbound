@@ -4,15 +4,15 @@ Use [the roadmap](../ROADMAP.md#in-progress) for the five expansions and nine pl
 
 ## Next 3D upgrades
 
-Use Ashwing’s party as the first comparison. The four heroes cover melee, ranged and support actions. The dragon needs a separate rig. Keep the same camera, gear, rolls and speed for both versions. The following order keeps the animation and asset work connected to a fight players can repeat.
+Use Ashwing’s party as the first comparison. The four heroes cover melee, ranged and support actions. The dragon uses a separate rig. Keep the same camera, gear, rolls and speed for both versions. The following order keeps the animation and asset work connected to a fight players can repeat.
 
 | Step | System | Current evidence | First deliverable and check |
 | --- | --- | --- | --- |
 | 1 | Character levels of detail | [All 68 in the game build](#roster-delivery) | Check sustained performance on physical phones, including simultaneous melee attacks and returns from close cameras. |
-| 2 | Meshopt | [68 built files, 328,042,112 bytes](#two-handed-axe-animation) | Compare time to first order in a mounted encounter with equipped enemies. |
-| 3 | KTX2 textures | [Fifteen BC7 maps](#two-handed-axe-animation) across fourteen characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
-| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards and [four axe fighters](#two-handed-axe-animation) have two skins apiece | Review Ashwing’s separate wing and tail requirements. |
-| 5 | Authored clips | 99 clips across thirteen characters | Review takeoff, banking, airborne strikes and landings. |
+| 2 | Meshopt | [68 built files, 325,203,692 bytes](#company-archers) | Compare time to first order in a mounted encounter with equipped enemies. |
+| 3 | KTX2 textures | [Twenty BC7 maps](#company-archers) across eighteen characters | Compare mobile texture formats on physical devices. Keep a working PNG for every supported material. |
+| 4 | Skeletal animation | [Aldric](#aldrics-body-rig), [Rowan](#rowans-bow), [Gareth](#gareth-and-the-moving-capes), [Elara](#elaras-staff), five Cinder trail guards, [four axe fighters](#two-handed-axe-animation) and [three more archers](#company-archers) have two skins apiece. [Both drakes](#drake-flight) have one each. | Check the next staff users in the Gallery and on the board. |
+| 5 | Authored clips | 130 clips across eighteen characters | Check staff grips, hand separation and recovery from support actions. |
 | 6 | Animation blending | Authored clips and procedural poses coexist | Blend the new motions through stops, interruptions, freeze and defeat. Test two copies of one knight, camera changes and speed switches. |
 | 7 | WebGPU adoption | Selected scenes and dragon battles | Compare the same cavalry fight on WebGPU and WebGL 2, including both mounted charges. Keep enhanced lighting optional, test fallback after device loss and check the whole battle before widening availability. |
 
@@ -66,7 +66,7 @@ Run `node scripts/roster-audit.mjs` for actual files and extensions. Before the 
 | Requested work | Current evidence | Next review |
 | --- | --- | --- |
 | Meshopt geometry | All 68 GLBs are packed for local play and deployment. | Check equipped models after export. Compare cold decode time and bytes per character. |
-| KTX2 textures | Fifteen opaque sRGB maps support native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
+| KTX2 textures | Twenty opaque sRGB maps support native BC7 in combat. Other views use PNG. | Check mobile devices, alpha, normal maps and memory before expanding. |
 | Levels of detail | Terrain and all 68 characters have two detail levels. The lightweight fallback knight remains separate. | Test more classes and measure transitions during finishers. |
 | Asset caching | Versioned local art and shared character templates | Re-run interrupted, corrupt, warm-cache, quota and upgrade tests on each export change. |
 | Progressive loading | Illustrated fallback and independent character preparation | Prioritize the active party and first opponent wave. Test early interaction and slow connections. |
@@ -618,3 +618,17 @@ Edge desktop, seed 47, trial opening followed by Auto. Sample animation frames w
 | Updated 390 × 844 at 1× | 312 | 0 | 0 | 0 |
 
 Neither 1× run showed a label or bar moving more than 24 CSS pixels between consecutive sampled frames. Repeat the crowded cast with `e2e/overhead.spec.ts`, the geometry cases with `tests/overhead.test.ts` and the full WebGPU inferno and rematch with `e2e/vaultGPU.spec.ts`. Check team recognition at normal distance separately.
+
+### Company archers
+
+Open the [archers’ practice battle](http://localhost:5181/scripts/courtyard.html?rangers) in the development server. Select each shot in turn. At 23% the nock leaves the string. The string clears before Finn’s short hop and Flamus’s higher vault. Isolde stays planted and follows the arrow with her bow arm. Their height comes from the fitted soles, so a change of boots should leave the landing on the floor. In the Gallery use a full-length view and an offensive skill. Healing gestures and reduced motion keep the simpler pose.
+
+Each of the three new scenes adds four body actions and three cape actions. The build now contains 34 skins and 130 clips on 18 of 68 characters. The 68 delivered GLBs total 325,203,692 bytes. The twenty BC7 maps across eighteen characters total 12,242,080 bytes. Including those maps, the roster grew by 71,456 bytes from the previous release. These are asset sizes before transport compression. The PNG column gives the alternative for each archer when BC7 is unavailable.
+
+| Archer | Close triangles | Board triangles | GLB bytes | BC7 bytes | PNG bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Finn | 185,054 | 99,874 | 3,853,176 | 524,720 | 589,904 |
+| Isolde | 315,026 | 147,803 | 4,857,780 | 1,923,280 | 1,924,062 |
+| Flamus | 230,694 | 122,850 | 4,293,820 | 524,720 | 622,741 |
+
+Run the [release checks](#checking-a-release) and `npx playwright test e2e/courtyard.spec.ts e2e/knightPaint.spec.ts`. Check the arrow at impact, scrub back to release and replay at 4×. The browser test allows fewer than one pixel in a thousand to change after rewind because the background can vary between identical poses. Model tests measure the actual hand, string, arrow and boots and check that switching gear releases the old bow without changing another archer. See the [turntable review](model-review.md#finn-isolde-and-flamus). Narrow browser checks do not measure physical phone performance.

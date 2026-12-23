@@ -224,7 +224,9 @@ export function perform(
       right.arm.rotation.z -= 0.46 * hit;
       break;
     case "vault":
-      k.hips.position.y += (0.26 + stride) * arc(p, 0.23, 0.74) * intensity;
+      // Rigged archers launch from the fitted soles after the string clears.
+      if (!("drawClip" in k && k.drawClip))
+        k.hips.position.y += (0.26 + stride) * arc(p, 0.23, 0.74) * intensity;
       k.legs[0].thigh.rotation.x -= 0.65 * hit;
       k.legs[0].knee.rotation.x += 0.85 * hit;
       k.body.rotation.x += flourish;
