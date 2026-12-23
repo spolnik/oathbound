@@ -279,3 +279,32 @@ In the [practice forge](http://localhost:5180/#runes), carve Dragonfire and Wint
 In Kingdoms the first win at a dragon lair or equipment dungeon and the last win on its guarantee counter have a known target. When the party enters the boss wave, the browser can request the selected model at low priority while loading the inspection code and lighting. Performance mode skips the enhanced lighting module. The artwork, animation and sound stay on the results screen. The preview never advances the counter, chooses a random reward, adds inventory or changes a save. Losing the fight can leave an unused model in the browser cache.
 
 Use `tests/relics.test.ts` to check all four tracks across save restoration. The Grand hunt in `e2e/vaultCampaign.spec.ts` checks that the boss wave requests the correct model once and the reveal uses that same download. In a separate local Edge test, delaying the Cinder Signet response by 6.2 seconds still left 7.3 seconds before the victory dialog appeared. The 3D reveal reached its ready state 2.6 seconds after victory. This was a scripted WebGL 2 fight with the service worker disabled. Network speed, browser preload support and the duration of a fight can all affect the result.
+
+## Finding upgrades in a long campaign
+
+Open **Knights → Gear** and choose a knight. Search by gear name, wearer, rarity, type, set, stat, affix, inscription, rune or power. Combine words such as `ancient speed` or `burn explode`. The item list uses the order in your save until you change it. Select a page by its item range or use the arrows. Clicking a worn slot on the model takes you to the page containing that item.
+
+To outfit a knight without taking gear from another, select **Unequipped**. Choose **ATK gain** or another stat and check **Only upgrades**. The sort considers compatible weapons and uses the change to that knight's displayed attributes, including broken and completed set pairs, mastery, Ancient bases and corruption. The detail panel shows the other gains and losses. A gain in one stat can cost health or break an important power. Combat-only effects, party auras and conditional skills have no numerical weight in the sort. Check the power text and rune warnings before equipping.
+
+Rings use their normal equip destination. Select **Ring I** or **Ring II** to compare every candidate against the same ring. Changing the destination in the detail panel keeps that item selected and shows the new tradeoffs. Reset clears the search and returns to inventory order. Neither browsing nor sorting modifies the saved inventory.
+
+### Choosing a Forge item
+
+In Rework, affix transfer, fusion and rune menus, lists longer than 40 choices use a searchable picker. Smaller menus keep the native selector. Check the visible stars, main stat, substats and rune before selecting an item. Use an exact number such as `#1` to distinguish otherwise identical pieces. Numbers refer to the current inventory order and can change after items leave your bag.
+
+The picker only lists candidates that the recipe already allows. Browsing and closing it leave the previous choice in place. Selecting a different donor returns you to the preview and clears a pending confirmation. Fusion and affix transfer still destroy a piece when confirmed.
+
+### Briarwatch replay
+
+Replayed the Classic chapter II Hobgoblin versus Goblin hunt opening with roll seed 11471 past the usual 90-turn limit. The rival won on day 96 with the same 1,014 western items as the earlier trial. The browser test used the resulting western save in an isolated Company screen on the local Vite server. In that position Nix had 102 unequipped candidates that raised ATK. The first Twin Adders gave 31 ATK and one Speed, at a cost of 107 HP, two points of crit chance and seven points of crit damage. Resistance increased by seven.
+
+| 1366 × 820, Edge, portrait view | Previous grid | Paged grid |
+| --- | ---: | ---: |
+| Gear buttons on first opening | 1,014 | 20 |
+| Descendant elements inside the grid | 5,422 | 100 |
+| First opening in each settled run | 167, 167 ms | 50, 50 ms |
+| Median of ten subsequent openings | 83 ms | 33 ms |
+
+Two fresh browser launches per version alternated the order of the versions. Waited 1.8 s after the tabs mounted and timed a programmatic click to the second animation frame. Each launch measured six openings. These numbers include frame scheduling and exclude initial portrait loading, saving, 3D fitting and combat. An earlier immediate-open sample overlapped startup and gave 654 ms with the old grid. In that unsynchronised setup the new grid could still stall for 578 ms on its first selection. Check cold entry and slower devices separately.
+
+`tests/stash.test.ts` compares the eight displayed gains with actual swaps. `e2e/stash.spec.ts` exercises the last page, a deliberately buried Speed upgrade, both ring destinations, changing filters, persistence and page recovery in a generated 1,014-item inventory.
