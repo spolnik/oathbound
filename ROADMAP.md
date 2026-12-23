@@ -521,7 +521,8 @@ These are the player’s starting scores. The goal is 10 in each category. Recor
 - [ ] 5 · **Physical devices** · Record actual phone and mainstream laptop model, GPU, browser, power mode, time to first order, frame-time percentiles and stability after extended play. Keep emulated viewports separate.
 - [ ] 6 · **WebGPU startup** · Compare cold and warm starts, upload and pipeline work through first order, wave changes and first cast. Keep the WebGL 2 recovery path playable.
 - [x] 7 · **[Gallery download recovery](docs/visual-quality.md#stalled-gallery-downloads)** · Recover silent connections, allow slow downloads with progress and retry a failed knight from the illustration. Tested a stalled model, shared requests, a slow stream and re-entry without repeat downloads for 17 files ([33c916a](https://github.com/spolnik/oathbound/commit/33c916a)).
-- [ ] 7 · **Long sessions** · Repeat map, town, gallery and combat transitions. Check memory after warm-up, GPU resources, detached listeners, eviction, cancellation and renderer teardown.
+- [x] 7 · **[Memory across Gallery chapters](docs/visual-quality.md#memory-across-gallery-chapters)** · Limited decoded models and shared texture sheets while protecting active companies. After all 68 knights the desktop V8 backing buffers fell from 457.7 to 57.9 MiB. Checked two full passes, narrow layout, late ten-pull and battle arrivals, and reopening an evicted knight offline ([9d99e58](https://github.com/spolnik/oathbound/commit/9d99e58)).
+- [ ] 7 · **Long sessions** · Repeat map, town, gallery and combat transitions. Investigate the 15 extra DOM nodes between consecutive roster passes. Check memory after warm-up, GPU resources, detached listeners, eviction, cancellation and renderer teardown.
 
 ### [Five expansions · Ashwing first](docs/five-expansions.md)
 
