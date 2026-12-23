@@ -602,7 +602,7 @@ export function valleyScene(
     const { x, z, zoom: dist, yaw } = cam;
     tilt = approach(tilt, districtAim?.pitch ?? 0.49 + clamp(dist / 30) * 0.7);
     altitude = approach(altitude, districtAim?.height ?? v.river(x, z) + 0.24);
-    if (!changed && !playing) return;
+    if (!changed && !playing && !ground.pending()) return;
     dirty = false;
     const pitch = tilt,
       floor = altitude;
@@ -622,8 +622,17 @@ export function valleyScene(
       width,
       height,
     ].join();
+    const aim = districtAim ?? view;
+    // Skip full tessellation for sections crossed in a few frames. Start
+    // refining a tile's width from arrival, including on a paused map.
+    const remaining = Math.hypot(x - aim.x, z - aim.z);
     if (boundary !== lastTile) {
-      ground.view(x, z, dist * Math.max(1.13, camera.aspect * 0.59));
+      ground.view(
+        x,
+        z,
+        dist * Math.max(1.13, camera.aspect * 0.59),
+        remaining > 5 || ground.pending() > 0,
+      );
       lastTile = boundary;
       // Keep the shadow texel size stable while panning and tighten
       // the frustum when approaching the gates.
@@ -650,6 +659,7 @@ export function valleyScene(
       );
       sun.target.position.set(x, 0, z);
     }
+    if (remaining <= 12 && ground.pending()) ground.refine(x, z);
     if (changed) {
       showLandmarks(camera, sun);
       ground.project(camera, sun);

@@ -687,3 +687,18 @@ Each trip measures two flights of 1.8 seconds and excludes the open guide. Inter
 | Briarleaf | 47, 43, 57, 56 | 34, 34, 34, 34 | 106–110 → 143–145 | 103 → 115 |
 
 Both maps drew more frames during flight with the same final draw and triangle counts. The longest single interval grew in both samples. Investigate terrain changes during travel and test power use on laptops before considering more devices. Each detached context released all tracked resources. After forced collection, heap usage from the first to the fourth trip grew from 46.2 to 48.2 MiB on Stormwatch and 45.9 to 47.8 MiB on Briarleaf. The last two readings were unchanged on each map. Longer sessions still need testing.
+
+### Streaming terrain on a long flight
+
+A Starfall trip from keep to keep can cross over 100 cells between frames. Instrumenting the map update on Briarleaf showed 108 ms of terrain work in a 131 ms frame. During fast movement the renderer now samples new ground twice per cell, preserving the original edge anchors, road and fog data, water, trees and buildings. A tile that leaves the view drops its outstanding work. As the destination approaches, the nearest tiles recover their full geometry first. One eight-sample tile or four four-sample tiles fit in one draw cycle. The same mesh receives the new geometry, keeping the pick targets intact. The direct and reduced-motion views start with the usual full detail.
+
+Repeated the [two Starfall journeys](#starfall-camera-pacing) with the same four round trips on each Epic map, Balanced, desktop Edge at 1536 × 900. Each row gives the worst measurement across those trips. First submission measures the time from choosing a destination to submitting the last draw call of its first frame. The interval column excludes that first frame.
+
+| Seed | First submission before → after | Longest interval before → after | Final p95 range | Final draws and triangles |
+| --- | --- | --- | --- | --- |
+| Stormwatch | 110 → 49 ms | 123 → 57 ms | 34 ms | 152 / 381,655 |
+| Briarleaf | 104 → 55 ms | 115 → 58 ms | 34 ms | 162 / 523,783 |
+
+All eight detached contexts released their tracked GL objects. Heap after collection from the first to last trip went from 46.3 to 48.2 MiB and 45.7 to 47.9 MiB. On a separate 1366 × 820 paused, fully surveyed map with zoom set to 46, the two trips finished restoring terrain by about 0.6 seconds instead of 2.3–2.5 seconds with one distant tile per draw.
+
+Compared six stopped views across Ironhold, Frosthaven and Starfall, covering both ends of a crossing with limited and full exploration. Draw and triangle counts matched. At most 36 pixels of a 1050 × 670 frame changed by more than ten channel values. Run `npx vitest run tests/valleyTravel.test.ts` to check the restored vertex buffers, target identity, work budget, fog and cancelling a flight. Check slower devices and longer journeys separately.

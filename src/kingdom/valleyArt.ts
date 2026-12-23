@@ -309,30 +309,22 @@ function grainTexture() {
   return t;
 }
 const range = 12;
-function hills(
-  v: ValleyGround,
-  x0: number,
-  z0: number,
-  detail: boolean,
-  grain: T.Texture,
-  daylight: { value: number },
-  stream: ReturnType<typeof valleyBatches>,
-  unseen = false,
-) {
-  const { b, seed } = v;
-  const group = new T.Group();
-  const autumn = v.sky.season === "Autumn",
-    snow =
-      b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
-    burnt = b.chapter === 5;
-  const { place, finish } = pieces(group, daylight, grain, stream);
-  const steps = unseen ? 2 : detail ? 8 : 4;
-  // Finish the final tile at the playable half-cell instead of extending
-  // a partial tile several cells into the sea.
-  const west = x0 === 0 ? -0.5 : x0,
-    north = z0 === 0 ? -0.5 : z0;
-  const width = Math.min(x0 + range, b.cols - 0.5) - west;
-  const depth = Math.min(z0 + range, b.rows - 0.5) - north;
+const closeSteps = 8;
+// A crossing can span a hundred cells in one frame. Only the ground grid
+// needs a lighter first pass. Keep the same roads, shore seams and fog,
+// and leave all trees, water and pickable meshes in place when refining.
+type Patch = {
+  west: number;
+  north: number;
+  width: number;
+  depth: number;
+  autumn: boolean;
+  snow: boolean;
+  burnt: boolean;
+};
+function surfaceGeometry(v: ValleyGround, patch: Patch, steps: number) {
+  const { west, north, width, depth, autumn, snow, burnt } = patch;
+  const { seed } = v;
   const nx = width * steps,
     nz = depth * steps;
   const geo = new T.PlaneGeometry(width, depth, nx, nz);
@@ -360,10 +352,8 @@ function hills(
     mud = colour(0x756344),
     path = colour(snow ? 0xb19a80 : 0xceaa71),
     dark = colour(0x182b3c);
-  const c = new T.Color(),
-    r = randomFor(seed + x0 * 31 + z0 * 933);
+  const c = new T.Color();
   const readVertex = v.terrainSampler();
-  let wet = false;
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
       const x = west + i / steps,
@@ -429,6 +419,40 @@ function hills(
   geo.setAttribute("countryData", new T.BufferAttribute(country, 4, true));
   geo.setAttribute("color", new T.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
+  return geo;
+}
+
+function hills(
+  v: ValleyGround,
+  x0: number,
+  z0: number,
+  detail: boolean,
+  grain: T.Texture,
+  daylight: { value: number },
+  stream: ReturnType<typeof valleyBatches>,
+  unseen: boolean,
+  preview: boolean,
+) {
+  const { b, seed } = v;
+  const group = new T.Group();
+  const autumn = v.sky.season === "Autumn",
+    snow =
+      b.chapter === 2 || v.sky.season === "Winter" || v.sky.weather === "Snow",
+    burnt = b.chapter === 5;
+  const { place, finish } = pieces(group, daylight, grain, stream);
+  const steps = unseen ? 2 : detail ? closeSteps : 4;
+  // Finish the final tile at the playable half-cell instead of extending
+  // a partial tile several cells into the sea.
+  const west = x0 === 0 ? -0.5 : x0,
+    north = z0 === 0 ? -0.5 : z0;
+  const width = Math.min(x0 + range, b.cols - 0.5) - west;
+  const depth = Math.min(z0 + range, b.rows - 0.5) - north;
+  const patch = { west, north, width, depth, autumn, snow, burnt };
+  const draft = preview && !unseen;
+  const geo = surfaceGeometry(v, patch, draft ? 2 : steps);
+  const r = randomFor(seed + x0 * 31 + z0 * 933);
+  const high = colour(0xe6e5d4);
+  let wet = false;
   const earth = new T.Mesh(
     geo,
     new T.MeshStandardMaterial({
@@ -796,7 +820,7 @@ function hills(
     water.position.set(west + width / 2, -0.035, north + depth / 2);
     group.add(water);
   }
-  return { group, earth, unseen };
+  return { group, earth, unseen, patch, steps };
 }
 export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   const grain = grainTexture();
@@ -813,8 +837,36 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
       known.add(Math.floor(x / range) + Math.floor(z / range) * 100);
     }
   const water = new Set<T.ShaderMaterial>();
+  const pending = new Set<ReturnType<typeof hills>>();
+  // One close grid or four distant grids cost roughly the same number
+  // of vertices. Search only the live set so changing course cancels work.
+  function refine(x: number, z: number) {
+    let budget = closeSteps ** 2;
+    while (pending.size && budget > 0) {
+      let next: ReturnType<typeof hills> | undefined;
+      let closest = Infinity;
+      for (const tile of pending) {
+        const { west, north, width, depth } = tile.patch;
+        const distance = Math.hypot(
+          west + width / 2 - x,
+          north + depth / 2 - z,
+        );
+        if (distance < closest) {
+          closest = distance;
+          next = tile;
+        }
+      }
+      if (!next || next.steps ** 2 > budget) break;
+      budget -= next.steps ** 2;
+      const previous = next.earth.geometry;
+      next.earth.geometry = surfaceGeometry(v, next.patch, next.steps);
+      previous.dispose();
+      pending.delete(next);
+    }
+  }
   function drop(key: string) {
     const tile = tiles.get(key)!;
+    pending.delete(tile);
     tile.earth.material.map = null;
     batches.drop(tile.group);
     scene.remove(tile.group);
@@ -825,7 +877,7 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
     disposeScene(tile.group);
     tiles.delete(key);
   }
-  function view(x: number, z: number, radius: number) {
+  function view(x: number, z: number, radius: number, preview = false) {
     sea.view(x, z, radius);
     const keys = new Set<string>();
     const minX = Math.max(0, Math.floor((x - radius - range) / range));
@@ -858,7 +910,9 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
             daylight,
             batches,
             !known.has(at),
+            preview,
           );
+          if (preview && !tile.unseen) pending.add(tile);
           tiles.set(key, tile);
           scene.add(tile.group);
           tile.group.children.forEach((t) => {
@@ -873,6 +927,8 @@ export function terrain(scene: T.Scene, v: ValleyGround, night = 0) {
   }
   return {
     view,
+    refine,
+    pending: () => pending.size,
     grain,
     project: batches.project,
     flow(t: number) {
