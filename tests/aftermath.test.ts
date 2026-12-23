@@ -7,7 +7,13 @@ import {
   settleTerms,
   refuge,
 } from "../src/kingdom/aftermath";
-import { startWorld, makeBattle, finishBattle } from "../src/kingdom/world";
+import { newCampaign } from "../src/kingdom/grandKingdoms";
+import {
+  startWorld,
+  makeBattle,
+  finishBattle,
+  settle,
+} from "../src/kingdom/world";
 import { armies } from "../src/kingdom/armies";
 import { society } from "../src/kingdom/economy";
 import { home } from "../src/kingdom/realms";
@@ -111,4 +117,56 @@ it("rejects decisions after expiry, during fighting or when a knight already ser
   delete w.pending;
   w.day = 5;
   expect(settleTerms(w, "ransom")).toBe(false);
+});
+
+for (const type of ["gate", "last"] as const) {
+  it(
+    "refits a repelled attacker at the " +
+      type +
+      " without duplicating spoils or opening a field rally",
+    () => {
+      const w = newCampaign(0, "grand", false, "River");
+      const [player, rival] = w.sides;
+      const captain = rival.save.team[0];
+      const worn = {
+        ...makeGear(6, 1, 5, 4, weaponFor(captain)),
+        owner: captain,
+      };
+      const spare = makeGear(2, 1, 2, 1);
+      rival.save.gear = [worn, spare];
+      player.garrison = [5];
+      player.save.roster.push(5);
+      for (let pass = 0; pass < 2; pass++) {
+        w.pending = { type, at: home[0], attacker: 1 };
+        const fight = makeBattle(w, w.pending, () => 0.45);
+        while (fight.turn) fight.advance();
+        const result = settle(w, { ...fight, won: true });
+        expect(result?.captured).toHaveLength(pass ? 2 : 1);
+        expect(player.save.gear.filter((g) => g.id === worn.id)).toHaveLength(
+          1,
+        );
+        expect(rival.save.gear.some((g) => g.id === worn.id)).toBe(false);
+        expect(rival.save.gear).toHaveLength(pass ? 0 : 2);
+        if (!pass) expect(spare.owner).toBe(captain);
+        expect(rival.levy).toEqual([captain]);
+        expect(rival.retreats).toBeUndefined();
+        expect(rival.position).toBe(home[1]);
+      }
+    },
+  );
+}
+it("does not rearm the garrison on the way to a last stand", () => {
+  const w = newCampaign(0, "grand", false, "River"),
+    rival = w.sides[1];
+  rival.garrison = [5];
+  rival.save.roster.push(5);
+  const spare = makeGear(2, 1, 2, 1);
+  rival.save.gear = [{ ...makeGear(2, 1, 5, 3), owner: 5 }, spare];
+  w.pending = { type: "gate", at: home[1], attacker: 0 };
+  const fight = makeBattle(w, w.pending, () => 0.45);
+  while (fight.turn) fight.advance();
+  settle(w, { ...fight, won: true });
+  expect(w.pending?.type).toBe("last");
+  expect(rival.levy).toBeUndefined();
+  expect(spare.owner).toBeNull();
 });

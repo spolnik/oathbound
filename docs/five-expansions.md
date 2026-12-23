@@ -264,7 +264,13 @@ The panel estimates movement after the watch at current stable strength. A stabl
 
 We forced a day-one defeat against a level 40 company, then played out 216 recovery paths across six chapters, three campaign sizes, two difficulties and two starts per matchup. The two starts use Fairwater and Irongate with different combat seeds. Wars of Renown uses its fixed map. Each option matched the table in all 72 starts. A separate 96-defeat check covered both sides and Classic. All 72 defeats outside Classic drew the spare chestplate and offered recovery, up from 48 refits and 24 offers. These checks measure recovery cost and timing. They do not measure win rates or the ability to retake a contested estate.
 
-Run `npx vitest run tests/rally.test.ts` for ownership, weekly limits, the starting movement comparison, save round trips, rematches and repeat defeats. The browser scenarios in `e2e/kingdom.spec.ts` cover the result panel and saved choice at 390 and 1366 pixels.
+We also staged 432 day-36 encounters with a level 14 attacker wearing 28 items against a level 55 opponent. Each of the 72 combinations of chapter, chartered map size, seed and difficulty was tested at the field, staffed gate and last stand in each direction. These are isolated late-game encounters with fresh levy eligibility. They do not simulate the intervening 35 days.
+
+- In 132 field defeats the losing side drew a spare and a basic refit. It could also rally.
+- In 140 failed rival sieges (68 gates and 72 last stands), the player kept all 28 captured pieces and the rival equipped eight replacements including its spare, up from zero. The same one-time kit allowance covers both sieges and field losses. No rally is earned for a siege. A breached garrison gets no refit during an ongoing siege.
+- The 132 failed player assaults retained the player’s equipment and imposed the usual injury penalty. Classic rules are unchanged.
+
+Run `npx vitest run tests/rally.test.ts tests/aftermath.test.ts` for ownership, weekly limits, the starting movement comparison, save round trips, rematches and repeat defeats. The browser scenarios in `e2e/kingdom.spec.ts` cover the result panel and saved choice at 390 and 1366 pixels.
 
 ### Civilization specializations
 

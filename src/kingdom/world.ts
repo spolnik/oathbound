@@ -2668,7 +2668,17 @@ function resolveBattle(
           leader(w, loser) +
           ".",
       );
-    if ((w.grand || w.renown) && type === "field" && w.winner === undefined) {
+    // Only refit a company sent home. A breached gate still has a keep
+    // battle ahead, and its garrison must not receive new gear mid-siege.
+    const refitting =
+      (w.grand || w.renown) &&
+      w.winner === undefined &&
+      (type === "field" ||
+        (!attackingWin && (type === "gate" || type === "last")));
+    const fitted = refitting
+      ? refit(w, loser, new Set(taken.map((g) => g.owner!)))
+      : 0;
+    if (refitting && type === "field") {
       // The routed company has already moved. Its supporting companies
       // have stayed in place, so count them at the original battlefield.
       const offset = victor * 4;
@@ -2687,7 +2697,6 @@ function resolveBattle(
             }
           : undefined,
       );
-      const fitted = refit(w, loser, new Set(taken.map((g) => g.owner!)));
       if (victor === 1)
         reward.routed = {
           at: w.sides[0].position,
