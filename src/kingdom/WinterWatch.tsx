@@ -1,3 +1,4 @@
+import { ropeTeams } from "./gareth";
 import { dominionNeed } from "./dominion";
 import { useRef } from "react";
 import {
@@ -107,11 +108,16 @@ function Engineers({
   return (
     <button
       className="iceEngineers"
-      disabled={p.wood < reinforcement.wood || p.stone < reinforcement.stone}
+      disabled={
+        !ropeTeams(w) &&
+        (p.wood < reinforcement.wood || p.stone < reinforcement.stone)
+      }
       onClick={() => edit((n) => brace(n, lane.bridge))}
     >
-      Open for two days · {reinforcement.wood} wood + {reinforcement.stone}{" "}
-      stone
+      Open for two days ·{" "}
+      {ropeTeams(w)
+        ? "Free · " + ropeTeams(w) + " driver crews left"
+        : reinforcement.wood + " wood + " + reinforcement.stone + " stone"}
     </button>
   );
 }

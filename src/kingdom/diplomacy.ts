@@ -143,7 +143,7 @@ function shareScouts(w: World, s: Side, i: number) {
   for (const id of [at, ...w.map[at].links])
     if (!w.sides[s].seen.includes(id)) w.sides[s].seen.push(id);
 }
-function sign(w: World, a: number, b: number, status: Treaty) {
+export function sign(w: World, a: number, b: number, status: Treaty) {
   w.council!.pacts[key(a, b)] = {
     status,
     since: w.day,

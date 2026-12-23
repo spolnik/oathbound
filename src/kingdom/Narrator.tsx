@@ -93,7 +93,17 @@ function read(
       clips = buffers;
       length = clips.reduce((n, clip) => n + clip.duration, 0);
       if (ctx.state === "running" || document.hidden) speak();
-      else status("ready");
+      else {
+        // Cached lines can decode before the first click finishes unlocking audio.
+        // Leave Play available if the browser still requires a gesture.
+        status("ready");
+        function unlocked() {
+          if (ctx.state !== "running" || signal.aborted) return;
+          ctx.removeEventListener("statechange", unlocked);
+          speak();
+        }
+        ctx.addEventListener("statechange", unlocked, { signal });
+      }
     })
     .catch(() => {
       if (!signal.aborted) {

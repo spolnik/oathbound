@@ -1,3 +1,4 @@
+import { garethLetters } from "./garethLines";
 import { oakLetters } from "./rowanLines";
 import { wonderOf } from "./wonders";
 import { readSociety, type House } from "./economy";
@@ -402,9 +403,12 @@ export function Story({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const memory = w.dynasty;
-  const letter = memory?.oak && oakLetters[memory.oak];
+  const author = memory?.gareth ? 2 : 1;
+  const letter = memory?.gareth
+    ? garethLetters[memory.gareth]
+    : memory?.oak && oakLetters[memory.oak];
   const [line, next] = useState(memory && scene === 0 ? (letter ? -2 : -1) : 0);
-  const oak = letter && (line === -2 || line === 3) ? letter : undefined;
+  const enclosure = letter && (line === -2 || line === 3) ? letter : undefined;
   const passage =
     memory && (line === -1 || (line === 2 && scene === 3))
       ? gifts[memory.gift]
@@ -433,8 +437,8 @@ export function Story({
             names[c.enemy] +
             ".",
         ];
-  const passages = oak
-    ? [oak[line === -2 ? 1 : 2]]
+  const passages = enclosure
+    ? [enclosure[line === -2 ? 1 : 2]]
     : line === 2 && ruler
       ? [edicts[ruler][3], ...alliance]
       : passage
@@ -453,7 +457,7 @@ export function Story({
           passages={passages}
           speaker={
             line === -2
-              ? 1
+              ? author
               : line === 1
                 ? speaker
                 : line === -1
@@ -581,23 +585,27 @@ export function Story({
           key={line}
           aria-live="polite"
         >
-          {oak ? (
+          {enclosure ? (
             <>
               <small>
-                {line === -2
-                  ? "An enclosure from Ironhold"
-                  : "Word from the chapel"}
+                {memory?.gareth
+                  ? line === -2
+                    ? "An enclosure from Frosthaven"
+                    : "Word from the orchard"
+                  : line === -2
+                    ? "An enclosure from Ironhold"
+                    : "Word from the chapel"}
               </small>
-              <h1>{oak[0]}</h1>
+              <h1>{enclosure[0]}</h1>
               {line === -2 ? (
                 <div className="storyQuote">
-                  <div style={portrait(1)} />
+                  <div style={portrait(author)} />
                   <p>
-                    <strong>Rowan</strong>“{oak[1]}”
+                    <strong>{names[author]}</strong>“{enclosure[1]}”
                   </p>
                 </div>
               ) : (
-                <p>{oak[2]}</p>
+                <p>{enclosure[2]}</p>
               )}
             </>
           ) : line === 2 && ruler ? (

@@ -13,6 +13,7 @@ import { planDays, planAt } from "./countermarch";
 import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
+import { garethTarget, lastNight } from "./gareth";
 import { WinterMark } from "./WinterWatch";
 import { Snowflake } from "lucide-react";
 import { crossing, iceFare, thawDay } from "./iceRoads";
@@ -1309,6 +1310,11 @@ export function Atlas({
                 )}
                 {w.bells && <BellMark w={w} id={id} />}
                 {green && <GreenMark w={w} id={id} />}
+                {w.milestone && garethTarget(w) === id && (
+                  <span className="wolfTrail">
+                    Gareth · By day {lastNight(w)}
+                  </span>
+                )}
                 {winterLane && <WinterMark w={w} id={id} />}
                 {w.wonder?.at === id && (
                   <span className="wonderMark">

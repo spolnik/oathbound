@@ -440,9 +440,11 @@ export type Sighting = {
 };
 import { carterTip, localPriority, storyDawn, type Accounts } from "./valleys";
 import { recordBattle, type Roll } from "./roll";
+import { type Milestone, searchRoad, snowDawn } from "./gareth";
 import { oakDawn, oakArrival, oakIncome, blockade, type Oak } from "./rowan";
 export type World = {
   oak?: Oak;
+  milestone?: Milestone;
   wonder?: Wonder;
   crises?: Crisis[];
   duels?: Duel[];
@@ -1862,6 +1864,7 @@ function claim(w: World, s: Side, i: number, cleared = false) {
   if (!s && w.bells) shelter(w, i);
   if (!s) carterTip(w, i, (t) => note(w, t));
   if (cleared && weekly.includes(v.kind) && v.next <= w.day) v.next = w.day + 7;
+  if (!s && w.milestone) searchRoad(w, i);
   if (cleared && v.kind === "P") {
     v.next = w.day;
     note(w, v.name + " stands open to both armies.");
@@ -2733,6 +2736,7 @@ function* upkeep(w: World) {
   winterDawn(w);
   roadDawn(w);
   oakDawn(w);
+  snowDawn(w);
   toll(w);
   emeraldDawn(w);
   const ash = cinderDawn(w);

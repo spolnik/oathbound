@@ -381,6 +381,20 @@ Returning knights reclaim their old positions if there is room. Otherwise they j
 
 The dialogue uses local voice recordings and the existing 3D characters with their helmets off. The painted portrait remains available during loading and with reduced motion. You can mute, pause or replay the lines or make a decision immediately.
 
+### The false milestone
+
+[Rehearse Gareth’s council](http://localhost:5180/#gareth) with a level-seven company. The rehearsal is separate from local saves. In a regular Grand or Epic Frozen Pass campaign, look for Gareth on the map from day two. You can postpone the petition. If a rival holds one of the three sites, the council points to the occupied road first.
+
+Accepting raises white flags between Frosthaven and Winter Throne for seven days. The two rulers cannot attack each other during that time. Other houses can intervene. The day you accept counts as the first day. Secure Starbridge’s gold mine and inspect the wolf carved into the stone. Choose a single trail at the council.
+
+- Warn the sleds at Ravenfell’s sawmill. Eleven drivers survive. Twice, you can reopen a closed pass for two days without spending wood or stone.
+- Hunt the toll keeper at Ravenbury’s war camp. A company that reaches the cleared camp earns one four-star Epic Glacier weapon matching its leader. The sleds go unwarned.
+- Miss the last night and the snow covers the tracks. No reward is issued.
+
+Either field company can finish the search. Revisit a secured site or send a company already there. Replaying a conversation cannot change the route or repeat the reward. Finish the campaign in victory and carry its keepsake into Chapter IV to hear Gareth’s letter and the orchard’s reply. Gareth and the chronicler have 22 local recordings covering eight scenes and three possible letters.
+
+With a level-seven company and a fixed combat roll, both branches finished on day three or four on twelve Grand and twelve Epic maps. These 48 scripted runs check access to the sites. A newly recruited company may need more time to prepare for the camp.
+
 ### Remaining companion work
 
 - Introduce distinct convictions, loyalties, ambition, friendships, rivalries and romances. Give companions personal quests and reactions to decisions. Track defections, stolen gear, rebellions, optional permanent death and succession across saved campaigns.

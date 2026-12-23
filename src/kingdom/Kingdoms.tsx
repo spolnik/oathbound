@@ -128,6 +128,8 @@ import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
 import { MusterRoll, RecruitOrders } from "./MusterRoll";
+import { GarethCourt, GarethNotice } from "./GarethCourt";
+import { garethAvailable } from "./gareth";
 import { RowanCourt, OakNotice } from "./RowanCourt";
 import { oakAvailable, blockade, companyStop } from "./rowan";
 import { Treasure } from "./TreasureCard";
@@ -431,7 +433,8 @@ export function Realm({
           roster: p.save.roster.filter((id) => !p.save.away!.includes(id)),
         }
       : p.save;
-  const [oak, petition] = useState(trial);
+  const [oak, petition] = useState(trial && w.chapter === 0);
+  const [gareth, summonGareth] = useState(trial && w.chapter === 2);
   const [tab, go] = useState<string>("Map");
   const [embassy, prioritize] = useState<number>();
   const [inspectGate, openGate] = useState(false);
@@ -973,6 +976,21 @@ export function Realm({
     ) : (
       <Underkeep w={w} apply={done} />
     );
+  const hasGareth =
+    garethAvailable(w) && w.winner === undefined && !w.depths?.party;
+  if (hasGareth && gareth && !journey && !turn)
+    return (
+      <GarethCourt
+        w={w}
+        apply={edit}
+        close={() => summonGareth(false)}
+        exit={trial ? back : undefined}
+        locate={(at) => {
+          summonGareth(false);
+          locateWonder(at);
+        }}
+      />
+    );
   const hasOak = oakAvailable(w) && w.winner === undefined;
   const meeting =
     selected === w.opening?.mill &&
@@ -1393,6 +1411,13 @@ export function Realm({
                 />
               ) : (
                 <>
+                  {hasGareth && tab === "Map" && !journey && !turn && (
+                    <GarethNotice
+                      w={w}
+                      open={() => summonGareth(true)}
+                      trial={trial}
+                    />
+                  )}
                   {hasOak && !meeting && tab === "Map" && !journey && !turn && (
                     <OakNotice
                       trial={trial}

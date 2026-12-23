@@ -1,0 +1,101 @@
+.oakCourt.wolfCourt {
+  background:
+    linear-gradient(112deg, #06162ba8, #050c18f7),
+    url(/atlas/winter-pass.webp) center 34% / auto 405%;
+}
+.wolfCourt .oakFrame {
+  background: linear-gradient(125deg, #15283b, #0c151f 72%);
+  border-color: #9cbdce61;
+}
+.wolfCourt .oakStage {
+  background:
+    linear-gradient(180deg, #1d314e2b, #0b1420aa),
+    url(/atlas/winter-pass.webp) center 34% / auto 405%;
+  overflow: hidden;
+}
+.wolfCourt .oakStage::before {
+  content: "";
+  position: absolute;
+  inset: -150px -40px 0 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 23% 61%, #fff9 1px, transparent 2px) 0 0/97px
+      150px,
+    radial-gradient(circle at 81% 12%, #e0f6ffba 0.6px, transparent 1.4px) 0
+      0/67px 75px;
+  animation: wolfSnow 7s linear infinite;
+}
+@keyframes wolfSnow {
+  to {
+    transform: translate(40px, 150px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wolfCourt .oakStage::before {
+    animation: none;
+  }
+}
+.wolfCourt .oakStage::after {
+  background:
+    linear-gradient(0deg, #101d2b, transparent 16%),
+    linear-gradient(90deg, transparent 74%, #101d2b);
+}
+.wolfCourt nav,
+.wolfCourt .oakTop {
+  flex-wrap: wrap;
+}
+.wolfCourt .oakActions button:first-of-type,
+.warOrders .wolfNotice {
+  background: linear-gradient(120deg, #243d50, #101e2d);
+  color: #ddf0ff;
+  border-color: #8ab9d998;
+}
+.wolfCourt .oakActions button:hover {
+  border-color: #ffdb91;
+}
+.wolfCourt .oakActions button span,
+.warOrders .wolfNotice small {
+  color: #c3d8e9;
+}
+.wolfClock {
+  color: #f2ca89;
+  font-size: 13px;
+}
+.mapPlace .wolfTrail {
+  position: absolute;
+  pointer-events: none;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  color: #effaff;
+  border: 1px solid #bce3ff;
+  background: #13395a;
+  box-shadow: 0 0 13px #66d8ff99;
+  border-radius: 4px;
+  font:
+    600 12px Georgia,
+    serif;
+}
+@media (max-width: 760px) {
+  .wolfCourt .oakStage::after {
+    background: linear-gradient(0deg, #101d2b, transparent 27%);
+  }
+}
+
+@media (max-width: 470px) {
+  .wolfCourt .oakTop {
+    gap: 5px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .wolfCourt .oakTop button {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

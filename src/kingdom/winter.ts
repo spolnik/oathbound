@@ -1,3 +1,4 @@
+import { ropeTeams } from "./gareth";
 import { dominionNeed } from "./dominion";
 import { siegeHealth } from "./citadels";
 import type { World, Challenge } from "./world";
@@ -182,12 +183,22 @@ export function brace(w: World, bridge: number) {
     w.winner !== undefined ||
     w.depths?.party ||
     openPass(w, bridge) ||
-    p.wood < reinforcement.wood ||
-    p.stone < reinforcement.stone
+    (!ropeTeams(w) &&
+      (p.wood < reinforcement.wood || p.stone < reinforcement.stone))
   )
     return false;
-  p.wood -= reinforcement.wood;
-  p.stone -= reinforcement.stone;
+  if (ropeTeams(w)) {
+    w.milestone!.teams = ropeTeams(w) - 1;
+    note(
+      w,
+      "The rescued drivers supplied the ropes. " +
+        ropeTeams(w) +
+        " free openings left.",
+    );
+  } else {
+    p.wood -= reinforcement.wood;
+    p.stone -= reinforcement.stone;
+  }
   lane.bracedUntil = w.day + 1;
   note(
     w,

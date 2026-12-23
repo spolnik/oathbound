@@ -1,3 +1,4 @@
+import { GarethTrial } from "./kingdom/GarethTrial";
 import { RowanTrial } from "./kingdom/RowanTrial";
 import { ForgeTrial } from "./ForgeTrial";
 import { VaultTrial } from "./VaultTrial";
@@ -90,6 +91,7 @@ export function Menu({ initial }: { initial: Library }) {
   const [wonders, showWonders] = useState(() =>
     ["#wonders", "#memorials", "#repairs"].includes(location.hash),
   );
+  const [gareth, showGareth] = useState(() => location.hash === "#gareth");
   const [rowan, showRowan] = useState(() => location.hash === "#rowan");
   const [practice, trySummons] = useState(false);
   const [forge, tryForge] = useState(() =>
@@ -151,6 +153,15 @@ export function Menu({ initial }: { initial: Library }) {
           }}
         />
       </Suspense>
+    );
+  if (gareth)
+    return (
+      <GarethTrial
+        leave={() => {
+          history.replaceState(null, "", location.pathname + location.search);
+          showGareth(false);
+        }}
+      />
     );
   if (rowan)
     return (

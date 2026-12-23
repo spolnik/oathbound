@@ -1,3 +1,5 @@
+import { garethEnding } from "./gareth";
+import { garethLetters, type GarethEnding } from "./garethLines";
 import { oakLetters, type OakEnding } from "./rowanLines";
 import { names } from "../game";
 import { campaign } from "./realms";
@@ -227,7 +229,11 @@ export type Inheritance = {
   sender: number;
   captain: number;
   oak?: OakEnding;
+  gareth?: GarethEnding;
 };
+export function garethLegacy(source?: World) {
+  if (source?.chapter === 2 && source.winner === 0) return garethEnding(source);
+}
 export function oakLegacy(source?: World) {
   const key = source?.oak?.state;
   if (
@@ -306,6 +312,10 @@ export function validInheritance(w: World) {
     m === undefined ||
     !!(
       m &&
+      (m.gareth === undefined ||
+        (w.chapter === 3 &&
+          typeof m.gareth === "string" &&
+          Object.hasOwn(garethLetters, m.gareth))) &&
       (m.oak === undefined ||
         (w.chapter === 1 &&
           typeof m.oak === "string" &&
@@ -340,7 +350,14 @@ export function carryStory(w: World, source: World, captain: number) {
     ? campaign[source.chapter].enemy
     : (source.sides[0].save.team[0] ?? campaign[source.chapter].team[0]);
   const oak = oakLegacy(source);
-  const memory = { gift, sender, captain, ...(oak ? { oak } : {}) };
+  const gareth = garethLegacy(source);
+  const memory = {
+    gift,
+    sender,
+    captain,
+    ...(oak ? { oak } : {}),
+    ...(gareth ? { gareth } : {}),
+  };
   if (!validInheritance({ ...w, dynasty: memory })) return false;
   w.dynasty = memory;
   [team[0], team[slot]] = [team[slot], team[0]];

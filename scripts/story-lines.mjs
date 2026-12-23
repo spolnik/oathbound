@@ -46,6 +46,15 @@ try {
     add(quote, 1);
     add(answer);
   }
+  const { garethLines, garethLetters } = await load("garethLines.ts");
+  for (const [, quote, passage] of Object.values(garethLines)) {
+    add(quote, 2);
+    add(passage);
+  }
+  for (const [, quote, answer] of Object.values(garethLetters)) {
+    add(quote, 2);
+    add(answer);
+  }
   const { chronicles } = await load("chronicles.ts");
   for (const story of chronicles.flat())
     story.lines.forEach((text) => add(text));

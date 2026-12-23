@@ -86,7 +86,7 @@ export function OakNotice({
   );
 }
 
-function Speaker({ id, gear }: { id: number; gear: Gear[] }) {
+export function CouncilSpeaker({ id, gear }: { id: number; gear: Gear[] }) {
   const node = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -289,7 +289,7 @@ export function RowanCourt({
   return (
     <main className="oakCourt" data-stand={stand || undefined}>
       <div className="oakFrame">
-        <Speaker
+        <CouncilSpeaker
           key={id + ":" + current}
           id={id}
           gear={road?.convoy?.gear ?? s.gear}

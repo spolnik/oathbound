@@ -13,6 +13,7 @@ import { validMandate } from "./counterclaim";
 import { validReign } from "./reign";
 import { geography, validContest } from "./epic";
 import { validInheritance } from "./dynasty";
+import { validMilestone } from "./gareth";
 import { validOak } from "./rowan";
 import { validRoll } from "./roll";
 import { validCinder } from "./cinder";
@@ -278,6 +279,7 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   }
   if (
     !validOak(w) ||
+    !validMilestone(w) ||
     (w.oak?.cache ?? w.oak?.road?.convoy?.gear)?.some(
       (g) =>
         !validRune(g) ||
