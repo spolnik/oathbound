@@ -178,10 +178,9 @@ export function validBond(p: Lord, day: number) {
       (b.choice === undefined || b.choice === "road" || b.choice === "hearth"))
   );
 }
-export function earnBond(w: World, s: Side, team: number[]) {
-  const p = w.sides[s],
-    e = p.society;
-  if (!w.grand || !e?.calls || e.bond || w.winner !== undefined) return;
+function pairFor(p: Lord, team: number[]) {
+  const e = p.society;
+  if (!e?.calls) return;
   const signed = Object.values(e.calls);
   const knight = team.find(
     (id) => signed.includes(id) && p.save.roster.includes(id),
@@ -190,7 +189,57 @@ export function earnBond(w: World, s: Side, team: number[]) {
     (id) => id !== knight && p.save.roster.includes(id),
   );
   if (knight === undefined || witness === undefined) return;
-  e.bond = { knight, witness, day: w.day };
+  return { knight, witness };
+}
+
+export function vowPreview(w: World, team: number[]) {
+  const p = w.sides[0],
+    e = p.society;
+  if (!w.grand || !e?.calls || w.winner !== undefined) return;
+  const b = e.bond;
+  if (b) {
+    const pair = names[b.knight] + " & " + names[b.witness];
+    if (!b.choice) return pair + " · Hear their petition in Summon";
+    if (b.choice === "hearth") return;
+    const together = [b.knight, b.witness].every((id) => team.includes(id));
+    const [label, , effect] = tales[e.house].road;
+    return (
+      label +
+      " · " +
+      pair +
+      " · " +
+      (together
+        ? effects[effect][0] + " for 2 turns"
+        : "Deploy both to activate")
+    );
+  }
+  const eligible = pairFor(p, team);
+  if (eligible)
+    return (
+      "Hall of Vows · " +
+      names[eligible.knight] +
+      " & " +
+      names[eligible.witness] +
+      " can earn a petition with a field or map victory. Replays don’t count."
+    );
+  const recruits = Object.values(e.calls).filter(
+    (id): id is number => id !== undefined && p.save.roster.includes(id),
+  );
+  if (recruits.length)
+    return (
+      "Hall of Vows · Field " +
+      recruits.map((id) => names[id]).join(" or ") +
+      " alongside another knight to earn a petition."
+    );
+}
+
+export function earnBond(w: World, s: Side, team: number[]) {
+  const p = w.sides[s],
+    e = p.society;
+  if (!w.grand || !e || e.bond || w.winner !== undefined) return;
+  const pair = pairFor(p, team);
+  if (!pair) return;
+  e.bond = { ...pair, day: w.day };
   return e.bond;
 }
 export function swear(w: World, s: Side, path: Path) {

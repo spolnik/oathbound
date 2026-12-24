@@ -90,3 +90,30 @@ test("rehearse a vow and a focused hunt outside the chronicle", async ({
     page.getByRole("button", { name: "Perfect cuts" }).first(),
   ).toBeEnabled();
 });
+
+for (const width of [390, 1366])
+  test("Preview the petition before fighting at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/scripts/siege-review.html?vow=elf&pair");
+    await page
+      .getByRole("button", { name: "Choose party", exact: true })
+      .first()
+      .click();
+    const panel = page.locator(".warCouncil");
+    const hint = panel.locator(".partyVow");
+    await expect(hint).toContainText("can earn a petition");
+    const expected = await hint.textContent();
+    await panel.locator(".bannerSlot").nth(2).click();
+    await panel.locator(".command button").click();
+    await expect(hint).not.toHaveText(expected!);
+    await expect(hint).toContainText("can earn a petition");
+    await hint.scrollIntoViewIfNeeded();
+    await expect(hint).toBeInViewport();
+    expect(
+      await panel.evaluate((n) => n.scrollWidth - n.clientWidth),
+    ).toBeLessThan(3);
+    await page.screenshot({
+      path: ".cache/vow-" + width + ".png",
+      animations: "disabled",
+    });
+  });

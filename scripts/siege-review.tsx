@@ -169,7 +169,8 @@ function scenario() {
     p.society!.charge = 24;
     const id = callKnight(w, 0, 3, orders[house].company[2][1])!;
     s.team[3] = id;
-    earnBond(w, 0, s.team);
+    if (!new URLSearchParams(location.search).has("pair"))
+      earnBond(w, 0, s.team);
     p.firstClears = w.map.flatMap((v, i) =>
       v.kind === "D" || v.kind === "F" ? [i] : [],
     );

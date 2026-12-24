@@ -170,6 +170,7 @@ import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
 import { WonderClock } from "./WonderPanel";
 import { classicWar, wonderOf } from "./wonders";
+import { vowPreview } from "./oaths";
 import { OathCourt } from "./OathCourt";
 import { OrderHall } from "./OrderHall";
 import { RealmCouncil } from "./RealmCouncil";
@@ -2037,6 +2038,7 @@ export function Realm({
             ),
           }}
           initial={0}
+          previewVow={(ids) => vowPreview(w, ids)}
           close={() => pick(false)}
           apply={(ids) => {
             edit((next) => muster(next, 0, ids, activeId(p)));

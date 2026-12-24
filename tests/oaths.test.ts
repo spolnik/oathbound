@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import { orders, callKnight } from "../src/kingdom/orders";
 import {
   validBond,
+  vowPreview,
   earnBond,
   swear,
   pledge,
@@ -24,7 +25,7 @@ import {
   encodeBookmark,
   readBookmark,
 } from "../src/kingdom/archives";
-import { weaponFor, makeGear } from "../src/game";
+import { weaponFor, makeGear, names } from "../src/game";
 
 function setup(h: House, s: 0 | 1) {
   const w = startWorld(
@@ -136,3 +137,32 @@ it("an order recruit earns a hearing in a real victory, never a remote replay", 
   e.bond!.witness = e.bond!.knight;
   expect(validBond(p, w.day)).toBe(false);
 });
+
+for (const h of banners)
+  it(
+    "previews the actual first witness and the active field vow for " + h,
+    () => {
+      const { w, p, knight } = setup(h, 0);
+      const original = structuredClone(w);
+      const team = p.save.team;
+      const alternate = [team[2], knight, team[1], team[0]];
+      expect(vowPreview(w, team)).toContain(
+        names[knight] + " & " + names[team[0]],
+      );
+      expect(vowPreview(w, alternate)).toContain(
+        names[knight] + " & " + names[team[2]],
+      );
+      expect(vowPreview(w, team.slice(0, 3))).toContain(
+        "Field " + names[knight],
+      );
+      expect(w).toEqual(original);
+      const b = earnBond(w, 0, alternate)!;
+      expect(b.witness).toBe(team[2]);
+      expect(vowPreview(w, team)).toContain("Hear their petition");
+      expect(swear(w, 0, "road")).toBe(true);
+      expect(vowPreview(w, team)).toContain("for 2 turns");
+      expect(vowPreview(w, team.slice(0, 3))).toContain("Deploy both");
+      b.choice = "hearth";
+      expect(vowPreview(w, team)).toBeUndefined();
+    },
+  );

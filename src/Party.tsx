@@ -36,11 +36,13 @@ const measures = [
 export function Party({
   save,
   initial,
+  previewVow,
   close,
   apply,
 }: {
   save: Save;
   initial: number;
+  previewVow?: (team: number[]) => string | undefined;
   close: () => void;
   apply: (ids: number[]) => void;
 }) {
@@ -49,6 +51,7 @@ export function Party({
   const [team, setTeam] = useState(save.team);
   const [slot, choose] = useState(initial);
   const selected = team[slot];
+  const vow = previewVow?.(team);
   const base = attributes(save, selected);
   const reserves = save.roster
     .filter((id) => !team.includes(id))
@@ -114,6 +117,11 @@ export function Party({
               </button>
             ))}
           </div>
+          {vow && (
+            <div className="partyVow" role="status">
+              {vow}
+            </div>
+          )}
           <div className={"chosen r" + ranks[selected]} aria-live="polite">
             <div className="chosenHeading">
               <strong>{names[selected]}</strong>

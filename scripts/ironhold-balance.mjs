@@ -24,6 +24,9 @@ const reinforced = process.argv.includes("--reinforced");
 const traceSieges = process.argv.includes("--trace-sieges");
 const normalOnly = process.argv.includes("--normal");
 const traceFields = process.argv.includes("--trace-fields");
+const traceOaths = process.argv.includes("--oaths");
+const { banners } = await load("economy");
+const strategies = ["Builder", "Raider", "Diplomat", "Blockader"];
 const traceRecruits = process.argv.includes("--trace-recruits");
 const { musterRoll } = await load("roll");
 const only = process.argv.find((arg) => arg.startsWith("--case="))?.slice(7);
@@ -65,14 +68,27 @@ const original = Math.random;
 
 function trial(seed, veteran, strategy) {
   Math.random = randomFor(9862 + seed * 7129);
+  // For each strategy every seven seeds put each house in each seat
+  // once. Every block rotates the rival without changing the map RNG.
+  const west = (seed + strategies.indexOf(strategy)) % banners.length;
+  const east =
+    (west +
+      1 +
+      strategies.indexOf(strategy) +
+      Math.floor(seed / banners.length)) %
+    banners.length;
   const w = world.startWorld(
     0,
     veteran,
     false,
-    undefined,
+    traceOaths ? banners[west] : undefined,
     seed ? "Highroad" + seed : "",
     2,
     true,
+    undefined,
+    false,
+    undefined,
+    traceOaths ? banners[east] : undefined,
   );
   const [p, r] = w.sides,
     c = w.road,
@@ -669,6 +685,16 @@ function trial(seed, veteran, strategy) {
   delete stats.previousSite;
   return {
     ...stats,
+    ...(traceOaths
+      ? {
+          oaths: [p, r].map(({ society: e }) => ({
+            house: e.house,
+            called: Object.keys(e.calls ?? {}).length,
+            earned: e.bond?.day,
+            choice: e.bond?.choice,
+          })),
+        }
+      : {}),
     ...(traceRecruits
       ? {
           recruits: musterRoll(w).entries.map((e) => ({
@@ -714,9 +740,7 @@ try {
   const trials = Number(process.argv[2] ?? 4);
   for (let seed = 0; seed < trials; seed++)
     for (const veteran of normalOnly ? [false] : [false, true])
-      for (const strategy of reinforced
-        ? ["Raider"]
-        : ["Builder", "Raider", "Diplomat", "Blockader"])
+      for (const strategy of reinforced ? ["Raider"] : strategies)
         if (
           !only ||
           only === [seed, veteran ? "Veteran" : "Normal", strategy].join("-")

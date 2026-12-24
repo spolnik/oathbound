@@ -446,3 +446,13 @@ body:has(.warCouncil[open]) {
     max-height: clamp(157px, 100dvh - 602px, 310px);
   }
 }
+
+.partyVow {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  color: #ffda92;
+  background: linear-gradient(90deg, #55342177, #25172a55);
+  border-left: 2px solid #d5ab62;
+  font-size: 13px;
+  line-height: 1.4;
+}
