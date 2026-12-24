@@ -11,6 +11,7 @@ export type Bond = {
   witness: number;
   day: number;
   choice?: Path;
+  rematch?: { captain: number; lost: number; settled?: number };
 };
 type Tale = {
   title: string;
@@ -161,6 +162,79 @@ export const holdings = {
   G: "gold mine",
   T: "gem tower",
 };
+// First defeat together, then a victory together over the same rival knight.
+// The captain may have changed position in the opposing formation.
+export const rematchOre = 8;
+export const reckonings: Record<House, [string, string, string]> = {
+  human: [
+    "You cut the ferry rope while I was still on the bank.",
+    "I tied the new rope around my waist. This time we crossed together, shields high.",
+    "The ferryman’s children had spliced a second rope beneath the landing. We pulled the last boat home.",
+  ],
+  elf: [
+    "You led us away from the white marks. For a moment I thought you meant to leave me there.",
+    "I heard your arrow strike the elm. My sister’s trail began again where it landed.",
+    "The millers laid planks across the marsh. We came out behind their scouts without breaking a branch.",
+  ],
+  dwarf: [
+    "I knocked three times from under the cart. Why didn’t you answer?",
+    "Three blows on your shield and the whole line wheeled as one. I felt it through my boots.",
+    "The miners opened the old gallery under the ridge. At the third knock we came up through the floor.",
+  ],
+  goblin: [
+    "You sold our escape route for a purse of brass. Tell me you kept the receipt.",
+    "They carried our second chest straight to their captain. This time I remembered to shut my eyes.",
+    "The miners passed us a brass sun. On the back they had scratched a map of the enemy camp.",
+  ],
+  hobgoblin: [
+    "I watched you ride past our fallen standard. What do I tell the boy who saved it?",
+    "He planted our colours on the ridge. You held his stirrup while I drove them back.",
+    "The stable hand brought two spare ponies. He made us ride home side by side.",
+  ],
+  undead: [
+    "When the line broke, I heard you call my brother’s name instead of mine.",
+    "This time we read the names together. I heard my brother call yours back.",
+    "His daughter left chalk by the wall. Tonight we only had to write the names of the living.",
+  ],
+  elemental: [
+    "You broke the seal before I heard the second beat. I can still taste the storm.",
+    "I waited for your blade to start humming. Our two sparks met above their captain.",
+    "The keeper flashed the blue lamps twice. For the first time in weeks we could see the whole pass.",
+  ],
+};
+
+export function recordRematch(
+  w: World,
+  side: Side,
+  ours: number[],
+  theirs: number[],
+  won: boolean,
+) {
+  const p = w.sides[side],
+    b = p.society?.bond;
+  if (
+    !w.grand ||
+    !b?.choice ||
+    !ours.includes(b.knight) ||
+    !ours.includes(b.witness)
+  )
+    return;
+  if (!won && !b.rematch && names[theirs[0]]) {
+    b.rematch = { captain: theirs[0], lost: w.day };
+    return "lost";
+  }
+  if (
+    won &&
+    b.rematch &&
+    b.rematch.settled === undefined &&
+    theirs.includes(b.rematch.captain)
+  ) {
+    b.rematch.settled = w.day;
+    p.save.ore = (p.save.ore ?? 0) + rematchOre;
+    return "settled";
+  }
+}
+
 export function validBond(p: Lord, day: number) {
   const e = p.society,
     b = e?.bond;
@@ -175,6 +249,18 @@ export function validBond(p: Lord, day: number) {
       [b.knight, b.witness].every(
         (id) => Number.isSafeInteger(id) && p.save.roster.includes(id),
       ) &&
+      (b.rematch === undefined ||
+        (!!b.choice &&
+          !!b.rematch &&
+          Number.isSafeInteger(b.rematch.captain) &&
+          !!names[b.rematch.captain] &&
+          Number.isSafeInteger(b.rematch.lost) &&
+          b.rematch.lost >= b.day &&
+          b.rematch.lost <= day &&
+          (b.rematch.settled === undefined ||
+            (Number.isSafeInteger(b.rematch.settled) &&
+              b.rematch.settled >= b.rematch.lost &&
+              b.rematch.settled <= day)))) &&
       (b.choice === undefined || b.choice === "road" || b.choice === "hearth"))
   );
 }
@@ -200,6 +286,24 @@ export function vowPreview(w: World, team: number[]) {
   if (b) {
     const pair = names[b.knight] + " & " + names[b.witness];
     if (!b.choice) return pair + " · Hear their petition in Summon";
+    if (b.rematch && !b.rematch.settled) {
+      const quest =
+        pair +
+        " · Defeat " +
+        names[b.rematch.captain] +
+        " together in the field for " +
+        rematchOre +
+        " ore";
+      if (
+        b.choice === "hearth" ||
+        !team.includes(b.knight) ||
+        !team.includes(b.witness)
+      )
+        return quest;
+      return (
+        quest + " · " + effects[tales[e.house].road[2]][0] + " for 2 turns"
+      );
+    }
     if (b.choice === "hearth") return;
     const together = [b.knight, b.witness].every((id) => team.includes(id));
     const [label, , effect] = tales[e.house].road;

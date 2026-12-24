@@ -229,3 +229,32 @@
     opacity: 1;
   }
 }
+
+.oathRival {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  border-left: 2px solid #d38e65;
+  background: linear-gradient(108deg, #462221aa, #10141d);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.oathRival i {
+  flex: 0 0 42px;
+  height: 42px;
+  background-image: url(/knights.webp);
+  background-size: 400%;
+  border: 1px solid #bf895a;
+  border-radius: 4px;
+}
+.oathRival b {
+  color: #ffd69a;
+}
+.oathRival p {
+  margin: 5px 0 9px;
+}
+.oathRival span {
+  color: #b7e5d8;
+}

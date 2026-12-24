@@ -3,6 +3,8 @@ import { orders, callKnight } from "../src/kingdom/orders";
 import {
   validBond,
   vowPreview,
+  recordRematch,
+  rematchOre,
   earnBond,
   swear,
   pledge,
@@ -16,6 +18,7 @@ import {
   battleOrders,
   makeBattle,
   finishBattle,
+  settle,
   replaySite,
 } from "../src/kingdom/world";
 import { banners, society, type House } from "../src/kingdom/economy";
@@ -166,3 +169,108 @@ for (const h of banners)
       expect(vowPreview(w, team)).toBeUndefined();
     },
   );
+
+for (const house of banners)
+  for (const side of [0, 1] as const)
+    it(
+      house +
+        " sworn pair on side " +
+        side +
+        " remembers only its first defeat and settles once",
+      () => {
+        const { w, p, e } = setup(house, side);
+        const team = p.save.team,
+          enemy = w.sides[side ? 0 : 1].save.team,
+          before = p.save.ore ?? 0;
+        earnBond(w, side, team);
+        expect(recordRematch(w, side, team, enemy, false)).toBeUndefined();
+        expect(swear(w, side, side ? "hearth" : "road")).toBe(true);
+        expect(
+          recordRematch(w, side, team.slice(1), enemy, false),
+        ).toBeUndefined();
+        expect(recordRematch(w, side, team, enemy, false)).toBe("lost");
+        const lost = w.day++;
+        expect(
+          recordRematch(w, side, team, enemy.slice(1), false),
+        ).toBeUndefined();
+        expect(e.bond!.rematch).toEqual({ lost, captain: enemy[0] });
+        expect(
+          recordRematch(w, side, team, enemy.slice(1), true),
+        ).toBeUndefined();
+        expect(
+          recordRematch(w, side, team.slice(0, 3), enemy, true),
+        ).toBeUndefined();
+        expect(p.save.ore ?? 0).toBe(before);
+        expect(recordRematch(w, side, team, [...enemy].reverse(), true)).toBe(
+          "settled",
+        );
+        expect(recordRematch(w, side, team, enemy, true)).toBeUndefined();
+        expect(recordRematch(w, side, team, enemy, false)).toBeUndefined();
+        expect(p.save.ore).toBe(before + rematchOre);
+        expect(e.bond!.rematch!.settled).toBe(w.day);
+        expect(validBond(p, w.day)).toBe(true);
+      },
+    );
+it("archives a live grievance, rejects malformed histories and resolves the actual field fight", async () => {
+  const { w, p } = setup("human", 0);
+  const enemy = w.sides[1].save;
+  earnBond(w, 0, p.save.team);
+  swear(w, 0, "road");
+  enemy.xp.fill(99000);
+  enemy.gear = enemy.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  w.pending = { type: "field", at: 16, attacker: 1 };
+  const clash = makeBattle(w, w.pending, () => 0.4);
+  while (clash.turn) clash.advance();
+  expect(clash.won).toBe(false);
+  settle(w, clash);
+  const b = p.society!.bond!;
+  expect(b.rematch?.captain).toBe(clash.ids[4]);
+  expect(vowPreview(w, p.save.team)).toContain(names[clash.ids[4]]);
+  const saved = await readBookmark(await encodeBookmark(snapshot(w, "Rivals")));
+  expect(saved.world.sides[0].society!.bond).toEqual(b);
+  for (const bad of [
+    { captain: -1 },
+    { captain: 999 },
+    { lost: 0 },
+    { lost: 2 },
+    { settled: -1 },
+    { settled: 2 },
+  ]) {
+    const changed = structuredClone(w);
+    Object.assign(changed.sides[0].society!.bond!.rematch!, bad);
+    await expect(
+      readBookmark(await encodeBookmark(snapshot(changed, "Invalid"))),
+    ).rejects.toThrow();
+  }
+  const next = saved.world;
+  next.day += 5;
+  const [a, d] = next.sides;
+  a.hurt = {};
+  a.save.xp.fill(99000);
+  d.save.xp.fill(0);
+  d.save.gear = [];
+  a.save.gear = a.save.team.flatMap((owner) =>
+    [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+      ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+      owner,
+      plus: 16,
+    })),
+  );
+  next.pending = { type: "field", at: 16, attacker: 0 };
+  const f = makeBattle(next, next.pending, () => 0.4);
+  while (f.turn) f.advance();
+  expect(f.won).toBe(true);
+  const before = a.save.ore ?? 0;
+  const prize = settle(next, f)!;
+  expect(a.society!.bond!.rematch!.settled).toBe(next.day);
+  expect(prize.ore).toBeGreaterThanOrEqual(rematchOre);
+  expect(a.save.ore).toBe(before + prize.ore);
+  expect(settle(next, f)).toBeUndefined();
+  expect(a.save.ore).toBe(before + prize.ore);
+});

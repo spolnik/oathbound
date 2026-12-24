@@ -11,7 +11,7 @@ import { startWorld, sight, navigation } from "../src/kingdom/world";
 import { home } from "../src/kingdom/realms";
 import { recordFieldPlan } from "../src/kingdom/countermarch";
 import { chooseClaim } from "../src/kingdom/counterclaim";
-import { earnBond } from "../src/kingdom/oaths";
+import { earnBond, swear, recordRematch } from "../src/kingdom/oaths";
 import { callKnight, orders } from "../src/kingdom/orders";
 import { banners, type House } from "../src/kingdom/economy";
 import { xpAtLevel, makeGear, weaponFor, weaponSlot } from "../src/game";
@@ -183,6 +183,16 @@ function scenario() {
       })),
     );
     s.goldsmith = { wins: 3, target: "vigil" };
+    const rematch = new URLSearchParams(location.search).get("rematch");
+    if (rematch === "lost" || rematch === "won") {
+      swear(w, 0, "road");
+      w.day++;
+      recordRematch(w, 0, s.team, w.sides[1].save.team, false);
+      if (rematch === "won") {
+        w.day += 4;
+        recordRematch(w, 0, s.team, w.sides[1].save.team, true);
+      }
+    }
     const mode = new URLSearchParams(location.search).get("hunt");
     if (mode === "trade" || mode === "refit") {
       const knight = s.team[1];

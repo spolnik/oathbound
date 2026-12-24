@@ -7,7 +7,7 @@ import {
   councilCall,
   validCalls,
 } from "../src/kingdom/orders";
-import { startWorld } from "../src/kingdom/world";
+import { startWorld, govern } from "../src/kingdom/world";
 import {
   banners,
   society,
@@ -156,3 +156,21 @@ test("The rival protects its next research payment, then picks a knight using on
   expect(society(w, 0).charge).toBe(30);
   expect(society(w, 0).calls).toBeUndefined();
 });
+
+for (const grand of [true, false])
+  for (const side of [0, 1] as const)
+    test(
+      "construction after barracks for seat " + side + " grand=" + grand,
+      () => {
+        const w = setup("elf", 0, grand),
+          p = w.sides[side];
+        p.built = [0, 2];
+        p.castleTier = 1;
+        p.upgrades = undefined;
+        p.save.gold = 5000;
+        p.wood = p.stone = 60;
+        govern(w, side);
+        expect(p.work?.id).toBe(grand ? 1 : 8);
+        expect(p.society!.calls).toBeUndefined();
+      },
+    );

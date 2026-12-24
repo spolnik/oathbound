@@ -117,3 +117,41 @@ for (const width of [390, 1366])
       animations: "disabled",
     });
   });
+
+for (const width of [390, 1366])
+  test("Read a grievance and its ending at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const outcome of ["lost", "won"]) {
+      await page.goto("/scripts/siege-review.html?vow=elf&rematch=" + outcome);
+      await page
+        .getByRole("button", { name: "Summon", exact: true })
+        .first()
+        .click();
+      await page
+        .getByRole("button", {
+          name: outcome === "lost" ? /A score to settle/ : /Reconciled/,
+        })
+        .click();
+      const panel = page.getByRole("dialog", { name: "Hall of Vows" });
+      const scene = panel.getByRole("region", { name: "Rival encounter" });
+      await expect(scene).toContainText("Day 19 · Defeat by");
+      await expect(scene).toContainText(
+        outcome === "lost" ? "earn 8 ore" : "Day 23 · Reconciled · +8 ore",
+      );
+      if (outcome === "won")
+        await expect(scene).toContainText("arrow strike the elm");
+      await expect(scene.locator("i")).toHaveCSS(
+        "background-image",
+        /knights\.webp/,
+      );
+      await scene.scrollIntoViewIfNeeded();
+      expect(
+        await panel.evaluate((n) => n.scrollWidth - n.clientWidth),
+      ).toBeLessThan(3);
+      await page.screenshot({
+        path: ".cache/duel-" + outcome + "-" + width + ".png",
+        animations: "disabled",
+      });
+      await panel.getByRole("button", { name: "Close petition" }).click();
+    }
+  });

@@ -491,6 +491,7 @@ export function Realm({
     crisis?: number;
     replay?: boolean;
     commission?: Commission;
+    rematch?: boolean;
     title: string;
   }>();
   const control = useAutoBattle();
@@ -707,7 +708,9 @@ export function Realm({
               </section>
             )}
             {p.society?.bond &&
-              (!p.society.bond.choice || p.society.bond.day === w.day) &&
+              (!p.society.bond.choice ||
+                p.society.bond.day === w.day ||
+                result.rematch) &&
               !pending &&
               w.winner === undefined && <OathCourt w={w} edit={edit} />}
             <Report fight={result.fight} />
@@ -1067,7 +1070,10 @@ export function Realm({
         finish={(fight) => {
           const next = structuredClone(w);
           const reward = finishBattle(next, fight);
+          const before = p.society?.bond?.rematch,
+            after = next.sides[0].society?.bond?.rematch;
           end({
+            rematch: !!after && (!before || before.settled !== after.settled),
             fight,
             reward,
             title: battleTitle(w, pending),

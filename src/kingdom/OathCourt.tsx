@@ -3,7 +3,14 @@ import { ScrollText, X, Swords, Castle } from "lucide-react";
 import { illustration, portrait } from "../art";
 import { names } from "../game";
 import { seals, scenes } from "./banners";
-import { consequences, swear, tales, type Path } from "./oaths";
+import {
+  consequences,
+  swear,
+  tales,
+  reckonings,
+  rematchOre,
+  type Path,
+} from "./oaths";
 import { supplies, type World } from "./world";
 import "./oathCourt.css";
 
@@ -18,6 +25,7 @@ export function OathCourt({ w, edit }: Props) {
     t = tales[h],
     c = consequences(h),
     choice = b.choice;
+  const duel = b.rematch;
   const connected = [...supplies(w, 0).linked].some(
     (i) => w.map[i].kind === t.hearth[2] && w.map[i].owner === 0,
   );
@@ -32,8 +40,14 @@ export function OathCourt({ w, edit }: Props) {
     <>
       <button className="oathInvite" onClick={() => ref.current?.showModal()}>
         <ScrollText size={17} />
-        {choice ? "Recall vow" : "Hear petition"} · {names[b.knight]} &amp;{" "}
-        {names[b.witness]}
+        {duel
+          ? duel.settled
+            ? "Reconciled"
+            : "A score to settle"
+          : choice
+            ? "Recall vow"
+            : "Hear petition"}{" "}
+        · {names[b.knight]} &amp; {names[b.witness]}
       </button>
       <dialog ref={ref} className="oathCourt" aria-label="Hall of Vows">
         <div
@@ -76,11 +90,42 @@ export function OathCourt({ w, edit }: Props) {
             </div>
           ))}
           {choice ? (
-            <div key="decision" className="oathDecision" role="status">
-              <b>{t[choice][0]}</b>
-              <p>“{t[choice][1]}”</p>
-              {c[choice]} · {active[choice]}
-            </div>
+            <>
+              <div key="decision" className="oathDecision" role="status">
+                <b>{t[choice][0]}</b>
+                <p>“{t[choice][1]}”</p>
+                {c[choice]} · {active[choice]}
+              </div>
+              {duel && (
+                <section className="oathRival" aria-label="Rival encounter">
+                  <i aria-hidden style={portrait(duel.captain)} />
+                  <div>
+                    <b>
+                      Day {duel.lost} · Defeat by {names[duel.captain]}
+                    </b>
+                    <p>
+                      {names[b.witness]} · “{reckonings[h][0]}”
+                    </p>
+                    {duel.settled ? (
+                      <>
+                        <b>
+                          Day {duel.settled} · Reconciled · +{rematchOre} ore
+                        </b>
+                        <p>
+                          {names[b.knight]} · “
+                          {reckonings[h][choice === "road" ? 1 : 2]}”
+                        </p>
+                      </>
+                    ) : (
+                      <span>
+                        Win a field battle against {names[duel.captain]} with
+                        both knights deployed to earn {rematchOre} ore.
+                      </span>
+                    )}
+                  </div>
+                </section>
+              )}
+            </>
           ) : (
             <>
               <p className="oathCaution">

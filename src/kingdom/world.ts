@@ -413,7 +413,14 @@ import {
   planCommission,
   type Commission,
 } from "./commission";
-import { earnBond, pledge, tales as oathTales, oathOrders } from "./oaths";
+import {
+  earnBond,
+  pledge,
+  tales as oathTales,
+  oathOrders,
+  recordRematch,
+  rematchOre,
+} from "./oaths";
 import { councilCall } from "./orders";
 import {
   welcomeRecruit,
@@ -2448,6 +2455,29 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const s = duel ? (fight.won ? 0 : 1) : q.attacker;
   const offset = duel && s === 1 ? 4 : 0;
   const reward = resolveBattle(w, fight, q);
+  if (q.type === "field" && w.grand) {
+    const teams = [fight.ids.slice(0, 4), fight.ids.slice(4, 8)];
+    for (const side of [0, 1] as const) {
+      const event = recordRematch(
+        w,
+        side,
+        teams[side],
+        teams[other(side)],
+        side === s,
+      );
+      if (!event) continue;
+      const b = w.sides[side].society!.bond!;
+      const pair = names[b.knight] + " and " + names[b.witness],
+        rival = names[b.rematch!.captain];
+      if (event === "settled") {
+        if (reward) reward.ore += rematchOre;
+        note(
+          w,
+          pair + " defeated " + rival + " together. +" + rematchOre + " ore.",
+        );
+      } else note(w, pair + " have a score to settle with " + rival + ".");
+    }
+  }
   if (fight.won || duel) {
     const e = society(w, s);
     if (
@@ -3128,7 +3158,12 @@ export function govern(
   for (const c of charters)
     if (!p.branches?.[c.id])
       specializeTown(w, s, c.id, c.paths[(w.chapter + c.id) % 2][0]);
-  const order = [0, 2, 8, 4, 3, 6, 1, 7, 5];
+  // Build the first hall while an order recruit can still earn a vow.
+  // Keep the existing priority for upgrades and Classic campaigns.
+  const order =
+    w.grand && !p.built.includes(1)
+      ? [0, 2, 1, 8, 4, 3, 6, 7, 5]
+      : [0, 2, 8, 4, 3, 6, 1, 7, 5];
   // Finish the core economy first. A ruler under pressure favors battlefield support.
   if (
     p.society?.tradition &&

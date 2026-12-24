@@ -476,11 +476,13 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Equipment and loot · Check how often players choose each hall and whether a weapon upgrade can compete with two ordinary rolls once everyone is armed. The western script chose just five focused orders in 610 attempts.
 - [x] Hall of Vows · Seven faction petitions, each with a personal response from a fellow knight and two permanent endings. After the first field or map victory with an order recruit and a companion, choose a two-knight field tactic or support an estate with a working road. Both crowns use the same rules. Verified all houses, both sides, save imports, five browser scenarios and 40 comparison wars after focused hunts (`a8c8432`).
 - [x] [Companion preview](docs/companion-vows.md) · After hunt forecasts (`df5647b`), Choose party previews the eligible pair, unclaimed petition or sworn field effect. Tested all seven houses and 390/1366 layouts. Measured 56 Normal Ironhold wars with both seats rotated.
-- [ ] Factions and companions · Check why the rival recruits from its hall in only 19 of 56 wars and swears only nine vows. Follow the sworn pair through later victories, disputes and rival encounters.
+- [x] [Earlier Hall of Vows](docs/companion-vows.md#earlier-recruitment) · After [companion previews](https://github.com/spolnik/oathbound/commit/ddff601), Grand rulers build their first hall after the barracks. In 56 rotated wars, rival recruitment rose from 19 to 46 and sworn vows from nine to 43. Checked the five other campaigns against the published build.
+- [x] [A score to settle](docs/companion-vows.md#a-score-to-settle) · Sworn companions remember who defeated them. Defeating that captain together unlocks one of 14 faction and oath endings and awards eight ore once. Verified both sides, save imports, real field combat and desktop and mobile-width layouts.
+- [ ] Factions and companions · Investigate why only nine of 41 pairs earned a rematch win. Check captain availability and whether the pair stayed together. Repeat the Blackwood, Emerald and Karth balance samples with more seeds.
 - [x] 3D valley light and water · After Hall of Vows (`ba1081e`), added six regional river palettes, shallow banks, crossing shadows and moving glints. Reuse idle shadows while refreshing on movement and terrain changes. On the Balanced court rehearsal at 1366×840, 36 idle frames averaged 141 → 87 WebGL draws and 2 → 1.25 depth clears per frame in Edge. See `e2e/valleyLight.spec.ts`. Checked all six capitals, paused zoom and 390/1366 startup.
 - [ ] Presentation and performance · Improve battlefield recognition and startup. Profile repeat visits, GPU load and long-session memory on physical devices.
 
-**Local playtest.** The first five milestones through valley lighting are live in [562ab85](https://github.com/spolnik/oathbound/commit/562ab85). Verify further work on 5181 before promoting to 5180.
+**Local playtest.** [ddff601](https://github.com/spolnik/oathbound/commit/ddff601) is live, including scout-guided stops, gear forecasts and companion previews. Verify further work on 5181 before promoting to 5180.
 
 ### Quality playtests
 

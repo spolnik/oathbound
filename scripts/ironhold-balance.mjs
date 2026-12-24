@@ -61,7 +61,7 @@ const {
 } = await load("crown");
 const { atBlockade, imported } = await load("relief");
 const { fortify, hidden, support } = await load("warfare");
-const { keepTier } = await load("town");
+const { keepTier, buildingLevel } = await load("buildingLevel");
 const { fastestInterception } = await load("interception");
 const { rallyOrder } = await load("rally");
 const original = Math.random;
@@ -629,6 +629,23 @@ function trial(seed, veteran, strategy) {
     resolve();
     return true;
   }
+  const reach = [{}, {}];
+  function observeOrders() {
+    for (const [side, lord] of [p, r].entries()) {
+      const e = lord.society,
+        t = reach[side];
+      if (!buildingLevel(lord, 1)) continue;
+      t.hall ??= w.day;
+      const signed = Object.values(e.calls ?? {});
+      if (!signed.length) {
+        t.peak = Math.max(t.peak ?? 0, e.charge);
+        continue;
+      }
+      t.recruit ??= w.day;
+      if (armies(lord).some((a) => a.team.some((id) => signed.includes(id))))
+        t.deployed ??= w.day;
+    }
+  }
   stats.drills = [0, 0];
   const initial = [...p.save.roster];
   if (diplomat) chooseRoad(w, "trail");
@@ -680,6 +697,7 @@ function trial(seed, veteran, strategy) {
       if (r.drillDay === day) stats.drills[1]++;
       resolve();
     }
+    if (traceOaths) observeOrders();
     record();
   }
   delete stats.previousSite;
@@ -687,11 +705,13 @@ function trial(seed, veteran, strategy) {
     ...stats,
     ...(traceOaths
       ? {
-          oaths: [p, r].map(({ society: e }) => ({
+          oaths: [p, r].map(({ society: e }, side) => ({
+            ...reach[side],
             house: e.house,
             called: Object.keys(e.calls ?? {}).length,
             earned: e.bond?.day,
             choice: e.bond?.choice,
+            rematch: e.bond?.rematch,
           })),
         }
       : {}),
