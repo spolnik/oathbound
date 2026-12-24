@@ -1,0 +1,282 @@
+import { names } from "../game";
+import { effects, type Effect } from "../status";
+import type { FieldOrder } from "../combat";
+import type { House } from "./economy";
+import type { Lord, World } from "./world";
+import type { Side } from "./realms";
+
+export type Path = "road" | "hearth";
+export type Bond = {
+  knight: number;
+  witness: number;
+  day: number;
+  choice?: Path;
+};
+type Tale = {
+  title: string;
+  plea: string;
+  reply: string;
+  road: [string, string, Effect];
+  hearth: [
+    string,
+    string,
+    "W" | "O" | "V" | "G" | "S" | "T",
+    "gold" | "wood" | "stone" | "ore" | "gems",
+    number,
+  ];
+};
+export const tales: Record<House, Tale> = {
+  human: {
+    title: "The last ferry",
+    plea: "The ferryman took an arrow for us. His children are still pulling the rope. Let me teach them to hold the crossing.",
+    reply:
+      "The enemy knows our colours now. If we leave our shields here, who gets the next boat across?",
+    road: [
+      "Escort the boats",
+      "We painted a white line on our shields. From the far bank, it looks like the first light of dawn.",
+      "guard",
+    ],
+    hearth: [
+      "Rebuild the landing",
+      "The children rang the new bell themselves. The first boat carried flour. The second carried their father home.",
+      "V",
+      "gold",
+      45,
+    ],
+  },
+  elf: {
+    title: "A path of pale leaves",
+    plea: "Someone has cut a white blaze into every elm. I recognised my sister’s knife. She meant us to follow.",
+    reply:
+      "I followed one of her trails before. It led to a winter camp with a hundred hungry people.",
+    road: [
+      "Follow the blazes",
+      "We found her bow hanging on the last elm. I can make the shot now, even when the path is dark.",
+      "focus",
+    ],
+    hearth: [
+      "Shelter the camp",
+      "We left the old trees standing. My sister taught the millers to split fallen wood along the frost lines.",
+      "W",
+      "wood",
+      2,
+    ],
+  },
+  dwarf: {
+    title: "Three knocks below",
+    plea: "When the tunnel fell, I heard three knocks under my boots. My father used to call us to supper that way.",
+    reply:
+      "We have enough iron for one set of braces. The miners want the shaft. The column needs its broken shields.",
+    road: [
+      "Reinforce the column",
+      "I hammered three dents into each shield. When they ring together I can almost hear him answer.",
+      "shield",
+    ],
+    hearth: [
+      "Open the shaft",
+      "The third man out was carrying a soup pot. The first thing he asked for was another spoon.",
+      "O",
+      "ore",
+      3,
+    ],
+  },
+  goblin: {
+    title: "The counterfeit sun",
+    plea: "That gold in the pay chest is brass. See the tiny sun? I used to stamp it for a living.",
+    reply:
+      "Then you know where the dies are. We could pay the miners honestly, or give the enemy a chest they will never forget.",
+    road: [
+      "Rig a decoy chest",
+      "The scouts still argue over who opened it. All I saw was the sun, followed by a very short fight.",
+      "crit",
+    ],
+    hearth: [
+      "Return the real wages",
+      "Every miner got a full purse. One of them slipped me a brass sun for luck.",
+      "G",
+      "gold",
+      55,
+    ],
+  },
+  hobgoblin: {
+    title: "The rider without a lance",
+    plea: "Our standard went down in the pass. A stable hand rode through the arrows and brought it back. The law says he stole it.",
+    reply:
+      "Then change the law. Give him a saddle or put him in charge of the remounts.",
+    road: [
+      "Give him the standard",
+      "He rides between us now. We hear the silk snap before the enemy sees our horses.",
+      "haste",
+    ],
+    hearth: [
+      "Give him the stables",
+      "He threw out the parade saddles. His sturdy little ponies can pull two stone carts up the pass.",
+      "S",
+      "stone",
+      2,
+    ],
+  },
+  undead: {
+    title: "The names in the well",
+    plea: "At dusk the dead call their names up the well. I promised to carry them until somebody answered.",
+    reply:
+      "I know one of those names. My brother died here. Does he still remember the way home?",
+    road: [
+      "Carry the names",
+      "We take turns reciting the list on watch. When one of us falters the voices carry on.",
+      "regen",
+    ],
+    hearth: [
+      "Lay them to rest",
+      "We cut each name into the village wall. Your brother’s is low enough for his daughter to reach.",
+      "V",
+      "gems",
+      6,
+    ],
+  },
+  elemental: {
+    title: "Lightning in a bottle",
+    plea: "The storm left a spark in my flask. It has been tapping against the glass in time with my pulse.",
+    reply:
+      "I hear a second beat. That is the signal from the watchtower. Its lamps went out three nights ago.",
+    road: [
+      "Bind the spark",
+      "We split the spark across our blades. Now when the air turns sharp, we both know when to strike.",
+      "might",
+    ],
+    hearth: [
+      "Light the tower",
+      "One by one the blue lamps came alive. In the morning the keeper brought us a handful of storm glass.",
+      "T",
+      "gems",
+      8,
+    ],
+  },
+};
+export const holdings = {
+  V: "village",
+  W: "sawmill",
+  O: "iron mine",
+  S: "quarry",
+  G: "gold mine",
+  T: "gem tower",
+};
+export function validBond(p: Lord, day: number) {
+  const e = p.society,
+    b = e?.bond;
+  return (
+    b === undefined ||
+    (!!b &&
+      Number.isSafeInteger(b.day) &&
+      b.day >= 1 &&
+      b.day <= day &&
+      Object.values(e?.calls ?? {}).includes(b.knight) &&
+      b.knight !== b.witness &&
+      [b.knight, b.witness].every(
+        (id) => Number.isSafeInteger(id) && p.save.roster.includes(id),
+      ) &&
+      (b.choice === undefined || b.choice === "road" || b.choice === "hearth"))
+  );
+}
+export function earnBond(w: World, s: Side, team: number[]) {
+  const p = w.sides[s],
+    e = p.society;
+  if (!w.grand || !e?.calls || e.bond || w.winner !== undefined) return;
+  const signed = Object.values(e.calls);
+  const knight = team.find(
+    (id) => signed.includes(id) && p.save.roster.includes(id),
+  );
+  const witness = team.find(
+    (id) => id !== knight && p.save.roster.includes(id),
+  );
+  if (knight === undefined || witness === undefined) return;
+  e.bond = { knight, witness, day: w.day };
+  return e.bond;
+}
+export function swear(w: World, s: Side, path: Path) {
+  const e = w.sides[s].society,
+    b = e?.bond;
+  if (
+    !e ||
+    !b ||
+    b.choice ||
+    w.pending ||
+    w.winner !== undefined ||
+    !w.grand ||
+    (path !== "road" && path !== "hearth")
+  )
+    return false;
+  b.choice = path;
+  const story = tales[e.house];
+  w.log.unshift(
+    "Day " +
+      w.day +
+      " · " +
+      names[b.knight] +
+      " and " +
+      names[b.witness] +
+      " · " +
+      story[path][0],
+  );
+  w.log.length = Math.min(60, w.log.length);
+  return true;
+}
+export function pledge(w: World, s: Side, linked: Set<number>) {
+  const p = w.sides[s],
+    e = p.society,
+    b = e?.bond;
+  if (!e || !b || b.choice) return;
+  const [, , site] = tales[e.house].hearth;
+  const local = [...linked].some(
+    (i) => w.map[i].owner === s && w.map[i].kind === site,
+  );
+  const together =
+    p.save.team.includes(b.knight) && p.save.team.includes(b.witness);
+  return swear(
+    w,
+    s,
+    local && (!together || e.tradition?.path === "civic") ? "hearth" : "road",
+  );
+}
+export function oathOrders(
+  p: Lord,
+  team: number[],
+  friendly: boolean,
+): FieldOrder[] {
+  const e = p.society,
+    b = e?.bond;
+  if (
+    !e ||
+    b?.choice !== "road" ||
+    !team.includes(b.knight) ||
+    !team.includes(b.witness)
+  )
+    return [];
+  const [label, , effect] = tales[e.house].road;
+  return [b.knight, b.witness].map((unit) => ({
+    unit,
+    friendly,
+    label: label + " · " + names[unit],
+    effects: [effect],
+    turns: 2,
+  }));
+}
+export function consequences(h: House) {
+  const { road, hearth } = tales[h];
+  const [title, detail] = effects[road[2]];
+  return {
+    road:
+      title +
+      " for both knights for 2 turns when deployed together. " +
+      detail +
+      ".",
+    hearth:
+      "+" +
+      hearth[4] +
+      " " +
+      hearth[3] +
+      " per dawn while a " +
+      holdings[hearth[2]] +
+      " is connected to your capital.",
+  };
+}

@@ -8,6 +8,7 @@ import { scenes, seals } from "./banners";
 import { callPlan, callKnight, hallTiers, type HallTier } from "./orders";
 import { tiers } from "./town";
 import type { World } from "./world";
+import { OathCourt } from "./OathCourt";
 import "./orders.css";
 
 export function OrderHall({
@@ -70,6 +71,7 @@ export function OrderHall({
         </span>
         <ChevronRight size={14} />
       </button>
+      <OathCourt w={w} edit={edit} />
       <dialog aria-label="Faction order" ref={ref} className="orderBook">
         <div
           className="orderCrest"
@@ -171,6 +173,13 @@ export function OrderHall({
             unowned knights. Regular summon guarantees stay the same.
           </p>
           <p>{school.source}</p>
+          {w.grand && !w.sides[0].society?.bond && (
+            <p>
+              Win a field battle or a map encounter with an order recruit and a
+              companion to unlock their petition. The first eligible pair earns
+              the campaign’s only vow. Replays do not count.
+            </p>
+          )}
         </footer>
       </dialog>
     </>

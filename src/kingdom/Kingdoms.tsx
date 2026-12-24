@@ -169,6 +169,7 @@ import { FieldOrders } from "./FieldOrders";
 import { hidden } from "./warfare";
 import { WonderClock } from "./WonderPanel";
 import { classicWar, wonderOf } from "./wonders";
+import { OathCourt } from "./OathCourt";
 import { OrderHall } from "./OrderHall";
 import { RealmCouncil } from "./RealmCouncil";
 import { houses, readSociety } from "./economy";
@@ -690,6 +691,10 @@ export function Realm({
                 />
               </section>
             )}
+            {p.society?.bond &&
+              (!p.society.bond.choice || p.society.bond.day === w.day) &&
+              !pending &&
+              w.winner === undefined && <OathCourt w={w} edit={edit} />}
             <Report fight={result.fight} />
             {pending?.breach && (
               <p className="risk">

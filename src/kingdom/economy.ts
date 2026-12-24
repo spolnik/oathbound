@@ -106,6 +106,7 @@ export type Society = {
   tradition?: Tradition;
   district?: Path;
   calls?: Partial<Record<1 | 2 | 3, number>>;
+  bond?: import("./oaths").Bond;
   powerDay?: number;
   until?: number;
 };

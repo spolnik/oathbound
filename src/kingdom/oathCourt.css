@@ -1,0 +1,231 @@
+.oathInvite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  margin: 6px auto;
+  border: 1px solid #d5af6c88;
+  background: linear-gradient(105deg, #51362a, #241725);
+  border-radius: 4px;
+  color: #ffdea4;
+  font-weight: 600;
+  font-size: 13px;
+}
+.oathCourt {
+  width: min(710px, 95vw);
+  max-height: 92dvh;
+  background: #090e15;
+  color: #ede0c7;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #c69c58;
+  border-radius: 6px;
+  box-shadow: 0 12px 100px #000;
+  scrollbar-color: #b78a58 #0a1018;
+  text-align: left;
+}
+.oathCourt::backdrop {
+  background: #010710d9;
+  backdrop-filter: blur(6px);
+}
+.oathScene {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  height: clamp(170px, 33dvh, 310px);
+  background-size: cover;
+  background-position: center;
+}
+.oathPair {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  z-index: -1;
+  gap: 0;
+}
+.oathPair > div {
+  height: 100%;
+  width: min(52%, 310px);
+  background-repeat: no-repeat;
+  background-size: 400% auto;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 22%,
+    #000 78%,
+    transparent
+  );
+}
+.oathFrame {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 72px 12px 14px;
+  text-align: center;
+  background: linear-gradient(transparent, #090e15 95%);
+}
+.oathFrame small,
+.oathPaths b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #edc47a;
+}
+.oathFrame small {
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: bold;
+}
+.oathFrame h2 {
+  color: #fff2d6;
+  font-size: clamp(22px, 4vw, 36px);
+  line-height: 1.05;
+  margin: 6px 0 0;
+  text-shadow: 0 3px 8px #000;
+}
+.oathExit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 1px solid #ecc78280;
+  border-radius: 50%;
+  background: #090e15cf;
+  color: #ffdd9e;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+.oathWords {
+  padding: 0 clamp(14px, 4vw, 36px) 22px;
+}
+.oathLine {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  align-items: flex-start;
+  border-top: 1px solid #a48a643d;
+}
+.oathLine i {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid #bc925c;
+  border-radius: 50%;
+  background-image: url(/knights.webp);
+  background-size: 400%;
+}
+.oathLine b,
+.oathDecision b {
+  color: #eac484;
+  font:
+    600 16px Georgia,
+    serif;
+}
+.oathWords p {
+  font:
+    16px/1.35 Georgia,
+    serif;
+  margin: 3px 0 0;
+  color: #e8e1d7;
+}
+.oathWords .oathCaution {
+  font:
+    13px/1.4 Inter,
+    sans-serif;
+  color: #d4be9e;
+  text-align: center;
+  margin: 4px auto 10px;
+}
+.oathPaths {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.oathCourt .oathPaths button {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  height: auto;
+}
+.oathPaths button,
+.oathDecision {
+  background: linear-gradient(145deg, #28353c, #111b23);
+  border: 1px solid #91bdc14d;
+  border-radius: 5px;
+  padding: 14px;
+  text-align: left;
+  color: #cdd5d9;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.oathPaths button + button {
+  background: linear-gradient(145deg, #403020, #1e1915);
+  border-color: #ad926965;
+}
+.oathPaths button:hover,
+.oathPaths button:focus-visible {
+  border-color: #ffd390;
+}
+.oathPaths b {
+  justify-content: flex-start;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.oathPaths em {
+  display: block;
+  color: #ffdda0;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.oathDecision p {
+  font-style: italic;
+  margin: 6px 0 10px;
+}
+@media (max-width: 550px) {
+  .oathPaths {
+    grid-template-columns: 1fr;
+  }
+  .oathWords p {
+    font-size: 15px;
+  }
+  .oathPaths button {
+    padding: 10px;
+  }
+  .oathLine {
+    padding: 9px 0;
+  }
+  .oathLine i {
+    width: 32px;
+    height: 32px;
+  }
+  .oathScene {
+    height: 185px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oathCourt[open] .oathPair > div {
+    animation: oathArrive 1.2s ease-out both;
+  }
+  .oathCourt[open] .oathPair > div + div {
+    --start: 15px;
+  }
+  .oathCourt[open] .oathDecision {
+    animation: oathArrive 0.5s ease-out both;
+  }
+}
+@keyframes oathArrive {
+  from {
+    transform: translateX(var(--start, -15px));
+    opacity: 0.15;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

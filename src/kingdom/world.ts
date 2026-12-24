@@ -407,6 +407,7 @@ import {
 } from "./strategy";
 import { inscribe, stamp } from "./treasure";
 import { validCommission, perfectCuts, type Commission } from "./commission";
+import { earnBond, pledge, tales as oathTales, oathOrders } from "./oaths";
 import { councilCall } from "./orders";
 import {
   welcomeRecruit,
@@ -1284,6 +1285,10 @@ export function daily(w: World, s: Side) {
       12 * count("T") + 4 * local("T") + (hasBranch(p, "Jewellers") ? 20 : 0),
     xp: c.xp + buildingLevel(p, 2) * yields.xp,
   };
+  if (p.society?.bond?.choice === "hearth") {
+    const [, , site, goods, n] = oathTales[p.society.house].hearth;
+    if (count(site) > 0) income[goods] += n;
+  }
   if (p.society?.district === "civic") {
     const c = academies[p.society.house].civic;
     income[c.goods] += c.amount * (buildingLevel(p, academyId) + count(c.site));
@@ -1867,6 +1872,8 @@ export function battleOrders(w: World, challenge: Challenge): Orders {
         (duel || attacker === 0 || type === "gate")
           ? commandOrders(w, ally === 0)
           : []),
+        ...oathOrders(company, save.team, true),
+        ...(duel ? oathOrders(w.sides[1], lineup, false) : []),
         ...seasonOrders(w, ally, duel ? 1 : undefined),
         ...crisisOrders(w, ally, true),
         ...(duel ? crisisOrders(w, 1, false) : []),
@@ -2437,6 +2444,16 @@ export function settle(w: World, fight: LiveBattle): Spoils | undefined {
   const reward = resolveBattle(w, fight, q);
   if (fight.won || duel) {
     const e = society(w, s);
+    if (
+      !q.replay &&
+      !q.crisis &&
+      !q.trial &&
+      (q.type === "field" || q.type === "neutral")
+    ) {
+      const bond = earnBond(w, s, fight.ids.slice(offset, offset + 4));
+      if (bond)
+        note(w, leader(w, s) + " earned a hearing at the Hall of Vows.");
+    }
     if (e.house === "goblin") e.charge += 3;
     if (e.house === "hobgoblin") e.charge += 2;
     if (e.house === "undead")
@@ -3145,6 +3162,8 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     save.gold >= laborCost(w, s) + 300
   )
     hireBuilders(w, s);
+  if (p.society?.bond && !p.society.bond.choice)
+    pledge(w, s, supplies(w, s).linked);
   const hired = s === 1 && rivalContracts(w);
   const draw = save.shards >= 100;
   if (draw) {

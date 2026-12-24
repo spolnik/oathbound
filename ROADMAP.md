@@ -472,8 +472,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Campaign pacing · Contest early conquests, coronations and wonder races. Investigate repeated expedition losses and the day 25 raid.
 - [x] [Focused hunts](docs/treasures.md#focused-hunts) · Trade a second AP for a compatible marked weapon or perfect cuts. Tested the ordinary and focused routes, archive and defeat. Follows the builders’ guild (`32a2d89`).
 - [ ] Equipment and loot · Review demand for each mark and the trade against a second independent boss roll.
-- [ ] Faction identity · Extend exclusive recruitment and distinct military decisions for both crowns.
-- [ ] Companions · Extend the cast beyond Rowan, Gareth and Elara with lasting choices, relationships and council scenes.
+- [x] Hall of Vows · Seven faction petitions, each with a personal response from a fellow knight and two permanent endings. After the first field or map victory with an order recruit and a companion, choose a two-knight field tactic or support an estate with a working road. Both crowns use the same rules. Verified all houses, both sides, save imports, five browser scenarios and 40 comparison wars after focused hunts (`a8c8432`).
+- [ ] Factions and companions · Follow the sworn pair through later victories, disputes and rival encounters. Measure how frequently each faction completes its pledge.
 - [ ] Presentation and performance · Improve battlefield recognition, regional scenery and startup. Profile repeat visits, GPU load and memory on available devices.
 
 **Local playtest.** Verify on 5181 and promote tested milestones to 5180. Production stays on the previous release.

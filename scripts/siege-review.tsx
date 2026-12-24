@@ -11,7 +11,10 @@ import { startWorld, sight, navigation } from "../src/kingdom/world";
 import { home } from "../src/kingdom/realms";
 import { recordFieldPlan } from "../src/kingdom/countermarch";
 import { chooseClaim } from "../src/kingdom/counterclaim";
-import { xpAtLevel } from "../src/game";
+import { earnBond } from "../src/kingdom/oaths";
+import { callKnight, orders } from "../src/kingdom/orders";
+import { banners, type House } from "../src/kingdom/economy";
+import { xpAtLevel, makeGear, weaponFor } from "../src/game";
 import { injure } from "../src/kingdom/injuries";
 import { recordRetreat } from "../src/kingdom/rally";
 
@@ -153,6 +156,34 @@ function recovery(standing: boolean) {
 }
 
 function scenario() {
+  const house = new URLSearchParams(location.search).get("vow") as House;
+  if (banners.includes(house)) {
+    const w = startWorld(0, false, false, house, "River", 2, true);
+    const p = w.sides[0],
+      s = p.save;
+    w.day = 18;
+    w.seenScenes = [0, 1];
+    p.castleTier = 3;
+    p.built = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    p.upgrades = { 1: 3 };
+    p.society!.charge = 24;
+    const id = callKnight(w, 0, 3, orders[house].company[2][1])!;
+    s.team[3] = id;
+    earnBond(w, 0, s.team);
+    p.firstClears = w.map.flatMap((v, i) =>
+      v.kind === "D" || v.kind === "F" ? [i] : [],
+    );
+    s.xp.fill(2900);
+    s.gear = s.team.flatMap((owner) =>
+      [2, 2, 1, 1, 3, 3, 1].map((set, slot) => ({
+        ...makeGear(slot, set, 6, 5, weaponFor(owner)),
+        owner,
+        plus: 16,
+      })),
+    );
+    s.goldsmith = { wins: 3, target: "vigil" };
+    return w;
+  }
   const drill = new URLSearchParams(location.search).get("recovery");
   if (drill !== null) return recovery(drill === "keep");
   const field = new URLSearchParams(location.search).get("counter");
