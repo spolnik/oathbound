@@ -474,7 +474,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [ ] Equipment and loot · Review demand for each mark and the trade against a second independent boss roll.
 - [x] Hall of Vows · Seven faction petitions, each with a personal response from a fellow knight and two permanent endings. After the first field or map victory with an order recruit and a companion, choose a two-knight field tactic or support an estate with a working road. Both crowns use the same rules. Verified all houses, both sides, save imports, five browser scenarios and 40 comparison wars after focused hunts (`a8c8432`).
 - [ ] Factions and companions · Follow the sworn pair through later victories, disputes and rival encounters. Measure how frequently each faction completes its pledge.
-- [ ] Presentation and performance · Improve battlefield recognition, regional scenery and startup. Profile repeat visits, GPU load and memory on available devices.
+- [x] 3D valley light and water · After Hall of Vows (`ba1081e`), added six regional river palettes, shallow banks, crossing shadows and moving glints. Reuse idle shadows while refreshing on movement and terrain changes. On the Balanced court rehearsal at 1366×840, 36 idle frames averaged 141 → 87 WebGL draws and 2 → 1.25 depth clears per frame in Edge. See `e2e/valleyLight.spec.ts`. Checked all six capitals, paused zoom and 390/1366 startup.
+- [ ] Presentation and performance · Improve battlefield recognition and startup. Profile repeat visits, GPU load and long-session memory on physical devices.
 
 **Local playtest.** Verify on 5181 and promote tested milestones to 5180. Production stays on the previous release.
 

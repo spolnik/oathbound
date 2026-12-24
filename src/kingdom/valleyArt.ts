@@ -27,6 +27,7 @@ import {
   joinEdge,
   mistField,
   veilShader,
+  riverPalette,
   riverShader,
   outerSea,
 } from "./valleyCoast";
@@ -823,7 +824,21 @@ function hills(
     for (let i = 0; i < points.count; i++) {
       const x = west + width / 2 + points.getX(i),
         z = north + depth / 2 - points.getY(i);
-      points.setZ(i, v.river(x, z));
+      const surface = v.river(x, z);
+      points.setZ(i, surface);
+      // UVs are unused by this world-space shader. Store bank height and
+      // occlusion beneath the crossing in the existing vertex stream.
+      let shade = 0;
+      for (const row of b.crossings)
+        shade = Math.max(
+          shade,
+          1 - smooth(clamp((Math.abs(z - row - 0.13) - 0.24) / 0.54)),
+        );
+      stream.attributes.uv.setXY(
+        i,
+        clamp(1 + (v.height(x, z) - surface + 0.035) / 0.345, 0, 1.42),
+        shade,
+      );
       clarity[i] = v.light(x, z);
       for (const row of b.crossings)
         foam[i] = Math.max(
@@ -836,19 +851,24 @@ function hills(
     const water = new T.Mesh(
       stream,
       new T.ShaderMaterial({
-        uniforms: { time: { value: 0 }, grain: { value: grain } },
+        uniforms: {
+          ...riverPalette(b.chapter),
+          time: { value: 0 },
+          grain: { value: grain },
+        },
         vertexShader: `
+       varying vec2 bankLight;
        varying vec3 p;attribute float foam;varying float falls;attribute float clarity;varying float sight;
-       void main(){sight=clarity;falls=foam;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+       void main(){bankLight=uv;sight=clarity;falls=foam;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: `
        ${veilShader}
        uniform float time,night;
        uniform sampler2D grain;
-       varying float falls,sight;
+       varying float falls,sight;varying vec2 bankLight;
        varying vec3 p;
        ${riverShader}
        void main(){
-       vec3 c=riverColour(falls,sight);
+       vec3 c=riverColour(falls,sight,bankLight.x)*(1.-.56*bankLight.y*sight);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
        }`,

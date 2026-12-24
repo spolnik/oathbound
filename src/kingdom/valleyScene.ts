@@ -138,6 +138,11 @@ export function valleyScene(
   );
   canvas.dataset.shadows = String(sun.castShadow ? size : 0);
   sun.shadow.mapSize.set(size, size);
+  // Reuse the depth texture while only the foliage, carts and riders idle.
+  // This is local to this sun. The shared renderer stays fully automatic.
+  sun.shadow.autoUpdate = false;
+  const shadowInterval = level === "Cinematic" ? 64 : 125;
+  let lastShadow = -Infinity;
   sun.shadow.radius = level === "Cinematic" ? 3.8 : 2.1;
   sun.shadow.normalBias = 0.011;
   sun.shadow.bias = -0.00032;
@@ -661,7 +666,15 @@ export function valleyScene(
       );
       sun.target.position.set(x, 0, z);
     }
-    if (remaining <= 12 && ground.pending()) ground.refine(x, z);
+    const refining = remaining <= 12 && ground.pending() > 0;
+    if (refining) ground.refine(x, z);
+    if (
+      sun.castShadow &&
+      (changed || refining || now - lastShadow >= shadowInterval)
+    ) {
+      sun.shadow.needsUpdate = true;
+      lastShadow = now;
+    }
     if (changed) {
       showLandmarks(camera, sun);
       ground.project(camera, sun);

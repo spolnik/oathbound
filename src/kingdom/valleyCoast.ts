@@ -50,21 +50,43 @@ export const veilShader = `
     return mix(vec3(.002,.006,.014),vec3(.043,.079,.114),haze*haze);
  }
 `;
+// Shared by estuary and inland tiles, in the same colour space.
+export function riverPalette(chapter: number) {
+  const [deep, shallows] = [
+    [0x114258, 0x55ad9e],
+    [0x142f42, 0x5e9483],
+    [0x1b4b73, 0x8bcfdb],
+    [0x0b4352, 0x4bd0ae],
+    [0x1f404c, 0x849f88],
+    [0x362a38, 0xb46a47],
+  ][chapter] ?? [0x114258, 0x55ad9e];
+  return {
+    currentDeep: { value: new T.Color(deep) },
+    currentBank: { value: new T.Color(shallows) },
+  };
+}
 export const riverShader = `
+       uniform vec3 currentDeep,currentBank;
        float ripple(vec2 uv){
         return texture2D(grain,uv).r;
        }
-       vec3 riverColour(float rapids,float clarity){
+       vec3 riverColour(float rapids,float clarity,float shallows){
        vec2 flow=p.xz*vec2(.047,.079)-vec2(.003,.051)*time;
        float eddy=sin(4.5*p.x+sin(p.z*3.1+time*.86))*.003;
        float r=ripple(flow+eddy);
        float foam=ripple(flow*2.7+vec2(.01*r,time*.033));
        float wave=sin(p.z*11.+p.x*1.5+5.*r-time*4.);
        float n=.70*r+.3*foam+.033*wave;
-       float sun=smoothstep(.839,.98,n);
-       vec3 c=mix(vec3(.008,.064,.092),vec3(.036,.246,.254),smoothstep(.51,.91,n));
-       c+=vec3(.54,.65,.58)*sun;
+       // Cross ripples break highlights into short bands. Fade fine detail
+       // as the camera rises and keep the bank fixed to the submerged ground.
+       float detail=1.-smoothstep(15.,36.,distance(cameraPosition,p));
+       float bank=smoothstep(.04,.91,shallows+.17*(r-.5));
        float streak=ripple(vec2(p.x*.095,p.z*.014-time*.07));
+       float glint=sin(p.z*19.+p.x*4.4+foam*11.+streak*9.-time*2.6);
+       float sun=smoothstep(.817,.966,n+.074*glint)*detail;
+       vec3 c=mix(currentDeep,currentBank,.02+.45*bank+.34*smoothstep(.51,.91,n));
+       float lace=smoothstep(.68,.92,foam+.081*wave+.046*glint)*smoothstep(.62,1.,bank);
+       c+=vec3(.56,.63,.54)*sun+vec3(.29,.38,.35)*lace;
        float plume=clamp((foam-.52)*2.1+(streak-.7)*2.+.14*wave,0.,1.);
        c=mix(c,vec3(.70,.83,.80),rapids*(.25+.71*plume));
        c=mix(c,c*vec3(.29,.46,.74)+vec3(.26,.41,.62)*sun,night);
@@ -209,6 +231,7 @@ function breakers(
       grain: { value: grain },
       time,
       night: { value: night },
+      ...riverPalette(v.b.chapter),
       deep: { value: new T.Color(deep) },
       shoal: { value: new T.Color(shoal) },
       rock: { value: new T.Color(rock) },
@@ -268,7 +291,7 @@ function breakers(
       col+=ember*froth*foam*(1.-smoothstep(0.,.11,tide))*.48;
       col=mix(col,deep+vec3(.046,.065,.09)*(1.-night),farMist*.72);
       if(visibility<1.)col=mix(mistBank(grain,q,time),col,smoothstep(.0,.98,visibility));
-      if(estuary>.001)col=mix(col,riverColour(0.,coast.y),estuary);
+      if(estuary>.001)col=mix(col,riverColour(0.,coast.y,0.),estuary);
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`,
