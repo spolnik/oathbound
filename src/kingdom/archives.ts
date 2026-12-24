@@ -249,6 +249,13 @@ export async function readBookmark(text: string): Promise<Bookmark> {
               p.hurt[+key] <= w.day ||
               p.hurt[+key] > w.day + 4,
           ))) ||
+      (p.builders !== undefined &&
+        (!p.builders ||
+          !w.grand ||
+          !Number.isSafeInteger(p.builders.week) ||
+          p.builders.week < 1 ||
+          p.builders.week > Math.ceil(w.day / 7) ||
+          ![1, 2].includes(p.builders.used))) ||
       (p.recalledWeek !== undefined &&
         (!Number.isInteger(p.recalledWeek) ||
           p.recalledWeek < 1 ||

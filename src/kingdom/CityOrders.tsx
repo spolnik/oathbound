@@ -27,7 +27,13 @@ import { academyId } from "./academy";
 import { repairHint } from "./capitalRepairs";
 import { capitalPlots, keepPlot } from "./capital";
 import { cityOrder, type CityPlan, type PlanChange } from "./cityPlan";
-import { build, hireBuilders, laborCost, type World } from "./world";
+import {
+  build,
+  guildCrews,
+  hireBuilders,
+  laborCost,
+  type World,
+} from "./world";
 import { buildingBenefit, canBuild, keepId, tiers, tierNames } from "./town";
 import { WorkshopBook, WorkshopButton } from "./Workshop";
 import "./cityOrders.css";
@@ -89,6 +95,38 @@ export function CityPins({ w, plan, change }: Planning) {
         );
       })}
     </>
+  );
+}
+
+export function BuilderGuild({ w }: { w: World }) {
+  const crews = guildCrews(w, 0);
+  if (!crews) return null;
+  return (
+    <section className="builderGuild" aria-label="Builders’ guild">
+      <div>
+        <Hammer size={15} />
+        <strong>
+          {crews.left} {crews.left === 1 ? "crew" : "crews"} available
+        </strong>
+        <span>Renew day {crews.refresh}</span>
+      </div>
+      <div>
+        <span data-live={crews.timber}>
+          <TreePine size={14} /> Sawmill {crews.timber ? "✓" : "–"}
+        </span>
+        <span data-live={crews.stone}>
+          <Mountain size={14} /> Quarry {crews.stone ? "✓" : "–"}
+        </span>
+      </div>
+      <p>
+        {crews.total === 2
+          ? "Both roads open · Two rush orders per week."
+          : crews.used >= 2
+            ? "Both crews have worked this week."
+            : "Link both sites to the capital for a second rush order."}{" "}
+        Tier III unlocks daily hiring.
+      </p>
+    </section>
   );
 }
 
@@ -190,6 +228,7 @@ export function CityOrders({
           onBuild={() => change({ id, close: true })}
         />
       )}
+      {!keep && (lot.active || (!work && allowed)) && <BuilderGuild w={w} />}
       {lot.active && work ? (
         <div className="cityWork" role="status">
           <b>

@@ -242,7 +242,7 @@ import { Atlas, type Journey } from "./Atlas";
 import { DistrictChoice } from "./DistrictChoice";
 import { CastleView } from "./CastleView";
 import { WorkshopBook } from "./Workshop";
-import { CityOrders } from "./CityOrders";
+import { CityOrders, BuilderGuild } from "./CityOrders";
 import type { CityPlan } from "./cityPlan";
 import "./kingdom.css";
 import { halls, spoils } from "../modes";
@@ -2624,16 +2624,18 @@ function Destination({
           }}
         />
       )}
-      {capital && w.mandate && !w.reign?.trials.includes("foot") && (
-        <p className="beaconReport">
-          <Castle size={15} />{" "}
-          {w.sides[1].recalledWeek === week(w)
-            ? "The western beacon has sounded. No further recalls until day " +
-              (week(w) * 7 + 1) +
-              "."
-            : "Once a week, the beacon can bring a support company home if scouts spot a siege force nearby. Conceal your approach or draw the company back early."}
-        </p>
-      )}
+      {capital &&
+        (w.grand || w.mandate) &&
+        !w.reign?.trials.includes("foot") && (
+          <p className="beaconReport">
+            <Castle size={15} />{" "}
+            {w.sides[1].recalledWeek === week(w)
+              ? "The rival beacon has sounded. No further recalls until day " +
+                (week(w) * 7 + 1) +
+                "."
+              : "Once a week, the beacon can bring a support company home if scouts spot a siege force nearby. Conceal your approach or draw the company back early."}
+          </p>
+        )}
       {visible && income && (v.repairsUntil ?? 0) > w.day && (
         <p>Repairs until day {v.repairsUntil} · Production continues.</p>
       )}
@@ -2736,6 +2738,12 @@ function Destination({
       )}
       {p.contract?.stage === "map" && p.contract.target === selected && (
         <p>Buried reliquary · Reach this site for the Moonshard.</p>
+      )}
+      {w.grand && keepTier(p) < 3 && (v.kind === "W" || v.kind === "S") && (
+        <p>
+          Builders’ guild · Link a sawmill and a quarry to the capital for a
+          second rush order each week.
+        </p>
       )}
       {w.grand && (castleTown(w.chapter, selected) || v.kind === "O") && (
         <p className="reliefHint">
@@ -3299,7 +3307,8 @@ function Town({
     castle = project(p, keepId),
     plan = keepPlan(p),
     count = finishedAtTier(p);
-  const upgrading = p.work?.id === keepId ? p.work : undefined;
+  const upgrading = p.work?.id === keepId ? p.work : undefined,
+    rushCost = laborCost(w, 0);
   return (
     <section className="royalTown">
       <div
@@ -3463,14 +3472,15 @@ function Town({
           </span>
         ))}
       </div>
-      {laborCost(w, 0) > 0 && (
+      <BuilderGuild w={w} />
+      {rushCost > 0 && (
         <button
           className="secondary"
-          disabled={p.save.gold < laborCost(w, 0)}
+          disabled={p.save.gold < rushCost}
           onClick={() => edit((next) => hireBuilders(next, 0))}
         >
           <Hammer size={15} />
-          Hire builders · Finish tomorrow for {laborCost(w, 0)} gold
+          Hire builders · Finish tomorrow for {rushCost} gold
         </button>
       )}
       <div className="builderBar">
@@ -3915,7 +3925,9 @@ function Journal({
           : "Finish all nine buildings at tier I to reinforce your keep in five days. Upgrade all nine to tier II to build a stone citadel in seven days."}{" "}
         Buildings keep their current bonuses until the upgrade finishes at dawn.
         For ordinary buildings you can hire extra builders at 65 gold per day
-        saved to finish tomorrow.
+        saved to finish tomorrow.{" "}
+        {w.grand &&
+          "One crew is available each week. Connect a sawmill and a quarry for a second. At tier III you can hire daily."}
       </p>
       <h2>Campaign honours</h2>
       <p>

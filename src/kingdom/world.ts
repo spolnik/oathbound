@@ -317,6 +317,7 @@ export type Lord = {
   drillDay?: number;
   drilledCompany?: number;
   recalledWeek?: number;
+  builders?: { week: number; used: number };
   retreats?: Partial<Record<number, Retreat>>;
   fieldLosses?: Partial<Record<number, Retreat["lost"]>>;
   nextRally?: number;
@@ -1301,9 +1302,40 @@ export function build(w: World, s: Side, id: number) {
 }
 // Extra labor only shortens ordinary building projects. Keep upgrades still
 // take five and seven days, and no work finishes before the following dawn.
+// One guild crew answers at the capital each week. A pair of
+// connected timber and stone suppliers can put a second crew to work.
+function weeklyLabor(w: World, s: Side) {
+  return w.grand && keepTier(w.sides[s]) < 3;
+}
+export function guildCrews(w: World, s: Side) {
+  if (!weeklyLabor(w, s)) return;
+  const p = w.sides[s];
+  const used = p.builders?.week === week(w) ? p.builders.used : 0;
+  let timber = false,
+    stone = false;
+  for (const at of supplies(w, s).linked) {
+    const v = w.map[at];
+    if (v.owner !== s) continue;
+    if (v.kind === "W") timber = true;
+    if (v.kind === "S") stone = true;
+    if (timber && stone) break;
+  }
+  const total = timber && stone ? 2 : 1;
+  return {
+    timber,
+    stone,
+    total,
+    used,
+    left: Math.max(0, total - used),
+    refresh: week(w) * 7 + 1,
+  };
+}
 export function laborCost(w: World, s: Side) {
   const work = w.sides[s].work;
-  return !work || work.id === keepId
+  return !work ||
+    work.id === keepId ||
+    work.ready <= w.day + 1 ||
+    guildCrews(w, s)?.left === 0
     ? 0
     : Math.max(0, work.ready - w.day - 1) * 65;
 }
@@ -1319,6 +1351,11 @@ export function hireBuilders(w: World, s: Side) {
   )
     return false;
   p.save.gold -= cost;
+  if (weeklyLabor(w, s))
+    p.builders = {
+      week: week(w),
+      used: (p.builders?.week === week(w) ? p.builders.used : 0) + 1,
+    };
   p.work.ready = w.day + 1;
   return true;
 }
@@ -3063,7 +3100,16 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     }
     build(w, s, nextBuild);
   }
-  if (save.gold >= laborCost(w, s) + 300) hireBuilders(w, s);
+  if (
+    p.work &&
+    (!weeklyLabor(w, s) ||
+      p.work.ready - w.day >= 3 ||
+      w.day % 7 === 0 ||
+      p.work.id === 0 ||
+      p.work.id === 5) &&
+    save.gold >= laborCost(w, s) + 300
+  )
+    hireBuilders(w, s);
   const hired = s === 1 && rivalContracts(w);
   const draw = save.shards >= 100;
   if (draw) {
@@ -3854,11 +3900,21 @@ export function endDay(w: World, trace?: number[]) {
     /* synchronous simulation */
   }
 }
-// The western crown can divert one support company to protect its gates.
+// The rival can divert one support company to protect its gates.
 // The signal is public. Enemy positions must be spotted before it can fire.
 export function rallyWest(w: World) {
+  // A siege feint should not pull a company off the winning objective.
   if (
-    !w.mandate ||
+    !w.mandate &&
+    (!w.grand ||
+      w.wonder ||
+      w.road?.ceremony ||
+      w.cinder?.rally ||
+      w.marches?.leader !== undefined ||
+      (breakout(w) ?? Infinity) <= w.day)
+  )
+    return;
+  if (
     w.pending ||
     w.rivalQueue ||
     w.winner !== undefined ||

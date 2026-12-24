@@ -23,3 +23,24 @@ Run `node scripts/ironhold-balance.mjs 6 --normal --trace-sieges --trace-fields`
 | Blackwood median, both difficulties | 34 days | 34 days |
 
 Supply alone changed no outcomes. In both early raids the roads were already cut. With the full change the Highroad5 raid ended on day 46 instead of 34. The opening raid on seed 0 still ended on day 24. Recovery after the first lost clash and the target of 50–70 days need more work.
+
+## Builders’ guild
+
+In Grand campaigns, each crown can hire one crew per week for 65 gold per day saved. Open roads from the capital to both a sawmill and a quarry allow a second hire. Cutting and restoring a route cannot reset the ledger. Crews renew on days 8, 15 and so on. The tier III citadel brings daily hiring back. Keep upgrades always take their full time. Classic play is unchanged.
+
+A rival who spots a siege threat within 24 tiles can spend its weekly recall on a healthy support army. Concealment and diversions matter. It protects ongoing victory races from feints.
+
+### Local comparison
+
+Run the realm balance scripts with `6 --normal --trace-sieges --trace-fields` for Ironhold, `4` for Blackwood and `2` for each other realm. These are matched scripts and map seeds, with different random draws as decisions diverge. Every run resolved. Western wins are script outcomes, with both difficulties combined outside Ironhold.
+
+| Realm | Pairs | Median days before → after | Western wins before → after |
+|---|---:|---:|---:|
+| Ironhold | 24 | 39.5 → 48 | 15 → 14 |
+| Blackwood | 16 | 34 → 36 | 5 → 5 |
+| Winter | 8 | 62 → 54.5 | 4 → 3 |
+| Emerald | 8 | 42.5 → 44 | 5 → 6 |
+| Karth | 8 | 59 → 66 | 7 → 5 |
+| Cinder | 8 | 81 → 84.5 | 3 → 3 |
+
+Ironhold reached tier II on median day 18, up from 15. Early finishes fell from six to four. The fastest raid still won on day 25. Field defeats rose from 80 to 120 across 951 and 1,146 campaign days respectively. None were within 25 tiles of home. Sixteen of 17 western forces with a field loss won another field fight. Only three of eight that lost the opening clash won the war. Repeated losses on expeditions, fast coronations and the longer Cinder endgame remain open. Weekly limits at tier III failed the Golden Hart defence scenario and were dropped.

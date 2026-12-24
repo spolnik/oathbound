@@ -269,6 +269,8 @@ function trial(seed, veteran, strategy) {
           militia,
           relief: world.keepRelief(w, d),
           emergency: !!q.breach?.emergency,
+          recall: w.sides[d].recalledWeek,
+          support: support(w, d, q.at).length,
           repulses: c.repulses?.[d] ?? 0,
           roads: c.supply[d].filter((id) => w.map[id].owner !== q.attacker)
             .length,
