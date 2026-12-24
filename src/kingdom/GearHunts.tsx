@@ -31,6 +31,7 @@ import {
   targetTreasure,
   trackFor,
 } from "../game";
+import { MasterHunt } from "./MasterHunt";
 import "./gearHunts.css";
 type Props = { w: World; apply: (next: World) => void };
 export function ReplaySite({ w, at, apply }: { at: number } & Props) {
@@ -314,6 +315,12 @@ function HuntingLedger({
                   }}
                 />
                 <ReplaySite w={w} at={at} apply={apply} />
+                <MasterHunt
+                  w={w}
+                  at={at}
+                  hall={dragon ? -1 : i}
+                  apply={apply}
+                />
               </div>
             </article>
           );

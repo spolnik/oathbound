@@ -57,6 +57,14 @@ export function inscribe(
   )
     return;
   const key = pool[Math.floor(random() * pool.length)];
+  stamp(g, key, source, random);
+}
+export function stamp(
+  g: Gear,
+  key: Glyph,
+  source: string,
+  random = Math.random,
+) {
   const [, min, max] = inscriptions[key];
   g.inscription = {
     key,

@@ -165,6 +165,7 @@ import {
   attributes,
   awardPartyXp,
   drop,
+  weaponFor,
   enhance,
   fresh,
   knightLevel,
@@ -388,6 +389,7 @@ export type Challenge = {
   drake?: number;
   breach?: { health: number[]; camp?: number; emergency?: boolean };
   replay?: boolean;
+  commission?: Commission;
   foreign?: number;
   incoming?: boolean;
   underground?: number;
@@ -403,7 +405,8 @@ import {
   sighting,
   type Maneuver,
 } from "./strategy";
-import { inscribe } from "./treasure";
+import { inscribe, stamp } from "./treasure";
+import { validCommission, perfectCuts, type Commission } from "./commission";
 import { councilCall } from "./orders";
 import {
   welcomeRecruit,
@@ -2322,6 +2325,7 @@ function grantDrop(
   first: boolean,
   underground?: number,
   siteVictory = false,
+  commission?: Commission,
 ) {
   if (underground !== undefined && expanded(w)) {
     const item = drop(Math.min(14, guardLevel(w, underground)), false);
@@ -2336,12 +2340,15 @@ function grantDrop(
   const item = drop(
     Math.min(14, (v?.level ?? week(w)) + (v?.kind === "D" ? 4 : 0)),
     v?.kind === "D" || v?.kind === "F",
+    commission?.kind === "weapon" ? weaponFor(commission.knight) : undefined,
   );
   if (v?.kind === "F") {
     const pool = spoils[hallIndex(w.chapter, at, v)];
     item.set = pool[Math.floor(Math.random() * pool.length)];
   }
-  inscribe(item, v?.kind ?? "", locationName(w, at), first);
+  if (commission?.kind === "weapon")
+    stamp(item, commission.mark, locationName(w, at));
+  else inscribe(item, v?.kind ?? "", locationName(w, at), first);
   if (siteVictory && (v?.kind === "D" || v?.kind === "F")) {
     reward.recipe = learnPattern(
       save,
@@ -2355,6 +2362,8 @@ function grantDrop(
       v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
     );
     reward.jewel = awardJewel(save, 4, reward.hoard);
+    if (commission?.kind === "jewel" && reward.jewel)
+      perfectCuts(save.gear.find((g) => g.id === reward.jewel)!);
     reward.skillGem = bossGem(
       save,
       v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
@@ -2379,18 +2388,44 @@ export function gearSites(w: World, s: Side = 0) {
     return v?.kind === "D" || v?.kind === "F";
   });
 }
-export function replaySite(w: World, at: number, s: Side = 0) {
+export function validHuntOrder(
+  w: World,
+  at: number,
+  s: Side,
+  order: Commission,
+) {
+  const v = siteAt(w, at);
+  return (
+    (s === 0 || s === 1) &&
+    !!v &&
+    (v.kind === "F" || v.kind === "D") &&
+    validCommission(
+      w.sides[s].save,
+      v.kind === "D" ? -1 : hallIndex(w.chapter, at, v),
+      order,
+    )
+  );
+}
+export function replaySite(
+  w: World,
+  at: number,
+  s: Side = 0,
+  commission?: Commission,
+) {
+  const cost = commission === undefined ? 1 : 2;
   if (
     w.winner !== undefined ||
     w.pending ||
     w.depths?.party ||
-    !attackPoints(w, s) ||
+    attackPoints(w, s) < cost ||
+    (commission !== undefined && !validHuntOrder(w, at, s, commission)) ||
     !gearSites(w, s).includes(at)
   )
     return false;
   const p = w.sides[s];
-  p.attacks = { day: w.day, used: keepTier(p) - attackPoints(w, s) + 1 };
+  p.attacks = { day: w.day, used: keepTier(p) - attackPoints(w, s) + cost };
   w.pending = { attacker: s, at, type: "neutral", replay: true };
+  if (commission) w.pending.commission = { ...commission };
   return true;
 }
 export function settle(w: World, fight: LiveBattle): Spoils | undefined {
@@ -2459,7 +2494,7 @@ function resolveBattle(
     const reward = rewards(w, q);
     p.save.ore = (p.save.ore ?? 0) + reward.ore;
     awardPartyXp(p.save, reward.xp);
-    grantDrop(w, p, at, reward, false, undefined, true);
+    grantDrop(w, p, at, reward, false, undefined, true, q.commission);
     note(
       w,
       leader(w, attacker) + " recovered gear at " + locationName(w, at) + ".",

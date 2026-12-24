@@ -913,12 +913,12 @@ function rollSub(item: Gear, random = Math.random) {
     (item.tier + 1) * (isJewel(item) ? 0.35 : 1) * (0.35 + random() * 0.65),
   );
 }
-export function drop(s: number, hard = false): Gear {
-  const slot = pick([0, 1, 2, 3, 4, 5, 6]);
+export function drop(s: number, hard = false, weapon?: Weapon): Gear {
+  const slot = weapon ? weaponSlot : pick([0, 1, 2, 3, 4, 5, 6]);
   const odds = lootTable(s, hard);
   const rank = weightedIndex(odds.rarities);
   const tier = weightedIndex(odds.tiers) + 1;
-  return rollEquipment(slot, pick(pool(s)), tier, rank);
+  return rollEquipment(slot, pick(pool(s)), tier, rank, weapon);
 }
 function gearBase(
   slot: number,

@@ -1,5 +1,13 @@
 # Treasures of the Six Kingdoms
 
+## Focused hunts
+
+At keep tier II or higher, open Gear hunts at a cleared site. A normal replay costs 1 AP. A focused hunt costs 2 AP and zero movement. Both pay for one battle, even in defeat. A victory advances all the usual reward tracks once.
+
+Pick a knight from the roster to replace the random slot with their weapon class. Choose Cinderwake or Hound of Winter at the lair, Iron Vigil or Saint’s Promise at the Cathedral, Thornkiss or Hound of Winter at the Necropolis, and Headsman or Iron Vigil at the Forge. The inscription is guaranteed. Its value, the item’s stars and its rarity still roll normally. The intended knight is selected first on the reward screen.
+
+On the fourth Goldsmith win you can instead perfect both rolled bonuses of the expected design. The ordinary equipment slot stays random. Named drops remain separate in both cases. Losing spends AP and leaves the Goldsmith counter alone.
+
 ## What a good find feels like
 
 You see a forked sword guard in the loot before you read the name. The blade catches fire when it consumes a Burn. A ring you found days earlier suddenly makes sense on your swordsman. You can also keep that ring on your archer to feed the swordsman more often. Each piece should give you a reason to inspect another knight's kit.

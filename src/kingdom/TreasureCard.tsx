@@ -33,8 +33,10 @@ export function Treasure({
   g,
   save,
   update,
+  preferred,
   featured = false,
 }: {
+  preferred?: number;
   featured?: boolean;
   g: Gear;
   save: Save;
@@ -43,7 +45,7 @@ export function Treasure({
   const choices = [...new Set([...save.team, ...save.roster])].filter((id) =>
     canEquip(g, id),
   );
-  const [selected, pick] = useState(choices[0]);
+  const [selected, pick] = useState(preferred ?? choices[0]);
   const who = choices.includes(selected) ? selected : choices[0];
   const recipients = useRef<HTMLDialogElement>(null);
   const mark = g.inscription && describeMark(g.inscription);

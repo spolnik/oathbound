@@ -470,7 +470,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] [Keep relief](docs/keep-relief.md) · Linked towns and mines aid routed defenders. Both crowns can buy missing services at the breach or order a single piece per unarmed knight after losing gear. Tested 40 paired wars, both crowns in all six campaigns and nine browser scenarios.
 - [x] [Builders’ guild and siege beacons](docs/keep-relief.md#builders-guild) · After keep relief (`11105e8`), tested weekly crews, two supply roads and the rival recall in 72 paired wars and 12 desktop/mobile-width scenarios.
 - [ ] Campaign pacing · Contest early conquests, coronations and wonder races. Investigate repeated expedition losses and the day 25 raid.
-- [ ] Equipment and loot · Give players meaningful choices in targeted hunts, reward presentation and equipment powers.
+- [x] [Focused hunts](docs/treasures.md#focused-hunts) · Trade a second AP for a compatible marked weapon or perfect cuts. Tested the ordinary and focused routes, archive and defeat. Follows the builders’ guild (`32a2d89`).
+- [ ] Equipment and loot · Review demand for each mark and the trade against a second independent boss roll.
 - [ ] Faction identity · Extend exclusive recruitment and distinct military decisions for both crowns.
 - [ ] Companions · Extend the cast beyond Rowan, Gareth and Elara with lasting choices, relationships and council scenes.
 - [ ] Presentation and performance · Improve battlefield recognition, regional scenery and startup. Profile repeat visits, GPU load and memory on available devices.

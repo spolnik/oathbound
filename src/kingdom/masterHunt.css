@@ -1,0 +1,151 @@
+.masterHunt {
+  background: linear-gradient(145deg, #10242aff, #080e18ed);
+  border: 1px solid #6c968e88;
+  border-radius: 4px;
+  padding: 0 10px 0;
+  color: #d9ece7;
+}
+.masterHunt summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.masterHunt summary::after {
+  content: "+";
+  margin-left: auto;
+  color: #99cfbe;
+}
+.masterHunt[open] summary::after {
+  content: "−";
+}
+.masterHunt .cutSelection,
+.huntPortraits,
+.huntStamp {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0 9px;
+}
+.masterHunt .cutSelection button,
+.huntPortraits button {
+  color: #e2d5ba;
+  background: #090e18;
+  border: 1px solid #7d827e6e;
+  border-radius: 3px;
+  min-height: 40px;
+  padding: 4px;
+  line-height: 1.28;
+  font-size: 12px;
+  flex: 1;
+}
+.masterHunt .cutSelection [aria-pressed="true"],
+.huntPortraits [aria-pressed="true"] {
+  border-color: #f3be74;
+  background: #473423;
+  color: #ffdd9e;
+}
+.huntPortraits {
+  flex-wrap: wrap;
+  max-height: 100px;
+  overflow: auto;
+  align-items: center;
+}
+.huntPortraits button {
+  padding: 2px;
+  flex: 0 0 43px;
+}
+.huntPortraits .face {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+.huntStamp {
+  align-items: center;
+  gap: 9px;
+  color: #edcf98;
+  font-size: 14px;
+}
+.huntStamp img,
+.huntStamp .gearArt {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 9px #fbb85b4d);
+}
+.masterHunt button.huntAgain {
+  background: linear-gradient(#2c5048, #17302e);
+  border-color: #599383;
+  color: #dbfff5;
+}
+.masterHunt strong {
+  color: #ebc87a;
+}
+
+.commissionPrize {
+  position: relative;
+  overflow: hidden;
+  margin: 12px auto;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px;
+  background:
+    radial-gradient(circle at 12% 50%, #76533a88, transparent 34%),
+    linear-gradient(115deg, #314a47, #101823 67%);
+  border-block: 1px solid #c49854;
+  color: #e3ddce;
+  font-size: 13px;
+}
+.commissionPrize h2 {
+  color: #ffe0a2;
+  margin: 3px 0;
+}
+.commissionPrize img,
+.commissionPrize .gearArt {
+  width: clamp(62px, 13vw, 100px);
+  height: clamp(62px, 13vw, 100px);
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px #f7d99577);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .commissionPrize:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 35%,
+      #fff5cd60,
+      transparent 63%
+    );
+    animation: commissionLight 1s ease-out both;
+  }
+  .commissionPrize .gearArt,
+  .commissionPrize img {
+    animation: commissionReveal 0.64s cubic-bezier(0.16, 0.88, 0.36, 1) both;
+  }
+}
+@keyframes commissionLight {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes commissionReveal {
+  from {
+    transform: scale(0.62) rotate(-17deg);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

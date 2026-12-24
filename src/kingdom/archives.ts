@@ -24,7 +24,12 @@ import { validWinter } from "./winter";
 import { createBells } from "./blackwood";
 import { chapters, names } from "../game";
 import { boardFor, isTravelPoint } from "./land";
-import { navigation, type World, type Chronicle } from "./world";
+import {
+  validHuntOrder,
+  navigation,
+  type World,
+  type Chronicle,
+} from "./world";
 
 export type Bookmark = NonNullable<Chronicle["archives"]>[number];
 export function snapshot(world: World, label: string): Bookmark {
@@ -296,6 +301,18 @@ export async function readBookmark(text: string): Promise<Bookmark> {
   )
     return damaged();
   if (!validRoll(w) || !validCrises(w) || !validDuels(w)) return damaged();
+  if (
+    w.pending?.commission !== undefined &&
+    (!w.pending.replay ||
+      w.pending.type !== "neutral" ||
+      !validHuntOrder(
+        w,
+        w.pending.at,
+        w.pending.attacker,
+        w.pending.commission,
+      ))
+  )
+    return damaged();
   navigation(w, 0);
   navigation(w, 1);
   return { world: w, name, time };

@@ -126,6 +126,8 @@ import {
   PeaceConference,
 } from "./CrownPanel";
 import { CompareOutfits, PrepareCompany } from "./OutfitPanel";
+import { CommissionPrize } from "./MasterHunt";
+import type { Commission } from "./commission";
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
@@ -485,6 +487,7 @@ export function Realm({
     clash?: number;
     crisis?: number;
     replay?: boolean;
+    commission?: Commission;
     title: string;
   }>();
   const control = useAutoBattle();
@@ -648,7 +651,9 @@ export function Realm({
     const loot = save.gear.find((g) => g.id === reward?.item);
     const hoard = save.gear.find((g) => g.id === reward?.hoard);
     const jewel = save.gear.find((g) => g.id === reward?.jewel);
-    const prize = hoard ?? jewel;
+    const prize =
+      result.commission?.kind === "jewel" ? jewel : (hoard ?? jewel);
+    const focused = result.commission?.kind === "jewel" ? jewel : loot;
     return (
       <div
         className="game warSession"
@@ -665,13 +670,16 @@ export function Realm({
             {result.fight.frames.at(-1)?.held && (
               <p>{result.fight.frames.at(-1)!.log}</p>
             )}
+            {result.commission && focused && (
+              <CommissionPrize order={result.commission} item={focused} />
+            )}
             {prize && (prize.treasure || prize.jewel) && (
               <section className="vaultDrop">
                 <small>
-                  {result.fight.vault
-                    ? "Ashwing’s hoard"
-                    : prize.jewel
-                      ? "Jewellery"
+                  {prize.jewel
+                    ? "Jewellery"
+                    : result.fight.vault
+                      ? "Ashwing’s hoard"
                       : "Dungeon relic"}
                 </small>
                 <h2>{gearName(prize)}</h2>
@@ -780,6 +788,12 @@ export function Realm({
                       <Treasure
                         key={item.id}
                         g={item}
+                        preferred={
+                          item.id === loot?.id &&
+                          result.commission?.kind === "weapon"
+                            ? result.commission.knight
+                            : undefined
+                        }
                         featured={item.id === prize?.id}
                         save={save}
                         update={
@@ -809,44 +823,48 @@ export function Realm({
               <p>
                 {result.crisis
                   ? "The expedition failed. Your company stayed in place and has used its dispatch."
-                  : result.replay
-                    ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
-                    : w.winner !== undefined && w.winner >= 2
-                      ? nameOf(w, w.winner) +
-                        (w.wonder?.complete
-                          ? " completed the " + wonderOf(w, w.winner)[0] + "."
-                          : " has claimed the frontier.")
-                      : w.winner === 1
-                        ? w.wonder?.complete
-                          ? "The rival completed the " + wonderOf(w, 1)[0] + "."
-                          : w.marches?.winner === 1
-                            ? "Four frontier keeps have sworn to your rival."
-                            : w.road?.ending === "Surrender"
-                              ? "Your relief company has fallen. Ironhold surrenders."
-                              : w.road?.ending === "Coronation"
-                                ? "The council has crowned your rival."
-                                : "The rival army has claimed your capital."
-                        : pending?.type === "last"
-                          ? "The gates have fallen. Your marching party returns to defend the keep."
-                          : reward?.routed
-                            ? (reward.routed.regroup
-                                ? "Two field defeats in seven days. Your company regrouped at "
-                                : "Your company fell back to ") +
-                              w.map[reward.routed.at].name +
-                              "." +
-                              (reward.routed.lost
-                                ? " Gear lost · " +
-                                  reward.routed.lost +
-                                  " · Replacements fitted · " +
-                                  reward.routed.fitted +
-                                  "."
-                                : "") +
-                              (p.nextRally && p.nextRally > w.day
-                                ? " The next rally is available on day " +
-                                  p.nextRally +
-                                  "."
-                                : "")
-                            : "Your company retreats to the capital. The fallen will recover."}
+                  : result.commission
+                    ? "Focused hunt lost. Your company stayed in place. Both attack points are spent."
+                    : result.replay
+                      ? "Gear hunt lost. Your company stayed in place. The attack point is spent."
+                      : w.winner !== undefined && w.winner >= 2
+                        ? nameOf(w, w.winner) +
+                          (w.wonder?.complete
+                            ? " completed the " + wonderOf(w, w.winner)[0] + "."
+                            : " has claimed the frontier.")
+                        : w.winner === 1
+                          ? w.wonder?.complete
+                            ? "The rival completed the " +
+                              wonderOf(w, 1)[0] +
+                              "."
+                            : w.marches?.winner === 1
+                              ? "Four frontier keeps have sworn to your rival."
+                              : w.road?.ending === "Surrender"
+                                ? "Your relief company has fallen. Ironhold surrenders."
+                                : w.road?.ending === "Coronation"
+                                  ? "The council has crowned your rival."
+                                  : "The rival army has claimed your capital."
+                          : pending?.type === "last"
+                            ? "The gates have fallen. Your marching party returns to defend the keep."
+                            : reward?.routed
+                              ? (reward.routed.regroup
+                                  ? "Two field defeats in seven days. Your company regrouped at "
+                                  : "Your company fell back to ") +
+                                w.map[reward.routed.at].name +
+                                "." +
+                                (reward.routed.lost
+                                  ? " Gear lost · " +
+                                    reward.routed.lost +
+                                    " · Replacements fitted · " +
+                                    reward.routed.fitted +
+                                    "."
+                                  : "") +
+                                (p.nextRally && p.nextRally > w.day
+                                  ? " The next rally is available on day " +
+                                    p.nextRally +
+                                    "."
+                                  : "")
+                              : "Your company retreats to the capital. The fallen will recover."}
               </p>
             )}
             {!result.fight.won && healing > 0 && (
@@ -1040,6 +1058,7 @@ export function Realm({
             clash: pending.type === "field" ? pending.at : undefined,
             crisis: pending.crisis,
             replay: pending.replay,
+            commission: pending.commission,
             hunt:
               pending.type === "neutral" &&
               !pending.trial &&
