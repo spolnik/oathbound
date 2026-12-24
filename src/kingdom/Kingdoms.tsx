@@ -216,6 +216,9 @@ import {
   fieldAttrition,
   daily,
   supplies,
+  keepRelief,
+  emergencyQuote,
+  hireRelief,
   makeBattle,
   finishBattle,
   build,
@@ -719,6 +722,9 @@ export function Realm({
                 team={w.sides[pending.attacker ? 0 : 1].save.team}
               />
             )}
+            {pending?.breach && !emergencyQuote(w) && (
+              <ReliefReport w={w} side={pending.attacker ? 0 : 1} breach />
+            )}
             <ParleyPanel w={w} edit={edit} />
             {reward && result.fight.won ? (
               <>
@@ -924,6 +930,93 @@ export function Realm({
               </button>
             )}
           </div>
+        </div>
+      </div>
+    );
+  }
+  const quote = pending?.attacker === 1 ? emergencyQuote(w) : undefined;
+  if (quote) {
+    const cost = [
+      quote.gold && quote.gold + " gold",
+      quote.ore && quote.ore + " ore",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return (
+      <div
+        className="game warSession"
+        style={{ backgroundImage: "url(/" + scenery[w.chapter] + ".webp)" }}
+      >
+        <div className="veil">
+          <section
+            className="panel detail result lastStand"
+            role="dialog"
+            aria-label="Last stand"
+          >
+            <small>
+              {w.map[home[0]].name} · Day {w.day}
+            </small>
+            <h1>The gate has fallen</h1>
+            <div className="faces">
+              {quote.routed.map((id) => (
+                <Face key={id} id={id} save={save} />
+              ))}
+            </div>
+            <p>
+              {quote.routed.map((id) => names[id]).join(", ")} · Still
+              recovering from defeat
+            </p>
+            <div className="keepRelief">
+              <header>
+                <strong>Call the keep reserve</strong>
+                <span>One battle</span>
+              </header>
+              <div>
+                <Castle size={18} />
+                <div>
+                  <b>Halve the injury penalty</b>
+                  <span>
+                    {quote.gold ? quote.gold + " gold" : "Town medics · Free"}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <Hammer size={18} />
+                <div>
+                  <b>+25% base attack</b>
+                  <span>
+                    {quote.ore ? quote.ore + " ore" : "Iron reserves · Free"}
+                  </span>
+                </div>
+              </div>
+              <footer>
+                Linked castle towns and mines send aid for free. Pay for the
+                missing services now or keep your treasury for rebuilding.
+              </footer>
+            </div>
+            <p className={quote.affordable ? "" : "risk"}>
+              Available · {save.gold.toLocaleString("en")} gold ·{" "}
+              {save.ore ?? 0} ore
+            </p>
+            <button
+              className="primary"
+              disabled={!quote.affordable}
+              onClick={() => edit((next) => hireRelief(next, 0))}
+            >
+              Call reserves · {cost}
+            </button>
+            <button
+              className="secondary"
+              onClick={() =>
+                edit((next) => {
+                  if (next.pending?.breach)
+                    next.pending.breach.emergency = false;
+                })
+              }
+            >
+              Defend without spending
+            </button>
+          </section>
         </div>
       </div>
     );
@@ -2077,6 +2170,95 @@ function Scouting({
     </section>
   );
 }
+function ReliefReport({
+  w,
+  side,
+  locate,
+  breach = false,
+}: {
+  w: World;
+  side: 0 | 1;
+  locate?: (at: number) => void;
+  breach?: boolean;
+}) {
+  if (!w.grand) return null;
+  const own = side === 0;
+  const { towns, mines } = keepRelief(w, side);
+  const known = (at: number) => own || observed(w, 0, at);
+  const services = [
+    {
+      label: "Town medics",
+      Icon: Castle,
+      sites: towns,
+      effect: "Half the injury penalty",
+    },
+    {
+      label: "Iron reserves",
+      Icon: Hammer,
+      sites: mines,
+      effect: "+25% base attack",
+    },
+  ];
+  const paid = breach && w.pending?.breach?.emergency;
+  if (
+    breach &&
+    ((!paid && !towns.length && !mines.length) ||
+      !w.sides[side].save.team.some(
+        (id) =>
+          w.sides[side].defeatedOn?.[id] !== undefined && wounded(w, side, id),
+      ))
+  )
+    return null;
+  return (
+    <section className="keepRelief" aria-label="Keep relief" data-side={side}>
+      <header>
+        <strong>Keep relief</strong>
+        <span>
+          {paid
+            ? "Reserves called"
+            : breach
+              ? "Last stand"
+              : own
+                ? "Home guard"
+                : "Scout report"}
+        </span>
+      </header>
+      {services.map(({ label, Icon, sites, effect }) => {
+        const seen = sites.filter(known);
+        const live = breach ? !!paid || sites.length > 0 : seen.length > 0;
+        return (
+          <div key={label} data-live={live}>
+            <Icon size={17} aria-hidden />
+            <div>
+              <b>{label}</b>
+              <span>
+                {live ? effect : own || breach ? "No supply" : "Unconfirmed"}
+              </span>
+              {seen.map((at) =>
+                locate ? (
+                  <button key={at} className="link" onClick={() => locate(at)}>
+                    {w.map[at].name} →
+                  </button>
+                ) : (
+                  <em key={at}>{w.map[at].name}</em>
+                ),
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <footer>
+        Applies to injured defenders after a rout.{" "}
+        {breach
+          ? "No permanent healing or gear."
+          : own
+            ? "Keep a road open to a castle town and an iron mine."
+            : "Capture suppliers or cut their roads to force the rival to pay for aid."}
+      </footer>
+    </section>
+  );
+}
+
 function Destination({
   meetRowan,
   changeCaptain,
@@ -2432,6 +2614,16 @@ function Destination({
         </div>
       )}
       <FieldReport w={w} at={selected} changeCaptain={changeCaptain} />
+      {capital && (visible || ready(w, 0)) && (
+        <ReliefReport
+          w={w}
+          side={1}
+          locate={(at) => {
+            setPreview({ at, goal: selected, day: w.day });
+            locate(at);
+          }}
+        />
+      )}
       {capital && w.mandate && !w.reign?.trials.includes("foot") && (
         <p className="beaconReport">
           <Castle size={15} />{" "}
@@ -2544,6 +2736,15 @@ function Destination({
       )}
       {p.contract?.stage === "map" && p.contract.target === selected && (
         <p>Buried reliquary · Reach this site for the Moonshard.</p>
+      )}
+      {w.grand && (castleTown(w.chapter, selected) || v.kind === "O") && (
+        <p className="reliefHint">
+          Keep relief · With a road to the capital,{" "}
+          {v.kind === "O"
+            ? "iron reserves give +25% base attack"
+            : "town medics halve the injury penalty"}{" "}
+          for routed knights still injured in the last stand.
+        </p>
       )}
       {castleTown(w.chapter, selected) && (
         <p>
@@ -3005,6 +3206,7 @@ function Garrison({
                 : "")
             : "Choose up to four reserves to fight at the gate. Your marching party returns if the gate falls."}
       </p>
+      <ReliefReport w={w} side={0} />
       {w.road && <SignalReport w={w} defender={0} />}
       {guards.length > 0 && (
         <p className={matchesMilitia(w, 0, guards) ? "" : "risk"}>

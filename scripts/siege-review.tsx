@@ -12,6 +12,8 @@ import { home } from "../src/kingdom/realms";
 import { recordFieldPlan } from "../src/kingdom/countermarch";
 import { chooseClaim } from "../src/kingdom/counterclaim";
 import { xpAtLevel } from "../src/game";
+import { injure } from "../src/kingdom/injuries";
+import { recordRetreat } from "../src/kingdom/rally";
 
 function frontier(mode: string) {
   const defending = mode === "defend" || mode === "shift";
@@ -119,7 +121,40 @@ function middleBank(ours: boolean) {
   return w;
 }
 
+function recovery(standing: boolean) {
+  const w = startWorld(0, false, false, undefined, "River", 2, true);
+  const [p, r] = w.sides;
+  w.day = 24;
+  w.seenScenes = [0, 1];
+  for (const lord of [p, r]) {
+    lord.built = [0, 1, 2, 3, 6, 7];
+    lord.wins = 14;
+    for (const id of lord.save.team)
+      lord.save.xp[id] = xpAtLevel(lord.save, lord === p ? 13 : 14);
+  }
+  p.save.gold = 950;
+  p.save.ore = 60;
+  p.save.gear = [];
+  p.moves = 0;
+  for (const id of p.save.team) injure(p, id, w.day, true, false);
+  recordRetreat(w, 0);
+  if (standing) {
+    w.pending = {
+      type: "last",
+      at: home[0],
+      attacker: 1,
+      breach: { health: [0.82, 0.7, 0.4, 0.6] },
+    };
+    w.log.unshift(
+      "Day 24 · Darius has breached Ironhold. The last defenders fall back to the keep.",
+    );
+  }
+  return w;
+}
+
 function scenario() {
+  const drill = new URLSearchParams(location.search).get("recovery");
+  if (drill !== null) return recovery(drill === "keep");
   const field = new URLSearchParams(location.search).get("counter");
   if (field !== null) return middleBank(field === "ours");
   const signals = new URLSearchParams(location.search).get("signals");

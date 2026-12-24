@@ -107,9 +107,10 @@ function RearmDialog({
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  const [large, choose] = useState(!light);
+  const single = rearmOffer(w, 0, full.company, 1);
+  const [size, choose] = useState(light ? 2 : 4);
   const [barter, sell] = useState(false);
-  const cash = large || !light ? full : light;
+  const cash = (size === 1 ? single : size === 2 ? light : full) ?? full;
   const trade = rearmOffer(w, 0, cash.company, cash.minimum, true)!;
   const offer = barter ? trade : cash;
   const { save } = w.sides[0];
@@ -152,17 +153,17 @@ function RearmDialog({
           {allowsRally(w) && " Separate from the weekly rally."}
         </p>
         <div className="orderSizes">
-          {[light, full].map((o, i) => (
+          {[single, light, full].map((o, i) => (
             <button
               key={i}
               aria-pressed={o === cash}
               disabled={!o}
               onClick={() => {
-                choose(!!i);
+                if (o) choose(o.minimum);
                 sell(false);
               }}
             >
-              <b>{i ? "Four" : "Two"} per knight</b>
+              <b>{["One", "Two", "Four"][i]} per knight</b>
               <span>{o ? fmt(o.gold) + " gold" : "Already equipped"}</span>
             </button>
           ))}
@@ -223,7 +224,9 @@ function RearmDialog({
         <div className="supplySets">
           {smiths.map((set) => (
             <span key={set}>
-              <b>{sets[set]} · Pair bonus</b> {setText(set)}
+              <b>{sets[set]} · Pair bonus</b>{" "}
+              {cash.minimum === 1 ? "Add a second piece to unlock · " : ""}
+              {setText(set)}
             </span>
           ))}
         </div>

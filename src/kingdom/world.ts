@@ -385,7 +385,7 @@ export type Challenge = {
   trial?: Trial;
   bell?: boolean;
   drake?: number;
-  breach?: { health: number[]; camp?: number };
+  breach?: { health: number[]; camp?: number; emergency?: boolean };
   replay?: boolean;
   foreign?: number;
   incoming?: boolean;
@@ -1177,6 +1177,70 @@ export function startWorld(
 export function supplies(w: World, s: Side) {
   return supplyLines(w, s, (i) => threatened(w, i, s));
 }
+// Every wagon uses the same roads as daily income. Capturing a supplier
+// or blockading its last route cuts aid without adding a new siege lock.
+export function keepRelief(w: World, s: Side) {
+  const towns: number[] = [],
+    mines: number[] = [];
+  if (w.grand) {
+    for (const i of supplies(w, s).linked) {
+      const v = w.map[i];
+      if (v.owner !== s) continue;
+      if (castleTown(w.chapter, i)) towns.push(i);
+      if (v.kind === "O") mines.push(i);
+    }
+  }
+  return { towns, mines };
+}
+// Hire only the services missing at the breach. This purchase lives
+// on the pending battle, so a reload cannot duplicate it or charge twice.
+export function emergencyQuote(w: World) {
+  const q = w.pending;
+  if (
+    !w.grand ||
+    w.winner !== undefined ||
+    q?.type !== "last" ||
+    !q.breach ||
+    q.breach.emergency !== undefined ||
+    q.at !== home[other(q.attacker)]
+  )
+    return;
+  const side = other(q.attacker),
+    p = w.sides[side];
+  const routed = p.save.team.filter(
+    (id) => p.defeatedOn?.[id] !== undefined && wounded(w, side, id),
+  );
+  if (!routed.length) return;
+  const aid = keepRelief(w, side);
+  const gold = aid.towns.length ? 0 : 360;
+  const ore = aid.mines.length ? 0 : 16;
+  if (!gold && !ore) return;
+  return {
+    side,
+    gold,
+    ore,
+    routed,
+    affordable: p.save.gold >= gold && (p.save.ore ?? 0) >= ore,
+  };
+}
+export function hireRelief(w: World, side: Side) {
+  const quote = emergencyQuote(w);
+  if (!quote?.affordable || side !== quote.side) return false;
+  const save = w.sides[side].save;
+  save.gold -= quote.gold;
+  save.ore = (save.ore ?? 0) - quote.ore;
+  w.pending!.breach!.emergency = true;
+  note(
+    w,
+    leader(w, side) +
+      " called the keep reserve for " +
+      quote.gold +
+      " gold and " +
+      quote.ore +
+      " ore.",
+  );
+  return true;
+}
 export function daily(w: World, s: Side) {
   const c = census(w, s);
   const p = w.sides[s];
@@ -1429,16 +1493,23 @@ function companyBonus(
   id: number,
   team?: number[],
   walls = 0,
+  relief?: { medics: boolean; arms: boolean },
 ) {
   const lord = w.sides[s];
   const bonus = team ? careerBonus(lord, id, team) : { hp: 0, attack: 0 };
+  const injured = team ? hpLoss(lord, id, w.day) : 0;
+  // A loan from the town lasts one battle. No permanent healing, no
+  // inventory items for the attacker to capture on the next field rout.
+  const rallied =
+    injured && lord.defeatedOn?.[id] !== undefined ? relief : undefined;
   return {
     health:
       (1 + walls / 100 + bonus.hp) *
-      (team ? 1 - hpLoss(lord, id, w.day) / 100 : 1),
+      (1 - injured / (rallied?.medics ? 200 : 100)),
     attack: team
       ? 1 +
         bonus.attack +
+        (rallied?.arms ? 0.25 : 0) +
         attackBonus(lord) / 100 +
         (studied(lord, 5) ? 0.08 : 0)
       : 1,
@@ -1676,6 +1747,14 @@ export function battleOrders(w: World, challenge: Challenge): Orders {
             ? dungeons[lineup[0] - 65]
             : "Campaign";
   const defender = other(attacker);
+  const aid =
+    type === "last" && at === home[defender]
+      ? keepRelief(w, defender)
+      : undefined;
+  const relief = aid && {
+    medics: !!(challenge.breach?.emergency || aid.towns.length),
+    arms: !!(challenge.breach?.emergency || aid.mines.length),
+  };
   const company = w.sides[ally];
   const guards = defendingGate(w, challenge);
   const save = {
@@ -1801,6 +1880,7 @@ export function battleOrders(w: World, challenge: Challenge): Orders {
           id,
           friendly ? save.team : duel ? lineup : undefined,
           walls,
+          s === defender ? relief : undefined,
         );
       },
     },
@@ -2563,6 +2643,7 @@ function resolveBattle(
     }
     w.sides[other(attacker)].position = at;
     delete w.sides[other(attacker)].destination;
+    if (attacker === 0) hireRelief(w, 1);
   } else {
     p.position = at;
     if (v) {
@@ -3330,6 +3411,16 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   const expedition = expeditionGoal(w, nav);
   if (expedition !== undefined && !pathsTo.has(expedition))
     pathsTo.set(expedition, nav.plan(expedition)!.steps);
+  // A wing can sever a visible relief source on today's march while
+  // the royal company assaults the keep. Do not query unseen roads.
+  const raidSuppliers =
+    w.grand &&
+    activeId(p) !== 0 &&
+    !w.wonder &&
+    !w.road?.ceremony &&
+    ready(w, 1) &&
+    hostile(w, 1, 0) &&
+    armies(p).some((a) => a.id === 0 && within(w, a.position, home[0], 36));
   const priority = (at: number) => {
     if (at === marchOn && w.wonder) return 900;
     if (at === expedition) return 420;
@@ -3352,6 +3443,14 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
     if (at === step)
       return contested || reclaim.length ? 630 : offensive ? 520 : 235;
     if (at === nextSeat) return 540;
+    if (
+      raidSuppliers &&
+      (castleTown(w.chapter, at) || w.map[at]?.kind === "O") &&
+      w.map[at]?.owner === 0 &&
+      observed(w, 1, at) &&
+      nav.plan(at)?.today.at(-1) === at
+    )
+      return 240;
     if (escorts.includes(at)) return 530;
     // A wing takes the grain road and silences the home guard while the
     // main company marches on the gates.
@@ -3525,7 +3624,7 @@ function rivalTarget(w: World, nav: ReturnType<typeof navigation>) {
   }
   return candidates[0];
 }
-// Karth relief columns can march straight through a stronger company's
+// Relief columns can march straight through a stronger company's
 // guard line. During recovery try another order before committing to contact.
 // Never change the interception itself, or use guards outside current sight.
 export function unsafeReturn(
@@ -3533,7 +3632,6 @@ export function unsafeReturn(
   nav: ReturnType<typeof navigation>,
   path: readonly number[],
 ) {
-  if (!w.karth) return false;
   const loss = lastRout(w.sides[1]);
   if (
     !loss ||
@@ -3542,7 +3640,8 @@ export function unsafeReturn(
     !w.grand ||
     w.wonder ||
     w.road?.ceremony ||
-    cutRoads(w, 1).length
+    (breakout(w) ?? Infinity) <= w.day ||
+    w.cinder?.rally
   )
     return false;
   const visible = new Set(
@@ -3560,6 +3659,42 @@ export function unsafeReturn(
   return false;
 }
 
+// Do not send a stripped royal company straight back out of the capital
+// into the path of a known siege army. Hold for the next pay day and
+// let the quartermaster try again. A live victory race still comes first.
+export function holdForRefit(w: World) {
+  const lord = w.sides[1];
+  if (
+    !w.grand ||
+    activeId(lord) !== 0 ||
+    lord.position !== home[1] ||
+    w.wonder ||
+    w.road?.ceremony ||
+    w.cinder?.rally ||
+    (breakout(w) ?? Infinity) <= w.day ||
+    !hostile(w, 0, 1)
+  )
+    return false;
+  const loss = lastRout(lord);
+  if (
+    !loss ||
+    w.day - loss.day > 2 ||
+    loss.rearmed ||
+    lord.save.gear.filter(
+      (g) => g.owner !== null && lord.save.team.includes(g.owner),
+    ).length >=
+      2 * lord.save.team.length
+  )
+    return false;
+  return armies(w.sides[0]).some(
+    (a) =>
+      !hidden(w.sides[0], a.id) &&
+      observed(w, 1, a.position) &&
+      within(w, home[1], a.position, 32) &&
+      avoidClash(w, 1, a.position),
+  );
+}
+
 function moveRival(w: World, trace?: number[]) {
   const p = w.sides[1];
   const before = w.log[0];
@@ -3570,6 +3705,10 @@ function moveRival(w: World, trace?: number[]) {
     }
     const nav = navigation(w, 1);
     if (turn === 0 && engageGuard(w, nav, p.position, trace)) return;
+    if (turn === 0 && holdForRefit(w)) {
+      sighting(w, "Refitting the royal company");
+      return;
+    }
     // A weak reserve can spend the whole war failing to reopen a road.
     // Let the main company sortie against a visible blockade. A reserve
     // already on the works stays to defend them.
@@ -3589,7 +3728,7 @@ function moveRival(w: World, trace?: number[]) {
     if (
       tactic &&
       !avoidClash(w, 1, tactic.at) &&
-      !(w.karth && unsafeReturn(w, nav, nav.plan(tactic.at)?.today ?? [])) &&
+      !unsafeReturn(w, nav, nav.plan(tactic.at)?.today ?? []) &&
       (p.position === tactic.at || march(w, 1, tactic.at, trace))
     ) {
       sighting(w, tactic.intent);

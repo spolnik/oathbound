@@ -22,7 +22,7 @@ export function rearmOffer(
   w: World,
   side: Side,
   company: number,
-  minimum: 2 | 4,
+  minimum: 1 | 2 | 4,
   barter = false,
 ) {
   const p = w.sides[side],
@@ -35,7 +35,7 @@ export function rearmOffer(
     w.winner !== undefined ||
     w.depths?.party ||
     w.day > r.lost.day + 2 ||
-    (minimum !== 2 && minimum !== 4)
+    (minimum !== 1 && minimum !== 2 && minimum !== 4)
   )
     return;
   const a = armies(p).find((a) => a.id === company);
@@ -175,10 +175,21 @@ export function rearm(w: World, side: Side, quote: RearmOffer) {
 // treasury can cover it without committing over half of today's gold.
 export function rearmCompany(w: World, side: Side, company: number) {
   const p = w.sides[side];
-  for (const size of [4, 2] as const) {
+  const post = quartermaster(p, company);
+  if (!post || post.lost.rearmed) return false;
+  const lastDay = post.lost.day === w.day - 2;
+  for (const size of [4, 2, 1] as const) {
+    // Preserve the chance to complete a set until the deadline, unless
+    // this company was stripped a second time and cannot claim levy gear.
+    if (
+      size === 1 &&
+      !lastDay &&
+      !post.squad.some((id) => p.levy?.includes(id))
+    )
+      continue;
     const budget = Math.min(
       p.save.gold - 400,
-      size === 2 ? Infinity : p.save.gold / 2,
+      size === 4 ? p.save.gold / 2 : Infinity,
     );
     const cash = rearmOffer(w, side, company, size);
     if (!cash) continue;

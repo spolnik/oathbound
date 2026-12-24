@@ -55,6 +55,7 @@ function trial(seed, veteran, silence) {
       const q = w.pending;
       if (q.bell || (q.type === "gate" && q.attacker === 0))
         stats.bossAttempts++;
+      if (q.type === "last" && q.attacker === 1) world.hireRelief(w, 0);
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
       if (!f.won) {

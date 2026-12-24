@@ -465,6 +465,15 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 ## In progress
 
+### Five priorities for the next local playtest
+
+- [x] [Keep relief](docs/keep-relief.md) · Linked towns and mines aid routed defenders. Both crowns can buy missing services at the breach or order a single piece per unarmed knight after losing gear. Tested 40 paired wars, both crowns in all six campaigns and nine browser scenarios.
+- [ ] Campaign pacing · Contest early conquests, coronations and wonder races. Retest the day 24 Ironhold raid and recovery after losing the first clash.
+- [ ] Equipment and loot · Give players meaningful choices in targeted hunts, reward presentation and equipment powers.
+- [ ] Faction identity · Extend exclusive recruitment and distinct military decisions for both crowns.
+- [ ] Companions · Extend the cast beyond Rowan, Gareth and Elara with lasting choices, relationships and council scenes.
+- [ ] Presentation and performance · Improve battlefield recognition, regional scenery and startup. Profile repeat visits, GPU load and memory on available devices.
+
 **Release checkpoint.** The owner approved pushing the current work since `e0bd963` to `main` for automatic deployment. Pause improvements after verifying this release.
 
 ### Quality playtests

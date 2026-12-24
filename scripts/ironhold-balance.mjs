@@ -228,6 +228,7 @@ function trial(seed, veteran, strategy) {
         if (q.breach?.health.includes(0)) stats.outnumbered ??= day;
       }
       if (q.type === "field" && c.supply.flat().includes(q.at)) stats.relief++;
+      if (q.type === "last" && q.attacker === 1) world.hireRelief(w, 0);
       const f = world.makeBattle(w, q);
       while (f.turn) f.advance();
       if (traceSieges && (q.type === "gate" || q.type === "last")) {
@@ -266,6 +267,8 @@ function trial(seed, veteran, strategy) {
           attacker: q.attacker,
           won,
           militia,
+          relief: world.keepRelief(w, d),
+          emergency: !!q.breach?.emergency,
           repulses: c.repulses?.[d] ?? 0,
           roads: c.supply[d].filter((id) => w.map[id].owner !== q.attacker)
             .length,
