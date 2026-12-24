@@ -128,6 +128,7 @@ import {
 import { CompareOutfits, PrepareCompany } from "./OutfitPanel";
 import { CommissionPrize } from "./MasterHunt";
 import type { Commission } from "./commission";
+import { checkedStop, type Cover } from "./exposure";
 import { GearHunts, ReplaySite } from "./GearHunts";
 import { ParleyPanel } from "./Parley";
 import { TavernPanel } from "./TavernPanel";
@@ -550,7 +551,9 @@ export function Realm({
   );
   const MapView = valley ? ValleyMap : Atlas;
   const renownPage = useRef<((i: number) => void) | null>(null);
-  const [journey, ride] = useState<Journey & { contact?: number }>();
+  const [journey, ride] = useState<
+    Journey & { contact?: number; sheltered?: boolean }
+  >();
   const [halt, setHalt] = useState<number>();
   const warning = useRef<HTMLDivElement>(null);
   const [treasure, reveal] = useState<string>();
@@ -573,14 +576,21 @@ export function Realm({
     }
     const contact = journey?.next === next ? journey.contact : undefined;
     setHalt(contact);
-    select(contact ?? who.destination ?? who.position);
+    select(
+      contact ??
+        (journey?.next === next && journey.sheltered
+          ? who.position
+          : (who.destination ?? who.position)),
+    );
     ride(undefined);
     commit(next);
   }
-  function order(to: number) {
-    if (journey) return;
-    const plan = navigation(w, 0).plan(to);
-    const stop = plan?.today.at(-1);
+  function order(to: number, cover?: Cover) {
+    if (journey || turn) return;
+    const nav = navigation(w, 0);
+    const stop = cover
+      ? checkedStop(w, nav, to, cover)
+      : nav.plan(to)?.today.at(-1);
     if (stop === undefined) return;
     const next = structuredClone(w),
       steps = [p.position];
@@ -591,10 +601,14 @@ export function Realm({
       })
     )
       return;
-    if ((stop !== to || contact !== undefined) && !next.pending)
+    if (
+      !cover?.withdraw &&
+      (stop !== to || contact !== undefined) &&
+      !next.pending
+    )
       next.sides[0].destination = to;
     else delete next.sides[0].destination;
-    ride({ side: 0, steps, next, contact });
+    ride({ side: 0, steps, next, contact, sheltered: !!cover });
   }
   type TurnSession = {
     next: World;
@@ -1722,6 +1736,21 @@ export function Realm({
                   />
                   {tab === "Map" ? (
                     <>
+                      {p.destination !== undefined &&
+                        selected === p.position &&
+                        p.destination !== p.position &&
+                        !journey &&
+                        !turn && (
+                          <div className="marchHalt" role="status">
+                            <strong>Route saved · {left(p)} MP left</strong>
+                            <button onClick={() => select(p.destination!)}>
+                              Review route to {locationName(w, p.destination)}
+                            </button>
+                            <button onClick={() => selectLocation(p.position)}>
+                              Clear route
+                            </button>
+                          </div>
+                        )}
                       {selected === halt && !journey && !turn && (
                         <div ref={warning} className="marchHalt" role="status">
                           <strong>Scouts halted your march</strong>
@@ -3911,7 +3940,10 @@ function Journal({
           Red arrows mark places visible enemies might reach on their next
           march. The estimate uses ordinary roads across explored ground. Hidden
           companies, special routes and supplies can change the outcome. Choose
-          Preview shorter ride to check an earlier stop before committing.
+          Preview shorter ride to check an earlier stop before committing. Stop
+          short rides there and keeps your destination. Withdraw rides toward
+          home and clears the route. Both avoid the estimated reach of visible
+          companies. Hidden patrols can still intercept.
         </p>
       )}
       <h2>Field command</h2>

@@ -836,6 +836,19 @@
   color: #bbf6d0;
   text-decoration-color: #92d8b576;
 }
+.mapStatus .marchExposure button.rideCover {
+  color: #d7ffe4;
+  background: linear-gradient(#244539, #152b28);
+  border: 1px solid #6caa91;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.mapStatus .marchExposure button.rideCover:hover {
+  border-color: #d7ffe4;
+}
 .ridePath .reachMark {
   filter: drop-shadow(0 3px 4px #000b);
 }

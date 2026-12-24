@@ -555,6 +555,7 @@ export function ValleyMap(
         {watch && (
           <InterceptionRisk
             watch={watch}
+            ride={(offer) => order(selected, offer)}
             position={at}
             preview={(id) => focus(id)}
           />

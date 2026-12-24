@@ -76,6 +76,7 @@ export function scoutReach(w: World, side: Side, nav: Nav) {
     .sort((a, b) => b.report.theirs.strength - a.report.theirs.strength);
 }
 type Reach = ReturnType<typeof scoutReach>;
+export type Cover = { stop: number; spent: number; withdraw: boolean };
 export function keepThreat(w: World, nav: Nav, reach: Reach, at: number) {
   if (w.map[at]?.owner !== 0 || !w.marches?.sites.includes(at)) return;
   const cell = nav.board.at(at);
@@ -139,7 +140,29 @@ export function marchRisk(w: World, nav: Nav, reach: Reach, path?: Itinerary) {
     (at === w.sides[0].position || exposure(nav, reach, 0, w.sides[0].position))
       ? nav.plan(home[0])?.today.find(clearStop)
       : undefined;
-  return { at, threat, shorter, fallback };
+  const stop = shorter ?? fallback;
+  const leg = stop !== undefined ? nav.plan(stop) : undefined;
+  const cover =
+    stop !== undefined && leg?.steps.length && leg.days === 0
+      ? { stop, spent: leg.spent, withdraw: shorter === undefined }
+      : undefined;
+  return { at, threat, shorter, fallback, cover };
+}
+
+// Recheck the visible threat and price at click time. Never fall through to
+// the full march if the company, sight line or movement budget has changed.
+export function checkedStop(w: World, nav: Nav, target: number, offer: Cover) {
+  if (w.winner !== undefined || w.pending || w.depths?.party) return;
+  const route = nav.plan(target);
+  if (target !== w.sides[0].position && !route?.today.length) return;
+  const leg = marchRisk(w, nav, scoutReach(w, 0, nav), route)?.cover;
+  if (
+    leg &&
+    leg.stop === offer.stop &&
+    leg.spent === offer.spent &&
+    leg.withdraw === offer.withdraw
+  )
+    return leg.stop;
 }
 
 // Apply only to optional marches. A last attempt to save the crown or open

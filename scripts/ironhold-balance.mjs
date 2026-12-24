@@ -15,7 +15,9 @@ const v = await createServer({
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
 const { countermarch } = await load("countermarch");
-const { scoutReach, exposedApproach } = await load("exposure");
+const useCover = process.argv.includes("--cover");
+const { scoutReach, exposedApproach, marchRisk, checkedStop } =
+  await load("exposure");
 const careful = process.argv.includes("--cautious");
 const reinforced = process.argv.includes("--reinforced");
 const traceSieges = process.argv.includes("--trace-sieges");
@@ -95,6 +97,7 @@ function trial(seed, veteran, strategy) {
     firstBreach: null,
     relief: 0,
     fieldDefeats: 0,
+    repeatWithinThreeDays: 0,
     rallied: [0, 0],
     ralliesWon: [0, 0],
     firstField: null,
@@ -102,6 +105,8 @@ function trial(seed, veteran, strategy) {
     fieldRecovery: null,
     lossesAfterRout: 0,
     avoided: 0,
+    shortStops: 0,
+    withdrawals: 0,
     veteranParty: null,
     ownBlockade: null,
     firstTierTwo: null,
@@ -287,6 +292,9 @@ function trial(seed, veteran, strategy) {
         if (ranks[id] >= 4) stats.fieldedLegend ??= day;
       }
       if (q.type === "field") {
+        const previous = p.retreats?.[activeId(p)]?.lost;
+        if (!f.won && previous && w.day - previous.day <= 3)
+          stats.repeatWithinThreeDays++;
         if (traceFields) {
           const b = land(w.chapter, w.seed, w.grand);
           const rows = [p, r].map((lord, s) => {
@@ -384,7 +392,8 @@ function trial(seed, veteran, strategy) {
     const n = world.navigation(w, 0),
       b = n.board;
     const targets = world.paths(w, 0, n);
-    const risks = careful && !c.ceremony ? scoutReach(w, 0, n) : [];
+    const risks =
+      (careful || useCover) && !c.ceremony ? scoutReach(w, 0, n) : [];
     // The council recommends one company. Leave the others on their fronts.
     const petition =
       c.ceremony?.side === 1 || c.appeals?.[0]?.until > w.day
@@ -553,7 +562,8 @@ function trial(seed, veteran, strategy) {
           patrol = id;
         }
       }
-      const score = value - (exposedApproach(n, risks, 0, id) ? 85 : 0);
+      const score =
+        value - (careful && exposedApproach(n, risks, 0, id) ? 85 : 0);
       if (score > best) {
         best = score;
         target = id;
@@ -561,7 +571,25 @@ function trial(seed, veteran, strategy) {
     }
     target ??= patrol;
     if (target === undefined) return false;
-    const dest = n.plan(target).today.at(-1);
+    const route = n.plan(target);
+    // Take the optional stop offered by the map. Only yield the rest of
+    // this company’s turn. Do not change target scoring or siege priorities.
+    if (useCover && !w.wonder && risks.length) {
+      const warning = marchRisk(w, n, risks, route);
+      if (warning?.cover && warning.threat.report.exposed) {
+        const stop = checkedStop(w, n, target, warning.cover);
+        if (stop !== undefined && world.march(w, 0, stop)) {
+          if (warning.cover.withdraw) stats.withdrawals++;
+          else stats.shortStops++;
+          if (!warning.cover.withdraw && !w.pending) p.destination = target;
+          else delete p.destination;
+          marchOrder = { target, dest: stop, cover: true };
+          resolve();
+          return "cover";
+        }
+      }
+    }
+    const dest = route.today.at(-1);
     if (traceFields) {
       const report = world.scoutClash(w, 0, dest);
       marchOrder = {
@@ -577,6 +605,10 @@ function trial(seed, veteran, strategy) {
       };
     }
     if (!world.march(w, 0, dest)) return false;
+    if (useCover) {
+      if (dest !== target && !w.pending) p.destination = target;
+      else delete p.destination;
+    }
     resolve();
     return true;
   }
@@ -595,8 +627,11 @@ function trial(seed, veteran, strategy) {
       if (activeId(p) !== a.id && !selectArmy(w, 0, a.id)) continue;
       visitDistricts();
       for (let i = 0; i < 4 && left(p) > 0 && w.winner === undefined; i++) {
-        if (carryingVote(w, 0) || !ride()) break;
+        if (carryingVote(w, 0)) break;
+        const action = ride();
+        if (!action) break;
         moved = true;
+        if (action === "cover") break;
       }
     }
     if (

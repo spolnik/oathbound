@@ -44,3 +44,17 @@ Run the realm balance scripts with `6 --normal --trace-sieges --trace-fields` fo
 | Cinder | 8 | 81 → 84.5 | 3 → 3 |
 
 Ironhold reached tier II on median day 18, up from 15. Early finishes fell from six to four. The fastest raid still won on day 25. Field defeats rose from 80 to 120 across 951 and 1,146 campaign days respectively. None were within 25 tiles of home. Sixteen of 17 western forces with a field loss won another field fight. Only three of eight that lost the opening clash won the war. Repeated losses on expeditions, fast coronations and the longer Cinder endgame remain open. Weekly limits at tier III failed the Golden Hart defence scenario and were dropped.
+
+## Scout-guided stops
+
+On the atlas and 3D map, preview a shorter march for free, or ride directly for the displayed movement cost. **Stop short** keeps the original destination for review. **Withdraw** moves toward home and cancels the route. Both recheck the spotted threat and price before moving. Hidden patrols can still intercept. Rehearse on the development server at `/scripts/siege-review.html?recovery=cover` or `?recovery=withdraw` without using a save.
+
+Run `node scripts/ironhold-balance.mjs 6 --normal --trace-sieges --trace-fields` with each option separately. Six seeds and four western strategies give 24 matched campaigns per row at the valley lighting checkpoint. Decisions can change subsequent random draws.
+
+| Western policy | Days played | Field losses | Repeat losses | Campaign wins | Wins after opening loss |
+|---|---:|---:|---:|---:|---:|
+| Ordinary march | 1,145 | 124 | 29 | 14 | 3 of 8 |
+| Prefer less exposed destinations (`--cautious`) | 1,038 | 73 | 7 | 14 | 3 of 7 |
+| Accept offered stops when outmatched (`--cover`) | 1,068 | 81 | 10 | 14 | 1 of 7 |
+
+Repeat losses count field defeats with a recorded setback for the same company within three days. The last policy took 25 short stops and 57 withdrawals outside of victory races. Protecting a company can cost an objective. These scripts give no evidence of improved comeback odds, so the player remains free to press on. The fastest raid still ended on day 25.

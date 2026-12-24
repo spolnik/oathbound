@@ -10,7 +10,13 @@ import {
 } from "./renown";
 import { SceneLoading } from "../SceneLoading";
 import { planDays, planAt } from "./countermarch";
-import { scoutReach, marchRisk, exposure, keepThreat } from "./exposure";
+import {
+  scoutReach,
+  marchRisk,
+  exposure,
+  keepThreat,
+  type Cover,
+} from "./exposure";
 import { GreenMark, greenLabel } from "./HouseCouncil";
 import { houses as exiles } from "./emerald";
 import { garethTarget, lastNight } from "./gareth";
@@ -328,7 +334,7 @@ export function Atlas({
   journey?: Journey;
   review?: () => void;
   arrive: () => void;
-  order: (to: number) => void;
+  order: (to: number, cover?: Cover) => void;
   lead: (id: number) => void;
 }) {
   const player = w.sides[0],
@@ -1809,6 +1815,7 @@ export function Atlas({
         {watch && !locked && !contact && (
           <InterceptionRisk
             watch={watch}
+            ride={(offer) => order(selected, offer)}
             position={p}
             preview={(id) => {
               select(id);

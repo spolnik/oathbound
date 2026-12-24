@@ -185,6 +185,18 @@ function scenario() {
     return w;
   }
   const drill = new URLSearchParams(location.search).get("recovery");
+  if (drill === "cover" || drill === "withdraw") {
+    const w = startWorld(0, false, false, undefined, "River", 2, true);
+    const [company, rival] = w.sides;
+    w.seenScenes = [0, 1];
+    rival.position = 9802;
+    rival.save.xp.fill(2000);
+    if (drill === "withdraw") {
+      company.position = 72;
+      w.map[72].next = 8;
+    } else company.destination = 72;
+    return w;
+  }
   if (drill !== null) return recovery(drill === "keep");
   const field = new URLSearchParams(location.search).get("counter");
   if (field !== null) return middleBank(field === "ours");

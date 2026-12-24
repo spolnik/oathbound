@@ -1,19 +1,22 @@
 import { Swords } from "lucide-react";
 import { names } from "../game";
-import type { marchRisk } from "./exposure";
+import type { marchRisk, Cover } from "./exposure";
 
 export function InterceptionRisk({
   watch,
   position,
   preview,
+  ride,
 }: {
   watch: NonNullable<ReturnType<typeof marchRisk>>;
   position: number;
   preview: (at: number) => void;
+  ride: (offer: Cover) => void;
 }) {
   const { report } = watch.threat;
-  const alternative = watch.shorter ?? watch.fallback;
-  const cover =
+  const alternative = watch.shorter ?? watch.fallback,
+    cover = watch.cover;
+  const guardLabel =
     report.guard === 0
       ? "Your home guard"
       : report.guard === 1
@@ -56,13 +59,26 @@ export function InterceptionRisk({
           (report.plan.victor === 1
             ? " · Your countermarch"
             : " · Rival countermarch")}
-        {cover && " · " + cover}
+        {guardLabel && " · " + guardLabel}
       </span>
       {alternative !== undefined && (
         <button onClick={() => preview(alternative)}>
           {watch.shorter !== undefined
             ? "Preview shorter ride"
             : "Preview withdrawal"}
+        </button>
+      )}
+      {cover && (
+        <button
+          className="rideCover"
+          title={
+            cover.withdraw
+              ? "Ride toward home beyond the spotted rival’s reach"
+              : "Stop before the exposed ground and keep your destination. Unseen enemies can still intercept."
+          }
+          onClick={() => ride(cover)}
+        >
+          {cover.withdraw ? "Withdraw" : "Stop short"} · {cover.spent} MP
         </button>
       )}
     </div>

@@ -469,7 +469,8 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 
 - [x] [Keep relief](docs/keep-relief.md) · Linked towns and mines aid routed defenders. Both crowns can buy missing services at the breach or order a single piece per unarmed knight after losing gear. Tested 40 paired wars, both crowns in all six campaigns and nine browser scenarios.
 - [x] [Builders’ guild and siege beacons](docs/keep-relief.md#builders-guild) · After keep relief (`11105e8`), tested weekly crews, two supply roads and the rival recall in 72 paired wars and 12 desktop/mobile-width scenarios.
-- [ ] Campaign pacing · Contest early conquests, coronations and wonder races. Investigate repeated expedition losses and the day 25 raid.
+- [x] [Scout-guided stops](docs/keep-relief.md#scout-guided-stops) · Stop short or withdraw directly on both maps. Checked prices, contact visibility, reloading and route management. Eleven browser checks passed. In 24 matched Ironhold runs, repeat defeats fell from 29 to 10 with 14 wins in both groups.
+- [ ] Campaign pacing · Investigate recovery after losing the first clash, the day 25 raid, early coronations and wonder races.
 - [x] [Focused hunts](docs/treasures.md#focused-hunts) · Trade a second AP for a compatible marked weapon or perfect cuts. Tested the ordinary and focused routes, archive and defeat. Follows the builders’ guild (`32a2d89`).
 - [ ] Equipment and loot · Review demand for each mark and the trade against a second independent boss roll.
 - [x] Hall of Vows · Seven faction petitions, each with a personal response from a fellow knight and two permanent endings. After the first field or map victory with an order recruit and a companion, choose a two-knight field tactic or support an estate with a working road. Both crowns use the same rules. Verified all houses, both sides, save imports, five browser scenarios and 40 comparison wars after focused hunts (`a8c8432`).
@@ -477,7 +478,7 @@ Local release `7bad44b` passed 695 tests, seven browser scenarios and the produc
 - [x] 3D valley light and water · After Hall of Vows (`ba1081e`), added six regional river palettes, shallow banks, crossing shadows and moving glints. Reuse idle shadows while refreshing on movement and terrain changes. On the Balanced court rehearsal at 1366×840, 36 idle frames averaged 141 → 87 WebGL draws and 2 → 1.25 depth clears per frame in Edge. See `e2e/valleyLight.spec.ts`. Checked all six capitals, paused zoom and 390/1366 startup.
 - [ ] Presentation and performance · Improve battlefield recognition and startup. Profile repeat visits, GPU load and long-session memory on physical devices.
 
-**Local playtest.** Verify on 5181 and promote tested milestones to 5180. Production stays on the previous release.
+**Local playtest.** The first five milestones through valley lighting are live in [562ab85](https://github.com/spolnik/oathbound/commit/562ab85). Verify further work on 5181 before promoting to 5180.
 
 ### Quality playtests
 
