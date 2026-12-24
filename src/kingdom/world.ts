@@ -165,6 +165,7 @@ import {
   attributes,
   awardPartyXp,
   drop,
+  equip,
   weaponFor,
   enhance,
   fresh,
@@ -406,7 +407,12 @@ import {
   type Maneuver,
 } from "./strategy";
 import { inscribe, stamp } from "./treasure";
-import { validCommission, perfectCuts, type Commission } from "./commission";
+import {
+  validCommission,
+  perfectCuts,
+  planCommission,
+  type Commission,
+} from "./commission";
 import { earnBond, pledge, tales as oathTales, oathOrders } from "./oaths";
 import { councilCall } from "./orders";
 import {
@@ -3066,7 +3072,12 @@ export function matchesMilitia(w: World, s: Side, team: number[]) {
       4 * difficulty(w, home[s])
   );
 }
-export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
+export function govern(
+  w: World,
+  s: Side,
+  keepLimit: 2 | 3 = 3,
+  observeHunt?: (order: Commission | undefined, won: boolean) => void,
+) {
   const p = w.sides[s],
     save = p.save;
   if (s === 1 && w.renown && w.grand) prepareRivalBuild(save);
@@ -3077,13 +3088,20 @@ export function govern(w: World, s: Side, keepLimit: 2 | 3 = 3) {
     .filter((at) => difficulty(w, at) <= level)
     .sort((a, b) => difficulty(w, b) - difficulty(w, a))[0];
   if (site !== undefined) {
-    while (
-      !save.team.some((id) => wounded(w, s, id)) &&
-      replaySite(w, site, s)
-    ) {
+    const v = siteAt(w, site)!;
+    const hall = v.kind === "D" ? -1 : hallIndex(w.chapter, site, v);
+    while (!save.team.some((id) => wounded(w, s, id))) {
+      const order = planCommission(save, hall, attackPoints(w, s));
+      if (!replaySite(w, site, s, order)) break;
       const raid = makeBattle(w, w.pending!);
       while (raid.turn) raid.advance();
-      if (!settle(w, raid)) break;
+      const prize = settle(w, raid);
+      observeHunt?.(order, !!prize);
+      if (!prize) break;
+      if (order?.kind === "weapon") {
+        const arm = save.gear.find((g) => g.id === prize.item);
+        if (arm) equip(save, arm, order.knight);
+      }
     }
   }
   if (w.road && cutRoads(w, s).length && !w.road.grain?.[s]) {

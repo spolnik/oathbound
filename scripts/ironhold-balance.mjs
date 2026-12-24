@@ -15,6 +15,7 @@ const v = await createServer({
 const load = (name) => v.ssrLoadModule("/src/kingdom/" + name + ".ts");
 const world = await load("world");
 const { countermarch } = await load("countermarch");
+const traceHunts = process.argv.includes("--trace-hunts");
 const useCover = process.argv.includes("--cover");
 const { scoutReach, exposedApproach, marchRisk, checkedStop } =
   await load("exposure");
@@ -618,7 +619,20 @@ function trial(seed, veteran, strategy) {
   for (let day = 1; day <= limit && w.winner === undefined; day++) {
     decisions();
     if (!raid && day === 1) world.build(w, 0, diplomat ? 1 : 0);
-    world.govern(w, 0, reinforced ? 2 : 3);
+    world.govern(
+      w,
+      0,
+      reinforced ? 2 : 3,
+      traceHunts
+        ? (order, won) => {
+            (stats.hunts ??= []).push({
+              day,
+              order: order?.mark ?? order?.kind ?? "ordinary",
+              won,
+            });
+          }
+        : undefined,
+    );
     if (p.drillDay === day) stats.drills[0]++;
     let moved = false;
     const before = p.wins + world.holdings(w, 0) + p.save.roster.length;

@@ -149,3 +149,26 @@
     opacity: 1;
   }
 }
+
+.masterHunt .markForecast,
+.masterHunt button.huntAdvice {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #b6e5d7;
+  background: #07181d;
+  border-left: 2px solid #65baac;
+}
+.masterHunt button.huntAdvice {
+  width: 100%;
+  border: 1px solid #65baac8f;
+  min-height: 42px;
+}
+.masterHunt button.huntAdvice:hover {
+  background: #214036;
+}
+.masterHunt .huntLoss {
+  color: #ffd298;
+}

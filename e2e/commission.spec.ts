@@ -23,6 +23,9 @@ for (const width of [390, 1366])
         plus: 16,
       })),
     );
+    const worn = s.gear.filter((g) => g.owner === s.team[1]);
+    worn[0].inscription = { key: "hunter", value: 18, source: "Ironhold" };
+    worn[6].inscription = { key: "ward", value: 8, source: "Ironhold" };
     s.goldsmith = { wins: 3, target: "vigil" };
     book.games[0] = w;
     await page.setViewportSize({ width, height: 844 });
@@ -38,6 +41,14 @@ for (const width of [390, 1366])
     const target = names[s.team[1]];
     await pane.getByRole("button", { name: "Arm " + target }).click();
     await pane.getByRole("button", { name: "Hound of Winter" }).click();
+    await expect(pane.getByRole("status")).toContainText(
+      "No improvement possible",
+    );
+    await expect(pane.getByRole("status")).toContainText(
+      "Iron Vigil from 8% to 0%",
+    );
+    await pane.getByRole("button", { name: "Cinderwake", exact: true }).click();
+    await expect(pane.getByRole("status")).toContainText("New effect");
     if (width > 400)
       await pane.getByRole("button", { name: "Perfect cuts" }).click();
     await pane.scrollIntoViewIfNeeded();
@@ -62,3 +73,38 @@ for (const width of [390, 1366])
     ).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+test("Preview the cost of giving up a guarantee, then refit with a compatible mark", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const mode of ["trade", "refit"]) {
+    await page.goto("/scripts/siege-review.html?vow=elf&hunt=" + mode);
+    await page.getByRole("button", { name: /Gear hunts · 3 of 3/ }).click();
+    const card = page
+      .locator(".masterHunt")
+      .filter({ has: page.locator("summary") });
+    await card.first().locator("summary").click();
+    await expect(card.first()).toBeVisible();
+    if (mode === "trade") {
+      await expect(card.first()).toContainText(
+        "Win 3 ordinary hunts here today to guarantee Last Vigil",
+      );
+      await expect(card.first().locator(".huntAdvice")).toHaveCount(0);
+    } else {
+      await card
+        .first()
+        .getByRole("button", { name: /Preview for/ })
+        .click();
+      await expect(
+        card.first().locator(".huntPortraits [aria-pressed=true]"),
+      ).toHaveCount(1);
+      await expect(
+        card.first().getByRole("button", { name: "Hunt · 2 AP · 0 MP" }),
+      ).toBeEnabled();
+      await expect(
+        page.getByRole("button", { name: /Gear hunts · 3 of 3/ }),
+      ).toBeVisible();
+    }
+  }
+});

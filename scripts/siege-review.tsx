@@ -14,7 +14,7 @@ import { chooseClaim } from "../src/kingdom/counterclaim";
 import { earnBond } from "../src/kingdom/oaths";
 import { callKnight, orders } from "../src/kingdom/orders";
 import { banners, type House } from "../src/kingdom/economy";
-import { xpAtLevel, makeGear, weaponFor } from "../src/game";
+import { xpAtLevel, makeGear, weaponFor, weaponSlot } from "../src/game";
 import { injure } from "../src/kingdom/injuries";
 import { recordRetreat } from "../src/kingdom/rally";
 
@@ -182,6 +182,22 @@ function scenario() {
       })),
     );
     s.goldsmith = { wins: 3, target: "vigil" };
+    const mode = new URLSearchParams(location.search).get("hunt");
+    if (mode === "trade" || mode === "refit") {
+      const knight = s.team[1];
+      s.gear = s.gear.filter(
+        (g) => g.owner !== knight || g.slot !== weaponSlot,
+      );
+      s.gear.find((g) => g.owner === knight)!.inscription = {
+        key: "cinder",
+        value: 18,
+        source: "Ironhold",
+      };
+      if (mode === "trade") {
+        s.goldsmith.wins = 1;
+        s.hoard = { wins: 6, misses: 5, target: "signet" };
+      }
+    }
     return w;
   }
   const drill = new URLSearchParams(location.search).get("recovery");

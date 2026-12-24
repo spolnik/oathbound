@@ -1,10 +1,23 @@
 import { useState } from "react";
 import { Crosshair } from "lucide-react";
 import { Face, EquipmentArt } from "../ui";
-import { names, weaponFor, weaponNames, weaponSlot } from "../game";
+import {
+  names,
+  weaponFor,
+  weaponNames,
+  weaponSlot,
+  treasureNames,
+  stats,
+} from "../game";
 import { remaining, castings, nextJewel } from "../gems";
 import { inscriptions } from "./treasure";
-import { huntMarks, type Commission } from "./commission";
+import {
+  huntMarks,
+  huntTrade,
+  markForecast,
+  planCommission,
+  type Commission,
+} from "./commission";
 import { attackPoints, replaySite, type World } from "./world";
 import { keepTier } from "./town";
 import type { Gear } from "../game";
@@ -68,7 +81,17 @@ export function MasterHunt({
   const [name, low, high, effect] = inscriptions[mark];
   const id = focus ?? s.team[0],
     weapon = weaponFor(id);
-  const enough = attackPoints(w) >= 2;
+  const ap = attackPoints(w);
+  const enough = ap >= 2;
+  const trade = huntTrade(s, hall, ap);
+  const delayed = [
+    trade.jewel && castings[trade.jewel].name,
+    trade.treasure && treasureNames[trade.treasure],
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  const advice = open ? planCommission(s, hall, ap) : undefined;
+  const forecast = open && !jewel ? markForecast(s, id, mark) : undefined;
   const order: Commission =
     jewel && due ? { kind: "jewel" } : { kind: "weapon", knight: id, mark };
   function start() {
@@ -86,6 +109,19 @@ export function MasterHunt({
       </summary>
       {open && (
         <>
+          {advice?.kind === "weapon" && (
+            <button
+              className="huntAdvice"
+              onClick={() => {
+                cut(false);
+                choose(advice.knight);
+                etch(marks.indexOf(advice.mark));
+              }}
+            >
+              Preview for {names[advice.knight]} · Empty weapon slot ·{" "}
+              {inscriptions[advice.mark][0]}
+            </button>
+          )}
           <div className="cutSelection">
             <button aria-pressed={!jewel} onClick={() => cut(false)}>
               Weapon
@@ -105,8 +141,9 @@ export function MasterHunt({
                 <b>{castings[key].name}</b>
               </div>
               <p>
-                Both random cuts roll their maximum value. Keep the ordinary
-                equipment drop too.
+                {stats[castings[key].main]} main stat · Both cuts roll at
+                maximum. Their types are still random. Keep the ordinary gear
+                drop too.
               </p>
             </>
           ) : (
@@ -144,12 +181,47 @@ export function MasterHunt({
                 ))}
               </div>
               <p>
-                <strong>{name}</strong> · {low}–{high}% {effect}. Replaces the
-                random equipment slot. Normal stars and rarity.
+                <strong>{name}</strong> · {low}–{high}% {effect}.
               </p>
+              {forecast && (
+                <div className="markForecast" role="status">
+                  <b>
+                    {forecast.current
+                      ? "Equipped " + forecast.current + "%"
+                      : "New effect"}{" "}
+                    →{" "}
+                    {forecast.low === forecast.high
+                      ? forecast.high
+                      : forecast.low + "–" + forecast.high}
+                    %
+                  </b>
+                  {forecast.current > 0 && (
+                    <span>
+                      {forecast.chance
+                        ? forecast.chance + "% chance to improve"
+                        : "No improvement possible"}{" "}
+                      · Only the strongest copy counts.
+                    </span>
+                  )}
+                  {forecast.lost && (
+                    <span className="huntLoss">
+                      Replacing this weapon reduces{" "}
+                      {inscriptions[forecast.lost.key][0]} from{" "}
+                      {forecast.lost.value}% to {forecast.lost.after}%.
+                    </span>
+                  )}
+                </div>
+              )}
+              <p>Replaces the random gear drop. Stars and rarity still vary.</p>
             </>
           )}
-          <p>One victory counts once. Defeat spends both points.</p>
+          {delayed && (
+            <p className="huntLoss">
+              Win {ap} ordinary hunts here today to guarantee {delayed}.
+              Focusing gives up one attempt.
+            </p>
+          )}
+          <p>One attempt costs 2 AP, even on defeat.</p>
           <button className="huntAgain" disabled={!enough} onClick={start}>
             {enough
               ? "Hunt · 2 AP · 0 MP"

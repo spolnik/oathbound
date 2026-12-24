@@ -8,6 +8,16 @@ Pick a knight from the roster to replace the random slot with their weapon class
 
 On the fourth Goldsmith win you can instead perfect both rolled bonuses of the expected design. The ordinary equipment slot stays random. Named drops remain separate in both cases. Losing spends AP and leaves the Goldsmith counter alone.
 
+### Hunt forecasts
+
+The forecast compares the selected knight’s strongest equipped inscription with the result of replacing the weapon. Each integer in the roll range is equally likely. With Hound of Winter at 13% on armor, five of the eleven possible weapon rolls improve it, about 45%. A weaker roll leaves the armor bonus active. The forecast also shows the drop in another mark if the outgoing weapon carried its strongest copy. It compares inscriptions only. Stars, sets and other stats still matter.
+
+A warning names a jewel or treasure when you need every remaining AP for ordinary victories to guarantee it today. Early treasure drops remain possible. **Preview** selects an unarmed knight and a mark, without spending AP. Try `/scripts/siege-review.html?vow=elf&hunt=trade` and `?vow=elf&hunt=refit` in Gear hunts.
+
+Both computer rulers reserve reachable guarantees. They look for compatible spares before ordering a marked weapon, prefer damage against afflicted targets when the knight already applies Burn or Poison through gear, and use healing and defense marks by role. They can perfect a pinned jewel if they have no perfect copy. They pay the same AP and face the same battle as the player.
+
+Run `node scripts/ironhold-balance.mjs 6 --normal --trace-hunts` to record the western script’s choices. In 24 wars it attempted 605 ordinary hunts, three Cinderwake and two Hound of Winter orders. All 610 won. Western campaign wins changed from 14 to 15 and the median duration from 48 to 47 days. Only Dragon orders occurred here. Controlled tests cover all four halls on both sides. Human preferences and the risk of fighting above the recommended level remain unmeasured.
+
 ## What a good find feels like
 
 You see a forked sword guard in the loot before you read the name. The blade catches fire when it consumes a Burn. A ring you found days earlier suddenly makes sense on your swordsman. You can also keep that ring on your archer to feed the swordsman more often. Each piece should give you a reason to inspect another knight's kit.
